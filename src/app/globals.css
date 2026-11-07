@@ -1770,9 +1770,6 @@ summary {
 .practice-result .button {
   margin-top: 15px;
 }
-.practice-runner {
-  min-width: 0;
-}
 .command-dashboard {
   max-width: 1280px;
   margin: 0 auto;
@@ -19578,101 +19575,6 @@ html[data-reduced-motion="true"] .word-hover-focus-skeleton i {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.grammar-v3-quiz-dialog .grammar-practice-result {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: min(620px, 100%);
-  margin: auto;
-  padding: 20px 12px;
-  text-align: center;
-  animation: grammar-quiz-dialog-in 0.24s ease-out both;
-}
-.grammar-v3-quiz-dialog .grammar-result-score {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  margin-top: 2px;
-}
-.grammar-v3-quiz-dialog .grammar-result-score strong {
-  color: var(--green);
-  font-size: clamp(48px, 8vw, 68px);
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: -0.055em;
-}
-.grammar-v3-quiz-dialog .grammar-result-score > span {
-  color: var(--muted);
-  font-size: 20px;
-  font-weight: 550;
-}
-.grammar-v3-quiz-dialog .grammar-practice-result > p {
-  max-width: 440px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.grammar-v3-quiz-dialog .grammar-result-progress {
-  width: min(420px, 100%);
-  height: 8px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: var(--soft);
-}
-.grammar-v3-quiz-dialog .grammar-result-progress > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--green);
-  transition: width 0.4s ease;
-}
-.grammar-v3-quiz-dialog .grammar-result-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(140px, 1fr));
-  gap: 9px;
-  width: min(420px, 100%);
-}
-.grammar-v3-quiz-dialog .grammar-result-stats > div {
-  display: grid;
-  grid-template-columns: 20px auto 1fr;
-  align-items: center;
-  gap: 6px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--muted);
-  background: var(--paper);
-  text-align: left;
-}
-.grammar-v3-quiz-dialog .grammar-result-stats > div:first-child > svg,
-.grammar-v3-quiz-dialog .grammar-result-stats > div:first-child > b {
-  color: var(--green);
-}
-.grammar-v3-quiz-dialog .grammar-result-stats > div:last-child > svg,
-.grammar-v3-quiz-dialog .grammar-result-stats > div:last-child > b {
-  color: #a75e50;
-}
-.grammar-v3-quiz-dialog .grammar-result-stats b {
-  font-size: 15px;
-}
-.grammar-v3-quiz-dialog .grammar-result-stats span {
-  font-size: 10px;
-}
-.grammar-v3-quiz-dialog .grammar-result-actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-.grammar-v3-quiz-dialog .grammar-result-actions .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-}
 @keyframes grammar-quiz-dialog-in {
   from {
     opacity: 0;
@@ -19768,13 +19670,6 @@ html[data-reduced-motion="true"] .word-hover-focus-skeleton i {
   line-height: 1;
   cursor: pointer;
 }
-.grammar-v3-practice .practice-runner {
-  display: grid;
-  gap: 13px;
-}
-.grammar-v3-active-exercise .practice-question-meta {
-  margin-bottom: 12px;
-}
 .practice-translation-icon {
   display: inline-grid;
   width: 30px;
@@ -19795,149 +19690,8 @@ html[data-reduced-motion="true"] .word-hover-focus-skeleton i {
   color: var(--green);
   background: var(--soft);
 }
-.grammar-v3-active-exercise .practice-question-progress {
-  height: 4px;
-  margin: 0 0 16px;
-}
-.grammar-v3-active-exercise .practice-question-title {
-  max-width: 780px;
-  margin: 0 0 22px;
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: clamp(21px, 2.4vw, 30px);
-  font-weight: 650;
-  line-height: 1.35;
-  letter-spacing: -0.025em;
-  white-space: pre-wrap;
-}
-.grammar-v3-quiz-dialog .practice-answer-options {
-  margin-top: 14px;
-}
-.grammar-v3-quiz-dialog .practice-answer-options .revision-answer-option {
-  display: grid;
-  grid-template-columns: 31px minmax(0, 1fr) auto;
-  align-items: center;
-  width: 100%;
-  min-height: 58px;
-  font: inherit;
-  cursor: pointer;
-}
-.grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.correct {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.selected.wrong {
-  border-color: #c98576;
-  background: #fbf1ed;
-  box-shadow: inset 0 0 0 1px #c98576;
-}
-.grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.wrong
-  > span {
-  color: #fff;
-  background: #a75e50;
-}
-.grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.correct
-  > span {
-  color: #fff;
-  background: var(--green);
-}
-.grammar-v3-quiz-dialog .practice-answer-options .revision-answer-option b {
-  display: block;
-  grid-column: 2;
-  min-height: auto;
-  min-width: 0;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.55;
-}
-.grammar-v3-quiz-dialog .practice-answer-options .revision-answer-option > svg {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-  align-self: center;
-  display: block;
-  flex: 0 0 auto;
-  margin: 0;
-  color: var(--green);
-}
-.grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.wrong
-  > svg {
-  color: #a75e50;
-}
-html[data-theme="dark"]
-  .grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.correct {
-  border-color: var(--green) !important;
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-}
-html[data-theme="dark"]
-  .grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.selected.wrong {
-  border-color: #a75e50 !important;
-  background: #392522 !important;
-  color: var(--ink) !important;
-  box-shadow: inset 0 0 0 1px #a75e50 !important;
-}
-html[data-theme="dark"]
-  .grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.wrong
-  > span {
-  color: #fff !important;
-  background: #8f4e43 !important;
-}
-html[data-theme="dark"]
-  .grammar-v3-quiz-dialog
-  .practice-answer-options
-  .revision-answer-option.correct
-  > span {
-  color: #fff !important;
-  background: var(--green-strong) !important;
-}
-.practice-runner .revision-feedback-verdict > span {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.practice-runner .revision-feedback-verdict small {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 450;
-}
 .practice-next-row {
   justify-content: flex-end;
-}
-.practice-runner .practice-review-icon {
-  display: grid;
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  margin-left: auto;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--muted);
-  background: var(--paper);
-  cursor: pointer;
-}
-.practice-runner .practice-review-icon:hover {
-  border-color: var(--green);
-  color: var(--green);
-  background: var(--soft);
 }
 .practice-option-translation {
   display: block;
@@ -19945,16 +19699,6 @@ html[data-theme="dark"]
   color: var(--muted);
   font-size: 11px;
   font-weight: 450;
-}
-.grammar-v3-practice .practice-runner h3 {
-  margin: 0;
-  color: var(--green);
-  font-size: 15px;
-  line-height: 1.65;
-}
-.grammar-v3-practice .practice-runner .row {
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .grammar-v3-practice .options {
   display: grid;
@@ -37534,8 +37278,7 @@ html[data-theme="dark"] .grammar-v3-delete-set,
 html[data-theme="dark"] .grammar-v3-history-chips > a,
 html[data-theme="dark"] .grammar-v3-history-sort > a,
 html[data-theme="dark"] .grammar-v3-delete-confirm button:not(.confirm),
-html[data-theme="dark"] .grammar-v3-quiz-dialog,
-html[data-theme="dark"] .practice-runner .practice-review-icon {
+html[data-theme="dark"] .grammar-v3-quiz-dialog {
   background: var(--paper) !important;
   color: var(--ink);
   border-color: var(--line);
@@ -37569,8 +37312,7 @@ html[data-theme="dark"] .grammar-v3-variant-note {
 }
 html[data-theme="dark"] .grammar-v3-improve-set:hover,
 html[data-theme="dark"] .grammar-v3-history-chips > a:hover,
-html[data-theme="dark"] .grammar-v3-history-sort > a:hover,
-html[data-theme="dark"] .practice-runner .practice-review-icon:hover {
+html[data-theme="dark"] .grammar-v3-history-sort > a:hover {
   background: var(--soft-strong) !important;
   color: var(--green);
   border-color: var(--green);
@@ -37645,24 +37387,6 @@ html[data-theme="dark"] .grammar-v3-delete-confirm button.confirm {
   }
   .grammar-v3-quiz-dialog > .practice-runner {
     padding: 15px;
-  }
-  .grammar-v3-quiz-dialog .grammar-result-stats {
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-  .grammar-v3-quiz-dialog .grammar-result-stats > div {
-    grid-template-columns: 18px auto;
-    gap: 4px;
-    padding: 9px;
-  }
-  .grammar-v3-quiz-dialog .grammar-result-stats span {
-    grid-column: 2;
-  }
-  .grammar-v3-quiz-dialog .grammar-result-actions {
-    width: 100%;
-  }
-  .grammar-v3-quiz-dialog .grammar-result-actions .button {
-    flex: 1 1 160px;
   }
 }
 html[data-theme="dark"] .grammar-v3-error-pair p:first-child {
@@ -48149,16 +47873,9 @@ html[data-theme="dark"] .grammar-v3-contrast-grid h3, html[data-theme="dark"] .g
 .practice-inline-answer.correct { background:color-mix(in srgb,#398575 13%,var(--paper)); border-color:#398575; }
 .practice-inline-answer.corrected { background:color-mix(in srgb,#398575 10%,var(--paper)); border-color:#bc6849; }
 .practice-corrected-sentence { padding:12px 14px; margin:14px 0; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font-size:15px; line-height:1.7; }
-.practice-corrected-sentence .interactive-text-container, .practice-runner .revision-feedback .interactive-text-container { font:inherit!important; color:inherit!important; text-align:left!important; word-spacing:normal!important; letter-spacing:normal!important; }
-.practice-runner .revision-feedback { padding:16px; position:relative; }
-.practice-runner .revision-feedback > .grammar-translation-control { position:absolute; right:52px; top:16px; margin:0; }
-.practice-runner .revision-feedback-reason { border-top:1px solid var(--line); padding-top:12px; }
-.practice-runner .revision-feedback-reason p { line-height:1.7; font-size:14px; }
+.practice-corrected-sentence .interactive-text-container { font:inherit!important; color:inherit!important; text-align:left!important; word-spacing:normal!important; letter-spacing:normal!important; }
 .practice-inline-answer .interactive-text-container { font:inherit!important; color:inherit!important; }
-.grammar-v3-quiz-dialog .practice-prompt-sentence { font-size:20px; line-height:1.85; }
-.grammar-v3-quiz-dialog .practice-prompt-instruction { font-size:13px; }
 .practice-question-meta .grammar-translation-control { margin:0 0 0 auto; }
-.practice-runner .practice-prompt { margin-top:0; }
 
 /* Quiz actions stay beside their content; popup coordinates use the top layer. */
 .grammar-translation-popover[popover] { margin:0; inset:auto; transform:none; }
@@ -48168,14 +47885,6 @@ html[data-theme="dark"] .grammar-v3-contrast-grid h3, html[data-theme="dark"] .g
 .practice-prompt-sentence > .practice-audio-control { margin-left:8px; }
 .practice-feedback-actions { display:flex; align-items:center; gap:8px; margin-left:auto; flex-shrink:0; }
 .practice-feedback-actions .grammar-translation-control {margin:0;}
-.practice-runner .practice-review-icon { position:static; margin:0; }
-.practice-runner .revision-feedback-verdict {align-items:flex-start; gap:10px;}
-.practice-runner .revision-feedback-verdict > span {flex:1; min-width:0;}
-.practice-runner .practice-question-progress {margin-bottom:20px;}
-.practice-runner .practice-prompt { margin-bottom:16px; }
-.practice-runner .practice-prompt-compact-after { margin-bottom:0; }
-.practice-runner .practice-corrected-sentence {white-space:pre-wrap;}
-.practice-runner .practice-prompt-instruction .interactive-text-container {font-weight:700!important; color:var(--ink)!important;}
 
 .accent-keyboard { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:8px; }
 .accent-keyboard > span {font-size:12px; color:var(--muted); margin-right:5px;}
@@ -48240,30 +47949,6 @@ html[data-theme="dark"] .practice-spelling-highlight {background:#655314; color:
 .practice-grammar-correction { background: #dcefe5; color: #176547; border-radius: 4px; padding: 2px 4px; box-decoration-break: clone; }
 html[data-theme="dark"] .practice-grammar-correction { background: #214a39; color: #b7efd0; }
 .practice-diff-arrow { color: var(--muted); font-size: 0.78em; white-space: nowrap; }
-/* Keep correction exercises compact and give each part a clear reading order. */
-.practice-correction-layout .practice-prompt { gap: 12px; margin-bottom: 8px; }
-.practice-correction-layout .practice-prompt-instruction { max-width: 72ch; line-height: 1.55; }
-.practice-correction-layout .practice-prompt-sentence { font-size: 18px; line-height: 1.65; padding: 16px 18px; }
-.practice-correction-layout .revision-feedback { margin-top: 8px; padding: 18px; }
-.practice-correction-layout .practice-corrected-sentence { margin: 14px 0; padding: 14px 16px; font-size: 15px; line-height: 1.7; }
-.practice-correction-layout .practice-corrected-sentence .grammar-example-caption { display: block; margin-bottom: 8px; }
-.practice-correction-layout .revision-feedback-reason { gap: 10px; margin-top: 14px; }
-.practice-correction-layout .revision-feedback-reason p { margin: 6px 0 0; }
-.practice-correction-layout .practice-audio-control { vertical-align: middle; }
-@media (max-width: 600px) {
-  .practice-correction-layout .practice-prompt-sentence { padding: 12px 14px; font-size: 16px; }
-  .practice-correction-layout .revision-feedback { padding: 14px; }
-}
-.grammar-v3-quiz-dialog .practice-answer-options .revision-answer-option.wrong b {
-  text-decoration: line-through;
-  text-decoration-color: #c55339;
-  text-decoration-thickness: 1.5px;
-}
-.practice-runner .options .option.wrong > span {
-  text-decoration: line-through;
-  text-decoration-color: #c55339;
-  text-decoration-thickness: 1.5px;
-}
 
 /* Keep quiz prompts readable and centered inside the exercise dialog. */
 .grammar-v3-quiz-dialog {
@@ -48274,35 +47959,6 @@ html[data-theme="dark"] .practice-grammar-correction { background: #214a39; colo
   margin-inline: auto;
   padding: 18px 24px 22px;
   gap: 11px;
-}
-.grammar-v3-quiz-dialog .practice-question-meta {
-  gap: 8px 12px;
-  margin-bottom: 2px;
-}
-.grammar-v3-quiz-dialog .practice-question-progress {
-  margin-bottom: 4px;
-}
-.grammar-v3-quiz-dialog .practice-prompt {
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.grammar-v3-quiz-dialog .practice-prompt-instruction {
-  line-height: 1.5;
-}
-.grammar-v3-quiz-dialog .practice-prompt-sentence {
-  padding: 13px 16px;
-  font-size: clamp(17px, 1.8vw, 20px);
-  line-height: 1.55;
-}
-.grammar-v3-quiz-dialog .practice-answer-options {
-  margin-top: 4px;
-}
-.grammar-v3-quiz-dialog .practice-question-title,
-.grammar-v3-quiz-dialog .practice-runner > h3 {
-  max-width: 100%;
-  margin-bottom: 10px;
-  font-size: clamp(19px, 2.1vw, 24px);
-  line-height: 1.45;
 }
 @media (max-width: 600px) {
   .grammar-v3-quiz-dialog {

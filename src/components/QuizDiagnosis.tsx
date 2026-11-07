@@ -1,12 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  ChevronDown,
-  Lightbulb,
-  LoaderCircle,
-  RefreshCw,
-  Sparkles,
-} from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import { AiIcon, HintIcon, LoadingIcon, MoreIcon, RefreshIcon, iconSize } from "@/components/ui/icons";
 import { post } from "./ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { withSessionAI, sessionAIKey } from "@/lib/session-ai-cache";
@@ -102,60 +97,41 @@ export default function QuizDiagnosis({
     }
   }
   return (
-    <div className={s.aiDiagnosis}>
-      <button
-        type="button"
-        className={s.diagnosisTrigger}
+    <div className={s.diagnosis}>
+      <ControlButton
+        size="comfortable"
+        icon={busy ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} />}
         disabled={busy || !ready}
         aria-expanded={open}
         onClick={() => void explain()}
       >
-        {busy ? (
-          <LoaderCircle size={16} className={s.spinning} />
-        ) : (
-          <Sparkles size={16} />
-        )}
-        <span>
-          {busy
-            ? "Explication en cours…"
-            : error
-              ? "Réessayer l’explication"
-              : "Comprendre ma réponse"}
-        </span>
-        <small>IA</small>
-        {result && <ChevronDown size={14} />}
-      </button>
+        {busy ? "Explication en cours…" : error ? "Réessayer l’explication" : "Comprendre ma réponse"}
+        {result && <MoreIcon size={iconSize.sm} className={s.chevron} data-open={open || undefined} />}
+      </ControlButton>
       {open && (
-        <div className={s.diagnosisBody} aria-live="polite">
-          {busy && (
-            <p>
-              Le tuteur examine votre réponse et la règle de cette question.
-            </p>
-          )}
+        <div className={`${s.diagnosisBody} motion-fade-in`} aria-live="polite">
+          {busy && <p>Le tuteur examine votre réponse et la règle de cette question.</p>}
           {error && (
-            <div role="alert">
+            <div role="alert" className={s.diagnosisError}>
               <p>{error}</p>
-              <small>
-                Votre résultat n’a pas changé. Vous pouvez utiliser la
-                correction ci-dessus.
-              </small>
-              <button type="button" onClick={() => void explain()}>
-                <RefreshCw size={14} />
-                Réessayer
-              </button>
+              <small>Votre résultat n’a pas changé. Vous pouvez utiliser la correction ci-dessus.</small>
+              <div>
+                <ControlButton size="comfortable" icon={<RefreshIcon size={iconSize.md} />} onClick={() => void explain()}>
+                  Réessayer
+                </ControlButton>
+              </div>
             </div>
           )}
           {result && (
             <>
               <span className={s.aiLabel}>
-                <Sparkles size={13} />
+                <AiIcon size={iconSize.sm} />
                 Explication personnalisée par IA
               </span>
               {result.status === "question_needs_review" && (
                 <p className={s.reviewFlag}>
-                  <Lightbulb size={16} />
-                  Cette question mérite une vérification. Le score n’a pas été
-                  modifié.
+                  <HintIcon size={iconSize.md} />
+                  <span>Cette question mérite une vérification. Le score n’a pas été modifié.</span>
                 </p>
               )}
               <p>

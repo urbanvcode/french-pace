@@ -513,7 +513,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           </span>
           {!state.notice && !(waitingEnter && action === "finish") && <span className={s.keyHint}>{keyHint}</span>}
         </span>
-        {mode === "practice-immediate" && props.retryable && view.grade && !reviewing && (
+        {mode === "practice-immediate" && props.retryable && view.grade && !reviewing && !props.readOnly?.(question) && (
           <ControlButton size="row" icon={<RestartIcon size={16} />} onClick={() => session.tryAgain(question.id)}>
             Réessayer
           </ControlButton>

@@ -58,6 +58,11 @@ export type QuizSessionConfig<Q, A, G, R> = {
   isAnswered?: (question: Q, answer: A | undefined) => boolean;
   /** Offer another try at a graded question (`practice-immediate` only). */
   retryable?: boolean;
+  /**
+   * In `practice-immediate`, a question that can only be read: an old typed one. It has no check and
+   * no second try, and it can't hold up the end. One already graded still shows its correction.
+   */
+  readOnly?: (question: Q) => boolean;
 } & (
   | { mode: "review"; adapter: Pick<QuizAdapter<Q, A, G, R>, "load"> }
   | { mode: "practice-immediate"; adapter: QuizAdapter<Q, A, G, R> }
@@ -159,11 +164,12 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       ? config.isAnswered(question, answer)
       : answer !== undefined && answer !== null && answer !== ("" as never);
   const current = () => state.questions[state.index] as Q | undefined;
+  const isReadOnly = (question: Q) => mode() === "practice-immediate" && Boolean(config.readOnly?.(question));
 
-  /** A question counts as done once answered, or in `practice-immediate` once graded. */
+  /** A question counts as done once answered, or in `practice-immediate` once graded or if it can only be read. */
   const isDone = (question: Q) =>
     mode() === "practice-immediate"
-      ? Boolean(state.grades[question.id])
+      ? Boolean(state.grades[question.id]) || isReadOnly(question)
       : isAnswered(question, state.answers[question.id]);
   const missing = () => state.questions.filter((question) => !isDone(question));
 
@@ -299,7 +305,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
   async function check() {
     if (config.mode !== "practice-immediate") return;
     const question = current();
-    if (!question || state.phase !== "active" || state.grades[question.id] || gradeRunning) return;
+    if (!question || state.phase !== "active" || state.grades[question.id] || gradeRunning || isReadOnly(question)) return;
     const value = state.answers[question.id];
     if (!isAnswered(question, value)) {
       set({ notice: { kind: "no-answer" } });
@@ -328,7 +334,8 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       config.mode !== "practice-immediate" ||
       !config.retryable ||
       state.phase !== "active" ||
-      !state.grades[questionId]
+      !state.grades[questionId] ||
+      state.questions.some((question) => question.id === questionId && isReadOnly(question))
     )
       return;
     const grades = { ...state.grades };
@@ -448,7 +455,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       if (state.phase === "reviewing") return last ? "exit" : "next";
       if (state.phase === "finishing") return "finish";
       if (state.phase !== "active") return "none";
-      if (mode() === "practice-immediate" && !state.grades[question.id]) return "check";
+      if (mode() === "practice-immediate" && !state.grades[question.id] && !isReadOnly(question)) return "check";
       return last || !missing().length ? "finish" : "next";
     },
   };
