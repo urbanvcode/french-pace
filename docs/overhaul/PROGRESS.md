@@ -5149,3 +5149,9 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 If fewer than 2 sets land on either side (good, not good), the two can't be separated and I'll say so, not stretch it. Any rate for all 41 gate sets, weighting the bands 20, 18 and 3, is rough, as each band has 2 sets. No reader change, no moved target and no fix follow from this without the user.
 
 **Plainer rule's re-test, in the same window.** The rule-off sets go up to 8 reads each, about 160 reads, for the same paired test on the 39 shared cells: `answerSupport` and `missionFit`, with a range. The user judges only rule-on sets, so this stays a reader's comparison, read in the light of the calibration: if the reader is too strict, the rise isn't shown to be a cost to a learner, and if fair, it is. The rule stays on either way until the user decides.
+
+**Added to the method on the same day, still before any answer was seen.**
+
+- **The user judges as a learner, not an expert.** So the pack now has English under every line, which can be hidden, plain meanings of each click and a short English reason for each marked answer. I translated all of it myself, faithfully but unchecked. The translations and reasons may sway a judgement, because a reason argues for the marked answer. That's a known limit on the result.
+- **"Not sure" is reported separately.** It counts as neither good nor a fault, and those questions stay out of the question comparison, with their number stated.
+- **A separate blind Sol read may be added**, depending on the user's answers. If it is, it's shown apart. The user's verdict stays the one that counts.
