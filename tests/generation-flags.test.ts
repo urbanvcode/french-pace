@@ -6,9 +6,13 @@ import {
   generationRecipes,
 } from "../src/lib/generation/flags";
 
-test("every generation recipe stays on the legacy engine by default", () => {
+test("only the recipes the user has moved are on the new engine by default", () => {
   for (const recipe of generationRecipes)
-    assert.equal(engineFor(recipe, {}), "legacy");
+    assert.equal(engineFor(recipe, {}), recipe === "link-lesson" ? "v2" : "legacy", recipe);
+});
+
+test("a moved recipe can still go back by its setting", () => {
+  assert.equal(engineFor("link-lesson", { [engineFlagName("link-lesson")]: "legacy" }), "legacy");
 });
 
 test("one recipe can opt in without changing the others", () => {

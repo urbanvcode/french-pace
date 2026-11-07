@@ -1,5 +1,6 @@
 /** Per-recipe switch between the existing generation paths and the new engine.
- * Every recipe stays on "legacy" until it passes its gate in docs/overhaul/PLAN.md. */
+ * Every recipe stays on "legacy" until it passes its gate in docs/overhaul/PLAN.md and the user moves it.
+ * Moved: `link-lesson` (user, 2026-11-07, chunk 7.7). */
 export const generationRecipes = [
   "listening",
   "reading",
@@ -28,7 +29,7 @@ const defaultEngines: Record<GenerationRecipe, GenerationEngine> = {
   "lesson-reading": "legacy",
   "lesson-writing": "legacy",
   "lesson-speaking": "legacy",
-  "link-lesson": "legacy",
+  "link-lesson": "v2",
   quiz: "legacy",
   "answer-analysis": "legacy",
   "exam-comprehension": "legacy",
@@ -44,7 +45,7 @@ export const anyActivityOnEngine = (env: Record<string, string | undefined> = pr
 /** `lesson-*` are the creator's own routes (6.7), apart from the activity flags above: moving one
  * changes only what « Créer » makes for that skill. */
 
-/** FRENCHPREP_ENGINE_LINK_LESSON=v2 tries one recipe without changing the default. */
+/** FRENCHPREP_ENGINE_LISTENING=v2 tries one recipe without changing the default, and FRENCHPREP_ENGINE_LINK_LESSON=legacy goes back. */
 export function engineFlagName(recipe: GenerationRecipe) {
   return `FRENCHPREP_ENGINE_${recipe.toUpperCase().replaceAll("-", "_")}`;
 }

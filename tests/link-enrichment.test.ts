@@ -119,8 +119,8 @@ async function runJob<T>(t: { after(fn: () => Promise<void>): void }, recipe: Ge
 
 // ---------- the setup: off, strict, separate ----------
 
-test("the parts stay off: legacy flag, off the API, strict reply schemas, one recipe each", () => {
-  assert.equal(engineFor("link-lesson", {}), "legacy");
+test("the parts are on v2 by default, off the API, with strict reply schemas, one recipe each", () => {
+  assert.equal(engineFor("link-lesson", {}), "v2");
   const api = apiRecipes({ FRENCHPREP_TEST_MODE: "1", FRENCHPREP_GENERATION_TEST_RECIPES: "1" });
   for (const recipe of linkEnrichmentRecipes) assert.equal(recipe.name in api, false);
   for (const schema of [translationsReplySchema, vocabularyReplySchema, connectorsReplySchema]) assert.equal(isStrictSchema(schema), true);

@@ -34,7 +34,7 @@ function without(...keys: ("connectors" | "vocabularies" | "quizQuestions" | "se
 }
 const NOTE = /Cette leçon est prête en partie/;
 // With link-lesson on v2 a lesson with parts missing shows the card that offers a retry, not the note.
-const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON === "v2";
+const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON !== "legacy";
 async function expectMissing(page: import("@playwright/test").Page, legacyNote: string, ...labels: string[]) {
   if (!v2) return expect(page.getByText(legacyNote)).toBeVisible();
   const card = page.locator("[data-partial-state]");

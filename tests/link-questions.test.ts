@@ -699,7 +699,8 @@ test("on v2 retrying only the questions makes no analysis call", async (t) => {
 });
 
 test("on legacy a reply with two questions still costs its repair, and passes only with three", async (t) => {
-  delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
   const text = sampleAnalysis.sentences.map((s) => s.frenchText).join(" ");
   const calls = fakeConnection(t, [{ ...sampleAnalysis, quizQuestions: sampleAnalysis.quizQuestions.slice(0, 2) }, sampleAnalysis]);
   const id = await newLesson({ text });
@@ -720,8 +721,9 @@ test("on v2 a finished lesson is left alone and nothing is asked", async (t) => 
   assert.equal((await snapshot(id)).parts.length, 0);
 });
 
-test("on legacy the route starts no questions job", async () => {
-  delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
+test("on legacy the route starts no questions job", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
   const id = await newLesson();
   const { requests } = fake(() => set(5));
   const jobs = await db.generationJob.count({ where: { recipe: "link-questions" } });
@@ -733,7 +735,9 @@ test("on legacy the route starts no questions job", async () => {
   assert.equal((await snapshot(id)).parts.length, 0);
 });
 
-test("the old paths keep their rule: an analysis with two questions is refused, on the same wording", async () => {
+test("the old paths keep their rule: an analysis with two questions is refused, on the same wording", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
   const two = { ...sampleAnalysis, quizQuestions: sampleAnalysis.quizQuestions.slice(0, 2) };
   assert.equal(analysisSchema.safeParse(two).success, true);
   assert.equal(legacyAnalysisSchema.safeParse(two).success, false);
