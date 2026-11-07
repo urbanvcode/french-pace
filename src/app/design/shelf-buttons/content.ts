@@ -1,0 +1,46 @@
+/** Fixed sample content for /design/shelf-buttons. No job runs, no sound plays, nothing is saved. */
+export const directions = [
+  { id: "verre", label: "A · Verre" },
+  { id: "galet", label: "B · Galet" },
+  { id: "trait", label: "C · Trait" },
+] as const;
+export type DirectionId = (typeof directions)[number]["id"];
+
+export const directionNotes: Record<DirectionId, string> = {
+  verre: "Le même verre que Bulle : une forme pleine en dégradé, et une perle qui bouge.",
+  galet: "Le disque de Goutte et d’Onde, avec un dessin blanc dedans.",
+  trait: "Un trait coloré et une perle pleine : le plus calme, le plus proche des icônes du menu.",
+};
+export const plainNote =
+  "Le même dessin à l’encre de la page, comme l’anneau et les barres. Un seul jeu, quelle que soit la direction choisie.";
+
+export const scenes = [
+  { id: "etats", label: "États" },
+  { id: "lecture", label: "Sur une page" },
+  { id: "ouvert", label: "Menu ouvert" },
+  { id: "mouvements", label: "Mouvements" },
+] as const;
+export type SceneId = (typeof scenes)[number]["id"];
+
+export const names = { bell: "Notifications", mail: "Messages", user: "Profil" } as const;
+
+export const states = [
+  { id: "rest", label: "Repos" },
+  { id: "hover", label: "Survol" },
+  { id: "focus", label: "Clavier" },
+  { id: "pressed", label: "Pressé" },
+  { id: "unread", label: "Non lu" },
+  { id: "open", label: "Ouvert" },
+] as const;
+
+export const sampleJob = { title: "Le télétravail en France", line: "1 en cours ou en attente", count: 1 };
+export const sampleSound = "Bien que le télétravail séduise…";
+export const samplePage = {
+  skill: "Écoute · Niveau B2",
+  title: "Le télétravail en France",
+  paragraphs: [
+    "Depuis quelques années, le télétravail s’est installé dans de nombreuses entreprises françaises. Ce qui passait autrefois pour un avantage réservé à quelques cadres concerne désormais des salariés de tous les secteurs.",
+    "Bien que le télétravail séduise de nombreux salariés, certains regrettent le contact avec leurs collègues. Les syndicats rappellent qu’il faut encadrer cette pratique pour éviter que la frontière entre vie professionnelle et vie privée ne disparaisse.",
+    "Les employeurs, eux, y voient une occasion de réduire leurs dépenses de bureaux, à condition que les équipes continuent de se réunir régulièrement.",
+  ],
+};
