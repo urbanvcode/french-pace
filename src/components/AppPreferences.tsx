@@ -1,5 +1,6 @@
 "use client";
 
+import { applyShelfSide, normalizeShelfSide } from "@/lib/menu-layout";
 import { useEffect } from "react";
 import { DEFAULT_LEARNING_PREFERENCES, LEARNING_PREFERENCES_KEY } from "@/components/settings/LearningPreferences";
 import {
@@ -22,6 +23,7 @@ function applyAppearance() {
     applyFrost(normalizeFrost(value.frost));
     applyPageGlass(value.pageGlass !== false);
     applyWashStrength(normalizeWashStrength(value.washStrength));
+    applyShelfSide(normalizeShelfSide(value.shelfSide));
   } catch { document.documentElement.dataset.theme="light"; document.documentElement.dataset.accent="green"; }
 }
 function applyLearning() {

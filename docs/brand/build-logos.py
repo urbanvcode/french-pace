@@ -254,6 +254,22 @@ def logo_parts(lettering, lang, mode, uid):
                 cx=stop_cx, cy=stop_cy, sx=sx, sy=sy)
 
 
+def initial_svg(lettering, lang, mode, uid):
+    """The word's first letter and the flag stop, square, for one small round place."""
+    first = lettering.letters(lang["name"])[0]
+    text = INK if mode == "light" else SOFT
+    sx = first["cx"] * 2 + 1 - 12 * STOP_K
+    sy = -60 * STOP_K
+    right = sx + 60 * STOP_K
+    top = min(first["top"], sy + 4 * STOP_K)
+    side = max(right, -top) + 4
+    x0 = (right - side) / 2
+    y0 = top - (side + top) / 2
+    stop = f'<g transform="translate({sx:.2f} {sy:.2f}) scale({STOP_K:.4f})">{speaking_stop(lang, mode, uid)}</g>'
+    view = f"{x0:.2f} {y0:.2f} {side:.2f} {side:.2f}"
+    return wrap(view, f"{lang['name']}Prep", f'<path fill="{text}" d="{first["d"]}"/>{stop}')
+
+
 def logo_svg(lettering, lang, mode, uid):
     p = logo_parts(lettering, lang, mode, uid)
     view = f"0 {p['top']:.2f} {p['right']:.2f} {p['bottom'] - p['top']:.2f}"
@@ -363,6 +379,7 @@ def build(lettering, key, lang):
         files[f"app-mark-glass-{mode}.svg"] = wrap("0 0 64 64", title, glass_icon(mode, lang, f"{u}-gl{m}"))
         files[f"favicon-{mode}.svg"] = wrap("0 0 16 16", title, favicon_body(lang, mode))
         files[f"logo-{mode}.svg"] = logo_svg(lettering, lang, mode, f"{u}-lg{m}")
+        files[f"initial-{mode}.svg"] = initial_svg(lettering, lang, mode, f"{u}-in{m}")
         files[f"logo-reveal-{mode}.svg"] = reveal_svg(lettering, lang, mode, f"{u}-rv{m}")
         files[f"logo-reveal-loop-{mode}.svg"] = reveal_svg(lettering, lang, mode, f"{u}-rl{m}", loop=True)
         files[f"typing-loader-{mode}.svg"] = wrap(

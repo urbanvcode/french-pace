@@ -1,17 +1,10 @@
 /* The capsule on the shelf, and the panels it opens. Panels open where Shelf.module.css says. */
 .host {
   display: flex;
-  width: 100%;
-}
-[data-form="icons"] .host {
-  width: auto;
 }
 .capsule {
   padding: var(--control-capsule-pad) var(--space-2);
   border-radius: var(--r-pill);
-}
-.capsule[data-form="wide"] {
-  width: 100%;
 }
 .row {
   display: flex;

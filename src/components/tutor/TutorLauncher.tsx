@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { TutorMark } from "@/components/ui/ActivityMarks";
 import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { ShelfPiece, useShelf } from "@/components/shelf/ShelfProvider";
+import { ShelfPiece } from "@/components/shelf/ShelfProvider";
 import { openTutor } from "@/lib/tutor/open";
 import s from "./TutorPage.module.css";
 
@@ -61,7 +61,6 @@ const TutorLauncher = forwardRef<
   HTMLButtonElement,
   { open: boolean; onClose: () => void }
 >(function TutorLauncher({ open, onClose }, ref) {
-  const { form } = useShelf();
   const { play, again } = useMarkPlay();
   const title = usePageTitle();
   const toggle = () => (open ? onClose() : openTutor());
@@ -71,38 +70,20 @@ const TutorLauncher = forwardRef<
   };
   return (
     <ShelfPiece slot="tutor">
-      <div className={s.launcher} data-tutor-launcher data-floating-piece data-form={form}>
-        {form === "wide" ? (
-          <SurfaceButton
-            ref={ref}
-            className={`${s.launcherField} material-surface`}
-            aria-pressed={open}
-            aria-label={open ? "Fermer le tuteur" : NAME}
-            aria-description={title ? `Sur cette page : ${title}` : undefined}
-            onClick={toggle}
-            {...wake}
-          >
-            <TutorMark play={play} />
-            <span className={s.launcherWords}>
-              <span className={s.launcherName}>{open ? "Tuteur ouvert" : `${NAME}…`}</span>
-              {title && <span className={s.launcherPage}>Sur cette page : {title}</span>}
-            </span>
-          </SurfaceButton>
-        ) : (
-          <ControlButton
-            ref={ref}
-            variant="icon"
-            size="row"
-            tooltip={open ? "Fermer le tuteur" : NAME}
-            aria-label={open ? "Fermer le tuteur" : NAME}
-            aria-pressed={open}
-            data-shelf-surface
-            onClick={toggle}
-            {...wake}
-          >
-            <TutorMark play={play} />
-          </ControlButton>
-        )}
+      <div className={s.launcher} data-tutor-launcher data-floating-piece>
+        <ControlButton
+          ref={ref}
+          variant="icon"
+          size="row"
+          tooltip={open ? "Fermer le tuteur" : NAME}
+          aria-label={open ? "Fermer le tuteur" : NAME}
+          aria-pressed={open}
+          data-shelf-surface
+          onClick={toggle}
+          {...wake}
+        >
+          <TutorMark play={play} />
+        </ControlButton>
       </div>
     </ShelfPiece>
   );

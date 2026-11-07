@@ -21,7 +21,8 @@ import s from "./Brand.module.css";
  * Reduced motion (the device setting or Réglages) shows the finished logo, and the loader at rest.
  * Lottie stays the AI generating animation; nothing here replaces it.
  */
-export type BrandVariant = "logo" | "mark" | "loader";
+/** `initial`: the word's first letter and the logo's flag stop, for one small round place. */
+export type BrandVariant = "logo" | "mark" | "initial" | "loader";
 export type BrandSize = "sm" | "md" | "lg";
 /** `auto` follows the app theme. A surface with its own fixed look, such as the news stage, sets one. */
 export type BrandTone = "auto" | "light" | "dark";

@@ -22,7 +22,7 @@ import {
   SpeedIcon,
   iconSize,
 } from "@/components/ui/icons";
-import { ShelfPiece, useShelf } from "@/components/shelf/ShelfProvider";
+import { ShelfPiece } from "@/components/shelf/ShelfProvider";
 import {
   AUDIO_STATE_EVENT,
   RECORDING_STATE_EVENT,
@@ -71,7 +71,6 @@ function VoicePlayer({
   closing: boolean;
   children: ReactNode;
 }) {
-  const { form } = useShelf();
   return (
     <ShelfPiece slot="sound">
       <aside
@@ -81,24 +80,18 @@ function VoicePlayer({
         aria-live="polite"
         aria-label={label}
         data-floating-piece
-        data-form={form}
+        data-form="icons"
       >
-        {form === "icons" && (
-          <ControlButton
-            variant="icon"
-            tooltip={name}
-            aria-expanded
-            className={styles.toggle}
-            data-sound-entry
-          >
-            {mark}
-          </ControlButton>
-        )}
-        <div
-          className={`${form === "wide" ? "material-surface" : `${styles.floating} material-frost motion-enter`} ${styles.card}`}
-          data-floating-piece
+        <ControlButton
+          variant="icon"
+          tooltip={name}
+          aria-expanded
+          className={styles.toggle}
+          data-sound-entry
         >
-          {form === "wide" ? mark : null}
+          {mark}
+        </ControlButton>
+        <div className={`${styles.floating} material-frost motion-enter ${styles.card}`} data-floating-piece>
           {children}
         </div>
       </aside>
@@ -305,7 +298,6 @@ function PlaybackPlayer({
   karaoke: boolean;
   closing: boolean;
 }) {
-  const { form } = useShelf();
   const [open, setOpen] = useState(false);
   // One panel at a time in this spot (U.9).
   useEffect(() => {
@@ -325,60 +317,18 @@ function PlaybackPlayer({
         aria-live="polite"
         aria-label={paused ? "Lecture audio en pause" : "Lecture audio en cours"}
         data-floating-piece
-        data-form={form}
+        data-form="icons"
       >
-        {form === "icons" && (
-          <ControlButton
-            variant="icon"
-            tooltip={name}
-            aria-expanded={open}
-            className={styles.toggle}
-            onClick={() => setOpen(!open)}
-            data-sound-entry
-          >
-            {mark}
-          </ControlButton>
-        )}
-        {form === "wide" && (
-          <div className={`material-surface ${styles.shelfCard}`} data-floating-piece aria-live="off">
-            <div className={styles.cardHead}>
-              <SurfaceButton
-                className={styles.entry}
-                aria-expanded={open}
-                aria-label={`Lecture : ${name}`}
-                onClick={() => setOpen(!open)}
-                data-sound-entry
-              >
-                {mark}
-                <span className={styles.entryTitle} title={name}>
-                  {name}
-                </span>
-              </SurfaceButton>
-              <ControlGroup bare aria-label="Lecture" className={styles.controls}>
-                <ControlButton
-                  variant="icon"
-                  tooltip={paused ? "Reprendre la lecture" : "Mettre en pause"}
-                  aria-label={paused ? "Reprendre la lecture audio" : "Mettre en pause la lecture audio"}
-                  onClick={paused ? view.play : view.pause}
-                >
-                  {paused ? (
-                    <SoundPlayIcon size={iconSize.sm} fill="currentColor" />
-                  ) : (
-                    <SoundPauseIcon size={iconSize.sm} fill="currentColor" />
-                  )}
-                </ControlButton>
-                <ControlButton
-                  variant="icon"
-                  tooltip="Arrêter toute lecture audio"
-                  onClick={view.stop}
-                >
-                  <SoundStopIcon size={iconSize.xs} fill="currentColor" />
-                </ControlButton>
-              </ControlGroup>
-            </div>
-            <SeekBar view={view} />
-          </div>
-        )}
+        <ControlButton
+          variant="icon"
+          tooltip={name}
+          aria-expanded={open}
+          className={styles.toggle}
+          onClick={() => setOpen(!open)}
+          data-sound-entry
+        >
+          {mark}
+        </ControlButton>
         {open && (
           <section
             className={`${styles.floating} material-frost motion-enter ${styles.panel}`}

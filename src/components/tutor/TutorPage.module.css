@@ -577,9 +577,6 @@
 }
 
 /* The mini form: docked to the edge, with the page moved aside so the lesson stays readable. */
-:global(body):has(.panel) {
-  --tutor-dock-w: clamp(360px, 34vw, 460px);
-}
 :global(body):has(.panel) :global(.main) {
   margin-right: var(--tutor-dock-w);
 }
