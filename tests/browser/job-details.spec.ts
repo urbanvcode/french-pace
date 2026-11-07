@@ -337,7 +337,8 @@ test("seen on screen, the title stays as it is; with nothing running, a hidden t
   page.on("request", (request) => {
     if (request.method() === "GET" && new URL(request.url()).pathname === "/api/ai/queue") asked += 1;
   });
-  await page.waitForTimeout(6_000);
+  // Past the 15 s a hidden tab with something running waits between reads.
+  await page.waitForTimeout(17_000);
   expect(asked).toBe(0);
 });
 

@@ -267,9 +267,11 @@ test("a follower's step is written only when it changes, and leaves the name alo
   const route = withAIQueue("Activité", async () => {
     for (const step of ["Rédaction", "Rédaction", undefined, "Vérification", "Vérification"]) {
       const before = await db.generationJob.findFirstOrThrow({ where: { recipe: "ai-request" } });
+      // Far enough apart for a write's time to show.
+      await sleep(5);
       await reportAIQueueStep(step, ENGINE_STEPS);
       const after = await db.generationJob.findFirstOrThrow({ where: { recipe: "ai-request" } });
-      if (before.telemetryJson !== after.telemetryJson) writes++;
+      if (before.updatedAt.getTime() !== after.updatedAt.getTime()) writes++;
     }
     await gate.opened;
     return Response.json({});
@@ -468,11 +470,11 @@ test("an old row stays read-only with what it knew, and a bad date is left out",
   assert.ok(row.startedAt && row.endedAt);
   assert.equal(row.steps, undefined);
   const [odd] = jobListItems({
-    jobs: [{ id: "x", label: "Mock", status: "completed", createdAt: "", runStartedAt: undefined, endedAt: "pas une date" }],
+    jobs: [{ id: "x", label: "Mock", status: "completed", createdAt: "", runStartedAt: 5, endedAt: "pas une date" }],
     words: [],
     settings: { paused: false, autoClose: false },
   });
-  assert.equal(odd.startedAt, undefined);
+  assert.equal(odd.startedAt, 5);
   assert.equal(odd.endedAt, undefined);
 });
 
