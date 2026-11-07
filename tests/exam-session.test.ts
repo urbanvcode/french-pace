@@ -256,6 +256,28 @@ test("listen: a preview comes first, then the audio is spent by the clock", asyn
   assert.deepEqual(audio.state.consumed, ["u1"]);
 });
 
+test("listen: with no preview the audio starts and is spent at once", async () => {
+  clockAt(T0);
+  const units = listeningUnits();
+  units[0].plan.preview = 0;
+  const set = await createCompetencySet(db, listeningConfig, units);
+  const { sessionId } = await exam({ setId: set.id, action: "start" });
+  const audio = await exam({ setId: set.id, sessionId, action: "listen" });
+  assert.equal(audio.state.phase, "audio");
+  assert.equal(audio.state.phaseDeadline, T0 + 20 * SECOND);
+  assert.deepEqual(audio.state.consumed, ["u1"]);
+});
+
+test("finish: closes where it stands, even with the phase's time up", async () => {
+  const { setId, sessionId } = await startListening();
+  const ended = await toResponse(setId, sessionId);
+  clockAt(ended.state.phaseDeadline);
+  const done = await exam({ setId, sessionId, action: "finish" });
+  assert.equal(done.state.phase, "finished");
+  assert.equal(done.state.index, 0);
+  assert.deepEqual(done.state.consumed, ["u1"]);
+});
+
 test("listen: does nothing outside the ready phase", async () => {
   const { setId, sessionId } = await startListening();
   await exam({ setId, sessionId, action: "listen" });

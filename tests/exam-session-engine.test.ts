@@ -267,6 +267,19 @@ test("version: an old attempt moves to the current version at its next write, no
   assert.deepEqual(saved.answers, { u1q1: 2, u1q2: 1 });
 });
 
+test("version: an old reading attempt moves to the current version at its next write", async () => {
+  clockAt(T0);
+  const lessonId = await readingSet();
+  const metaJson = JSON.stringify({ mode: "practice", startedAt: T0, deadlineAt: null, flags: [], index: 0 });
+  const attempt = await db.practiceSession.create({
+    data: { kind: "reading_exam_attempt", reference: lessonId, questionsJson: "{}", metaJson },
+  });
+  await reading({ lessonId, sessionId: attempt.id, action: "start" });
+  assert.equal((await row(attempt.id)).metaJson, metaJson);
+  await reading({ lessonId, sessionId: attempt.id, action: "save", index: 1 });
+  assert.equal(JSON.parse((await row(attempt.id)).metaJson!).stateVersion, SESSION_STATE_VERSION);
+});
+
 test("version: an attempt with collections it never had gets empty ones", () => {
   const state = readAttemptState(JSON.stringify({ mode: "practice", startedAt: 1, deadlineAt: null, index: 0, phase: "ready", phaseDeadline: null }));
   assert.deepEqual(
@@ -355,13 +368,40 @@ test("two windows: a competency write that lost the race is refused and changes 
   assert.deepEqual(JSON.parse((await row(sessionId)).metaJson!).answers, {});
 });
 
+test("two windows: a reading save that lost to a change of flags is refused", async () => {
+  clockAt(T0);
+  const lessonId = await readingSet();
+  const { sessionId } = await reading({ lessonId, action: "start" });
+  const sessions = db.practiceSession as unknown as { findFirst: (args: unknown) => Promise<unknown> };
+  const original = sessions.findFirst;
+  let held = false;
+  let otherWindow = "";
+  sessions.findFirst = async (args: unknown) => {
+    const found = await original.call(db.practiceSession, args);
+    if (!held && (found as { id?: string } | null)?.id === sessionId) {
+      held = true;
+      const meta = JSON.parse((await row(sessionId)).metaJson!);
+      otherWindow = JSON.stringify({ ...meta, flags: ["u2q1"] });
+      await db.practiceSession.update({ where: { id: sessionId }, data: { metaJson: otherWindow } });
+    }
+    return found;
+  };
+  try {
+    const reply = await call(readingPOST, { lessonId, sessionId, action: "save", answers: { u1q1: "B" } });
+    assert.equal(reply.status, 400);
+    assert.match(reply.body.error, /a changé dans une autre fenêtre/);
+  } finally {
+    sessions.findFirst = original;
+  }
+  assert.equal((await row(sessionId)).metaJson, otherWindow);
+});
+
 test("two windows: a reading finish that lost the race leaves no quiz attempt", async () => {
   clockAt(T0);
   const lessonId = await readingSet();
   const { sessionId } = await reading({ lessonId, action: "start" });
-  await db.$executeRaw`UPDATE PracticeSession SET questionsJson = '{}' WHERE id = ${sessionId}`;
   const stale = await row(sessionId);
-  // The transaction's own client can't be wrapped, so the other window writes first and the engine reads its row before: held by a read that returns the older row.
+  // The transaction's own client can't be wrapped, so the other window writes just after the engine reads its row.
   const sessions = db.practiceSession as unknown as { findFirst: (args: unknown) => Promise<unknown> };
   const original = sessions.findFirst;
   let held = false;
