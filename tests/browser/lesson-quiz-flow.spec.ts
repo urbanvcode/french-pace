@@ -391,16 +391,23 @@ test.describe("pause, clock and a new series", () => {
     const { id, rows } = await seedLesson();
     await open(page, id);
     await answerCurrent(page, rows, "right");
+    await next(page).click();
+    await expect(count(page)).toHaveText("Question 2 sur 5");
     await page.getByRole("button", { name: "Arrêter le test" }).click();
     await expect(page.locator("[data-quiz-paused]")).toBeVisible();
     await expect(page.locator("[data-quiz-paused]")).toContainText("Votre progression est enregistrée.");
     await expect(page.locator("[data-quiz-mode]")).toBeHidden();
-    // Keys do nothing while it is stopped.
+    // Keys do nothing while it is stopped: the open question stays unanswered.
     await page.keyboard.press("3");
     await page.reload();
     await expect(page.locator("[data-quiz-paused]")).toBeVisible();
+    await expect(page.locator("[data-quiz-clock]")).toHaveCount(0);
+    await page.keyboard.press("3");
     await page.getByRole("button", { name: "Reprendre le test" }).click();
     await expect(page.locator("[data-quiz-paused]")).toHaveCount(0);
+    await expect(count(page)).toHaveText("Question 2 sur 5");
+    await expect(rowsOf(page).nth(2)).toHaveAttribute("aria-checked", "false");
+    await page.getByRole("button", { name: "Question précédente" }).click();
     await expect(feedback(page)).toBeVisible();
     // The clock counts while it runs.
     const clock = page.locator("[data-quiz-clock]");
