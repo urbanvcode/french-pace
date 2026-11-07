@@ -3,8 +3,8 @@
   --sample-flag-a: var(--flag-1);
   --sample-flag-b: var(--flag-3);
   --sample-gutter-full: calc(var(--shelf-menu-w) + var(--space-7));
-  /* Keeps the page clear of the shelf's row in the corner, at the home's width. */
-  --sample-gutter-compact: calc(var(--space-7) * 2 + var(--space-5));
+  /* No gutter: with no menu beside it the page is centred in the window. */
+  --sample-gutter-compact: 0px;
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -26,6 +26,13 @@
 :global(html[data-sidebar-sample]) :global(#app-sidebar),
 :global(html[data-sidebar-sample]) body > :global(.sidebar-scrim) {
   display: none !important;
+}
+/* On a computer full or compact is a setting now, so the side tabs go. A phone keeps its own. */
+@media (min-width: 781px) {
+  :global(html[data-sidebar-sample]) :global(.sidebar-reopen),
+  :global(html[data-sidebar-sample]) :global(.sidebar-edge-close) {
+    display: none !important;
+  }
 }
 
 /* ------------------------------------------- The full menu ------------------------------------------ */
@@ -163,9 +170,14 @@
   width: var(--control-row-h);
 }
 .compact .circle {
-  background: color-mix(in srgb, var(--row) 14%, var(--surface-card));
-  border-color: color-mix(in srgb, var(--row) 22%, var(--line));
+  background: var(--surface-card);
+  color: var(--ink);
   box-shadow: var(--shadow-capsule);
+}
+.cornerMark {
+  display: block;
+  width: var(--icon-xl);
+  height: var(--icon-xl);
 }
 .circleFace {
   display: grid;
@@ -286,19 +298,33 @@
     --shelf-panel-left: auto;
   }
 }
-/* The sample's stand-in for the setting, which belongs in Réglages. */
+/* The sample's stand-in for Réglages, Apparence. */
 .setting {
   position: absolute;
   z-index: 3;
   top: var(--space-3);
   /* Clear of the page's own « FR A1–C2 » at the top right. */
   right: calc(var(--space-7) * 2 + var(--space-5));
-  display: flex;
-  align-items: center;
+}
+.settingPanel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: grid;
+  justify-items: start;
   gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  white-space: nowrap;
+}
+.settingTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-sm);
+  font-weight: 600;
 }
 .settingName {
-  color: var(--ink);
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
   font-size: var(--type-xs);
   font-weight: 500;
 }

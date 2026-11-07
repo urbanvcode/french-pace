@@ -6,6 +6,8 @@ import {
   AlignHorizontalJustifyEnd,
   AlignHorizontalJustifyStart,
   CalendarCheck,
+  PanelLeft,
+  PanelLeftDashed,
   ChevronDown,
   LayoutDashboard,
   Library,
@@ -13,9 +15,10 @@ import {
 } from "lucide-react";
 import Brand from "@/components/ui/Brand";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import { AnalyseIcon, CloseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
+import { AnalyseIcon, CloseIcon, ListenIcon, NewsIcon, RevisionIcon, SettingsIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import { playFrenchAudio } from "@/lib/audioSettings";
 import { skillColors, skills, type SkillId } from "@/lib/skill-appearance";
 import s from "./sidebar.module.css";
 
@@ -64,7 +67,7 @@ const FRAME_CSS = `
 #app-sidebar, .sidebar-reopen, .sidebar-edge-close, .sidebar-scrim, [data-floating-layer], [data-shelf] { display: none !important; }
 @media (min-width: 781px) {
   html body:has(.sidebar-glass) .main, html body .main { margin-left: var(--sample-gutter) !important; padding-bottom: calc(var(--control-row-h) + var(--space-5)); }
-  html[data-sidebar-hidden="true"] .main > .topbar { padding-left: var(--space-7) !important; }
+  html .main > .topbar { padding-left: var(--sample-topbar, revert-layer) !important; }
 }
 `;
 
@@ -253,6 +256,28 @@ function FullMenu({ active, onPick, phone }: { active: Item; onPick: (item: Item
 }
 
 /**
+ * FrenchPrep's own mark for the corner: the logo's first letter and the logo's flag dot, drawn from the
+ * logo's own paths. Nothing like the tutor's glass bubble. The build gives it a place in Brand.
+ */
+function CornerMark() {
+  return (
+    <svg viewBox="0 -76 92 80" className={s.cornerMark} role="img" aria-label="FrenchPrep" data-corner-mark>
+      <path fill="currentColor" d="M7.17 0V-72.73H53.76V-61.68H20.35V-41.94H50.57V-30.89H20.35V0Z" />
+      <g transform="translate(46 -41.11) scale(0.6852)">
+        <clipPath id="sample-corner-dot">
+          <path d="M12 26A20 20 0 0 1 32 6h8a20 20 0 0 1 0 40H28L12 60Z" />
+        </clipPath>
+        <g clipPath="url(#sample-corner-dot)">
+          <rect x="10" y="4" width="17.5333" height="58" fill="var(--flag-1)" />
+          <rect x="27.3333" y="4" width="17.5333" height="58" fill="var(--flag-2)" />
+          <rect x="44.6667" y="4" width="17.3333" height="58" fill="var(--flag-3)" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/**
  * Compact: one circle in the corner. Pressed, the icons come down out of it one after another and go
  * back up the same way. Hovering or focusing one slides its name out beside it.
  */
@@ -275,7 +300,7 @@ function CompactMenu({ active, onPick, initiallyOpen }: { active: Item; onPick: 
     };
   }, [open]);
   return (
-    <aside ref={host} className={s.compact} data-open={open || undefined} aria-label="Navigation principale" style={rowStyle(active)}>
+    <aside ref={host} className={s.compact} data-open={open || undefined} aria-label="Navigation principale" >
       <ControlButton
         variant="icon"
         size="row"
@@ -286,7 +311,7 @@ function CompactMenu({ active, onPick, initiallyOpen }: { active: Item; onPick: 
         onClick={() => setOpen((now) => !now)}
       >
         <span key={String(open)} className={`${s.circleFace} motion-mark`}>
-          {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="mark" size="sm" />}
+          {open ? <CloseIcon size={iconSize.md} /> : <CornerMark />}
         </span>
       </ControlButton>
       <nav className={s.drop} aria-label="Parcourir FrenchPrep" inert={!open}>
@@ -320,6 +345,77 @@ function CompactMenu({ active, onPick, initiallyOpen }: { active: Item; onPick: 
         })}
       </nav>
     </aside>
+  );
+}
+
+/** Real speech through the real player, with the free voice, so the sound card has something to hold. */
+function tryTheSound() {
+  void playFrenchAudio(
+    "Bien que le télétravail séduise de nombreux salariés, beaucoup regrettent les échanges du quotidien. Les entreprises cherchent donc un équilibre entre la maison et le bureau.",
+    {
+      source: { title: "Essai du son", href: "/design/sidebar" },
+      customSettings: { engine: "edge" },
+    } as Parameters<typeof playFrenchAudio>[1],
+  );
+}
+
+/**
+ * Stands in for Réglages, Apparence, where the build puts these two choices. No tab on the menu's side:
+ * this is the only way between full and compact on a computer, and it uses the real menu's own state.
+ */
+function SampleSettings({
+  hidden,
+  shelfSide,
+  setShelfSide,
+}: {
+  hidden: boolean;
+  shelfSide: ShelfSide;
+  setShelfSide: (side: ShelfSide) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const setCompact = (compact: boolean) => {
+    if (compact === hidden) return;
+    document.querySelector<HTMLElement>(compact ? ".sidebar-edge-close" : ".sidebar-reopen")?.click();
+  };
+  return (
+    <div className={s.setting} data-sample-settings>
+      <ControlButton variant="icon" size="row" tooltip="Réglages" aria-expanded={open} data-settings-button onClick={() => setOpen((now) => !now)}>
+        <SettingsIcon size={iconSize.md} />
+      </ControlButton>
+      {open && (
+        <section className={`${s.settingPanel} material-frost motion-enter`} aria-label="Réglages, Apparence">
+          <h2 className={s.settingTitle}>Réglages · Apparence</h2>
+          <span className={s.settingName}>Menu</span>
+          <ControlGroup aria-label="Menu" data-menu-setting>
+            <ControlButton size="row" variant={hidden ? "quiet" : "primary"} icon={<PanelLeft size={iconSize.sm} />} aria-pressed={!hidden} onClick={() => setCompact(false)}>
+              Complet
+            </ControlButton>
+            <ControlButton size="row" variant={hidden ? "primary" : "quiet"} icon={<PanelLeftDashed size={iconSize.sm} />} aria-pressed={hidden} onClick={() => setCompact(true)}>
+              Compact
+            </ControlButton>
+          </ControlGroup>
+          <span className={s.settingName}>Boutons en bas</span>
+          <ControlGroup aria-label="Emplacement des boutons" data-shelf-setting>
+            {SHELF_SIDES.map(({ side, name, icon: Glyph }) => (
+              <ControlButton
+                key={side}
+                size="row"
+                variant={shelfSide === side ? "primary" : "quiet"}
+                icon={<Glyph size={iconSize.sm} />}
+                aria-pressed={shelfSide === side}
+                onClick={() => setShelfSide(side)}
+              >
+                {name}
+              </ControlButton>
+            ))}
+          </ControlGroup>
+          <span className={s.settingName}>Pour essayer la carte du son</span>
+          <ControlButton size="row" icon={<ListenIcon size={iconSize.sm} />} data-try-sound onClick={tryTheSound}>
+            Lancer un son
+          </ControlButton>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -364,6 +460,9 @@ export default function SidebarSample({
     box.style.width = `var(${name})`;
     probe.append(box);
     doc.documentElement.style.setProperty("--sample-gutter", `${box.getBoundingClientRect().width}px`);
+    // Compact: the page is centred in the whole window, with its top line clear of the circle.
+    if (hidden) doc.documentElement.style.setProperty("--sample-topbar", "calc(var(--space-7) + var(--space-6))");
+    else doc.documentElement.style.removeProperty("--sample-topbar");
     box.remove();
   };
   useEffect(dress);
@@ -390,25 +489,7 @@ export default function SidebarSample({
       ) : (
         <FullMenu active={active} onPick={pick} phone={false} />
       )}
-      {!phone && (
-        <div className={s.setting} data-shelf-setting>
-          <span className={s.settingName}>Boutons en bas</span>
-          <ControlGroup aria-label="Emplacement des boutons">
-            {SHELF_SIDES.map(({ side, name, icon: Glyph }) => (
-              <ControlButton
-                key={side}
-                size="row"
-                variant={shelfSide === side ? "primary" : "quiet"}
-                icon={<Glyph size={iconSize.sm} />}
-                aria-pressed={shelfSide === side}
-                onClick={() => setShelfSide(side)}
-              >
-                {name}
-              </ControlButton>
-            ))}
-          </ControlGroup>
-        </div>
-      )}
+      {!phone && <SampleSettings hidden={hidden} shelfSide={shelfSide} setShelfSide={setShelfSide} />}
     </div>
   );
 }

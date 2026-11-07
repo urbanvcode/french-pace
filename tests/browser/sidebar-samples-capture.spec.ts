@@ -146,16 +146,36 @@ for (const theme of themes) {
     await shot(page, `full-home-${theme}-1440`);
     await open(page, "page=listening", theme, 1440, 900);
     await shot(page, `full-listening-${theme}-1440`);
-    // The real tab goes from full to compact, and back.
-    await page.locator(".sidebar-edge-close").click();
+    // The setting goes from full to compact, and back; no tab on the side.
+    await expect(page.locator(".sidebar-edge-close")).toBeHidden();
+    await page.locator("[data-settings-button]").click();
+    await page.waitForTimeout(400);
+    await shot(page, `settings-open-${theme}-1440`);
+    await page.locator("[data-menu-setting]").getByRole("button", { name: "Compact" }).click();
     await expect(page.locator("[data-menu-circle]")).toBeVisible();
     await page.waitForTimeout(500);
-    await shot(page, `compact-listening-closed-${theme}-1440`);
-    await page.locator(".sidebar-reopen").click();
+    await shot(page, `settings-compact-${theme}-1440`);
+    await page.locator("[data-menu-setting]").getByRole("button", { name: "Complet" }).click();
     await expect(page.locator("[data-menu-circle]")).toBeHidden();
+    await page.locator("[data-settings-button]").click();
 
     await open(page, "", theme, 1440, 900, true);
     await shot(page, `compact-closed-${theme}-1440`);
+    // Centred: as much room on each side of the page.
+    const sides = await page.frameLocator("iframe").locator(".home-dashboard").evaluate((home) => {
+      const box = home.getBoundingClientRect();
+      return { left: box.left, right: document.documentElement.clientWidth - box.right };
+    });
+    fs.writeFileSync(path.join(dir!, `centred-${theme}.json`), JSON.stringify(sides));
+    // The corner's mark and the tutor's, at their real size, side by side.
+    const circle = await page.locator("[data-menu-circle]").screenshot();
+    const tutor = await page.locator("[data-tutor-launcher] button").screenshot();
+    const canvas = await page.context().newPage();
+    await canvas.setViewportSize({ width: 220, height: 90 });
+    const img = (png: Buffer) => `<img style="display:block" src="data:image/png;base64,${png.toString("base64")}">`;
+    await canvas.setContent(`<body style="margin:0;height:90px;display:flex;gap:32px;align-items:center;justify-content:center;background:${theme === "dark" ? "#19191d" : "#f5f5f7"}">${img(circle)}${img(tutor)}</body>`);
+    await canvas.screenshot({ path: path.join(dir!, `marks-side-by-side-${theme}.png`) });
+    await canvas.close();
     await page.locator("[data-menu-circle]").click();
     await page.waitForTimeout(160);
     await shot(page, `compact-coming-down-${theme}-1440`);
@@ -195,16 +215,37 @@ test("with a job and sound: the room, and where every icon lands", async ({ page
       await page.waitForTimeout(500);
       await shot(page, `full-${query ? "listening" : "home"}-busy-light-${width}x${height}`);
       if (width === 1440 && height === 900 && !query) {
+        await page.locator("[data-settings-button]").click();
         for (const name of ["Centre", "Droite"]) {
           await page.locator("[data-shelf-setting]").getByRole("button", { name }).click();
           await page.waitForTimeout(300);
           await shot(page, `full-busy-${name}-light-1440`);
-          await page.locator("[data-shelf] [data-shelf-button=bell]").click();
-          await page.waitForTimeout(400);
-          await shot(page, `full-panel-${name}-light-1440`);
-          await page.keyboard.press("Escape");
         }
         await page.locator("[data-shelf-setting]").getByRole("button", { name: "Gauche" }).click();
+        await page.locator("[data-settings-button]").click();
+        await page.waitForTimeout(300);
+        // Everything in the row answers.
+        for (const button of ["bell", "mail", "user"]) {
+          await page.locator(`[data-shelf-button=${button}]`).click();
+          await expect(page.getByRole("dialog", { name: { bell: "Notifications", mail: "Messages", user: "Profil" }[button] })).toBeVisible();
+          await shot(page, `row-${button}-light-1440`);
+          await page.keyboard.press("Escape");
+        }
+        await page.locator("[data-slot=job] button").first().click();
+        await page.waitForTimeout(500);
+        await shot(page, "row-job-light-1440");
+        await page.keyboard.press("Escape");
+        await page.mouse.click(800, 500);
+        await page.locator("[data-sound-entry]:visible").click();
+        await page.waitForTimeout(500);
+        await shot(page, "row-sound-light-1440");
+        await page.keyboard.press("Escape");
+        await page.mouse.click(800, 500);
+        await page.locator("[data-tutor-launcher] button").click();
+        await expect(page.locator("[data-tutor-dock]")).toBeVisible();
+        await shot(page, "row-tutor-light-1440");
+        await page.keyboard.press("Escape");
+        await page.locator("[data-tutor-launcher] button").click().catch(() => {});
         await page.waitForTimeout(300);
       }
       await expect(page.locator("[data-shelf]")).toHaveAttribute("data-place", "corner");
@@ -246,8 +287,12 @@ test("a short video of what moves", async ({ browser, baseURL }) => {
     await stage.getByRole("link", { name }).click();
     await page.waitForTimeout(800);
   }
-  await page.locator(".sidebar-edge-close").click();
-  await page.waitForTimeout(800);
+  await page.locator("[data-settings-button]").click();
+  await page.waitForTimeout(500);
+  await page.locator("[data-menu-setting]").getByRole("button", { name: "Compact" }).click();
+  await page.waitForTimeout(600);
+  await page.locator("[data-settings-button]").click();
+  await page.waitForTimeout(400);
   await page.locator("[data-menu-circle]").click();
   await page.waitForTimeout(1200);
   for (const id of ["tutor", "grammar", "reading", "plan"]) {
@@ -260,7 +305,5 @@ test("a short video of what moves", async ({ browser, baseURL }) => {
   await page.waitForTimeout(1000);
   await page.locator("[data-menu-circle]").click();
   await page.waitForTimeout(800);
-  await page.locator(".sidebar-reopen").click();
-  await page.waitForTimeout(1000);
   await context.close();
 });
