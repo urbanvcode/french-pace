@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+25 — 2026-11-07 · Development
+
+- Listening's new generator, still switched off for learners, checks sorting questions without seeing the answer and flags a day's words missing from the document.
+
 ## 1.7.14+24 — 2026-11-07 · Development
 
 - The old tutor is gone: the new tutor, full page and docked, is now the only one. Conversations from the old tutor still move into it the first time it opens on a device.
