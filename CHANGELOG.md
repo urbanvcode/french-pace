@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+4 — 2026-11-08 · Development
+
+- The band of light that spilled outside the bell, mail and profile marks is gone.
+- The queue, tutor and button marks in the shelf now share one surface, in light and dark.
+
 ## 1.7.15+3 — 2026-11-08 · Development
 
 - TCF writing and speaking estimates now place each level at the middle of its official score band. A2 on every task gives 4/20 (it gave 5/20), with a range of 2 to 6 instead of 2 to 7. When the tasks average between A1 and B1, a few results come out one level lower than before (B1 with NCLC 5 becomes A2 with NCLC 4). TEF estimates and the reading and listening estimates are unchanged.
