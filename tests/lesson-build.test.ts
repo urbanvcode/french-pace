@@ -520,3 +520,55 @@ test("a punctuation call that fails or changes a word never fails the lesson: it
   }
   usePunctuationAsker(null);
 });
+
+test("a lesson stopped while its captions were being punctuated gets its sentences when it is started again", async () => {
+  let asked = 0;
+  usePunctuationAsker(() => (_prompt, signal) => {
+    asked += 1;
+    return new Promise<string>((_resolve, reject) => signal?.addEventListener("abort", () => reject(new Error("stopped")), { once: true }));
+  });
+  useSourceResolver(async () => video());
+  install();
+  const id = track(await startLessonBuild({ kind: "link", source: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }, { level: "B1", skill: "listening" }, options));
+  await waitFor("the pass to start", () => asked === 1);
+  assert.equal(stopBuild(id), true);
+  await waitForLessonBuild(id);
+  const stopped = await db.lesson.findUniqueOrThrow({ where: { id }, include: { sentences: { orderBy: { orderIndex: "asc" } } } });
+  assert.deepEqual(stopped.sentences.map((s) => s.frenchText), CAPTION_ROWS.map((r) => r.text), "stopped with the rows it had");
+  // Started again: the text is already there, but the sentences are still to be made.
+  let again = 0;
+  usePunctuationAsker(() => async () => {
+    again += 1;
+    return JSON.stringify({ sentences: CAPTION_SENTENCES });
+  });
+  startBuild(id, options);
+  const lesson = await finish(id);
+  assert.equal(again, 1);
+  assert.equal(lesson.analysisStatus, "ready");
+  assert.ok(lesson.sentences.length >= 6 && lesson.sentences.every((s) => /[.!?…]$/u.test(s.frenchText)));
+  assert.equal(lesson.rawText, lesson.sentences.map((s) => s.frenchText).join(" "));
+  assert.ok(lesson.sentences.every((s) => s.englishText), "translated on the sentences, not on the old rows");
+  assert.equal(punctuationOfLastBuild(id)?.applied, 1);
+  usePunctuationAsker(null);
+});
+
+test("a lesson that already has translations is never punctuated again by a retry", async () => {
+  usePunctuationAsker(() => async () => {
+    throw new Error("network down");
+  });
+  useSourceResolver(async () => video());
+  install();
+  const id = track(await startLessonBuild({ kind: "link", source: "youtube", url: "https://www.youtube.com/watch?v=abcdefghijk" }, { level: "B1", skill: "listening" }, options));
+  const first = await finish(id);
+  assert.ok(first.sentences.every((s) => s.englishText), "translated on the unpunctuated rows");
+  let calls = 0;
+  usePunctuationAsker(() => async () => {
+    calls += 1;
+    return JSON.stringify({ sentences: CAPTION_SENTENCES });
+  });
+  startBuild(id, options);
+  const after = await finish(id);
+  assert.equal(calls, 0);
+  assert.deepEqual(after.sentences.map((s) => [s.frenchText, s.englishText]), first.sentences.map((s) => [s.frenchText, s.englishText]));
+  usePunctuationAsker(null);
+});

@@ -4902,3 +4902,46 @@ The post-gate fixes on a full gate; `reply-version`'s id naming live; other prov
 
 **Draft changelog, for the manager.** "The quiz under a lesson now uses the shared quiz screen and results: choose, check, see why, and try again. The test keeps its clock, pause and new series, old unfinished tests still open where you left them, and each earlier attempt now links to its page of answers."
 
+## Clean link rerun and the stopped-lesson fix (2026-11-07, branch `claude/overhaul-link-rerun`, cut from `2d8e6112` at 1.7.14+23, version left alone)
+
+**In plain language.** The 7 real links ran again on a quiet Luna, one lesson at a time: all 7 usable, but the 3-minute target is still missed (3 of 7). The punctuation step held on both unpunctuated videos. Checking it turned up one hole, now fixed: a lesson stopped while its captions were being punctuated, then started again, skipped the step and kept the unpunctuated rows. `/api/ingest` has no punctuation and none was added (see below). No flag moved, no target was lowered.
+
+**The run.** 13:50 to 14:16 on 7 Nov, `node scripts/real-links-run.mjs` (label `clean`) on a fresh backup of `french-prep-competences\prisma\dev.db`, yt-dlp 2026.10.26, FFmpeg 9.0.2. Luna was reserved for this run by the manager; nothing else of mine used it. 71 calls, all ok. **The settings took effect:** after the first job the telemetry showed `codex-cli` on `gpt-6-luna`, the four `link-*` recipes (the v2 build path), and no other provider; the YouTube lessons were fetched through the real yt-dlp (first content 7.8 to 16.6 s) and the two unpunctuated ones carried a punctuation report. The build functions don't read `FRENCHPREP_ENGINE_LINK_LESSON`; the gate wrapper sets it and the routes would need it.
+
+| Link | First content | Complete | Calls (punctuation) / repairs | Questions | Rows at a sentence end |
+|---|---:|---:|---|---:|---|
+| RFI Journal en français facile | 1.2 s | 171 s | 7 / 1 | 15 | 30 of 35 (RFI paragraphs) |
+| TEDx, human captions, 9 min | 9.4 s | 166 s | 9 / 1 | 15 | 107 of 107 |
+| ARTE, auto, punctuated, 5 min | 7.8 s | **388 s** | 10 / 2 | 15 | 55 of 56 |
+| Easy French, auto, unpunctuated, 9 min | 8.6 s | 224 s | 11 (1) / 1 | 13 | **114 of 114** |
+| HugoDécrypte, auto, punctuated, 10 min | 11.5 s | 156 s | 9 / 0 | 12 | 104 of 111 |
+| Nota Bene, human captions, 21 min | 16.6 s | 186 s | 11 / 0 | 13 | 200 of 206 |
+| innerFrench, auto, unpunctuated, 28 min | 15.0 s | 204 s | 14 (3) / 0 | 12 | **190 of 197** |
+
+**Against each target (sample of 7 lessons; 6 YouTube).**
+
+| Target | Result | Verdict |
+|---|---|---|
+| First content ≤60 s, YouTube | 6 of 6, 7.8 to 16.6 s (median 10.5 s) | Met |
+| First content ≤10 s, RFI | 1 of 1, 1.2 s | Met on 1 link |
+| Complete within 3 minutes | **3 of 7** (RFI 171, TEDx 166, Hugo 156); median 186 s, slowest 388 s | **Missed.** The quiet run gave the same count as the busy one (3 of 7, median 205 s) |
+| Usable | 7 of 7 first run; no proof missing | Not shown: 7 can't show 98% |
+| Calls per lesson | average 10.1 (7 to 14); 0 of 7 at ≤4 | Missed against the activity target of 4 (no link-lesson target exists) |
+| Repairs ≤2 | average 0.7, most 2; 7 of 7 | Met |
+
+**Why the time doesn't move on a quiet Luna.** Every lesson's time is the questions call (118 to 147 s each, six times; the questions output is 27,000 to 33,000 characters) plus its review, plus about 37 s for the punctuation windows on an unpunctuated video, plus another 146 s for each questions repair. ARTE's 388 s is two such calls in a row (a questions call of 147 s, then its repair of 146 s). The three lessons with no repair finished in 156, 186 and 204 s; Nota Bene missed by 6 s and innerFrench by 24 s, which is its punctuation. The other parts (translations, vocabulary, connectors) take 8 to 45 s each but wait up to 60 s in the call queue behind the questions calls, since each lesson starts four jobs at once against the call cap of 4. The 3-minute target can't be met by quiet alone. It would need a faster questions call, fewer repairs, or the questions allowed to arrive after the lesson is readable.
+
+**Does the punctuation fix hold.**
+- **Unpunctuated captions:** 2 of 2 applied, 4 of 4 windows (1 call on Easy French, 3 on innerFrench), rows at a sentence end 114 of 114 and 190 of 197 (97%; the rest are a window's last sentence and a few sentences over 240 characters). With the earlier runs, windows of 8,000 characters have worked 14 of 14 (8 in lesson runs, 6 in probes).
+- **Punctuated captions and RFI:** 5 of 5 made no punctuation call (TEDx, ARTE, Hugo, Nota Bene, RFI); 8 of 8 over all runs of punctuated videos with this code.
+- **Questions read:** Easy French, **one of 13 has two defensible answers** (« Qu'est-ce qui rend Paris belle aux yeux de cette personne ? »: the key « Sa lumière, ses bâtiments et la différence entre ses quartiers » and « La même lumière à toute heure et dans toutes les saisons » both fit « quelles que soient les saisons… une lumière exceptionnelle »), and one proof that doesn't hold the reason its question asks for (the « à vingt ans » question quotes « depuis l'âge de 20 ans, avec Murphy… », a speech-recognition garble). innerFrench: none in 12.
+- **Stopped and started again: this was broken, now fixed.** Reproduced first with a fake model reply: a lesson stopped during the pass kept its caption rows and its retry made 0 punctuation calls, because the source stage returns early when the text already exists. `sourceStage` now, on a YouTube lesson with caption timing, looks at the saved rows and punctuates them when they need it, **only while none has a translation**, so a lesson whose parts already ran is never rewritten. Tested with fakes: stopped then started again gets its sentences and translations (1 call), and a lesson already translated on unpunctuated rows makes 0 calls on a retry. Two deliberate breaks (the guard removed, the call removed), each caught. **Not run on real Luna**: the window was for the 7 lessons.
+- **`/api/ingest`: not covered, by design so far.** The route has no model connection (the old creator doesn't send one to it) and makes no call, so a lesson made through it, which is what the old creator does with the flag on `legacy`, keeps the caption rows cut by length. I read the route; I did not run it. Nothing changes until the flag moves; then `/api/lessons/start`, which does punctuate, is the path.
+
+**Results on this tree.** `npm run typecheck`, `check:design` (0 violations), `check-green` (0 violations, 64 preserved) and `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. `npm test` twice, each 2,498 tests: second run 2,497 passed, 0 failed, 1 known TODO; **first run 1 failed**, `lesson-build-routes.test.ts:96` (« a link makes the lesson and answers at once »: the source stage read `waiting`, not `running`, right after the start). That file isn't touched here; it passed 6 of 6 alone afterwards and in the second full run, so I take it as a start-up race under load, not shown to be anything more. New: 2 tests in `tests/lesson-build.test.ts`.
+
+**Not verified.** The stopped-and-retried fix on a real model; `/api/ingest` by running it; a quiet run of the questions with a smaller or faster call; row times by ear; screens (none opened).
+
+**Decisions for the user.**
+1. The 3-minute target is missed on a quiet connection too (3 of 7). What would you change: the questions call, the repairs, or what "complete" counts?
+2. `/api/ingest` on `legacy` doesn't punctuate: leave until the flag moves, or send it a connection?
