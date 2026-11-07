@@ -253,12 +253,14 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
       <ControlButton
         size="row"
         icon={generating ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} aria-hidden="true" />}
+        tooltip={provider === "manual" ? noProvider : generateLabel}
+        aria-label={generateLabel}
         aria-disabled={generating || provider === "manual" || undefined}
         onClick={() => {
           if (provider !== "manual") void generate();
         }}
       >
-        {generating ? "Génération en cours…" : generateLabel}
+        {generating ? "Génération en cours…" : "Nouvelles questions"}
       </ControlButton>
     </>
   );

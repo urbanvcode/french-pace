@@ -4620,3 +4620,49 @@ Counts are runs of the three specs together (grammar-entry, lesson-wizard, text-
 The user asked whether every screen ends up on the one design system. The plan didn't guarantee it: vocabulary, word lists and Réglages had no rebuild chunk, Grammar Studio and `globals.css` were out of scope, and `check:design` only stops counts rising. On 1.7.14+23 the counts were 3,760 hard-coded colours (about 2,770 of them in `globals.css`), 888 raw buttons, 380 direct icons, 81 AI icons, 266 inline colours and 35 `backdrop-filter`.
 
 The user's words: no hardcoded stuff, unify the design language so it's easier to change, update or redesign. Added 12.9, 12.10, 12.11, 14.0 and 14.2a, five chunks, in `PLAN.md`. The proof is zero counts plus a token swap test that stays in the suite. The baseline was lowered to today's counts, so a file can't rise back.
+
+## Lesson quiz on the quiz shell: Chunk 10.8 (2026-11-07, branch `claude/overhaul-10-8-quizplayer`, cut from `642b2486`, overhaul tip `d746d5f1` merged, version left alone, review gate: nothing merged)
+
+**In plain language.** The quiz under a lesson (« Testez votre compréhension ») now runs on the shared quiz frame and the shared results. Every answer is a click. Each answer is still checked as it is given, and the attempt is still written once, at the end. Old drafts in the browser, old stored attempts and replaced series all still open.
+
+**What's here (`src/components/quiz/`).**
+- **`lesson-quiz.ts`:** the pure part: public question to the shell's choice question, letters to positions and back, grades, the browser draft in every shape it was ever kept, and every stored attempt shape.
+- **`lesson-quiz-adapter.ts`:** the shell's adapter. It checks an answer at `/api/quiz` with its question id, as before, keeps everything in this browser in the same `frenchprep:quiz:<lesson>` key and the same letters, and writes the attempt at the end.
+- **`QuizPlayer.tsx`:** the mount: clock, pause, new series, restart, results. **`LessonQuizHistory.tsx`:** the history, rebuilt on shared parts and its own token CSS (`.attempt-*` legacy classes had hard-coded colours and pushed a phone's page 175 px wide).
+- **`/api/quiz`:** the finish reply keeps `score`, `total`, `questions`, `attempt` and adds `results` (11.1's review and the keys, for that attempt only). New `GET /api/quiz?attemptId=`: the results of a finished attempt, so a reopened page shows them. A replaced attempt gives 404. The one-question check and the replaced-series write are unchanged.
+- **Nothing added to `quiz-system/` or `fixtures.ts`.** `src/app/study/[id]/page.tsx` is unchanged: it already selects public fields only (a break of that select is caught by the spec).
+
+**Decisions to look at.**
+- **Mode `practice-immediate`, with `retryable`, not the `practice-batch` the 10.1 table says.** The old screen checked each answer at once and let the learner change it. Batch would have taken that away. So: choose, « Vérifier », see why, « Réessayer » to change. The old screen checked on the click; now there is a « Vérifier » step, as on every immediate screen.
+- **A restored answer is checked again when the page opens** (one `/api/quiz` call each, no AI), so it shows its correction as before. One that can't be checked stays answered, and « Vérifier » works.
+- **A finished test is remembered in the browser as an attempt id**, not as a result. Reopening shows the same results through the new GET. The old screen's own finished draft (it holds `result`) opens a clean quiz: that attempt is in the history. This also fixes an old slip: the old screen wrote the result back after clearing it.
+- **Pause** hides the quiz (kept mounted) and keys do nothing; the clock and the pause survive a reload. « Recommencer » from the pause card now asks first.
+- **The level pill is gone** (the one line above a question is the reading skill: « Idée générale »). Competence is shown once, by the shell.
+- **Dead code left out:** the "coach" panel with option analysis and the AI « Pourquoi mon choix était un piège » never showed (its mode was a constant). `/api/quiz/explain` has no caller now; I left the route.
+- **Tutor button on a wrong answer** is kept, with `AiIcon`.
+- **History** gets « Analyser mes réponses » per attempt (11.1's page already opens `source=quiz`).
+- **Not changed:** two identical finish posts still make two attempts on the server (the shell stops a double press; a retry after a lost reply could still double). Not in the chunk's scope; the care point from 10.1's table.
+
+**Design.** `check:design` 0, `check-green` 0. The file's four baseline entries are removed, so `QuizPlayer.tsx` is held at zero; the new files start at zero. Global `.lesson-quiz*` and `.revision-*` CSS stays: `GrammarPracticeStudio`, `ReadingExamPlayer`, `ExerciseStudio`, `RevisionStudio` and `PracticeRunner` still use them.
+
+**Real data.** A read-only backup of the overhaul database in `E:\Generation\fp-work\10.8-db\real.db`: 6 lessons, 5 quiz questions (the sample lesson), 3 attempts. The 3 attempts belong to a reading exam lesson (plain answers, 39 questions, no stored questions), which the quiz screen never opens; they open as that exam in 11.1. So the real data is small: the sample lesson's 5 questions are the fixture of the browser spec, and every other shape (envelope series, replaced series, plain) is hand-made in the tests. No real learner series exists.
+
+**Tests.** `tests/lesson-quiz.test.ts`: 24 (drafts in every shape, grades, stored attempts, the adapter with a fake route and storage, the route and the results on a real test database, what's removed). `tests/browser/lesson-quiz-flow.spec.ts`: 14 + 4 capture runs, through the real routes and database: check as given, keys, change an answer, finish once, double press, failed check and failed finish with retry, reopen on results, restart, an old half-done draft and an old finished draft, no key in the page, history in three shapes with analysis links and the results route, pause and clock, new series with interrupted record and reload, and layout at 1440 and 390. `app.spec.ts`, `lesson-parts.spec.ts` and `tutor-dock.spec.ts` moved to the new markup.
+
+**Final runs, on the merged tree.**
+- Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes.
+- `npm test`, twice: 2,520 tests, 2,519 passed, 0 failed, 1 skipped-as-`todo` (the known one), each.
+- Browser, retries off: `lesson-quiz-flow`, `app`, `lesson-parts`, `tutor-dock`, `answer-analysis`, `design-quiz-results` and `design-quiz-choice`: 161 passed, 18 skipped (capture runs of other chunks and this one), 0 failed.
+- After that, one change of a label (the results' « Générer de nouvelles questions » pill reached past a phone's card, so it reads « Nouvelles questions », with the full name as its tooltip and accessible name): typecheck, `check:design`, `check-green`, `lesson-quiz.test.ts` (24 of 24) and `lesson-quiz-flow` (14 passed, 4 capture runs skipped) were rerun; **the build and `npm test` were not**.
+- The full browser suite was not run.
+
+**Deliberate breaks, one line each, with the good copy put back every time.** 27, all caught: 17 by the unit tests (drafts, grades, the adapter, the route, the results), 10 by the flow spec (second try, keys and display while stopped, history after the end, restart, replaced series and its question, the pause kept, the analysis link, the time of a replaced attempt). Two of the first 28 were dropped when I found the study page already selects public fields only, so my extra mapping and its helper were redundant and are gone; instead the select itself was broken, and the "no answer key" spec caught it.
+
+**Shots.** 32 viewport shots in `E:\Generationp-work.8-shots\`, after settling, at 1440 and 390 px, light and dark: `question`, `checked-wrong`, `checked-right`, `paused`, `results`, `results-all`, `history`, `history-open`. I read about 10 on the finished code, in both themes and widths, not all 32. Capture again with `FRENCHPREP_LESSON_QUIZ_SHOTS_DIR=<dir> node scripts/run-isolated-tests.mjs browser tests/browser/lesson-quiz-flow.spec.ts -g screenshots`. The floating « Demander au tuteur » pill is the app's, and at 1440 × 900 it can sit over « Réessayer » and at the foot of a phone's page: not this chunk's, for U.3.
+
+**Not verified.** A real AI new series (the generate route is answered with a stored series; the real route and the real `PracticeSession` read are covered by unit tests). Real sound. A screen reader. Firefox and Safari. A browser on the learner's own database: the real data holds only the sample lesson's five questions and no real series. The full browser suite. A double post of the finish after a lost reply (still two attempts on the server).
+
+**Old hits left, for 14.0.** None in the files I wrote or rewrote. `src/app/study/[id]/page.tsx` is unchanged, and has no baseline hits.
+
+**Draft changelog, for the manager.** "The quiz under a lesson now uses the shared quiz screen and results: choose, check, see why, and try again. The test keeps its clock, pause and new series, old unfinished tests still open where you left them, and each earlier attempt now links to its page of answers."
+
