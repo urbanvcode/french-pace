@@ -6,6 +6,7 @@ import { documentText, type QuestionDocument } from "@/lib/quiz/question-prompt"
 import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
 import { analysisSchema, checkQuizQuestions, normalizeAnalysisInput, type Analysis } from "@/lib/schemas";
 import { PartDefectError } from "../engine/defects";
+import { endsTheJob } from "./link-enrichment";
 import type { GenerationRecipe, PartRunContext, RecipePart } from "../engine/recipe";
 import type { GenerationProvider } from "../providers/types";
 import { REVIEW_PART, questionReviewPart } from "./question-review";
@@ -115,14 +116,86 @@ export function tidyLinkReply(reply: string, sentences: readonly { id: string; t
   return anchorEvidence(tidyReply(anchored, document), sentences, listening);
 }
 
-const SOURCE_RULES = `
-SOURCE RÉELLE : ce document n’a pas été écrit pour un exercice. Pose des questions sur ce qu’il dit vraiment, jamais sur ce qu’il ne dit pas, et ignore ce qui ne fait pas partie du contenu (crédits, renvois vers d’autres pages). Une preuve est copiée d’un seul paragraphe ou d’une seule réplique. Répartis les questions du début à la fin du document. Si le document ne porte pas le nombre demandé, écris moins de questions : n’en invente jamais.`;
+const SOURCE_RULES = (spread: string) => `
+SOURCE RÉELLE : ce document n’a pas été écrit pour un exercice. Pose des questions sur ce qu’il dit vraiment, jamais sur ce qu’il ne dit pas, et ignore ce qui ne fait pas partie du contenu (crédits, renvois vers d’autres pages). Une preuve est copiée d’un seul paragraphe ou d’une seule réplique.${spread} Si le document ne porte pas le nombre demandé, écris moins de questions : n’en invente jamais.`;
+const WHOLE_SPREAD = " Répartis les questions du début à la fin du document.";
 
 /** The reading rules already ask for this; the listening ones are shared with activities that don't. */
 const LISTENING_ENGLISH = `
 TRADUCTION : chaque prompt a aussi le champ textEnglish, traduction anglaise naturelle de son énoncé.`;
 
-type QuestionsOutput = { items: unknown; found: { code: string; questionId?: string; message: string }[] };
+/** A set this long goes out as one call. Above it, one call per section (7.7): the time follows what a call writes. */
+const SINGLE_CALL_QUESTIONS = 6;
+const QUESTIONS_PER_CALL = 5;
+const EDGE_WORDS = 8;
+
+export type QuestionSection = { from: number; to: number; min: number; max: number };
+
+/** How a set is cut: the document in runs of rows of about the same length, the questions shared out evenly. */
+export function questionSections(sentences: readonly { text: string }[], max: number): QuestionSection[] {
+  const calls = max <= SINGLE_CALL_QUESTIONS ? 1 : Math.min(sentences.length, Math.ceil(max / QUESTIONS_PER_CALL));
+  const lengths = sentences.map(({ text }) => text.length);
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const sections: QuestionSection[] = [];
+  let from = 0;
+  let reached = 0;
+  for (let index = 0; index < calls; index += 1) {
+    const share = Math.floor(max / calls) + (index < max % calls ? 1 : 0);
+    const left = calls - index - 1;
+    let to = from;
+    reached += lengths[to];
+    // Each section stops at its share of the text, and leaves a row for each one after it.
+    while (to + 1 < sentences.length - left && (index === calls - 1 || reached + lengths[to + 1] / 2 <= (total * (index + 1)) / calls)) reached += lengths[++to];
+    sections.push({ from, to, min: Math.max(1, Math.ceil(share * 0.75)), max: share });
+    from = to + 1;
+  }
+  return sections;
+}
+
+const opening = (text: string) => collapsed(text).split(" ").slice(0, EDGE_WORDS).join(" ");
+const closing = (text: string) => collapsed(text).split(" ").slice(-EDGE_WORDS).join(" ");
+
+/** What one call of a split set is asked. Everything else in its prompt is the whole set's. */
+function sectionRule(section: QuestionSection, index: number, calls: number, sentences: readonly { text: string }[], listening: boolean) {
+  const where = listening
+    ? `les répliques [${section.from}] à [${section.to}]`
+    : `le passage qui va de « ${opening(sentences[section.from].text)} » à « ${closing(sentences[section.to].text)} »`;
+  return `
+PARTIE ${index + 1} SUR ${calls} : cet appel n’écrit qu’une partie de la série ; les autres parties sont écrites à part, sur les autres passages. Le NOMBRE donné plus haut vaut pour toute la série : ici, écris de ${section.min} à ${section.max} questions sur ${where}, réparties dans ce passage, chacune avec sa preuve copiée de ce passage. Le reste du document sert seulement de contexte : une bonne réponse doit rester la seule défendable au regard de tout le document. ${index === 0 ? "Une question de cette partie peut porter sur l’idée générale du document." : "Ne pose pas de question sur l’idée générale du document : la première partie s’en charge."}
+Retourne uniquement le tableau JSON.`;
+}
+
+/** The questions in a reply, or null if it holds none in a form that can be read. */
+function repliedQuestions(text: string) {
+  let parsed: unknown;
+  try {
+    parsed = parseGeneratedJson(text);
+  } catch {
+    return null;
+  }
+  const record = parsed as { questions?: unknown; kind?: unknown } | null;
+  const list = Array.isArray(parsed) ? parsed : Array.isArray(record?.questions) ? record.questions : typeof record?.kind === "string" ? [record] : null;
+  return list && (list as unknown[]).filter((item): item is Record<string, unknown> => !!item && typeof item === "object" && !Array.isArray(item));
+}
+
+/** An id is the code's to give: a question without one could otherwise only be repaired with the whole set. */
+function withIds(text: string) {
+  const list = repliedQuestions(text);
+  if (!list) return text;
+  const taken = new Set(list.map((item) => item.id));
+  let next = 0;
+  const free = () => {
+    do next += 1;
+    while (taken.has(`q${next}`));
+    return `q${next}`;
+  };
+  return JSON.stringify(list.map((item) => (typeof item.id === "string" && item.id ? item : { ...item, id: free() })));
+}
+
+/** What became of a split set's calls: how many, which were asked twice, which sections gave nothing. */
+export type QuestionCalls = { sections: number; askedAgain: number[]; lost: number[] };
+
+type QuestionsOutput = { items: unknown; found: { code: string; questionId?: string; message: string }[]; calls?: QuestionCalls };
 
 const baseQuestions = questionsPart();
 
@@ -183,6 +256,12 @@ export const linkQuestionsPart = (): RecipePart => ({
     const rules = listening
       ? listeningQuestionRules({ listeningQuestionMode: "mcq" } as Parameters<typeof listeningQuestionRules>[0], wholeSet)
       : readingQuestionRules(1, wholeSet);
+    const tidied = (text: string) => tidyLinkReply(text, input.sentences, documentText(document), listening);
+    const english = listening ? LISTENING_ENGLISH : "";
+    // Only a first try is cut. A repair of named questions writes little; a repair of a whole set
+    // is what is left when even the sections gave too little.
+    const sections = repair ? [] : questionSections(input.sentences, count.max);
+    let calls: QuestionCalls | undefined;
     const output = (await baseQuestions.run({
       ...context,
       jobInput: {
@@ -193,13 +272,44 @@ export const linkQuestionsPart = (): RecipePart => ({
         allowedKinds: ["choice"],
       },
       complete: async (request) => {
-        const result = await complete({ ...request, prompt: request.prompt + SOURCE_RULES + (listening ? LISTENING_ENGLISH : "") + rules });
-        return { ...result, text: tidyLinkReply(result.text, input.sentences, documentText(document), listening) };
+        if (sections.length < 2) {
+          const result = await complete({ ...request, prompt: request.prompt + SOURCE_RULES(WHOLE_SPREAD) + english + rules });
+          return { ...result, text: tidied(repair?.targets ? result.text : withIds(result.text)) };
+        }
+        const askedAgain = new Set<number>();
+        const askOnce = async (section: QuestionSection, index: number) => {
+          const prompt = request.prompt + SOURCE_RULES("") + english + rules + sectionRule(section, index, sections.length, input.sentences, listening);
+          const result = await complete({ ...request, prompt });
+          const list = repliedQuestions(result.text);
+          if (!list) throw new PartDefectError([{ code: "malformed_output", severity: "critical", message: "La réponse n’est pas un JSON valide." }]);
+          return { result, list: list.slice(0, section.max) };
+        };
+        // A section is asked once more alone: the others keep what they wrote.
+        const settled = await Promise.allSettled(
+          sections.map(async (section, index) => {
+            try {
+              return await askOnce(section, index);
+            } catch (error) {
+              if (endsTheJob(error, context.signal)) throw error;
+              askedAgain.add(index);
+              return askOnce(section, index);
+            }
+          }),
+        );
+        const failed = settled.flatMap((outcome, index) => (outcome.status === "rejected" ? [{ index, error: outcome.reason as unknown }] : []));
+        const ending = failed.find(({ error }) => endsTheJob(error, context.signal));
+        if (ending || failed.length === sections.length) throw (ending ?? failed[0]).error;
+        const replies = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
+        calls = { sections: sections.length, askedAgain: [...askedAgain], lost: failed.map(({ index }) => index) };
+        // In the document's order and numbered by the code, so two calls' ids can never meet.
+        const merged = replies.flatMap(({ list }) => list).map((item, index) => ({ ...item, id: `q${index + 1}` }));
+        return { ...replies[0].result, text: tidied(JSON.stringify(merged)) };
       },
     })) as QuestionsOutput;
     const written = Array.isArray(output.items) ? output.items.length : 0;
     return {
       ...output,
+      ...(calls ? { calls } : {}),
       found: [
         // Fewer than asked isn't a fault while they stand up: a lesson keeps what the source can carry.
         ...output.found.filter((defect) => !(defect.code === "question_count" && written >= QUESTION_FLOOR && written <= count.max)),
@@ -307,6 +417,8 @@ export type LinkQuestionsResult = {
   positions: number[];
   /** What the setting asked for, against what the source carried. */
   count: { wanted: number; written: number };
+  /** A set written in several calls. */
+  calls?: QuestionCalls;
 };
 
 /** `provider` is a test seam. The default is the job's own provider. */
@@ -336,6 +448,7 @@ export function createLinkQuestionsRecipe(provider?: GenerationProvider): Genera
             positionsBalanced: true,
             positions: answerPositionCounts(balanced),
             count: { wanted: questionCountFor(rawText, targetQuestionCount).max, written: rows.length },
+            ...((outputs.questions as QuestionsOutput).calls ? { calls: (outputs.questions as QuestionsOutput).calls } : {}),
           } satisfies LinkQuestionsResult;
         } catch (error) {
           throw new PartDefectError([
