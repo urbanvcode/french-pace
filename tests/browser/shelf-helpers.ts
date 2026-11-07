@@ -33,6 +33,34 @@ export function shelfCovers(page: Page, selector: string, { dock = false } = {})
   );
 }
 
+/**
+ * The same, one control at a time with each brought to the middle of the view: a phone's strip sits
+ * over a page scrolling past it, so what counts is that every control can be reached uncovered.
+ */
+export async function shelfCoversAnyInReach(page: Page, selector: string) {
+  const count = await page.locator(selector).count();
+  const touching: string[] = [];
+  let seen = 0;
+  for (let index = 0; index < count; index++) {
+    const control = page.locator(selector).nth(index);
+    if (!(await control.isVisible())) continue;
+    seen += 1;
+    await control.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const one = await control.evaluate((node) => {
+      const b = node.getBoundingClientRect();
+      return [...document.querySelectorAll("[data-floating-layer] [data-floating-piece]")]
+        .filter((piece) => !piece.contains(node))
+        .filter((piece) => {
+          const a = piece.getBoundingClientRect();
+          return a.width && a.height && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        })
+        .map((piece) => `${piece.className.toString().slice(0, 24)} on ${(node.textContent || "").trim().slice(0, 24)}`);
+    });
+    touching.push(...one);
+  }
+  return { touching, seen };
+}
+
 /** Says sound is playing, again until the player has loaded and heard it. */
 export const showSound = (page: Page) =>
   expect(async () => {

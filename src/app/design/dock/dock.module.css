@@ -891,7 +891,16 @@
 .frozen .shelfField,
 .frozen .shelfRow,
 .frozen .shelfSound {
-  width: 224px;
+  width: 100%;
+  max-width: 224px;
+}
+.frozen > * {
+  max-width: 100%;
+}
+.frozen > :global(.motion-enter) {
+  display: grid;
+  width: 100%;
+  justify-items: center;
 }
 .frozen .railItem {
   position: static;

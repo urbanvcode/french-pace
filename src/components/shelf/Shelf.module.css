@@ -24,6 +24,10 @@
   --shelf-panel-w: auto;
   --shelf-panel-max: calc(100dvh - var(--control-row-h) - var(--space-5));
 }
+/* Anything brought into view on a phone stops below the strip. */
+:global(html[data-shelf-place="strip"]) {
+  scroll-padding-top: calc(var(--control-row-h) + var(--space-3));
+}
 /* Above a popup, a panel leaves it room: the popup goes in what's left. */
 :global(dialog:modal) {
   --shelf-panel-max: 50dvh;

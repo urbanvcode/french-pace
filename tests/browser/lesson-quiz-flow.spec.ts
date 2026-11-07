@@ -4,7 +4,7 @@ import { db } from "../../src/lib/db";
 import { sampleAnalysis, sampleText } from "../../src/lib/sample";
 import { settle } from "./capture-helpers";
 import { expectControlRowsMatch } from "./control-rows";
-import { shelfCovers, showJob, showSound } from "./shelf-helpers";
+import { shelfCoversAnyInReach, showJob, showSound } from "./shelf-helpers";
 import { test, expect, type Page } from "./fixtures";
 
 /**
@@ -487,7 +487,7 @@ test.describe("layout", () => {
       await showSound(page);
       const clear = async () => {
         await page.waitForTimeout(300);
-        const { touching, seen } = await shelfCovers(page, ".main button, .main a[href]");
+        const { touching, seen } = await shelfCoversAnyInReach(page, ".main button, .main a[href]");
         expect(seen).toBeGreaterThan(0);
         expect(touching).toEqual([]);
       };
