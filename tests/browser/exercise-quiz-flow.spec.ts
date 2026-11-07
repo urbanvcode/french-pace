@@ -152,20 +152,20 @@ async function openStudio(page: Page, options: { library?: Exercise[]; verdicts?
     return route.continue({ postData: JSON.stringify({ ...body, provider: "manual", response: JSON.stringify(correctionFor(body, verdict)) }) });
   });
   await page.goto("/vocabulary?mode=shortcuts");
-  await expect(page.getByRole("button", { name: /^(Créer|Nouvel) exercice IA$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Créer un|Nouvel) exercice IA$/ })).toBeVisible();
   return seen;
 }
 const shell = (page: Page) => page.locator("[data-quiz-mode]");
 const primary = (page: Page) => page.locator("[data-quiz-primary]");
 const feedback = (page: Page) => page.locator("[data-quiz-feedback]");
-const create = (page: Page) => page.getByRole("button", { name: /^(Créer|Nouvel) exercice IA$/ });
+const create = (page: Page) => page.getByRole("button", { name: /^(Créer un|Nouvel) exercice IA$/ });
 const retry = (page: Page) => page.getByRole("button", { name: "Réessayer", exact: true });
 async function optionOf(page: Page, text: string) {
-  await expect(page.getByRole("radio").first()).toBeVisible();
+  await expect(shell(page).getByRole("radio").first()).toBeVisible();
   const shown = await page.locator("[data-choice-option-text]").allInnerTexts();
   const at = shown.findIndex((value) => value.trim() === text);
   if (at < 0) throw new Error(`No option reads: ${text} (${shown.join(" | ")})`);
-  return page.getByRole("radio").nth(at);
+  return shell(page).getByRole("radio").nth(at);
 }
 const stored = (page: Page, key: string) => page.evaluate((name) => JSON.parse(localStorage.getItem(name) || "null"), key);
 
@@ -206,8 +206,7 @@ test("a choice exercise: made by the route, chosen, checked by the AI route, tri
   await primary(page).click();
   const results = page.locator("[data-quiz-results]");
   await expect(results.locator("[data-results-score]")).toContainText("1 sur 1");
-  await expect(results.locator("[data-quiz-result-question]")).toHaveCount(0);
-  await results.locator('[data-results-filter="all"]').click();
+  // The last answer was right, so nothing is left to review: it opens on everything.
   await expect(results.locator("[data-quiz-result-question]")).toHaveCount(1);
   await expect(results).toContainText("Nous habitons à la");
 });
@@ -221,7 +220,7 @@ test("a similar exercise asks the route for the same kind and the same word, and
   await page.locator("[data-exercise-similar]").click();
   await expect(page.locator("[data-quiz-count]")).toHaveText("Question 1 sur 1");
   await expect(feedback(page)).toHaveCount(0);
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(shell(page).getByRole("radio", { checked: true })).toHaveCount(0);
   const generated = seen.filter((entry) => entry.action === "generate");
   expect(generated.map((entry) => entry.type)).toEqual(["blank", "blank"]);
   expect(generated[1].targetWord).toBe("campagne");
@@ -232,9 +231,9 @@ test("a similar exercise asks the route for the same kind and the same word, and
 test("the keyboard and the double press: a number picks, Enter checks, a double press sends once", async ({ page }) => {
   const seen = await openStudio(page, { verdicts: ["correct"] });
   await create(page).click();
-  await expect(page.getByRole("radio").first()).toBeVisible();
+  await expect(shell(page).getByRole("radio").first()).toBeVisible();
   await page.keyboard.press("1");
-  await expect(page.getByRole("radio").first()).toHaveAttribute("aria-checked", "true");
+  await expect(shell(page).getByRole("radio").first()).toHaveAttribute("aria-checked", "true");
   await primary(page).dblclick();
   await expect(feedback(page)).toBeVisible();
   expect(seen.filter((entry) => entry.action === "correct")).toHaveLength(1);
@@ -261,7 +260,7 @@ test("a failed check keeps the answer and offers another try", async ({ page }) 
   await (await optionOf(page, "campagne")).click();
   await primary(page).click();
   await expect(page.locator('[data-quiz-alert="grade"]')).toBeVisible();
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(shell(page).getByRole("radio", { checked: true })).toHaveCount(1);
   await page.locator('[data-quiz-alert="grade"]').getByRole("button", { name: "Réessayer" }).click();
   await expect(feedback(page)).toBeVisible();
   expect(seen.filter((entry) => entry.action === "correct")).toHaveLength(2);
@@ -271,7 +270,7 @@ test("a failed generation says so and leaves the screen as it was", async ({ pag
   await openStudio(page);
   await page.route("**/api/vocabulary/exercise", (route) => route.fulfill({ status: 500, json: { error: "Le service est occupé." } }));
   await create(page).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator('div.error[role="alert"]')).toBeVisible();
   await expect(shell(page)).toHaveCount(0);
 });
 
@@ -310,11 +309,11 @@ test("an old typed exercise opens to be read, with its model answer, and offers 
   await openStudio(page, { library: [typedOld] });
   await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
   await expect(shell(page)).toHaveAttribute("data-quiz-mode", "review");
-  await expect(page.locator("[data-exercise-legacy]")).toContainText("Traduisez : We live in the countryside.");
+  await expect(page.locator("[data-exercise-legacy]")).toContainText("We live in the countryside.");
   await expect(page.locator("[data-exercise-legacy]")).toContainText("Nous habitons à la campagne.");
   await expect(shell(page).locator("textarea, input, [contenteditable=true]")).toHaveCount(0);
   await expect(primary(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Nouvel exercice" })).toBeVisible();
+  await expect(page.locator("[data-exercise-legacy]").getByRole("button", { name: "Nouvel exercice", exact: true })).toBeVisible();
 });
 
 test("the route no longer makes or reads typed exercises", async ({ request }) => {
@@ -331,7 +330,7 @@ test("both widths: nothing runs past the page, and controls in one row share one
   for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(size);
     await expect(shell(page)).toBeVisible();
-    await expectControlRowsMatch(page);
+    await expectControlRowsMatch(page, 0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });
@@ -363,8 +362,8 @@ async function startedSession() {
 type Stored = { id: string; correctIndex: number; options: string[] };
 const questionsOf = (json: string) => JSON.parse(json) as Stored[];
 async function pickAt(page: Page, index: number) {
-  await expect(page.getByRole("radio").first()).toBeVisible();
-  await page.getByRole("radio").nth(index).click();
+  await expect(shell(page).getByRole("radio").first()).toBeVisible();
+  await shell(page).getByRole("radio").nth(index).click();
 }
 
 test.describe("Essentials", () => {
@@ -490,7 +489,7 @@ test.describe("Essentials", () => {
     await pickAt(page, questions[0].correctIndex);
     await primary(page).click();
     await expect(page.locator('[data-quiz-alert="grade"]')).toBeVisible();
-    await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+    await expect(shell(page).getByRole("radio", { checked: true })).toHaveCount(1);
     await page.locator('[data-quiz-alert="grade"]').getByRole("button", { name: "Réessayer" }).click();
     await expect(feedback(page)).toBeVisible();
   });
