@@ -5329,3 +5329,161 @@ A learner **cannot see a wrong state.** The source stage is « waiting » (the b
 - "« Demander au tuteur » has its own animation, which plays only when you reach for it or arrive at a page, at most every five minutes."
 - "Réglages can switch the job, sound and tutor animations between the colourful set and a plain ring and bars."
 - "A popup moves aside rather than letting any of these sit on its buttons, including the word card."
+## Stable `missionFit` reader: Chunk 6.5d (7 Nov 2026, branch `claude/overhaul-6-5d-stable-reader`, version left for the manager)
+
+**Results first. The real `missionFit` rate with the plainer rule on is 66.3% of reads (range 59.1–73.6%), against a target of under 15%. The rate is stable. The verdict on a single set is not, so the second half of the margin I stated beforehand is missed.** Listening stays on `legacy`. No target moved and no fix was built.
+
+| Rule on, 41 saved sets, 7–8 reads each | Result | Stated margin | |
+|---|---:|---:|---|
+| `missionFit`, share of reads | **66.3%** (59.1–73.6%) | under 15% | **Missed** |
+| Majority of reads, by set | 28 reject, 9 pass, 4 split | | |
+| Two panels of 4, rates | 60.5% and 66.9%, 6.5 points apart (31 sets) | at most 10 points | **Met** |
+| Two panels of 4, same verdict | 18 of 31 sets, 58% | at least 85% | **Missed** |
+| How firmly sets lean | 20 reject in at least 3 reads of 4, 3 pass, 18 in between | | |
+
+**The rule, set before any live read.** Every read is independent, on the unchanged prompt and on Luna. The stated rate is the share of all reads that reject, averaged over sets. That's the same unit as one read per set, so it compares with the 61% and the legacy 25 of 34. The range comes from resampling sets. Extra reads stay in the eval script and add nothing to a learner's job.
+
+**Why not a majority vote alone.** A majority pushes a set that's rejected on 60% of reads towards always rejected, so it inflates the rate without making verdicts agree. On the spread seen here, a rough projection gives agreement of 0.53 for panels of 4, 0.64 for 8, 0.75 for 16 and 0.83 for 32. Those figures move up and down because even panels can split. So more reads don't reach 85% at any sensible cost: about 18 of 41 sets really do sit in between for this reader.
+
+**Run.** 15:13:45 to 15:35:59, 317 of 324 planned reads, 341 calls, one over the budget of 340 from a read in progress. Every call was `gpt-6-luna`. 4 replies were unreadable and 7 reads didn't run, so 10 sets have 7 reads and only 31 sets could fill both panels. Those 7 were at the end of the queue, not at random. Mean 12.5 s a read.
+
+**`answerSupport`, rule on against off.**
+
+| | On, 41 sets, 7–8 reads | Off, 39 sets, 3–4 reads | On minus off, 39 shared cells |
+|---|---:|---:|---:|
+| `answerSupport` | 73.6% (66.2–80.9%) | 60.7% (50.9–70.9%) | **+14.3 points (2.4 to 27.0)** |
+| `missionFit` | 66.3% (59.1–73.6%) | 64.3% (53.4–75.0%) | +2.9 points (-7.7 to 14.3) |
+
+**The `answerSupport` rise survives repeated reads, though its range comes close to zero.** The rule doesn't change `missionFit`. Issues per read, on against off: not supported 0.35 and 0.27, order not established 0.26 and 0.19, two answers 0.08 and 0.03, locating rather than inference 0.92 and 0.97. These counts come from word patterns, so they're a pointer only. Each side's documents were generated separately, so this measures the whole rule's effect on a set, not the same text read twice.
+
+**What's left: `missionFit` is mostly not about the mission.**
+
+- 175 of the 210 rejecting reads also fail `answerSupport`, and only 12 reject on `missionFit` alone. The reviewer's prompt ties them together: it treats a badly assessed inference as a `missionFit` failure. So this number largely repeats the question complaints.
+- Kinds of issue in those 210 reads, sorted by word patterns: locating rather than inference in 162, not supported in 92, coverage of the mission in 84, order not established in 58, two answers in 26, classification in 19, premise in the stem in 9.
+- 18 of the 210 give only mission or coverage issues.
+
+**Real faults against noise.** A question named by half the reads of its set or more counts as recurring: 76 recurring, 24 in between, 68 named by at most 2 reads. I read a seeded sample of 14 against the document. One reader, the one who built this.
+
+| Sample | Real fault | Label or form only | Arguable | Reader wrong or too strict |
+|---|---:|---:|---:|---:|
+| Recurring, 9 | 3 | 1 | 0 | 5 |
+| Stray, 5 | 0 | 0 | 3 | 2 |
+
+**Repeating a complaint doesn't make it true.** `05-14-2` q5 is named by 8 of 8 reads, yet the key follows the speaker's words closely (« même si je n'ai pas encore toutes les confirmations »). `06-08-2` q1 is faulted for not being an inference, but it's tagged `details`. So a stable reader can be stably too strict, and recurrence doesn't sort real faults from noise by itself. Real ones: `04-02-2` q5 reads the indirect « quand les travaux seront faits » as "after the repairs", `06-01-1` q6 classes as an objection something the speaker doesn't raise as one, and `03-30-1` q7 asks what Nora plans about something already done.
+
+**What would bring it under 15%. Nothing tested here does, alone.** If each kind of issue disappeared, leaving out delivery issues in every case, the share of reads that still reject would be:
+
+| Removed | Reads still rejecting |
+|---|---:|
+| None | 66.0% |
+| Locating rather than inference | 60.1% |
+| Coverage | 65.7% |
+| Order not established | 65.6% |
+| Not supported | 64.8% |
+| All question faults other than locating | 59.4% |
+| Those and locating | 40.6% |
+| Those, locating and coverage | **27.3%** |
+
+- That's clean questions on every kind and still about 27%, because reads also carry document-level complaints. If only reads naming a recurring question are cleared, the range is 4.1–33.2%. These are rough estimates: issues aren't tied to flags, so I can't tell which issue drove a flag.
+- **So question fixes alone are unlikely to reach 15% under this reader**, and in the sample 7 of 14 complaints were wrong or too strict, 8 counting the label one, and fixing those wouldn't change anything for a learner.
+
+**What flatters these numbers.**
+
+- The cut-offs for the two panels and the bands were my own choice, though stated before the run.
+- The rate's stability is the easier half: a rate over many sets holds steady whatever each set does.
+- The sets are the 6.5c gate's saved sets, so they don't include later code. They were re-read, not regenerated.
+
+**Not verified.**
+
+- The sorting by word patterns wasn't read issue by issue, and the removal table rests on it.
+- The 14-sample is small (real faults 3 of 9: range about 7–70%) and is my own judgement.
+- Legacy listening has not had this stable reading, so 25 of 34 is still one read per set. Nobody knows how this reader scores a set known to be good: **there's no calibration set**, which is why 15% can't yet be called reachable or not.
+- The projection of agreement by panel size assumes a simple spread of sets.
+- No generation ran, so nothing here tests a fix. Time, calls and repairs weren't measured again. Off-side `answerSupport` rests on half the reads.
+
+**Checks.** `npm test`, once: 2,588 tests, 2,587 passed, 0 failed, 1 known TODO, exit 0. `check:design`: 0 violations. `npm run typecheck`: exit 1 from 3 errors, all in the generated `.next/types/validator.ts` left by an earlier build, for routes that no longer exist (`design/tutor/live`, `api/tutor/suggestions`); none in `src`, `tests` or `scripts`, and I left `.next` alone. No build and no browser suite, as nothing the app runs changed: new files are the eval helper, its test and the re-read script, and `live-eval.mjs` gains one route. I made no deliberate breaks this time. Nothing a learner sees changed, so no changelog entry or version change.
+
+**Decisions for the user, through the manager.** None of these is built.
+
+1. Whether to calibrate the reader first, on sets a person has judged and on legacy sets. It would show how much of the 66% is the reader.
+2. Whether a real-fault count from a person, on a larger sample, should stand beside `missionFit`. The target stays as it is either way.
+3. The `answerSupport` cost of the plainer rule, now shown on repeated reads: +14.3 points.
+
+### 6.5d calibration: method, fixed before any answer was seen
+
+**The pack.** `E:\Generation\fp-work\6.5d-data\judging\pack.html`, 8 sets, not 10: about 2,244 words and 42 questions, about 30 minutes by my estimate (15 reading, 15 on questions), where 10 would take about 40. Two sets from each band of the rule-on reads (firm reject, in between, firm pass) and 2 old-generator sets from the database copy, shortest first within each band, so the sample isn't random. Shuffled with a seed. The page doesn't say which is which; `key.json` beside it does. It shows text, not sound.
+
+**What counts.**
+
+- A question has a real fault when the user clicks any fault. "Other" counts and is shown apart. Blank counts as nothing, never as good.
+- A set is good or not good by the user's own overall click, even when its question clicks differ. A set with no overall click leaves the rates.
+- The user's answers aren't overruled by me or by the reader.
+
+**Reader's reads.** 8 per set, on the unchanged prompt. Saved reads count. In the Luna window the 2 old sets get 8 new reads and `04-13-2` one more: 17 reads.
+
+**The comparison, set by set and in total.**
+
+1. A table: set, user's overall, real faults and which, `missionFit` rejected of 8, `answerSupport` rejected of 8.
+2. **The reader's rate on sets the user marked good**, and on sets marked not good, for `missionFit` and `answerSupport`, with the counts. The old sets are shown apart as well as in the totals.
+3. Questions: of those the user faulted, how many are named by at least half the reads; of those named by at least half, how many the user faulted.
+4. From now on, real faults per set and the share of sets marked not good go beside `missionFit`. The target stays under 15%.
+
+**How it will be read, stated now.** On sets marked good, the reader rejects `missionFit` on:
+
+- **At most 15% of reads:** the reader is a fair measure there, and the 66% stands as mostly real.
+- **Over 15% and under 50%:** partly too strict. I give the share and don't correct the 66% by it.
+- **At least 50%:** too strict to stand alone, and `missionFit` can't show real faults by itself.
+
+If fewer than 2 sets land on either side (good, not good), the two can't be separated and I'll say so, not stretch it. Any rate for all 41 gate sets, weighting the bands 20, 18 and 3, is rough, as each band has 2 sets. No reader change, no moved target and no fix follow from this without the user.
+
+**Plainer rule's re-test, in the same window.** The rule-off sets go up to 8 reads each, about 160 reads, for the same paired test on the 39 shared cells: `answerSupport` and `missionFit`, with a range. The user judges only rule-on sets, so this stays a reader's comparison, read in the light of the calibration: if the reader is too strict, the rise isn't shown to be a cost to a learner, and if fair, it is. The rule stays on either way until the user decides.
+
+**Added to the method on the same day, still before any answer was seen.**
+
+- **The user judges as a learner, not an expert.** So the pack now has English under every line, which can be hidden, plain meanings of each click and a short English reason for each marked answer. I translated all of it myself, faithfully but unchecked. The translations and reasons may sway a judgement, because a reason argues for the marked answer. That's a known limit on the result.
+- **"Not sure" is reported separately.** It counts as neither good nor a fault, and those questions stay out of the question comparison, with their number stated.
+- **A separate blind Sol read may be added**, depending on the user's answers. If it is, it's shown apart. The user's verdict stays the one that counts.
+
+### 6.5d calibration: result and options (7 Nov 2026)
+
+**Result first. `missionFit` shouldn't be read as a fault rate any more, but this doesn't give the true fault rate.** The user's view stands in as the verdict: they looked over the questions and think much the same as the AI reviews, but didn't judge question by question. All 8 sets count as good. The reader rejects `missionFit` on **53.9% of reads on those sets** (range 31–76%, 6 sets, 47 reads): firm reject 7/8 and 6/7, in between 5/8 and 4/8, firm pass 2/8 and 1/8. `answerSupport` rejects 83.3%.
+
+**By the rule stated beforehand:** that's the top band, at least 50%, "too strict to stand alone". It only just lands there, and the low end of the range is in the "partly too strict" band. No set was marked not good, so the method's own clause applies: good and not-good sets can't be separated. Weighted across the bands to all 41 sets, the same rates give about 68%, close to the measured 66.3%. So the 66% is about what this reader gives sets judged good.
+
+| 8 sets, 42 questions | Result |
+|---|---:|
+| Sets rated good by each of Gemini, Sol, Fable, Opus | 8 of 8 |
+| Questions all four fault | 2 (B q1, F q2) |
+| Questions one alone faults | 2 (G q3 Sol, G q4 Fable) |
+| All four rate good | 38 |
+| Reader's 11 recurring complaints (6 sets with reads) | all four fault 1, one faults 1, **all four dismiss 9** |
+
+**Caveats.**
+
+- Every AI saw the marked key, with no "not sure", and their reasons mostly restate the key, so they may be anchored or lenient. None has been tested on planted faults.
+- They share one prompt. I didn't run Sol, Gemini, Fable or Opus, so I can't confirm models or settings.
+- 6 of 8 sets have reads, and the sets were chosen, shortest first, not at random.
+- The user's view is informal, by their own words, and doesn't check any question. G q4 stays open: Fable and my own earlier reading see a second answer, the other three don't.
+- This can't support a claim that the sets meet the target: 0 of 8 not good only shows under about 31%. Counting any set with a fault all four name, it's 2 of 8, 25% (range 3–65%).
+
+**The two faults across the saved sets.**
+
+- **Clue matching with nothing keyed (B q1):** 0 of 17 sorting questions in the 41 new-engine sets; 1 of 7 in the 19 old-generator sets stored. It's the old generator's, so the new engine needs at most a small check that a sorting stem asks only what the task can do (no « associez »). I wouldn't fix the old generator.
+- **Order that isn't in the document (F q2):** 10 order questions in the 41 sets. Word overlap between items doesn't find it, and it misses F q2 itself. Items sharing a turn doesn't separate it either: all 10 share one. Reading all 10 myself: **2 clear** (`h-explainer-B1` q2, `03-12-2` q3, three habits with no order at all), **3 arguable** (`04-16-2` q2, `06-15-2` q2, `h-chronology-A2` q1), 5 fine. One reader. So it's about 5% of sets clearly, up to 12% with the arguable ones. The reader names both clear ones in 8 of 8 reads, so it's right here, though it names 14 of 17 sorting questions overall.
+- **Proposed fix, not built:** the order task's prompt says to use an order only where the document marks it (d'abord, puis, ensuite, a date or a time), never for habits, definitions or sentence order. The blind sorting solve gains "order not stated", which blocks. Plain code is too weak here. Test it on these 10 and on planted cases.
+
+**What should measure question fit. The user's under-15% target stays as a number: sets the measure rejects.**
+
+| Option | What | Honest test | Cost |
+|---|---|---|---|
+| **1. Changed reader (recommended first)** | `missionFit` covers only objectives and deliverable. Question complaints go to `answerSupport`, each with a quote. Key hidden on first read, as sorting already does. | 6 clean sets and 12 planted copies (second answer, no support, wrong key, unstated order), 3 reads each. Pass: at most 15% of clean reads reject, at least 90% of planted caught. | 54 Luna reads, about 4 min |
+| **2. Panel of models** | The four AIs as a gate-time reference only, never in a job. | The same 18 sets, one read each, to learn whether "all good" means anything. | 4 reads of a large file on Sol, Gemini, Fable and Opus; the panel's limits, not Luna |
+| **3. A person's fault count** | Most trusted, but the user has said time is short. | About 30 minutes per 8 sets. Only for sets the panel splits on, such as G q4. | User's time |
+
+- **Order:** run option 1's test and option 2 on the same planted pack, as this shows which is better and whether the panel can be trusted as the reference. If the reader passes, read the 41 saved sets 3 times each: 123 Luna reads, about 9 minutes. Total about 180 reads.
+- **Sample:** showing under 15% firmly takes about 20 sets with none rejected, or at most 1 of 41. The target isn't lowered either way.
+- **Limits:** clean sets are clean only by the panel's word, and planted faults I write may be easier than real ones.
+
+**Plainer rule's re-test: still needed, but not on this reader.** More reads with the same reader would only narrow the +14.3 points, and we now can't tell whether that counts real faults. Run it on whichever measure passes: 39 shared cells, 2 reads a side, 156 reads, about 11 minutes. The rule stays on until then, by the user's choice.
+
+**Nothing moved.** No fix, no reader change, no flag, no target. Listening stays on `legacy`. Saved data only, no Luna.
