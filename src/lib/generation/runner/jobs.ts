@@ -162,6 +162,9 @@ const claimable = (now: Date) => ({
   OR: [{ status: "queued" }, { ...orphaned(now), deadlineAt: { gt: now } }],
 });
 
+/** The limit came down or the list was paused while a claim was on its way: the claim is undone. */
+class NoRoomForClaim extends Error {}
+
 /** One conditional UPDATE, so of two workers racing for a job only one sees a count of 1. */
 export async function claimNextJob(
   recipes: string[],
@@ -170,7 +173,15 @@ export async function claimNextJob(
   /** Jobs the caller is already running, which it must never claim again. */
   excludeIds: string[] = [],
   /** Off for work that must not rerun by itself: only a queued job can be claimed. */
-  { takeOver = true }: { takeOver?: boolean } = {},
+  {
+    takeOver = true,
+    running,
+  }: {
+    takeOver?: boolean;
+    /** How many jobs the caller is running. With it, the claim only holds if the shared limit, read
+     * after this write has the database's lock, still has room for one more. */
+    running?: number;
+  } = {},
 ) {
   const now = new Date();
   const candidates = await db.generationJob.findMany({
@@ -188,7 +199,7 @@ export async function claimNextJob(
       await failJobWhere(id, { status, ...claimable(now) }, tooManyRestartsError);
       continue;
     }
-    const claim = await db.generationJob.updateMany({
+    const claimData = {
       where: { id, status, ...claimable(now) },
       data: {
         status: "processing",
@@ -197,7 +208,28 @@ export async function claimNextJob(
         ...(status === "queued" ? { deadlineAt: new Date(now.getTime() + budgetOf(telemetryJson)) } : {}),
         ...(died ? { telemetryJson: JSON.stringify({ ...telemetry, restarts }) } : {}),
       },
-    });
+    };
+    let claim: { count: number };
+    try {
+      claim =
+        running === undefined
+          ? await db.generationJob.updateMany(claimData)
+          : await db.$transaction(
+              async (tx) => {
+                const taken = await tx.generationJob.updateMany(claimData);
+                if (!taken.count) return taken;
+                // The caller read the limit before this write waited for the lock, and it may have
+                // come down since. Read here, nothing can change it before this commits.
+                const limit = readSharedSettings(await tx.practiceSession.findUnique({ where: { id: QUEUE_SETTINGS_ID } }));
+                if (limit.paused || running >= limit.maxConcurrent) throw new NoRoomForClaim();
+                return taken;
+              },
+              { maxWait: 15_000, timeout: 30_000 },
+            );
+    } catch (error) {
+      if (error instanceof NoRoomForClaim) return null;
+      throw error;
+    }
     if (!claim.count) continue;
     // It's claimed now, so an error here would leave it held with nothing running it.
     return retryDbWrite(async () => {
@@ -345,7 +377,9 @@ export async function holdJob(id: string, token: string) {
 }
 
 export async function sharedQueueSettings() {
-  const row = await db.practiceSession.findUnique({ where: { id: QUEUE_SETTINGS_ID } });
+  return readSharedSettings(await db.practiceSession.findUnique({ where: { id: QUEUE_SETTINGS_ID } }));
+}
+function readSharedSettings(row: { metaJson: string | null } | null) {
   const saved = JSON.parse(row?.metaJson || "{}") as { paused?: boolean; maxConcurrent?: number };
   return {
     paused: !!saved.paused,
