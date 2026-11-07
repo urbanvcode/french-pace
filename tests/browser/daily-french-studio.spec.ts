@@ -402,31 +402,27 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
   await expect(
     firstLine.getByText("A friendly line from Camille, turn 1."),
   ).toBeVisible();
-  const answers = page.getByRole("region", { name: "Choisir votre réponse" });
+  // The three replies are the shell's answer rows, each with its own translation.
+  const answers = session.locator("[data-quiz-question]");
+  await expect(answers.getByRole("radio")).toHaveCount(3);
   await expect(answers.getByText("A natural and polite reply.")).toHaveCount(0);
   await answers
-    .getByRole("button", { name: "Traduire : réponse 1", exact: true })
+    .getByRole("button", {
+      name: "Afficher la traduction de la réponse 1",
+      exact: true,
+    })
     .click();
   await expect(answers.getByText("A natural and polite reply.")).toBeVisible();
   await expect(
     answers.getByText("I don't understand this suggestion."),
   ).toHaveCount(0);
-  const option = answers.getByRole("article", {
-    name: "Suggestion 1",
-    exact: true,
-  });
+  const option = answers.getByRole("radio").first();
   await option
     .locator(".interactive-word")
     .filter({ hasText: /^plaisir$/ })
     .hover();
   await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();
-  await option
-    .locator(".interactive-word")
-    .filter({ hasText: /^plaisir$/ })
-    .click();
-  await expect(
-    page.getByRole("dialog", { name: "Actions pour plaisir" }),
-  ).toBeVisible();
+  // Looking at a word chooses nothing.
   expect(
     (
       await db.dailyConversationAttempt.findUniqueOrThrow({
@@ -434,8 +430,7 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
       })
     ).answersJson,
   ).toBe("{}");
-  await page.keyboard.press("Escape");
-  await option.getByRole("button", { name: /^Répondre :/ }).click();
+  await option.click();
   await expect
     .poll(
       async () =>
@@ -446,13 +441,16 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
         ).answersJson,
     )
     .toBe('{"0":0}');
+  await expect(session.locator("[data-conversation-feedback]")).toContainText(
+    "Bien dans la conversation",
+  );
   await page.mouse.move(1400, 60);
   await page.screenshot({
     path: ".tmp-ui/daily-french-redesign/practice-light.png",
     fullPage: true,
     animations: "disabled",
   });
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.locator('[data-quiz-primary="next"]').click();
   await expect(
     session.getByRole("heading", { name: prompts[1] }),
   ).toBeVisible();
@@ -474,29 +472,24 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     )
     .toBe(true);
-  await expect(
-    answers.getByRole("article", { name: "Suggestion 1", exact: true }),
-  ).toHaveCSS("background-color", "rgb(37, 37, 43)");
   await page.screenshot({
     path: ".tmp-ui/daily-french-redesign/practice-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
   for (let i = 1; i < lines.length; i++) {
-    await answers
-      .getByRole("article", { name: "Suggestion 1", exact: true })
-      .getByRole("button", { name: /^Répondre :/ })
-      .click();
+    await answers.getByRole("radio").first().click();
+    await expect(session.locator("[data-quiz-feedback]")).toBeVisible();
     await page
-      .getByRole("button", {
-        name: i === lines.length - 1 ? "Terminer" : "Continuer",
-        exact: true,
-      })
+      .locator(
+        i === lines.length - 1
+          ? '[data-quiz-primary="finish"]'
+          : '[data-quiz-primary="next"]',
+      )
       .click();
   }
-  await expect(
-    page.getByRole("heading", { name: "Conversation terminée." }),
-  ).toBeVisible();
+  await expect(page.locator("[data-quiz-results]")).toBeVisible();
+  await expect(page.locator("[data-quiz-results]")).toContainText("6 sur 6");
   await expect(
     page
       .getByRole("region", { name: "Conversation complète" })
@@ -541,7 +534,7 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
   });
 });
 
-test("Daily French message audio animates the persona and a failed send preserves the draft", async ({
+test("Daily French message audio animates the persona and a failed save keeps the reply and can be tried again", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -610,16 +603,16 @@ test("Daily French message audio animates the persona and a failed send preserve
     .getByRole("button", { name: "Arrêter : réplique 1", exact: true })
     .click();
   await expect(persona.locator('svg[data-talking="true"]')).toHaveCount(0);
-  const choices = page.getByRole("region", { name: "Choisir votre réponse" });
+  const choices = session.locator("[data-quiz-question]");
   await choices
-    .getByRole("button", { name: "Écouter : réponse 1", exact: true })
+    .getByRole("button", { name: "Écouter la réponse 1", exact: true })
     .click();
   await expect(
-    choices.getByRole("button", { name: "Arrêter : réponse 1", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    choices.getByRole("button", { name: "Arrêter : la réponse 1", exact: true }),
+  ).toBeVisible();
   await expect(persona.locator('svg[data-talking="true"]')).toHaveCount(0);
   await choices
-    .getByRole("button", { name: "Arrêter : réponse 1", exact: true })
+    .getByRole("button", { name: "Arrêter : la réponse 1", exact: true })
     .click();
   expect(
     (
@@ -628,16 +621,30 @@ test("Daily French message audio animates the persona and a failed send preserve
       })
     ).answersJson,
   ).toBe("{}");
-  const send = choices.getByRole("button", { name: /^Répondre : Oui,/ });
-  await send.click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Enregistrement indisponible." }),
-  ).toBeVisible();
-  await expect(send).toBeVisible();
-  await expect(session.locator('[data-passage="votre message 1"]')).toHaveCount(
-    0,
-  );
-  await send.click();
+  await choices.getByRole("radio").first().click();
+  // The save failed: the shell says so, keeps the reply and offers another try.
+  const alert = page.locator('[data-quiz-alert="save"]');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("Votre réponse n’a pas été enregistrée");
+  expect(
+    (
+      await db.dailyConversationAttempt.findUniqueOrThrow({
+        where: { id: attemptId },
+      })
+    ).answersJson,
+  ).toBe("{}");
+  await alert.getByRole("button", { name: "Réessayer" }).click();
+  await expect(alert).toHaveCount(0);
+  await expect
+    .poll(
+      async () =>
+        (
+          await db.dailyConversationAttempt.findUniqueOrThrow({
+            where: { id: attemptId },
+          })
+        ).answersJson,
+    )
+    .toBe('{"0":0}');
   await expect(
     session.locator('[data-passage="votre message 1"]'),
   ).toBeVisible();

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import {
-  ChoiceFeedback,
   ChoiceQuestion,
   QuizResults,
   QuizShell,
@@ -13,9 +12,12 @@ import {
   type ReviewItem,
 } from "@/components/quiz-system";
 import { patch } from "@/components/ui";
+import { CorrectIcon, HintIcon } from "@/components/ui/icons";
 import type { DailyFrenchContent } from "@/lib/daily-french";
 import type { dailyFrenchPersonas } from "@/lib/daily-french-personas";
+import ConversationText from "./ConversationText";
 import ConversationThread from "./ConversationThread";
+import c from "./ConversationScene.module.css";
 import {
   conversationReview,
   naturalCount,
@@ -164,7 +166,26 @@ export default function ConversationQuiz({
           </>
         );
       }}
-      renderFeedback={({ grade, answer }) => <ChoiceFeedback grade={grade} answer={answer} />}
+      renderFeedback={({ question, answer, grade }) => {
+        const number = Number(question.id) + 1;
+        const turn = turns[number - 1];
+        const natural = grade.verdict === "correct";
+        const best = turn.options[turn.correctIndex];
+        return (
+          <div className={c.feedback} data-conversation-feedback={natural ? "natural" : "other"}>
+            <span className={c.feedbackIcon}>{natural ? <CorrectIcon size={18} /> : <HintIcon size={18} />}</span>
+            <div>
+              <span className={c.eyebrow}>{natural ? "Bien dans la conversation" : "Le conseil du coach"}</span>
+              {answer !== undefined && (
+                <ConversationText text={turn.options[answer].feedbackFrench} label={`conseil du tour ${number}`} />
+              )}
+              {!natural && (
+                <ConversationText text={best.french} english={best.english} label="formulation plus naturelle" />
+              )}
+            </div>
+          </div>
+        );
+      }}
       renderResults={(context) => (
         <>
           <QuizResults
