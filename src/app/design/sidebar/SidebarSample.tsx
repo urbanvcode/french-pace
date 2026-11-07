@@ -67,7 +67,7 @@ const FRAME_CSS = `
 #app-sidebar, .sidebar-reopen, .sidebar-edge-close, .sidebar-scrim, [data-floating-layer], [data-shelf] { display: none !important; }
 @media (min-width: 781px) {
   html body:has(.sidebar-glass) .main, html body .main { margin-left: var(--sample-gutter) !important; padding-bottom: calc(var(--control-row-h) + var(--space-5)); }
-  html .main > .topbar { padding-left: var(--sample-topbar, revert-layer) !important; }
+  html[data-sample-compact] .main > .topbar { padding-left: calc(var(--space-7) + var(--space-6)) !important; }
 }
 `;
 
@@ -461,8 +461,7 @@ export default function SidebarSample({
     probe.append(box);
     doc.documentElement.style.setProperty("--sample-gutter", `${box.getBoundingClientRect().width}px`);
     // Compact: the page is centred in the whole window, with its top line clear of the circle.
-    if (hidden) doc.documentElement.style.setProperty("--sample-topbar", "calc(var(--space-7) + var(--space-6))");
-    else doc.documentElement.style.removeProperty("--sample-topbar");
+    doc.documentElement.toggleAttribute("data-sample-compact", hidden);
     box.remove();
   };
   useEffect(dress);

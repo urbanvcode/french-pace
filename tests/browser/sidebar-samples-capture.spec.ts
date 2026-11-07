@@ -167,6 +167,16 @@ for (const theme of themes) {
       return { left: box.left, right: document.documentElement.clientWidth - box.right };
     });
     fs.writeFileSync(path.join(dir!, `centred-${theme}.json`), JSON.stringify(sides));
+    // The circle covers nothing on the page's top line, at any width it can be on.
+    for (const [width, height, name] of [[1440, 900, "1440"], [2000, 1100, "2000"], [1024, 768, "1024"]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(600);
+      const clear = await page.locator("[data-menu-circle]").evaluate((button) => button.getBoundingClientRect().right);
+      const line = await page.frameLocator("iframe").locator(".main > .topbar span").first().evaluate((text) => text.getBoundingClientRect().left);
+      expect(line, `the top line at ${width}`).toBeGreaterThan(clear);
+      await page.screenshot({ path: path.join(dir!, `compact-top-line-${theme}-${name}.png`), clip: { x: 0, y: 0, width: 520, height: 100 } });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
     // The corner's mark and the tutor's, at their real size, side by side.
     const circle = await page.locator("[data-menu-circle]").screenshot();
     const tutor = await page.locator("[data-tutor-launcher] button").screenshot();
