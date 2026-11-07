@@ -16,6 +16,7 @@
   --mark-room: 44px;
 }
 .player.player[data-form="icons"] {
+  display: flex;
   width: auto;
   --mark-room: var(--control-capsule-icon);
 }

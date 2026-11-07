@@ -488,6 +488,9 @@
 }
 
 /* The launcher: where the mini form opens from, on the shelf (components/shelf). */
+.launcher {
+  display: flex;
+}
 .launcher[data-form="wide"] {
   width: 100%;
   --mark-room: 40px;

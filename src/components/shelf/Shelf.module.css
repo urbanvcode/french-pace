@@ -34,6 +34,10 @@
   display: flex;
   pointer-events: none;
 }
+.slot {
+  display: flex;
+  min-width: 0;
+}
 .slot:empty {
   display: none;
 }

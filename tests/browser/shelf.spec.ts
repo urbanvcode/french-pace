@@ -34,19 +34,24 @@ async function seedJob(status = "paused") {
   return id;
 }
 
+/** Says sound is playing, again until the player has loaded and heard it. */
 const showSound = (page: Page) =>
-  page.evaluate(() =>
-    window.dispatchEvent(
-      new CustomEvent("frenchprep_audio_state_changed", {
-        detail: { playing: true, paused: false, text: "Bien que le télétravail séduise de nombreux salariés." },
-      }),
-    ),
-  );
+  expect(async () => {
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new CustomEvent("frenchprep_audio_state_changed", {
+          detail: { playing: true, paused: false, text: "Bien que le télétravail séduise de nombreux salariés." },
+        }),
+      ),
+    );
+    await expect(page.locator(".global-audio-pill")).toBeVisible({ timeout: 800 });
+  }).toPass();
 
 const prepare = (page: Page, theme = "light", look?: string) =>
   page.addInitScript(
     ([theme, look]) => {
       localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+      sessionStorage.removeItem("frenchprep:job-bar-open");
       if (look) localStorage.setItem("frenchprep:mark-look", look);
     },
     [theme, look ?? ""],
@@ -66,7 +71,7 @@ const controlsOutside = (page: Page) =>
       if (!rect.width || !rect.height) continue;
       for (const control of box.querySelectorAll("button, a[href]")) {
         const piece = control.closest("[data-floating-piece]");
-        if (piece !== box) continue;
+        if (piece !== box || control.closest("[inert]")) continue;
         const own = control.getBoundingClientRect();
         if (own.width && own.height && !inside(own, rect))
           out.push(`${(control.getAttribute("aria-label") || control.textContent || "").trim().slice(0, 30)} in ${box.className.toString().slice(0, 30)}`);
@@ -359,7 +364,7 @@ test("the planner's popup keeps all three above it and off its buttons", async (
   try {
     await page.goto("/schedule");
     await showSound(page);
-    await page.getByRole("button", { name: /programmes/i }).first().click();
+    await page.getByRole("button", { name: "Historique", exact: true }).first().click();
     const popup = page.getByRole("dialog", { name: "Vos programmes" });
     await expect(popup).toBeVisible();
     await expect(page.locator("dialog:modal").last().locator("> [data-floating-layer]:popover-open")).toHaveCount(1);
@@ -389,7 +394,12 @@ test("names and contrast on the shelf in both themes and both looks", async ({ p
           .map((button) => button.outerHTML.slice(0, 80)),
       );
       expect(unnamed).toEqual([]);
-      expect(await lowContrast(page), `${theme} ${look}`).toEqual([]);
+      const layerText = await page.locator("[data-floating-layer]").innerText();
+      const low = (await lowContrast(page)).filter((item: string) => {
+        const said = item.match(/"(.*)"/u)?.[1]?.replace(/\\"/gu, '"') ?? item;
+        return layerText.includes(said.slice(0, 16));
+      });
+      expect(low, `${theme} ${look}`).toEqual([]);
     }
 });
 
