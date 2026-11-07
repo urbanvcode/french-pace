@@ -82,7 +82,7 @@ test("a paused request: its steps, its time so far, and only the actions it can 
   await expect(steps).toHaveText(["Préparer", "Vérifier"]);
   await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
   await expect(steps.nth(1)).toHaveAttribute("data-state", "todo");
-  await expect(row.locator("[data-job-time]")).toHaveText(/1 min 1\d s jusqu’ici/u);
+  await expect(row.locator("[data-job-time]")).toHaveText(/1\smin\s1\d\ss\sjusqu’ici/u);
   await expect(row.getByRole("button", { name: `Arrêter ${title}`, exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: `Retirer ${title}`, exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: `Réessayer ${title}`, exact: true })).toHaveCount(0);
@@ -107,7 +107,7 @@ test("a failed request: the plain reason and Retry show at once, and its step sa
   await expect(row.locator("[data-generation-progress]")).toHaveText("Vérifier");
   await openDetails(page, "Analyse de texte");
   await expect(row.locator("ol li").nth(1)).toHaveAttribute("data-state", "failed");
-  await expect(row.locator("[data-job-time]")).toHaveText(/Arrêté après 1 min/u);
+  await expect(row.locator("[data-job-time]")).toHaveText(/Arrêté après 1\smin/u);
   await row.getByRole("button", { name: "Réessayer Analyse de texte", exact: true }).click();
   await expect.poll(async () => JSON.parse((await db.generationJob.findUniqueOrThrow({ where: { id } })).telemetryJson).attempts?.length).toBe(1);
 });
@@ -121,7 +121,7 @@ test("a finished request: one click on Ouvrir reaches the result, and its time i
   await open(page);
   await queueOf(page).locator("summary").filter({ hasText: "Terminées" }).click();
   await openDetails(page, "Série prête");
-  await expect(detailsOf(page, "Série prête").locator("[data-job-time]")).toHaveText(/Terminé en 1 min/u);
+  await expect(detailsOf(page, "Série prête").locator("[data-job-time]")).toHaveText(/Terminé en 1\smin/u);
   await queueOf(page).getByRole("link", { name: "Ouvrir Série prête", exact: true }).click();
   await expect(page).toHaveURL(/\/grammar/u);
 });
@@ -148,7 +148,7 @@ test("words: one being made shows under its word, one finished opens its card", 
   await expect(queueOf(page).getByRole("link", { name: "Ouvrir juger", exact: true })).toHaveAttribute("href", /open=s1/u);
   await expect(queueOf(page).getByRole("link", { name: "juger", exact: true })).toHaveAttribute("href", /open=s1/u);
   await openDetails(page, "juger");
-  await expect(row.locator("[data-job-time]")).toHaveText(/Terminé en \d s/u);
+  await expect(row.locator("[data-job-time]")).toHaveText(/Terminé en \d\ss/u);
   // Only a row the learner can clear offers it, and clearing keeps the word's card.
   await row.getByRole("button", { name: "Retirer juger", exact: true }).click();
   await expect.poll(async () => (await db.practiceSession.findUniqueOrThrow({ where: { id: saved.id } })).status).toBe("dismissed");
@@ -230,6 +230,30 @@ test("every job's title reads the same, whether or not it opens something", asyn
   expect(await read("Avec résultat", "link")).toEqual(await read("Sans résultat", "text"));
 });
 
+test("the panel and the notice keep a small gap from the menu, through the shelf's one value", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const id = await seedJob("Un écart", { status: "paused", telemetry: { runStartedAt: minuteAgo() } });
+  await page.goto("/schedule");
+  await expect(queueOf(page)).toBeVisible();
+  const menuRight = () => page.locator(".sidebar-modern").evaluate((menu) => menu.getBoundingClientRect().right);
+  const gap = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.width = "var(--space-2)";
+    document.body.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  });
+  await open(page);
+  const panel = queueOf(page).locator("div[data-open='true']");
+  await expect(panel).toBeVisible();
+  expect((await panel.boundingBox())!.x - (await menuRight())).toBeGreaterThanOrEqual(gap);
+  await queueOf(page).getByRole("button", { name: "Réduire la file", exact: true }).click();
+  await setStatus(id, "completed");
+  await expect(notice(page)).toBeVisible();
+  expect((await notice(page).boundingBox())!.x - (await menuRight())).toBeGreaterThanOrEqual(gap);
+});
+
 // ---- The small notice -----------------------------------------------------------------------
 
 test("a long job ending brings the notice: one click to the result, and it can be closed", async ({ page }) => {
@@ -240,7 +264,9 @@ test("a long job ending brings the notice: one click to the result, and it can b
   await setStatus(id, "completed", { finishedAt: new Date().toISOString(), href: "/grammar" });
   await expect(notice(page)).toHaveAttribute("data-job-notice", "ready");
   await expect(notice(page)).toContainText("Leçon longue");
-  await expect(notice(page)).toContainText("Prêt · terminé en 1 min");
+  await expect(notice(page)).toContainText(/Prêt · terminé en 1\smin/u);
+  // On a phone's narrow line the time stays whole, and not split with a lone « s ».
+  await expect(notice(page).locator("span", { hasText: "terminé en" }).last()).toHaveText(/1\u00a0min\u00a0\d\d\u00a0s/u);
   await notice(page).getByRole("link", { name: "Ouvrir" }).click();
   await expect(page).toHaveURL(/\/grammar/u);
   await expect(notice(page)).toHaveCount(0);

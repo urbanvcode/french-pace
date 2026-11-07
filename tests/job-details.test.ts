@@ -127,18 +127,21 @@ test("steps from parts list only what the recipe reached", () => {
 // ---- Words a learner reads ---------------------------------------------------------------
 
 test("time reads in plain words, and only once a job has started", () => {
-  assert.equal(formatElapsed(0), "0 s");
-  assert.equal(formatElapsed(59_400), "59 s");
-  assert.equal(formatElapsed(72_000), "1 min 12 s");
-  assert.equal(formatElapsed(3_725_000), "1 h 02 min");
-  assert.equal(formatElapsed(-5), "0 s");
+  // Written with ordinary spaces here, and checked to have none in the real thing just below.
+  const plain = (text: string | undefined) => text?.replaceAll("\u00a0", " ");
+  for (const ms of [0, 59_400, 72_000, 3_725_000]) assert.doesNotMatch(formatElapsed(ms), / /u, "held together");
+  assert.equal(plain(formatElapsed(0)), "0 s");
+  assert.equal(plain(formatElapsed(59_400)), "59 s");
+  assert.equal(plain(formatElapsed(72_000)), "1 min 12 s");
+  assert.equal(plain(formatElapsed(3_725_000)), "1 h 02 min");
+  assert.equal(plain(formatElapsed(-5)), "0 s");
   const at = 1_000_000;
   assert.equal(elapsedLine({ status: "queued" }, at), undefined);
   assert.equal(elapsedLine({ status: "queued", startedAt: at }, at), undefined, "put back in the queue, not running");
-  assert.equal(elapsedLine({ status: "processing", startedAt: at - 12_000 }, at), "12 s jusqu’ici");
-  assert.equal(elapsedLine({ status: "paused", startedAt: at - 12_000 }, at), "12 s jusqu’ici");
-  assert.equal(elapsedLine({ status: "completed", startedAt: at - 72_000, endedAt: at }, at + 999_000), "Terminé en 1 min 12 s");
-  assert.equal(elapsedLine({ status: "failed", startedAt: at - 72_000, endedAt: at }, at + 999_000), "Arrêté après 1 min 12 s");
+  assert.equal(plain(elapsedLine({ status: "processing", startedAt: at - 12_000 }, at)), "12 s jusqu’ici");
+  assert.equal(plain(elapsedLine({ status: "paused", startedAt: at - 12_000 }, at)), "12 s jusqu’ici");
+  assert.equal(plain(elapsedLine({ status: "completed", startedAt: at - 72_000, endedAt: at }, at + 999_000)), "Terminé en 1 min 12 s");
+  assert.equal(plain(elapsedLine({ status: "failed", startedAt: at - 72_000, endedAt: at }, at + 999_000)), "Arrêté après 1 min 12 s");
 });
 
 test("the ring reads the steps, then a counted line, then a quarter", () => {
@@ -397,7 +400,7 @@ test("a finished word opens its card and says when it ended", async () => {
   const row = (await item("juger"))!;
   assert.match(row.href!, /open=w%201/u);
   assert.equal(row.endedAt! - row.startedAt!, 3_000);
-  assert.equal(elapsedLine(row, Date.now()), "Terminé en 3 s");
+  assert.equal(elapsedLine(row, Date.now()), "Terminé en 3\u00a0s");
 });
 
 test("an engine word reads its steps and time from its parts", async () => {

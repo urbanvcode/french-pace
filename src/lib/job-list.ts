@@ -138,13 +138,16 @@ export function jobReason(message: string): string {
   return serviceError(message);
 }
 
-/** « 12 s », « 1 min 12 s », « 1 h 02 min ». */
+/** Joins a time's parts with no-break spaces, so a narrow line never leaves a « s » on its own. */
+export const keepTogether = (...parts: (string | number)[]) => parts.join("\u00a0");
+
+/** « 12 s », « 1 min 12 s », « 1 h 02 min », held together. */
 export function formatElapsed(ms: number) {
   const seconds = Math.max(0, Math.round(ms / 1000));
-  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 60) return keepTogether(seconds, "s");
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ${String(seconds % 60).padStart(2, "0")} s`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+  if (minutes < 60) return keepTogether(minutes, "min", String(seconds % 60).padStart(2, "0"), "s");
+  return keepTogether(Math.floor(minutes / 60), "h", String(minutes % 60).padStart(2, "0"), "min");
 }
 
 /** The time so far, in words: nothing until it has started. */

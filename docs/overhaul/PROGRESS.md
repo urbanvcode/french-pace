@@ -5599,6 +5599,10 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 - A screen reader, Firefox and Safari.
 - The full browser suite.
 
+**Two fixes the user asked for at review, branch `claude/overhaul-u4-fixes`.**
+- A job's time is held together with no-break spaces through one helper, `keepTogether` in `job-list.ts`, so a phone never leaves a lone « s ». It covers the notice and the row's details, as both read `formatElapsed`.
+- `--shelf-panel-left` has a small gap more (`--space-2`). The job panel, the notice and the sound panel use that value, and tests check the gap for all three. The tutor's mini doesn't use it, so it didn't move.
+
 **Draft changelog, for the manager.**
 - "Each job in the queue now shows its steps, the time so far and, if it failed, a plain reason with Réessayer."
 - "A finished job opens in one click from the queue, and the list closes as it opens."
