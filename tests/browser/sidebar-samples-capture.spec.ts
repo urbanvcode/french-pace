@@ -234,6 +234,17 @@ test("with a job and sound: the room, and where every icon lands", async ({ page
         await page.locator("[data-shelf-setting]").getByRole("button", { name: "Gauche" }).click();
         await page.locator("[data-settings-button]").click();
         await page.waitForTimeout(300);
+        // The theme: the page in the frame follows Profil's switch at once, both ways, with no reload.
+        const frameTheme = () => page.frameLocator("iframe").locator("html").getAttribute("data-theme");
+        await page.locator("[data-shelf-button=user]").click();
+        await page.getByText("Mode sombre").first().click();
+        await expect.poll(frameTheme).toBe("dark");
+        await page.waitForTimeout(400);
+        await shot(page, "row-dark-1440");
+        await page.locator("[data-shelf] [data-shelf-surface]").first().screenshot({ path: path.join(dir!, "row-piece-dark.png") });
+        await page.getByText("Mode sombre").first().click();
+        await expect.poll(frameTheme).toBe("light");
+        await page.keyboard.press("Escape");
         // Everything in the row answers.
         for (const button of ["bell", "mail", "user"]) {
           await page.locator(`[data-shelf-button=${button}]`).click();

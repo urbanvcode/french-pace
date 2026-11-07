@@ -444,11 +444,33 @@ export default function SidebarSample({
     };
   }, []);
 
-  // The page in the frame keeps its own wash, panels and theme; only its menu and shelf step aside.
+  // The frame is a second window, so it wouldn't see a change of theme until it reloaded. It follows here.
+  const followAppearance = () => {
+    const from = document.documentElement;
+    const to = frame.current?.contentDocument?.documentElement;
+    if (!to) return;
+    for (const name of ["theme", "themeChoice", "accent", "pageGlass"]) {
+      const value = from.dataset[name];
+      if (value === undefined) delete to.dataset[name];
+      else if (to.dataset[name] !== value) to.dataset[name] = value;
+    }
+    to.style.colorScheme = from.style.colorScheme;
+  };
+  useEffect(() => {
+    const watch = new MutationObserver(followAppearance);
+    watch.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-theme-choice", "data-accent", "data-page-glass", "style"],
+    });
+    return () => watch.disconnect();
+  }, []);
+
+  // The page in the frame keeps its own wash and panels; only its menu and shelf step aside.
   const dress = () => {
     const doc = frame.current?.contentDocument;
     const probe = stage.current;
     if (!doc?.head || !probe) return;
+    followAppearance();
     if (!doc.getElementById("sidebar-sample-dress")) {
       const style = doc.createElement("style");
       style.id = "sidebar-sample-dress";
