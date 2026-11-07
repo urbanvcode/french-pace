@@ -220,10 +220,16 @@ for (const [how, setUp] of [
   ],
   [
     "the Réglages setting",
-    (page: Page) =>
-      page.evaluate(() => {
+    async (page: Page) => {
+      // The app writes the saved setting onto the page when it hydrates (it sets the text size
+      // in the same step); a value set before that is overwritten, so wait for it first.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.dataset.textSize))
+        .toBeDefined();
+      await page.evaluate(() => {
         document.documentElement.dataset.reducedMotion = "true";
-      }),
+      });
+    },
   ],
 ] as const) {
   test(`reduced motion from ${how} keeps a short fade and no movement`, async ({
