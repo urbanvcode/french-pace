@@ -4,8 +4,33 @@ import Badge from "@/components/ui/Badge";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { AnalyseIcon, DurationIcon, iconSize } from "@/components/ui/icons";
 import Surface from "@/components/ui/Surface";
-import { formatElapsedTime, readStoredAttempt, type PublicQuestion } from "./lesson-quiz";
+import { formatElapsedTime, readStoredAttempt, storedAttemptRows, type PublicQuestion, type StoredAnswerView } from "./lesson-quiz";
 import s from "./LessonQuizHistory.module.css";
+
+/** Your answer in words, with the number the quiz gave it, or why it can't be shown. */
+function StoredAnswer({ view }: { view: StoredAnswerView }) {
+  if (view.kind === "answered")
+    return (
+      <span className={s.answer} data-attempt-answer="answered">
+        Votre réponse :{" "}
+        <Badge className={s.optionNumber} aria-label={`réponse ${view.number}`}>
+          {view.number}
+        </Badge>{" "}
+        <span lang="fr" className={s.answerText}>
+          {view.text}
+        </span>
+      </span>
+    );
+  return (
+    <span className={s.answer} data-attempt-answer={view.kind}>
+      {view.kind === "blank"
+        ? "Non répondu"
+        : view.why === "question"
+          ? "Réponse enregistrée, mais la question a changé : le texte de votre choix n’a pas pu être retrouvé."
+          : "Réponse enregistrée, mais illisible : elle n’a pas pu être associée à un choix."}
+    </span>
+  );
+}
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
@@ -107,15 +132,13 @@ export default function LessonQuizHistory({
                     )}
 
                     <ol className={s.questions}>
-                      {stored.questions.map((question, questionIndex) => (
-                        <li key={question.id} className={s.question} data-attempt-question>
-                          <span className={s.questionNumber}>Q{questionIndex + 1}</span>
-                          <span lang="fr" className={s.questionText}>
-                            {question.questionFrench}
+                      {storedAttemptRows(stored).map((row, rowIndex) => (
+                        <li key={row.id} className={s.question} data-attempt-question>
+                          <span className={s.questionNumber}>Q{rowIndex + 1}</span>
+                          <span lang={row.question ? "fr" : undefined} className={s.questionText}>
+                            {row.question?.questionFrench ?? "Cette question n’est plus dans le quiz."}
                           </span>
-                          <span className={s.answer}>
-                            Votre réponse : <strong>{stored.answers[question.id] || "Non répondu"}</strong>
-                          </span>
+                          <StoredAnswer view={row.answer} />
                         </li>
                       ))}
                     </ol>

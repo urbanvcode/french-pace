@@ -4945,3 +4945,35 @@ The post-gate fixes on a full gate; `reply-version`'s id naming live; other prov
 **Decisions for the user.**
 1. The 3-minute target is missed on a quiet connection too (3 of 7). What would you change: the questions call, the repairs, or what "complete" counts?
 2. `/api/ingest` on `legacy` doesn't punctuate: leave until the flag moves, or send it a connection?
+
+### 10.8 follow-ups, chosen by the user (2026-11-07, branch `claude/overhaul-10-8-followups`, cut from `df8440c5` at 1.7.14+26, version left alone)
+
+**1. The history shows what was answered.** Each row reads « Votre réponse : 3 · Supprimer toutes les voitures… »: the number the quiz gave the option (1 to 4, so no letter has to be matched against numbered rows) and its words. What can't be matched says so instead of guessing:
+
+| Stored | Shown |
+|---|---|
+| A letter A to D that matches an option | its number and words |
+| No answer | « Non répondu » |
+| Something that isn't a letter A to D | « Réponse enregistrée, mais illisible : elle n’a pas pu être associée à un choix. » |
+| An answer whose question is no longer in the quiz (a plain attempt reads the lesson's current questions) | its own row, « Cette question n’est plus dans le quiz. », and « Réponse enregistrée, mais la question a changé : le texte de votre choix n’a pas pu être retrouvé. » |
+
+The last case fixes a real fault: such an answer used to be dropped and the question listed as « Non répondu ». Old rows are only read, never changed. `describeStoredAnswer` and `storedAttemptRows` in `lesson-quiz.ts`; `LessonQuizHistory.tsx` and its module CSS.
+
+**2. One attempt per finish.** `/api/quiz` takes an optional `requestId`, and the database's own key settles a repeat: the attempt is written with that id, a second write fails as already there, and the stored attempt comes back with its stored score and the same results. Two posts at the same moment can't both save. No migration, no new column, and old rows keep their ids.
+- **The id.** One per run, plus a hash of the answers, from the adapter: the same answers sent again (a retry after a lost reply) share it; a changed answer, another run, or the replace-a-series write get another. An id that belongs to another lesson, or isn't a plain token of 8 to 80 characters, is refused with nothing written. With no `requestId` the route behaves as before, so two plain posts still make two attempts.
+- **The replaced series** (`interrupted`) uses the same rule, and its session is only updated by the first write.
+- **Left as it was:** a reload between a lost reply and the retry starts a new run, so it can still double: the draft only learns the attempt's id from a reply. Not worth a migration.
+
+**`/api/practice` has the same fault, but not the same small fix. Report only, nothing changed.** `answerPractice` (`lib/practice.ts:257`) appends an attempt event on every call: a second identical `answer` makes `attemptNumber` 2 and `firstAttemptCorrect` stays, the score holds (the `practiceAnswer` row is an upsert). A lost reply and a deliberate second try look the same to the server, since "Réessayer" in `RevisionStudio` and `PracticeRunner` also sends the same answer again. The shell's `grade` input already carries `attempt` (how many earlier tries), so the fix is for `answer` to take that number and return the stored event when the log already holds it. That needs the two callers (10.6 and 10.7, which other sessions hold) to send it, and the reply rebuilt from the stored event, which is a change to `practice.ts`, not one field. `answerRevision` is an upsert and safe; `finishRevision` has the compare-and-swap noted in 10.1.
+
+**Tests.** `tests/lesson-quiz.test.ts`, 24 to 32: the answer descriptions and orphan rows, the request id (same answers, flag or order changes nothing; another answer or run changes it), and on a real test database a real double post with `Promise.all` (one attempt, same id, same score, same results, then a third), a repeat with other answers returns the saved score, other ids or none still make attempts, old rows untouched, another lesson's id and bad tokens refused, a replaced series sent twice. `tests/browser/lesson-quiz-flow.spec.ts`, 14 to 17: the history in words, a double post over the real HTTP route, and a lost reply on the finish followed by « Réessayer » (the route really saves it; only the reply is dropped) leaving one attempt. The new-series test now checks the replace write carries its id.
+
+**Results.** Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes. `npm test` twice: 2,532 tests, 2,531 passed, 0 failed, 1 `todo` (the known one), each. Browser, retries off: `lesson-quiz-flow`, `app`, `lesson-parts`, `tutor-dock` and `answer-analysis`: 67 passed, 7 skipped (capture runs), 0 failed. The full browser suite wasn't run.
+
+**Deliberate breaks, with the good copy put back every time.** 14, all caught (10 unit, 3 browser, 1 both): option number off by one, an unreadable letter shown as not answered, a gone question's answer dropped, the words replaced by the number, the letter back, the request id ignored, the repeated write turned into an error, another lesson's id accepted, a repeat recomputing the score, any id text accepted, the finish sending no id, changed answers keeping one id, every run sharing a name, the replace sending no id.
+
+**Shots.** 32 viewport shots in `E:\Generation\fp-work\10.8-followup-shots\`, after settling, 1440 and 390 px, light and dark; I read `history-open` at 1440 light and 390 dark on the finished code. The unmatched rows aren't in a shot (the browser spec covers them).
+
+**Not verified.** A real learner attempt: the real database holds none of the quiz shape (see 10.8's note). A screen reader. Firefox and Safari. The full browser suite.
+
+**Draft changelog, for the manager.** "The quiz history now shows what you answered, with the option's number and its words, and says so when an answer can't be matched. Finishing a quiz twice, after a lost connection, saves one attempt."

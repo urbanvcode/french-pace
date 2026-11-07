@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+29 — 2026-11-07 · Development
+
+- The quiz history now shows what you answered, with the quiz's own number and the words, and says so plainly when an answer can't be matched.
+- Retrying after a lost connection no longer saves the same quiz attempt twice.
+
 ## 1.7.14+28 — 2026-11-07 · Development
 
 - Link lessons: a YouTube lesson that was stopped and started again now still gets its sentences made from the captions.
