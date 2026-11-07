@@ -697,17 +697,22 @@ test.describe("speaking workshop in Épuré", () => {
             if (!panel) return requestAnimationFrame(look);
             const chip = [...panel.querySelectorAll("button")].find((button) => button.textContent === "1,25×")!;
             const before = chip.disabled;
+            const facts = {
+              title: panel.querySelector("[data-sound-title]")?.textContent,
+              reason: panel.querySelector("[data-sound-reason]")?.textContent,
+              seekOff: panel.querySelector<HTMLInputElement>("input[type=range]")?.disabled,
+              forwardOff: panel.querySelector("[aria-label='Avancer de 10 secondes']")?.getAttribute("aria-disabled"),
+              chipOff: before,
+            };
             chip.click();
-            requestAnimationFrame(() =>
-              resolve({
-                title: panel.querySelector("[data-sound-title]")?.textContent,
-                reason: panel.querySelector("[data-sound-reason]")?.textContent,
-                seekOff: panel.querySelector<HTMLInputElement>("input[type=range]")?.disabled,
-                forwardOff: panel.querySelector("[aria-label='Avancer de 10 secondes']")?.getAttribute("aria-disabled"),
-                chipOff: before,
-                chipPressed: chip.getAttribute("aria-pressed"),
-              }),
-            );
+            // The popup hears the new rate from the element, a moment later.
+            const pressedAt = performance.now();
+            const settled = () => {
+              if (chip.getAttribute("aria-pressed") === "true" || performance.now() - pressedAt > 3000)
+                resolve({ ...facts, chipPressed: chip.getAttribute("aria-pressed") });
+              else requestAnimationFrame(settled);
+            };
+            settled();
           };
           look();
         }),
