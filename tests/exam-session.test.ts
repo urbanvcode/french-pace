@@ -821,36 +821,42 @@ test("reading: a set off its plan keeps what it has", async () => {
   assert.equal(stored[0].difficultyLevel, undefined);
 });
 
-test("reading finished: an old estimate is worked out again when it can be", async () => {
-  clockAt(T0);
-  const config = readingConfig({ scope: "full" });
-  const lessonId = await readingSet(config);
-  const answers = Object.fromEntries(readingUnits(config).flatMap((u) => u.questions.map((q) => [q.id, "B"])));
-  const attempt = await db.practiceSession.create({
-    data: {
-      kind: "reading_exam_attempt",
-      reference: lessonId,
-      status: "completed",
-      questionsJson: JSON.stringify(answers),
-      metaJson: JSON.stringify({
-        mode: "simulation",
-        startedAt: T0 - 5000,
-        deadlineAt: T0,
-        flags: [],
-        index: 0,
-        result: { score: 39, total: 39, unanswered: 0, breakdown: {}, corrections: [], estimate: { status: "insufficient", version: "old" } },
-      }),
-      questionCount: 39,
-      score: 39,
-      durationSeconds: 3000,
-    },
+// Changed on purpose in 13.2: this used to re-grade and overwrite the stored result. Old attempts
+// show their stored score unchanged (PLAN 13.4), so these rows are now only read.
+for (const [label, estimate] of [
+  ["a provisional v2 estimate", { status: "provisional", cefr: "B1", version: "practice-ability-v2" }],
+  ["an insufficient v2 estimate", { status: "insufficient", cefr: "Estimation insuffisante", version: "practice-ability-v2" }],
+  ["an estimate from another scoring version", { status: "provisional", cefr: "B2", version: "practice-ability-v0" }],
+] as const)
+  test(`reading finished: opening one with ${label} leaves it byte-identical`, async () => {
+    clockAt(T0);
+    const config = readingConfig({ scope: "full" });
+    const lessonId = await readingSet(config);
+    const answers = Object.fromEntries(readingUnits(config).flatMap((u) => u.questions.map((q) => [q.id, "B"])));
+    const result = { score: 39, total: 39, unanswered: 0, breakdown: {}, corrections: [], estimate };
+    const metaJson = JSON.stringify({ mode: "simulation", startedAt: T0 - 5000, deadlineAt: T0, flags: [], index: 0, result });
+    const attempt = await db.practiceSession.create({
+      data: {
+        kind: "reading_exam_attempt",
+        reference: lessonId,
+        status: "completed",
+        questionsJson: JSON.stringify(answers),
+        metaJson,
+        questionCount: 39,
+        score: 39,
+        durationSeconds: 3000,
+      },
+    });
+    const before = await row(attempt.id);
+    for (const action of ["start", "save", "finish", "correct"]) {
+      const reply = await reading({ lessonId, sessionId: attempt.id, action, questionId: "u1q1" });
+      assert.deepEqual(reply.result, result, action);
+      assert.equal(reply.meta.completedDurationSeconds, 3000, action);
+    }
+    const after = await row(attempt.id);
+    assert.equal(after.metaJson, metaJson);
+    assert.deepEqual(after, before);
   });
-  const reply = await reading({ lessonId, sessionId: attempt.id, action: "start" });
-  assert.equal(reply.result.estimate.status, "provisional");
-  assert.equal(reply.result.corrections.length, 39);
-  assert.equal(reply.meta.completedDurationSeconds, 3000);
-  assert.equal(JSON.parse((await row(attempt.id)).metaJson!).result.estimate.status, "provisional");
-});
 
 test("reading finished: an estimate that can't be improved stays as stored", async () => {
   clockAt(T0);

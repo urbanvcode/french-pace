@@ -169,6 +169,10 @@ test("keys: reading practice corrects only a question that has a saved answer", 
   assertNoKeys(unanswered, "a question with no answer");
   const otherAnswered = await reading({ lessonId, sessionId, action: "correct", questionId: "u2q1", answers: { u1q1: "B" } });
   assert.equal(otherAnswered.correction, undefined);
+  // Only the correct action corrects: a question id on anything else gets nothing.
+  const saved = await reading({ lessonId, sessionId, action: "save", questionId: "u1q1" });
+  assert.equal(saved.correction, undefined);
+  assertNoKeys(saved, "a save naming a question");
   const answered = await reading({ lessonId, sessionId, action: "correct", questionId: "u1q1" });
   assert.equal(answered.correction.correctOption, "B");
   assert.equal((await reading({ lessonId, sessionId, action: "correct", questionId: "missing" })).correction, undefined);

@@ -9,7 +9,6 @@ import {
   duration,
   type Unit,
 } from "@/lib/competency-exam";
-import { scoringVersion } from "@/lib/exam-scoring";
 import {
   examConfigSchema,
   letterSchema,
@@ -207,14 +206,14 @@ async function loadReadingSet(lessonId: string) {
       data: { questionsJson: JSON.stringify(units) },
     });
   }
-  return { config, units, matchesPlan };
+  return { config, units };
 }
 
 export async function runReadingSession(
   body: z.infer<typeof readingRequest>,
   now = Date.now(),
 ) {
-  const { config, units, matchesPlan } = await loadReadingSet(body.lessonId);
+  const { config, units } = await loadReadingSet(body.lessonId);
   const grade = (answers: ReadingSession["answers"]) =>
     gradeExam(units, answers, config.exam, config.scope === "full");
   const questionCount = units.reduce((n, u) => n + u.questions.length, 0);
@@ -270,7 +269,14 @@ export async function runReadingSession(
   };
   const finished = session.status === "completed";
   if (finished) {
-    await refreshFinishedReading(session, current, matchesPlan, grade);
+    // A finished attempt is read as stored and never written: its stored score stands, whatever
+    // the scoring version is now. A very old row may lack its duration or result; those are filled
+    // in for this reply only.
+    if (
+      current.meta.completedDurationSeconds === undefined &&
+      session.durationSeconds !== null
+    )
+      current.meta.completedDurationSeconds = session.durationSeconds;
     return readingView(
       units,
       session.id,
@@ -339,27 +345,3 @@ export async function runReadingSession(
   );
 }
 
-/** An old finished attempt gets its duration from its row, and a better estimate when one can now be worked out. */
-async function refreshFinishedReading(
-  row: { id: string; durationSeconds: number | null },
-  current: ReadingSession,
-  matchesPlan: boolean,
-  grade: (answers: ReadingSession["answers"]) => ReturnType<typeof gradeExam>,
-) {
-  const { meta, answers } = current;
-  if (meta.completedDurationSeconds === undefined && row.durationSeconds !== null)
-    meta.completedDurationSeconds = row.durationSeconds;
-  if (
-    !matchesPlan ||
-    (meta.result?.estimate.status !== "insufficient" &&
-      meta.result?.estimate.version === scoringVersion)
-  )
-    return;
-  const recalculated = grade(answers);
-  if (recalculated.estimate.status !== "provisional") return;
-  meta.result = recalculated;
-  await db.practiceSession.update({
-    where: { id: row.id },
-    data: { metaJson: JSON.stringify(meta) },
-  });
-}
