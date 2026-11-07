@@ -45,6 +45,31 @@ export function LoadingRow({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * A measured amount of something finished, such as today's activities: a native progress bar on
+ * the shared tokens, so assistive technology reads it as one. For an AI wait use GeneratingLine.
+ */
+export function ProgressBar({
+  value,
+  max,
+  label,
+  className = "",
+}: {
+  value: number;
+  max: number;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <progress
+      className={`${s.bar} ${className}`}
+      max={max}
+      value={value}
+      aria-label={label}
+    />
+  );
+}
+
 /** Placeholder lines while a known layout loads, instead of a spinner on a blank area. */
 export function Skeleton({
   lines = 3,

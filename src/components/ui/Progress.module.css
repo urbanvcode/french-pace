@@ -166,3 +166,26 @@
 .lineBody .track {
   height: 3px;
 }
+.bar {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: var(--space-1);
+  border: 0;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  background: var(--surface-strong);
+  color: var(--action);
+}
+.bar::-webkit-progress-bar {
+  background: var(--surface-strong);
+}
+.bar::-webkit-progress-value {
+  background: var(--action);
+  border-radius: var(--r-pill);
+  transition: width var(--motion-slow) var(--motion-ease);
+}
+.bar::-moz-progress-bar {
+  background: var(--action);
+  border-radius: var(--r-pill);
+}

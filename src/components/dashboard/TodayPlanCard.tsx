@@ -1,11 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ControlLink } from "@/components/ui/ControlButton";
+import { PlanIcon, TodayIcon, WarningIcon, iconSize } from "@/components/ui/icons";
+import { ProgressBar } from "@/components/ui/Progress";
+import Badge from "@/components/ui/Badge";
+import Surface from "@/components/ui/Surface";
 import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import type { HomePlanPreview } from "@/lib/dashboard-summary";
+import PanelHeading from "./PanelHeading";
 import s from "./Dashboard.module.css";
 
 export default function TodayPlanCard({
@@ -68,31 +72,26 @@ export default function TodayPlanCard({
   }
 
   return (
-    <section className={`home-panel ${s.plan}`} aria-label="Programme du jour">
-      <div className="home-section-heading">
-        <div>
-          <span className={s.kicker}>VOTRE SÉANCE · AUJOURD’HUI</span>
-          <h2>
-            {plan.state === "complete"
-              ? "Programme du jour terminé"
-              : "Votre programme du jour"}
-          </h2>
-        </div>
-        <div
-          className={s.completionRing}
-          style={
-            {
-              "--completion": `${plan.activities.length ? (checkedCount / plan.activities.length) * 100 : 0}%`,
-            } as CSSProperties
-          }
-          aria-hidden="true"
-        >
-          <span>
-            {checkedCount}
-            <small>/{plan.activities.length}</small>
-          </span>
-        </div>
-      </div>
+    <Surface
+      as="section"
+      className={`${s.panel} ${s.plan}`}
+      aria-label="Programme du jour"
+    >
+      <PanelHeading
+        kicker="VOTRE SÉANCE · AUJOURD’HUI"
+        title={
+          plan.state === "complete"
+            ? "Programme du jour terminé"
+            : "Votre programme du jour"
+        }
+        end={
+          plan.activities.length > 0 && (
+            <Badge aria-hidden="true">
+              {checkedCount}/{plan.activities.length}
+            </Badge>
+          )
+        }
+      />
       {plan.activities.length > 0 ? (
         <>
           <div className={s.planSummary} aria-live="polite">
@@ -102,11 +101,11 @@ export default function TodayPlanCard({
             </span>
             <strong>{formatMinutes(remainingMinutes)} restantes</strong>
           </div>
-          <progress
+          <ProgressBar
             className={s.progress}
             max={plan.activities.length}
             value={checkedCount}
-            aria-label="Progression du programme du jour"
+            label="Progression du programme du jour"
           />
           <ActivityCards
             scheduleId={plan.scheduleId}
@@ -130,7 +129,8 @@ export default function TodayPlanCard({
             onToggle={(activity) => void toggleActivity(activity.id)}
           />
           {error && (
-            <p role="alert" className="home-plan-error">
+            <p role="alert" className={s.problem}>
+              <WarningIcon size={iconSize.md} />
               {error}
             </p>
           )}
@@ -143,13 +143,22 @@ export default function TodayPlanCard({
       )}
       <div className={s.planFooter}>
         <span>Toutes vos activités du jour</span>
-        <Link href={plan.href} className="button small">
+        <ControlLink
+          href={plan.href}
+          size="row"
+          icon={
+            plan.state === "none" ? (
+              <PlanIcon size={iconSize.md} />
+            ) : (
+              <TodayIcon size={iconSize.md} />
+            )
+          }
+        >
           {plan.state === "none"
             ? "Créer mon programme"
             : "Voir le planning complet"}
-          <ArrowRight size={15} />
-        </Link>
+        </ControlLink>
       </div>
-    </section>
+    </Surface>
   );
 }
