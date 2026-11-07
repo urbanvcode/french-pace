@@ -178,20 +178,6 @@ function repliedQuestions(text: string) {
   return list && (list as unknown[]).filter((item): item is Record<string, unknown> => !!item && typeof item === "object" && !Array.isArray(item));
 }
 
-/** An id is the code's to give: a question without one could otherwise only be repaired with the whole set. */
-function withIds(text: string) {
-  const list = repliedQuestions(text);
-  if (!list) return text;
-  const taken = new Set(list.map((item) => item.id));
-  let next = 0;
-  const free = () => {
-    do next += 1;
-    while (taken.has(`q${next}`));
-    return `q${next}`;
-  };
-  return JSON.stringify(list.map((item) => (typeof item.id === "string" && item.id ? item : { ...item, id: free() })));
-}
-
 /** What became of a split set's calls: how many, which were asked twice, which sections gave nothing. */
 export type QuestionCalls = { sections: number; askedAgain: number[]; lost: number[] };
 
@@ -274,7 +260,7 @@ export const linkQuestionsPart = (): RecipePart => ({
       complete: async (request) => {
         if (sections.length < 2) {
           const result = await complete({ ...request, prompt: request.prompt + SOURCE_RULES(WHOLE_SPREAD) + english + rules });
-          return { ...result, text: tidied(repair?.targets ? result.text : withIds(result.text)) };
+          return { ...result, text: tidied(result.text) };
         }
         const askedAgain = new Set<number>();
         const askOnce = async (section: QuestionSection, index: number) => {
