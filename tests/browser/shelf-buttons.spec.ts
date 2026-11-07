@@ -348,6 +348,15 @@ test.describe("notifications", () => {
         const { touching, seen } = await shelfCovers(page, "[data-popup-action]");
         expect(seen, kind).toBe(2);
         expect(touching, `${kind} at ${size.width}`).toEqual([]);
+        // By their boxes too, as what counts as a piece is what's on trial here.
+        const onActions = await page.evaluate((kind) => {
+          const a = document.querySelector(`[data-shelf-panel="${kind}"]`)!.getBoundingClientRect();
+          return [...document.querySelectorAll("[data-popup-action]")].filter((action) => {
+            const b = action.getBoundingClientRect();
+            return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          }).length;
+        }, kind);
+        expect(onActions, `${kind} at ${size.width}`).toBe(0);
         await button(page, kind).click();
       }
     }
