@@ -263,17 +263,6 @@
     transform: scale(1.015, 0.99);
   }
 }
-/* A band of light passes across the glass once. */
-@keyframes motion-mark-sweep {
-  12%,
-  70% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translateX(78px) skewX(-18deg);
-  }
-}
 @keyframes motion-mark-ripple {
   12% {
     opacity: 0.6;
@@ -331,10 +320,6 @@
 [data-mark="bell"][data-gesture="open"] [data-part="jelly"],
 [data-mark="user"][data-gesture="open"] [data-part="jelly"] {
   animation: motion-mark-jelly var(--motion-mark-gesture) var(--motion-ease);
-}
-[data-mark][data-gesture="hover"] [data-part="sweep"],
-[data-mark][data-gesture="arrive"] [data-part="sweep"] {
-  animation: motion-mark-sweep var(--motion-mark-gesture) var(--motion-ease-out);
 }
 [data-mark][data-gesture="arrive"] {
   --mark-swing: var(--mark-swing-big);

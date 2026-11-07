@@ -143,6 +143,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
             <ControlGroup
               bare={form === "wide"}
               aria-label="Travaux et lecture"
+              data-shelf-surface
               className={s.capsule}
             >
               <div ref={slot.sound} className={s.slot} data-slot="sound" />
