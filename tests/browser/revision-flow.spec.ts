@@ -421,7 +421,7 @@ test("leaving and resuming keeps checked answers, unchecked work and flags", asy
 
   await page.getByRole("button", { name: "Quitter la séance" }).click();
   await expect(page.getByText("Une séance est en cours")).toBeVisible();
-  await expect(page.getByText(/3 questions · 1 déjà traitées/)).toBeVisible();
+  await expect(page.getByText(/3 questions · 1 déjà traitée ·/)).toBeVisible();
 
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
   // Back at the first question still open, with its built words and its flag.
@@ -676,7 +676,7 @@ test.describe("Analyser and back", () => {
 });
 
 test("keys, focus, row heights and no sideways scroll, on a phone too", async ({ page }) => {
-  await seedSession("vocabulary", [choice("q1"), choice("q2")]);
+  await seedSession("vocabulary", [choice("q1"), choice("q2")], { meta: { targetMode: "time", targetValue: 10 } });
   await resumeActive(page);
   await page.keyboard.press("2");
   await expect(page.locator("[data-quiz-feedback]")).toContainText("Faux");
@@ -690,6 +690,15 @@ test("keys, focus, row heights and no sideways scroll, on a phone too", async ({
   // The capsule holds the clock too: nothing in the header may stick out.
   const box = await page.locator("[data-revision-clock]").boundingBox();
   expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true);
+  // A wide capsule used to widen the whole quiz, which then lost its right edge to the shell's clip.
+  await expect
+    .poll(async () => {
+      const shell = await quiz(page).boundingBox();
+      const row = await answerRow(page, "un logement").boundingBox();
+      return row!.x + row!.width - (shell!.x + shell!.width);
+    })
+    .toBeLessThanOrEqual(0.5);
+  expect(await quiz(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
 test("reduced motion: a card turns over with nothing moving", async ({ page }) => {
@@ -796,7 +805,16 @@ test("screenshots", async ({ page }) => {
       const typedSession = await seedSession("vocabulary", [typed("t1")]);
       await resumeActive(page);
       await snap("typed-read-only");
+      await page.goto("/flashcards?tab=revision");
+      await expect(page.getByText("Une séance est en cours")).toBeVisible();
+      await snap("setup-resume");
       await db.practiceSession.update({ where: { id: typedSession.id }, data: { status: "abandoned" } });
+      await page.goto("/flashcards?tab=revision");
+      await expect(page.getByRole("heading", { name: "Composez votre séance." })).toBeVisible();
+      await page.getByRole("heading", { name: "Composez votre séance." }).scrollIntoViewIfNeeded();
+      await snap("setup");
+      await page.locator(".revision-start-row").scrollIntoViewIfNeeded();
+      await snap("setup-start");
       await seedSession("vocabulary", [choice("h1")], { status: "completed", answers: { h1: { answer: 0, correct: true } } });
       await page.goto("/flashcards?tab=history");
       await expect(page.getByRole("heading", { name: "Historique des révisions" })).toBeVisible();

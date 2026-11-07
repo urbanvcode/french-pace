@@ -18,6 +18,7 @@ import {
   turnedOver,
   type PublicRevisionQuestion,
 } from "../src/components/flashcards/revision-quiz";
+import { createQuizSession } from "../src/components/quiz-system/quiz-session";
 import { db } from "../src/lib/db";
 import { loadAnswerAnalysis } from "../src/lib/server/answer-analysis";
 import {
@@ -26,6 +27,7 @@ import {
   finishRevision,
   getRevisionSession,
   revisionSessionView,
+  startRevision,
   type RevisionQuestion,
 } from "../src/lib/revision";
 
@@ -201,6 +203,65 @@ test("only a wrong answer that can still be clicked is offered again, and never 
   assert.equal(missedCount({ kind: "flashcards", questions: stored }, questions), 0);
 });
 
+// The two additions to the shell's rules
+
+const immediate = (extra: object) => {
+  const graded: string[] = [];
+  const session = createQuizSession<{ id: string; kind: string }, number, { verdict: "correct" }, null>({
+    mode: "practice-immediate",
+    adapter: {
+      load: async () => ({ questions: [{ id: "a", kind: "pick" }, { id: "b", kind: "built" }] }),
+      save: async () => {},
+      grade: async ({ questionId }) => {
+        graded.push(questionId);
+        return { verdict: "correct" };
+      },
+      finish: async () => ({ result: null }),
+    },
+    ...extra,
+  });
+  return { session, graded };
+};
+const turn = () => new Promise((resolve) => setTimeout(resolve));
+
+test("an answer that grades at once does, once; any other waits for its check", async () => {
+  const { session, graded } = immediate({ checkOnAnswer: (question: { kind: string }) => question.kind === "pick" });
+  await session.load();
+  session.answer("a", 1);
+  session.answer("a", 1);
+  await turn();
+  assert.deepEqual(graded, ["a"]);
+  session.moveTo(1);
+  session.answer("b", 1);
+  await turn();
+  assert.deepEqual(graded, ["a"]);
+  assert.equal(session.getState().grades.b, undefined);
+});
+
+test("with no checkOnAnswer, nothing grades by itself", async () => {
+  const { session, graded } = immediate({});
+  await session.load();
+  session.answer("a", 1);
+  await turn();
+  assert.deepEqual(graded, []);
+});
+
+test("another try can be allowed question by question", async () => {
+  const { session } = immediate({ retryable: (question: { kind: string }) => question.kind === "built" });
+  await session.load();
+  session.answer("a", 1);
+  await session.check();
+  assert.equal(session.mayRetry({ id: "a", kind: "pick" }), false);
+  session.tryAgain("a");
+  assert.ok(session.getState().grades.a, "stays graded");
+  session.moveTo(1);
+  session.answer("b", 1);
+  await session.check();
+  assert.equal(session.mayRetry({ id: "b", kind: "built" }), true);
+  session.tryAgain("b");
+  assert.equal(session.getState().grades.b, undefined);
+});
+
 // The server
 
 test("no key before an answer, and a grade with its key right after", async () => {
@@ -343,6 +404,26 @@ test("a typed question nobody can answer now stays out of the score, the count a
   await db.reviewLog.deleteMany({ where: { vocabularyId: { in: [word.id, other.id] } } });
   await db.vocabularyItem.deleteMany({ where: { id: { in: [word.id, other.id] } } });
   await done(session.id);
+});
+
+test("taking missed questions again leaves out what can't be clicked", async () => {
+  const session = await seed("vocabulary", [typed("x"), choice("a")]);
+  await answerRevision({ sessionId: session.id, questionId: "x", reveal: true });
+  await answerRevision({ sessionId: session.id, questionId: "a", answer: 2 });
+  await finishRevision(session.id);
+  const again = await startRevision({
+    mode: "vocabulary",
+    targetMode: "count",
+    targetValue: 5,
+    includeOtherSaved: true,
+    topicIds: [],
+    provider: "manual",
+    retrySessionId: session.id,
+  });
+  const questions = "session" in again ? again.session?.questions : [];
+  assert.deepEqual(questions?.map((question) => question.responseType), ["choice"]);
+  const fresh = "session" in again ? again.session?.id : undefined;
+  await db.practiceSession.deleteMany({ where: { id: { in: [session.id, fresh ?? ""] } } });
 });
 
 test("a saved session of an unreadable shape still opens, with what can be read", async () => {

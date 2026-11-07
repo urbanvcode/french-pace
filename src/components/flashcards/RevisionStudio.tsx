@@ -764,7 +764,7 @@ export default function RevisionStudio({
                 <p>
                   {legacyActive
                     ? "Ce format de question n’est plus proposé. Recommencez pour obtenir le nouveau quiz à choix multiple."
-                    : `${overview.active.questions.length} questions · ${overview.active.questions.filter((question) => question.answer).length} déjà traitées · commencée le ${formatDate(overview.active.createdAt)}`}
+                    : `${overview.active.questions.length} question${overview.active.questions.length > 1 ? "s" : ""} · ${overview.active.questions.filter((question) => question.answer).length} déjà traitée${overview.active.questions.filter((question) => question.answer).length > 1 ? "s" : ""} · commencée le ${formatDate(overview.active.createdAt)}`}
                 </p>
                 <small className="revision-resume-discard-note">
                   Fermer la séance l’écarte de l’historique et ne met pas à jour
