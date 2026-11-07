@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+41 — 2026-11-07 · Development
+
+- Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start.
+
 ## 1.7.14+40 — 2026-11-07 · Development
 
 - Each job in the queue now shows its steps, the time so far and, if it failed, a plain reason with Réessayer.
