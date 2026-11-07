@@ -2,39 +2,41 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ScheduledActivities from "./ScheduledActivities";
-import PracticeAudioButton from "@/components/PracticeAudioButton";
-import { CircleAlert } from "lucide-react";
-import InteractivePracticeAnswer from "@/components/InteractivePracticeAnswer";
+import RevisionQuiz from "./RevisionQuiz";
+import { Skeleton } from "@/components/ui/Progress";
+import ControlButton from "@/components/ui/ControlButton";
+import { Confirmation } from "@/components/ui/Dialog";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import {
-  practiceFormats,
-  practiceFormatLabels,
-  type InteractiveQuestion,
-} from "@/lib/interactive-practice";
-import VisualOptions from "@/components/ui/VisualOptions";
-import { interactiveResponseComplete } from "@/lib/interactive-practice";
-import PracticeFormatIcon from "@/components/PracticeFormatIcon";
-import PracticeTargetControls from "@/components/PracticeTargetControls";
-
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+  AiIcon,
+  BackIcon,
+  CloseIcon,
+  ContinueIcon,
+  CorrectIcon,
+  DeleteIcon,
+  DurationIcon,
+  HintIcon,
+  HistoryIcon,
+  LoadingIcon,
+  PlayIcon,
+  RestartIcon,
+  SearchIcon,
+  TranslateIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import {
-  ArrowLeft,
-  ArrowRight,
   Banknote,
-  BookOpen,
   BookOpenText,
   BriefcaseBusiness,
   CalendarDays,
-  Check,
-  CheckCircle2,
   ClipboardList,
-  Clock3,
-  Filter,
   Dumbbell,
+  Filter,
   GraduationCap,
   Grid2X2,
   HeartPulse,
   Home,
-  Languages as LanguagesIcon,
   Leaf,
   MessageCircleHeart,
   Plane,
@@ -44,26 +46,23 @@ import {
   TrainFront,
   Utensils,
   UsersRound,
-  History,
-  Lightbulb,
-  LoaderCircle,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Trash2,
-  XCircle,
-  Languages,
-  Play,
-  X,
 } from "lucide-react";
+import { formatDuration, type RevisionMode as Mode, type RevisionSession } from "./revision-quiz";
+import {
+  practiceFormats,
+  practiceFormatLabels,
+} from "@/lib/interactive-practice";
+import VisualOptions from "@/components/ui/VisualOptions";
+import PracticeFormatIcon from "@/components/PracticeFormatIcon";
+import PracticeTargetControls from "@/components/PracticeTargetControls";
+
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
-import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import { VOCABULARY_THEMES } from "@/lib/vocabulary-themes";
 import "./PracticeWorkspace.css";
 
-type Mode = "vocabulary" | "grammar" | "mixed" | "flashcards" | "essentials";
 type Topic = {
   id: string;
   title: string;
@@ -73,67 +72,6 @@ type Topic = {
   savedLesson: boolean;
 };
 type SeriesOption = { id: string; title: string; wordCount: number };
-type Answer = {
-  verdict?: "correct" | "partial" | "incorrect";
-  correctionNote?: string;
-  selected: number;
-  responseText: string | null;
-  correct: boolean;
-  revealed: boolean;
-} | null;
-type Question = InteractiveQuestion & {
-  id: string;
-  kind: "vocabulary" | "grammar" | "flashcards" | "essentials";
-  responseType:
-    | "choice"
-    | "flashcard"
-    | "text"
-    | "tiles"
-    | "matching"
-    | "conversation"
-    | "repeat"
-    | "listening_gaps";
-  questionType?: string;
-  questionEnglish?: string;
-  title: string;
-  topicId?: string;
-  topicTitle?: string;
-  cefrLevel?: string;
-  question: string;
-  options: string[];
-  optionsEnglish?: string[];
-  correctIndex?: number;
-  expectedAnswer?: string;
-  front?: string;
-  back?: string;
-  contextSentence?: string | null;
-  notes?: string | null;
-  partOfSpeech?: string | null;
-  explanation?: string;
-  answer: Answer;
-};
-type RevisionSession = {
-  id: string;
-  kind: Mode;
-  status: "in_progress" | "completed" | "abandoned";
-  createdAt: string;
-  completedAt: string | null;
-  questionCount: number;
-  score: number;
-  durationSeconds: number | null;
-  meta: {
-    mode?: Mode;
-    targetMode?: "time" | "count";
-    targetValue?: number;
-    topicTitles?: string[];
-    wordTitles?: string[];
-    vocabCount?: number;
-    grammarCount?: number;
-    flashcardCount?: number;
-    seriesId?: string | null;
-  };
-  questions: Question[];
-};
 type HistoryItem = {
   id: string;
   kind: Mode;
@@ -197,7 +135,7 @@ const vocabularyThemeIcons = {
   food: Utensils,
   shopping: ShoppingBag,
   society: BookOpenText,
-  language: LanguagesIcon,
+  language: TranslateIcon,
   home: Home,
   nature: Leaf,
   culture: BookOpenText,
@@ -215,13 +153,6 @@ function formatDate(value: string) {
     timeStyle: "short",
   }).format(new Date(value));
 }
-function formatDuration(value: number | null) {
-  if (value === null) return "—";
-  if (value < 60) return `${value} s`;
-  const minutes = Math.floor(value / 60);
-  const seconds = value % 60;
-  return seconds ? `${minutes} min ${seconds} s` : `${minutes} min`;
-}
 function modeName(mode: Mode) {
   return mode === "vocabulary"
     ? "Vocabulaire"
@@ -232,34 +163,6 @@ function modeName(mode: Mode) {
         : mode === "essentials"
           ? "Essentiels"
           : "Mixte";
-}
-function questionTypeName(type: string) {
-  const labels: Record<string, string> = {
-    phrase_completion: "Compléter la phrase",
-    word_choice: "Choisir le mot juste",
-    connector_choice: "Choisir le connecteur",
-    sentence_correction: "Corriger la phrase",
-    natural_expression: "Expression naturelle",
-    form_selection: "Choisir la bonne forme",
-    dialogue_response: "Compléter le dialogue",
-    collocation_choice: "Association de mots",
-    rewrite_transformation: "Reformulation",
-    error_identification: "Repérer l’erreur",
-    sentence_order: "Ordre des mots",
-    register_choice: "Choisir le registre",
-    contextual_meaning: "Sens en contexte",
-    preposition_choice: "Choisir la préposition",
-    pronoun_reference: "Référent du pronom",
-    paraphrase_choice: "Choisir la reformulation",
-    best_reply: "Meilleure réponse",
-    sentence_pair: "Même sens",
-    number_recognition: "Reconnaître un nombre",
-  };
-  return labels[type] || "Question IA";
-}
-function formatQuestionText(text: string) {
-  // Older generated dialogue prompts sometimes put both speakers on one line.
-  return text.replace(/\s+(?=[AB]\s*[:：])/g, "\n");
 }
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
@@ -297,17 +200,26 @@ export default function RevisionStudio({
   initialReport?: boolean;
 }) {
   const { provider, ready } = useAIProvider();
+  // Coming back from another page, the router reuses the props from before this page changed its
+  // address, so only the address itself knows which session was open.
+  const address = useSearchParams();
+  const [openedSessionId] = useState(() => address.get("session"));
+  const [openedTab] = useState(() => address.get("tab") ?? initialTab);
   const [view, setView] = useState<
     "setup" | "quiz" | "results" | "history" | "detail" | "activities"
   >(
-    initialTab === "history"
-      ? "history"
-      : initialTab === "revision" ||
-          initialSeriesId ||
-          initialTopicId ||
-          initialFocus
-        ? "setup"
-        : "activities",
+    openedSessionId
+      ? openedTab === "history"
+        ? "detail"
+        : "results"
+      : openedTab === "history"
+        ? "history"
+        : openedTab === "revision" ||
+            initialSeriesId ||
+            initialTopicId ||
+            initialFocus
+          ? "setup"
+          : "activities",
   );
   const [overview, setOverview] = useState<Overview | null>(null);
   const [session, setSession] = useState<RevisionSession | null>(null);
@@ -337,20 +249,10 @@ export default function RevisionStudio({
   );
   const [historyPage, setHistoryPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [answerDraft, setAnswerDraft] = useState("");
   const [practiceFormat, setPracticeFormat] = useState("mixed");
   const [practiceFocus, setPracticeFocus] = useState(initialFocus);
-  const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [cardFlipped, setCardFlipped] = useState(false);
-  const [showTranslation, setShowTranslation] = useState(
-    () => getLearningPreferences().translationHints,
-  );
-  const [editAnswer, setEditAnswer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [elapsed, setElapsed] = useState(0);
 
   const loadOverview = useCallback(async () => {
     const data = await getJson<Overview>("/api/practice?view=revision");
@@ -369,18 +271,12 @@ export default function RevisionStudio({
     );
   }, [loadOverview]);
 
-  const currentQuestion = session?.questions[currentIndex] || null;
   const legacyActive = !!overview?.active?.questions.some(
     (question) =>
       (question.responseType as string) === "recall" ||
       ((!question.responseType || question.responseType === "choice") &&
         question.options.length !== 4),
   );
-  const answeredCount =
-    session?.questions.filter((question) => question.answer).length || 0;
-  const score =
-    session?.questions.filter((question) => question.answer?.correct).length ||
-    0;
   const requestedVocabCount =
     mode === "mixed" ? Math.ceil(targetValue / 2) : targetValue;
   const selectedSeries =
@@ -400,28 +296,6 @@ export default function RevisionStudio({
   const availableVocabCount =
     selectedSeries?.wordCount ??
     (includeOtherSaved ? overview?.savedCount || 0 : overview?.dueCount || 0);
-
-  useEffect(() => {
-    if (!session || view !== "quiz" || session.status !== "in_progress") return;
-    const start = new Date(session.createdAt).getTime();
-    const update = () =>
-      setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000)));
-    update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
-  }, [session, view]);
-
-  useEffect(() => {
-    setAnswerDraft(currentQuestion?.answer?.responseText || "");
-    setSelectedOption(
-      currentQuestion?.answer && currentQuestion.answer.selected >= 0
-        ? currentQuestion.answer.selected
-        : null,
-    );
-    setEditAnswer(false);
-    setCardFlipped(false);
-    setShowTranslation(false);
-  }, [currentQuestion?.id, currentQuestion?.answer?.responseText]);
 
   const loadHistory = useCallback(
     async (page = historyPage) => {
@@ -467,23 +341,6 @@ export default function RevisionStudio({
     historyDirection,
     loadHistory,
   ]);
-
-  useEffect(() => {
-    if (!deleteTarget) return;
-    const previousFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    cancelDeleteRef.current?.focus();
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDeleteTarget(null);
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => {
-      window.removeEventListener("keydown", handleKey);
-      previousFocus?.focus();
-    };
-  }, [deleteTarget]);
 
   const visibleTopics = useMemo(() => {
     const query = topicSearch.trim().toLocaleLowerCase("fr");
@@ -566,7 +423,6 @@ export default function RevisionStudio({
       setOverview((current) =>
         current ? { ...current, active: result.session! } : current,
       );
-      setCurrentIndex(0);
       setView("quiz");
     } catch (cause) {
       setError(
@@ -581,14 +437,6 @@ export default function RevisionStudio({
 
   async function resume(sessionToResume: RevisionSession) {
     setSession(sessionToResume);
-    const nextUnanswered = sessionToResume.questions.findIndex(
-      (question) => !question.answer,
-    );
-    setCurrentIndex(
-      nextUnanswered < 0
-        ? Math.max(0, sessionToResume.questions.length - 1)
-        : nextUnanswered,
-    );
     setView(sessionToResume.status === "completed" ? "results" : "quiz");
     setError("");
   }
@@ -651,7 +499,6 @@ export default function RevisionStudio({
         current ? { ...current, active: null } : current,
       );
       setSession(null);
-      setCurrentIndex(0);
       setView("setup");
     } catch (cause) {
       setError(
@@ -664,102 +511,20 @@ export default function RevisionStudio({
     }
   }
 
-  async function refreshSession(sessionId: string) {
-    const result = await getJson<{ session: RevisionSession }>(
-      `/api/practice?sessionId=${encodeURIComponent(sessionId)}`,
-    );
-    setSession(result.session);
-    return result.session;
+  /** The shell has finished the session on the server: everything around it catches up. */
+  function sessionFinished(finished: RevisionSession) {
+    setSession(finished);
+    setView("results");
+    setOverview((current) => (current ? { ...current, active: null } : current));
+    setHistoryPage(1);
+    void loadOverview().catch(() => {});
+    void loadHistory(1).catch(() => {});
   }
 
-  async function submitAnswer(reveal = false, answerOverride?: number) {
-    if (!session || !currentQuestion) return;
-    if (currentQuestion.answer && !editAnswer && !reveal) return;
-    const answer = answerOverride ?? selectedOption;
-    if (!reveal && answer === null && !answerDraft.trim()) return;
-    setBusy(true);
-    setError("");
-    try {
-      await post("/api/practice", {
-        action: "answerRevision",
-        sessionId: session.id,
-        questionId: currentQuestion.id,
-        ...(reveal
-          ? { reveal: true }
-          : {
-              answer: answer ?? undefined,
-              responseText: answerDraft || undefined,
-            }),
-      });
-      await refreshSession(session.id);
-      setEditAnswer(false);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "La réponse n’a pas pu être enregistrée.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function gradeFlashcard(grade: number) {
-    if (
-      !session ||
-      !currentQuestion ||
-      currentQuestion.responseType !== "flashcard" ||
-      currentQuestion.answer
-    )
-      return;
-    setBusy(true);
-    setError("");
-    try {
-      await post("/api/practice", {
-        action: "answerRevision",
-        sessionId: session.id,
-        questionId: currentQuestion.id,
-        answer: grade,
-      });
-      await refreshSession(session.id);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "La carte n’a pas pu être enregistrée.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function finishSession() {
-    if (!session) return;
-    setBusy(true);
-    setError("");
-    try {
-      await post("/api/practice", {
-        action: "finishRevision",
-        sessionId: session.id,
-      });
-      const finished = await refreshSession(session.id);
-      setOverview((current) =>
-        current ? { ...current, active: null } : current,
-      );
-      await loadOverview();
-      await loadHistory(1);
-      setHistoryPage(1);
-      setView("results");
-      setSession(finished);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Impossible de terminer la séance.",
-      );
-    } finally {
-      setBusy(false);
-    }
+  /** Leaving the quiz: the session waits, and what the page says about it must be up to date. */
+  function leaveQuiz() {
+    setView("setup");
+    void loadOverview().catch(() => {});
   }
 
   async function openHistoryItem(id: string) {
@@ -781,6 +546,35 @@ export default function RevisionStudio({
       setBusy(false);
     }
   }
+
+  // A finished session has its own address, so coming back from another page reopens its results.
+  useEffect(() => {
+    if (!openedSessionId) return;
+    let stale = false;
+    void getJson<{ session: RevisionSession }>(`/api/practice?sessionId=${encodeURIComponent(openedSessionId)}`)
+      .then((result) => {
+        if (stale) return;
+        setSession(result.session);
+        if (result.session.status === "in_progress") setView("quiz");
+      })
+      .catch((cause) => {
+        if (stale) return;
+        setView(openedTab === "history" ? "history" : "setup");
+        setError(cause instanceof Error ? cause.message : "Impossible d’ouvrir cette révision.");
+      });
+    return () => {
+      stale = true;
+    };
+  }, [openedSessionId, openedTab]);
+  useEffect(() => {
+    if (view !== "results" && view !== "detail" && !new URLSearchParams(window.location.search).has("session")) return;
+    const url = new URL(window.location.href);
+    if ((view === "results" || view === "detail") && session) {
+      url.searchParams.set("tab", view === "detail" ? "history" : "revision");
+      url.searchParams.set("session", session.id);
+    } else if (view !== "results" && view !== "detail") url.searchParams.delete("session");
+    if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+  }, [view, session]);
 
   async function deleteHistoryItem(id: string) {
     setBusy(true);
@@ -811,21 +605,18 @@ export default function RevisionStudio({
     }
   }
 
-  async function retryMissed() {
+  async function retryMissed(missedCount: number) {
     if (!session) return;
     if (session.kind === "flashcards") return;
-    const missed = session.questions.filter(
-      (question) => question.answer && !question.answer.correct,
-    );
-    if (!missed.length) return;
+    if (!missedCount) return;
     setMode(session.meta.mode || session.kind);
     setTargetMode("count");
-    setTargetValue(missed.length <= 5 ? 5 : missed.length <= 10 ? 10 : 20);
+    setTargetValue(missedCount <= 5 ? 5 : missedCount <= 10 ? 10 : 20);
     const result = await post<{ session?: RevisionSession }>("/api/practice", {
       action: "startRevision",
       mode: session.meta.mode || session.kind,
       targetMode: "count",
-      targetValue: missed.length <= 5 ? 5 : missed.length <= 10 ? 10 : 20,
+      targetValue: missedCount <= 5 ? 5 : missedCount <= 10 ? 10 : 20,
       includeOtherSaved: true,
       topicIds: [],
       provider,
@@ -840,7 +631,6 @@ export default function RevisionStudio({
     setOverview((current) =>
       current ? { ...current, active: result.session! } : current,
     );
-    setCurrentIndex(0);
     setError("");
     setView("quiz");
   }
@@ -871,11 +661,11 @@ export default function RevisionStudio({
         </div>
         <div className="revision-heading-stats">
           <span>
-            <BookOpen size={16} />
+            <WordIcon size={16} />
             <b>{overview?.savedCount ?? "—"}</b> mots enregistrés
           </span>
           <span>
-            <Clock3 size={16} />
+            <DurationIcon size={16} />
             <b>{overview?.dueCount ?? "—"}</b> à revoir
           </span>
         </div>
@@ -885,8 +675,7 @@ export default function RevisionStudio({
         className="revision-tabs practice-destinations"
         aria-label="Activités et révision"
       >
-        <button
-          type="button"
+        <SurfaceButton
           aria-label="Activités du jour"
           aria-pressed={view === "activities"}
           className={view === "activities" ? "active" : ""}
@@ -896,9 +685,8 @@ export default function RevisionStudio({
           }}
         >
           <ClipboardList size={16} /> Activités du jour
-        </button>
-        <button
-          type="button"
+        </SurfaceButton>
+        <SurfaceButton
           aria-label="Révision"
           aria-pressed={view !== "activities"}
           className={view !== "activities" ? "active" : ""}
@@ -907,23 +695,21 @@ export default function RevisionStudio({
             setError("");
           }}
         >
-          <Sparkles size={16} /> Révision
-        </button>
+          <AiIcon size={16} /> Révision
+        </SurfaceButton>
       </nav>
       {view !== "activities" && (
         <nav className="revision-tabs" aria-label="Séances de révision">
-          <button
-            type="button"
+          <SurfaceButton
             className={view !== "history" && view !== "detail" ? "active" : ""}
             onClick={() => {
               setView(session?.status === "in_progress" ? "quiz" : "setup");
               setError("");
             }}
           >
-            <Play size={16} /> Ma séance
-          </button>
-          <button
-            type="button"
+            <PlayIcon size={16} /> Ma séance
+          </SurfaceButton>
+          <SurfaceButton
             className={view === "history" || view === "detail" ? "active" : ""}
             onClick={() => {
               setView("history");
@@ -931,9 +717,9 @@ export default function RevisionStudio({
               setError("");
             }}
           >
-            <History size={16} /> Historique{" "}
+            <HistoryIcon size={16} /> Historique{" "}
             <span>{overview?.history.total ?? "—"}</span>
-          </button>
+          </SurfaceButton>
         </nav>
       )}
 
@@ -960,14 +746,14 @@ export default function RevisionStudio({
               </p>
             </div>
             <span className="revision-heading-icon">
-              <Sparkles size={19} />
+              <AiIcon size={19} />
             </span>
           </div>
 
           {overview?.active && (
             <div className="revision-resume-callout">
               <span className="revision-resume-icon">
-                <History size={18} />
+                <HistoryIcon size={18} />
               </span>
               <div>
                 <b>
@@ -978,7 +764,7 @@ export default function RevisionStudio({
                 <p>
                   {legacyActive
                     ? "Ce format de question n’est plus proposé. Recommencez pour obtenir le nouveau quiz à choix multiple."
-                    : `${overview.active.questions.length} questions · ${overview.active.questions.filter((question) => question.answer).length} déjà traitées · commencée le ${formatDate(overview.active.createdAt)}`}
+                    : `${overview.active.questions.length} question${overview.active.questions.length > 1 ? "s" : ""} · ${overview.active.questions.filter((question) => question.answer).length} déjà traitée${overview.active.questions.filter((question) => question.answer).length > 1 ? "s" : ""} · commencée le ${formatDate(overview.active.createdAt)}`}
                 </p>
                 <small className="revision-resume-discard-note">
                   Fermer la séance l’écarte de l’historique et ne met pas à jour
@@ -987,31 +773,32 @@ export default function RevisionStudio({
               </div>
               <div className="revision-resume-actions">
                 {!legacyActive && (
-                  <button
-                    type="button"
-                    className="button primary"
+                  <ControlButton
+                    variant="primary"
+                    size="row"
+                    icon={<PlayIcon size={iconSize.md} aria-hidden="true" />}
                     onClick={() => void resume(overview.active!)}
                   >
-                    <Play size={15} /> Reprendre
-                  </button>
+                    Reprendre
+                  </ControlButton>
                 )}
-                <button
-                  type="button"
-                  className={`button ${legacyActive ? "primary" : ""}`}
+                <ControlButton
+                  variant={legacyActive ? "primary" : "secondary"}
+                  size="row"
                   disabled={busy}
+                  icon={<RestartIcon size={iconSize.md} aria-hidden="true" />}
                   onClick={() => void restart()}
                 >
-                  <RotateCcw size={15} />{" "}
                   {legacyActive ? "Passer au nouveau format" : "Recommencer"}
-                </button>
-                <button
-                  type="button"
-                  className="revision-close-session-button"
+                </ControlButton>
+                <ControlButton
+                  size="row"
                   disabled={busy}
+                  icon={<CloseIcon size={iconSize.md} aria-hidden="true" />}
                   onClick={() => void closeActiveSession()}
                 >
-                  <X size={15} /> Fermer sans historique
-                </button>
+                  Fermer sans historique
+                </ControlButton>
               </div>
             </div>
           )}
@@ -1031,8 +818,7 @@ export default function RevisionStudio({
                 aria-label="Contenu de la révision"
               >
                 {modeOptions.map((option) => (
-                  <button
-                    type="button"
+                  <SurfaceButton
                     key={option.id}
                     aria-pressed={mode === option.id}
                     className={`revision-mode-option ${mode === option.id ? "selected" : ""}`}
@@ -1053,11 +839,11 @@ export default function RevisionStudio({
                   >
                     <span className="revision-mode-icon">
                       {option.id === "vocabulary" ? (
-                        <Languages size={19} />
+                        <TranslateIcon size={19} />
                       ) : option.id === "grammar" ? (
                         <GraduationCap size={19} />
                       ) : option.id === "flashcards" ? (
-                        <BookOpen size={19} />
+                        <WordIcon size={19} />
                       ) : (
                         <Grid2X2 size={19} />
                       )}
@@ -1066,7 +852,7 @@ export default function RevisionStudio({
                       <b>{option.title}</b>
                       <small>{option.description}</small>
                     </span>
-                  </button>
+                  </SurfaceButton>
                 ))}
               </div>
             </section>
@@ -1239,7 +1025,7 @@ export default function RevisionStudio({
                 <label
                   className={`revision-search revision-vocabulary-theme-search ${randomVocabulary ? "is-disabled" : ""}`}
                 >
-                  <Search size={17} />
+                  <SearchIcon size={17} />
                   <input
                     disabled={randomVocabulary}
                     value={vocabularyThemeSearch}
@@ -1251,8 +1037,7 @@ export default function RevisionStudio({
                   />
                 </label>
                 <div className="revision-vocabulary-choice-row">
-                  <button
-                    type="button"
+                  <SurfaceButton
                     className={`revision-vocabulary-default-button ${selectedVocabularyThemes.length === 0 && !selectedSeriesId && !randomVocabulary ? "selected" : ""}`}
                     aria-pressed={
                       selectedVocabularyThemes.length === 0 &&
@@ -1269,10 +1054,9 @@ export default function RevisionStudio({
                       setError("");
                     }}
                   >
-                    <BookOpen size={15} /> Mots à réviser
-                  </button>
-                  <button
-                    type="button"
+                    <WordIcon size={15} /> Mots à réviser
+                  </SurfaceButton>
+                  <SurfaceButton
                     className={`revision-vocabulary-default-button revision-vocabulary-random ${randomVocabulary ? "selected" : ""}`}
                     aria-pressed={randomVocabulary}
                     onClick={() => {
@@ -1285,8 +1069,8 @@ export default function RevisionStudio({
                       setError("");
                     }}
                   >
-                    <Sparkles size={15} /> Aléatoire · tous les thèmes
-                  </button>
+                    <AiIcon size={15} /> Aléatoire · tous les thèmes
+                  </SurfaceButton>
                 </div>
                 <div
                   className="revision-vocabulary-theme-list"
@@ -1301,8 +1085,7 @@ export default function RevisionStudio({
                       ] || CalendarDays;
                     const selected = selectedVocabularyThemes.includes(id);
                     return (
-                      <button
-                        type="button"
+                      <SurfaceButton
                         key={id}
                         disabled={randomVocabulary}
                         aria-pressed={selected}
@@ -1326,7 +1109,7 @@ export default function RevisionStudio({
                         <strong>
                           {count} {count > 1 ? "mots" : "mot"}
                         </strong>
-                      </button>
+                      </SurfaceButton>
                     );
                   })}
                   {!visibleVocabularyThemes.length && (
@@ -1360,7 +1143,7 @@ export default function RevisionStudio({
                   </div>
                 </div>
                 <label className="revision-search">
-                  <Search size={17} />
+                  <SearchIcon size={17} />
                   <input
                     value={topicSearch}
                     onChange={(event) => setTopicSearch(event.target.value)}
@@ -1374,15 +1157,14 @@ export default function RevisionStudio({
                   aria-label="Filtrer par niveau"
                 >
                   {["Tous", ...levels].map((level) => (
-                    <button
+                    <SurfaceButton
                       key={level}
-                      type="button"
                       className={topicLevel === level ? "active" : ""}
                       aria-pressed={topicLevel === level}
                       onClick={() => setTopicLevel(level)}
                     >
                       {level}
-                    </button>
+                    </SurfaceButton>
                   ))}
                 </div>
                 <div
@@ -1391,8 +1173,7 @@ export default function RevisionStudio({
                   aria-label="Notions de grammaire"
                 >
                   {visibleTopics.map((topic) => (
-                    <button
-                      type="button"
+                    <SurfaceButton
                       key={topic.id}
                       aria-pressed={selectedTopics.includes(topic.id)}
                       className={`revision-topic-option ${selectedTopics.includes(topic.id) ? "selected" : ""}`}
@@ -1400,7 +1181,7 @@ export default function RevisionStudio({
                     >
                       <span className="revision-topic-check">
                         {selectedTopics.includes(topic.id) && (
-                          <Check size={13} />
+                          <CorrectIcon size={13} />
                         )}
                       </span>
                       <span className="revision-topic-copy">
@@ -1415,7 +1196,7 @@ export default function RevisionStudio({
                           Leçon enregistrée
                         </span>
                       )}
-                    </button>
+                    </SurfaceButton>
                   ))}
                   {!visibleTopics.length && (
                     <div className="revision-no-topics">
@@ -1447,8 +1228,7 @@ export default function RevisionStudio({
                 role="group"
                 aria-label="Type d’objectif"
               >
-                <button
-                  type="button"
+                <SurfaceButton
                   className={targetMode === "time" ? "active" : ""}
                   aria-pressed={targetMode === "time"}
                   onClick={() => {
@@ -1458,9 +1238,8 @@ export default function RevisionStudio({
                   }}
                 >
                   Durée
-                </button>
-                <button
-                  type="button"
+                </SurfaceButton>
+                <SurfaceButton
                   className={targetMode === "count" ? "active" : ""}
                   aria-pressed={targetMode === "count"}
                   onClick={() => {
@@ -1470,7 +1249,7 @@ export default function RevisionStudio({
                   }}
                 >
                   {mode === "flashcards" ? "Cartes" : "Questions"}
-                </button>
+                </SurfaceButton>
               </div>
               <div
                 className="revision-goal-options"
@@ -1481,8 +1260,7 @@ export default function RevisionStudio({
               >
                 {(targetMode === "time" ? [5, 10, 15] : [5, 10, 20]).map(
                   (value) => (
-                    <button
-                      type="button"
+                    <SurfaceButton
                       key={value}
                       className={targetValue === value ? "active" : ""}
                       aria-pressed={targetValue === value}
@@ -1502,7 +1280,7 @@ export default function RevisionStudio({
                             ? "cartes"
                             : "questions"}
                       </small>
-                    </button>
+                    </SurfaceButton>
                   ),
                 )}
               </div>
@@ -1527,7 +1305,7 @@ export default function RevisionStudio({
           {manualPrompt && (
             <div className="revision-manual-generation">
               <div className="revision-ai-label">
-                <Sparkles size={15} /> Générer des questions françaises variées
+                <AiIcon size={15} /> Générer des questions françaises variées
                 avec l’IA
               </div>
               <ManualExchange
@@ -1565,9 +1343,18 @@ export default function RevisionStudio({
             </details>
           )}
           <div className="revision-start-row">
-            <button
-              type="button"
-              className={`button revision-start-button ${mode !== "flashcards" ? "revision-ai-button" : "primary"}`}
+            <ControlButton
+              variant="primary"
+              size="comfortable"
+              icon={
+                busy ? (
+                  <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" />
+                ) : mode !== "flashcards" ? (
+                  <AiIcon size={iconSize.md} aria-hidden="true" />
+                ) : (
+                  <WordIcon size={iconSize.md} aria-hidden="true" />
+                )
+              }
               disabled={
                 busy ||
                 (mode !== "flashcards" && !ready) ||
@@ -1589,13 +1376,6 @@ export default function RevisionStudio({
                 void beginRevision(undefined, manualResponse || undefined)
               }
             >
-              {busy ? (
-                <LoaderCircle size={17} className="revision-spin" />
-              ) : mode !== "flashcards" ? (
-                <Sparkles size={17} />
-              ) : (
-                <BookOpen size={17} />
-              )}
               {busy
                 ? "Préparation de votre séance…"
                 : manualPrompt
@@ -1603,7 +1383,7 @@ export default function RevisionStudio({
                   : mode === "flashcards"
                     ? "Commencer les cartes"
                     : "Générer ma révision avec l’IA"}
-            </button>
+            </ControlButton>
             <p>
               {selectedSeries
                 ? `Les questions seront créées à partir de la série « ${selectedSeries.title} ».`
@@ -1619,407 +1399,21 @@ export default function RevisionStudio({
         </section>
       )}
 
-      {view === "quiz" && session && currentQuestion && (
-        <section className="revision-quiz panel">
-          <div className="revision-quiz-top">
-            <button
-              type="button"
-              className="revision-back-button"
-              onClick={() => setView("setup")}
-            >
-              <ArrowLeft size={16} /> Quitter la séance
-            </button>
-            <div>
-              <span>
-                <Clock3 size={15} /> {formatDuration(elapsed)}
-                {session.meta.targetMode === "time"
-                  ? ` / ${session.meta.targetValue} min visées`
-                  : " écoulées"}
-              </span>
-              <span>
-                {answeredCount} réponses · {session.questions.length} questions
-              </span>
-            </div>
-          </div>
-          <div className="revision-progress">
-            <span
-              style={{
-                width: `${session.questions.length ? (answeredCount / session.questions.length) * 100 : 0}%`,
-              }}
-            />
-          </div>
-          <div className="revision-quiz-layout">
-            <div className="revision-question-main">
-              <div className="revision-question-meta">
-                <span className={`revision-kind-pill ${currentQuestion.kind}`}>
-                  {currentQuestion.kind === "vocabulary" ||
-                  currentQuestion.kind === "flashcards" ? (
-                    <BookOpen size={14} />
-                  ) : (
-                    <Lightbulb size={14} />
-                  )}
-                  {currentQuestion.kind === "vocabulary"
-                    ? "Vocabulaire en contexte"
-                    : currentQuestion.kind === "flashcards"
-                      ? "Carte mémoire"
-                      : currentQuestion.topicTitle || "Grammaire"}
-                </span>
-                {currentQuestion.cefrLevel && (
-                  <span className="revision-level-pill">
-                    {currentQuestion.cefrLevel}
-                  </span>
-                )}
-                {currentQuestion.questionType && (
-                  <span className="revision-level-pill">
-                    {questionTypeName(currentQuestion.questionType)}
-                  </span>
-                )}
-                <span>
-                  {currentQuestion.kind === "flashcards"
-                    ? `Carte ${currentIndex + 1} sur ${session.questions.length}`
-                    : `Question ${currentIndex + 1} sur ${session.questions.length}`}
-                </span>
-              </div>
-              {currentQuestion.responseType === "flashcard" ? (
-                <div
-                  className={`revision-flashcard ${cardFlipped ? "flipped" : ""}`}
-                >
-                  <span className="revision-eyebrow">
-                    {cardFlipped ? "RÉPONSE" : "RAPPELEZ-VOUS"}
-                  </span>
-                  <h2 lang="fr">
-                    {currentQuestion.front || currentQuestion.question}
-                  </h2>
-                  {cardFlipped ? (
-                    <>
-                      <p className="revision-flashcard-back">
-                        {currentQuestion.back}
-                      </p>
-                      {currentQuestion.contextSentence && (
-                        <p className="revision-flashcard-context" lang="fr">
-                          {currentQuestion.contextSentence}
-                        </p>
-                      )}
-                      {currentQuestion.notes && (
-                        <p className="revision-flashcard-notes">
-                          {currentQuestion.notes}
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="button primary"
-                      onClick={() => setCardFlipped(true)}
-                    >
-                      Retourner la carte <ArrowRight size={15} />
-                    </button>
-                  )}
-                  {cardFlipped && (
-                    <div className="revision-flashcard-grades">
-                      {["À revoir", "Difficile", "Bien", "Facile"].map(
-                        (label, grade) => (
-                          <button
-                            key={label}
-                            type="button"
-                            className={`revision-flashcard-grade grade-${grade} ${currentQuestion.answer?.selected === grade ? "selected" : ""}`}
-                            disabled={busy}
-                            onClick={() => void gradeFlashcard(grade)}
-                          >
-                            <b>{label}</b>
-                            <small>{["1", "2", "3", "4"][grade]}</small>
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  )}
-                  {currentQuestion.answer && (
-                    <div className="revision-feedback success">
-                      <b>
-                        Carte évaluée ·{" "}
-                        {
-                          (
-                            [
-                              "À revoir",
-                              "Difficile",
-                              "Bien",
-                              "Facile",
-                            ] as string[]
-                          )[currentQuestion.answer.selected]
-                        }
-                      </b>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <h2 lang="fr">
-                    <InteractiveText
-                      text={formatQuestionText(currentQuestion.question)}
-                    />
-                  </h2>
-                  <PracticeAudioButton
-                    text={currentQuestion.question}
-                    language={currentQuestion.questionLanguage || "fr"}
-                    label="Écouter la question"
-                  />
-                  {currentQuestion.questionEnglish && (
-                    <button
-                      type="button"
-                      className={`revision-translation-toggle ${showTranslation ? "active" : ""}`}
-                      aria-pressed={showTranslation}
-                      onClick={() => setShowTranslation((value) => !value)}
-                    >
-                      <Languages size={15} />
-                      {showTranslation
-                        ? "Masquer la traduction"
-                        : "Afficher la traduction"}
-                    </button>
-                  )}
-                  {showTranslation && currentQuestion.questionEnglish && (
-                    <p className="revision-question-translation" lang="en">
-                      {formatQuestionText(currentQuestion.questionEnglish)}
-                    </p>
-                  )}
-                  {!currentQuestion.questionEnglish && (
-                    <p className="revision-translation-unavailable">
-                      La traduction n’était pas incluse dans cette ancienne
-                      séance. Les nouvelles séances la préparent
-                      automatiquement.
-                    </p>
-                  )}
-                  {!currentQuestion.answer && !editAnswer && (
-                    <p className="revision-answer-hint">
-                      {currentQuestion.responseType &&
-                      currentQuestion.responseType !== "choice"
-                        ? "Composez votre réponse, puis choisissez Vérifier."
-                        : "Choisissez une réponse pour la vérifier immédiatement."}
-                      Vous pourrez encore la modifier avant de terminer.
-                    </p>
-                  )}
-                  {currentQuestion.answer && !editAnswer ? (
-                    <AnswerFeedback
-                      question={currentQuestion}
-                      onEdit={() => setEditAnswer(true)}
-                    />
-                  ) : (
-                    <>
-                      {currentQuestion.responseType &&
-                      currentQuestion.responseType !== "choice" ? (
-                        <>
-                          <InteractivePracticeAnswer
-                            key={currentQuestion.id}
-                            question={currentQuestion}
-                            value={answerDraft}
-                            onChange={setAnswerDraft}
-                            disabled={busy}
-                          />
-                          <button
-                            className="button primary"
-                            disabled={
-                              busy ||
-                              !interactiveResponseComplete(
-                                currentQuestion,
-                                answerDraft,
-                              )
-                            }
-                            onClick={() => void submitAnswer()}
-                          >
-                            {currentQuestion.responseType === "repeat"
-                              ? "Valider la pratique"
-                              : "Vérifier ma réponse"}
-                          </button>
-                        </>
-                      ) : (
-                        <div
-                          className="revision-answer-options"
-                          role="radiogroup"
-                          aria-label="Choisir une réponse"
-                        >
-                          {currentQuestion.options.map((option, index) => (
-                            <div
-                              key={`${currentQuestion.id}-${index}`}
-                              className="practice-audio-option"
-                            >
-                              <button
-                                type="button"
-                                className={`revision-answer-option ${selectedOption === index ? "selected" : ""}`}
-                                aria-pressed={selectedOption === index}
-                                onClick={() => {
-                                  setSelectedOption(index);
-                                  void submitAnswer(false, index);
-                                }}
-                                disabled={busy}
-                              >
-                                <span>{String.fromCharCode(65 + index)}</span>
-                                <b lang="fr">
-                                  <InteractiveText
-                                    text={formatQuestionText(option)}
-                                  />
-                                  {showTranslation &&
-                                    currentQuestion.optionsEnglish?.[index] && (
-                                      <small
-                                        className="revision-option-translation"
-                                        lang="en"
-                                      >
-                                        {formatQuestionText(
-                                          currentQuestion.optionsEnglish[index],
-                                        )}
-                                      </small>
-                                    )}
-                                </b>
-                              </button>
-                              <PracticeAudioButton text={option} />
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <div className="revision-answer-actions">
-                        {currentQuestion.answer && (
-                          <button
-                            type="button"
-                            className="button"
-                            onClick={() => {
-                              setEditAnswer(false);
-                              setSelectedOption(
-                                currentQuestion.answer &&
-                                  currentQuestion.answer.selected >= 0
-                                  ? currentQuestion.answer.selected
-                                  : null,
-                              );
-                            }}
-                          >
-                            Annuler
-                          </button>
-                        )}
-                        {!currentQuestion.answer && (
-                          <button
-                            type="button"
-                            className="revision-reveal-button"
-                            disabled={busy}
-                            onClick={() => void submitAnswer(true)}
-                          >
-                            Je ne sais pas <ArrowRight size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                  {currentQuestion.answer && !editAnswer && (
-                    <div className="revision-answer-actions">
-                      <button
-                        type="button"
-                        className="button"
-                        onClick={() => setEditAnswer(true)}
-                      >
-                        Modifier ma réponse
-                      </button>
-                      <span>Votre réponse est enregistrée.</span>
-                    </div>
-                  )}
-                </>
-              )}
-              <div className="revision-question-navigation">
-                <button
-                  type="button"
-                  className="button"
-                  disabled={currentIndex === 0}
-                  onClick={() =>
-                    setCurrentIndex((index) => Math.max(0, index - 1))
-                  }
-                >
-                  <ArrowLeft size={15} /> Précédente
-                </button>
-                <div
-                  className="revision-question-map"
-                  aria-label="Navigation des questions"
-                >
-                  {session.questions.map((question, index) => (
-                    <button
-                      type="button"
-                      key={question.id}
-                      className={`${index === currentIndex ? "current" : ""} ${question.answer ? (question.answer.verdict === "partial" ? "partial" : question.answer.correct ? "correct" : "incorrect") : ""}`}
-                      aria-label={`Question ${index + 1}${question.answer ? (question.answer.correct ? ", correcte" : ", à revoir") : ", sans réponse"}`}
-                      onClick={() => setCurrentIndex(index)}
-                    >
-                      {index + 1}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={currentIndex >= session.questions.length - 1}
-                  onClick={() =>
-                    setCurrentIndex((index) =>
-                      Math.min(session.questions.length - 1, index + 1),
-                    )
-                  }
-                >
-                  Suivante <ArrowRight size={15} />
-                </button>
-              </div>
-              {answeredCount === session.questions.length && (
-                <div className="revision-finish-row">
-                  <div>
-                    <b>Vous avez répondu à toutes les questions.</b>
-                    <small>
-                      {score} bonne{score > 1 ? "s" : ""} réponse
-                      {score > 1 ? "s" : ""} sur {session.questions.length}.
-                    </small>
-                  </div>
-                  <button
-                    type="button"
-                    className="button primary"
-                    disabled={busy}
-                    onClick={() => void finishSession()}
-                  >
-                    {busy ? "Enregistrement…" : "Terminer la séance"}
-                    <CheckCircle2 size={16} />
-                  </button>
-                </div>
-              )}
-            </div>
-            <aside className="revision-quiz-aside">
-              <span className="revision-eyebrow">VOTRE AVANCEMENT</span>
-              <strong>
-                {score}
-                <small> / {session.questions.length}</small>
-              </strong>
-              <p>réponses correctes</p>
-              <div className="revision-mini-stats">
-                <span>
-                  Traitées <b>{answeredCount}</b>
-                </span>
-                <span>
-                  Restantes <b>{session.questions.length - answeredCount}</b>
-                </span>
-              </div>
-              <div className="revision-aside-note">
-                <Clock3 size={16} />
-                <span>
-                  Votre cible de temps est indicative. Terminez chaque question
-                  à votre rythme.
-                </span>
-              </div>
-            </aside>
-          </div>
-        </section>
-      )}
+      {(view === "results" || view === "detail") && !session && <Skeleton lines={5} label="Chargement de la séance" />}
 
-      {(view === "results" || view === "detail") && session && (
-        <SessionReview
+      {(view === "quiz" || view === "results" || view === "detail") && session && (
+        <RevisionQuiz
+          key={session.id}
           session={session}
-          readOnly={view === "detail"}
+          meta={`${formatDate(session.completedAt || session.createdAt)} · ${modeName(session.kind)}${session.meta.topicTitles?.length ? ` · ${session.meta.topicTitles.join(" · ")}` : ""}`}
+          backLabel={view === "detail" ? "Retour à l’historique" : "Préparer une séance"}
           busy={busy}
+          onExit={leaveQuiz}
           onBack={() => setView(view === "detail" ? "history" : "setup")}
-          onRetry={() =>
-            void retryMissed().catch((cause) =>
-              setError(
-                cause instanceof Error
-                  ? cause.message
-                  : "Impossible de reprendre les questions manquées.",
-              ),
+          onFinished={sessionFinished}
+          onRetry={(missed) =>
+            void retryMissed(missed).catch((cause) =>
+              setError(cause instanceof Error ? cause.message : "Impossible de reprendre les questions manquées."),
             )
           }
         />
@@ -2043,7 +1437,7 @@ export default function RevisionStudio({
           </div>
           <div className="revision-history-toolbar">
             <label className="revision-search">
-              <Search size={17} />
+              <SearchIcon size={17} />
               <input
                 value={historyQuery}
                 onChange={(event) => {
@@ -2067,8 +1461,7 @@ export default function RevisionStudio({
                 { id: "flashcards", label: "Cartes mémoire" },
                 { id: "essentials", label: "Essentiels" },
               ].map((item) => (
-                <button
-                  type="button"
+                <SurfaceButton
                   key={item.id}
                   className={historyKind === item.id ? "active" : ""}
                   onClick={() => {
@@ -2078,7 +1471,7 @@ export default function RevisionStudio({
                 >
                   <Filter size={13} />
                   {item.label}
-                </button>
+                </SurfaceButton>
               ))}
             </div>
           </div>
@@ -2088,8 +1481,7 @@ export default function RevisionStudio({
                 <thead>
                   <tr>
                     <th>
-                      <button
-                        type="button"
+                      <SurfaceButton
                         onClick={() => void updateSort("date")}
                       >
                         Date{" "}
@@ -2098,12 +1490,11 @@ export default function RevisionStudio({
                             ? "↓"
                             : "↑"
                           : ""}
-                      </button>
+                      </SurfaceButton>
                     </th>
                     <th>Contenu</th>
                     <th>
-                      <button
-                        type="button"
+                      <SurfaceButton
                         onClick={() => void updateSort("score")}
                       >
                         Résultat{" "}
@@ -2112,11 +1503,10 @@ export default function RevisionStudio({
                             ? "↓"
                             : "↑"
                           : ""}
-                      </button>
+                      </SurfaceButton>
                     </th>
                     <th>
-                      <button
-                        type="button"
+                      <SurfaceButton
                         onClick={() => void updateSort("duration")}
                       >
                         Durée{" "}
@@ -2125,7 +1515,7 @@ export default function RevisionStudio({
                             ? "↓"
                             : "↑"
                           : ""}
-                      </button>
+                      </SurfaceButton>
                     </th>
                     <th>
                       <span className="visually-hidden">Actions</span>
@@ -2161,9 +1551,9 @@ export default function RevisionStudio({
                       <td data-label="Contenu">
                         <span className={`revision-kind-pill ${item.kind}`}>
                           {item.kind === "grammar" ? (
-                            <Lightbulb size={14} />
+                            <HintIcon size={14} />
                           ) : (
-                            <BookOpen size={14} />
+                            <WordIcon size={14} />
                           )}
                           {modeName(item.kind)}
                         </span>
@@ -2189,18 +1579,17 @@ export default function RevisionStudio({
                         {formatDuration(item.durationSeconds)}
                       </td>
                       <td className="revision-table-actions">
-                        <button
-                          type="button"
-                          className="revision-delete-button"
-                          aria-label="Supprimer cette révision"
+                        <ControlButton
+                          variant="icon"
+                          tooltip="Supprimer cette révision"
                           disabled={busy}
                           onClick={(event) => {
                             event.stopPropagation();
                             setDeleteTarget(item.id);
                           }}
                         >
-                          <Trash2 size={15} />
-                        </button>
+                          <DeleteIcon size={iconSize.md} />
+                        </ControlButton>
                       </td>
                     </tr>
                   ))}
@@ -2209,7 +1598,7 @@ export default function RevisionStudio({
             </div>
           ) : (
             <div className="revision-history-empty">
-              <History size={22} />
+              <HistoryIcon size={22} />
               <b>Aucune révision trouvée</b>
               <p>Vos séances terminées apparaîtront ici.</p>
             </div>
@@ -2221,422 +1610,41 @@ export default function RevisionStudio({
                 séances
               </span>
               <div>
-                <button
-                  type="button"
-                  className="button small"
+                <ControlButton
+                  size="row"
                   disabled={history.page <= 1}
+                  icon={<BackIcon size={iconSize.md} aria-hidden="true" />}
                   onClick={() => void changePage(history.page - 1)}
                 >
                   Précédente
-                </button>
-                <button
-                  type="button"
-                  className="button small"
+                </ControlButton>
+                <ControlButton
+                  size="row"
                   disabled={history.page >= history.pageCount}
+                  icon={<ContinueIcon size={iconSize.md} aria-hidden="true" />}
                   onClick={() => void changePage(history.page + 1)}
                 >
                   Suivante
-                </button>
+                </ControlButton>
               </div>
             </div>
           )}
         </section>
       )}
 
-      {deleteTarget && (
-        <div
-          className="revision-dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !busy)
-              setDeleteTarget(null);
-          }}
-        >
-          <section
-            className="revision-delete-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="revision-delete-title"
-            aria-describedby="revision-delete-description"
-          >
-            <span className="revision-delete-dialog-icon">
-              <Trash2 size={18} />
-            </span>
-            <h2 id="revision-delete-title">Supprimer cette révision ?</h2>
-            <p id="revision-delete-description">
-              Cette séance et ses réponses seront retirées de l’historique. Les
-              dates de révision du vocabulaire ne changeront pas.
-            </p>
-            <div className="revision-delete-dialog-actions">
-              <button
-                ref={cancelDeleteRef}
-                type="button"
-                className="button"
-                disabled={busy}
-                onClick={() => setDeleteTarget(null)}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="button revision-confirm-delete"
-                disabled={busy}
-                onClick={() => void deleteHistoryItem(deleteTarget)}
-              >
-                {busy ? (
-                  <LoaderCircle size={14} className="revision-spin" />
-                ) : (
-                  <Trash2 size={14} />
-                )}
-                {busy ? "Suppression…" : "Supprimer"}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      <Confirmation
+        open={deleteTarget !== null}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget && !busy) void deleteHistoryItem(deleteTarget);
+        }}
+        title="Supprimer cette révision ?"
+        description="Cette séance et ses réponses seront retirées de l’historique. Les dates de révision du vocabulaire ne changeront pas."
+        icon={<DeleteIcon size={iconSize.md} aria-hidden="true" />}
+        cancelLabel="Annuler"
+        confirmLabel="Supprimer"
+        destructive
+      />
     </div>,
-  );
-}
-
-function formatSavedResponse(question: Question) {
-  const value = question.answer?.responseText || "";
-  if (
-    !["listening_gaps", "conversation", "matching"].includes(
-      question.responseType,
-    )
-  )
-    return value;
-  try {
-    const rows: unknown = JSON.parse(value);
-    if (!Array.isArray(rows)) return value;
-    return (
-      rows
-        .filter((r) => r && typeof r === "object")
-        .map((r) =>
-          typeof r.answer === "string"
-            ? r.answer
-            : typeof r.left === "string" && typeof r.right === "string"
-              ? `${r.left} → ${r.right}`
-              : "",
-        )
-        .filter(Boolean)
-        .join(" · ") || value
-    );
-  } catch {
-    return value;
-  }
-}
-function AnswerFeedback({
-  question,
-  onEdit,
-}: {
-  question: Question;
-  onEdit?: () => void;
-}) {
-  const correct = question.answer?.correct;
-  return (
-    <div
-      className={`revision-feedback ${question.answer?.verdict === "partial" ? "partial" : correct ? "success" : "needs-work"}`}
-    >
-      <div className="revision-feedback-verdict">
-        {question.answer?.verdict === "partial" ? (
-          <CircleAlert size={20} />
-        ) : correct ? (
-          <CheckCircle2 size={20} />
-        ) : (
-          <XCircle size={20} />
-        )}
-        <b>
-          {question.answer?.revealed
-            ? "Réponse révélée"
-            : question.answer?.verdict === "partial"
-              ? "Presque correct · Points accordés"
-              : correct
-                ? question.responseType === "repeat"
-                  ? "Phrase répétée"
-                  : "Bonne réponse"
-                : "À revoir"}
-        </b>
-      </div>
-      {["repeat", "conversation", "listening_gaps", "matching"].includes(
-        question.responseType,
-      ) && (
-        <InteractivePracticeAnswer
-          question={question}
-          value={question.answer?.responseText || ""}
-          onChange={() => {}}
-          disabled
-        />
-      )}
-      {!["repeat", "conversation", "listening_gaps", "matching"].includes(
-        question.responseType,
-      ) &&
-        question.answer?.responseText && (
-          <p>
-            Votre réponse : <b>{question.answer.responseText}</b>
-          </p>
-        )}
-      <p>
-        Réponse attendue :{" "}
-        <b>
-          {question.expectedAnswer ||
-            question.options[question.correctIndex || 0]}
-        </b>
-      </p>
-      {question.expectedAnswer &&
-        !["matching", "conversation", "listening_gaps"].includes(
-          question.responseType,
-        ) && (
-          <PracticeAudioButton
-            text={question.expectedAnswer}
-            label="Écouter la correction"
-          />
-        )}
-      {question.answer?.correctionNote && (
-        <p>{question.answer.correctionNote}</p>
-      )}
-      {question.explanation && (
-        <div className="revision-feedback-reason">
-          <Lightbulb size={16} />
-          <span>
-            <b>Pourquoi ?</b>
-            <p>{question.explanation}</p>
-          </span>
-        </div>
-      )}
-      {onEdit && (
-        <button type="button" className="revision-text-button" onClick={onEdit}>
-          Modifier ma réponse
-        </button>
-      )}
-    </div>
-  );
-}
-
-function SessionReview({
-  session,
-  readOnly,
-  busy,
-  onBack,
-  onRetry,
-}: {
-  session: RevisionSession;
-  readOnly: boolean;
-  busy: boolean;
-  onBack: () => void;
-  onRetry: () => void;
-}) {
-  const isFlashcards = session.kind === "flashcards";
-  const missedCount = session.questions.filter(
-    (question) =>
-      question.answer &&
-      (isFlashcards
-        ? question.answer.selected === 0
-        : !question.answer.correct),
-  ).length;
-  const [showAll, setShowAll] = useState(true);
-  return (
-    <section className="revision-results panel">
-      <div className="revision-results-heading">
-        <button type="button" className="revision-back-button" onClick={onBack}>
-          <ArrowLeft size={16} />{" "}
-          {readOnly ? "Retour à l’historique" : "Retour à la séance"}
-        </button>
-        <span className="revision-eyebrow">
-          {readOnly ? "RÉVISION TERMINÉE" : "SÉANCE TERMINÉE"}
-        </span>
-        <h2>{readOnly ? "Votre révision" : "Bon travail, séance terminée."}</h2>
-        <p>
-          {formatDate(session.completedAt || session.createdAt)} ·{" "}
-          {modeName(session.kind)} ·{" "}
-          {session.meta.topicTitles?.join(" · ") ||
-            `${session.questionCount} questions`}
-        </p>
-      </div>
-      <div className="revision-result-metrics">
-        <article>
-          <span>{isFlashcards ? "Cartes évaluées" : "Résultat"}</span>
-          <b>
-            {isFlashcards ? session.questionCount : session.score}
-            <small> / {session.questionCount}</small>
-          </b>
-          <div className="revision-table-track">
-            <span
-              style={{
-                width: `${session.questionCount ? (isFlashcards ? 100 : (session.score / session.questionCount) * 100) : 0}%`,
-              }}
-            />
-          </div>
-        </article>
-        <article>
-          <span>Durée</span>
-          <b>{formatDuration(session.durationSeconds)}</b>
-        </article>
-        <article>
-          <span>{isFlashcards ? "À revoir" : "À reprendre"}</span>
-          <b>
-            {missedCount}
-            <small> {isFlashcards ? "cartes" : "questions"}</small>
-          </b>
-        </article>
-      </div>
-      <div className="revision-review-toolbar">
-        <div>
-          <h3>Réponses et explications</h3>
-          <p>Revenez sur chaque notion pour consolider vos acquis.</p>
-        </div>
-        <button
-          type="button"
-          className="button small"
-          onClick={() => setShowAll((value) => !value)}
-        >
-          {showAll ? "Réduire tout" : "Tout afficher"}
-        </button>
-      </div>
-      <div className="revision-review-list">
-        {session.questions.map((question, index) => (
-          <article
-            key={question.id}
-            className={`revision-review-item ${question.answer?.correct ? "correct" : "incorrect"}`}
-          >
-            <div className="revision-review-number">
-              {question.answer?.correct ? (
-                <Check size={15} />
-              ) : (
-                <span>{index + 1}</span>
-              )}
-            </div>
-            <div className="revision-review-copy">
-              <span className="revision-review-label">
-                {question.kind === "grammar" || question.kind === "essentials"
-                  ? question.topicTitle ||
-                    (question.kind === "essentials"
-                      ? "Essentiels"
-                      : "Grammaire")
-                  : isFlashcards
-                    ? "Carte mémoire"
-                    : "Vocabulaire en contexte"}{" "}
-                ·{" "}
-                {isFlashcards ? `Carte ${index + 1}` : `Question ${index + 1}`}
-              </span>
-              <h4>
-                {question.kind === "essentials" ? (
-                  <InteractiveText
-                    text={formatQuestionText(
-                      question.front || question.question,
-                    )}
-                  />
-                ) : (
-                  formatQuestionText(question.front || question.question)
-                )}
-              </h4>
-              {showAll && (
-                <>
-                  {isFlashcards ? (
-                    <>
-                      <p>
-                        Votre rappel :{" "}
-                        <b>
-                          {
-                            (
-                              [
-                                "À revoir",
-                                "Difficile",
-                                "Bien",
-                                "Facile",
-                              ] as string[]
-                            )[question.answer?.selected ?? 0]
-                          }
-                        </b>
-                      </p>
-                      <p>
-                        Réponse :{" "}
-                        <b>{question.back || question.expectedAnswer}</b>
-                      </p>
-                      {question.contextSentence && (
-                        <p lang="fr">{question.contextSentence}</p>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      {question.answer?.verdict === "partial" && (
-                        <p className="revision-partial-note">
-                          Presque correct · {question.answer.correctionNote}
-                        </p>
-                      )}
-                      <p className="revision-review-selected">
-                        Votre réponse :{" "}
-                        <b>
-                          {question.answer?.responseText ? (
-                            formatSavedResponse(question)
-                          ) : question.answer &&
-                            question.answer.selected >= 0 ? (
-                            question.kind === "essentials" ? (
-                              <InteractiveText
-                                text={formatQuestionText(
-                                  question.options[question.answer.selected],
-                                )}
-                              />
-                            ) : (
-                              formatQuestionText(
-                                question.options[question.answer.selected],
-                              )
-                            )
-                          ) : (
-                            "Réponse révélée"
-                          )}
-                        </b>
-                      </p>
-                      <p>
-                        Réponse attendue:{" "}
-                        <b>
-                          {question.kind === "essentials" ? (
-                            <InteractiveText
-                              text={formatQuestionText(
-                                question.expectedAnswer ||
-                                  question.options[question.correctIndex || 0],
-                              )}
-                            />
-                          ) : (
-                            formatQuestionText(
-                              question.expectedAnswer ||
-                                question.options[question.correctIndex || 0],
-                            )
-                          )}
-                        </b>
-                      </p>
-                      {question.explanation && (
-                        <small>
-                          {question.kind === "essentials" ? (
-                            <InteractiveText text={question.explanation} />
-                          ) : (
-                            question.explanation
-                          )}
-                        </small>
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="revision-results-actions">
-        <button type="button" className="button" onClick={onBack}>
-          Fermer
-        </button>
-        {!isFlashcards && missedCount > 0 && (
-          <button
-            type="button"
-            className="button primary"
-            disabled={busy}
-            onClick={onRetry}
-          >
-            <RotateCcw size={15} /> Reprendre les {missedCount} questions
-            manquées
-          </button>
-        )}
-      </div>
-    </section>
   );
 }

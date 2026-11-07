@@ -77,7 +77,7 @@ test("a lesson missing its connectors shows what it has and says what's missing"
   // The sentences render on their saved IDs, the questions and word list are there.
   await expect(page.locator(`#sentence-${sentenceIds[0]}`)).toBeVisible();
   await expect(page.locator('[id^="sentence-"]')).toHaveCount(sentenceIds.length);
-  await expect(page.getByRole("radiogroup", { name: "Choisir une réponse" }).first()).toBeVisible();
+  await expect(page.locator("[data-lesson-quiz] [data-choice-rows]").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Retenir la gratuité", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -98,7 +98,7 @@ test("a lesson missing its questions has no quiz, and the rest reads", async ({ 
   await saveAnalysisByParts(id, without("quizQuestions"));
   await page.goto(`/study/${id}?mode=reading`);
   await expectMissing(page, "Les questions ne sont pas encore disponibles ; le reste peut déjà être étudié.", "Questions de compréhension");
-  await expect(page.getByRole("radiogroup", { name: "Choisir une réponse" })).toHaveCount(0);
+  await expect(page.locator("[data-lesson-quiz]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Retenir la gratuité", exact: true })).toBeVisible();
 });
 

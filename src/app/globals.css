@@ -34239,8 +34239,6 @@ html[data-theme="dark"] .essentials-active-notice {
 
 html[data-theme="dark"] .revision-choice-tabs,
 html[data-theme="dark"] .revision-toggle-row,
-html[data-theme="dark"] .revision-stat,
-html[data-theme="dark"] .revision-stat-card,
 html[data-theme="dark"] .home-planner-footer,
 html[data-theme="dark"] .agenda-session-badge {
   background-color: var(--paper) !important;
@@ -34251,21 +34249,18 @@ html[data-theme="dark"] .agenda-session-badge {
 html[data-theme="dark"] .revision-resume-icon,
 html[data-theme="dark"] .revision-question-main,
 html[data-theme="dark"] .revision-quiz-aside,
-html[data-theme="dark"] .revision-result-metrics article,
 html[data-theme="dark"] .revision-table,
 html[data-theme="dark"] .revision-table tbody tr,
 html[data-theme="dark"] .revision-history-toolbar,
 html[data-theme="dark"] .revision-topic-block,
-html[data-theme="dark"] .revision-question-map button,
-html[data-theme="dark"] .revision-delete-dialog {
+html[data-theme="dark"] .revision-question-map button {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);
   border-color: var(--line);
 }
 html[data-theme="dark"] .revision-heading-stats b,
-html[data-theme="dark"] .revision-resume-callout b,
-html[data-theme="dark"] .revision-result-metrics b {
+html[data-theme="dark"] .revision-resume-callout b {
   color: var(--ink);
 }
 html[data-theme="dark"] .revision-question-map button.current,
@@ -35206,14 +35201,12 @@ html[data-theme="dark"] .inspector-tabs,
 html[data-theme="dark"] .revision-question-main,
 html[data-theme="dark"] .revision-answer-option,
 html[data-theme="dark"] .revision-question-map button,
-html[data-theme="dark"] .revision-review-item,
 html[data-theme="dark"] .revision-mode-option,
 html[data-theme="dark"] .revision-topic-option,
 html[data-theme="dark"] .revision-search,
 html[data-theme="dark"] .revision-search input,
 html[data-theme="dark"] .revision-level-filter button,
-html[data-theme="dark"] .revision-kind-filter button,
-html[data-theme="dark"] .revision-flashcard-grade {
+html[data-theme="dark"] .revision-kind-filter button {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--ink) !important;
@@ -44999,7 +44992,7 @@ html[data-theme="dark"]
 .revision-feedback.partial { border-color: #c69a52; background: color-mix(in srgb, #c69a52 8%, var(--paper)); }
 .revision-feedback.partial .revision-feedback-verdict { color: #aa782d; }
 
-.revision-question-navigation button.partial, .revision-partial-note { color: #aa782d; }
+.revision-question-navigation button.partial { color: #aa782d; }
 .revision-question-navigation button.partial { border-color: #c69a52; background: color-mix(in srgb, #c69a52 8%, var(--paper)); }
 
 .practice-audio-option { display:flex; align-items:center; gap:8px; min-width:0; }

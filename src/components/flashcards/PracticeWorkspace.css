@@ -588,19 +588,6 @@ html body .practice-workspace .revision-start-row {
   background: var(--practice-tile);
   gap: 22px;
 }
-html body .practice-workspace .revision-start-button {
-  border-radius: 999px;
-  /* !important: a legacy dark rule paints every disabled page button with --paper. */
-  background: var(--action) !important;
-  border-color: var(--action) !important;
-  color: var(--on-action) !important;
-  padding: 13px 20px;
-  font-size: 11px;
-}
-html body .practice-workspace .revision-start-button:hover {
-  background: var(--action-hover) !important;
-  color: var(--on-action) !important;
-}
 html body .practice-workspace .revision-start-row p {
   font-size: 10px;
   color: var(--muted);
@@ -632,16 +619,6 @@ html body .practice-workspace .revision-resume-callout {
   border: 1px solid var(--line);
   border-radius: 21px;
   margin-bottom: 24px;
-}
-html
-  body
-  .practice-workspace
-  :is(.revision-quiz, .revision-history, .revision-results) {
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  padding: 28px;
-  background: var(--practice-tile);
-  box-shadow: none;
 }
 html body .practice-workspace .revision-question-main {
   border-radius: 22px;
@@ -772,12 +749,6 @@ html body .practice-workspace :is(button, summary, a):focus-visible {
   }
   .revision-extra-settings {
     padding: 17px;
-  }
-  html
-    body
-    .practice-workspace
-    :is(.revision-quiz, .revision-history, .revision-results) {
-    padding: 18px;
   }
 }
 @media (hover: hover) and (pointer: fine) {

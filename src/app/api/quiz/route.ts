@@ -1,6 +1,20 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
+import { lessonQuizResults } from "@/lib/server/lesson-quiz-results";
+
+/** The results of a finished attempt, so a page opened again shows them as they were. */
+export async function GET(req: Request) {
+  try {
+    const attemptId = new URL(req.url).searchParams.get("attemptId");
+    if (!attemptId) throw new Error("Cette tentative est introuvable.");
+    const results = await lessonQuizResults(attemptId);
+    if (!results) return Response.json({ error: "Cette tentative est introuvable." }, { status: 404 });
+    return Response.json({ results });
+  } catch (e) {
+    return failure(e);
+  }
+}
 export async function POST(req: Request) {
   try {
     const b = z
@@ -82,7 +96,9 @@ export async function POST(req: Request) {
         data: { status: "completed", score, completedAt: new Date() },
       });
     }
-    return Response.json({ score, total: qs.length, questions: qs, attempt });
+    // The shared results need the review and the keys, and only a finished attempt may have them.
+    const results = await lessonQuizResults(attempt.id).catch(() => null);
+    return Response.json({ score, total: qs.length, questions: qs, attempt, results });
   } catch (e) {
     return failure(e);
   }

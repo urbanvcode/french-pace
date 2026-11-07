@@ -475,6 +475,9 @@ The three floating pieces, redesigned together. The queue and tutor entry stay o
 
 **7.6 One-action flow** · M · Std — one field for a link, file or text; the lesson opens at once and fills in place. Per-part "Réessayer". Remove `AnalysisPanel` and the English "Make this lesson yours" card from `/study`. Keep `/api/analyze` for old callers until 14.2. **From 7.5:** an upload with no text and no way to transcribe still ends in an error box with the dialog open, so give it a note on the opened empty lesson; the creator placeholder « Laissez vide pour la transcrire automatiquement » still promises transcription to learners who can't get it; and a YouTube video with no captions and no audio keeps an English message. **Review gate: try real links (RFI, YouTube, article).**
 
+**7.7 Faster link questions (user, 2026-11-07)** · M · Deep — the clean rerun on quiet Luna: 7 of 7 usable and first content met, but 3 of 7 complete within 3 minutes (median 186 s, slowest 388 s). The questions call takes 118-147 s for 27-33k characters of output, each questions repair about 146 s, and other parts wait up to 60 s behind it in the call queue. Split the big call into smaller ones that run at once, repair only the question that failed, and re-measure on the same 7 links. The target isn't lowered. The link-lesson flag holds until these numbers reach the user. Live Luna only, no paid credits. `/api/ingest` stays as it is until the flag moves (user, 2026-11-07).
+- Done when: the same 7 links measured one at a time on quiet Luna, with usable, question quality and repairs not worse than the rerun, and the 3-minute count against its target.
+
 Stage **done when**: all source fixtures pass, a link lesson with one failed part still has questions, and retrying that part doesn't touch the others.
 
 ### Stage 8: ElevenLabs
