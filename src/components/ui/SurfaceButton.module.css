@@ -7,6 +7,11 @@
   text-decoration: none;
   cursor: pointer;
 }
+/* A legacy dark rule paints every plain button with --paper. On a glass panel a row stays part of
+ * the glass, as it is in light. */
+:global(html[data-theme="dark"]) :global(.material-panel) .surface {
+  --paper: transparent;
+}
 /* Inset, so a scrolling parent can't clip the ring. */
 .surface:focus-visible {
   outline: 2px solid var(--ink-muted);

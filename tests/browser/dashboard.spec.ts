@@ -589,6 +589,22 @@ test.describe("home schedule", () => {
     await expect(start).toBeInViewport({ ratio: 1 });
   });
 
+  // Found live at the browser pane's width: between phone and desktop the rows split into columns.
+  for (const width of [390, 664, 768, 1024, 1440])
+    test(`the schedule is one column at ${width} px`, async ({ page }) => {
+      await installDashboardPlan();
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const rows = page.getByLabel("Activités de la séance").locator("article");
+      await expect(rows).toHaveCount(2);
+      // Read together: the shell's margin is still settling just after load.
+      const [first, second] = await rows.evaluateAll((all) =>
+        all.map((row) => row.getBoundingClientRect()).map(({ x, y }) => ({ x, y })),
+      );
+      expect(Math.abs(first.x - second.x)).toBeLessThan(1);
+      expect(second.y).toBeGreaterThan(first.y);
+    });
+
   test("the next activity opens; a tick moves the bar, and its details still open", async ({
     page,
   }) => {

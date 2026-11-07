@@ -99,6 +99,18 @@ html[data-theme="dark"] {
     inset 0 1px 0 var(--material-rim);
 }
 
+/* Dark: legacy rules in globals.css paint the outermost [class*="-panel"] with var(--paper), one of
+ * them !important, and a panel is one by name. So here --paper is the glass, on the panel alone, and
+ * what's inside gets the real one back, as text and pills rely on it. Kept as a match on purpose: it
+ * is also what stops those rules painting every -card and -item inside a panel. */
+html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel {
+  --paper: color-mix(in srgb, var(--surface-card) var(--material-fill), transparent);
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+html[data-theme="dark"] :where(.material-panel) > * {
+  --paper: var(--surface-card);
+}
+
 /* What the glass has to show: a still, soft wash of colour behind the whole page, from PageWash.
  * --wash-a, -b and -c are a screen's identity; left unset, it is the flag wash through --aura-*.
  * Nothing here moves while idle. */
@@ -314,9 +326,14 @@ dialog[data-floating-clear]:modal,
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   .material-frost,
+  .material-panel,
   .material-liquid,
   .material-dialog {
     background: var(--surface-card);
+    border-color: var(--line);
+  }
+  html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel {
+    --paper: var(--surface-card);
     border-color: var(--line);
   }
 }
@@ -336,6 +353,10 @@ dialog[data-floating-clear]:modal,
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     text-shadow: none;
+  }
+  html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel {
+    --paper: var(--surface-card);
+    border-color: var(--line);
   }
 
   .material-dialog::backdrop {

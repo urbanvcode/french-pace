@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, whenHydrated, type Page } from "./fixtures";
 import { measureTextContrast } from "./text-contrast";
 
 /**
@@ -94,6 +94,59 @@ test("the setting turns any screen's wash and panels into white cards, with no c
   expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
 });
 
+/** rgb(), rgba() and color(srgb r g b / a) alike: the fourth number, when there is one. */
+const alphaOf = (colour: string) => colour.match(/[\d.]+/g)!.map(Number)[3] ?? 1;
+
+for (const url of ["/", "/design/wash?skill=listening"])
+  test(`dark: the panels are glass over the wash, and white cards' dark twin with the setting off: ${url}`, async ({
+    page,
+  }) => {
+    await open(page, url, "dark");
+    const panels = page.locator("main .material-panel");
+    expect(await panels.count()).toBeGreaterThan(0);
+    const painted = () =>
+      panels.evaluateAll((all) =>
+        all.map((el) => {
+          const style = getComputedStyle(el);
+          return { fill: style.backgroundColor, blur: style.backdropFilter };
+        }),
+      );
+    for (const { fill, blur } of await painted()) {
+      expect(alphaOf(fill), fill).toBeGreaterThanOrEqual(0.7);
+      expect(alphaOf(fill), fill).toBeLessThan(1);
+      expect(blur).toContain("blur");
+    }
+
+    // The wash really reaches the eye: the same panel changes when the colour behind it goes.
+    const panel = panels.first();
+    const washed = await panel.screenshot({ animations: "disabled" });
+    await page.evaluate(() => document.documentElement.style.setProperty("--wash-strength", "0"));
+    await expect.poll(() => page.locator(".page-wash i").first().evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    expect(Buffer.compare(washed, await panel.screenshot({ animations: "disabled" }))).not.toBe(0);
+    await page.evaluate(() => document.documentElement.style.removeProperty("--wash-strength"));
+
+    // Inside the glass: rows are part of it, as in light; pills keep their solid surface.
+    const rows = page.locator('main .material-panel button[class*="SurfaceButton"]');
+    if (await rows.count())
+      expect(await rows.first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    const pills = page.locator('main .material-panel a[class*="secondary"], main .material-panel button[class*="secondary"]');
+    if (await pills.count())
+      await expect.poll(() => pills.first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(37, 37, 43)");
+
+    // Less transparency asked for: solid, at the system's request.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+    await expect.poll(async () => (await painted())[0].fill).toBe("rgb(37, 37, 43)");
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
+
+    // The setting off: the same panels, solid.
+    await open(page, url, "dark", false);
+    for (const { fill, blur } of await painted()) {
+      expect(fill).toBe("rgb(37, 37, 43)");
+      expect(blur).toBe("none");
+    }
+  });
+
 test("the slider softens every wash through one token, down to none; the default stays as designed", async ({
   page,
 }) => {
@@ -109,6 +162,8 @@ test("the slider softens every wash through one token, down to none; the default
 
   // In Réglages, the shared control: halfway, saved and live.
   await page.goto("/settings");
+  // A change before React takes over would be lost.
+  await whenHydrated(slider);
   await slider.fill("0.5");
   await expect(slider).toHaveValue("0.5");
   await expect(page.locator("[data-frost-setting]")).toContainText("50 %");
