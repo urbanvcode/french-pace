@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+42 — 2026-11-07 · Development
+
+- New listening path, not shown to learners while `listening` stays on `legacy`: the question writer is told to use an order only where the document marks it (d'abord, puis, ensuite, a date or a time), never for habits, definitions or sentence order.
+- New listening path, not shown to learners while `listening` stays on `legacy`: the review notes an order the document doesn't mark, visibly and without rewriting the question.
+- New listening path, not shown to learners while `listening` stays on `legacy`: the blind check no longer shows sorting items under ids that gave the key away.
+- Question review: a quote cut with `[…]` or `[...]` is now found, so a finding that uses one isn't lost.
+
+## 1.7.14+41 — 2026-11-07 · Development
+
+- Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start.
+
 ## 1.7.14+40 — 2026-11-07 · Development
 
 - Each job in the queue now shows its steps, the time so far and, if it failed, a plain reason with Réessayer.
