@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { listeningQuestionRules } from "../src/lib/generation/recipes/listening-questions";
 import type { QuestionDocument } from "../src/lib/quiz/question-prompt";
-import { needsSecondLook, neutralSortingIds, readReviewReply, reviewPrompt, reviewReplySchemaFor } from "../src/lib/quiz/review";
+import { needsSecondLook, neutralSortingIds, orderIsStated, readReviewReply, reviewPrompt, reviewReplySchemaFor } from "../src/lib/quiz/review";
 import type { QuizItem } from "../src/lib/quiz/schema";
 import type { Activity } from "../src/lib/schedule/planner";
 
@@ -46,6 +46,17 @@ test("order not stated blocks that question, with no second reader", () => {
   const found = verdict.findings.filter((finding) => finding.severity === "blocking");
   assert.deepEqual(found.map(({ id, code }) => ({ id, code })), [{ id: "q1", code: "order_not_stated" }]);
   assert.equal(needsSecondLook(found[0], verdict, [order(), choice]), false);
+});
+
+test("every step needs a mark found in the document, whatever orderStated says", () => {
+  const stated = (links: (string | null)[]) => read({ order: ["e3", "e2", "e1"], orderStated: true, orderLinks: links }).findings.map((finding) => finding.code);
+  assert.deepEqual(stated(["le matin", "le soir"]), []);
+  assert.deepEqual(stated(["le matin", null]), ["order_not_stated"]);
+  assert.deepEqual(stated(["le matin", "le lendemain"]), ["order_not_stated"]);
+  assert.deepEqual(stated(["le matin"]), ["order_not_stated"]);
+  assert.equal(orderIsStated({ orderStated: true }, 3, "texte"), true);
+  assert.equal(orderIsStated({ orderStated: null, orderLinks: null }, 3, "texte"), true);
+  assert.equal(orderIsStated({ orderStated: false, orderLinks: ["texte", "texte"] }, 3, "texte"), false);
 });
 
 test("the same code named only as a finding still goes to the second reader", () => {

@@ -5591,3 +5591,28 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 - Planted faults I wrote may be easier than real ones.
 - 6 clean sets is few: 0 of 18 reads doesn't show under 15% for all sets, as reads of one set aren't independent.
 - Each planted question is read 3 times, so a catch rate's real sample is 12 questions.
+
+### 6.5e: first reader failed, what changed for one more try (fixed before any read of the fresh pack)
+
+**The first reader failed by the rule: 30 of 36 planted faults caught, 83.3% against 90%.** Clean reads met their limit, 2 of 15 rejected (13.3%), though 3 reads of one clean set couldn't be read. That result stands. As the method allowed, I'm changing the reader only for a fresh pack, and this is the last try in this chunk. If it fails, I'll report that it failed.
+
+**Why it failed, from the raw replies.**
+
+- **My bugs, 2 misses and 3 unread reads:** quotes cut with `[…]` or `[...]` were never found, because `quoteFound` left a stray bracket in each piece. That function is shared with the real review, so a real multi-part quote could lose its finding there too. The reader's format also refused categories given as a map. Fixing these alone gives 32 of 36, 88.9%, so it would still fail.
+- **The reader, 4 misses:** on unmarked order it said the order was stated in 3 reads and left one unsolved.
+- **A noise source the clean sets missed:** `missionFit` failed on all 6 reads of the two planted sets whose deliverable names "les mots du jour", saying no question works them. None of the 6 clean sets has that deliverable, so the first clean rate couldn't show this.
+
+**The changes.**
+
+1. `[…]` and `[...]` cuts are read properly, in `quoteFound`, for the review as well.
+2. Categories as a map are accepted.
+3. Each step of an order needs `orderLinks`: the word in the document that places the item after the one before. Code checks that it's in the document, and a missing step means order not stated. The real blind solve gets the same.
+4. The reader is told that day words are the document's and the app's job, not the questions'. Code already reports missing day words separately.
+
+**Fresh pack.** `pack2/pack.json`, `sealed/key2.json`. Same size, same pass rule, same 54 reads, and the first full run is the verdict.
+
+- **12 new planted copies, of 12 sets the first pack didn't use, 3 of each kind.** New wrong-key plant on a sorting key. One order plant has « Ensuite » and « Enfin » ordering the telling rather than the events, as a lure.
+- **6 clean sets:** originals of first-pack planted copies, whose other questions Fable and Opus rated good, chosen for a mix that includes 2 with the day-words deliverable and 2 with an order question. The questions I'd replaced for planting are the originals here, and no AI of this round read those. By my own reading they're fine, and they were the "fine" order questions in 6.5d where that applies. `03-30-1` q7 stays out, as 6.5d read it as a real fault. **Gemini and Sol hadn't replied when I chose these,** so I'll report any question they fault.
+- These clean sets are weaker than the first pack's: cleared on fewer AIs, and only for most of their questions.
+
+**What this try can't show.** I saw the first pack's failures before writing these faults, so they may suit the changed reader. The order lure is meant to push against that, but I wrote it too.

@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
 import { documentBlock, type QuestionDocument } from "@/lib/quiz/question-prompt";
-import { ORDER_MARKS, neutralSortingIds, quoteFound } from "@/lib/quiz/review";
+import { ORDER_LINKS_RULE, ORDER_MARKS, neutralSortingIds, orderIsStated, quoteFound } from "@/lib/quiz/review";
 
 export const QUESTION_FIT_PREFIX = "RELECTURE À L’AVEUGLE D’UNE SÉRIE D’ÉCOUTE";
 
@@ -87,8 +87,8 @@ PARTIE 1 : RÉSOUS CHAQUE QUESTION, d’après le document seul, comme un audite
 - answers : les indices de toutes les options que le document établit. En général, une seule. Liste vide si le document n’en établit aucune : il n’en parle pas, ou la raison, le motif ou le fait demandés n’y sont pas. Deux indices si deux options répondent vraiment à la question d’après le document.
 - Une option fausse qui reprend des mots du document mais dit autre chose que lui est un bon piège : elle n’est pas établie. Une réponse qu’un auditeur normal comprend par le contexte ou le ton, sans qu’elle soit dite mot pour mot, est établie.
 - quote : le passage exact du document qui prouve ta réponse. Si le document n’établit aucune option, ou si deux options sont établies, recopie le passage de l’énoncé, de l’option ou du document qui le montre.${sorting ? `
-- Une question order : order est la liste des identifiants dans l’ordre des événements, et orderStated dit si le document marque cet ordre. ${ORDER_MARKS} Si l’ordre n’est pas marqué entre tous les éléments, orderStated vaut false et order vaut null. Tu n’as pas à deviner : un ordre seulement probable n’est pas marqué.
-- Une question classify : categories donne, pour chaque élément, sa catégorie d’après le document.
+- Une question order : order est la liste des identifiants dans l’ordre des événements, et orderStated dit si le document marque cet ordre. ${ORDER_MARKS} Si l’ordre n’est pas marqué entre tous les éléments, orderStated vaut false et order vaut null. Tu n’as pas à deviner : un ordre seulement probable n’est pas marqué. ${ORDER_LINKS_RULE}
+- Une question classify : categories donne, pour chaque élément, sa catégorie d’après le document, sous la forme [{"item":"e1","category":"…"}].
 - Ces champs valent null quand ils ne s’appliquent pas, et answers vaut null pour une question de tri.` : ""}
 
 PARTIE 2 : AUTRES DÉFAUTS DE QUESTION. questionFaults ne reçoit que ces deux cas, chacun avec le passage exact en quote :
@@ -97,9 +97,9 @@ PARTIE 2 : AUTRES DÉFAUTS DE QUESTION. questionFaults ne reçoit que ces deux c
 Ne signale rien d’autre ici : le style, le niveau, une question facile, une étiquette, une question qui fait repérer plutôt que déduire ne sont pas des défauts. Liste vide s’il n’y a rien à signaler.
 
 PARTIE 3 : LA MISSION. ${missionView(mission)}
-missionFit vaut true si chaque objectif et le livrable sont réellement travaillés par la série dans son ensemble. missionFit vaut false seulement si un objectif ou le livrable manque : aucune question ne le travaille vraiment, ou le document n’a rien à son sujet. Les réponses de cette activité se font par clic, et ce format est fixé à la planification : l’absence de rédaction, de note ou de résumé écrit n’est jamais un défaut. Une question mal faite ne compte pas ici : elle relève des parties 1 et 2. missionIssues nomme chaque objectif ou livrable manquant, en une phrase courte en français.
+missionFit vaut true si chaque objectif et le livrable sont réellement travaillés par la série dans son ensemble. missionFit vaut false seulement si un objectif ou le livrable manque : aucune question ne le travaille vraiment, ou le document n’a rien à son sujet. Les réponses de cette activité se font par clic, et ce format est fixé à la planification : l’absence de rédaction, de note ou de résumé écrit n’est jamais un défaut. Les mots du jour sont travaillés par le document et par l’application : aucune question n’a à les faire repérer, et leur absence des questions n’est jamais un défaut. Une question mal faite ne compte pas ici : elle relève des parties 1 et 2. missionIssues nomme chaque objectif ou livrable manquant, en une phrase courte en français.
 
-FORMAT : uniquement un objet JSON {"solved":[{"id":"q1","answers":[2],"quote":"…"${sorting ? ',"order":null,"orderStated":null,"categories":null' : ""}}],"questionFaults":[{"id":"q1","code":"unclear","quote":"…","reason":"…"}],"missionFit":true,"missionIssues":[]}, avec une entrée de solved par question. Ces valeurs ne montrent que la forme. Retourne uniquement le JSON.`;
+FORMAT : uniquement un objet JSON {"solved":[{"id":"q1","answers":[2],"quote":"…"${sorting ? ',"order":null,"orderStated":null,"orderLinks":null,"categories":null' : ""}}],"questionFaults":[{"id":"q1","code":"unclear","quote":"…","reason":"…"}],"missionFit":true,"missionIssues":[]}, avec une entrée de solved par question. Ces valeurs ne montrent que la forme. Retourne uniquement le JSON.`;
 }
 
 const replySchema = z.object({
@@ -110,7 +110,15 @@ const replySchema = z.object({
       quote: z.string().nullable().optional(),
       order: z.array(z.string()).nullable().optional(),
       orderStated: z.boolean().nullable().optional(),
-      categories: z.array(z.object({ item: z.string(), category: z.string() })).nullable().optional(),
+      orderLinks: z.array(z.string().nullable()).nullable().optional(),
+      // The model sometimes answers with a map, {"e1":"x"}. It says the same thing.
+      categories: z
+        .preprocess(
+          (value) => (value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value).map(([item, category]) => ({ item, category })) : value),
+          z.array(z.object({ item: z.string(), category: z.string() })),
+        )
+        .nullable()
+        .optional(),
     }),
   ),
   questionFaults: z.array(z.object({ id: z.string(), code: z.string(), quote: z.string().nullable().optional(), reason: z.string().nullable().optional() })).default([]),
@@ -167,7 +175,7 @@ export function readQuestionFit(reply: string, exercise: FitExercise): FitRead {
     const fault = (code: FitFaultCode, reason: string) => found.push({ id: question.id, code, quote, reason });
     const { task } = question;
     if (task?.kind === "chronology") {
-      if (entry.orderStated === false) {
+      if (!orderIsStated(entry, task.items.length, exercise.turns.map((turn) => turn.text).join("\n"))) {
         fault("order_not_stated", "Le document ne marque pas l’ordre de ces éléments.");
         continue;
       }

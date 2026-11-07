@@ -87,6 +87,29 @@ test("order not stated rejects, even though no order was given", () => {
   assert.deepEqual(codes(reply({ q2: { order: null, orderStated: false } })), ["q2:order_not_stated"]);
 });
 
+test("every step of an order needs a mark that is really in the document", () => {
+  assert.deepEqual(codes(reply({ q2: { orderLinks: ["Ensuite"] } })), []);
+  assert.deepEqual(codes(reply({ q2: { orderLinks: [null] } })), ["q2:order_not_stated"]);
+  assert.deepEqual(codes(reply({ q2: { orderLinks: ["par la suite"] } })), ["q2:order_not_stated"]);
+  assert.deepEqual(codes(reply({ q2: { orderLinks: [] } })), ["q2:order_not_stated"]);
+});
+
+test("categories given as a map read the same as a list", () => {
+  assert.equal(read(reply({ q3: { categories: { e2: "v", e1: "n" } } })).rejected, false);
+  assert.deepEqual(codes(reply({ q3: { categories: { e2: "n", e1: "n" } } })), ["q3:wrong_key"]);
+});
+
+test("a quote cut with a bracketed ellipsis, in either form, is found", () => {
+  for (const cut of ["[…]", "[...]", "…", "..."]) {
+    const verdict = read(reply({ q1: { answers: [0, 1], quote: `D’abord, j’ai appelé le plombier. ${cut} il lit le journal` } }));
+    assert.deepEqual(verdict.faults.map((fault) => fault.code), ["second_answer"], cut);
+  }
+});
+
+test("the reader is told day words aren't the questions' job", () => {
+  assert.match(questionFitPrompt(exercise, mission), /mots du jour.*jamais un défaut/u);
+});
+
 test("a question fault needs a closed code and a quote that can be found", () => {
   const faults = [{ id: "q1", code: "false_premise", quote: "Qui Nora appelle-t-elle", reason: "Motif absent." }];
   assert.deepEqual(codes(reply({ questionFaults: faults })), ["q1:false_premise"]);

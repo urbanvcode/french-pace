@@ -32,6 +32,20 @@ const keyFields = new Set(["correctIndex", "correctOrder", "correctCategories", 
 export const ORDER_MARKS =
   "Le document marque un ordre par un mot de temps ou d’enchaînement (d’abord, puis, ensuite, après, avant, une fois que, à la fin, du coup), une date ou une heure. Des habitudes, des définitions, des faits sans lien de temps et la simple succession des phrases ne font pas un ordre.";
 
+/** Asked of whoever solves an order, so that "marked" is checked step by step and not felt overall. */
+export const ORDER_LINKS_RULE =
+  "orderLinks : pour chaque élément de order après le premier, le mot ou l’expression exacts du document qui le placent après le précédent, ou null s’il n’y en a pas. Une liste de n éléments a n-1 entrées.";
+
+/**
+ * Whether a blind solve says the document marks this order. A reply with no `orderLinks` is read
+ * by `orderStated` alone. With them, every step needs a mark that really is in the document.
+ */
+export function orderIsStated(entry: { orderStated?: boolean | null; orderLinks?: (string | null)[] | null }, itemCount: number, document: string) {
+  if (entry.orderStated === false) return false;
+  if (!Array.isArray(entry.orderLinks)) return true;
+  return entry.orderLinks.length >= itemCount - 1 && entry.orderLinks.every((mark) => !!mark?.trim() && quoteFound(mark, document));
+}
+
 /**
  * A list to sort, shown under neutral ids in a neutral order. On 9 of the 10 order questions saved
  * by the 6.5c gate the ids ran a, b, c in the key's order, so showing them gave the answer away
@@ -98,7 +112,7 @@ ${documentBlock(document)}
 ÉTAPE 1 : RÉSOUS. Pour chaque question ci-dessous, cherche toi-même la réponse dans le document, sans regarder le corrigé qui vient plus bas, et note la phrase du document qui la prouve.
 QUESTIONS
 ${items.map(blindView).join("\n")}
-${sorting ? "Une question de tri (order, classify) se résout entièrement ici, d’après les mots de temps, de cause et de catégorie du document : son corrigé n’est jamais montré, l’application le compare à ta solution.\n" : ""}${ordering ? `Pour une question order, décide d’abord si le document marque l’ordre. ${ORDER_MARKS} Si l’ordre n’est pas marqué entre tous les éléments, orderStated vaut false et order vaut null : ne devine pas un ordre seulement probable, l’application bloque la question d’elle-même.\n` : ""}
+${sorting ? "Une question de tri (order, classify) se résout entièrement ici, d’après les mots de temps, de cause et de catégorie du document : son corrigé n’est jamais montré, l’application le compare à ta solution.\n" : ""}${ordering ? `Pour une question order, décide d’abord si le document marque l’ordre. ${ORDER_MARKS} Si l’ordre n’est pas marqué entre tous les éléments, orderStated vaut false et order vaut null : ne devine pas un ordre seulement probable, l’application bloque la question d’elle-même. ${ORDER_LINKS_RULE}\n` : ""}
 ÉTAPE 2 : COMPARE. Voici le corrigé et ce que lit l’apprenant après avoir répondu. Vérifie chaque explication, phrase par phrase, contre le document : qui dit quoi, quel chiffre, quel fait. Relis ensuite mot à mot tout ce que voit l’apprenant (énoncés, options, explications) en cherchant les fautes : accord, genre (son, sa, le, la), conjugaison, orthographe.
 ${items.map((item) => keyView(item, true)).join("\n")}
 
@@ -118,7 +132,7 @@ CE QUI N’EST PAS BLOQUANT :
 Avant de bloquer, demande-toi si un professeur de français exigeant refuserait vraiment cette question devant un collègue, passage à l’appui. Sinon, c’est une note.
 
 FORMAT : uniquement un objet JSON {"solved":[…],"findings":[…]}.
-- solved : une entrée par question ci-dessus : {"id":"q1","answer":2,"quote":"phrase du document"}, avec answer l’indice de l’option que TU as établie à l’étape 1 (null pour une question sans options).${sorting ? `\n  Pour une question de tri, ajoute ta solution : order, les id des éléments dans l’ordre des événements (kind order), et orderStated, true ou false (kind order), ou categories, [{"item":"e1","category":"…"}] avec l’id de chaque élément et l’id de sa catégorie (kind classify). Ces champs valent null quand ils ne s’appliquent pas.` : ""}
+- solved : une entrée par question ci-dessus : {"id":"q1","answer":2,"quote":"phrase du document"}, avec answer l’indice de l’option que TU as établie à l’étape 1 (null pour une question sans options).${sorting ? `\n  Pour une question de tri, ajoute ta solution : order, les id des éléments dans l’ordre des événements (kind order), orderStated, true ou false, et orderLinks (kind order), ou categories, [{"item":"e1","category":"…"}] avec l’id de chaque élément et l’id de sa catégorie (kind classify). Ces champs valent null quand ils ne s’appliquent pas.` : ""}
 - findings : une entrée par défaut : {"id":"q1","code":"…","severity":"blocking","quote":"…","reason":"…"}. severity est toujours "blocking" ou "note". quote recopie seulement le passage fautif, tel quel, sans son numéro ni « corrigé » (extrait de la question, de l’explication ou du document). reason dit en une phrase courte, en français, ce qui ne va pas. Pour une note, code est "note". Liste vide s’il n’y a rien à signaler.
 Retourne uniquement le JSON.`.trim();
 }
@@ -151,6 +165,7 @@ export function reviewReplySchemaFor(items: QuizItem[]): Record<string, unknown>
         quote: text,
         order: { type: ["array", "null"], items: text },
         orderStated: { type: ["boolean", "null"] },
+        orderLinks: { type: ["array", "null"], items: { type: ["string", "null"] } },
         categories: { type: ["array", "null"], items: object({ item: text, category: text }) },
       }),
     },
@@ -166,6 +181,7 @@ const replySchema = z.object({
       quote: z.string().optional(),
       order: z.array(z.string()).nullable().optional(),
       orderStated: z.boolean().nullable().optional(),
+      orderLinks: z.array(z.string().nullable()).nullable().optional(),
       categories: z.array(z.object({ item: z.string(), category: z.string() })).nullable().optional(),
     }),
   ),
@@ -285,7 +301,8 @@ export function quoteFound(quote: string, within: string) {
   // Models sometimes copy a whole line of the prompt: "q2 corrigé : 3 (the answer)".
   const bare = quote.trim().replace(/^(?:q\w* corrigé : )?\d+ \((.*)\)$/su, "$1");
   const pieces = fold(bare)
-    .split(/…|\.\.\.|\[…\]/u)
+    // The bracketed forms first: taken after "…" or "...", they left a stray bracket in each piece, so the quote was never found.
+    .split(/\[…\]|\[\.\.\.\]|…|\.\.\./u)
     .map((piece) => piece.trim().replace(/^[\s.,;:!?-]+|[\s.,;:!?-]+$/gu, ""))
     .filter(Boolean);
   return pieces.length > 0 && pieces.every((piece) => haystack.includes(piece));
@@ -407,7 +424,7 @@ export function readReviewReply({ reply, document, items, kept = [] }: ReadRevie
         reason: `D’après le document, la réponse est ${JSON.stringify(mine)}, mais le corrigé dit ${JSON.stringify(item.options[item.correctIndex])}.`,
       });
     }
-    if (item.kind === "order" && entry.orderStated === false) {
+    if (item.kind === "order" && !orderIsStated(entry, item.items.length, documentText(document))) {
       findings.splice(0, findings.length, ...findings.filter((finding) => finding.id !== item.id));
       findings.push({ id: item.id, code: "order_not_stated", severity: "blocking", quote: entry.quote?.trim() || item.prompt.text, reason: "Résolu sans voir le corrigé : le document ne marque pas l’ordre de ces éléments." });
       return { id: item.id, answer, matchesKey: null, orderUnstated: true };
