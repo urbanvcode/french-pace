@@ -2,6 +2,22 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+10 — 2026-11-08 · Development
+
+- The home page is rebuilt around two things: the word of the day and today's schedule, side by side, with everything else smaller below them.
+- The home page's panels are clear glass over a soft wash of the flag's colours.
+- A new setting, « Verre et voile de couleur » in Réglages, Apparence, turns the glass off and shows white cards on a plain background.
+- A slider, « Voile de couleur », makes the wash softer, down to none; the top is the wash as it first looks.
+- The next activity stands out in the schedule and opens with « Commencer »; on a phone the schedule comes first, so it shows without scrolling.
+- Ticking an activity blooms softly, its row glides down to the finished ones, and the progress bar grows.
+- Finishing the day plays a short moment, and the page's colours swell once.
+- The word of the day rises letter by letter, and lights up in turn when you listen to it.
+- If today's headlines can't load, « À la une » says so and offers to try again.
+- « Mes progrès » on the home page is one folded strip with your totals and latest sessions.
+- The totals say « Expression écrite » and « Expression orale » instead of « Écrits » and « Oral ».
+- Text on the home page is easier to read: nothing is smaller than 11 px, and muted text on the coloured wash is darker.
+- In dark mode the panels are now real glass over the colour wash, as they are in light, instead of solid.
+
 ## 1.7.15+9 — 2026-11-08 · Development
 
 - Internal: writing marking measured across its four markers, with a method and a report; nothing about how the app marks changed.
