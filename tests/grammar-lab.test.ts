@@ -473,6 +473,10 @@ test("the prompts ask for clicks only, and never for typed formats", async () =>
     }),
   );
   assert.ok(prompts.length >= 2);
+  // The practice prompt names the formats itself, not only through the shared principles.
+  const practice = prompts.at(-1)!;
+  assert.match(practice, /Formats pertinents choice, order ou matching/u);
+  assert.doesNotMatch(practice, /choice, gap, order, transform, repair/u);
   for (const prompt of prompts.filter((item) => /vérifications|vérification/u.test(item))) {
     assert.doesNotMatch(prompt, /Pour gap|repair part|transform précise|réponses au clavier/u);
     assert.match(prompt, /choice, order ou matching|choice, order et matching|choice, order ou matching/u);
