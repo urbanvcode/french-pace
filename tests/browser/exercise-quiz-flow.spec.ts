@@ -376,6 +376,10 @@ test.describe("Essentials", () => {
   test.beforeEach(async () => {
     await resetEssentials();
   });
+  // A session left open would make the next spec's Repères page open on a quiz.
+  test.afterEach(async () => {
+    await resetEssentials();
+  });
 
   test("a guided practice from the lesson page to the shared results, each answer kept by the server as it is checked", async ({ page }) => {
     await openEssentials(page);
