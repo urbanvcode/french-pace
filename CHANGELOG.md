@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+1 — 2026-11-08 · Development
+
+- The queue's, the sound player's and the tutor's animations are the colourful set by default: Perles, Goutte, Onde and Bulle, in the logo's colours. A new setting in the queue's Réglages, also under « File des générations » in Réglages, switches them all, the glass marks included, to the plain ring and bars. It's kept on this device and reaches your other open tabs.
+- Perles, the beads on the queue's mark, is wider and larger, and on a phone the job count no longer sits on its beads.
+- Reduced motion from Réglages now stops the colourful animations at once, as the system's setting already did.
+- The colourful animations draw only the animation file's own 30 frames a second, and wait in a tab you're not looking at. Nothing on the shelf moves, or asks the browser for a frame, while nothing is happening.
+
 ## 1.7.14+49 — 2026-11-07 · Development
 
 - Link lessons: the new way of making a lesson is now the default: one field takes a link, a file or a text, the lesson opens at once and fills in on its own page, with its questions first.

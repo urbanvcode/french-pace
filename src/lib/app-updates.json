@@ -1,4 +1,7 @@
 {
+  "1.7.15+1": [
+    "Les animations de la file, du son et du tuteur sont colorées par défaut. Un réglage, dans la file, permet de revenir à l’anneau et aux barres."
+  ],
   "1.7.14+49": [
     "Créez une leçon depuis un seul champ, lien, fichier ou texte : elle s’ouvre aussitôt et se remplit sous vos yeux."
   ],

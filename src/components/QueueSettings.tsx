@@ -14,6 +14,7 @@ import {
   type QueueShow,
 } from "@/lib/job-queue-settings";
 import type { JobSnapshot } from "@/lib/job-list";
+import MarkLookSetting from "@/components/settings/MarkLookSetting";
 import s from "./QueueSettings.module.css";
 
 /** The queue's settings, in its panel and in Réglages, saved on the server so both agree. */
@@ -71,6 +72,7 @@ export default function QueueSettings({
           reste jusqu’à ce que vous le retiriez.
         </span>
       </div>
+      <MarkLookSetting />
       <Toggle
         label="Refermer quand tout est terminé"
         checked={choices.autoClose}
