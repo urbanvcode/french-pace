@@ -6194,3 +6194,24 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 - "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
 - "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
 - "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
+
+## A job's details closing as it started: the trace of `job-details.spec.ts:188` (2026-11-07, branch `claude/overhaul-u6-trace`, cut from `f31d429e`, version left for the manager)
+
+**In plain language.** No job was stuck. If you opened a job's details while it was waiting, they closed the moment it started. That was my bug from U.4, and the test read it as no running step. The details now stay open.
+
+**The cause.** Each row kept its own open state. A job changing status moves to another group, which is a new row to React, so the state was lost. An effect I'd added in U.4 also closed the details on any status change. The test passes when the job has started before its details open, and fails when they open first, which explains why it failed only once. The list now holds the open state. The learner's own action on a row still closes it.
+
+**What was ruled out, by forcing it with no load.** The job was held in the queue by the shared pause, its details opened, then the pause lifted.
+- Claimed 188 ms after resuming, so U.6's claim order and transaction didn't delay it.
+- 0 ms processing with no running step, sampled about every 100 ms through the whole run, so the running step is marked. A gap shorter than a sample could be missed.
+- Details open while queued: 1. 1.5 s after resuming: 0, before the fix.
+
+U.5's settings and U.7's merge don't touch this path, which I judged from the cause rather than by forcing each. The original run itself wasn't reproduced; its 6.0 s, about 1 s to open and the full 5 s wait, fits this.
+
+**Tests.** Two new in `job-details.spec.ts`: details stay open from waiting to the end, and the learner's own action still closes them. Putting the old close back fails the first.
+
+**Results, on `2012642f`.** Typecheck clean, `check:design` 0. `npm test` once: 2,807 tests, 2,806 passed, 0 failed, 1 known TODO. 10 job browser specs with retries off: 65 passed, 0 failed, 3 skipped, all three shot captures by their specs' own conditions, though I didn't list them.
+
+**Not verified.** Not run: `check-green`, the build, the rest of the browser suite. No shots, as nothing changes in how it looks.
+
+**Changelog, for the manager:** `E:\Generation\fp-work\u4-trace-logs\u6-changelog.md`.
