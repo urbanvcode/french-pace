@@ -31,7 +31,7 @@ test("the frost slider drives --frost live, saves, and survives a reload", async
   page,
 }) => {
   await openSettings(page);
-  const slider = page.locator("[data-frost-setting]").getByRole("slider");
+  const slider = page.locator("[data-frost-setting]").getByRole("slider", { name: /Dépoli/ });
   await expect(slider).toHaveValue("0.6");
   await slider.focus();
   await page.keyboard.press("End");
@@ -50,7 +50,7 @@ test("the frost slider drives --frost live, saves, and survives a reload", async
   await expect.poll(() => frostOnRoot(page)).toBe("0");
   await page.reload();
   await expect(
-    page.locator("[data-frost-setting]").getByRole("slider"),
+    page.locator("[data-frost-setting]").getByRole("slider", { name: /Dépoli/ }),
   ).toHaveValue("0");
   await expect.poll(() => frostOnRoot(page)).toBe("0");
 });
@@ -71,7 +71,7 @@ test("a saved value that is out of range or not a number can't break the glass",
 }) => {
   await openSettings(page, { theme: "light", frost: 9 });
   await expect(
-    page.locator("[data-frost-setting]").getByRole("slider"),
+    page.locator("[data-frost-setting]").getByRole("slider", { name: /Dépoli/ }),
   ).toHaveValue("1");
   await page.evaluate(() => {
     localStorage.setItem(
@@ -82,7 +82,7 @@ test("a saved value that is out of range or not a number can't break the glass",
   await page.reload();
   await expect.poll(() => frostOnRoot(page)).toBe("");
   await expect(
-    page.locator("[data-frost-setting]").getByRole("slider"),
+    page.locator("[data-frost-setting]").getByRole("slider", { name: /Dépoli/ }),
   ).toHaveValue("0.6");
 });
 
@@ -95,7 +95,7 @@ test("reduced transparency locks the slider and makes the glass solid", async ({
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
   const setting = page.locator("[data-frost-setting]");
-  await expect(setting.getByRole("slider")).toBeDisabled();
+  await expect(setting.getByRole("slider", { name: /Dépoli/ })).toBeDisabled();
   await expect(setting.getByText(/moins de transparence/)).toBeVisible();
   await expect(setting.locator('[data-liquid="fallback"]')).toHaveCount(1);
   const paint = await setting.locator(".material-liquid").evaluate((el) => {

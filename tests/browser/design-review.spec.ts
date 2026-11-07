@@ -518,7 +518,7 @@ test.describe("design review gate", () => {
       features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
     });
     const setting = page.locator("[data-frost-setting]");
-    await expect(setting.getByRole("slider")).toBeDisabled();
+    await expect(setting.getByRole("slider", { name: /Dépoli/ })).toBeDisabled();
     await setting.screenshot({
       path: path.join(dir!, "slider-reglages-reduced-transparency-light.png"),
     });

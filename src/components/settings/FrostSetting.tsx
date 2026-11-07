@@ -134,7 +134,7 @@ export default function FrostSetting({ en }: { en: boolean }) {
         }
       />
       <Slider
-        className={s.slider}
+        className={`${s.slider} ${s.washSlider}`}
         label={en ? "Colour wash" : "Voile de couleur"}
         value={washStrength}
         onChange={(next) => {

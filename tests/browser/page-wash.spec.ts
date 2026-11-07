@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, whenHydrated, type Page } from "./fixtures";
 import { measureTextContrast } from "./text-contrast";
 
 /**
@@ -109,6 +109,8 @@ test("the slider softens every wash through one token, down to none; the default
 
   // In Réglages, the shared control: halfway, saved and live.
   await page.goto("/settings");
+  // A change before React takes over would be lost.
+  await whenHydrated(slider);
   await slider.fill("0.5");
   await expect(slider).toHaveValue("0.5");
   await expect(page.locator("[data-frost-setting]")).toContainText("50 %");
