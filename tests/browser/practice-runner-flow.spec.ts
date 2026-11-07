@@ -213,6 +213,8 @@ test.describe("grammar dialog, through /api/practice", () => {
     await expect(results.locator("[data-results-score]")).toContainText("6 sur 6");
     await expect(results.locator("[data-practice-first-try]")).toContainText("5 au premier essai");
     await expect(results.locator("[data-results-headline]")).toContainText("1 question sans choix enregistré");
+    // The session is complete on the server, so its page of answers opens, with the typed one left out.
+    await expect(results.locator("[data-results-analysis]")).toBeVisible();
 
     // What the server holds is what was shown: the typed question stays out of what counts.
     const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: session.id }, include: { answers: true } });
@@ -260,6 +262,14 @@ test.describe("grammar dialog, through /api/practice", () => {
     await page.reload();
     await expect(dialog.locator("[data-quiz-count]")).toHaveText(`Question 2 sur ${set.length}`);
     await expect(dialog.locator("[data-build-sentence]")).toContainText(firstWord);
+    // An unfinished answer stays with its question, wherever the learner was when they left.
+    await dialog.getByRole("button", { name: "Question suivante", exact: true }).click();
+    await expect(dialog.locator("[data-quiz-count]")).toHaveText(`Question 3 sur ${set.length}`);
+    await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).index, storageKey(ids))).toBe(2);
+    await page.reload();
+    await expect(dialog.locator("[data-quiz-count]")).toHaveText(`Question 3 sur ${set.length}`);
+    await dialog.getByRole("button", { name: "Question précédente", exact: true }).click();
+    await expect(dialog.locator("[data-build-sentence]")).toContainText(firstWord);
     await dialog.getByRole("button", { name: "Question précédente", exact: true }).click();
     await expect(verdict(dialog)).toBeVisible();
     // A second try left open comes back open, with its first answer still in the record.
@@ -282,6 +292,8 @@ test.describe("grammar dialog, through /api/practice", () => {
       await page.request.post("/api/practice", { data: { action: "answer", sessionId: started.id, questionId: typed.id, responseText: "malgré" } })
     ).json();
     expect(wrong.correct).toBe(false);
+    // Answered since on another device: this browser's record doesn't know, and the server wins.
+    await page.request.post("/api/practice", { data: { action: "answer", sessionId: started.id, questionId: choice.id, answer: choice.correctIndex } });
     await page.addInitScript(
       ({ key, record }) => {
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(record));
@@ -307,6 +319,9 @@ test.describe("grammar dialog, through /api/practice", () => {
     await expect(dialog.locator('[data-review="legacyTyped"]')).toContainText(wrong.expectedAnswer);
     await expect(dialog.getByRole("button", { name: "Réessayer", exact: true })).toHaveCount(0);
     await expect(dialog.locator("[data-quiz-question] textarea, [data-quiz-question] input")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Toutes les questions", exact: true }).click();
+    await dialog.locator("[data-quiz-grid]").getByRole("button", { name: /^Question 1,/ }).click();
+    await expect(verdict(dialog)).toContainText("Juste");
   });
 
   test("an old finished record opens on its results, and a broken one starts afresh", async ({ page }) => {

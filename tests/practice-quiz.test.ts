@@ -324,6 +324,28 @@ test("a read-only question that was graded keeps its correction and offers no se
   assert.equal(session.view("typed").grade?.verdict, "correct");
 });
 
+test("a read-only question is not graded even when its old draft counts as an answer", async () => {
+  const graded: string[] = [];
+  const session = createQuizSession<Q, number, { verdict: "correct" }, string>({
+    mode: "practice-immediate",
+    readOnly: () => true,
+    isAnswered: () => true,
+    adapter: {
+      load: async () => ({ questions: [{ id: "typed" }], saved: { answers: { typed: 1 } } }),
+      save: async () => {},
+      grade: async ({ questionId }) => {
+        graded.push(questionId);
+        return { verdict: "correct" };
+      },
+      finish: async () => ({ result: "done" }),
+    },
+  });
+  await session.load();
+  await session.check();
+  assert.deepEqual(graded, []);
+  assert.equal(session.view("typed").grade, null);
+});
+
 test("without `readOnly`, and outside immediate mode, nothing changes", async () => {
   const plain = createQuizSession<Q, number, { verdict: "correct" }, string>({
     mode: "practice-immediate",

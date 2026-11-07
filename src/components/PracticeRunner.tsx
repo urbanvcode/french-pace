@@ -29,6 +29,7 @@ import Badge from "@/components/ui/Badge";
 import ControlButton from "@/components/ui/ControlButton";
 import { CorrectIcon, LoadingIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Progress";
+import { practiceIsTypedOnly } from "@/lib/interactive-practice";
 import { ErrorMessage, post } from "./ui";
 import QuizDiagnosis from "./QuizDiagnosis";
 import {
@@ -126,7 +127,8 @@ function createAdapter({
   const resultNow = (): Result => ({
     items: practiceReviewItems(session.questions, recorded),
     firstTry: firstTryCount(recorded),
-    complete: session.questions.every((question) => recorded[question.id]),
+    // What the route calls completed: every click question answered. Old typed ones wait for nothing.
+    complete: Object.keys(recorded).length > 0 && session.questions.every((question) => recorded[question.id] || practiceIsTypedOnly(question)),
   });
 
   type Snapshot = Parameters<Adapter["save"]>[0];
