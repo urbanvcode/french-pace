@@ -157,7 +157,7 @@ test("the old history is imported once, and a failure tries again next time", as
   assert.equal(await importLegacyHistoryOnce(storage), true);
   assert.equal(working[0].url, "/api/tutor/conversations/import");
   assert.equal(storage.values[LEGACY_IMPORTED_KEY], "1");
-  assert.ok(storage.values[LEGACY_HISTORY_KEY], "the old key stays until T.3f");
+  assert.ok(storage.values[LEGACY_HISTORY_KEY], "the old key is left in the browser");
 
   const again = fakeFetch(() => Response.json({ imported: 0 }));
   assert.equal(await importLegacyHistoryOnce(storage), false);
