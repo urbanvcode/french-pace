@@ -212,6 +212,18 @@ test("the attempt's own table fits on a phone too, and a wide screen keeps its s
   await expect(page.getByRole("columnheader", { name: "Fausses" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "En partie" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "À revoir" })).toHaveCount(0);
+  // The page slides into its wide layout for about 300 ms (the table's left edge moves by over
+  // 100 px), so measure only once the table has stopped moving.
+  const table = page.locator("[role=region][aria-label$='en tableau']").first();
+  let before = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await table.boundingBox());
+      const still = now === before;
+      before = now;
+      return still;
+    }, { intervals: [150] })
+    .toBe(true);
   await expectNothingCutOff(page);
 });
 
