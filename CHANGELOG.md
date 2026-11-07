@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+38 — 2026-11-07 · Development
+
+- Grammar Lab practice, the news article quiz, Daily French conversation and the word card quiz now use the shared quiz screen.
+- New Grammar Lab content is click only; older typed checks open read-only, with « Voir la réponse ».
+- The word card quiz fills its card.
+- A word card opened above the shelf no longer runs off the top of a short screen.
+
 ## 1.7.14+37 — 2026-11-07 · Development
 
 - Internal: listening's measure was calibrated; nothing changes for a learner.
