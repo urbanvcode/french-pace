@@ -44,10 +44,16 @@
   background: var(--action);
   color: var(--on-action);
 }
-/* Goutte paints the whole mark itself, so it has no disc of its own. */
+/* Goutte paints the whole mark itself, so it has no disc of its own. Its art sits well inside its
+ * frame, so the frame is enlarged and clipped to give it room to read, unchanged. */
 .fresh {
+  overflow: hidden;
   background: transparent;
   color: var(--ink);
+}
+.fresh .art,
+.wave .art {
+  transform: scale(var(--mark-lottie-crop));
 }
 .failed {
   background: var(--state-incorrect-soft);
@@ -81,6 +87,47 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: var(--icon-xl);
-  height: var(--icon-xl);
+  overflow: hidden;
+  width: var(--mark-room, var(--icon-xl));
+  height: var(--mark-room, var(--icon-xl));
+  border-radius: var(--r-circle);
+}
+.tutor {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--mark-room, var(--icon-xl));
+  height: var(--mark-room, var(--icon-xl));
+}
+.tutor > .art {
+  grid-area: 1 / 1;
+}
+.tutorDrawn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--mark-room, var(--icon-xl));
+  height: var(--mark-room, var(--icon-xl));
+  border-radius: var(--r-circle);
+  background: var(--action);
+  color: var(--on-action);
+}
+.bubble {
+  width: 62%;
+  height: 62%;
+  overflow: visible;
+}
+.bubble path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linejoin: round;
+}
+.bubble circle {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tutor .bubble {
+  color: var(--ink);
 }

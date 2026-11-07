@@ -110,6 +110,17 @@
   }
 }
 
+/* One dot of the tutor's drawn mark, once. Order them with --motion-order. */
+@keyframes motion-bulle {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-22%) scale(1.25);
+  }
+}
+
 @keyframes motion-turn {
   to {
     transform: rotate(360deg);
@@ -156,6 +167,10 @@
 .motion-turn {
   animation: motion-turn var(--motion-spin) linear infinite;
 }
+.motion-bulle {
+  animation: motion-bulle var(--motion-bulle) var(--motion-ease) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-bulle-step));
+}
 .motion-unfold {
   animation: motion-unfold var(--motion-enter) var(--motion-ease-out) both;
 }
@@ -168,12 +183,14 @@
 @media (prefers-reduced-motion: reduce) {
   .motion-turn,
   .motion-breathe,
-  .motion-level {
+  .motion-level,
+  .motion-bulle {
     animation: none;
   }
 }
 html[data-reduced-motion="true"] .motion-turn,
 html[data-reduced-motion="true"] .motion-breathe,
-html[data-reduced-motion="true"] .motion-level {
+html[data-reduced-motion="true"] .motion-level,
+html[data-reduced-motion="true"] .motion-bulle {
   animation: none;
 }

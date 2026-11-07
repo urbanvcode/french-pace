@@ -103,7 +103,8 @@ test("destructive glass confirmations support dark mobile layouts and reduced mo
     name: "Supprimer cette analyse ?",
   });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button")).toHaveCount(2);
+  // Its own two: what floats above every popup lives inside it on purpose, and is reachable from it.
+  await expect(dialog.locator("button:not([data-floating-layer] button)")).toHaveCount(2);
   // The shared dialog plays a 100 ms fade under reduced motion (tokens.css), not a movement.
   expect(
     await dialog.evaluate((element) => getComputedStyle(element).animationDuration),

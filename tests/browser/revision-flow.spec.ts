@@ -3,6 +3,7 @@ import path from "node:path";
 import { db } from "../../src/lib/db";
 import { settle } from "./capture-helpers";
 import { expectControlRowsMatch } from "./control-rows";
+import { shelfCovers, showJob, showSound } from "./shelf-helpers";
 import { test, expect, type Page } from "./fixtures";
 
 /**
@@ -158,6 +159,20 @@ const posts = (page: Page, action: string) => {
 test.beforeEach(async () => {
   await db.practiceSession.deleteMany({ where: { reference: "revision" } });
 });
+
+for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
+  test(`the shelf covers neither the main button nor a question at ${label}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await seedSession("vocabulary", [choice("q1"), choice("q2")]);
+    await resumeActive(page);
+    await showJob(page);
+    await showSound(page);
+    await page.waitForTimeout(300);
+    const { touching, seen } = await shelfCovers(page, "[data-quiz-primary], [data-quiz-question] [role=radio]");
+    expect(seen).toBeGreaterThan(0);
+    expect(touching).toEqual([]);
+  });
+}
 
 test("a pick grades at once, shows the key only then, and the score stored is the score shown", async ({ page }) => {
   const session = await seedSession("vocabulary", [choice("q1"), choice("q2")]);
@@ -319,6 +334,27 @@ test.describe("cards", () => {
     await db.reviewLog.deleteMany({ where: { vocabularyId: { in: words.map((word) => word.id) } } });
     await db.vocabularyItem.deleteMany({ where: { id: { in: words.map((word) => word.id) } } });
   });
+
+  for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
+    test(`the shelf covers none of a card's four ratings at ${label}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await saveWords(5);
+      await noSound(page);
+      await page.goto("/flashcards?tab=revision");
+      await page.getByRole("button", { name: /^Cartes mémoire/ }).click();
+      const include = page.getByRole("checkbox", { name: /Inclure toutes les cartes/ });
+      if (await include.count()) await include.check();
+      await page.getByRole("button", { name: "Commencer les cartes" }).click();
+      await primary(page).click();
+      await expect(page.locator("[data-flashcard-ratings]").getByRole("radio")).toHaveCount(4);
+      await showJob(page);
+      await showSound(page);
+      await page.waitForTimeout(300);
+      const { touching, seen } = await shelfCovers(page, "[data-quiz-primary], [data-flashcard-ratings] [role=radio]");
+      expect(seen).toBe(5);
+      expect(touching).toEqual([]);
+    });
+  }
 
   test("from the real setup: turn over, see the meaning, rate, and the word's schedule follows", async ({ page }) => {
     const words = await saveWords(5);
@@ -698,7 +734,8 @@ test("keys, focus, row heights and no sideways scroll, on a phone too", async ({
       return row!.x + row!.width - (shell!.x + shell!.width);
     })
     .toBeLessThanOrEqual(0.5);
-  expect(await quiz(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  // Polled: a new question slides in, and is briefly wider until it settles.
+  await expect.poll(() => quiz(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
 test("reduced motion: a card turns over with nothing moving", async ({ page }) => {

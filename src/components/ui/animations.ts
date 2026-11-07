@@ -17,6 +17,7 @@ export const animations = {
   correct: { path: "/animations/correct-eclosion.json", still: 60, once: true },
   results: { path: "/animations/results-eclat.json", still: 60, once: true },
   ready: { path: "/animations/ready-goutte.json", still: 60, once: true },
+  tutor: { path: "/animations/tutor-bulle.json", still: 60, once: true },
 } as const;
 
 export type AnimationName = keyof typeof animations;
