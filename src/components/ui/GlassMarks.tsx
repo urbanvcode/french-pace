@@ -2,6 +2,7 @@
 
 import { useCallback, useContext, useId, useRef, useState, type SVGProps } from "react";
 import { MarkLook } from "./mark-look-context";
+import { motionReduced } from "./animations";
 
 /**
  * The shelf's own marks, in the look the user chose (U.9, A · Teinté): thick tinted glass in the
@@ -229,10 +230,6 @@ function PlainGlyph({ kind }: { kind: MarkKind }) {
 
 /* ---------------------------------------------- One mark ----------------------------------------- */
 
-const reduced = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  document.documentElement.dataset.reducedMotion === "true";
-
 /**
  * When a mark moves: one gesture at a time, played through, so a pointer crossing it can't make it
  * stutter. A forced one (opening, something new) takes over. Under reduced motion none starts.
@@ -241,7 +238,7 @@ export function useGesture() {
   const [gesture, setGesture] = useState<Gesture | null>(null);
   const busy = useRef(false);
   const play = useCallback((next: Gesture, force = false) => {
-    if (reduced() || (busy.current && !force)) return;
+    if (motionReduced() || (busy.current && !force)) return;
     busy.current = true;
     setGesture(next);
   }, []);

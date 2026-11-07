@@ -25,6 +25,7 @@
 
 /* ---- The row on the shelf ---- */
 .summary {
+  --mark-perles-room: var(--mark-perles-w);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -78,6 +79,7 @@
   display: none;
 }
 :global([data-shelf][data-form="icons"]) .summary {
+  --mark-perles-room: var(--control-capsule-icon);
   position: relative;
   justify-content: center;
   width: var(--control-capsule-icon);
@@ -92,8 +94,8 @@
 }
 :global([data-shelf][data-form="icons"]) .count {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: calc(var(--space-1) * -1.5);
+  right: calc(var(--space-1) * -1.5);
   display: grid;
   place-items: center;
   min-width: var(--icon-md);

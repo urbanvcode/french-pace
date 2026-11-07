@@ -3,11 +3,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AnimationItem } from "lottie-web";
 import { applyLottiePalette, readPageToken } from "@/lib/lottie-palette";
-import { animationForSize, animations, type AnimationName } from "./animations";
-
-const motionReduced = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  document.documentElement.dataset.reducedMotion === "true";
+import {
+  animationForSize,
+  animations,
+  motionReduced,
+  REDUCED_MOTION_WATCH,
+  type AnimationName,
+} from "./animations";
 
 const files = new Map<string, Promise<unknown>>();
 const loadFile = (path: string) => {
@@ -101,8 +103,14 @@ export default function LottieMark({
     };
 
     const repaint = () => start(item.current?.currentFrame);
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia(REDUCED_MOTION_WATCH.query);
     motion.addEventListener("change", sync);
+    // Réglages' own switch sets an attribute on the page: stop or resume at once, not on a repaint.
+    const preference = new MutationObserver(sync);
+    preference.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: [REDUCED_MOTION_WATCH.attribute],
+    });
     const watcher = new MutationObserver(repaint);
     watcher.observe(document.documentElement, {
       attributes: true,
@@ -123,6 +131,7 @@ export default function LottieMark({
       disposed = true;
       motion.removeEventListener("change", sync);
       watcher.disconnect();
+      preference.disconnect();
       item.current?.destroy();
       item.current = null;
     };

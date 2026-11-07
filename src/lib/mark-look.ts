@@ -26,6 +26,14 @@ export function saveMarkLook(look: MarkLookName) {
 
 export function subscribeMarkLook(listen: (look: MarkLookName) => void) {
   const changed = (event: Event) => listen((event as CustomEvent<MarkLookName>).detail);
+  // Another tab of the app changed it: its storage write reaches this one.
+  const elsewhere = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) listen(readMarkLook());
+  };
   window.addEventListener(CHANGED, changed);
-  return () => window.removeEventListener(CHANGED, changed);
+  window.addEventListener("storage", elsewhere);
+  return () => {
+    window.removeEventListener(CHANGED, changed);
+    window.removeEventListener("storage", elsewhere);
+  };
 }
