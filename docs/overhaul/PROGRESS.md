@@ -3024,7 +3024,9 @@ Everything but the questions finished early (translations median 89 s); the ques
 
 **For 10.5.** Reading passages aren't in this renderer, so the mount has to place them. Stored answers are option text in `ScheduledActivities`, while this renderer uses the option's index, so its adapter must convert. Questions stored with no `id` (811 of the 1,326, mostly older sessions) need one from the adapter. `QuizOptionText` and the two old prompt components can go when their screens have moved.
 
-**Draft changelog, for the manager.** "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
+**Left for 12.17, by the manager:** the read-along's faint unread words and the pale highlight in dark, both visible in these shots. They aren't U.7's.
+
+**Draft changelog, for the manager.** The final bullets are in `E:\Generation\fp-work\u7-logs\changelog.md`. "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
 
 ## Manager's note, 6 Nov 2026 night: handover
 
@@ -4677,6 +4679,64 @@ The user asked whether every screen ends up on the one design system. The plan d
 
 The user's words: no hardcoded stuff, unify the design language so it's easier to change, update or redesign. Added 12.9, 12.10, 12.11, 14.0 and 14.2a, five chunks, in `PLAN.md`. The proof is zero counts plus a token swap test that stays in the suite. The baseline was lowered to today's counts, so a file can't rise back.
 
+## Notification, message and user marks, stage 1: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, cut from `2d8e6112`, version left alone, review gate: nothing merged)
+
+**In plain language.** `/design/shelf-buttons` shows the three new buttons in liquid glass, in the colours of the logo's flag, where they will sit on the shelf. Nothing is connected, and no live screen changes. A production build answers 404.
+
+**The user's choices (2026-11-07, relayed by the manager), for stage 2.**
+- **Marks:** A · Teinté, with the plain set as the setting's other choice.
+- **"Type":** the language set, as read below.
+- **Placement:** the capsule replaces the menu's foot line, and theme and Réglages move into the Profil menu.
+- **Flag colours everywhere:** `--aura-*` is repointed at the flag, including News, Daily French, the job panel, activity preparation, the listening player and the word card. Right answers stay green.
+- **Perles:** its middle bead gets fixed to read white.
+- **When:** stage 2 waits for a message beginning "U.9 build", after U.3 and U.4 merge. Changes the user asks for in this chat go to the manager with the report.
+
+**The user changed the brief three times in this chat, directly.**
+1. The first set (Verre in Lottie, Galet, Trait) was rejected: "make it nicer liquidglass". It's gone, Lottie files included; it's in this branch's history if wanted.
+2. "The colours should correspond to the French logo flag, so depends on the type it changes, all the liquidglass and animations old and new."
+3. The sample's pause and stop icons, and a black block beside them, were disliked. The block was my bug: the plain sound bars had the colourful orb's size.
+
+**How I read "depends on the type".** The logo has four language sets in `docs/brand` (French, Spanish, German, English), each with its own flag. So each mark takes one flag colour, and the language set decides which. French: messages blue, profile white, notifications red. German: black, red, gold. A chip row and `&flag=` switch them. This is my reading, and the user hasn't confirmed it.
+
+**Three directions, all liquid glass, all inline SVG and CSS with no Lottie.**
+- **A · Teinté (my pick):** thick tinted glass, with light gathered low inside and a bright glint. It reads best at real size in both themes.
+- **B · Givré:** pale frosted glass over a coloured piece that shows through blurred, such as a letter behind the envelope. The richest, but the bell's disc is busier at real size.
+- **C · Lentille:** a clear glass drop with the coloured shape inside. The most delicate, and the weakest at real size.
+- **Plain, one set for all three:** the same drawings in the page's ink, for the ring and bars setting. It reads `MarkLook` as U.3's `lib/mark-look.ts` will set it. Stage 1 has only the sample's chip: U.3's setting isn't on this branch.
+
+**Old animations, repainted by tokens only.** `:root[data-flag-aura]` in `tokens.css` points `--aura-*` at the flag, so Fusion, Perles, Goutte, Onde, Éclat and Bulle change colour with their files untouched. The sample sets it on `<html>`, so no live screen changes. Éclosion stays green, by the green rule.
+
+**Motion.** Nothing moves at rest. Hover and opening, 0.84 s: the glass gives a little and a soft band of light crosses it, while the bell swings, the envelope's flap lifts, or the head rises. Something new, 1.26 s: a bigger swing and two rings. An open envelope stays open. A gesture plays through, so a passing pointer can't make it stutter. Under reduced motion nothing plays, and a spec checks the drawing is unchanged.
+
+**Cost, measured on the dev server** (`E:\Generation\fp-work\u9-shots\cost.json`). `/design` doesn't exist in production, so these compare the looks and aren't real-world figures.
+
+| | Capsule nodes | 10 s at rest, busy ms | 3 hovers, busy ms | Worst frame at 4× slower CPU | Frames over 50 ms | Theme change, busy ms |
+|---|---|---|---|---|---|---|
+| A Teinté | 163 | 33.5 | 565 | 63 ms | 2 of 676 | 186 |
+| B Givré | 162 | 40.8 | 638 | 62 ms | 2 of 610 | 239 |
+| C Lentille | 188 | 15.3 | 786 | 75 ms | 3 of 583 | 207 |
+| Plain | 25 | 58.8 | 192 | 54 ms | 2 of 705 | 79 |
+
+- **At rest:** no animation runs in any look. The idle spread is noise, as the plain set comes highest.
+- **Hovering:** glass costs about 3 to 4 times the plain set, roughly 200 ms of work per hover, because blurs repaint. It stayed smooth.
+- **Download:** the marks load no file. `shelf-sample-bulle.json` is only the sample's stand-in.
+- **Stage 2:** one shared set of gradients and blurs per capsule would cut the nodes.
+
+**Placement, a decision for the user.** With sound playing at 900 px, the capsule fits only by replacing the menu's foot line, so theme and Réglages move into the Profil menu (`pied-en-ligne`). Keeping the line and giving the capsule its own row also fits at 900 px, but with no room to spare (`pied-sur-sa-ligne`). When the menu is hidden, on a phone strip and at short heights it sits beside the tutor and queue. At 1280×640 with sound it takes a second row and the menu's links scroll.
+
+**Stage 2 must move into the shared system.** Keyframes and `--mark-*` timings to `motion.css` and `tokens.css`. `--flag-*` stay in `tokens.css`, and the `--aura-*` mapping moves onto `:root`, which also recolours `NewsBroadcast`, `DailyFrench`, `WordQueuePanel`, `ActivityPreparationProgress`, `ActivityListeningPlayer` and `WordCardAura`: these need checking. `Moon` to `icons.ts` as a named icon. The picked marks to `src/components/shelf/`. Delete `Bulle.tsx`, `ShelfLottie.tsx` and `shelf-sample-bulle.json`. Perles' middle bead fades from white into red, so it reads pink: making it a true white means editing the colours in `queue-perles.json`. The real sound card's pause and stop should follow the pick, with U.3 and U.7.
+
+**Also added.** `--flag-*` in `tokens.css`, all new lines. On a light page a flag's white is a deeper pearl than the logo's (`#c3c8d6`), or white glass vanishes.
+
+**Tests.** `tests/browser/design-shelf-buttons.spec.ts`: 26 passed, no retries, shots, clips and cost included. Names and tooltips at 1440, 390 and 320 px, no sideways scroll, nothing moving at rest, a gesture ending on the same picture, reduced motion, opening and closing, the keyboard ring, arrival, flag colours and their change, the menu's foot, tokens only in the marks, text contrast in both themes.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. I didn't run `npm test` or the full browser suite, as only sample files and new tokens changed.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\`: 128 viewport shots, `look-scene-width-theme.png`, frame strips under `mouvements`, and `clip-*.webm`. **How they were read:** about 20 at full size across the rounds, of which 5 from the final run; I didn't go through all 128. I didn't watch the clips, as I can't play video here: the motion evidence I read is the frame strips.
+
+**Not verified.** Real data, a real popup or the real shelf: the queue, sound and tutor are stand-ins, and stage 2 needs U.3 and U.4. Motion on a production build. A screen reader, Firefox and Safari: the blurred clip-paths should work there, but nothing was checked. Sizes between 780 and 1280 px.
+
+**Draft changelog, for the manager.** None for this stage, as nothing changes for a learner. For stage 2: "Notifications, messages and profile buttons at the foot of the menu, in the colours of the logo's flag."
 ## Old tutor removed: Chunk T.3f (2026-11-07, branch `claude/overhaul-t3f-removal`, cut from `642b2486`, version left alone)
 
 In plain words: the old tutor's screens, its request path and its style rules are gone, and so is `FRENCHPREP_TUTOR_V2`, the way back to it. `/tutor` and the docked mini were already the new tutor; nothing a learner can reach changed except two counts in Réglages. **Not merged.** The switch's removal goes to the user first.
@@ -5759,6 +5819,167 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
 
+## Notification, message and profile buttons, stage 2: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, merged with the overhaul at `31d5a77b`, version left for the manager, review gate: the user sees a change)
+
+**In plain language.** Three buttons now sit in a glass capsule at the foot of the menu, and on a phone's top strip. The bell lists what's finished, what failed, today's plan, a missed day, reviews due and the latest update. Messages opens a "coming later" panel. Profil holds the learner's name and picture, the theme, Réglages and backup. Every colourful animation in the app now takes the logo's flag colours.
+
+**The user's choices, as built.**
+- **Marks:** A · Teinté in `ui/GlassMarks.tsx`, with the plain set as the setting's other choice. They read `MarkLook`, so U.3's setting switches them.
+- **Foot line:** gone from `Navbar`. Theme, Réglages and "Données locales" moved into Profil, and the theme's code to `lib/theme-switch.ts`.
+- **Flag everywhere:** `--aura-*` now point at `--flag-*` in `tokens.css`, so every Lottie and every screen naming the aura changes with no animation touched. Right answers stay green: `--state-correct` isn't in the aura.
+- **Perles:** its middle bead fades no longer into red, so it reads white. Only `queue-perles.json` changed when rebuilt.
+- **Pause and stop:** `SoundPauseIcon` and `SoundStopIcon` in `icons.ts` now come from `GlassMarks`, blue and red glass or solid ink. They ignore a caller's size, as glass needs that room to read.
+
+**Notifications.**
+| Kind | From | One click goes | Tested |
+|---|---|---|---|
+| Finished job | `job-events.ts`, with the notice's rule: over 15 s | Its result; a word's result opens in the job bar's dialog | Real row, ending with the page open |
+| Failed job | The same, any length | Réessayer, the queue's own retry, plain reason | Real row; the provider's words never show |
+| Ended while away | The status list saved on this device, read through `jobEventsBetween` | As above | Real row, ended with the app closed. No small notice for these |
+| Today's plan | Active plan's day, unticked activities | `/schedule` | Real rows |
+| Missed day | Latest of the past 7 days left unfinished, never days before the plan was made | `/schedule`, which has catch-up | Real rows, with done, rest and fully ticked days counted out |
+| Words due | The dashboard's count | `/flashcards?mode=vocabulary` | Real rows |
+| Mistakes | 11.4's `next`, from the last 30 attempts in 30 days | `/analyser/tendances` | **Unit level only: not on a seeded attempt in the browser** |
+| Update | Newest `CHANGELOG.md` entry with a line that isn't "Internal:" | Opens in place | Real file |
+
+- **Read state:** in `localStorage`, by id, and it survives a reload. A new day or version has a new id, so it's new again. It's per device, as the mark look is: another browser starts unread.
+- **A job has one notification:** one that fails and then succeeds says only the latest.
+- **The small notice stays,** with its rule. It's silent only while the notifications panel is open, where it would repeat the same words: one selector in `JobNotice.tsx`.
+- **Update text is in English,** as `CHANGELOG.md` is. A French-only learner will see English there.
+
+**Profile.** Name and a small square picture, made in the browser, are kept as the learner's address is, under `learner-profile-setting`, so they should travel with a backup; I didn't test a backup and restore. Only a JPEG, PNG or WebP data address is accepted. No accounts.
+
+**Lines in others' files, as you asked to be told.** `AIJobBar.tsx`: one effect, 8 lines, closing the queue when one of ours opens and opening a word's result. `GlobalAudioControl.tsx`: one effect, 4 lines, closing the sound panel. Neither touches the queue's panel or `/api/ai/queue`. `Shelf.module.css` and `ShelfProvider.tsx`: a `tools` slot, and one row at a short height.
+
+**Real bugs found while testing.**
+- A quick hover and press lost the click: the hover rebuilt the mark, so the pressed element vanished. Marks no longer rebuild and never take the pointer.
+- With the capsule added, the menu at 1440 × 900 with job and sound had to scroll by 2 px. Fixed: with the foot line gone the shelf sits 4 px closer.
+- At 1280 × 640 with job and sound the row spilled out of the menu. It stays one row inside it now, closer together.
+
+**Found, not mine, not fixed.** `/vocabulary` at 320 px scrolls sideways by 29 px, from its A-to-Z letters. The shelf itself stays inside.
+
+**Tests I changed, and why the test and not the app was wrong.**
+- `shelf.spec`, `design-dock.spec`: they measured `.sidebar-bottom`, which the user removed. Each still checks that links clear the shelf.
+- `shelf.spec`: "no empty room above" listed only the job and the tutor. The capsule is a piece of the shelf now, so it's listed.
+- `sidebar-refresh.spec`: the theme switch moved to Profil, where it's now tested.
+- `design-tokens`, `lottie-animations`: the aura is now `var()`. They now check the flag's own values: hex, as Lottie needs, in both themes, and never green.
+- `/design/dock` hides the real capsule, as it already hid the other real pieces.
+
+**Deliberate breaks: 15 of 15 caught,** each put back from git.
+- **First pass, 13 caught, 2 not.** Both needed work:
+  - A panel without `data-floating-piece` passed, as the check itself looked for that attribute. It now measures the panel's box, and catches it.
+  - Reduced motion is guarded twice, in the script and in `motion.css`, so breaking one showed nothing. Breaking both is caught. Each layer alone isn't proven.
+- **Caught:** read state, what ended away, the notice repeating, the art taking the pointer, a mark looping, the aura's colour, Retry, the capsule missing, the picture not kept, short jobs announced, days before the plan, internal lines, any address as a picture.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,715 tests, 2,714 passed, 0 failed, 1 known TODO, both runs. Retries off: `shelf-buttons`, `shelf`, `floating-layer`, `job-details` and `sidebar-refresh`, 96 passed, 3 skipped (shot-only); then `shelf-buttons` and `design-dock` after the last test and sample edits. These last edits came after the build and `npm test` runs, and touch only a test and the sample's CSS. I didn't run the full browser suite.
+
+**For 14.0, lightly touched, not at zero.** `Navbar.tsx` (raw buttons, direct icons), `AIJobBar.tsx`, `GlobalAudioControl.tsx`, `JobNotice.tsx`. Dead rules for the old foot are left in `Navbar.css` and `globals.css`: `.sidebar-bottom`, `.sidebar-theme-*`, `.local-indicator`. Files I created are at zero.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\build\`: 35 viewport shots, real screens, light and dark, 1440 and 390 px. The panels, plain set, sound, short height, and News, Daily French and the word page in flag colours. Read at full size: about 15, across light, dark, both looks and both widths. I removed the stage-1 sample, so its shots in `u9-shots` show the earlier sample, not this.
+
+**Not verified.**
+- **Live AI or real sound:** jobs are seeded rows, and sound is the player's state event.
+- **Screens with the old aura beyond three:** the activity preparation and the listening player's aura, and the word card's aura itself (`aura-word` shows the vocabulary page only).
+- **A backup and restore holding the profile.**
+- **Cost on a production build;** the motion is the same as measured in stage 1.
+- **A screen reader, Firefox and Safari.**
+- **The toast's own click marking its notification read:** it doesn't, so the bell still counts that one until opened.
+## Seek, speed and what's playing: Chunk U.7 (2026-11-07, branch `claude/overhaul-u7-sound`, cut from `1974ae6d`, merged with the overhaul tip at `824975ab`, version left for the manager, review gate)
+
+**In plain language.** The sound card now says what's playing and has a bar you can drag. Clicking it opens a panel with the current sentence, 10 s back and forward, speed, and a click back to the page the sound came from. A long article is one sound, not several in a row. Where something can't seek or change speed, the control is off and the panel says why.
+
+**How it's built.** `lib/now-playing.ts` is one record of what's playing, which the popup reads. Every player reports to it.
+- **Shared voice:** `playFrenchAudio`, and the new `playFrenchSequence` for several clips. Text over 2,500 characters splits by itself.
+- **Screens with their own audio element:** `trackAudioElement` or `useTrackedAudio`. A waiting screen, or one paused by another sound, doesn't take the popup.
+- **Every caller names itself:** `source: { title }` is required by the types, so a new caller without one fails the typecheck. The way back defaults to the page the sound started on, and the link shows only from another page.
+
+**The three things to settle.**
+- **Browser speech:** pause and stop work. Seek and speed are off, with one reason on screen and in the tooltips, and the panel names « Voix du navigateur » rather than the voice that failed. It now reads the rest of a long text too.
+- **Long text:** the bar spans all the clips, using each clip's real length once loaded. Until then it uses an estimate scaled by how far off earlier ones were, and the total shows « ≈ ». A seek loads the clip that holds the place and keeps paused or playing. Nothing says "stopped" between clips, so the popup and the screens' buttons no longer flicker.
+- **Titles and way back:** all callers pass a title, about 50 call sites.
+
+**Every audio path.**
+
+| Path | Seek | Speed | Text in the popup |
+|---|---|---|---|
+| Word, sentence, tutor and lesson sounds | Yes | Yes | Yes |
+| Long article, news digest | Yes, across clips | Yes | Yes |
+| Listening activity (`ActivityListeningPlayer`) | Yes, through its own controls | Yes, saved as its own | Only once the transcript is revealed |
+| News recording (`NewsAudioStudio`) | Yes, its own bar follows | Yes | No |
+| Lesson player (`StudyDesk`) | Yes | Yes, its own control follows | No |
+| Publisher's audio on an article | Yes (depends on the publisher's server) | Yes | No |
+| Speaking dialogue | Off: « réplique par réplique » | Yes, the screen's control follows | No for recorded lines, yes for voiced ones |
+| Quiz and practice sounds | Yes | Yes | No: the text is the question |
+| An examiner's words | Off, with a reason | Off, with a reason | No |
+| Browser speech | Off, with a reason | Off, with a reason | Yes |
+
+**Left out of the popup on purpose, decided by the manager on 7 Nov: they have their own controls.**
+- The listening exam's `<audio>` (« Écoutez une seule fois »), as pause and stop would also break its rule.
+- The exam's native `<audio controls>` replays.
+- Short voice previews and the Audio Lab (`ElevenVoicePreview`, the news voice preview, `AudioLab`).
+
+**Bugs found on the way.**
+- **Speed was lost when a source loaded.** Browsers reset `playbackRate` to its default whenever a source loads. So the player's own rate never applied, and only the server's render at that speed did, which some voices ignore. Clips are now rendered at 1× and played at the speed, with `defaultPlaybackRate` holding it.
+- **The listening screen said one speed and played another.** It showed for example « 0.95× · adapté au niveau » and played at 1×, for the same reason. It now plays at what it says, so listening speed really changes for a learner on the automatic level speed. **The user chose this on 7 Nov, as relayed by the manager, along with approving U.7.**
+- **Speaking's recorded lines** lost their speed the same way.
+- **The sound panel was squeezed on a phone and page text showed through it,** a fault left from U.3. The arrival animation kept holding a transform, which trapped the fixed panel and its blur. A test now holds the panel's place at 1440, 1024 and 390 px.
+- **The popup showed the text of any sound, including a listening question.** Those callers now hide it.
+
+**Effects to know.**
+- Non-1× clips are rendered again at 1× the first time. That's only the free app voices; this route has no paid engine.
+- Word-audio cache entries at other speeds stop being used.
+- The speed in the popup becomes the default in Réglages, whose slider now goes to 1.5×.
+- Stop and karaoke sit in the panel's head, not its foot as in U.1's sample, because above a popup the panel is limited to half the screen and stop was scrolled out of view.
+- The way back is only useful where the sound survives the page change. Screens that stop their sound on leaving (the news home) don't get there.
+
+**Corrections.** Part-way through I said the speed was applied twice. That was wrong, as above; the deliberate break and a real browser showed it. An article's clips aren't yet preloaded, so a seek to an unheard clip waits for that clip.
+
+**Deliberate breaks: 32, each with a good copy and a time limit, all caught, tree clean after.** 3 got through or falsely passed first, each from a weak test, and each was strengthened and rerun:
+- `listening rate lost at load`: the popup reads the rate from the element, so the test compared it with itself. It now compares with what the screen says.
+- `news recording off the popup`: my check had landed in the digest's test instead of the recording's.
+- `lesson speed off its control`: the check matched a hidden option.
+
+The first 30 ran on `c08cb7d1`, and the last 2 after it. Only test files changed between then and the merge, plus the merge itself; the breaks weren't rerun on `824975ab`.
+
+**Results on `824975ab`.** Typecheck clean. `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,735 tests, 2,734 passed, 0 failed, 1 known TODO, both runs. 17 browser spec files with retries off: 237 passed, 0 failed, 33 skipped. The 33 are shot and capture tests plus the real free voice (`lesson-voice:257`), by their `test.skip` lines; I read those lines, not each skip in the run. The overhaul tip had moved 5 commits again by the end, not merged here.
+
+**An earlier full browser run had 6 failures, on `f8ae1d0f`, with the CPU at 100% and 132 node processes running.**
+- **`speaking-activity:679`, mine:** a real race in my test. Fixed.
+- **`shelf:429`:** the test compares markup, and on a slow load it read Bulle's fallback, which gains a class when it plays. Under reduced motion that class doesn't move anything, so the app is fine, but the test is weak on a slow load. Left as it is: it's U.3's. **For 14.0 or the manager.**
+- **`shelf:470`, `speaking-activity:846`, `speaking-activity:911` twice:** 5 s waits for a screen that compiles on first use. All passed on the immediate rerun of those two files (45 passed, 1 skipped) and in the final run. **I didn't reproduce the load on purpose, so load is the likely cause, not a proven one.**
+- **Also fixed: `speaking-suggestions:10`,** which typed before React had taken over the box. It now waits for that.
+
+**One design language.** At zero by construction, checked by searching for raw buttons, direct icons, colours and backdrop filters: `GlobalAudioControl.tsx`, its module and `now-playing.ts`. `check:design` itself passes against its baseline. No new token was needed.
+
+**Lightly touched, keeping old hits, for 14.0** (raw buttons, then a direct `lucide-react` import):
+- `FreeFlowConversation` 36, yes; `StudyDesk` 38, yes; `WordCard` 29, yes; `FullAnalysisView` 20, yes; `EssentialsHub` 19, yes; `CompetencyExamPlayer` 17, yes; `AudioSettingsPanel` 11, yes.
+- `DictionaryLookup` 8, yes; `InteractiveText` 8, yes; `SpeakingLessonSession` 8, yes; `SelectionToolbar` 7, yes; `PronunciationLab` 6, yes; `GuidedSpeakingLesson` 4, yes; `ExpressionLibrary` 4, no.
+- `CorpusBrowser` 3, yes; `DailyWordSpotlight` 3, yes; `FrequencyBrowser` 3, no; `WordSentences` 3, yes; `word-card/page` 3, yes; `word-card/v2/page` 2, yes; `PracticeAudioButton` 1, yes; `TextAnalysisWorkspace` 1, yes.
+- A direct import only: `ConversationText`, `EasyNewsHome`, `EasyNewsStudy`, `NewsAudioStudio`, `ActivityListeningPlayer`, `SpeakingActivityPlayer`, `StoryPassage`, `LabSentence`, `GrammarExamplesSection`.
+- `globals.css` still holds the old `.global-audio-*` rules, some now unused.
+- These counts come from a search on the branch before the last merge, not from `check:design`.
+
+**Small thing to look at.** The panel on the shelf starts about 2 px from the menu, from U.3's `--shelf-panel-left`, which the queue's panel shares. Not changed here.
+
+**Evidence.** `E:\Generation\fp-work\u7-shots\`: 16 viewport shots, in light and dark at 1440 and 390 px. Of these, 5 were read at full size in their final form; the other 11 weren't read in their final form. The shots predate the last merge. Best four: `2-panel-long-article-1440-light`, `2-panel-long-article-390-light`, `4-browser-voice-390-light`, `1-card-1440-dark`. Logs: `E:\Generation\fp-work\u7-logs\`.
+
+**Not verified.**
+- Any real voice: silence through the real player, or fakes. No paid audio or key was used.
+- A real browser voice: the test browser has none, so its `speechSynthesis` is a fake. Its boundary events aren't driven, so the sentence and position following them are unproven.
+- News programme music and transitions around a seek in the app-voice journal: the digest test runs in the text view, not the broadcast.
+- The publisher's audio through the popup: no test of its own. It uses the tracked path that the unit tests and the lesson test cover.
+- The exam's sound through the popup in a real exam: the block itself has a unit test, and `EXAM_SOUND` is one constant.
+- Real seeking on the lesson route: the test route has no byte ranges, so the test checks the player is told to seek. The app's real route handles ranges in `audio-file-response.ts`.
+- A screen reader, Firefox, Safari.
+- The full browser suite: only the 17 audio, popup and quiz files.
+
+**Draft changelog, for the manager.**
+- "The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from."
+- "A long article or the news digest now plays as one sound: one bar over all of it, and seeking works across its parts."
+- "Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why."
+- "The popup no longer shows the text of a question you're meant to listen to."
+- "Speed now holds on every audio path, including the listening activities, which now really play at the speed they show."
+
 ## The job limit test after U.4: the test's timing, and a small real gap found on the way (2026-11-07, branch `claude/overhaul-u4-limit-trace`, cut from `31d5a77b`, version left for the manager)
 
 **In plain language.** `tests/ai-job-list.test.ts:636` read 2 running under a limit of 1, once. That reading was the test's own timing, not U.4 and not a breach. While forcing it I found one real gap, older than U.4: if the limit comes down at the very moment a worker is about to claim a job, one job too many starts. That's fixed.
@@ -5788,6 +6009,65 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 
 **Draft changelog, for the manager.**
 - "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."
+
+## History and queue settings: Chunk U.5 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.4 and its two follow-ups, version left for the manager, review gate)
+
+**In plain language.** The queue's panel now has three tabs: En cours, Historique and Réglages. The history lists finished jobs with how long ago they ended and one click to the result. The settings are the ones the user asked for: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; the notice and the tab title. They're saved on the server, so they survive a reload, and they're also in Réglages under Apparence.
+
+**How each setting behaves.**
+- **Afficher la file:** « Toujours » keeps the bar with nothing to do. « Pendant un travail » is today's behaviour and the default. « Masquée » shows no bar, and it comes back only while a job has failed or was stopped, as that waits on the learner. Hidden, the notice speaks only for failures.
+- **Refermer quand tout est terminé:** the old auto-close, moved here from its button.
+- **Effacer les travaux terminés:** see below.
+- **Petite notification** and **L’indiquer dans le titre de l’onglet:** each turns its own thing off, reading the same shared events.
+
+**Cleanup only hides.** `src/lib/server/job-cleanup.ts`.
+- A finished request or old row goes to « deleted » with what it was, exactly as « Retirer » does, so the usage report still counts it (tested).
+- A finished word goes to « dismissed » and keeps its card, so adding it again brings it back. An engine word only gets its hidden mark.
+- **Never touched:** anything running, waiting, paused, stopped or failed, whatever its age; any result; and a job with an owner, such as a word's request or the tutor's turn.
+- **When it runs:** when the list is read, at most once a minute, and at once when the learner picks a shorter time.
+
+**Decisions to look at.**
+- **Clean up defaults to 7 days,** as in the sample the user saw. Today nothing is ever cleaned, so on the first read after this merges, finished rows older than 7 days leave the list. Only the rows: the usage report and every result stay.
+- **A job that just finished stays under En cours for 10 minutes,** in its collapsed « Terminées » group, as well as being in the history. Then it's only in the history.
+- **The panel opens on Historique when nothing is running.**
+- **The history shows the latest 30.** With « Jamais » the list itself can grow as it does today, which is a cost on every read.
+- **« Vider l’historique » has no confirmation:** it only hides, as « Tout retirer » does.
+- **Stopped jobs aren't cleaned up.** They wait to be resumed, like failures.
+- **The look setting stays in Réglages.** U.3 said U.5 could bring it into the queue's settings, but U.8 owns that setting, so I left it for U.8.
+
+**Seen in passing, not changed.** In Réglages, the active « IA et réglages » pill at the menu's foot spills past the menu's right edge (`reglages-1440-light`). It's the menu's own, for 12.x.
+
+**One design language, by file.** Zero in every `check:design` rule: `QueueSettings` and its CSS, and everything from U.4. `AppearanceSettings.tsx` is touched lightly, by one import and one line, and keeps its old hits, for 12.10 or 14.0. `AutoCloseIcon` is gone again, as nothing uses it.
+
+**Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
+
+**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (13 and a shots test).
+
+**Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
+- 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
+- 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
+
+**One fix the user asked for at U.5's review, branch `claude/overhaul-u5-fixes`.** Option tracks in Réglages stretched across the page with their choices bunched at the left, as a grid parent stretched them. The shared `Tabs` now hugs its options, wherever it is. A new `fill` makes a bar share the whole width, and only the queue panel's own three tabs use it. Other users of `Tabs` (`MarkLookSetting`, the tutor's `HistoryPanel`, the design pages) now hug too. Their specs pass, and of those I looked only at `MarkLookSetting`, in `reglages-1440-light`. The user kept the 7-day default, and the manager settled the other points as built.
+
+**Results.**
+- On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
+- `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
+- 18 browser specs with retries off: 201 passed, 1 failed, 54 skipped. The failure was a step I'd added to the `word-add-feedback` spec, opening a group its job isn't in. I removed it, and I didn't look at the 54 one by one.
+- On `b22c191b`, which changes only tests: `job-queue-settings` and `word-add-feedback`, retries off, 17 passed, 1 skipped (shots).
+
+**Evidence.** `E:\Generation\fp-work\u5-shots\`, 9 viewport shots. Read at full size: `settings-1440-light`, `settings-390-dark`, `history-390-dark`, `history-1440-light`, `reglages-1440-light`. The other four weren't read.
+
+**Not verified.**
+- A real database with years of rows: how long the first sweep takes, or a very long list.
+- A really hidden tab with the title off: the test sets `document.hidden`.
+- The settings changed in two open tabs: each picks up the other's within a poll by the code, with no test.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
+- "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
+- "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
 ## Question-fit measure and order fix: Chunk 6.5e (7 Nov 2026, branch `claude/overhaul-6-5e-question-fit`, version left for the manager)
 
 ### 6.5e question-fit measure: method, fixed before any read was seen
@@ -6075,3 +6355,95 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 **Not verified.** A real job end to end with the note and the writing rule: the panel hasn't read any set generated with them, so their effect on the 8 is untested. The note is shown in the result's defects by test, and I haven't looked at it on a screen, as listening is on `legacy`. Fable and Opus read about 100k tokens each for the 23. Luna this round: 62 calls, all `gpt-6-luna`, under the lock.
 
 **Decision for the user, through the manager, since the 41 sets are new information.** Half of the 8 are unmarked orders, which the note now lets through. Nothing changes unless they say so. **The under-15% target isn't met on the panel's count, so no flag has grounds to move.**
+
+## Run next and reorder: Chunk U.6 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.5 and the overhaul tip at `1.7.14+42`, version left for the manager, review gate)
+
+**In plain language.** Jobs waiting in the queue now read in the order they'll start: « Passe ensuite », then « En attente · 2ᵉ » and so on. Each one that isn't first has « Lancer ensuite » and « Monter d’une place » beside it. The order is saved in the database, so it holds across a restart. A running job is never interrupted.
+
+**The column.** One nullable `queueRank` on `GenerationJob`, set only by these two actions and read only when claiming. Migration `20261107200000_job_queue_rank` adds it.
+
+**This migration must run before the code does.** `claimNextJob` reads the column, so any database without it stops every job from being claimed. That applies to the real database with the switch steps, as the plan says, and also to any copy the user tries the overhaul on. I ran no migration on any real database: the tests build theirs from the schema, so the migration file itself has not been run.
+
+**How the claim changed.** Moved jobs go first, then by age. An orphaned engine job goes ahead of both, read separately, so neither a long queue nor a moved job can starve it. The claim is still the same conditional update and the limit check from the trace, so leases, the worker cap and takeover are untouched, and tests say so. A worker with takeover off still never claims an orphan.
+
+**What a move does.** It changes only the rank: no lease, deadline or age. Every job ahead of the moved one gets a rank too, or an unranked one would fall behind it for good. It runs in one transaction that takes the write lock first, and two moves at once both land. Only a queued job can move; anything else answers 409 with a plain sentence.
+
+**A retried job goes back to the normal order,** as the plan says. A job paused and resumed keeps its place, which the plan didn't say. A job paused by itself is skipped in the meantime, and I thought losing its place would surprise.
+
+**Pools, plainly.**
+- « Lancer ensuite » means next in its own pool, and it never holds back a job in another. A row's details say so in a sentence.
+- With several pools waiting, more than one row can read « Passe ensuite ». That's true, as each has its own slots.
+- Requests move among ownerless requests, so the tutor's turn and a word's request aren't moved along.
+- Engine words move among their own recipe and owner. **This is narrower than the plan's "engine pool":** other engine jobs don't show in the list, so there's nothing to move them against. A moved job's rank still sorts with them in a shared worker.
+- Word rows keep their rank in the row's JSON and sort in code, as planned. It's gone once the word runs, and a retried word goes back to the normal order.
+
+**On the screen.** Waiting jobs now read in start order, not newest first. The two buttons are a capsule in the row, as in the U.1 sample, and only show on a job that can move. The first in a pool shows none, and a job alone in its pool shows none and reads « En attente » as before. Pause stays in the row beside them. At 390 px a long title wraps to give them room (`order-390-dark`).
+
+**One design language, by file.** Zero in every `check:design` rule: `JobQueueRow`, `WordQueuePanel` and its CSS, `Tabs` and its CSS. Nothing for 14.0 from this chunk.
+
+**New tests.** `tests/job-queue-order.test.ts` (22), `tests/browser/job-order.spec.ts` (5 and a shots test). One browser test really runs the jobs at a limit of 1 and reads the order they started in. The restart test closes one worker and starts another from the database; it isn't a real server restart.
+
+**Deliberate breaks: 22 run, 22 caught,** each with a good copy and a time limit, on `5a8a26db`, before the merges of the U.5 fix and the overhaul tip, neither of which changes what they test.
+
+**Results, on `2a28a9b2`, merged with the overhaul tip at `1.7.14+42`.**
+- `npm run typecheck`: 0 errors. `check:design`: 0. `check-green`: 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice: 2,780 tests, 2,779 passed, 0 failed, 1 known TODO, both runs.
+- 19 browser specs with retries off: 210 passed, 0 failed, 54 skipped. The skips I looked at are shot captures; I didn't go through the 54 one by one.
+
+**Evidence.** `E:\Generation\fp-work\u6-shots\`, 4 viewport shots, light and dark at 1440 and 390 px. Taken in the last run. Read at full size: `order-1440-light`, `order-390-dark`. The other two weren't read.
+
+**Not verified.**
+- The migration on a real database, or on any database at all: see above.
+- A real server restart with jobs waiting.
+- A moved engine job in a shared worker alongside a real activity job: only its unit order is tested, with fake recipes.
+- A real engine word moved in the browser: its code path is `moveQueuedJob`, tested on other rows.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
+- "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
+- "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
+
+## A job's details closing as it started: the trace of `job-details.spec.ts:188` (2026-11-07, branch `claude/overhaul-u6-trace`, cut from `f31d429e`, version left for the manager)
+
+**In plain language.** No job was stuck. If you opened a job's details while it was waiting, they closed the moment it started. That was my bug from U.4, and the test read it as no running step. The details now stay open.
+
+**The cause.** Each row kept its own open state. A job changing status moves to another group, which is a new row to React, so the state was lost. An effect I'd added in U.4 also closed the details on any status change. The test passes when the job has started before its details open, and fails when they open first, which explains why it failed only once. The list now holds the open state. The learner's own action on a row still closes it.
+
+**What was ruled out, by forcing it with no load.** The job was held in the queue by the shared pause, its details opened, then the pause lifted.
+- Claimed 188 ms after resuming, so U.6's claim order and transaction didn't delay it.
+- 0 ms processing with no running step, sampled about every 100 ms through the whole run, so the running step is marked. A gap shorter than a sample could be missed.
+- Details open while queued: 1. 1.5 s after resuming: 0, before the fix.
+
+U.5's settings and U.7's merge don't touch this path, which I judged from the cause rather than by forcing each. The original run itself wasn't reproduced; its 6.0 s, about 1 s to open and the full 5 s wait, fits this.
+
+**Tests.** Two new in `job-details.spec.ts`: details stay open from waiting to the end, and the learner's own action still closes them. Putting the old close back fails the first.
+
+**Results, on `2012642f`.** Typecheck clean, `check:design` 0. `npm test` once: 2,807 tests, 2,806 passed, 0 failed, 1 known TODO. 10 job browser specs with retries off: 65 passed, 0 failed, 3 skipped, all three shot captures by their specs' own conditions, though I didn't list them.
+
+**Not verified.** Not run: `check-green`, the build, the rest of the browser suite. No shots, as nothing changes in how it looks.
+
+**Changelog, for the manager:** `E:\Generation\fp-work\u4-trace-logs\u6-changelog.md`.
+
+### U.9 follow-ups before merging (2026-11-07, merged with the overhaul at `99701cd7`, `1.7.14+44`)
+
+**Updates, in French.** The bell no longer reads `CHANGELOG.md`. It reads `src/lib/app-updates.json`: short plain French lines by version. It announces only the running version, so a version with no lines says nothing. Lines exist for `+44`, `+43`, `+40` and `+38`.
+
+**How each merge adds a line.** When a merge changes something a learner would notice, add its version to `src/lib/app-updates.json` with one or two short French lines, in the same commit as the version bump, and with no development terms. A unit test holds them to that. A version that's only internal needs nothing.
+
+**Sound marks with U.7.** Its new panel and card use `SoundPauseIcon` and `SoundStopIcon`. I added `SoundPlayIcon` as well, as the paused state showed a stock triangle beside the glass. The plain marks now take the button's colour, as U.7's main pause button is charcoal and ink vanished on it.
+
+**The small notice.** Ouvrir, its link, or its close button marks that notification read. Réessayer removes the row, as the job is back in the queue. A notice left to time out stays unread. It's tested across a reload.
+
+
+**The `Error: aborted` lines, traced.** `design-dock` logs them because it moves between pages quickly, and requests still in flight are cancelled. `design-dock` alone, with the capsule: 32. The same run with `<ShelfButtons />` taken out: 8, so the app already did this. My capsule adds about 24, as it reads notifications, the queue and the profile on every full page load. The code is `ECONNRESET`, with no stack in our code. `shelf-buttons`, which waits for pages, logs 0. So they're cancelled reads, which write nothing, and no test failed from them. I didn't identify each request one by one.
+
+**The screens not yet seen in flag colours.** Shots in `u9-shots/build`, `aura-*-1440-light` and `-dark`.
+- **Activity preparation (`aura-preparation`):** Fusion is blue and red, and it reads well. One fix: the current step's tint used `--aura-violet`, which is now the flag's white, so it vanished on a light page. It uses `--aura-indigo` now, through the token. This shot came before that fix, and I didn't retake it.
+- **Listening player (`aura-listening`):** the stage's wash changes from sky and peach to blue and pink on a light page, and to a deep red on a dark one. It's the clearest change in look, but nothing is hard to read, so I left it for the user to judge.
+- **Word card (`aura-wordcard`):** no real change. Its smoke is mostly skill colours; only one of its colours came from the aura. It's a stand-in row and page, not a real lesson.
+
+**A test that fails on and off, not from U.9.** `listening-player.spec` "audio is fully prepared": 1 failure in 3 runs with the capsule, 2 in 3 with it taken out, `state.assets` 0 where 1 is expected. It reads the count as soon as Play is enabled, so it looks like a race in the test, though I didn't fix or prove that.
+
+**Mistakes** now have a browser test on a real seeded attempt, with its click target.

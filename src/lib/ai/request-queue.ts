@@ -33,7 +33,7 @@ export {
   aiQueueStopSignal,
   withWordQueueOwner,
 } from "./request-scope";
-export { queueSettings, setQueueAutoClose, setQueueConcurrency } from "./request-settings";
+export { queueSettings, setQueueAutoClose, setQueueChoices, setQueueConcurrency } from "./request-settings";
 export { aiQueueRowHeld, checkpointGroup, queuedGeneration, reportAIQueueStage, reportAIQueueStep, runAIJob } from "./request-calls";
 export { runAIQueue } from "./request-worker";
 

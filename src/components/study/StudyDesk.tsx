@@ -40,6 +40,7 @@ import FullAnalysisView from "./FullAnalysisView";
 import { DeepAnalysisResult } from "@/app/api/lesson-deep-analysis/route";
 import { mergeConnectors, normalizeForSearch } from "@/lib/connectors";
 import { computeWordIndexAtTime, playFrenchAudio } from "@/lib/audioSettings";
+import { useTrackedAudio } from "@/lib/now-playing";
 import { sentencesTimedToVoice } from "@/lib/audio/lesson-script";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import LessonVoice from "./LessonVoice";
@@ -164,6 +165,16 @@ export default function StudyDesk({
     } | null>(null),
     [notes, setNotes] = useState("");
   const lessonId = sentences[0]?.lessonId || "lesson";
+  useTrackedAudio(audio, audioUrl, {
+    title: "Écoute de la leçon",
+    // Listening first, then rebuilding the meaning: the text is what comes after.
+    hideText: true,
+    speeds: [0.75, 0.85, 1, 1.25],
+    setSpeed: (rate) => {
+      setSpeed(String(rate));
+      if (audio.current) audio.current.playbackRate = rate;
+    },
+  });
   const hasTimedSubtitles = sentences.some(
     (sentence) => sentence.startTimeMs !== null && sentence.endTimeMs !== null,
   );
@@ -1364,7 +1375,7 @@ export default function StudyDesk({
                                 className="selection-icon-action"
                                 aria-label={`Écouter ${selected.french}`}
                                 onClick={() =>
-                                  void playFrenchAudio(selected.french)
+                                  void playFrenchAudio(selected.french, { source: { title: "Mot de la leçon" } })
                                 }
                               >
                                 <Volume2 size={16} />
@@ -1471,7 +1482,7 @@ export default function StudyDesk({
                                   type="button"
                                   className="word-bank-action"
                                   aria-label={`Écouter ${w.french}`}
-                                  onClick={() => void playFrenchAudio(w.french)}
+                                  onClick={() => void playFrenchAudio(w.french, { source: { title: "Mot de la leçon" } })}
                                 >
                                   <Volume2 size={15} />
                                 </button>
@@ -1790,7 +1801,7 @@ export default function StudyDesk({
                                   className="word-bank-action"
                                   aria-label={`Prononcer « ${c.connector} »`}
                                   onClick={() => {
-                                    void playFrenchAudio(c.connector);
+                                    void playFrenchAudio(c.connector, { source: { title: "Connecteur de la leçon" } });
                                   }}
                                 >
                                   <Volume2 size={15} />

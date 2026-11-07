@@ -103,7 +103,7 @@ export async function changeGenerationJob(
   const rows = await db.generationJob.findMany({ where: id ? { id } : {} });
   for (const row of rows) {
     const fresh = new Date(now.getTime() + budgetOf(row.telemetryJson));
-    let data: { status: string; deadlineAt?: Date; leaseToken?: null; leaseUntil?: null; telemetryJson?: string } | null = null;
+    let data: { status: string; deadlineAt?: Date; leaseToken?: null; leaseUntil?: null; telemetryJson?: string; queueRank?: null } | null = null;
     if (action === "stop" && ["queued", "processing", "pausing", "paused"].includes(row.status))
       data = { status: "stopped", ...clearedLease };
     else if (action === "pause" && row.status === "queued") data = { status: "paused" };
@@ -116,7 +116,7 @@ export async function changeGenerationJob(
       data = { status: "queued", deadlineAt: fresh, ...clearedLease };
     else if (action === "retry" && ["failed", "stopped"].includes(row.status)) {
       const { error: _error, restarts: _restarts, waitedMs: _waitedMs, ...telemetry } = readTelemetry(row.telemetryJson);
-      data = { status: "queued", deadlineAt: fresh, ...clearedLease, telemetryJson: JSON.stringify(telemetry) };
+      data = { status: "queued", deadlineAt: fresh, ...clearedLease, telemetryJson: JSON.stringify(telemetry), queueRank: null };
     }
     if (!data) continue;
     const change = data;
@@ -166,6 +166,46 @@ const claimable = (now: Date) => ({
  * check, as a job claimed during one gives itself back when its run starts. */
 class NoRoomForClaim extends Error {}
 
+/** The order queued jobs are claimed in: moved ones first, then by age. */
+const QUEUE_ORDER = [{ queueRank: { sort: "asc" as const, nulls: "last" as const } }, { createdAt: "asc" as const }];
+
+/** Only a queued job can move: a running one is never interrupted. */
+export class JobNotQueued extends Error {}
+
+/**
+ * « Lancer ensuite » or « Monter d’une place ». Among queued jobs of the same recipe and owner, so
+ * next means next in its own pool, and it holds no job back in another. Nothing else about a job
+ * changes: not its lease, its deadline or its age. Every job ahead of it gets a rank too, or an
+ * unranked one would fall behind it for good.
+ */
+export async function moveQueuedJob(id: string, how: "next" | "up") {
+  await retryDbWrite(() =>
+    db.$transaction(
+      async (tx) => {
+        // A write first: it takes the lock, so what's read next can't change before this commits.
+        const locked = await tx.generationJob.updateMany({ where: { id, status: "queued" }, data: { updatedAt: new Date() } });
+        if (!locked.count) throw new JobNotQueued();
+        const { recipe, owner } = await tx.generationJob.findUniqueOrThrow({ where: { id } });
+        const pool = await tx.generationJob.findMany({ where: { recipe, owner, status: "queued" }, orderBy: QUEUE_ORDER, select: { id: true } });
+        const order = movedOrder(pool.map((row) => row.id), id, how);
+        const lastMoved = pool.findIndex((row) => row.id === id);
+        for (const [rank, jobId] of order.slice(0, lastMoved + 1).entries())
+          await tx.generationJob.updateMany({ where: { id: jobId, status: "queued" }, data: { queueRank: rank + 1 } });
+      },
+      { maxWait: 15_000, timeout: 30_000 },
+    ),
+  );
+}
+
+/** The new order of a list when one of it moves first, or up one place. */
+export function movedOrder(ids: string[], id: string, how: "next" | "up") {
+  const at = ids.indexOf(id);
+  if (at <= 0) return ids;
+  const to = how === "next" ? 0 : at - 1;
+  const rest = ids.filter((other) => other !== id);
+  return [...rest.slice(0, to), id, ...rest.slice(to)];
+}
+
 /** One conditional UPDATE, so of two workers racing for a job only one sees a count of 1. */
 export async function claimNextJob(
   recipes: string[],
@@ -185,12 +225,14 @@ export async function claimNextJob(
   } = {},
 ) {
   const now = new Date();
-  const candidates = await db.generationJob.findMany({
-    where: { recipe: { in: recipes }, id: { notIn: excludeIds }, ...(takeOver ? claimable(now) : { status: "queued" }) },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, status: true, leaseUntil: true, telemetryJson: true },
-    take: 10,
-  });
+  const pick = { select: { id: true, status: true, leaseUntil: true, telemetryJson: true }, take: 10 };
+  const mine = { recipe: { in: recipes }, id: { notIn: excludeIds } };
+  // A job left by a dead worker goes ahead of any order, so moving others can't starve it.
+  const orphans = takeOver
+    ? await db.generationJob.findMany({ where: { ...mine, ...orphaned(now), deadlineAt: { gt: now } }, orderBy: { createdAt: "asc" }, ...pick })
+    : [];
+  const queued = await db.generationJob.findMany({ where: { ...mine, status: "queued" }, orderBy: QUEUE_ORDER, ...pick });
+  const candidates = [...orphans, ...queued];
   for (const { id, status, leaseUntil, telemetryJson } of candidates) {
     const telemetry = readTelemetry(telemetryJson);
     // An expired lease means the last run died. Letting go on shutdown doesn't count.

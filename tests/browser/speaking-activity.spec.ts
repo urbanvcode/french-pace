@@ -676,6 +676,55 @@ test.describe("speaking workshop in Épuré", () => {
       ).toBe(true);
     });
 
+  test("U.7: a dialogue's line can't seek, says why, and its speed follows the screen's", async ({ page }) => {
+    await mockSpeaking(page, { readyAudio: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2");
+    const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+    await oral.getByRole("button", { name: "Voix premium pour la conversation et les choix", exact: true }).click();
+    await expect(oral.getByRole("button", { name: "Studio audio", exact: true })).toBeVisible();
+    await oral.getByRole("button", { name: "Écouter : Camille, moment 1", exact: true }).click();
+    // A recorded line lasts a second here, so all of it is read in one go, while it plays.
+    const seen = await page.evaluate(
+      () =>
+        new Promise<Record<string, unknown>>((resolve, reject) => {
+          const started = performance.now();
+          const look = () => {
+            if (performance.now() - started > 8000) return reject(new Error("no sound popup"));
+            const entry = document.querySelector<HTMLElement>("[data-sound-entry]");
+            const panel = document.querySelector("[data-panel=sound]");
+            if (entry && !panel) entry.click();
+            if (!panel) return requestAnimationFrame(look);
+            const chip = [...panel.querySelectorAll("button")].find((button) => button.textContent === "1,25×")!;
+            const before = chip.disabled;
+            const facts = {
+              title: panel.querySelector("[data-sound-title]")?.textContent,
+              reason: panel.querySelector("[data-sound-reason]")?.textContent,
+              seekOff: panel.querySelector<HTMLInputElement>("input[type=range]")?.disabled,
+              forwardOff: panel.querySelector("[aria-label='Avancer de 10 secondes']")?.getAttribute("aria-disabled"),
+              chipOff: before,
+            };
+            chip.click();
+            // The popup hears the new rate from the element, a moment later.
+            const pressedAt = performance.now();
+            const settled = () => {
+              if (chip.getAttribute("aria-pressed") === "true" || performance.now() - pressedAt > 3000)
+                resolve({ ...facts, chipPressed: chip.getAttribute("aria-pressed") });
+              else requestAnimationFrame(settled);
+            };
+            settled();
+          };
+          look();
+        }),
+    );
+    expect(seen.title).toBe(tcfSpeakingExercise.title);
+    expect(seen.reason).toContain("réplique par réplique");
+    expect(seen.seekOff).toBe(true);
+    expect(seen.forwardOff).toBe("true");
+    expect(seen.chipOff).toBe(false);
+    expect(seen.chipPressed).toBe("true");
+  });
+
   test("with ElevenLabs chosen, conversation lines play the generated audio in Apprendre", async ({
     page,
   }) => {

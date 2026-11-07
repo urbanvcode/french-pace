@@ -45,6 +45,13 @@ type Reply = {
   review?: PublicUnit[];
   practiceCorrections?: NonNullable<AttemptState["result"]>["corrections"];
 };
+/** An examiner's words: heard as in the exam, so the popup neither shows them nor replays them. */
+const EXAM_SOUND = {
+  title: "Examen en cours",
+  hideText: true,
+  seekBlocked: "Pendant l’examen, on ne revient pas en arrière dans ce que dit l’examinateur.",
+  speedBlocked: "Pendant l’examen, l’examinateur parle à sa vitesse.",
+};
 const Words = ({ text }: { text: string }) => <InteractiveText text={text} />;
 function CorrectionDetails({
   correction,
@@ -429,7 +436,7 @@ export default function CompetencyExamPlayer({
       setManualResponse("");
       await request("sync", {}, true);
       if (out.reply)
-        void playFrenchAudio(out.reply).catch((e) => setError(String(e)));
+        void playFrenchAudio(out.reply, { source: EXAM_SOUND }).catch((e) => setError(String(e)));
     } catch (e) {
       setError(String(e));
     } finally {
@@ -597,6 +604,7 @@ export default function CompetencyExamPlayer({
               onClick={() =>
                 void playFrenchAudio(
                   "Bonjour. Le son fonctionne. Vous pouvez commencer votre entraînement.",
+                  { source: { title: "Vérification du son" } },
                 ).catch((e) => setError(String(e)))
               }
             >
@@ -1015,7 +1023,7 @@ export default function CompetencyExamPlayer({
                       className="button small"
                       disabled={recording}
                       onClick={() =>
-                        void playFrenchAudio(u.opening).catch((e) =>
+                        void playFrenchAudio(u.opening, { source: EXAM_SOUND }).catch((e) =>
                           setError(String(e)),
                         )
                       }

@@ -139,12 +139,10 @@ test.describe("the three in their place", () => {
         last: links.at(-1)!.getBoundingClientRect().bottom,
         navBottom: nav.getBoundingClientRect().bottom,
         scrolls: nav.scrollHeight - nav.clientHeight,
-        foot: document.querySelector(".sidebar-bottom")!.getBoundingClientRect().bottom,
         shelf: document.querySelector("[data-shelf]")!.getBoundingClientRect().top,
       };
     });
     expect(seen.scrolls).toBeLessThanOrEqual(0);
-    expect(seen.foot).toBeLessThanOrEqual(seen.shelf);
     expect(seen.last).toBeLessThanOrEqual(seen.navBottom);
   });
 
@@ -156,12 +154,10 @@ test.describe("the three in their place", () => {
     await showSound(page);
     await page.waitForTimeout(400);
     const top = (await shelf(page).boundingBox())!.y;
-    const foot = (await page.locator(".sidebar-bottom").boundingBox())!;
-    expect(foot.y + foot.height).toBeLessThanOrEqual(top);
     const link = page.locator(".sidebar-modern nav a").last();
     await link.scrollIntoViewIfNeeded();
     const box = (await link.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(foot.y + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(top + 1);
     const spilling = await page.locator(".sidebar-modern .nav-learning-links .nav-link").evaluateAll((tiles) =>
       tiles.filter((tile) => tile.scrollWidth > tile.clientWidth + 1).map((tile) => tile.textContent),
     );
@@ -271,7 +267,7 @@ test.describe("sound is there only while it plays", () => {
       const before = await places();
       const gap = await page.evaluate(() => {
         const shelf = document.querySelector("[data-shelf]")!.getBoundingClientRect();
-        const pieces = [...document.querySelectorAll("[data-shelf] .ai-job-bar, [data-shelf] [data-tutor-launcher]")].map((piece) => piece.getBoundingClientRect());
+        const pieces = [...document.querySelectorAll("[data-shelf] .ai-job-bar, [data-shelf] [data-tutor-launcher], [data-shelf] [data-shelf-capsule]")].map((piece) => piece.getBoundingClientRect());
         return { top: Math.min(...pieces.map((r) => r.top)) - shelf.top, left: Math.min(...pieces.map((r) => r.left)) - shelf.left };
       });
       expect(gap.top, "no empty room above them").toBeLessThanOrEqual(1);

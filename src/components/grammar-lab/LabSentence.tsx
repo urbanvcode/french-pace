@@ -256,7 +256,7 @@ export default function Sentence({
               setBusy(true);
               setError("");
               try {
-                await playFrenchAudio(sentence.text);
+                await playFrenchAudio(sentence.text, { source: { title: "Laboratoire de grammaire" } });
               } catch (e) {
                 setError(
                   e instanceof Error ? e.message : "Lecture impossible.",

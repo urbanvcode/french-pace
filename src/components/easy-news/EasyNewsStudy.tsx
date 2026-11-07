@@ -30,12 +30,13 @@ import {
   getKaraokeProgress,
   KaraokeProgress,
   pauseFrenchAudio,
-  playFrenchAudio,
+  playFrenchSequence,
   resumeFrenchAudio,
   splitTextForTts,
   stopFrenchAudio,
   subscribeKaraokeState,
 } from "@/lib/audioSettings";
+import { useTrackedAudio } from "@/lib/now-playing";
 import { cleanEasyNewsArticleText } from "@/lib/easy-news-shared";
 import type { EasyNewsStudyPack } from "@/lib/easy-news";
 
@@ -496,23 +497,25 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
     setReaderAudioMode(mode);
     setReaderAudioPaused(false);
     try {
-      let startWord = 0;
-      for (const chunk of splitTextForTts(text, 2500)) {
-        if (run !== readerAudioRun.current) return;
-        setReaderSpeechChunk({ mode, text: chunk, startWord });
-        await playFrenchAudio(chunk, {
-          customSettings: { language: "fr" },
-          onStart: () => setReaderAudioPaused(false),
-          onPause: () => setReaderAudioPaused(true),
-          onStop: () => {
-            if (run !== readerAudioRun.current) return;
-            readerAudioRun.current += 1;
-            clearReaderAudio();
-          },
-        });
-        if (run !== readerAudioRun.current) return;
-        startWord += spokenWordCount(chunk);
-      }
+      const chunks = splitTextForTts(text, 2500);
+      await playFrenchSequence(chunks, {
+        source: { title: story.title },
+        customSettings: { language: "fr" },
+        onClip: (index, chunk) => {
+          if (run !== readerAudioRun.current) return;
+          const startWord = chunks
+            .slice(0, index)
+            .reduce((count, part) => count + spokenWordCount(part), 0);
+          setReaderSpeechChunk({ mode, text: chunk, startWord });
+        },
+        onStart: () => setReaderAudioPaused(false),
+        onPause: () => setReaderAudioPaused(true),
+        onStop: () => {
+          if (run !== readerAudioRun.current) return;
+          readerAudioRun.current += 1;
+          clearReaderAudio();
+        },
+      });
       if (run === readerAudioRun.current) clearReaderAudio();
     } catch (cause) {
       if (run !== readerAudioRun.current) return;
@@ -553,6 +556,18 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
       isKaraokeActive,
     };
   }
+
+  useTrackedAudio(publisherAudioRef, audioUrl, {
+    title: story.title,
+    hideText: true,
+    play: () => {
+      void publisherAudioRef.current?.play().then(() => setPlayingPublisherAudio(true), () => {});
+    },
+    pause: () => {
+      publisherAudioRef.current?.pause();
+      setPlayingPublisherAudio(false);
+    },
+  });
 
   function togglePublisherAudio() {
     const audio = publisherAudioRef.current;

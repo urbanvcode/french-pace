@@ -4,6 +4,7 @@ import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
 import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
+import ShelfButtons from "@/components/shelf/ShelfButtons";
 import ShelfProvider from "@/components/shelf/ShelfProvider";
 import SelectionToolbar from "@/components/SelectionToolbar";
 import TutorDock from "@/components/tutor/TutorDock";
@@ -57,6 +58,7 @@ export default function RootLayout({
         <DevIndicatorToggle />
         <Navbar />
         <AIJobBar />
+        <ShelfButtons />
         <WordCardOverlay />
         <TutorDock />
         <SelectionToolbar />

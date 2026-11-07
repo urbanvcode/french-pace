@@ -84,6 +84,7 @@ test("tokens stay under 40 colours", () => {
     ([name, value]) =>
       isColourLiteral(value) &&
       !name.startsWith("--aura-") &&
+      !name.startsWith("--flag-") &&
       !name.startsWith("--tone-") &&
       !name.startsWith("--stage-"),
   );
@@ -94,11 +95,16 @@ test("tokens stay under 40 colours", () => {
   );
 });
 
-test("the animation aura palette stays at 8 colours", () => {
+test("the animation aura takes the logo's flag: its own colours are only the white of its light", () => {
   const aura = [...root()].filter(
     ([name, value]) => name.startsWith("--aura-") && isColourLiteral(value),
   );
-  assert.equal(aura.length, 7);
+  assert.deepEqual(aura.map(([name]) => name), ["--aura-glow"]);
+  // Lottie reads these as hex: every step of the flag has to be one, in both themes.
+  for (const slot of [1, 2, 3])
+    for (const step of ["", "-bright", "-deep"])
+      for (const block of [root(), dark()])
+        assert.match(block.get(`--flag-${slot}${step}`) ?? "", /^#[\da-f]{6}$/i, `--flag-${slot}${step}`);
 });
 
 test("the broadcast stage stays at 8 colours, the same in both themes", () => {

@@ -194,7 +194,7 @@ export default function SpeakingActivityPlayer({
     () => speakingScript(exercise, progress),
     [exercise, progress],
   );
-  const audio = useSpeakingAudio({ script, partnerGender, learnerGender });
+  const audio = useSpeakingAudio({ title: exercise.title, script, partnerGender, learnerGender });
   const missingLearnOptions = useMemo(() => {
     const options = Array.from(
       new Set(

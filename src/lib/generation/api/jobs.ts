@@ -20,6 +20,8 @@ export type JobView = {
   updatedAt: string;
   /** When its first part began. Absent while it waits. */
   startedAt?: string;
+  createdAt?: string;
+  queueRank?: number | null;
 };
 
 /** The jobs a client can see are the ones the API owns. */
@@ -65,7 +67,7 @@ function familyOf(rows: PartRow[], key: string) {
 }
 
 export function describeJob(
-  row: { id: string; recipe: string; status: string; telemetryJson: string; updatedAt: Date },
+  row: { id: string; recipe: string; status: string; telemetryJson: string; updatedAt: Date; createdAt?: Date; queueRank?: number | null },
   parts: PartRow[],
   recipe: ApiRecipe,
   result: unknown,
@@ -100,11 +102,13 @@ export function describeJob(
     result: completed ? result : null,
     error: row.status === "failed" ? publicError(telemetry) : null,
     updatedAt: row.updatedAt.toISOString(),
+    ...(row.createdAt ? { createdAt: row.createdAt.toISOString() } : {}),
+    queueRank: row.queueRank ?? null,
     ...(firstPart.length ? { startedAt: new Date(Math.min(...firstPart)).toISOString() } : {}),
   };
 }
 
-async function viewOf(row: { id: string; recipe: string; status: string; telemetryJson: string; updatedAt: Date }, recipe: ApiRecipe) {
+async function viewOf(row: { id: string; recipe: string; status: string; telemetryJson: string; updatedAt: Date; createdAt?: Date; queueRank?: number | null }, recipe: ApiRecipe) {
   const parts = await db.generationPart.findMany({
     where: { jobId: row.id },
     select: { key: true, status: true, outputJson: true, defectsJson: true, createdAt: true },

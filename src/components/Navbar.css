@@ -833,10 +833,10 @@ html body:has(.sidebar-glass) .sidebar-edge-close .sidebar-edge-grip {
 }
 
 /* The shelf (components/shelf) sits at the foot of the menu, and says how tall it is. The links
- * scroll in what's left; the menu's own foot becomes one line, and its tiles give up some height. */
+ * scroll in what's left, and its tiles give up some height. Its foot is the capsule now (U.9). */
 @media (min-width: 781px) {
   html body .sidebar.sidebar-glass {
-    padding-bottom: calc(var(--space-3) + var(--shelf-h, 0px));
+    padding-bottom: calc(var(--space-2) + var(--shelf-h, 0px));
     /* Sound on the shelf comes and goes: the menu's foot makes room smoothly. */
     transition:
       transform 380ms cubic-bezier(0.22, 1, 0.36, 1),

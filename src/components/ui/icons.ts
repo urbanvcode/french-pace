@@ -7,7 +7,6 @@ import {
   AudioLines,
   ArrowDown,
   AppWindow,
-  PanelBottomClose,
   Archive,
   ArchiveRestore,
   ArrowLeft,
@@ -100,8 +99,6 @@ export const SaveIcon = Save;
 export const MinimizeIcon = Minimize2;
 export const EditIcon = Pencil;
 export const OpenIcon = PanelTop;
-/* The job list closes by itself once everything has finished. */
-export const AutoCloseIcon = PanelBottomClose;
 /* The quiz shell: mark a question to come back to, see all questions, a partly right answer. */
 export const FlagIcon = Flag;
 export const RevealIcon = Eye;
@@ -147,8 +144,8 @@ export const OfflineIcon = Unplug;
 /* The premium voice (paid, with credits), and the account it draws from. */
 export const PremiumVoiceIcon = AudioLines;
 /* The sound player and the job list: seek, speed, karaoke, run a job next, a notice when done. */
-/* The sound card's pause and stop, on their own so they can change without touching others'. */
-export { Pause as SoundPauseIcon, Square as SoundStopIcon } from "lucide-react";
+/* The sound card's play, pause and stop, drawn for the shelf (U.9), in glass or in ink as MarkLook says. */
+export { SoundPauseIcon, SoundPlayIcon, SoundStopIcon } from "./GlassMarks";
 export const SeekBackIcon = Rewind;
 export const SeekForwardIcon = FastForward;
 export const SpeedIcon = Gauge;
