@@ -167,6 +167,9 @@
      Goutte and Onde are enlarged inside their frame so they read at that size. */
   --shelf-menu-w: 248px;
   --mark-lottie-crop: 1.75;
+  /* Perles' beads fill its frame sideways but a quarter of it up and down, so where the shelf has
+     room sideways, its mark is this wide and its art stays centred, unchanged. */
+  --mark-perles-w: 40px;
   --control-row-h: calc(
     var(--control-capsule-icon) + 2 * var(--control-capsule-pad) + 2 *
       var(--control-capsule-border)

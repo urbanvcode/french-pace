@@ -6569,3 +6569,71 @@ What is still different from `/api/lessons/start`:
 
 **Not verified.** The new default against the learner's real database, or with real links on this exact commit: the numbers are 7.7b's, on the flag set in the process. All browser runs used fakes and test data.
 
+## The colourful set and the setting, with their cost: Chunk U.8 (2026-11-07, branch `claude/overhaul-u8-animations`, cut from `8388f0ad` at `1.7.14+47`, version left for the manager, review gate)
+
+**In plain language.** The job, sound and tutor marks are the colourful set (Perles, Goutte, Onde, Bulle, in the flag's colours) by default, and the setting for the ring and bars now lives in the queue's own Réglages. Perles has room to read, a hidden tab draws nothing, and the colourful loops cost less to run. Nothing on the shelf animates, or asks the browser for a frame, while nothing is happening.
+
+**What was already there, and what this chunk added.** U.3 built the default and the setting, U.9 the glass marks and the flag colours (`--aura-*`, untouched). U.8 added:
+- **The setting in the queue's Réglages.** `MarkLookSetting` is now a row of `QueueSettings`, so it shows in the queue's panel (Réglages tab) and in Réglages under « File des générations », once. It is gone from the page's other spot, so there aren't two. It reaches other open tabs through the `storage` event (`lib/mark-look.ts`).
+- **Reduced motion from Réglages now stops a running Lottie at once.** Before, only the system setting did; the in-app switch, which sets `data-reduced-motion` on the page, stopped it at the next repaint. `animations.ts` now holds the one `motionReduced()` that `LottieMark` and `GlassMarks` share.
+- **Perles has room to read** (`--mark-perles-w` in `tokens.css`, `.perles` in `ActivityMarks.module.css`). Its beads fill the frame sideways but only a quarter of it up and down, so its mark is 40 px wide on the shelf (34 px in the phone's round button, from 28), with the art centred and unchanged. On the phone the job count sat on the third bead; it moved out to the corner.
+- **A hidden tab waits.** `LottieMark` pauses in a tab nobody sees and carries on when it's seen.
+- **The colourful loops draw the file's own frames** (`LOTTIE_SUBFRAME = false` in `animations.ts`). Our files are authored at 30 a second, and Lottie by default also draws every in-between display frame. See the cost below. One constant puts it back.
+- **`data-look`** on `JobMark` and `SoundLevels`, so a spec can tell which look it is. No visual change.
+
+`motion.css` is unchanged: its rules for the ring and bars already stop under both kinds of reduced motion, and a spec now proves it.
+
+**Decisions to look at.**
+- **`LOTTIE_SUBFRAME = false`.** It changes how the loops are drawn, not the files: the same authored frames, none of the in-between ones. It's a cost choice you didn't ask for by name, so say if you'd rather have it off.
+- **The look stays per device,** as the frost slider does, while the rest of the queue's settings are saved on the server. The hint under the setting says « Sur cet appareil ».
+- **At rest the queue is read every 1.8 s, with nothing running.** 33 requests a minute to `/api/ai/queue` on an idle page, in both looks. It isn't an animation and it isn't new, but it is the one thing that happens when nothing happens. A back-off while nothing is unfinished (10 s, say) would end it. I left it: it's the queue's, not this chunk's.
+
+**The cost, measured on a production build** (`E:\Generation\fp-work\u8-shots\cost-before.json` and `cost-after.json`; the script is `E:\Generation\fp-work\u8-data\cost.mjs`). `/vocabulary`, Chrome headless at 1440 × 900, its own throwaway database, queue answers and sound state as in the specs, nothing paid. Idle 5 minutes in each look for « before » and 2 for « after »; each other state 1 minute; the rest of the machine was running other work. The counters are the browser's: main-thread task time, layouts, style recalcs, animation frames asked for, requests.
+
+| | Main thread, ms per minute, before | after | Layouts per minute, before → after |
+|---|---|---|---|
+| **Idle** (no job, no sound), colourful | 38 | 41 | 0 → 0 |
+| Idle, ring and bars | 38 | 49 | 0 → 0 |
+| Job running, colourful | 15,439 | 3,720 | 12,044 → 1,500 |
+| Job running, ring and bars | 271 | 267 | 0 |
+| Sound playing, colourful | 21,064 | 4,365 | 14,371 → 1,800 |
+| Sound playing, ring and bars | 518 | 624 | 0 |
+| Both, colourful | 21,434 | 7,115 | 14,383 → 3,300 |
+| Both, ring and bars | 737 | 723 | 0 |
+| Both, reduced motion (colourful, ring and bars) | 65, 75 | 73, 72 | 0 |
+
+- **At rest, both looks cost the same as a page with nothing on it:** about 40 ms a minute (0.07 % of one core), no animation frame, no layout, no style recalc, no long task, and the memory didn't grow (5 minutes each, so not a long run).
+- **While something runs, the colourful set costs far more than the ring and bars.** Before this chunk, 15 to 21 seconds of main thread a minute against under one. After, 4 to 7 seconds a minute for job, sound or both: about 6 % of one core in this browser. The ring and bars stay under 1 second.
+- **Why I trust the saving less than the numbers say.** This headless Chrome asks for 230 frames a second on a blank page (measured), so the « before » is the cost at 230 Hz. Per frame, Lottie costs about 1 ms before and about 2.5 ms after, because the frames it draws are now spread out. At a normal 60 Hz screen the « before » would be about a quarter of what's shown, close to the « after ». So **the real gain is on 120 to 240 Hz screens, and the change holds the cost the same whatever the screen.** The loop still wakes on every display frame (14,380 a minute here) and draws on about 1 in 8 to 10 of them, which is Lottie's own loop, and I didn't touch it.
+- **Containment didn't help.** `contain: layout paint style`, `strict` on the three mark hosts, and on the whole shelf all cost the same as before (about 19 s a minute): the time is Lottie's own drawing, not what the layout does around it. Tried on the built page, not kept.
+- **A tab out of sight,** with its job still unfinished: the queue is read every 15 s (3 requests in 90 s), as U.5 built it; with no job, none. The tab was made hidden by the page's own flag, as headless Chrome doesn't hide tabs, so a real background tab isn't measured here. A real one has its frames stopped by the browser as well; the page now stops them itself.
+- **Page load on `/vocabulary`:** 7 requests to `/api`: the queue twice, `notifications` and `settings/profile` (U.9's), `vocabulary/updates`, `vocabulary/expressions` and `settings/ai-provider`. They happen once, and nothing repeats except the queue.
+
+**Reduced motion, checked in both looks.**
+- **System setting:** no running loop, no animation frame, and the marks' pictures unchanged over 2.5 s, with a job and sound showing.
+- **Réglages' switch while a loop is running:** it stops at once, then runs again when switched back. For the colourful set, this was the gap fixed above (breaking that fix is caught).
+- **Both layers for the ring and bars are needed to be proven.** `motion.css` has a rule and `globals.css` has a blanket one; removing only the first isn't caught, as the second still stops everything. Removing both is.
+
+**Tests.** New `tests/browser/animation-look.spec.ts`, 14 tests and a shots test, all on real screens with the queue's own answer and the player's own state event:
+- the setting: in the queue's panel, default colourful, switches the job, sound, tutor and the capsule's three marks, survives a reload; once in Réglages and agreeing with the panel; another tab follows;
+- nothing runs at rest, in both looks; a job and sound move and then stop with nothing left behind; the two kinds of reduced motion;
+- room to read: Perles at least 34 px wide on a computer and a phone, the count never over the beads;
+- the cost: the loop draws only the file's own frames; a hidden tab draws nothing.
+
+**Deliberate breaks: 14 runs, each with a good copy kept and a 4-minute limit, put back from the copy.** 13 were caught on the first run, each by the test meant for it (setting missing, default plain, choice not kept, the sound staying colourful in the plain look, no storage event, Réglages' switch ignored by `LottieMark`, the system setting ignored by `LottieMark`, the system setting ignored by the CSS, Perles' room off, the count back on the beads, the tutor's mark looping at rest, the loop drawing every display frame, no pause when hidden). 1 was not: removing `motion.css`'s in-app reduced-motion rule, for the reason above. Removing it and `globals.css`'s together is caught.
+
+**Results, on the last commit.** Typecheck clean. `check:design` 0 violations. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,816 tests, 2,815 passed, 0 failed, 1 known TODO, both runs. Nine browser specs with retries off (`animation-look`, `shelf`, `floating-layer`, `shelf-buttons`, `job-queue-settings`, `ai-generation-queue`, `ai-job-bar`, `design-dock`, `motion-runs`): 170 passed, 0 failed, 5 skipped, all five being shot-only tests that wait for their own folder variable. I didn't run the full browser suite.
+
+**For 14.0, lightly touched, not at zero.** `AppearanceSettings.tsx`: one import and one line removed, still carrying its old 4 colour literals, 4 raw buttons, 1 direct icon and 1 AI icon. Every other file I changed or created is at zero in every `check:design` rule: `QueueSettings.tsx` and its CSS, `MarkLookSetting` and its CSS, `ActivityMarks.tsx` and its CSS, `animations.ts`, `LottieMark.tsx`, `GlassMarks.tsx`, `lib/mark-look.ts`, `tokens.css`, `WordQueuePanel.module.css`.
+
+**Evidence.** `E:\Generation\fp-work\u8-shots\final\`: 32 viewport and close-up shots of real screens, both looks, light and dark, 1440 and 390 px: the shelf with a job and sound, the queue's panel on its Réglages tab, and Goutte's resting picture, plus `perles-390-zoom.png`. Read at full size: `setting-lottie-390-dark`, `setting-drawn-1440-dark`, `goutte-close-lottie-1440-dark`, `perles-390-zoom` (4× of the phone's strip), and, from the run before the last, `shelf-close-lottie-390-light` and `-1440-light` and `-1440-dark`, `shelf-close-drawn-390-light` and `-1440-light`, `setting-lottie-1440-light`, `shelf-lottie-390-dark`. The rest I didn't open. Best: `setting-lottie-390-dark`, `perles-390-zoom`, `shelf-close-lottie-1440-light`, `setting-drawn-1440-dark`.
+
+**Not verified.**
+- **A real 60 Hz screen.** The cost is measured where the browser runs at 230 Hz, so the saving at 60 Hz is derived, not measured.
+- **A long run.** The idle runs are 5 minutes in each look, not hours, and a job or sound ran for a minute at a time.
+- **A real hidden tab,** a real job finishing and real sound: the page's own flag, the queue's answer and the player's state event stand in.
+- **How the 30-frame drawing looks to the eye,** against 60. The same authored frames, but I compared no clip.
+- **Firefox, Safari, a screen reader,** and the setting in two different browsers (it's per device).
+- **The full browser suite.**
+
+**Draft changelog and the learner's line.** In `E:\Generation\fp-work\u8-shots\changelog.md`, bullets only. For `src/lib/app-updates.json`: « Les animations de la file, du son et du tuteur sont colorées par défaut. Un réglage, dans la file, permet de revenir à l’anneau et aux barres. »
