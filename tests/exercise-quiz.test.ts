@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { activityIsAnswered } from "../src/components/flashcards/activity-quiz";
+import { activityIsAnswered, type ActivityQuizAnswer } from "../src/components/flashcards/activity-quiz";
 import {
   answerForRoute,
   choiceTypes,
-  exerciseAsStored,
   exerciseSection,
   historyCounts,
   isClickExercise,
-  toExerciseOutcome,
   toExerciseQuestion,
   type Correction,
   type Exercise,
 } from "../src/components/vocabulary/exercise-quiz";
+import { exerciseAsStored, exerciseOutcome } from "../src/lib/server/exercise-outcome";
 
 const base: Exercise = {
   type: "blank",
@@ -173,13 +172,13 @@ test("an answer is complete when the format says so", () => {
 
 test("a correction becomes a grade with the key of its format, and a review line, only once it has come back", () => {
   const choice = toExerciseQuestion(base);
-  const right = toExerciseOutcome(base, choice, 0, verdict("correct"));
+  const right = exerciseOutcome(base, answerForRoute(choice, 0), verdict("correct"));
   assert.equal(right.grade.verdict, "correct");
   assert.equal((right.grade as { correctIndex?: number }).correctIndex, 0);
   assert.equal((right.grade as { why?: string }).why, "Voici pourquoi.", "the correction speaks first");
   assert.equal((right.grade as { whyEnglish?: string }).whyEnglish, "Here is why.");
   assert.equal(right.review?.verdict, "correct");
-  const wrong = toExerciseOutcome(base, choice, 2, verdict("incorrect"));
+  const wrong = exerciseOutcome(base, answerForRoute(choice, 2), verdict("incorrect"));
   assert.equal(wrong.grade.verdict, "incorrect");
   assert.equal((wrong.grade as { correctIndex?: number }).correctIndex, 0);
   assert.equal(wrong.review?.verdict, "incorrect");
@@ -201,14 +200,14 @@ test("a correction becomes a grade with the key of its format, and a review line
   assert.equal(spoken.review?.verdict, "correct");
 });
 
-function toOutcomeKey(exercise: Exercise, answer: never, kind: Correction["verdict"]) {
-  return toExerciseOutcome(exercise, toExerciseQuestion(exercise), answer, verdict(kind));
+function toOutcomeKey(exercise: Exercise, answer: ActivityQuizAnswer, kind: Correction["verdict"]) {
+  return exerciseOutcome(exercise, answerForRoute(toExerciseQuestion(exercise), answer), verdict(kind));
 }
 
 test("an exercise the analysis can't read gives a grade without a key and no review line, and never throws", () => {
   const odd: Exercise = { ...matching, pairs: [{ left: "une maison", right: "un logement" }] };
   const question = toExerciseQuestion(odd);
-  const outcome = toExerciseOutcome(odd, question, { "une maison": "un logement" }, verdict("correct"));
+  const outcome = exerciseOutcome(odd, answerForRoute(question, { "une maison": "un logement" }), verdict("correct"));
   assert.equal(outcome.grade.verdict, "correct");
   assert.equal(outcome.review, null);
   assert.equal(exerciseAsStored(odd), null);

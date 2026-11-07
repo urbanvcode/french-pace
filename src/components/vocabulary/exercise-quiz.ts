@@ -6,10 +6,7 @@ import {
   type ActivityQuizQuestion,
   type PublicActivityQuestion,
 } from "@/components/flashcards/activity-quiz";
-import { toReviewItem, type ReviewItem } from "@/components/quiz-system/results";
-import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
-import { analyseItem, type RawAnswer } from "@/lib/quiz/answer-analysis";
-import { gradeOfItem } from "@/lib/schedule/activity-results";
+import type { ReviewItem } from "@/components/quiz-system/results";
 import type { InteractiveQuestion } from "@/lib/interactive-practice";
 
 /**
@@ -57,7 +54,7 @@ export const choiceTypes = ["blank", "collocation", "connector", "paraphrase", "
 const clickTypes = [...choiceTypes, "order", "listen_order", "matching", "conversation_gaps", "listen_repeat"] as const;
 export const isClickExercise = (exercise: Pick<Exercise, "type">) => (clickTypes as readonly string[]).includes(exercise.type);
 
-const responseTypeOf = (type: string): InteractiveQuestion["responseType"] => {
+export const responseTypeOf = (type: string): InteractiveQuestion["responseType"] => {
   if ((choiceTypes as readonly string[]).includes(type)) return "choice";
   if (type === "order" || type === "listen_order") return "tiles";
   if (type === "matching") return "matching";
@@ -124,79 +121,11 @@ export function toExerciseQuestion(exercise: Exercise): ActivityQuizQuestion {
   return toActivityQuizQuestion(publicQuestion(exercise), 0);
 }
 
-/** The exercise as the stored question the answer analysis reads, key included. Null when it can't be read. */
-export function exerciseAsStored(exercise: Exercise) {
-  const responseType = responseTypeOf(exercise.type);
-  const correctIndex = exercise.choices.findIndex((choice) => choice.french === exercise.answer);
-  const stored = {
-    id: exerciseQuestionId,
-    question: exercise.question,
-    questionEnglish: exercise.questionEnglish,
-    section: exerciseSection(exercise),
-    responseType,
-    options: responseType === "choice" ? exercise.choices.map((choice) => choice.french) : [],
-    optionsEnglish: responseType === "choice" ? exercise.choices.map((choice) => choice.english) : undefined,
-    correctIndex: correctIndex >= 0 ? correctIndex : 0,
-    explanation: exercise.explanation,
-    explanationEnglish: exercise.explanationEnglish,
-    ...(responseType === "tiles"
-      ? { tokens: exercise.choices.map((choice) => choice.french), expectedAnswer: exercise.answer }
-      : {}),
-    ...(exercise.audioText && ["order", "listen_order", "listen_repeat"].includes(exercise.type) ? { audioText: exercise.audioText } : {}),
-    ...(responseType === "matching"
-      ? { pairs: exercise.pairs, matchLeftLanguage: exercise.matchLeftLanguage, matchRightLanguage: exercise.matchRightLanguage }
-      : {}),
-    ...(responseType === "conversation" ? { turns: exercise.turns, gaps: exercise.gaps } : {}),
-  } as unknown as ActivityQuestion;
-  try {
-    return fromActivityQuestion(stored);
-  } catch {
-    return null;
-  }
-}
-
 /** The answer in the form `/api/vocabulary/exercise` has always taken. */
 export const answerForRoute = (question: ActivityQuizQuestion, answer: ActivityQuizAnswer) => answerToStored(question, answer);
 
+/** What the route returns beside a correction: the grade of this format with its key, and the review line for the results. */
 export type ExerciseOutcome = { grade: ActivityQuizGrade; review: ReviewItem | null };
-
-/**
- * The grade of one correction, with the key of this format, and the review line for the results. The
- * correction's own explanation leads: it is the one that speaks of this answer.
- */
-export function toExerciseOutcome(
-  exercise: Exercise,
-  question: ActivityQuizQuestion,
-  answer: ActivityQuizAnswer,
-  correction: Correction,
-): ExerciseOutcome {
-  const item = exerciseAsStored(exercise);
-  const verdict = correction.verdict;
-  const comment = correction.explanation?.trim() || undefined;
-  const base = item ? gradeOfItem(item, { verdict, comment: comment ?? null }) : null;
-  const grade = {
-    ...(base ?? { verdict }),
-    ...(correction.explanationEnglish?.trim() || exercise.explanationEnglish?.trim()
-      ? { whyEnglish: correction.explanationEnglish?.trim() || exercise.explanationEnglish.trim() }
-      : {}),
-    ...(!base && comment ? { why: comment } : {}),
-  } as ActivityQuizGrade;
-  if (!item) return { grade, review: null };
-  const text = answerForRoute(question, answer);
-  const raw: RawAnswer = question.kind === "choice" ? { index: answer as number } : { text };
-  try {
-    const analysed = analyseItem({
-      item,
-      number: 1,
-      raw,
-      graded: verdict,
-      stored: { verdict, explanation: comment, correction: correction.corrected },
-    });
-    return { grade, review: toReviewItem(analysed) };
-  } catch {
-    return { grade, review: null };
-  }
-}
 
 /** Counts for the line above the screen, as before. */
 const recognition = new Set([

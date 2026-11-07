@@ -35,10 +35,10 @@ import InteractiveText from "./InteractiveText";
 import {
   answerForRoute,
   isClickExercise,
-  toExerciseOutcome,
   toExerciseQuestion,
   type Correction,
   type Exercise,
+  type ExerciseOutcome,
 } from "./exercise-quiz";
 import s from "./ExerciseQuiz.module.css";
 
@@ -87,16 +87,15 @@ export default function ExerciseQuiz({
       async save() {},
       async grade({ answer }) {
         const text = answerForRoute(question, answer);
-        const send = () =>
-          post<{ correction?: Correction }>("/api/vocabulary/exercise", {
-            action: "correct",
-            provider: live.current.provider,
-            exercise,
-            answer: text,
-          });
-        const output = await send();
+        const output = await post<{ correction?: Correction; outcome?: ExerciseOutcome }>("/api/vocabulary/exercise", {
+          action: "correct",
+          provider: live.current.provider,
+          exercise,
+          answer: text,
+        });
         if (!output.correction) throw new Error("La correction n’a pas pu être lue.");
-        const outcome = toExerciseOutcome(exercise, question, answer, output.correction);
+        // The route returns the grade with its key and the review line, now that it has read the answer.
+        const outcome: ExerciseOutcome = output.outcome ?? { grade: { verdict: output.correction.verdict }, review: null };
         last.current = { review: outcome.review };
         setCorrection(output.correction);
         live.current.onCorrected(output.correction);
