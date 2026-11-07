@@ -100,3 +100,8 @@
 .capsule > [data-slot="sound"] {
   order: 2;
 }
+/* A mark swaps its drawing when it starts to move. Pressing the drawing as it swaps loses the click, so
+ * the press always lands on the button. */
+.shelf button * {
+  pointer-events: none;
+}
