@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { TutorStarter } from "./starters";
 
 /**
  * What the tutor can see. A screen sends a context pack (the sentence, question or word in front of
@@ -34,6 +35,8 @@ export type SnapshotSection = {
   detail: string;
   /** What the prompt gets. */
   text: string;
+  /** A first message this section suggests, for the empty chat. */
+  starter?: TutorStarter;
   /** Links this section offers to "open-lesson", by ref. */
   targets?: Record<string, { title: string; href: string }>;
 };

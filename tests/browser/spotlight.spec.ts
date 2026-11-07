@@ -553,7 +553,13 @@ test("saved results stay separate from configurable creation and no generation r
   });
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/settings?tab=experimental");
-  await page.keyboard.press("Control+k");
+  // The shortcut is listened to from an effect that runs after the saved preferences are read, a
+  // moment after the header button is drawn, so a key pressed as soon as the page loads is lost
+  // (the other tests press it after other steps, and cover it). This test is about what the search
+  // shows, so it opens it with the button, which works as soon as it is there.
+  await page
+    .getByRole("button", { name: "Recherche universelle", exact: true })
+    .click();
   await palette(page).getByRole("combobox").fill("voyage");
   await expect(
     palette(page)

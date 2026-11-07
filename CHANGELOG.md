@@ -2,6 +2,26 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+23 — 2026-11-07 · Development
+
+- The job bar, the sound popup and « Demander au tuteur » now stay sharp and usable above any popup, so you can stop sound without closing it.
+- A popup moves aside rather than letting one of them cover its buttons, and comes back afterwards.
+
+## 1.7.14+22 — 2026-11-07 · Development
+
+- The reading size cards now show each size growing in step, with room around them.
+
+## 1.7.14+21 — 2026-11-07 · Development
+
+- The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive.
+- Pictures can be sent on connections that accept them.
+- Backups include the tutor, and newer backups can be restored from the browser again.
+- Reading size has a third, larger step that reaches reading text across the app.
+
+## 1.7.14+20 — 2026-11-07 · Development
+
+- Create an activity on a phone: the small step title no longer shows at heading size and pushes the first step out of its space.
+
 ## 1.7.14+19 — 2026-11-07 · Development
 
 - Activities: a typed question with no answer no longer counts as wrong in your stored score or the mistakes the next activity builds on.

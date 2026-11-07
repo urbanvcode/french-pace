@@ -6,9 +6,10 @@ import { AddIcon, CloseIcon, ExpandIcon, HistoryIcon, iconSize } from "@/compone
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
 import { replyToText } from "@/lib/tutor/parts";
 import type { TutorForm } from "@/lib/tutor/prompt";
+import { composeStarters } from "@/lib/tutor/starters";
 import AttachedControl from "./AttachedControl";
 import Composer from "./Composer";
-import { EmptyState, fixedStarters } from "./EmptyState";
+import { EmptyState } from "./EmptyState";
 import HistoryPanel from "./HistoryPanel";
 import LevelControl from "./LevelControl";
 import MessageList from "./MessageList";
@@ -121,7 +122,11 @@ export default function TutorSurface({
               <div className={s.scroller} data-tutor-scroller>
                 {chat.loaded && (
                   <EmptyState
-                    starters={fixedStarters}
+                    starters={composeStarters(
+                      session.pack,
+                      attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
+                      mini ? 3 : 4,
+                    )}
                     disabled={noConnection}
                     onStarter={(text) => chat.send(text, form)}
                   />
@@ -150,6 +155,11 @@ export default function TutorSurface({
                 onCancel={chat.cancel}
                 onRetry={chat.retry}
               />
+              {session.imageError && (
+                <p className={s.quietNotice} role="alert" data-image-error>
+                  {session.imageError}
+                </p>
+              )}
               <Composer
                 ref={composer}
                 value={chat.draft}
@@ -158,8 +168,11 @@ export default function TutorSurface({
                 sending={sending}
                 disabled={noConnection}
                 waitingForConnection={!session.ready || !chat.loaded}
+                onImage={attached.imagesAccepted ? session.attachImage : undefined}
                 attached={
                   <AttachedControl
+                    image={session.image}
+                    onRemoveImage={session.removeImage}
                     state={attached}
                     pack={session.pack}
                     onRemovePack={() => session.setPack(null)}

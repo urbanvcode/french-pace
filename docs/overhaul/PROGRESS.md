@@ -4546,6 +4546,37 @@ So the count held in all 5, on small numbers. The one extra call was a choice qu
 
 **Draft changelog, for the manager.** "A typed answer that wasn't kept no longer counts against your scores or shows as a mistake. New activities and quizzes only ask questions you answer by clicking."
 
+## Browser fixes: two red tests and three flakes (7 Nov 2026, branch `claude/overhaul-browser-fixes`, cut from `claude/competences-overhaul` at `1.7.14+13`, version left alone)
+
+Counts are runs of the three specs together (grammar-entry, lesson-wizard, text-analysis), retries off, one cold server per cycle.
+
+- **`on-demand-layout:7` at 390 px: the app was wrong.** The studio dialog is drawn inside `<header class="heading">` of the activity list (the « Créer une activité » button lives there), so the list's own rules `.heading h2`, `.collection .heading h2` and `.heading p` reached the dialog's header: its small uppercase title (meant to be 11 px, 9 px on a phone) came out at 28 px (24 px on a phone), wrapped to two lines, and the Écoute step needed 715 px in a 689 px body (Grammaire, Vocabulaire, Lecture, Écriture fitted). On desktop the same title was 28 px too. **Fix:** the list's heading text has its own class (`headingText` in `ActivityCollection.tsx` and its module css, 7 selectors renamed), so nothing in the dialog inherits it. Nothing else changed. The test needs no edit and passes at both widths; the 1280 screenshot shows the title as the intended small eyebrow.
+- **`spotlight:542`: a lost key, not the app.** `Control+k` was pressed right after `goto`. The shortcut is listened to from an effect that runs after the saved preferences are read, shortly after the header button is drawn. Pressed before it, the key does nothing and `fill` waits 60 s (with an extra `evaluate` before the press it passed, which is how it was found). Waiting for the button was not enough either: in a run with other specs it still failed (3 of 3 runs of a 7-spec set, and in each of two manager runs), the effect having run later than the button. The test is about what the search shows, so it now opens the search with the button, which works as soon as it exists; the shortcut itself is covered by the other tests of that file (the first one, the draft one, the shortcut setting). Before: 3 of 3 runs of the 7-spec set failed. After: 0 of 3.
+- **`grammar-entry:50`: the test's premise raced the page (3 of 10 failed).** The seed holds a saved lesson « Les pronoms adverbiaux Y et EN », which matches the topic of the link. Once the list of saved lessons has loaded, the page says « Une leçon enregistrée correspond à cette notion » and keeps the level choice behind « Créer une version personnalisée » (by design); before it loads, the level choice shows. The test checked the level during the first moment, so it passed only when it was quick (the saved page snapshot of a failure shows the note and no level group). It now waits for the note, asks for the custom version, then checks that A2 is pressed: the topic and level are still what is checked.
+- **`text-analysis:5` (6 of 10 failed) and `lesson-wizard:44` (2 of 10 failed): acting before React had taken over.** The server sends the page, then the scripts run. A click in that gap is queued and replayed by React, usually, but a hover is dropped, and the pointer is already inside the word when the handlers arrive, so no second « enter » is sent: no tooltip. The first click on « Créer une leçon » is lost when the page re-renders before the replay. Seen with the word's `__reactProps$` key (absent at the time of the hover in one run, present a request later, which is why instrumented copies passed). **Fix:** `whenHydrated(locator)` in `tests/browser/fixtures.ts` (polls for that key on the element), used before the hover in `text-analysis.spec.ts` and before the click in `lesson-wizard.spec.ts`. Before: 11 failures in 10 cycles. After: 0 in 8 cycles (and grammar-entry's fix with them).
+- **Not touched:** `scheduled-activities:1641` (10.5 replaces it).
+- **Related risk, not changed:** the helper reads React's internal key, which can change name in a later React; the failure would be a clear « the element is not yet controlled by React » timeout.
+### T.3e: starters, notes, archive, backup and reading size (2026-11-07, `claude/overhaul-t3e-tutor-settings`, from `10f2b413`)
+
+**Starters.** `src/lib/tutor/starters.ts` picks them with no AI call: the open screen first, then the study snapshot (each section now carries a `starter`: plan, mistakes, words, writing), then the fixed list. Four on the page, three in the mini. Taking a chip off takes its starter too.
+
+**Picture.** The control, paste and drop exist only when `/api/tutor/context` says the connection accepts pictures, so nothing shows on the connections that don't. `src/lib/tutor/image.ts` keeps a picture that fits (1,700,000 base64 characters) and otherwise steps down through 1600, 1200, 900 and 640 px as JPEG. A picture goes with one message: it stays through a failure and a retry, and leaves once the turn is saved. Nothing stores it; the saved message says « Image jointe ».
+
+**History.** Tabs « Conversations | Notes », no new sidebar entry. Notes are searched here in the panel, link to their conversation, and delete through the shared confirmation. Conversations can be archived and brought back under « Archivées ».
+
+**Réglages.** The tutor section counts conversations and notes from the database, and the reset text says what it clears. The old browser conversations stay listed as « anciennes conversations » until T.3f removes the old tutor.
+
+**Backup version 6.** `TutorConversation`, `TutorMessage` and `TutorNote` are in the portable archive. An older archive restores as before, and like every older-table case it leaves the tutor empty, because a restore replaces everything.
+
+**A bug found on the way.** `DataControls` accepted only versions 1, 2 and 3 in the browser, so backups made since version 4 were refused before reaching the server. It now takes 1 to 6.
+
+**Reading size.** One setting, three steps: « Normal », « Plus grand » (same saved value `large`) and the new « Encore plus grand » (`largest`). The steps set `--type-sm` to `--type-xl` in `tokens.css`; `--type-xs` and titles stay put, so controls and page structure hold. I removed the old rule that set every `small` to 1.06 of its parent: it pushed captions to 19 px beside 13 px titles. So anyone on « Plus grand » sees captions smaller than before. Text whose size is written in pixels doesn't grow; those screens are T.3f or later if the user wants them to.
+
+**Notes for T.3f.** Remove the « anciennes conversations » metric along with the old tutor.
+
+**Draft changelog.** "The tutor now suggests first messages from your plan, mistakes, words and the page you're on, and its history has a Notes tab and an archive. Pictures can be sent on connections that accept them. Backups include the tutor, older backups restore again from the browser, and reading size has a third, larger step that reaches reading text across the app."
+
+**T.3e follow-up (`claude/overhaul-t3e-size-cards`).** The « Aa » on the reading size cards was hardcoded and shrank on the third card. It now grows in three even steps (20, 25, 30 px, tokens `--text-size-preview-*`), and the row has space above and below. Draft changelog: "The reading size cards now show each size growing in step, with room around them."
 ## Stay above popups: Chunk U.2 (2026-11-07, branch `claude/overhaul-u2-popups`, on the overhaul tip with U.1, version left for the manager, review gate: the user sees a change)
 
 **In plain language.** The job bar, the sound popup, « Demander au tuteur » and the docked mini now stay sharp and clickable above any popup, so you can stop sound without closing it. They stay where they were: U.3 gives them their new place. If one of them would sit on a popup's own buttons, the popup moves aside, and it comes back afterwards.
@@ -4583,3 +4614,9 @@ So the count held in all 5, on small numbers. The one extra call was a choice qu
 **Left for U.3, all waiting for the manager's go.** Placement, the play button that spills out of its box, the tutor's animation, the collapsed menu and short windows.
 
 **Draft changelog, for the manager.** "The job bar, the sound popup and « Demander au tuteur » now stay usable above any popup, so you can stop sound without closing it. A popup moves aside rather than letting one of them cover its buttons."
+
+## Whole-app design scope added (7 Nov 2026, manager, docs and baseline only, version left alone)
+
+The user asked whether every screen ends up on the one design system. The plan didn't guarantee it: vocabulary, word lists and Réglages had no rebuild chunk, Grammar Studio and `globals.css` were out of scope, and `check:design` only stops counts rising. On 1.7.14+23 the counts were 3,760 hard-coded colours (about 2,770 of them in `globals.css`), 888 raw buttons, 380 direct icons, 81 AI icons, 266 inline colours and 35 `backdrop-filter`.
+
+The user's words: no hardcoded stuff, unify the design language so it's easier to change, update or redesign. Added 12.9, 12.10, 12.11, 14.0 and 14.2a, five chunks, in `PLAN.md`. The proof is zero counts plus a token swap test that stays in the suite. The baseline was lowered to today's counts, so a file can't rise back.

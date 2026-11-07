@@ -284,6 +284,30 @@ html[data-theme="dark"] {
   --shadow-3: 0 22px 54px rgba(0, 0, 0, 0.42), 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 
+:root {
+  /* The « Aa » on each reading size card. */
+  --text-size-preview-default: 20px;
+  --text-size-preview-large: 25px;
+  --text-size-preview-largest: 30px;
+}
+
+/* The reading size in Réglages. Only the steps text is read in grow; labels and titles keep theirs,
+ * so controls and page structure hold. */
+html[data-text-size="large"] {
+  --type-sm: 14px;
+  --type-md: 15px;
+  --type-base: 16px;
+  --type-lg: 17px;
+  --type-xl: 19px;
+}
+html[data-text-size="largest"] {
+  --type-sm: 15px;
+  --type-md: 16px;
+  --type-base: 18px;
+  --type-lg: 19px;
+  --type-xl: 21px;
+}
+
 /* Reduced motion, from the device or from Réglages: a short fade stays, all movement goes. */
 @media (prefers-reduced-motion: reduce) {
   :root {

@@ -18,13 +18,13 @@
   font-weight: 700;
   color: var(--muted);
 }
-.heading h2 {
+.headingText h2 {
   margin: 9px 0 8px;
   font-size: clamp(23px, 2.2vw, 32px);
   line-height: 1.2;
   letter-spacing: -0.035em;
 }
-.heading p {
+.headingText p {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
@@ -709,7 +709,7 @@
   .headingActions .total {
     display: none;
   }
-  .heading h2 {
+  .headingText h2 {
     font-size: 23px;
   }
   .heading {
@@ -774,12 +774,12 @@
   padding: 8px 3px 0;
   gap: 18px;
 }
-.collection .heading h2 {
+.collection .headingText h2 {
   font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.05em;
 }
-.collection .heading p {
+.collection .headingText p {
   font-size: 12px;
 }
 .headingActions {
@@ -1076,10 +1076,10 @@
   .collection .heading {
     align-items: flex-start;
   }
-  .collection .heading h2 {
+  .collection .headingText h2 {
     font-size: 24px;
   }
-  .collection .heading p {
+  .collection .headingText p {
     font-size: 11px;
   }
   .collection .toolbar {

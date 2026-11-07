@@ -1992,7 +1992,7 @@
     transition: none !important;
   }
 }
-:global(html[data-text-size="large"]) .workspace {
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .workspace {
   font-size: 18px;
 }
 
