@@ -414,8 +414,12 @@ test("filters: the whole pill works and À revoir leaves out only what was right
   await open(page, "activity", ids.reading);
   await expect(page.locator("[data-question]")).toHaveCount(4);
   const pill = page.getByRole("button", { name: /À revoir/ });
+  // The saved analysis is read after the page opens, and its bar pushes the pills down 31 px when it arrives:
+  // a position measured before that lands the click on empty space. Wait for the bar, then click at the
+  // pill's left edge through the locator, which measures again just before it clicks.
+  await expect(page.locator("[data-analysis-bar]")).toHaveCount(1);
   const box = (await pill.boundingBox())!;
-  await page.mouse.click(box.x + 3, box.y + box.height / 2);
+  await pill.click({ position: { x: 3, y: box.height / 2 } });
   await expect(pill).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("[data-question]")).toHaveCount(2);
   await expect(card(page, "q3")).toBeVisible();

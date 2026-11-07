@@ -5542,6 +5542,68 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 
 **10.10 follow-up (approved by the user, overhaul tip `33ccfa3e` merged).** The word card's practice panel now fills the card: a stale `.lexical-practice { max-width: 900px !important }` in `globals.css` beat the word card's own `max-width: none`, and is removed (new shot `10.10-shots\word\question-wrong-1440-light`). `easy-news-studio:766` passes on the merged tip. `word-card-refresh:67` still failed, now on a real app fault: U.3's floating shelf moves the word card's backdrop up by 88 px, but the card's own `max-height` ignored it, so on a 720 px screen the card's top left the page (y = -72). `materials.css` now caps a popup centred by a moved backdrop at the room left; the test is unchanged. Runs: typecheck, `check:design` 0, `check-green` 0, `npm test` once (2,658 tests, 2,657 passed, 0 failed, 1 `todo`), and 84 browser tests passed, 4 skipped, retries off (floating layer, word popup and card, popups, shelf, word quiz, easy-news studio).
 
+
+## `/api/practice` double answers, and two intermittent tests traced (7 Nov 2026, branch `claude/overhaul-practice-double`, cut from `claude/competences-overhaul` at `1974ae6d`, version left for the manager, no Luna, nothing paid)
+
+**In plain language.** A practice answer sent twice now counts as one try. Nothing a learner sees changes. The two tests that each failed once were found to be timing faults in the tests; the app was right in both, so the app is unchanged there.
+
+### 1. `/api/practice` `answer` adds a second try on a repeat: fixed (commit `ad084ac8`, specs `fd6b4bd0`)
+
+**What was wrong.** The 10.x table (the one near « Double posts on the server ») said a second identical POST made a second attempt event: `attemptNumber` rose, the score held. Reproduced at the route first, with the old code and the new test.
+
+**The fix.**
+- `answerPractice` takes the shell's `attempt` (how many earlier tries the screen had; first try 0). The route accepts it as an optional integer 0 to 1000, so old callers and old sessions send nothing and behave exactly as before: every post is a try.
+- `repeatedAttempt` (`lib/quiz-attempts.ts`) picks the stored event at that index among the question's events. It is a repeat only if that event is not the old-log stand-in (`legacy`), has the same `questionRevision`, and has the same `answer` and `responseText`. Then nothing is written: not the log, not `practiceAnswer`, not the session's score or status. The reply is rebuilt from the stored try (its `attemptId`, `attemptNumber`, first-try result, the stored verdict).
+- A stale count that carries another answer is a new try, and a count ahead of the log is a new try, so a screen whose count is wrong can never lose an answer. A late copy of an older try returns that older try and doesn't overwrite the saved later answer.
+- Callers: `PracticeRunner` sends the shell's `attempt` (also to an adapter that owns the answer: the Studio route's schema drops the extra key). `RevisionQuiz`, which `RevisionStudio` uses, sends it with `answerRevision` too. **`answerRevision` ignores it, as asked: it is an upsert and stays untouched.** `RevisionStudio` itself never posts `answer`; the brief's two callers are `PracticeRunner` on `answer` and `RevisionQuiz` on `answerRevision`.
+
+**Tests.**
+- `tests/practice-double-answer.test.ts`, 9 tests, through the real route handler: a second identical post; four posts at the same moment (one event, one row, same `attemptId` in all four replies); a real retry then either try repeated, in both orders; no count; a count behind with another answer; a count ahead; typed text; an old session whose first answer predates the log; the pure rule.
+- Browser, both screens: `practice-runner-flow` and `revision-flow` each got « a double click, and the same answer arriving twice at the server, store one try/answer ». The page's route sends every answer twice to the real server (`route.fetch` twice), after a real double click; each checks the number of posts the browser made (1), that `attempt` is in the body (0, then 1 on a retry), and what is stored. Two exact-body assertions in `revision-flow` now include `attempt`.
+- **Deliberate breaks, each time-limited, with the good copy kept in `E:\Generation\fp-work\practice-trace-logs\good\`:** `repeatedAttempt` never matching: 6 of 9 unit tests fail, the 3 that are about "no repeat" still pass, as they should; the same break plus `RevisionQuiz` not sending `attempt`: both browser tests fail. All restored (verified with `git status`).
+
+**Not covered, said plainly.** `/api/grammar-lab/studio/exercises` has its own `answer` action and stays unchanged; I only checked that it ignores the new field. `/api/quiz` (a second `QuizAttempt`) and the grammar lab `practice` route (`attempts` rises) from the same table are separate and not touched; the lesson quiz adapter already names its attempt with a request id.
+
+### 2. `tests/generation-provider-calls.test.ts:363`, « the job deadline ends repeated self lease-loss while a provider call stays pending »: the test (commit `ad468b4d`)
+
+**Cause, shown by forcing it.** The test runs workers with a poll every 20 ms of its own mocked clock, ticks 7 beats, and calls `close()` after a real 5 ms pause. The 7th tick also fires the worker's poll. By then the self-aborted run has unwound and released the job, so that poll can claim it again on the same worker before `close()` runs. That starts a second run and bumps `bodies`. The next turn waits for `bodies() > index`, which is already true, reads `jobControllers.get(id)` straight away, finds nothing (the re-run was aborted and deleted its controller), and `controller.signal` throws « Cannot read properties of undefined (reading 'signal') ». The test's own comment says « close before another automatic poll »; it only held because the poll's reads usually finished after the 5 ms pause. A host stall between the last beat and `close()` flips it.
+- **Forced:** a 150 ms real pause before `close()` (a copy of the test, kept under `practice-trace-logs\evidence\`): fails at turn 1 with `bodies=2`, no controller, the identical TypeError.
+- **Natural reproduction: not achieved.** 27 runs of the file (in a copy that printed what it saw) with 12 busy processes beside it: 0 failures. So I can say the mechanism is real and gives the exact error, not that it was the cause of the one run in `after-1.7.14+37\test2.log` (it failed at 120 ms, fits an early turn, the log has no trace).
+- **App:** a worker that re-claims its own released job on the next poll is intended. Not changed.
+- **Fix:** the loop's workers get `pollMs: 60_000`, so only the first check, which claims at once, runs. With the fix, the same forced pauses (150 ms and 600 ms) pass, `running=0` at every `close()`. The fixture's `start` type learned `pollMs`.
+
+### 3. `answer-analysis` at line 413: it is a browser spec, not a unit test; the test (commit `e9d481df`)
+
+**Where it is.** Not in the unit logs: `answer-analysis.spec.ts:413` is « filters: the whole pill works and À revoir leaves out only what was right » (the U.3 note in this file says it failed once in a long browser run). I searched all `after-*\test*.log` first; no `answer-analysis` unit test failed in any of them.
+
+**Cause, shown by forcing it.** The test reads the pill's box, then clicks the coordinates with `page.mouse.click`. The page reads the saved analysis after it opens (`useAttemptAnalysis`), and `AttemptBar` renders nothing until that read returns, then appears above the pills: **the pill moves down 31 px** (y 348.5 before, 379.4 after). A click at the old coordinates lands on empty space, and `aria-pressed` stays `false`: the exact failure message. The test waited for the page's own `loading` state, which ends before this second read.
+- **Forced:** the reply to `/api/practice/diagnosis` held 700 ms and the bar awaited between measuring and clicking: fails, `Expected "true", Received "false"`. With the real timing the read is a few milliseconds, so the window is the gap between two page calls; it only hits when the read lands in it.
+- **Natural reproduction: not tried at length**, because the window is a few milliseconds and the forced version gives the exact message; I can't say it was the cause of the original run, only that this is a real way for it to fail that way.
+- **Fix:** wait for `[data-analysis-bar]`, then click at the pill's left edge through the locator (`pill.click({ position })`), which measures again just before clicking. The forced variant passes with only the locator click.
+- **Is the app wrong?** A bar that arrives and pushes the pills 31 px a moment after open is a small layout jump for a learner who clicks in that moment. I left it: reserving the room is a design call, not a fault the tests need. Say if you want it reserved.
+
+### Results
+
+Checks on the branch's code (`e9d481df`; the only change since the runs is the one type line noted in the first bullet). Logs: `E:\Generation\fp-work\practice-trace-logs\final\`.
+- **Typecheck: clean now. The first run failed**, on a type I had missed (`pollMs` on the fixture's `start`): fixed, rerun clean, and the build and tests ran after the fix.
+- `npm run check:design`: 0. `node scripts/check-green.mjs`: 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice: **2,677 tests, 2,676 passed, 0 failed, 0 skipped, 1 known `todo`**, both runs. `practice-double-answer.test.ts` adds 9 tests.
+- **Browser, retries off.** `practice-runner-flow`, `revision-flow`, `revision-layout`, `interactive-practice`, `answer-analysis`, `grammar-quiz-feedback`: **66 passed, 6 skipped (screenshot captures), 2 failed** in the first run. Then `practice-runner-flow` and `revision-flow` alone, twice: **38 passed, 5 skipped, 0 failed**, both times.
+  - **`practice-runner-flow:503`** (« Studio ... ends past its typed questions »): failed once (the results score didn't appear in 5 s) in the six-file run; passed alone, in the two reruns above, and in my first run of the file. **Not traced and not seen again.** It runs through the Studio's own route, which now gets one extra field its schema drops; I have no evidence either way. Say if you want it traced.
+  - **`interactive-practice:32`** (« word-card formats retain selections... », `.exercise-studio` wider than its box): **fails every time, and it fails the same with `1974ae6d`'s own `src`** (I put the old `src` back for one run: same failure). It passed in earlier logs (`after-1.7.14+12`, `after-7.6`, `cutoff-caffea79`), so something on the overhaul tip since then broke it. Not mine; not looked into. **This is a real finding for you.**
+- **Not run:** the full browser suite. Skipped tests: the screenshot-capture specs only.
+- **Left alone:** the version (`1.7.14+38`), `next-env.d.ts` (restored), `docs/overhaul/REVIEW/2.5-connection-*.png` (not touched).
+- Draft changelog line: `E:\Generation\fp-work\practice-trace-logs\changelog.md`.
+
+
+### Follow-up: `practice-runner-flow:503` (Studio, « ends past its typed questions »): not my change; the test's 5 s wait was too tight (the manager asked)
+
+**Can `attempt` reach it? No, by reading.** The Studio never calls `answerPractice`. Its answers go to `/api/grammar-lab/studio/exercises` (`answerStudioAttempt`), whose schema is a plain `z.object`, so the new `attempt` key is dropped before anything reads it. Its completion (`studioAttemptDone`) and `saveStudioCursor` are unchanged, and the `answered`, `completedAt` and repeat-reply paths I touched exist only in `answerPractice`. On the client the only difference is one extra key in the body.
+
+**What can make the results late.** `PracticeRunner`'s `finish` writes the place locally, then **awaits the server write of the place** (`saveProgress`, errors swallowed), and only then returns the results. So one slow write holds the results back. The test waited 5 s.
+- **Forced:** a copy of the test (kept in `practice-trace-logs\evidence\`) holding the final progress POST 7 s: fails with the same « results score not found » at 5 s. With the wait at 20 s, the same 7 s stall passes (12 s).
+- **Natural reproduction: not achieved.** The six-file order on this branch, 2 runs: the test passed both. The same order on `1974ae6d`'s `src`, 2 runs: passed both (those runs also fail my new and updated specs, as they should without the fix, and `interactive-practice:32`). Counting every run of it: 1 failure in 7 on this branch's code, 0 in 2 on the old `src`: too few to separate them, so what I can say is that nothing in my change reaches it, and a stalled write reproduces the failure exactly. The machine was busy with other sessions' runs during the failed one, and this file already records seconds-long SQLite stalls on this drive.
+- **Fix:** the test's wait for the results is 20 s, with the reason in a comment. The app is unchanged: showing results only after the place is saved is deliberate (the test then checks the server row is finished). Logs: `practice-trace-logs\studio\`.
 ## Job details and results: Chunk U.4 (2026-11-07, branch `claude/overhaul-u4-job-details`, cut from `1974ae6d`, version left for the manager, review gate)
 
 **In plain language.** Each job in the queue's panel now says what it's doing: its steps, the time so far, why it failed in a plain sentence, Retry, and one click to the result. A small notice appears when a long job ends or any job fails, and the tab's title says so while you're on another tab. The panel was rebuilt on the shared components, and its look follows the U.1 sample the user picked.
@@ -5609,3 +5671,33 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 - "A small notice says when a long job is ready or any job fails, and the tab's title says so while you're on another tab."
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
+
+## The job limit test after U.4: the test's timing, and a small real gap found on the way (2026-11-07, branch `claude/overhaul-u4-limit-trace`, cut from `31d5a77b`, version left for the manager)
+
+**In plain language.** `tests/ai-job-list.test.ts:636` read 2 running under a limit of 1, once. That reading was the test's own timing, not U.4 and not a breach. While forcing it I found one real gap, older than U.4: if the limit comes down at the very moment a worker is about to claim a job, one job too many starts. That's fixed.
+
+**Did U.4 widen it? No.** The worker and claim code didn't change between `1974ae6d` and `31d5a77b`. This test uses its own recipe, so it never reaches `runRequestJob` or the writes U.4 added. A real job also counts against the limit from its claim, before those writes.
+
+**Why the test read 2.** A new worker checks for work at once, and the test added its jobs straight after. On a slow moment that first check found them while the limit was still 3, which is allowed, and started two. The test then lowered the limit, and running work isn't stopped when that happens. So it read 2 with no limit broken. Reaching 2 needs that earlier check: a single check under the test's held write can only claim one, then re-reads the limit and stops. The test now waits for the first check to finish before adding its jobs.
+
+**The real gap.** The worker read the limit, then claimed. A limit lowered between the two let one more job start. The AI calls themselves stayed held to the limit at the gateway, so this was one job too many running, not one call too many. `claimNextJob` now reads the limit after its write has the database's lock, in one transaction, and undoes the claim if there's no room. The job stays queued with no lease and starts when a slot frees. Leases and takeover are unchanged, and callers that don't pass a running count keep the plain update.
+
+**A pause needed nothing.** I added the same check for a pause, then a deliberate break showed it did nothing: a job claimed during a pause already hands itself back when its run starts. I removed that check. The test stays, as proof that a pause holds.
+
+**What was forced, with no load, on both commits (`u4-trace-logs`).**
+
+| Forced | `1974ae6d` | `31d5a77b` | With the fix |
+|---|---|---|---|
+| First check held until two jobs exist | 2 running at limit 3, third job queued | the same | the same, as it's allowed |
+| Limit lowered just before the claim | second job starts, 2 running at limit 1 | the same | second job queued, 1 running |
+
+**Not reproduced.** The original failure on its own. Load runs on `1974ae6d` gave 2 passes and 5 failures with no trace lines at all, slow enough to look like timeouts from the load itself, though I didn't confirm that. They say nothing either way, and I stopped them early at the manager's request as the machine was at 100%. `31d5a77b` was never reached under load. So the cause of that one failure is inferred from the forced runs and the code, not seen happening.
+
+**Deliberate breaks.** Taking the running count off the worker's claim fails the new limit test, and only that test. The break of the claim's pause check got through, which is how it was found to be dead code.
+
+**Results, on `ec6d7352`.** Typecheck clean, `check:design` 0. `npm test` twice: 2,710 tests, 2,709 passed, 0 failed, 1 known TODO, both runs, with another session's browser suite running. Not run: `check-green`, the build and browser specs, as this changes only the claim and tests.
+
+**Not verified.** A real worker with a real lowered limit in the running app. Whether an interactive transaction per claim costs anything noticeable: it's only taken when there's a job to claim.
+
+**Draft changelog, for the manager.**
+- "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."

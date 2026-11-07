@@ -192,7 +192,7 @@ test("a pick grades at once, shows the key only then, and the score stored is th
   await expect(page.locator("[data-quiz-feedback]")).toContainText("un endroit où habiter");
   await expect(answerRow(page, "un logement")).toHaveAttribute("data-state", "right");
   await expect(answerRow(page, "une logique")).toHaveAttribute("data-state", "wrong");
-  expect(answers).toEqual([{ action: "answerRevision", sessionId: session.id, questionId: "q1", answer: 1 }]);
+  expect(answers).toEqual([{ action: "answerRevision", sessionId: session.id, questionId: "q1", answer: 1, attempt: 0 }]);
 
   // Trying again replaces the stored answer: the old "Modifier ma réponse".
   await page.getByRole("button", { name: "Réessayer", exact: true }).click();
@@ -244,7 +244,7 @@ test("« Je ne sais pas » shows the answer and counts as wrong, as stored", asy
   await page.locator("[data-revision-reveal]").click();
   await expect(answerRow(page, "un logement")).toHaveAttribute("data-state", "right");
   await expect(page.locator("[data-quiz-feedback]")).toContainText("Sans réponse");
-  expect(answers).toEqual([{ action: "answerRevision", sessionId: session.id, questionId: "q1", reveal: true }]);
+  expect(answers).toEqual([{ action: "answerRevision", sessionId: session.id, questionId: "q1", reveal: true, attempt: 0 }]);
   await expect(page.locator("[data-revision-reveal]")).toHaveCount(0);
   await primary(page).click();
   await expect(page.locator("[data-results-score]")).toContainText("1 sur 2");
@@ -492,6 +492,38 @@ test("a grade that fails keeps the answer and can be tried again", async ({ page
   await page.locator('[data-quiz-alert="grade"]').getByRole("button", { name: "Réessayer" }).click();
   await expect(page.locator("[data-quiz-feedback]")).toContainText("Juste");
   expect((await stored(session.id)).answers).toHaveLength(1);
+});
+
+test("a double click, and the same answer arriving twice at the server, store one answer", async ({ page }) => {
+  const session = await seedSession("vocabulary", [choice("q1"), choice("q2")]);
+  await resumeActive(page);
+  const sent = posts(page, "answerRevision");
+  // The server gets every answer twice, as after a lost reply: the second copy is the same request.
+  let atServer = 0;
+  await page.route("**/api/practice", async (route) => {
+    if (route.request().method() !== "POST" || route.request().postDataJSON()?.action !== "answerRevision") return route.continue();
+    const first = await route.fetch();
+    await route.fetch();
+    atServer += 2;
+    return route.fulfill({ response: first });
+  });
+  await answerRow(page, "une logique").dblclick();
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Faux");
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ questionId: "q1", answer: 1, attempt: 0 });
+  expect(atServer).toBe(2);
+  let row = await stored(session.id);
+  expect(row.answers).toHaveLength(1);
+  expect(row.answers[0]).toMatchObject({ questionId: "q1", answer: 1, correct: false });
+  // A retry carries the count of earlier tries, and is stored once as well.
+  await page.getByRole("button", { name: "Réessayer", exact: true }).click();
+  await answerRow(page, "un logement").dblclick();
+  await expect(page.locator("[data-quiz-feedback]")).toContainText("Juste");
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toMatchObject({ questionId: "q1", answer: 0, attempt: 1 });
+  row = await stored(session.id);
+  expect(row.answers).toHaveLength(1);
+  expect(row.answers[0]).toMatchObject({ answer: 0, correct: true });
 });
 
 test("a finish that fails stays on the question and says so", async ({ page }) => {

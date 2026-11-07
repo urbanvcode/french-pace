@@ -405,7 +405,7 @@ export function createGenerationWorker({
       const now = await sharedQueueSettings();
       if (closed || now.paused || running.size >= now.maxConcurrent) return;
       const token = randomUUID();
-      const job = await claimNextJob(names, token, leaseMs, [...running.keys()], { takeOver });
+      const job = await claimNextJob(names, token, leaseMs, [...running.keys()], { takeOver, running: running.size });
       if (!job) return;
       const task = runJob(job, token, recipes.get(job.recipe)!)
         .catch(report)
