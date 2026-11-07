@@ -39,7 +39,7 @@ const DAY = 86_400_000;
 let scheduleId = "";
 const ids: Record<string, string> = {};
 /** `answers` is each question's id with the answer given; the exercise holds a task per question. */
-async function attempt(name: string, daysAgo: number, questions: [string, string, string][], objective?: string, status = "completed") {
+async function attempt(name: string, daysAgo: number, questions: [string, string, string][], objective?: string, status = "completed", sections: Record<string, string> = {}) {
   scheduleId ||= (
     await db.studySchedule.create({
       data: {
@@ -56,7 +56,7 @@ async function attempt(name: string, daysAgo: number, questions: [string, string
       },
     })
   ).id;
-  const stored = questions.map(([id, task]) => choice(id, task ? { questionType: task } : {}));
+  const stored = questions.map(([id, task]) => choice(id, { ...(task ? { questionType: task } : {}), ...(sections[id] ? { section: sections[id] } : {}) }));
   while (stored.length < 3) stored.push(choice(`filler${stored.length}`, { questionType: "contextual_use" }));
   const responses = Object.fromEntries(questions.map(([id, , given]) => [id, given]));
   const row = await db.scheduledActivityAttempt.create({
@@ -255,6 +255,44 @@ test("an attempt with a single target has no chart", async ({ page }) => {
   }
 });
 
+test("an attempt with several parts is charted by part, before its targets", async ({ page }) => {
+  const id = await attempt(
+    "Deux parties",
+    1,
+    [["p1", "form_choice", wrong], ["p2", "form_choice", right], ["p3", "phrase_completion", right]],
+    undefined,
+    "completed",
+    { p1: "Le dialogue", p2: "Le dialogue", p3: "Le message" },
+  );
+  try {
+    await openPage(page, `/analyser?source=activity&id=${id}`);
+    const chart = page.locator("[data-results-chart=attempt]");
+    await expect(chart.getByRole("heading", { name: "Par partie" })).toBeVisible();
+    await expect(chart.locator("[data-chart-row]")).toHaveCount(2);
+    await expect(chart.locator("[data-chart-row]").first()).toContainText("Le dialogue");
+    await expect(chart.locator("[data-chart-row]").first()).toContainText("1 juste, 1 fausse sur 2");
+  } finally {
+    await db.scheduledActivityAttempt.delete({ where: { id } });
+  }
+});
+
+test("more targets than bars: eight bars, the rest counted, and every target in the table", async ({ page }) => {
+  const id = await attempt(
+    "Dix cibles",
+    1,
+    Array.from({ length: 10 }, (_, index): [string, string, string] => [`t${index}`, `task_${index}`, index % 2 ? right : wrong]),
+  );
+  try {
+    await patterns(page);
+    await expect(page.locator("[data-chart-row]")).toHaveCount(8);
+    await expect(page.locator("[data-chart-more]")).toHaveText("5 autres dans le tableau.");
+    await page.locator("[data-chart-view]").click();
+    await expect(page.locator("[data-chart-table-row]")).toHaveCount(13);
+  } finally {
+    await db.scheduledActivityAttempt.delete({ where: { id } });
+  }
+});
+
 for (const theme of themes)
   for (const size of sizes)
     test(`readable, with no sideways scroll, ${theme} ${size.width}`, async ({ page }) => {
@@ -293,7 +331,22 @@ test.describe("screenshots", () => {
       { name: "made-up-trends-empty", url: "/analyser/tendances?format=Grammaire", real: false },
       { name: "made-up-attempt-chart", url: `/analyser?source=activity&id=${ids["Série du jour"]}`, real: false },
     ];
+    const shoot = async (list: typeof views) => {
+      for (const theme of themes)
+        for (const size of sizes) {
+          await page.setViewportSize(size);
+          for (const view of list) {
+            await openPage(page, view.url, theme);
+            await expect(page.locator("[data-patterns-state=ready], [data-analysis-source]")).toBeVisible({ timeout: 30_000 });
+            if (view.table) await page.locator("[data-chart-view]").first().click();
+            await settle(page, theme);
+            await page.screenshot({ path: path.join(dir!, `${view.name}-${size.width}-${theme}.png`) });
+          }
+        }
+    };
+    await shoot(views);
     if (realDb) {
+      const realViews: typeof views = [];
       const backup = new DatabaseSync(realDb, { readOnly: true });
       const target = new DatabaseSync(process.env.FRENCHPREP_TEST_DATABASE_URL!.replace("file:", ""), { enableForeignKeyConstraints: false });
       await db.scheduledActivityAttempt.deleteMany();
@@ -316,25 +369,15 @@ test.describe("screenshots", () => {
         if (!parts && groupResults(analysis.questions, "section").length) parts = entry.id;
         if (!targets && !groupResults(analysis.questions, "section").length && groupResults(analysis.questions, "target").length) targets = entry.id;
       }
-      views.push(
+      realViews.push(
         { name: "real-trends", url: "/analyser/tendances", real: true },
         { name: "real-trends-table", url: "/analyser/tendances", real: true, table: true },
         { name: "real-trends-week", url: "/analyser/tendances?days=7", real: true },
         { name: "real-trends-30", url: "/analyser/tendances?days=30", real: true },
       );
-      if (parts) views.push({ name: "real-attempt-chart-parts", url: `/analyser?source=activity&id=${parts}`, real: true });
-      if (targets) views.push({ name: "real-attempt-chart-targets", url: `/analyser?source=activity&id=${targets}`, real: true });
+      if (parts) realViews.push({ name: "real-attempt-chart-parts", url: `/analyser?source=activity&id=${parts}`, real: true });
+      if (targets) realViews.push({ name: "real-attempt-chart-targets", url: `/analyser?source=activity&id=${targets}`, real: true });
+      await shoot(realViews);
     }
-    for (const theme of themes)
-      for (const size of sizes) {
-        await page.setViewportSize(size);
-        for (const view of views) {
-          await openPage(page, view.url, theme);
-          await expect(page.locator("[data-patterns-state=ready], [data-analysis-source]")).toBeVisible({ timeout: 30_000 });
-          if (view.table) await page.locator("[data-chart-view]").first().click();
-          await settle(page, theme);
-          await page.screenshot({ path: path.join(dir!, `${view.name}-${size.width}-${theme}.png`) });
-        }
-      }
   });
 });

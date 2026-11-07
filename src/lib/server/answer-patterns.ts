@@ -82,11 +82,12 @@ export type PatternsReply = Patterns & {
   truncated: boolean;
 };
 
-export async function loadPatterns(filter: PatternFilter = {}): Promise<PatternsReply> {
+/** The limit is how many attempts are read: the default is the app's own, a smaller one is for tests. */
+export async function loadPatterns(filter: PatternFilter = {}, limit = MAX_ATTEMPTS): Promise<PatternsReply> {
   const now = filter.now ?? new Date();
   const since = filter.days ? new Date(now.getTime() - filter.days * 86_400_000) : null;
   const found = await candidates(since);
-  const list = found.slice(0, MAX_ATTEMPTS);
+  const list = found.slice(0, limit);
   const opened = await openAll(list);
-  return { ...buildPatterns(opened, { ...filter, now }), truncated: found.length > MAX_ATTEMPTS };
+  return { ...buildPatterns(opened, { ...filter, now }), truncated: found.length > limit };
 }

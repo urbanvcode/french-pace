@@ -248,10 +248,18 @@ test("nothing to count gives empty lists, not an error", () => {
   assert.deepEqual([none.attempts, none.scored, none.targets, none.recurring, none.next, none.formats], [0, 0, [], [], [], []]);
 });
 
-// The reading of real rows
+// The reading of real rows. Test files share one database and run side by side, so these read only their
+// own rows: each names a grammar point of its own, and its attempts are dated far ahead so they come first.
 
+const tag = randomUUID().slice(0, 8);
+// A grammar point is the one target that takes any wording, so each test can name its own.
+const label = (name: string) => `Point ${tag} ${name}`;
 const scheduleIds: string[] = [];
+const attemptIds: string[] = [];
 const sessionIds: string[] = [];
+const quizIds: string[] = [];
+let day = 0;
+const later = () => new Date(Date.UTC(2099, 0, 1 + day++));
 async function schedule() {
   const row = await db.studySchedule.create({
     data: {
@@ -270,12 +278,14 @@ async function schedule() {
   scheduleIds.push(row.id);
   return row.id;
 }
+const right = `Juste ${tag}`;
+const wrong = `Faux ${tag}`;
 const choice = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
-  question: `Question ${id} ?`,
-  options: ["Première réponse", "Deuxième réponse", "Troisième réponse", "Quatrième réponse"],
+  question: `Question ${id} ${tag} ?`,
+  options: [wrong, right, `Autre ${tag}`, `Encore ${tag}`],
   correctIndex: 1,
-  explanation: "La règle le dit.",
+  explanation: `La règle le dit ${tag}.`,
   explanationEnglish: "The rule says so.",
   responseType: "choice",
   practiceFormat: "choice",
@@ -296,9 +306,9 @@ async function activity(input: {
   const exercise = { format: "interactive", title: "Exercices du jour", instructions: "Faites les exercices.", questions, hints: [], positionsBalanced: true };
   const verdicts = Object.entries(input.answers).map(([questionId, text]) => ({
     questionId,
-    verdict: text === "Deuxième réponse" ? "correct" : "incorrect",
+    verdict: text === right ? "correct" : "incorrect",
   }));
-  return db.scheduledActivityAttempt.create({
+  const row = await db.scheduledActivityAttempt.create({
     data: {
       requestId: randomUUID(),
       scheduleId: await schedule(),
@@ -310,71 +320,148 @@ async function activity(input: {
       feedbackJson: JSON.stringify({ summary: "Bilan", nextStep: "Suite", answers: verdicts }),
       status,
       provider: "openai",
-      completedAt: status === "completed" ? (input.completedAt ?? new Date()) : null,
+      completedAt: status === "completed" ? (input.completedAt ?? later()) : null,
     },
   });
+  attemptIds.push(row.id);
+  return row.id;
 }
-
-const right = "Deuxième réponse";
-const wrong = "Première réponse";
+const mine = async (filter = {}, limit?: number) => {
+  const patterns = await loadPatterns(filter, limit);
+  const byLabel = new Map(patterns.targets.map((entry) => [entry.label, entry]));
+  return { patterns, byLabel };
+};
 
 test("real rows: finished attempts are read, others and unreadable ones drop out, and the counts agree", async () => {
-  await db.scheduledActivityAttempt.deleteMany();
+  const form = { grammarTargets: [label("form")] };
   await activity({
-    objective: "Distinguer faits et opinions",
-    questions: [choice("q1", { questionType: "form_choice" }), choice("q2"), choice("q3", { questionType: "form_choice" })],
+    objective: `Objectif ${tag}`,
+    questions: [choice("q1", form), choice("q2"), choice("q3", form)],
     answers: { q1: wrong, q2: wrong, q3: right },
-    completedAt: new Date(Date.now() - 2 * 86_400_000),
   });
-  await activity({
-    questions: [choice("q1", { questionType: "form_choice" })],
-    answers: { q1: wrong },
-    completedAt: new Date(Date.now() - 1 * 86_400_000),
-  });
-  await activity({ questions: [choice("q1")], answers: { q1: wrong }, status: "in_progress" });
-  await activity({ questions: [choice("q1")], answers: { q1: wrong }, format: "writing" });
+  await activity({ questions: [choice("q1", form)], answers: { q1: wrong } });
+  await activity({ questions: [choice("q1", form)], answers: { q1: wrong }, status: "in_progress" });
+  await activity({ questions: [choice("q1", form)], answers: { q1: wrong }, format: "writing" });
   await activity({ questions: [], answers: {}, raw: "{ not json" });
-  const patterns = await loadPatterns();
-  assert.equal(patterns.attempts, 2);
+  const { patterns, byLabel } = await mine();
+  const found = byLabel.get(label("form"))!;
+  // The unfinished, writing and unreadable attempts add nothing: two attempts, three answers, one right.
+  assert.deepEqual([found.right, found.wrong, found.partial, found.attempts, found.missedAttempts], [1, 2, 0, 2, 2]);
+  // A question that stores no task of its own takes its activity's objective.
+  const objective = byLabel.get(`Objectif ${tag}`)!;
+  assert.deepEqual([objective.wrong, objective.attempts], [1, 1]);
+  assert.ok(patterns.recurring.some((entry) => entry.label === label("form")));
   assert.equal(patterns.truncated, false);
-  assert.deepEqual([patterns.scored, patterns.right, patterns.withoutTarget], [4, 1, 0]);
-  const byLabel = Object.fromEntries(patterns.targets.map((entry) => [entry.label, entry]));
-  // A question's own task wins; one with none takes its activity's objective.
-  assert.deepEqual([byLabel["Choisir la forme"].right, byLabel["Choisir la forme"].wrong, byLabel["Choisir la forme"].attempts], [1, 2, 2]);
-  assert.deepEqual([byLabel["Distinguer faits et opinions"].wrong, byLabel["Distinguer faits et opinions"].attempts], [1, 1]);
-  assert.deepEqual(patterns.recurring.map((entry) => entry.label), ["Choisir la forme"]);
-  assert.deepEqual(patterns.formats, [{ label: "Exercices", count: 2 }]);
-  const [first] = byLabel["Choisir la forme"].missed;
-  assert.equal(first.attempt.source, "activity");
-  assert.ok(first.attempt.id);
+  assert.ok(patterns.formats.some((entry) => entry.label === "Exercices" && entry.count >= 2));
+  assert.equal(found.missed[0].attempt.source, "activity");
+  assert.ok(attemptIds.includes(found.missed[0].attempt.id));
 });
 
-test("real rows: a period leaves out older attempts before they are read", async () => {
-  assert.equal((await loadPatterns({ days: 365 })).attempts, 2);
-  assert.equal((await loadPatterns({ days: 1 })).attempts, 0);
-  assert.equal((await loadPatterns({ format: "Grammaire" })).attempts, 0);
+test("real rows: a period leaves out older attempts before they are read, and a format keeps its own", async () => {
+  const old = { grammarTargets: [label("old")] };
+  await activity({ questions: [choice("q1", old)], answers: { q1: wrong }, completedAt: new Date(Date.now() - 400 * 86_400_000) });
+  assert.ok((await mine({ days: 3650 })).byLabel.has(label("old")));
+  assert.ok(!(await mine({ days: 30 })).byLabel.has(label("old")));
+  assert.ok(!(await mine({ format: "Grammaire" })).byLabel.has(label("form")));
+  assert.ok((await mine({ format: "Exercices" })).byLabel.has(label("form")));
 });
 
-test("real rows: an empty database gives an empty reading", async () => {
-  await db.scheduledActivityAttempt.deleteMany();
-  const patterns = await loadPatterns();
-  assert.deepEqual([patterns.attempts, patterns.scored, patterns.targets.length, patterns.truncated], [0, 0, 0, false]);
+test("real rows: more attempts than the limit leaves out the oldest and says so", async () => {
+  const first = { grammarTargets: [label("limit1")] };
+  const second = { grammarTargets: [label("limit2")] };
+  const third = { grammarTargets: [label("limit3")] };
+  await activity({ questions: [choice("q1", first)], answers: { q1: wrong } });
+  await activity({ questions: [choice("q1", second)], answers: { q1: wrong } });
+  await activity({ questions: [choice("q1", third)], answers: { q1: wrong } });
+  const { patterns, byLabel } = await mine({}, 2);
+  assert.equal(patterns.truncated, true);
+  assert.equal(patterns.attempts, 2);
+  assert.ok(byLabel.has(label("limit3")) && byLabel.has(label("limit2")));
+  assert.ok(!byLabel.has(label("limit1")));
+  assert.equal((await mine({}, 3000)).patterns.truncated, false);
+});
+
+const lessonQuestion = (id: string, lessonId: string) => ({
+  id,
+  lessonId,
+  questionFrench: `Question ${id} ?`,
+  questionEnglish: null,
+  optionA: "Réponse A",
+  optionB: "Réponse B",
+  optionC: "Réponse C",
+  optionD: "Réponse D",
+  correctOption: "B",
+  targetSkill: "claim_evidence",
+  cefrLevel: "B1",
+  explanation: "Explication.",
+  distractorNotes: JSON.stringify({ A: "x", B: "x", C: "x", D: "x" }),
+});
+const readingUnit = {
+  id: "u1",
+  type: "everyday",
+  documents: [{ id: "u1-a", kind: "note", title: "Message", body: "Il n’y a plus de lait. Peux-tu en acheter ?", heading: "Cuisine", rows: [["Lait", "Absent"]] }],
+  charts: [],
+  questions: [
+    {
+      id: "u1q1",
+      questionFrench: "Que doit faire Lucas ?",
+      options: { A: "Nettoyer", B: "Acheter du lait", C: "Travailler", D: "Dormir" },
+      correctOption: "B",
+      sourceIds: ["u1-a"],
+      targetSkill: "inference",
+      explanation: "Le message le demande.",
+      distractorNotes: { A: "x", B: "x", C: "x", D: "x" },
+      evidence: { sourceId: "u1-a", quote: "Peux-tu en acheter ?", reasoning: "x" },
+    },
+  ],
+};
+
+test("real rows: a lesson quiz counts under its skill, and a reading exam counts once, not again as its quiz row", async () => {
+  const lesson = await db.lesson.create({ data: { title: "Leçon", sourceType: "text", rawText: "x" } });
+  await db.quizQuestion.create({ data: lessonQuestion(`qq-${lesson.id}`, lesson.id) });
+  const lessonQuiz = await db.quizAttempt.create({
+    data: { lessonId: lesson.id, answersJson: JSON.stringify({ [`qq-${lesson.id}`]: "A" }), score: 0, total: 1, createdAt: later() },
+  });
+  quizIds.push(lessonQuiz.id);
+  const reference = `lesson-${randomUUID()}`;
+  const set = await db.practiceSession.create({
+    data: { kind: "reading_exam_set", reference, status: "completed", questionsJson: JSON.stringify([readingUnit]), metaJson: "{}" },
+  });
+  const mirror = await db.quizAttempt.create({ data: { lessonId: reference, answersJson: JSON.stringify({ u1q1: "A" }), score: 0, total: 1, createdAt: later() } });
+  const exam = await db.practiceSession.create({
+    data: {
+      kind: "reading_exam_attempt",
+      reference,
+      status: "completed",
+      questionsJson: JSON.stringify({ u1q1: "A" }),
+      metaJson: JSON.stringify({ quizAttemptId: mirror.id, result: { score: 0, total: 1 } }),
+      completedAt: later(),
+    },
+  });
+  quizIds.push(mirror.id);
+  sessionIds.push(set.id, exam.id);
+  const { patterns, byLabel } = await mine();
+  assert.equal(byLabel.get("Affirmation et preuve")?.missed.some((miss) => miss.attempt.source === "quiz" && miss.attempt.id === lessonQuiz.id), true);
+  assert.ok(patterns.formats.some((entry) => entry.label === "Leçon"));
+  // The exam's one answer is counted once: its mirrored quiz row adds nothing of its own.
+  const misses = byLabel.get("Inférence")!.missed;
+  assert.equal(misses.filter((miss) => miss.attempt.id === exam.id).length, 1);
+  assert.equal(misses.filter((miss) => miss.attempt.id === mirror.id).length, 0);
 });
 
 test("the endpoint answers with counts only: no answer key, no source text, no options", async () => {
-  await db.scheduledActivityAttempt.deleteMany();
   await activity({
-    questions: [choice("q1", { questionType: "form_choice", sourceText: "Texte source secret." })],
+    questions: [choice("q1", { grammarTargets: [label("secret")], sourceText: `Texte source ${tag} secret.` })],
     answers: { q1: wrong },
   });
   const response = await GET(new Request("http://local/api/answer-patterns"));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   const raw = await response.text();
-  for (const secret of ["Texte source secret", "Deuxième réponse", "Première réponse", "correctIndex", "La règle le dit"]) assert.ok(!raw.includes(secret), secret);
+  for (const secret of [`Texte source ${tag}`, right, `Autre ${tag}`, "correctIndex", `La règle le dit ${tag}`]) assert.ok(!raw.includes(secret), secret);
   const body = JSON.parse(raw);
-  assert.equal(body.attempts, 1);
-  assert.match(body.targets[0].missed[0].prompt, /Question q1/);
+  const found = body.targets.find((entry: { label: string }) => entry.label === label("secret"));
+  assert.match(found.missed[0].prompt, new RegExp(`Question q1 ${tag}`));
 });
 
 test("the endpoint refuses a period that isn't a number of days", async () => {
@@ -386,7 +473,8 @@ test("the endpoint refuses a period that isn't a number of days", async () => {
 });
 
 after(async () => {
-  await db.scheduledActivityAttempt.deleteMany();
-  await db.studySchedule.deleteMany({ where: { id: { in: scheduleIds } } });
+  await db.scheduledActivityAttempt.deleteMany({ where: { id: { in: attemptIds } } });
+  await db.quizAttempt.deleteMany({ where: { id: { in: quizIds } } });
   await db.practiceSession.deleteMany({ where: { id: { in: sessionIds } } });
+  await db.studySchedule.deleteMany({ where: { id: { in: scheduleIds } } });
 });
