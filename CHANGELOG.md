@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+46 — 2026-11-07 · Development
+
+- A job's details stay open when it starts or moves on by itself, instead of closing on you.
+
 ## 1.7.14+45 — 2026-11-07 · Development
 
 - Jobs waiting in the queue now read in the order they'll start, and each has « Lancer ensuite » and « Monter d’une place ».
