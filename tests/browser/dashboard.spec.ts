@@ -418,6 +418,8 @@ test.describe("home page surfaces", () => {
     await expect(wash).toBeVisible();
     const glass = await panel.evaluate((el) => getComputedStyle(el).backdropFilter);
     expect(glass).toContain("blur");
+    // The shell's margin settles just after load; measure once it has.
+    await page.waitForTimeout(600);
     const where = await panel.boundingBox();
 
     await page.goto("/settings");
@@ -434,6 +436,7 @@ test.describe("home page surfaces", () => {
     expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
       "rgb(255, 255, 255)",
     );
+    await page.waitForTimeout(600);
     const moved = await panel.boundingBox();
     // The same layout: within a pixel or two, as the scrollbar can differ.
     expect(Math.abs(moved!.x - where!.x)).toBeLessThan(2);
@@ -460,22 +463,25 @@ test.describe("home page surfaces", () => {
 });
 
 test("a backup holding the setting is accepted, and a wrong value is refused", async ({ request }) => {
+  // A real archive's shape, with one bad row: preferences are checked first, and the bad row then
+  // stops it, so nothing can be restored over the test data whichever way this goes.
+  const names = Object.keys((await (await request.get("/api/data/backup")).json()).database);
+  expect(names.length).toBeGreaterThan(10);
   const restore = (appearance: unknown) =>
     request.post("/api/data/backup", {
       data: {
         format: "frenchprep-portable-backup",
         version: 6,
         createdAt: new Date().toISOString(),
-        // No tables: it stops at the next check whatever happens, so no data can change.
-        database: {},
+        database: Object.fromEntries(names.map((name, index) => [name, index ? [] : [1]])),
         media: [],
         preferences: { "frenchprep:appearance": JSON.stringify(appearance) },
       },
     });
   const good = await restore({ theme: "light", pageGlass: false });
-  expect((await good.json()).error).not.toContain("preferences");
+  expect((await good.json()).error).toContain("invalid record");
   const bad = await restore({ theme: "light", pageGlass: "maybe" });
-  expect((await bad.json()).error).toContain("preferences");
+  expect((await bad.json()).error).toContain("invalid preferences");
 });
 
 test.describe("home schedule", () => {
