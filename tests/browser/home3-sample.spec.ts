@@ -22,17 +22,20 @@ async function open(page: Page, url: string, theme: string, width: number, heigh
   await page.waitForTimeout(1500);
 }
 
-for (const theme of ["light", "dark"])
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-  ])
-    test(`clean ${theme} ${width}`, async ({ page }) => {
-      await open(page, "/design/home3", theme, width, height);
-      await page.screenshot({ path: path.join(dir!, `clean-${theme}-${width}-first.png`) });
-      await page.screenshot({ path: path.join(dir!, `clean-${theme}-${width}.png`), fullPage: true, animations: "disabled" });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    });
+for (const surface of ["cartes", "verre"])
+  for (const theme of ["light", "dark"])
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ])
+      test(`clean ${surface} ${theme} ${width}`, async ({ page }) => {
+        await open(page, `/design/home3?surface=${surface}`, theme, width, height);
+        await page.screenshot({ path: path.join(dir!, `${surface}-${theme}-${width}-first.png`) });
+        // The wash is fixed to the window; a shot of the whole page has to stretch it.
+        await page.addStyleTag({ content: `[class*="wash"] { position: absolute !important; height: ${await page.evaluate(() => document.documentElement.scrollHeight)}px !important; }` });
+        await page.screenshot({ path: path.join(dir!, `${surface}-${theme}-${width}.png`), fullPage: true, animations: "disabled" });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      });
 
 for (const state of ["fini", "vide", "plein", "sansmot", "sansnews"])
   test(`clean state ${state}`, async ({ page }) => {

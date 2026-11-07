@@ -2,6 +2,8 @@ import type { SkillId } from "@/lib/skill-appearance";
 
 /** The cases the page must survive, on one set of data. */
 export type SampleState = "normal" | "plein" | "fini" | "vide" | "sansmot" | "sansnews";
+/** The two surfaces the user asked to compare: white cards, or clear glass. */
+export type SurfaceKind = "cartes" | "verre";
 
 export type Activity = {
   id: string;

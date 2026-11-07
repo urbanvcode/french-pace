@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import {
   AddIcon,
@@ -18,8 +18,9 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import SkillMark from "@/components/ui/SkillMark";
+import Surface from "@/components/ui/Surface";
 import { skills } from "@/lib/skill-appearance";
-import { dayFor, formatDuration, type Activity, type Day, type SampleState } from "./data";
+import { dayFor, formatDuration, type Activity, type Day, type SampleState, type SurfaceKind } from "./data";
 import s from "./clean.module.css";
 
 const order = (index: number) => ({ "--motion-order": index }) as CSSProperties;
@@ -124,11 +125,28 @@ function Row({
   );
 }
 
+/** One thing on its own surface: a white card, or clear glass over a soft wash of colour. */
+function Block({
+  kind,
+  className = "",
+  ...props
+}: HTMLAttributes<HTMLElement> & { kind: SurfaceKind }) {
+  return (
+    <Surface
+      as="section"
+      material={kind === "verre" ? "frost" : "surface"}
+      padding="none"
+      className={`${s.block} ${kind === "verre" ? s.clear : ""} ${className}`}
+      {...props}
+    />
+  );
+}
+
 /**
- * The home page, cleaned down to what matters: the word of the day and the day's schedule, side by
- * side with nothing around them. No boxes and no pictures. Everything else waits below, quietly.
+ * The home page, cleaned down to what matters: the word of the day and the day's schedule lead, on
+ * their own surfaces, side by side. Everything else is smaller and sits below them.
  */
-export default function CleanHome({ state }: { state: SampleState }) {
+export default function CleanHome({ state, surface }: { state: SampleState; surface: SurfaceKind }) {
   const day = dayFor(state);
   const [items, setItems] = useState(day.plan);
   const done = items.filter((item) => item.checked).length;
@@ -138,9 +156,17 @@ export default function CleanHome({ state }: { state: SampleState }) {
     setItems((current) =>
       current.map((item) => (item.id === id ? { ...item, checked: !item.checked } : item)),
     );
+  const nudges = day.due > 0 || !!day.resume;
 
   return (
-    <div className={s.home} data-clean-home>
+    <div className={s.home} data-clean-home data-surface={surface}>
+      {surface === "verre" && (
+        <div className={s.wash} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       <header className={`${s.top} motion-fade-in`}>
         <div>
           <h1>Bonjour.</h1>
@@ -152,7 +178,7 @@ export default function CleanHome({ state }: { state: SampleState }) {
       </header>
 
       <div className={s.lead}>
-        <section className={s.word} aria-label="Le mot du jour">
+        <Block kind={surface} className={`${s.word} motion-enter`} aria-label="Le mot du jour">
           <span className={s.kicker}>Le mot du jour</span>
           {day.word ? (
             <WordOfTheDay word={day.word} />
@@ -164,9 +190,14 @@ export default function CleanHome({ state }: { state: SampleState }) {
               </ControlLink>
             </div>
           )}
-        </section>
+        </Block>
 
-        <section className={`${s.schedule} motion-enter`} style={order(6)} aria-label="Programme du jour">
+        <Block
+          kind={surface}
+          className={`${s.schedule} motion-enter`}
+          style={order(4)}
+          aria-label="Programme du jour"
+        >
           <div className={s.scheduleHead}>
             <span className={s.kicker}>Aujourd’hui</span>
             {items.length > 0 && (
@@ -207,26 +238,11 @@ export default function CleanHome({ state }: { state: SampleState }) {
               </ControlLink>
             </div>
           )}
-        </section>
+        </Block>
       </div>
 
-      <div className={`${s.quiet} motion-enter`} style={order(10)}>
-        {(day.resume || day.due > 0) && (
-          <div className={s.nudges}>
-            {day.due > 0 && (
-              <ControlButton size="row" icon={<RevisionIcon size={iconSize.md} />}>
-                {day.due} mots à revoir
-              </ControlButton>
-            )}
-            {day.resume && (
-              <ControlButton size="row" icon={<RestartIcon size={iconSize.md} />}>
-                Reprendre : {day.resume.title.toLowerCase()} · {day.resume.detail}
-              </ControlButton>
-            )}
-          </div>
-        )}
-
-        <section className={s.news} aria-label="À la une">
+      <div className={`${s.lower} motion-enter`} data-solo={!nudges || undefined} style={order(8)}>
+        <Block kind={surface} aria-label="À la une">
           <div className={s.quietHead}>
             <span className={s.kicker}>À la une</span>
             <ControlLink href="/easy-news" variant="quiet" size="row" icon={<GoIcon size={iconSize.md} />}>
@@ -245,8 +261,36 @@ export default function CleanHome({ state }: { state: SampleState }) {
           ) : (
             <p className={s.note}>Les titres du jour ne sont pas encore arrivés.</p>
           )}
-        </section>
+        </Block>
 
+        {nudges && (
+          <div className={s.side}>
+            {day.due > 0 && (
+              <Block kind={surface} className={s.nudge} aria-label="Mots à revoir">
+                <p>
+                  <strong>{day.due}</strong> mots à revoir
+                </p>
+                <ControlButton size="row" icon={<RevisionIcon size={iconSize.md} />}>
+                  Réviser
+                </ControlButton>
+              </Block>
+            )}
+            {day.resume && (
+              <Block kind={surface} className={s.nudge} aria-label="Là où vous en étiez">
+                <p>
+                  {day.resume.title}
+                  <small>{day.resume.detail}</small>
+                </p>
+                <ControlButton size="row" icon={<RestartIcon size={iconSize.md} />}>
+                  Reprendre
+                </ControlButton>
+              </Block>
+            )}
+          </div>
+        )}
+      </div>
+
+      <Block kind={surface} className={`${s.foldBlock} motion-enter`} style={order(10)} aria-label="Mes progrès">
         <details className={s.fold}>
           <summary>
             <MoreIcon size={iconSize.md} />
@@ -280,14 +324,14 @@ export default function CleanHome({ state }: { state: SampleState }) {
             </ControlLink>
           </div>
         </details>
+      </Block>
 
-        <nav className={s.ways} aria-label="Aller à">
-          <a href="/vocabulary">Vocabulaire</a>
-          <a href="/grammar">Grammaire</a>
-          <a href="/text-analysis?mode=writing">Écriture libre</a>
-          <a href="/daily-french">Daily French</a>
-        </nav>
-      </div>
+      <nav className={s.ways} aria-label="Aller à">
+        <a href="/vocabulary">Vocabulaire</a>
+        <a href="/grammar">Grammaire</a>
+        <a href="/text-analysis?mode=writing">Écriture libre</a>
+        <a href="/daily-french">Daily French</a>
+      </nav>
     </div>
   );
 }
