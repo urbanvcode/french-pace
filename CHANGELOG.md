@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+45 — 2026-11-07 · Development
+
+- Jobs waiting in the queue now read in the order they'll start, and each has « Lancer ensuite » and « Monter d’une place ».
+- The order you choose is kept across a restart, and a running job is never interrupted.
+
 ## 1.7.14+44 — 2026-11-07 · Development
 
 - The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from.
