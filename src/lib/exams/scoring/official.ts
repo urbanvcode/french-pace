@@ -12,11 +12,7 @@ import {
 import type { EstimateBasis } from "./types";
 
 export function officialNclc(exam: ExamName, skill: Competency, score: number) {
-  if (
-    !Number.isFinite(score) ||
-    score < 0 ||
-    score > scoreMaximum(exam, skill)
-  )
+  if (!Number.isFinite(score) || score < 0 || score > scoreMaximum(exam, skill))
     throw new Error("Score hors échelle.");
   return nclcFromScore(exam, skill, score);
 }

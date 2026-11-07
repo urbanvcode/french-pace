@@ -8,11 +8,7 @@
 import { cefrTables, scoreMaximum } from "../formats";
 import { isLevel, levels } from "./breakdown";
 import { insufficient, provisional } from "./estimate";
-import type {
-  Expression,
-  ExamName,
-  LevelEstimate,
-} from "./types";
+import type { Expression, ExamName, LevelEstimate } from "./types";
 
 /** Half-width of the range on each exam's scale. App's choice, not an exam fact. */
 export const expressionHalfWidth: Record<ExamName, number> = {
@@ -24,10 +20,7 @@ export const expressionHalfWidth: Record<ExamName, number> = {
  * The score each level maps to: the middle of its band, rounded up. On TCF /20 that is
  * 1, 4, 8, 12, 16, 19; on TEF /699 it is 150, 250, 350, 450, 550, 650.
  */
-export function expressionAnchors(
-  exam: ExamName,
-  skill: Expression,
-): number[] {
+export function expressionAnchors(exam: ExamName, skill: Expression): number[] {
   const bands = cefrTables[exam][0].bands[skill];
   const max = scoreMaximum(exam, skill);
   return levels.map((level, i) => {
@@ -52,8 +45,10 @@ export function estimateExpression(
   if (!bands.every(isLevel))
     return insufficient(exam, skill, text, "unknown-band");
   const ability =
-    bands.reduce((sum, b) => sum + levels.indexOf(b as (typeof levels)[number]), 0) /
-    bands.length;
+    bands.reduce(
+      (sum, b) => sum + levels.indexOf(b as (typeof levels)[number]),
+      0,
+    ) / bands.length;
   const anchors = expressionAnchors(exam, skill);
   const index = Math.floor(ability),
     fraction = ability - index;

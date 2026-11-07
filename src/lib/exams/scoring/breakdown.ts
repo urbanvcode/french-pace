@@ -35,7 +35,11 @@ export function tallyByPart(items: ScoredItem[]): PartTally[] {
   const rows = new Map<string, PartTally>();
   for (const item of items) {
     if (!item.part) continue;
-    const row = rows.get(item.part) ?? { part: item.part, correct: 0, total: 0 };
+    const row = rows.get(item.part) ?? {
+      part: item.part,
+      correct: 0,
+      total: 0,
+    };
     row.total += 1;
     if (item.correct) row.correct += 1;
     rows.set(item.part, row);
@@ -54,7 +58,8 @@ export function partOfQuestion(
   questionNumber: number,
 ): string | null {
   const part = currentFormat(exam)[skill].parts.find(
-    (p) => questionNumber >= p.firstQuestion && questionNumber <= p.lastQuestion,
+    (p) =>
+      questionNumber >= p.firstQuestion && questionNumber <= p.lastQuestion,
   );
   return part ? part.label : null;
 }

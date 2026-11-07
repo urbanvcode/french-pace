@@ -36,7 +36,8 @@ const stored = (over: Record<string, unknown>) => ({
   centralScore: 3,
   scoreRange: [1, 5],
   scale: "/20",
-  explanation: "Projection indicative de la grille CECR. Évaluation IA formative, sans calibration officielle.",
+  explanation:
+    "Projection indicative de la grille CECR. Évaluation IA formative, sans calibration officielle.",
   version: "practice-ability-v2",
   ...over,
 });
@@ -48,7 +49,14 @@ async function seed(estimate: Record<string, unknown>) {
       questionsJson: JSON.stringify([unit]),
       metaJson: JSON.stringify({
         title: "Expression écrite test",
-        config: { exam: "tcf", skill: "writing", scope: "full", level: "B1", theme: "", instructions: "" },
+        config: {
+          exam: "tcf",
+          skill: "writing",
+          scope: "full",
+          level: "B1",
+          theme: "",
+          instructions: "",
+        },
       }),
     },
   });
@@ -74,38 +82,61 @@ async function seed(estimate: Record<string, unknown>) {
         answers: {},
         turns: {},
         recordings: {},
-        result: { score: 0, total: 1, unanswered: 0, estimate, breakdown: {}, corrections: [] },
+        result: {
+          score: 0,
+          total: 1,
+          unanswered: 0,
+          estimate,
+          breakdown: {},
+          corrections: [],
+        },
       }),
     },
   });
   return { set, attempt };
 }
 
-test("an old attempt shows its stored level and says what the grid reads now", async ({ page }) => {
+test("an old attempt shows its stored level and says what the grid reads now", async ({
+  page,
+}) => {
   const { set, attempt } = await seed(stored({}));
   await page.goto(`/exams/${set.id}?attempt=${attempt.id}`);
-  const cefr = page.locator("[class*=\"__cefr\"]").first();
+  const cefr = page.locator('[class*="__cefr"]').first();
   await expect(cefr).toContainText("A1");
   await expect(cefr).not.toContainText("A2");
   await expect(page.getByText("NCLC ESTIMÉ")).toBeVisible();
   await expect(
-    page.getByText(/Le niveau affiché est celui calculé lors de cette tentative/),
+    page.getByText(
+      /Le niveau affiché est celui calculé lors de cette tentative/,
+    ),
   ).toContainText("A2 (NCLC <4)");
   // The score range is the stored one.
   await page.getByText("Comprendre cette estimation").click();
   await expect(page.getByText(/est de 1–5 \/20/)).toBeVisible();
 });
 
-test("an attempt whose labels agree with today's grid shows no note", async ({ page }) => {
+test("an attempt whose labels agree with today's grid shows no note", async ({
+  page,
+}) => {
   const { set, attempt } = await seed(
-    stored({ cefr: "A2", nclc: "4", centralScore: 4, scoreRange: [2, 6], version: "practice-ability-v3" }),
+    stored({
+      cefr: "A2",
+      nclc: "4",
+      centralScore: 4,
+      scoreRange: [2, 6],
+      version: "practice-ability-v3",
+    }),
   );
   await page.goto(`/exams/${set.id}?attempt=${attempt.id}`);
   await expect(page.getByText("CECR ESTIMÉ")).toBeVisible();
-  await expect(page.getByText(/Le niveau affiché est celui calculé/)).toHaveCount(0);
+  await expect(
+    page.getByText(/Le niveau affiché est celui calculé/),
+  ).toHaveCount(0);
 });
 
-test("the exams page shows the stored label, not a new one", async ({ page }) => {
+test("the exams page shows the stored label, not a new one", async ({
+  page,
+}) => {
   await seed(stored({ cefr: "A1", centralScore: 3 }));
   await page.goto("/exams");
   const panel = page

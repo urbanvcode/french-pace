@@ -8,7 +8,13 @@ import { insufficient } from "./estimate";
 import type { LevelEstimate, ScoreInput } from "./types";
 
 export * from "./types";
-export { levels, isLevel, partOfQuestion, tallyByLevel, tallyByPart } from "./breakdown";
+export {
+  levels,
+  isLevel,
+  partOfQuestion,
+  tallyByLevel,
+  tallyByPart,
+} from "./breakdown";
 export type { Level } from "./breakdown";
 export { officialCefr, officialNclc, currentBasis } from "./official";
 export {
@@ -47,6 +53,11 @@ export function scoreExam(input: ScoreInput): LevelEstimate {
         input.eligible,
       );
     case "withheld":
-      return insufficient(input.exam, input.skill, input.explanation, "withheld");
+      return insufficient(
+        input.exam,
+        input.skill,
+        input.explanation,
+        "withheld",
+      );
   }
 }

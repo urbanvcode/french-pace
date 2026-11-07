@@ -1,5 +1,10 @@
 // Shapes for practice scoring. Data only: pure, no server imports, safe in client screens.
-import type { Competency, Comprehension, ExamName, Expression } from "../formats";
+import type {
+  Competency,
+  Comprehension,
+  ExamName,
+  Expression,
+} from "../formats";
 
 export type { Competency, Comprehension, ExamName, Expression };
 

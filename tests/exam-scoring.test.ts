@@ -48,7 +48,10 @@ const parseItems = (text: string): ScoredItem[] =>
     correct: t.endsWith("+"),
   }));
 const spread = (n: number) =>
-  Array.from({ length: n }, (_, i) => levels[Math.min(5, Math.floor((i * 6) / n))]);
+  Array.from(
+    { length: n },
+    (_, i) => levels[Math.min(5, Math.floor((i * 6) / n))],
+  );
 const first = (n: number, k: number): ScoredItem[] =>
   spread(n).map((level, i) => ({ level, correct: i < k }));
 
@@ -90,7 +93,11 @@ test("fixtures: comprehension is exactly what it was before 13.4", () => {
     const { nclcRange, reason, ...rest } = c.v3;
     void nclcRange;
     void reason;
-    const { nclcRange: n2, reason: r2, ...before } = {
+    const {
+      nclcRange: n2,
+      reason: r2,
+      ...before
+    } = {
       nclcRange: null,
       reason: null,
       ...c.v2,
@@ -108,8 +115,10 @@ test("fixtures: expression changed only for TCF, and only where an average sits 
       JSON.stringify({ ...x.v2, nclcRange: undefined, reason: undefined }),
   );
   const abilityOf = (bands: string[]) =>
-    bands.reduce((s, b) => s + levels.indexOf(b as (typeof levels)[number]), 0) /
-    bands.length;
+    bands.reduce(
+      (s, b) => s + levels.indexOf(b as (typeof levels)[number]),
+      0,
+    ) / bands.length;
   for (const x of changed) {
     assert.equal(x.exam, "tcf");
     const ability = abilityOf(x.bands);
@@ -119,8 +128,10 @@ test("fixtures: expression changed only for TCF, and only where an average sits 
   // averages strictly between A1 and B1 move: 15 band combinations, on each of two skills.
   assert.equal(changed.length, 30);
   const levelChanged = changed.filter(
-    (x: { v2: { cefr: string; nclc: string }; v3: { cefr: string; nclc: string } }) =>
-      x.v2.cefr !== x.v3.cefr || x.v2.nclc !== x.v3.nclc,
+    (x: {
+      v2: { cefr: string; nclc: string };
+      v3: { cefr: string; nclc: string };
+    }) => x.v2.cefr !== x.v3.cefr || x.v2.nclc !== x.v3.nclc,
   );
   assert.equal(levelChanged.length, 8);
   for (const x of levelChanged) {
@@ -196,7 +207,12 @@ test("comprehension: hand-checked cases", () => {
   // More right never lowers the estimate.
   let last = -1;
   for (let k = 0; k <= 39; k++) {
-    const c = estimateComprehension("tcf", "reading", first(39, k), true).centralScore!;
+    const c = estimateComprehension(
+      "tcf",
+      "reading",
+      first(39, k),
+      true,
+    ).centralScore!;
     assert.ok(c >= last, `k=${k}`);
     last = c;
   }
@@ -210,7 +226,10 @@ test("insufficient states keep their reason, scale and wording", () => {
   const fewLevels = estimateComprehension(
     "tcf",
     "reading",
-    first(39, 39).map((i) => ({ ...i, level: i.level === "C2" || i.level === "C1" ? "B2" : i.level })),
+    first(39, 39).map((i) => ({
+      ...i,
+      level: i.level === "C2" || i.level === "C1" ? "B2" : i.level,
+    })),
     true,
   );
   assert.equal(fewLevels.reason, "too-few-levels");
@@ -226,7 +245,10 @@ test("insufficient states keep their reason, scale and wording", () => {
   );
   assert.equal(unknown.reason, "unknown-difficulty");
   assert.equal(unknown.explanation, "Difficulté des questions non renseignée.");
-  assert.equal(estimateExpression("tcf", "writing", [], true).reason, "no-tasks");
+  assert.equal(
+    estimateExpression("tcf", "writing", [], true).reason,
+    "no-tasks",
+  );
   assert.equal(
     estimateExpression("tef", "speaking", ["B2", "D9"], true).reason,
     "unknown-band",
@@ -268,7 +290,10 @@ test("a new estimate stores its version and the data versions it used", () => {
     assert.match(e.basis!.nclcTable, new RegExp(`^${exam}-nclc-`));
   }
   assert.equal(scoringVersions[0].id, scoringVersion);
-  assert.equal(new Set(scoringVersions.map((v) => v.id)).size, scoringVersions.length);
+  assert.equal(
+    new Set(scoringVersions.map((v) => v.id)).size,
+    scoringVersions.length,
+  );
   assert.ok(isCurrentVersion(scoringVersion));
   assert.ok(!isCurrentVersion("practice-ability-v2"));
   assert.ok(!isCurrentVersion(undefined));
@@ -340,14 +365,25 @@ test("breakdown: counts by level and by part, and the tasks as the evaluation ga
     { task: 3, level: "B1" },
   ]);
   // Counts only: nothing in a breakdown reads as a rate or a verdict.
-  assert.ok(!JSON.stringify(full.breakdown).match(/percent|rate|ratio|official/i));
-  assert.equal(estimateComprehension("tcf", "reading", first(20, 20), true).breakdown, undefined);
+  assert.ok(
+    !JSON.stringify(full.breakdown).match(/percent|rate|ratio|official/i),
+  );
+  assert.equal(
+    estimateComprehension("tcf", "reading", first(20, 20), true).breakdown,
+    undefined,
+  );
 });
 
 test("part of a question comes from the format data", () => {
-  assert.equal(partOfQuestion("tef", "reading", 1), "Documents de la vie quotidienne");
+  assert.equal(
+    partOfQuestion("tef", "reading", 1),
+    "Documents de la vie quotidienne",
+  );
   assert.equal(partOfQuestion("tef", "reading", 40), "Articles de presse");
-  assert.equal(partOfQuestion("tcf", "listening", 5), "Question et réponses orales");
+  assert.equal(
+    partOfQuestion("tcf", "listening", 5),
+    "Question et réponses orales",
+  );
   assert.equal(partOfQuestion("tcf", "listening", 40), null);
   for (const exam of exams)
     for (const skill of ["reading", "listening"] as const) {
@@ -371,7 +407,11 @@ test("an old attempt shows its stored labels, and today's reading of the same sc
   });
   const copy = JSON.stringify(stored);
   const shown = displayEstimate(stored, "tcf", "writing");
-  assert.equal(shown.estimate, stored, "the stored object itself, not a recalculation");
+  assert.equal(
+    shown.estimate,
+    stored,
+    "the stored object itself, not a recalculation",
+  );
   assert.equal(shown.estimate.cefr, "A1");
   assert.equal(shown.centralScore, 3);
   assert.deepEqual(shown.restated, { cefr: "A2", nclc: "<4" });
@@ -379,16 +419,31 @@ test("an old attempt shows its stored labels, and today's reading of the same sc
   assert.equal(JSON.stringify(stored), copy);
   // 100 on /699 was A1, and is below A1 today.
   const reading = displayEstimate(
-    { ...stored, cefr: "A1", nclc: "<4", centralScore: 100, scoreRange: [20, 180], scale: "/699" },
+    {
+      ...stored,
+      cefr: "A1",
+      nclc: "<4",
+      centralScore: 100,
+      scoreRange: [20, 180],
+      scale: "/699",
+    },
     "tcf",
     "reading",
   );
   assert.deepEqual(reading.restated, { cefr: "<A1", nclc: "<4" });
   // Same level, different NCLC: still reported, because the NCLC is what an immigration file uses.
-  const sameLevel = displayEstimate({ ...stored, cefr: "A2", nclc: "<4", centralScore: 4 }, "tcf", "writing");
+  const sameLevel = displayEstimate(
+    { ...stored, cefr: "A2", nclc: "<4", centralScore: 4 },
+    "tcf",
+    "writing",
+  );
   assert.deepEqual(sameLevel.restated, { cefr: "A2", nclc: "4" });
   // Different level, same NCLC.
-  const sameNclc = displayEstimate({ ...stored, cefr: "A1", nclc: "<4", centralScore: 3 }, "tcf", "writing");
+  const sameNclc = displayEstimate(
+    { ...stored, cefr: "A1", nclc: "<4", centralScore: 3 },
+    "tcf",
+    "writing",
+  );
   assert.deepEqual(sameNclc.restated, { cefr: "A2", nclc: "<4" });
   // An attempt whose labels still agree has nothing beside it.
   const agree = displayEstimate(
@@ -416,7 +471,11 @@ test("an old attempt shows its stored labels, and today's reading of the same sc
   assert.equal(oldest.centralScore, 3);
   // No level, nothing to compare; a score outside the scale cannot be compared.
   assert.equal(
-    displayEstimate(insufficientEstimate("tcf", "writing", "x"), "tcf", "writing").restated,
+    displayEstimate(
+      insufficientEstimate("tcf", "writing", "x"),
+      "tcf",
+      "writing",
+    ).restated,
     null,
   );
   assert.equal(
@@ -426,14 +485,40 @@ test("an old attempt shows its stored labels, and today's reading of the same sc
 });
 
 test("scoring is pure: no input changes, the same input gives the same result", () => {
-  const items = Object.freeze(first(39, 22).map((i) => Object.freeze({ ...i })));
+  const items = Object.freeze(
+    first(39, 22).map((i) => Object.freeze({ ...i })),
+  );
   const bands = Object.freeze(["B1", "B2"]) as unknown as string[];
-  const a = scoreExam({ kind: "comprehension", exam: "tef", skill: "listening", items: items as ScoredItem[], eligible: true });
-  const b = scoreExam({ kind: "comprehension", exam: "tef", skill: "listening", items: items as ScoredItem[], eligible: true });
+  const a = scoreExam({
+    kind: "comprehension",
+    exam: "tef",
+    skill: "listening",
+    items: items as ScoredItem[],
+    eligible: true,
+  });
+  const b = scoreExam({
+    kind: "comprehension",
+    exam: "tef",
+    skill: "listening",
+    items: items as ScoredItem[],
+    eligible: true,
+  });
   assert.deepEqual(a, b);
   assert.deepEqual(
-    scoreExam({ kind: "expression", exam: "tcf", skill: "writing", bands, eligible: true }),
-    scoreExam({ kind: "expression", exam: "tcf", skill: "writing", bands, eligible: true }),
+    scoreExam({
+      kind: "expression",
+      exam: "tcf",
+      skill: "writing",
+      bands,
+      eligible: true,
+    }),
+    scoreExam({
+      kind: "expression",
+      exam: "tcf",
+      skill: "writing",
+      bands,
+      eligible: true,
+    }),
   );
   assert.throws(
     () =>
@@ -458,7 +543,12 @@ test("scoring is pure: no input changes, the same input gives the same result", 
     /expression/,
   );
   assert.equal(
-    scoreExam({ kind: "withheld", exam: "tef", skill: "speaking" as Competency, explanation: "Pas d'audio" }).scale,
+    scoreExam({
+      kind: "withheld",
+      exam: "tef",
+      skill: "speaking" as Competency,
+      explanation: "Pas d'audio",
+    }).scale,
     "/699",
   );
 });
@@ -467,11 +557,23 @@ test("the old function names go through the one entry point", () => {
   const items = first(40, 31);
   assert.deepEqual(
     estimateComprehension("tef", "reading", items, true),
-    scoreExam({ kind: "comprehension", exam: "tef", skill: "reading", items, eligible: true }),
+    scoreExam({
+      kind: "comprehension",
+      exam: "tef",
+      skill: "reading",
+      items,
+      eligible: true,
+    }),
   );
   assert.deepEqual(
     estimateExpression("tcf", "speaking", ["B1"], true),
-    scoreExam({ kind: "expression", exam: "tcf", skill: "speaking", bands: ["B1"], eligible: true }),
+    scoreExam({
+      kind: "expression",
+      exam: "tcf",
+      skill: "speaking",
+      bands: ["B1"],
+      eligible: true,
+    }),
   );
 });
 
@@ -500,7 +602,9 @@ test("scoring stays pure and has one way in", () => {
     if (file.startsWith("src/lib/exams/scoring/")) continue;
     const text = readFileSync(file, "utf8");
     assert.ok(
-      !/exams\/scoring\/(comprehension|expression|estimate|official|breakdown|display|versions|types)/.test(text),
+      !/exams\/scoring\/(comprehension|expression|estimate|official|breakdown|display|versions|types)/.test(
+        text,
+      ),
       `${file} imports a scoring internal`,
     );
   }
@@ -524,33 +628,78 @@ test("what the graders store on a new attempt: version, data versions and breakd
     type: i < 20 ? "everyday" : "press",
     difficultyLevel: level,
     questions: [
-      { id: `q${i}`, difficultyLevel: level, correctOption: "A", explanation: "", distractorNotes: [], evidence: "" },
+      {
+        id: `q${i}`,
+        difficultyLevel: level,
+        correctOption: "A",
+        explanation: "",
+        distractorNotes: [],
+        evidence: "",
+      },
     ],
   }));
-  const answers = Object.fromEntries(levelsOf.map((_, i) => [`q${i}`, i < 25 ? "A" : "B"]));
-  const graded = gradeExam(readingUnits as never, answers as never, "tcf", true);
+  const answers = Object.fromEntries(
+    levelsOf.map((_, i) => [`q${i}`, i < 25 ? "A" : "B"]),
+  );
+  const graded = gradeExam(
+    readingUnits as never,
+    answers as never,
+    "tcf",
+    true,
+  );
   assert.equal(graded.estimate.status, "provisional");
   assert.equal(graded.estimate.version, scoringVersion);
-  assert.equal(graded.estimate.basis?.formatVersion, currentFormat("tcf").version);
+  assert.equal(
+    graded.estimate.basis?.formatVersion,
+    currentFormat("tcf").version,
+  );
   assert.equal(graded.estimate.breakdown?.byLevel?.length, 6);
-  assert.deepEqual(graded.breakdown.everyday, { correct: 20, total: 20 }, "the section breakdown is still stored");
+  assert.deepEqual(
+    graded.breakdown.everyday,
+    { correct: 20, total: 20 },
+    "the section breakdown is still stored",
+  );
   // The old estimate JSON of an unfinished or short series is still insufficient with the same wording.
-  const short = gradeExam(readingUnits as never, answers as never, "tcf", false);
+  const short = gradeExam(
+    readingUnits as never,
+    answers as never,
+    "tcf",
+    false,
+  );
   assert.equal(short.estimate.status, "insufficient");
   assert.equal(short.estimate.reason, "withheld");
   const listeningUnits = levelsOf.map((level, i) => ({
     plan: { id: `l${i}`, type: i < 10 ? "dialogue" : "report", level },
-    questions: [{ id: `lq${i}`, difficultyLevel: level, answer: 0, evidence: "", explanation: "", distractors: [] }],
+    questions: [
+      {
+        id: `lq${i}`,
+        difficultyLevel: level,
+        answer: 0,
+        evidence: "",
+        explanation: "",
+        distractors: [],
+      },
+    ],
   }));
   const state = {
-    answers: Object.fromEntries(levelsOf.map((_, i) => [`lq${i}`, i < 25 ? 0 : 1])),
+    answers: Object.fromEntries(
+      levelsOf.map((_, i) => [`lq${i}`, i < 25 ? 0 : 1]),
+    ),
     interrupted: false,
     consumed: listeningUnits.map((u) => u.plan.id),
   };
-  const marked = markListening({ exam: "tef", scope: "full" } as never, listeningUnits as never, state as never);
+  const marked = markListening(
+    { exam: "tef", scope: "full" } as never,
+    listeningUnits as never,
+    state as never,
+  );
   assert.equal(marked.estimate.version, scoringVersion);
   assert.equal(marked.estimate.status, "provisional");
   assert.deepEqual(marked.breakdown.dialogue, { correct: 10, total: 10 });
-  const interrupted = markListening({ exam: "tef", scope: "full" } as never, listeningUnits as never, { ...state, interrupted: true } as never);
+  const interrupted = markListening(
+    { exam: "tef", scope: "full" } as never,
+    listeningUnits as never,
+    { ...state, interrupted: true } as never,
+  );
   assert.equal(interrupted.estimate.reason, "withheld");
 });

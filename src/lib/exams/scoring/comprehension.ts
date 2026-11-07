@@ -11,7 +11,12 @@
 import { currentFormat } from "../formats";
 import { levels, tallyByLevel, tallyByPart } from "./breakdown";
 import { insufficient, provisional } from "./estimate";
-import type { Comprehension, ExamName, LevelEstimate, ScoredItem } from "./types";
+import type {
+  Comprehension,
+  ExamName,
+  LevelEstimate,
+  ScoredItem,
+} from "./types";
 
 /** App's choice, not an exam fact: fewer questions than this cannot give a level. */
 export const minimumQuestions = 30;
