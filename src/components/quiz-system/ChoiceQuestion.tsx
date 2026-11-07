@@ -106,6 +106,7 @@ function useSound() {
     setNow({ key, phase: "loading" });
     try {
       await playFrenchAudio(text, {
+        source: { title: "Question", hideText: true },
         onStart: () => {
           if (current.current === key) setNow({ key, phase: "playing" });
         },

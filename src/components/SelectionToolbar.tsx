@@ -264,7 +264,7 @@ export default function SelectionToolbar() {
           data-action="audio"
           aria-label="Écouter"
           onClick={() => {
-            void playFrenchAudio(selection.text);
+            void playFrenchAudio(selection.text, { source: { title: "Votre sélection" } });
             dismiss();
           }}
         >

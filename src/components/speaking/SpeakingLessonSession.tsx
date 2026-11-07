@@ -159,6 +159,7 @@ export default function SpeakingLessonSession({
     if (!evaluation || playingModel) return;
     setPlayingModel(true);
     await playFrenchAudio(evaluation.nativeModelResponse, {
+      source: { title: "Réponse modèle" },
       onEnded: () => setPlayingModel(false),
       onError: () => setPlayingModel(false),
     });

@@ -244,6 +244,7 @@ export default function GuidedSpeakingLesson({
     setIsPlayingModel(true);
     try {
       await playFrenchAudio(evaluation.nativeModelResponse, {
+        source: { title: "Réponse modèle" },
         onEnded: () => setIsPlayingModel(false),
         onError: () => setIsPlayingModel(false),
       });

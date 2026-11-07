@@ -201,7 +201,7 @@ export default function GrammarExamplesSection({
                   aria-label={`Écouter l’exemple ${index + 1}`}
                   tooltip="Écouter l’exemple"
                   onClick={() =>
-                    void playFrenchAudio(example.french).catch((cause) =>
+                    void playFrenchAudio(example.french, { source: { title: "Exemple de grammaire" } }).catch((cause) =>
                       setError(
                         cause instanceof Error
                           ? cause.message

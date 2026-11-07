@@ -15,6 +15,7 @@ import {
   type KnownJobs,
 } from "@/lib/job-events";
 import { jobListItems, type JobSnapshot } from "@/lib/job-list";
+import { queueBarShows, readQueueChoices } from "@/lib/job-queue-settings";
 import { changeQueue } from "@/lib/job-queue-client";
 import { ShelfPiece } from "./shelf/ShelfProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -41,11 +42,13 @@ const HIDDEN_POLL_MS = 15_000;
 const unfinished = ["queued", "processing", "paused", "pausing", "waiting_input"];
 
 /** While the tab is out of sight, its title says a job has ended. It goes once the tab is seen. */
-function useJobTabTitle() {
+function useJobTabTitle(enabled: boolean) {
+  const allowed = useRef(enabled);
+  allowed.current = enabled;
   useEffect(() => {
     let shown: JobEvent["kind"] | null = null;
     const stop = subscribeJobEvents((event) => {
-      if (!document.hidden) return;
+      if (!document.hidden || !allowed.current) return;
       shown = strongerJobEvent(shown, event.kind);
       document.title = withJobTitle(document.title, shown);
     });
@@ -97,7 +100,8 @@ export default function AIJobBar() {
   const knownCompleted = useRef<Set<string> | null>(null);
   const knownJobs = useRef<KnownJobs | null>(null);
   const firstSnapshot = useRef(true);
-  useJobTabTitle();
+  const choices = readQueueChoices(data.settings);
+  useJobTabTitle(choices.tabTitle);
   const apply = useCallback((next: JobSnapshot) => {
     const now = Date.now();
     window.dispatchEvent(
@@ -175,12 +179,7 @@ export default function AIJobBar() {
         }
       : item,
   );
-  const visible =
-    items.length > 0 &&
-    !(
-      data.settings.autoClose &&
-      items.every((job) => job.status === "completed")
-    );
+  const visible = queueBarShows(choices, items.map((job) => job.status));
   useEffect(() => {
     // Nothing left to show: close it, so later work appears as the quiet pill.
     if (!visible && !firstSnapshot.current) setExpanded(false);
@@ -202,6 +201,7 @@ export default function AIJobBar() {
               expanded={expanded}
               onExpand={() => setExpanded(!expanded)}
               settings={data.settings}
+              choices={choices}
               onChange={refresh}
               onSnapshot={apply}
             />
@@ -209,6 +209,7 @@ export default function AIJobBar() {
         )}
         <JobNotice
           silent={expanded}
+          kinds={choices.notice ? (choices.show === "hidden" ? "failures" : "all") : "none"}
           onOpen={(event) => event.contextResult && setContextResult(event.contextResult)}
           onRetry={(event) =>
             void changeQueue({ action: "retry", id: event.id, target: event.target })

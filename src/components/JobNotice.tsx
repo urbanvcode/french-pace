@@ -33,11 +33,14 @@ const popupOpen = () =>
  */
 export default function JobNotice({
   silent,
+  kinds,
   onOpen,
   onRetry,
 }: {
   /** The list is open, so it says this itself. */
   silent: boolean;
+  /** The learner's settings: hidden, the list speaks only of what failed. */
+  kinds: "all" | "failures" | "none";
   /** For a result that opens in place rather than at an address. */
   onOpen: (event: JobEvent) => void;
   onRetry: (event: JobEvent) => void;
@@ -46,9 +49,16 @@ export default function JobNotice({
   // Read when an event arrives: one kept while the list was open would show when it closes.
   const quiet = useRef(silent);
   quiet.current = silent;
+  const allowed = useRef(kinds);
+  allowed.current = kinds;
   useEffect(
     () =>
       subscribeJobEvents((next) => {
+        if (
+          allowed.current === "none" ||
+          (allowed.current === "failures" && next.kind !== "failed")
+        )
+          return;
         if (worthANotice(next) && !quiet.current && !popupOpen())
           setEvent(next);
       }),

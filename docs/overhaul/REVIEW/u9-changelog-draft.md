@@ -1,8 +1,0 @@
-- Three new buttons at the foot of the menu, and on a phone's top strip: notifications, messages and your profile.
-- Notifications list finished jobs with one click to the result, failed jobs with a plain reason and Réessayer, today's plan, a missed day, words and points to review, and the latest update. What you've read stays read after a reload.
-- Messages opens a "coming later" panel, for partners and the community after 2.0.
-- The profile menu holds your name and picture, the theme, Réglages and backup. The menu's old "Mode clair / IA et réglages" line is gone.
-- The new buttons are thick tinted glass by default, with plain versions under the same setting as the ring and bars.
-- Every colourful animation now takes the colours of the logo's flag. Right answers stay green.
-- The sound card's pause and stop are redrawn, in the same glass or in plain ink.
-- Perles' middle bead now reads white, like the logo's dots.

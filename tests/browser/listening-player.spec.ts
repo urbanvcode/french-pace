@@ -504,6 +504,75 @@ test("visual settings change voices, instant speed and saved notes without dropd
   await expect(page.getByRole("radio", { name: /Le budget/ })).toHaveAttribute("aria-checked", "true");
 });
 
+test("U.7: the sound popup and this screen are one player, and the transcript stays hidden until it's revealed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addInitScript(() => {
+    const seen = window as unknown as { __audios: HTMLAudioElement[] };
+    seen.__audios = [];
+    const Real = window.Audio;
+    window.Audio = function (src?: string) {
+      const audio = new Real(src);
+      seen.__audios.push(audio);
+      return audio;
+    } as unknown as typeof Audio;
+  });
+  const state = await setup(page, false, true);
+  state.release();
+  await page.goto(url);
+  const player = page.getByRole("region", { name: "Document sonore" });
+  const listen = player.getByRole("button", { name: "Écouter le document", exact: true });
+  await expect(listen).toBeEnabled();
+  const pill = page.locator(".global-audio-pill");
+  await expect(pill, "a screen waiting to be played doesn't take the popup").toHaveCount(0);
+  await listen.click();
+  await expect(pill).toBeVisible();
+  await page.locator("[data-sound-entry]:visible").click();
+  const panel = page.locator("[data-panel=sound]");
+  await expect(panel.locator("[data-sound-title]")).toHaveText(listeningExercise.title);
+  await expect(panel.locator("[data-sentence]"), "the text is what's being tested").toHaveCount(0);
+
+  // The popup moves the screen.
+  const slider = player.getByRole("slider", { name: "Position d’écoute" });
+  const bar = panel.getByRole("slider", { name: /Position/ });
+  const forward = panel.getByRole("button", { name: "Avancer de 10 secondes" });
+  await forward.click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(8);
+  await expect.poll(async () => Math.abs(Number(await slider.inputValue()) - Number(await bar.inputValue()))).toBeLessThan(1);
+  const back = Number(await slider.inputValue());
+  await panel.getByRole("button", { name: "Reculer de 10 secondes" }).click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(back - 5);
+
+  // What the screen says it's playing at is what the file really plays at, from the first.
+  const screenSays = await player.getByText("adapté au niveau").innerText();
+  const screenRate = Number(screenSays.match(/[\d.]+(?=×)/)![0]);
+  expect(screenRate, "a speed other than the browser's default, or this proves nothing").not.toBe(1);
+  const realRate = () => page.evaluate(() => (window as unknown as { __audios: HTMLAudioElement[] }).__audios.at(-1)?.playbackRate);
+  expect(await realRate()).toBe(screenRate);
+  // Speed from the popup is the screen's speed, saved where the screen keeps it.
+  await panel.getByRole("button", { name: "1,15×" }).click();
+  await expect.poll(realRate).toBe(1.15);
+  await expect(player.getByText("1.15×", { exact: false }).first()).toBeVisible();
+  await expect(panel.getByRole("button", { name: "1,15×" })).toHaveAttribute("aria-pressed", "true");
+
+  // The screen moves the popup.
+  await slider.press("Home");
+  await expect.poll(async () => Number(await bar.inputValue())).toBeLessThan(2);
+
+  // Its pause is the screen's pause.
+  await panel.getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
+  await expect(player.getByRole("button", { name: "Continuer l’écoute", exact: true })).toBeVisible();
+
+  // Revealed here, the sentence shows there too.
+  await player.getByRole("button", { name: "Afficher la transcription", exact: true }).click();
+  await expect(panel.locator("[data-sentence]")).toContainText(listeningExercise.turns[0].text.slice(0, 20));
+
+  // Stop leaves the popup and the screen paused where it was.
+  await panel.getByRole("button", { name: /Arrêter/ }).click();
+  await expect(pill).toHaveCount(0);
+});
+
 test("transcript follows playback and paused waveform seeks inside its own scroll container", async ({
   page,
 }) => {

@@ -42,6 +42,7 @@ export default function StoryPassage({
           <PracticeAudioButton
             text={story.text}
             label="Écouter le récit"
+            showText
             accessibleLabel="Écouter le récit"
             buttonClassName={s.iconButton}
           />

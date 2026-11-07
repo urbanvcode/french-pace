@@ -88,7 +88,7 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await page.route("**/api/ai/queue", (route) => {
     if (route.request().method() === "PATCH") {
       const body = route.request().postDataJSON();
-      if (body.action === "auto_close") settings.autoClose = body.enabled;
+      if (body.action === "settings") Object.assign(settings, body.choices);
       else {
         const affected = jobs.filter((job) => !body.id || job.id === body.id);
         for (const job of affected) {
@@ -210,16 +210,16 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await queue
     .getByRole("button", { name: "Tout reprendre", exact: true })
     .click();
-  const autoClose = queue.getByRole("button", {
-    name: "Fermer automatiquement une fois terminé",
-  });
-  await autoClose.click();
-  await expect(autoClose).toHaveAttribute("aria-pressed", "true");
+  await queue.getByRole("tab", { name: "Réglages", exact: true }).click();
+  const autoClose = queue.getByRole("switch", { name: "Refermer quand tout est terminé" });
+  await queue.locator("label", { hasText: "Refermer quand tout est terminé" }).click();
+  await expect(autoClose).toBeChecked();
   await page.reload();
   await expect(queue).toBeVisible();
   await expectQueueAfterReload(true);
-  await expect(autoClose).toHaveAttribute("aria-pressed", "true");
-  await autoClose.click();
+  await queue.getByRole("tab", { name: "Réglages", exact: true }).click();
+  await expect(autoClose).toBeChecked();
+  await queue.locator("label", { hasText: "Refermer quand tout est terminé" }).click();
   await queue.screenshot({
     path: test.info().outputPath("word-queue-desktop.png"),
   });
@@ -232,6 +232,7 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
   await queue.screenshot({
     path: test.info().outputPath("word-queue-mobile.png"),
   });
+  await queue.getByRole("tab", { name: "En cours", exact: true }).click();
   await queue
     .getByRole("button", { name: "Actions pour juger", exact: true })
     .click();

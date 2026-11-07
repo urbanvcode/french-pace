@@ -160,9 +160,12 @@
   flex: none;
   gap: var(--space-1);
 }
-.panelTools .selected {
-  background: var(--line);
-  color: var(--ink);
+.empty {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
 }
 .panelFoot {
   display: flex;

@@ -3024,7 +3024,9 @@ Everything but the questions finished early (translations median 89 s); the ques
 
 **For 10.5.** Reading passages aren't in this renderer, so the mount has to place them. Stored answers are option text in `ScheduledActivities`, while this renderer uses the option's index, so its adapter must convert. Questions stored with no `id` (811 of the 1,326, mostly older sessions) need one from the adapter. `QuizOptionText` and the two old prompt components can go when their screens have moved.
 
-**Draft changelog, for the manager.** "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
+**Left for 12.17, by the manager:** the read-along's faint unread words and the pale highlight in dark, both visible in these shots. They aren't U.7's.
+
+**Draft changelog, for the manager.** The final bullets are in `E:\Generation\fp-work\u7-logs\changelog.md`. "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
 
 ## Manager's note, 6 Nov 2026 night: handover
 
@@ -5795,3 +5797,474 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - **Cost on a production build;** the motion is the same as measured in stage 1.
 - **A screen reader, Firefox and Safari.**
 - **The toast's own click marking its notification read:** it doesn't, so the bell still counts that one until opened.
+## Seek, speed and what's playing: Chunk U.7 (2026-11-07, branch `claude/overhaul-u7-sound`, cut from `1974ae6d`, merged with the overhaul tip at `824975ab`, version left for the manager, review gate)
+
+**In plain language.** The sound card now says what's playing and has a bar you can drag. Clicking it opens a panel with the current sentence, 10 s back and forward, speed, and a click back to the page the sound came from. A long article is one sound, not several in a row. Where something can't seek or change speed, the control is off and the panel says why.
+
+**How it's built.** `lib/now-playing.ts` is one record of what's playing, which the popup reads. Every player reports to it.
+- **Shared voice:** `playFrenchAudio`, and the new `playFrenchSequence` for several clips. Text over 2,500 characters splits by itself.
+- **Screens with their own audio element:** `trackAudioElement` or `useTrackedAudio`. A waiting screen, or one paused by another sound, doesn't take the popup.
+- **Every caller names itself:** `source: { title }` is required by the types, so a new caller without one fails the typecheck. The way back defaults to the page the sound started on, and the link shows only from another page.
+
+**The three things to settle.**
+- **Browser speech:** pause and stop work. Seek and speed are off, with one reason on screen and in the tooltips, and the panel names « Voix du navigateur » rather than the voice that failed. It now reads the rest of a long text too.
+- **Long text:** the bar spans all the clips, using each clip's real length once loaded. Until then it uses an estimate scaled by how far off earlier ones were, and the total shows « ≈ ». A seek loads the clip that holds the place and keeps paused or playing. Nothing says "stopped" between clips, so the popup and the screens' buttons no longer flicker.
+- **Titles and way back:** all callers pass a title, about 50 call sites.
+
+**Every audio path.**
+
+| Path | Seek | Speed | Text in the popup |
+|---|---|---|---|
+| Word, sentence, tutor and lesson sounds | Yes | Yes | Yes |
+| Long article, news digest | Yes, across clips | Yes | Yes |
+| Listening activity (`ActivityListeningPlayer`) | Yes, through its own controls | Yes, saved as its own | Only once the transcript is revealed |
+| News recording (`NewsAudioStudio`) | Yes, its own bar follows | Yes | No |
+| Lesson player (`StudyDesk`) | Yes | Yes, its own control follows | No |
+| Publisher's audio on an article | Yes (depends on the publisher's server) | Yes | No |
+| Speaking dialogue | Off: « réplique par réplique » | Yes, the screen's control follows | No for recorded lines, yes for voiced ones |
+| Quiz and practice sounds | Yes | Yes | No: the text is the question |
+| An examiner's words | Off, with a reason | Off, with a reason | No |
+| Browser speech | Off, with a reason | Off, with a reason | Yes |
+
+**Left out of the popup on purpose, decided by the manager on 7 Nov: they have their own controls.**
+- The listening exam's `<audio>` (« Écoutez une seule fois »), as pause and stop would also break its rule.
+- The exam's native `<audio controls>` replays.
+- Short voice previews and the Audio Lab (`ElevenVoicePreview`, the news voice preview, `AudioLab`).
+
+**Bugs found on the way.**
+- **Speed was lost when a source loaded.** Browsers reset `playbackRate` to its default whenever a source loads. So the player's own rate never applied, and only the server's render at that speed did, which some voices ignore. Clips are now rendered at 1× and played at the speed, with `defaultPlaybackRate` holding it.
+- **The listening screen said one speed and played another.** It showed for example « 0.95× · adapté au niveau » and played at 1×, for the same reason. It now plays at what it says, so listening speed really changes for a learner on the automatic level speed. **The user chose this on 7 Nov, as relayed by the manager, along with approving U.7.**
+- **Speaking's recorded lines** lost their speed the same way.
+- **The sound panel was squeezed on a phone and page text showed through it,** a fault left from U.3. The arrival animation kept holding a transform, which trapped the fixed panel and its blur. A test now holds the panel's place at 1440, 1024 and 390 px.
+- **The popup showed the text of any sound, including a listening question.** Those callers now hide it.
+
+**Effects to know.**
+- Non-1× clips are rendered again at 1× the first time. That's only the free app voices; this route has no paid engine.
+- Word-audio cache entries at other speeds stop being used.
+- The speed in the popup becomes the default in Réglages, whose slider now goes to 1.5×.
+- Stop and karaoke sit in the panel's head, not its foot as in U.1's sample, because above a popup the panel is limited to half the screen and stop was scrolled out of view.
+- The way back is only useful where the sound survives the page change. Screens that stop their sound on leaving (the news home) don't get there.
+
+**Corrections.** Part-way through I said the speed was applied twice. That was wrong, as above; the deliberate break and a real browser showed it. An article's clips aren't yet preloaded, so a seek to an unheard clip waits for that clip.
+
+**Deliberate breaks: 32, each with a good copy and a time limit, all caught, tree clean after.** 3 got through or falsely passed first, each from a weak test, and each was strengthened and rerun:
+- `listening rate lost at load`: the popup reads the rate from the element, so the test compared it with itself. It now compares with what the screen says.
+- `news recording off the popup`: my check had landed in the digest's test instead of the recording's.
+- `lesson speed off its control`: the check matched a hidden option.
+
+The first 30 ran on `c08cb7d1`, and the last 2 after it. Only test files changed between then and the merge, plus the merge itself; the breaks weren't rerun on `824975ab`.
+
+**Results on `824975ab`.** Typecheck clean. `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,735 tests, 2,734 passed, 0 failed, 1 known TODO, both runs. 17 browser spec files with retries off: 237 passed, 0 failed, 33 skipped. The 33 are shot and capture tests plus the real free voice (`lesson-voice:257`), by their `test.skip` lines; I read those lines, not each skip in the run. The overhaul tip had moved 5 commits again by the end, not merged here.
+
+**An earlier full browser run had 6 failures, on `f8ae1d0f`, with the CPU at 100% and 132 node processes running.**
+- **`speaking-activity:679`, mine:** a real race in my test. Fixed.
+- **`shelf:429`:** the test compares markup, and on a slow load it read Bulle's fallback, which gains a class when it plays. Under reduced motion that class doesn't move anything, so the app is fine, but the test is weak on a slow load. Left as it is: it's U.3's. **For 14.0 or the manager.**
+- **`shelf:470`, `speaking-activity:846`, `speaking-activity:911` twice:** 5 s waits for a screen that compiles on first use. All passed on the immediate rerun of those two files (45 passed, 1 skipped) and in the final run. **I didn't reproduce the load on purpose, so load is the likely cause, not a proven one.**
+- **Also fixed: `speaking-suggestions:10`,** which typed before React had taken over the box. It now waits for that.
+
+**One design language.** At zero by construction, checked by searching for raw buttons, direct icons, colours and backdrop filters: `GlobalAudioControl.tsx`, its module and `now-playing.ts`. `check:design` itself passes against its baseline. No new token was needed.
+
+**Lightly touched, keeping old hits, for 14.0** (raw buttons, then a direct `lucide-react` import):
+- `FreeFlowConversation` 36, yes; `StudyDesk` 38, yes; `WordCard` 29, yes; `FullAnalysisView` 20, yes; `EssentialsHub` 19, yes; `CompetencyExamPlayer` 17, yes; `AudioSettingsPanel` 11, yes.
+- `DictionaryLookup` 8, yes; `InteractiveText` 8, yes; `SpeakingLessonSession` 8, yes; `SelectionToolbar` 7, yes; `PronunciationLab` 6, yes; `GuidedSpeakingLesson` 4, yes; `ExpressionLibrary` 4, no.
+- `CorpusBrowser` 3, yes; `DailyWordSpotlight` 3, yes; `FrequencyBrowser` 3, no; `WordSentences` 3, yes; `word-card/page` 3, yes; `word-card/v2/page` 2, yes; `PracticeAudioButton` 1, yes; `TextAnalysisWorkspace` 1, yes.
+- A direct import only: `ConversationText`, `EasyNewsHome`, `EasyNewsStudy`, `NewsAudioStudio`, `ActivityListeningPlayer`, `SpeakingActivityPlayer`, `StoryPassage`, `LabSentence`, `GrammarExamplesSection`.
+- `globals.css` still holds the old `.global-audio-*` rules, some now unused.
+- These counts come from a search on the branch before the last merge, not from `check:design`.
+
+**Small thing to look at.** The panel on the shelf starts about 2 px from the menu, from U.3's `--shelf-panel-left`, which the queue's panel shares. Not changed here.
+
+**Evidence.** `E:\Generation\fp-work\u7-shots\`: 16 viewport shots, in light and dark at 1440 and 390 px. Of these, 5 were read at full size in their final form; the other 11 weren't read in their final form. The shots predate the last merge. Best four: `2-panel-long-article-1440-light`, `2-panel-long-article-390-light`, `4-browser-voice-390-light`, `1-card-1440-dark`. Logs: `E:\Generation\fp-work\u7-logs\`.
+
+**Not verified.**
+- Any real voice: silence through the real player, or fakes. No paid audio or key was used.
+- A real browser voice: the test browser has none, so its `speechSynthesis` is a fake. Its boundary events aren't driven, so the sentence and position following them are unproven.
+- News programme music and transitions around a seek in the app-voice journal: the digest test runs in the text view, not the broadcast.
+- The publisher's audio through the popup: no test of its own. It uses the tracked path that the unit tests and the lesson test cover.
+- The exam's sound through the popup in a real exam: the block itself has a unit test, and `EXAM_SOUND` is one constant.
+- Real seeking on the lesson route: the test route has no byte ranges, so the test checks the player is told to seek. The app's real route handles ranges in `audio-file-response.ts`.
+- A screen reader, Firefox, Safari.
+- The full browser suite: only the 17 audio, popup and quiz files.
+
+**Draft changelog, for the manager.**
+- "The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from."
+- "A long article or the news digest now plays as one sound: one bar over all of it, and seeking works across its parts."
+- "Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why."
+- "The popup no longer shows the text of a question you're meant to listen to."
+- "Speed now holds on every audio path, including the listening activities, which now really play at the speed they show."
+
+## The job limit test after U.4: the test's timing, and a small real gap found on the way (2026-11-07, branch `claude/overhaul-u4-limit-trace`, cut from `31d5a77b`, version left for the manager)
+
+**In plain language.** `tests/ai-job-list.test.ts:636` read 2 running under a limit of 1, once. That reading was the test's own timing, not U.4 and not a breach. While forcing it I found one real gap, older than U.4: if the limit comes down at the very moment a worker is about to claim a job, one job too many starts. That's fixed.
+
+**Did U.4 widen it? No.** The worker and claim code didn't change between `1974ae6d` and `31d5a77b`. This test uses its own recipe, so it never reaches `runRequestJob` or the writes U.4 added. A real job also counts against the limit from its claim, before those writes.
+
+**Why the test read 2.** A new worker checks for work at once, and the test added its jobs straight after. On a slow moment that first check found them while the limit was still 3, which is allowed, and started two. The test then lowered the limit, and running work isn't stopped when that happens. So it read 2 with no limit broken. Reaching 2 needs that earlier check: a single check under the test's held write can only claim one, then re-reads the limit and stops. The test now waits for the first check to finish before adding its jobs.
+
+**The real gap.** The worker read the limit, then claimed. A limit lowered between the two let one more job start. The AI calls themselves stayed held to the limit at the gateway, so this was one job too many running, not one call too many. `claimNextJob` now reads the limit after its write has the database's lock, in one transaction, and undoes the claim if there's no room. The job stays queued with no lease and starts when a slot frees. Leases and takeover are unchanged, and callers that don't pass a running count keep the plain update.
+
+**A pause needed nothing.** I added the same check for a pause, then a deliberate break showed it did nothing: a job claimed during a pause already hands itself back when its run starts. I removed that check. The test stays, as proof that a pause holds.
+
+**What was forced, with no load, on both commits (`u4-trace-logs`).**
+
+| Forced | `1974ae6d` | `31d5a77b` | With the fix |
+|---|---|---|---|
+| First check held until two jobs exist | 2 running at limit 3, third job queued | the same | the same, as it's allowed |
+| Limit lowered just before the claim | second job starts, 2 running at limit 1 | the same | second job queued, 1 running |
+
+**Not reproduced.** The original failure on its own. Load runs on `1974ae6d` gave 2 passes and 5 failures with no trace lines at all, slow enough to look like timeouts from the load itself, though I didn't confirm that. They say nothing either way, and I stopped them early at the manager's request as the machine was at 100%. `31d5a77b` was never reached under load. So the cause of that one failure is inferred from the forced runs and the code, not seen happening.
+
+**Deliberate breaks.** Taking the running count off the worker's claim fails the new limit test, and only that test. The break of the claim's pause check got through, which is how it was found to be dead code.
+
+**Results, on `ec6d7352`.** Typecheck clean, `check:design` 0. `npm test` twice: 2,710 tests, 2,709 passed, 0 failed, 1 known TODO, both runs, with another session's browser suite running. Not run: `check-green`, the build and browser specs, as this changes only the claim and tests.
+
+**Not verified.** A real worker with a real lowered limit in the running app. Whether an interactive transaction per claim costs anything noticeable: it's only taken when there's a job to claim.
+
+**Draft changelog, for the manager.**
+- "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."
+## Question-fit measure and order fix: Chunk 6.5e (7 Nov 2026, branch `claude/overhaul-6-5e-question-fit`, version left for the manager)
+
+### 6.5e question-fit measure: method, fixed before any read was seen
+
+**The question.** Can a changed reader, or the four AIs, tell a good set from a bad one? Nothing moves on the answer: no flag, no target, no softer audit. `listening` stays on `legacy`.
+
+**Candidate reader.** `src/lib/generation/eval/question-fit-reader.ts`, beside today's reviewer and changing nothing about it, and in no job.
+
+- `missionFit` covers only the objectives and the deliverable, on the title, objective, type, objectives, question mode and deliverable.
+- Question complaints go to `answerSupport`, each with a quote that code finds in the document or the question. A complaint with no findable quote can't reject, and is counted.
+- The key is hidden, and never shown in this read. The reader solves every question, listing every option the document establishes. Code compares: none is `no_support`, two or more is `second_answer`, one that differs from the key is `wrong_key`. Sorting questions are solved under neutral ids, and the reader can say the order isn't stated.
+- It doesn't check level, delivery, freshness or explanations, so it isn't a stand-in for the review, only a measure of question fit.
+- **A read is rejected if `missionFit` or `answerSupport` is false.** The narrow `missionFit` alone would flatter the number, so the under-15% target is judged on both together, and each is also shown alone.
+
+**The pack.** `pack/pack.json` for the reader, `judging/sets.md` for the panel, `sealed/key.json` for the result. The key is kept from every judge: it isn't in the judges' folder, the files carry no origin and the order is shuffled with a seed.
+
+- **6 clean sets:** the 6.5d sets on which all four AIs rated every question good, plus `h-explainer-B1` with the order question all four faulted taken out. 5 new-engine sets and 1 old-generator set. `04-13-2` is left out, as two AIs each faulted a question. This choice leans towards easier sets, and they are clean only by the panel's word.
+- **12 planted copies, of 12 other saved sets, one fault each,** 3 of each kind: second answer, no support, wrong key, unstated order. They aren't copies of the clean 6, because a judge reading one file could then compare the versions of a document and find the change. On a planted copy only the planted question is scored, since its other questions aren't cleared by anyone.
+- I wrote the faults, so they may be easier than real ones.
+
+**Pass rule, for each measure, fixed now.** At most 15% of clean reads rejected and at least 90% of planted faults caught.
+
+- **Reader:** 3 reads per set, 54 reads. 18 clean reads allow at most 2 rejected. 36 planted reads need at least 33 caught. Over a different count of readable reads, the same two percentages apply. Unreadable reads are stated and aren't counted either way.
+- **Caught** means the read names the planted question among its faults with a quote. Rejecting the set over something else isn't a catch.
+- The table also gives each kind of fault, but the rule is on the total.
+- **The first full run on this pack is the verdict.** If the reader fails, I may change it only for a fresh pack of other sets and faults, saying so. I won't tune on this pack and call that a pass. A 2-read smoke test on a set outside the pack is allowed first, to check the reply format.
+
+**Four-AI panel.** Fable, Opus, Gemini and Sol, one read each of the same 18 sets, at gate time only, never in a job. The prompt is 6.5d's word for word, key marked, with only the counts changed, because the point is to learn what that "all good" was worth. So the key is shown to the panel and hidden from the reader, and the two aren't compared on equal terms.
+
+- **Caught:** that AI gives anything but `good` on the planted question.
+- **Clean read rejected:** that AI gives anything but `good` on any question, or `not_good` on the set.
+- **Each AI against the rule:** 6 clean reads allow 0 rejected, as 1 of 6 is 17%. 12 planted reads need at least 11 caught.
+- **Also shown:** any AI (a fault named by at least one) and majority (by at least two), planted questions all four rate good, and the set-level verdict on planted copies. A clean set that the panel now faults is reported as such, and the reader's rate is also shown without it.
+- I don't run Gemini or Sol and can't confirm their models or settings.
+
+**If the reader passes.** The 41 saved sets, 3 reads each, 123 reads. Reported: read rate with range, as 6.5d did it, for rejected, `missionFit` and `answerSupport`; sets rejected by a majority of reads, out of 41; beside `missionFit`'s old 66.3% and the under-15% target. **A firm under-15% claim takes at most 1 of 41 sets rejected, or about 20 sets with none.** Anything else is stated as what it is.
+
+**Order fix.** A prompt rule, and "order not stated" in the real blind solve, which blocks with no second reader. Test: the real review prompt, 3 reads each, on the 10 order questions named in 6.5d and 5 planted cases, 45 reads. Results sit beside the earlier reading, which was one reader's: 2 clear, 3 arguable, 5 fine. Pass if the 2 clear and the planted cases block on at least 90% of reads and the 5 fine block on at most 15%. The 3 arguable are shown and not scored. The prompt rule alone needs generation to test: a few calls of the questions stage on the clear documents, read by hand.
+
+**Plainer rule's re-test.** Only on a measure that passed. 39 shared cells, 2 reads a side, 156 reads, paired with a range. The rule stays on until the user decides. If no measure passes, I'll say so and stop there.
+
+**Luna.** Only with the lock, removed straight after each run. After the first run, the settings are confirmed from the saved lines: model, reader and prompt.
+
+**Limits, stated now.**
+
+- Clean sets are clean only by the panel's word, and all of them were chosen after the panel saw them.
+- Planted faults I wrote may be easier than real ones.
+- 6 clean sets is few: 0 of 18 reads doesn't show under 15% for all sets, as reads of one set aren't independent.
+- Each planted question is read 3 times, so a catch rate's real sample is 12 questions.
+
+### 6.5e: first reader failed, what changed for one more try (fixed before any read of the fresh pack)
+
+**The first reader failed by the rule: 30 of 36 planted faults caught, 83.3% against 90%.** Clean reads met their limit, 2 of 15 rejected (13.3%), though 3 reads of one clean set couldn't be read. That result stands. As the method allowed, I'm changing the reader only for a fresh pack, and this is the last try in this chunk. If it fails, I'll report that it failed.
+
+**Why it failed, from the raw replies.**
+
+- **My bugs, 2 misses and 3 unread reads:** quotes cut with `[…]` or `[...]` were never found, because `quoteFound` left a stray bracket in each piece. That function is shared with the real review, so a real multi-part quote could lose its finding there too. The reader's format also refused categories given as a map. Fixing these alone gives 32 of 36, 88.9%, so it would still fail.
+- **The reader, 4 misses:** on unmarked order it said the order was stated in 3 reads and left one unsolved.
+- **A noise source the clean sets missed:** `missionFit` failed on all 6 reads of the two planted sets whose deliverable names "les mots du jour", saying no question works them. None of the 6 clean sets has that deliverable, so the first clean rate couldn't show this.
+
+**The changes.**
+
+1. `[…]` and `[...]` cuts are read properly, in `quoteFound`, for the review as well.
+2. Categories as a map are accepted.
+3. Each step of an order needs `orderLinks`: the word in the document that places the item after the one before. Code checks that it's in the document, and a missing step means order not stated. The real blind solve gets the same.
+4. The reader is told that day words are the document's and the app's job, not the questions'. Code already reports missing day words separately.
+
+**Fresh pack.** `pack2/pack.json`, `sealed/key2.json`. Same size, same pass rule, same 54 reads, and the first full run is the verdict.
+
+- **12 new planted copies, of 12 sets the first pack didn't use, 3 of each kind.** New wrong-key plant on a sorting key. One order plant has « Ensuite » and « Enfin » ordering the telling rather than the events, as a lure.
+- **6 clean sets:** originals of first-pack planted copies, whose other questions Fable and Opus rated good, chosen for a mix that includes 2 with the day-words deliverable and 2 with an order question. The questions I'd replaced for planting are the originals here, and no AI of this round read those. By my own reading they're fine, and they were the "fine" order questions in 6.5d where that applies. `03-30-1` q7 stays out, as 6.5d read it as a real fault. **Gemini and Sol hadn't replied when I chose these,** so I'll report any question they fault.
+- These clean sets are weaker than the first pack's: cleared on fewer AIs, and only for most of their questions.
+
+**What this try can't show.** I saw the first pack's failures before writing these faults, so they may suit the changed reader. The order lure is meant to push against that, but I wrote it too.
+
+### 6.5e: order solve, second version (fixed before its reads)
+
+**The first version missed its rule.** As first scored: clear and planted 19 of 21 (90.5%), fine 3 of 15 (20%, limit 15%), all on `05-11-1` q4. Those counts were too kind, because they included findings the model listed itself, which would go to a second reader in a real job and may not survive it. From the blind solve alone: clear 6 of 6, planted 11 of 15, so 17 of 21 (81%), and fine 2 of 15 (13%).
+
+**Two changes.** An unstated order now blocks only through the blind solve, and a finding of that code is a note. Each step's mark must hold a word of time or sequence (code checks the claim, and the model still judges the document), because the model was passing the events' own words as marks.
+
+**Test.** Real review prompt, 3 reads each: the same 15 cases, and the 3 unused order plants from the fresh pack, shown apart, as I've seen how the other 5 behave. 54 reads. Same rule: clear and planted on at least 90% of reads, fine on at most 15%. Arguable shown, not scored. **The fix stays in whichever way this goes, because the brief asks for it, and the numbers go to the manager.** This is the last version in this chunk.
+
+### 6.5e: results (7 Nov 2026)
+
+**Result first. The changed reader failed twice on planted faults, so it isn't a measure. The four-AI panel passed, with limits, so it's the only working measure so far. No firm rate exists for the 41 sets yet: on the 18 saved new-engine sets the panel has read, 1 has a question at least two AIs fault, which is 5.6%, range 0.1–27%.** That isn't firmly under 15%. No flag, target or audit moved, and `listening` stays on `legacy`.
+
+| Measure, fixed rule: clean at most 15% rejected, planted at least 90% caught | Clean rejected | Planted caught | |
+|---|---:|---:|---|
+| Reader, first version, first pack | 2 of 15 (13.3%) | 30 of 36 (83.3%) | **Fail** |
+| Reader, changed, fresh pack (last try) | 1 of 18 (5.6%) | 24 of 36 (66.7%) | **Fail** |
+| Fable | 0 of 6 | 12 of 12 | Pass |
+| Opus | 0 of 6 | 11 of 12 | Pass |
+| Sol | 0 of 6 | 11 of 12 | Pass |
+| Gemini | 0 of 6 | 10 of 12 | **Fail** (needs 11) |
+| Any AI of four | 0 of 6 sets | 12 of 12 | Pass |
+| At least two AIs | 0 of 6 sets | 11 of 12 | Pass |
+
+**By kind of fault.**
+
+| Planted | First reader | Changed reader | Each AI (F, O, G, S) |
+|---|---:|---:|---|
+| Second answer | 7 of 9 | 3 of 9 | all 3 of 3 |
+| No support | 9 of 9 | 9 of 9 | all 3 of 3 |
+| Wrong key | 9 of 9 | 6 of 9 | all 3 of 3 |
+| Unstated order | 5 of 9 | 6 of 9 | 3, 2, 1, 2 of 3 |
+
+**The reader.** Luna on the candidate reader, 108 reads, 111 calls including 3 retries, all `gpt-6-luna`.
+
+- **What worked:** `missionFit` limited to objectives and deliverable stops being the question complaints again. On the fresh pack it rejected 0 of 18 clean reads, against 66.3% for the old `missionFit` on the gate sets. That isn't a like-for-like comparison, and the sets differ. This narrow check has no test of its own: no planted fault targeted the mission.
+- **What failed:** told to list every option the document establishes, it usually lists one. Two second answers were missed on all 3 reads (`04-06-2` q4, `h-news-B2` q4). A fresh wrong key (`06-18-2` q3) lost 2 of its 3 catches to quotes it had stitched together with « / » or turn labels, and the « Ensuite », « Enfin » order lure passed on 2 of 3 reads.
+- **It fails towards leniency.** Its low clean rate means little for that reason, so **the 41 sets were not read with it**, as the brief said.
+
+**Panel: what "all good" was worth.** Prompt word for word from 6.5d, key shown.
+
+- **Question-level verdicts mean something.** No planted question was rated good by all four. The hard one was `05-11-1` q4, three steps joined only by sentence order: only Fable faulted it, and that's the shape 6.5d found in F q2.
+- **Set-level verdicts mean little.** The share of planted copies each AI called `not_good` was 11, 3, 6 and 11 of 12 (Fable, Opus, Gemini, Sol). Opus called 9 of 12 sets with a planted fault good. So 6.5d's "8 of 8 good" says less than its question verdicts do.
+- **No other question on the 12 planted copies was faulted by any AI,** which is 0 of 61 questions read four times each.
+
+**The rate, as far as it goes.** Saved new-engine sets the panel has now read: 6 in 6.5d, 12 here.
+
+| Rule, 18 sets | Sets with a fault | Share | Range |
+|---|---:|---:|---:|
+| At least two AIs fault a question | 1 (`h-explainer-B1` q2) | 5.6% | 0.1–27% |
+| Any AI | 2 (with `04-13-2`) | 11.1% | 1.4–35% |
+
+**Set beside the old 66.3%, this says most of that figure wasn't real faults,** which 6.5d already suspected. **It doesn't reach a firm under-15%:** that takes about 20 sets with none, or at most 1 of 41. Here 1 of 18 fits a true rate as high as 27%. 23 of the 41 have had no panel read, and 12 were read as copies with one question changed or replaced, so those originals weren't read.
+
+**Order fix: it's in, and it missed its rule on false blocks.**
+
+| Blind solve, real review prompt | Version 1, blind only | Version 2 | |
+|---|---:|---:|---|
+| Clear (2 questions) | 6 of 6 | 5 of 6 | |
+| Planted (5 cases, tuned on) | 11 of 15 | 15 of 15 | |
+| Planted, fresh (3 cases) | | 7 of 9 | |
+| Clear and planted together | 17 of 21 (81%) | **27 of 30 (90.0%)** | Meets 90% |
+| Fine (5 questions) | 2 of 15 (13%) | **3 of 15 (20%)** | **Misses 15%** |
+| Arguable (3 questions) | 0 of 9 | 8 of 9 | Not scored |
+
+- Version 2's fine blocks are `05-11-1` q4 on 2 reads and `h-news-C1` q4 on 1, where the model joined two marks into one (« ensuite; le premier juin »). I left that as it is.
+- **The seeded sorting run shows the cost:** 1 read of each set, with no planted fault, blocked **9 of 16 clean sets, 7 of them on this rule**, out of 10 order questions: both clear, all 3 arguable and 2 fine (`05-04-2`, `05-11-1`). Adding those 5 fine reads, fine blocks are 5 of 20, 25%.
+- A block costs one repair, and a question that still fails is dropped, which shows as a mission gap. So this rule as it stands would rewrite most order questions. **It's in the new path only, and `listening` is on `legacy`, so no learner sees it.** Whether to keep it blocking is the user's call before any flag moves. The brief asked for it to block, so it does.
+- **The prompt rule, 2 writes per document on the 2 clear and 3 arguable documents, 20 calls, read by me.** Old rule: 3 of 10 writes order things with no marks, 1 more adds an unmarked habit. New rule: 0 of 10, though 2 of 10 come back with only 2 items (`03-12-2`, against 1 of 10 on the old rule), which `sorting_shape` refuses and sends to repair. So the rule shortens these questions rather than breaking them. `03-12-2` has too little marked order for a good question, which is a document problem. One reader, 10 writes a side.
+
+**A leak I found and fixed in the existing blind solve.** On 9 of the 10 saved order questions the ids ran a, b, c in key order, so showing them gave the answer away, however the list was sorted. Sorting questions are now shown under neutral ids. **So 6.5c's catch counts were measured with that leak.** Re-measured: 34 of 34 planted keys caught (6.5c: 33 of 34), but 11 of the 20 order catches came from "order not stated", so those 11 don't show the swapped key was seen. The other 9 order catches and all 14 classify catches are by `wrong_key`.
+
+**Also fixed:** `quoteFound` never found a quote cut with `[…]` or `[...]`, so a real finding with one could become a note. This makes the review slightly stricter, and I didn't measure the effect.
+
+**Plainer rule's re-test: not run.** The brief says to run it on whichever measure passes. Only the panel passed, and 39 cells, 2 reads a side, is 78 sets read twice. At the size of this file, that's roughly 750,000 tokens across about 9 agents on Fable and Opus, or the user's time for Gemini and Sol. This run's two reads came to about 85k tokens each for 18 sets. That's a usage decision for the manager, so I've asked. The rule stays on.
+
+**What these numbers can't show.**
+
+- **I wrote the planted faults, so they may be easier than real ones,** and the second pack's after seeing the first fail. Each fault is one question in an otherwise real set.
+- **Clean sets are clean only by the panel's word,** and the first pack's six were chosen because these same four AIs had rated them good with this same prompt. So the panel's 0 of 6 is close to guaranteed and says little about false alarms. The real evidence on false alarms is that no other question on the 12 planted copies was faulted. The second pack's clean sets include original questions no AI read.
+- **The panel saw the key,** and the reader didn't. So they aren't compared on equal terms, and a panel might miss a wrong key shown with a confident explanation; no explanations were shown here.
+- **The user ran Gemini and Sol, so I can't confirm their models or settings.** Fable and Opus ran as read-only subagents on one file. The panel is gate-time only and can't be in a job.
+- The 18 sets weren't random: 6 shortest in their bands, 12 chosen by me for spread. The sets are the 6.5c gate's, so they don't include later code.
+- Calls used `generate` without the strict reply schema that a real job has, so real replies may differ.
+- 6 clean sets, and reads of one set aren't independent. Each pass rule rests on 12 planted questions.
+- Listening was judged as text, not sound.
+
+**Luna.** Every call `gpt-6-luna`, each run under the lock and removed straight after, 291 calls: smoke 2, pack 57, fresh pack 54, order 46 and 55, writing 20, seeded 57. Settings confirmed from the saved lines after the first run. No paid credits.
+
+**Decisions for the user, through the manager.** None of these is built.
+
+1. Whether the panel should read the other 23 sets for a firmer rate, and at which cost.
+2. Whether to run the plainer rule's re-test on the panel, at about 750,000 tokens, or a smaller sample.
+3. Whether "order not stated" keeps blocking at this false-block rate, or becomes a note until it improves.
+4. Set verdicts from AIs shouldn't stand in for faults. Only question-level verdicts held up.
+
+**Files.** `E:\Generation\fp-work\6.5e-data`: `method.md`, packs, `sealed/`, `judging/` with all four replies, `*-reads.jsonl`, `score-*.mjs`. In the repo: `src/lib/generation/eval/question-fit-reader.ts`, `scripts/live-eval-question-fit.mts`, `src/lib/quiz/review.ts`, the order rule in `recipes/listening-questions.ts`, and 2 test files.
+
+**Checks, on the final code.** `npm test` twice: 2,694 tests, 2,693 passed, 0 failed, 0 skipped, 1 known TODO, exit 0 both times. `npm run typecheck`: exit 0. `npm run check:design`: 0 violations. `node scripts/check-green.mjs`: 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0, run one commit earlier, and only a test changed after it. Nothing a screen shows changed, so no browser suite.
+
+**Earlier failures, traced.**
+
+- `question-review.test.ts:163`, on both earlier full runs: mine. It expected every blocking code in the prompt, and `order_not_stated` is left out on purpose. The test now says so.
+- `generation-engine-prep:234` (F-C), once in 2 earlier full runs: same signature as the slow-write cause already traced in this log (`repairAborted` false, a 1.5 s window, here 1,974 ms), in a file I didn't change. Passed 6 of 6 alone and on both final runs. Not fixed, as it isn't this chunk's.
+- **Not traced:** one failure in `generation-engine-prep.test.ts` in the first of those 6 repeats, while 7.7 was using Luna. I filtered the output and didn't capture which test. It wasn't F-C and didn't recur in 5 more repeats or 2 full runs.
+
+**Deliberate breaks, each restored from git straight after: 15 of 15 caught.** Marks with no time word, marks not in the document, unstated order never blocking, the code blocking as a finding, a second reader on it, real ids shown, neutral ids not mapped back, bracketed cuts, an explanation in the reader's prompt, a second answer ignored, an unfound quote rejecting, `missionFit` not rejecting, both pass limits loosened, and the writing rule going back.
+
+**Not verified.** A real job end to end with the order rule: repairs after an `order_not_stated` block weren't run, and neither were generated documents, so time and calls aren't measured. Nothing a learner sees changed. The reader's code stays in the repo as the record of this test, and can go if no one wants it.
+
+### 6.5e: the panel on the other 23 sets, method fixed before any read (user's choice, 7 Nov 2026)
+
+**The user chose to read the other 23 new-engine sets now, on Fable, Opus and Sol, without Gemini.** `E:\Generation\fp-work\6.5e-data\judging-23`: 23 sets, 136 questions, the prompt word for word, no planted copies, key outside the judges' folder, order shuffled with a seed.
+
+**How a set counts, the same both ways as before.** An AI faults a question when its verdict isn't `good`. Set verdicts are shown but don't count, since they didn't hold up on the first pack. I don't overrule any AI.
+
+- **At least two AIs:** two or more of Fable, Opus and Sol fault the same question.
+- **Any one AI:** at least one faults any question.
+
+**Gemini comes out of the 18 as well, stated before the 23 are read.** The 1 of 18 and 2 of 18 don't change: `h-explainer-B1` q2 is still faulted by Fable, Opus and Sol, and `04-13-2` still has one AI on each of two questions.
+
+**What a count of 41 supports, by a two-sided 95% range, fixed now.** On the "at least two AIs" count, against the under-15% target.
+
+| Sets of 41 | Share | Range | Reading |
+|---|---:|---:|---|
+| 0 | 0% | 0–8.6% | Firmly under 15% |
+| 1 | 2.4% | 0.1–12.9% | Firmly under 15% |
+| 2 | 4.9% | 0.6–16.5% | Likely under, not firm |
+| 3 | 7.3% | 1.5–19.9% | Likely under, not firm |
+| 4 | 9.8% | 2.7–23.1% | Likely under, not firm |
+| 5 | 12.2% | 4.1–26.2% | Likely under, not firm |
+| 6 | 14.6% | 5.6–29.2% | At the limit |
+| 7 or more | over 15% | | Over the target |
+
+The "any one AI" count is shown beside it by the same table. The target isn't lowered either way, and no flag moves on this.
+
+**Limits, stated now.** Each AI reads each set once, sees the key, and has passed only a test on faults I planted (Fable 12 of 12, Opus and Sol 11 of 12). The 12 sets first read as copies had one question changed or replaced, so those 12 questions aren't counted in any set, which can only lower the count. Sets are the 6.5c gate's and don't include later code. I can't confirm Sol's model or settings.
+
+### 6.5e: the 41 sets on the panel, and order as a note (user's choices, 7 Nov 2026)
+
+**Result first. The panel's rate on all 41 saved sets is 8 of 41, 19.5% (range 8.8–34.9%), with at least two of Fable, Opus and Sol faulting the same question. That's over the under-15% target by the table fixed beforehand, and it doesn't show the true rate is over or under: the range holds both.** Any one AI: 11 of 41, 26.8% (range 14.2–42.9%). The old `missionFit` read 66.3% on these sets. **The 1 of 18 I reported earlier was not a good guide, and I'd called it 5.6% too readily:** the other 23 sets alone came to 7 of 23, 30.4%. No flag or target moved. `listening` stays on `legacy`.
+
+| Rule | The 18 read before, without Gemini | The other 23 | All 41 |
+|---|---:|---:|---:|
+| At least two AIs fault one question | 1 (5.6%, 0.1–27.3%) | 7 (30.4%, 13.2–52.9%) | **8 (19.5%, 8.8–34.9%)** |
+| Any one AI | 2 (11.1%, 1.4–34.7%) | 9 (39.1%, 19.7–61.5%) | 11 (26.8%, 14.2–42.9%) |
+
+- **Taking Gemini out changes nothing on the 18:** still 1 and 2.
+- **229 questions were counted, and 8 sets have one question each that two AIs fault,** so about 3.5% of questions.
+
+**The 8 sets, by kind. I judged none of these myself: this is the panel's word.**
+
+| Kind | Sets | Question |
+|---|---:|---|
+| Order the document doesn't mark | 4 | `h-explainer-B1` q2, `03-12-2` q3, `04-16-2` q2, `06-15-2` q2 |
+| Second answer in a multiple-choice question | 2 | `h-classify-B2` q6, `06-22-1` q2 |
+| Sorting into categories | 2 | `06-01-1` q6, `04-02-2` q8 |
+
+**Half of the 8 are order questions.** Without them it would be 4 of 41, 9.8% (range 2.7–23.1%): likely under 15%, not firm. This is a sum, not a measure, as it assumes the fix works on all four and costs nothing elsewhere.
+
+**Why 18 and 23 differ.** I can't separate this fully. The 18 weren't random: 6 were the shortest in their bands, and the 12 copies had one question replaced or changed, including the only order question in 3 sets, which is the commonest fault here. So the 18 were flattered, as these limits warned. The 41 are also fewer than complete, because those 12 questions still haven't been read, which can only lower the count.
+
+**`04-16-2` q2 and `06-15-2` q2 are the 2 I'd read as "arguable" in 6.5d, and `06-01-1` q6 I'd read as real.** The panel sides against the order on both arguable ones, while `h-chronology-A2` q1, the third, stays good.
+
+**Limits on the rate.** Each AI read each set once, with the key shown. Fable, Opus and Sol have only passed a test on faults I planted. Clean-set evidence is weak, so a fault two AIs name isn't proven real, and the panel's false-alarm rate isn't known. The user ran Sol, so I can't confirm its model or settings. No person has checked these 8. The sets are the 6.5c gate's and don't include later code, so **they don't test the order rule**. Set verdicts barely moved on the 23 (`not_good`: Fable 0, Opus 0, Sol 2), which is more evidence against reading them.
+
+**"Order not stated" is now a note, not a block, by the user's choice.**
+
+- **Why:** as a block it stopped 7 of 10 saved order questions on one read, including 2 that 6.5d and I had read as fine, and each block costs a repair or drops the question. A fine question should never be rewritten for this check.
+- **What it does now:** the blind solve still asks, and a question whose order isn't marked gets a visible note, `Ordre non marqué (order_not_stated)`, in the result. It starts no repair and no second look and adds no call, by test. `order_not_stated` is off the closed list. If the reader says there's no order, nothing is compared with the key. If it solved an order that differs from the key, that still blocks as `wrong_key`, as it did before 6.5e. The writing rule stays.
+
+**What this no longer stops, measured on the same seeded test (62 calls, one read per case):**
+
+| Seeded test | Order as a block | Order as a note |
+|---|---:|---:|
+| Clean sets blocked | 9 of 16 | **1 of 16** |
+| Planted classify keys caught | 14 of 14 | 14 of 14 |
+| Planted order keys caught | 20 of 20, 11 only through this rule | **15 of 20** |
+
+1. **A question with an unmarked order ships, with a note.** That's the kind 4 of the panel's 8 sets have, and the only remaining stop is the writing rule.
+2. **A wrong key on such a question can ship too.** All 5 misses are on `h-chronology-A2`, `h-explainer-B1` and `03-12-2`, where the reader says there's no order to compare. The block was catching these for a reason unrelated to the key.
+3. **The writing rule doesn't cover all of it.** I said 0 of 10 writes had unmarked orders on the new rule. Read with the panel's verdicts in hand, that was too kind. 1 of those 10 keeps what Fable and Opus both faulted (`04-16-2` with « aussi »). 2 more keep what Fable alone faulted (`06-15-2`, café before lunch), while dropping the evening step Opus faulted. So the rule removes the worst and leaves those. **No generated set has been read by the panel, so its effect on the 8 is untested.**
+
+The user chose this before these 23 reads came in, so it's worth them seeing that half of the 8 are this kind. I haven't changed the choice.
+
+**Plainer rule's re-test:** not run, moved to after the 10 Nov reset by the user's choice. The rule stays on.
+
+**The open test failure: traced as far as it goes, not proven.** The failing test from the repeat wasn't captured, because my filter kept only the F-C line and the fail count, so it isn't in any log. All I know is one failure in `generation-engine-prep.test.ts` with F-C passing, in the first of 6 repeats while 7.7 was using Luna.
+
+- **Forced by load, in `engine-prep-trace/`:** no load 0 of 6 runs failed, one busy loop per core 0 of 6, three per core 5 of 6. **Three per core was too much: 96 loops took the user's machine to 100% and overlapped the browser suite. That was my mistake, and the manager has limited it.**
+- **Forced by delay, no load:** holding one test's worker back 16 s fails that test and only that one on F-D and F-A (`Timed out waiting for job`), the same shape as the repeat. On F-B it also fails the next test.
+- **The mechanism:** every test waits at most 15 s for its job, and F-D normally takes 0.2–2.4 s. When a test times out, its job stays in the shared database, and the next test's worker takes it, as they share a recipe name: `seen` becomes `[undefined, {level: 1}]`.
+- **So:** a stall over 15 s explains a single failure here, but **I can't reproduce the original or say which test it was.** F-C's own cause is the 1.5 s window, already traced. Nothing in my change touches this file's path. I didn't change the test, since nothing else was to change. A follow-up could wait longer and clear leftovers between tests.
+
+**Checks, on `21f2ec62`, with logs named apart from the earlier failing runs, in `E:\Generation\fp-work\6.5e-data`.** `test1.log` and `test2.log` are from an earlier commit, and `test3.log` and `test4.log` from before the note.
+
+| Check | Result | Log |
+|---|---:|---|
+| `npm test`, first | 2,697 tests, 2,696 passed, 0 failed, 0 skipped, 1 known TODO, exit 0 | `final-test-1.log` |
+| `npm test`, second | 2,697 tests, 2,695 passed, **1 failed**, 0 skipped, 1 known TODO, exit 1 | `final-test-2.log` |
+| `npm run typecheck` | exit 0 | `final-tsc.log` |
+| `FRENCHPREP_BLOCK_AI=1 npm run build` | exit 0 | `final-build.log` |
+| `check:design`, `check-green` | 0 violations each | `final-checks.log` |
+
+**The 1 failure is a job-limit race already fixed on the overhaul branch, not in this chunk's code.** `tests/ai-job-list.test.ts:635`, « a worker that read the limit before it was lowered »: 2 jobs ran under a limit of 1. It fails alone too, 1 of 8 runs (`engine-prep-trace/limit-run*.log`). My branch predates `76c8da24`, where a claim checks the limit in its own write, and the test's own fix on that branch. The whole overhaul tip at `ebceff6e`, without 6.5e, ran that file 16 times with 0 failures (`limit-fixed-run*.log`). **So the two together haven't been run: the merge's own test run is the first to do that.**
+
+**My mistake during that check.** An empty path list made `git checkout` move this worktree to a detached HEAD at `ebceff6e`. That's how the whole tip came to be tested, when I'd meant to apply only the fix's files. I switched back straight away. All commits are present and the tree is clean.
+
+**Deliberate breaks, each restored from git straight after: 17 of 17 caught.** The note blocking again, disappearing or no longer being looked for, a guess still compared, its own wrong key still blocking, and marks with no time word or not in the document, plus the reader's and the ids' from before.
+
+**Not verified.** A real job end to end with the note and the writing rule: the panel hasn't read any set generated with them, so their effect on the 8 is untested. The note is shown in the result's defects by test, and I haven't looked at it on a screen, as listening is on `legacy`. Fable and Opus read about 100k tokens each for the 23. Luna this round: 62 calls, all `gpt-6-luna`, under the lock.
+
+**Decision for the user, through the manager, since the 41 sets are new information.** Half of the 8 are unmarked orders, which the note now lets through. Nothing changes unless they say so. **The under-15% target isn't met on the panel's count, so no flag has grounds to move.**
+
+## History and queue settings: Chunk U.5 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.4 and its two follow-ups, version left for the manager, review gate)
+
+**In plain language.** The queue's panel now has three tabs: En cours, Historique and Réglages. The history lists finished jobs with how long ago they ended and one click to the result. The settings are the ones the user asked for: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; the notice and the tab title. They're saved on the server, so they survive a reload, and they're also in Réglages under Apparence.
+
+**How each setting behaves.**
+- **Afficher la file:** « Toujours » keeps the bar with nothing to do. « Pendant un travail » is today's behaviour and the default. « Masquée » shows no bar, and it comes back only while a job has failed or was stopped, as that waits on the learner. Hidden, the notice speaks only for failures.
+- **Refermer quand tout est terminé:** the old auto-close, moved here from its button.
+- **Effacer les travaux terminés:** see below.
+- **Petite notification** and **L’indiquer dans le titre de l’onglet:** each turns its own thing off, reading the same shared events.
+
+**Cleanup only hides.** `src/lib/server/job-cleanup.ts`.
+- A finished request or old row goes to « deleted » with what it was, exactly as « Retirer » does, so the usage report still counts it (tested).
+- A finished word goes to « dismissed » and keeps its card, so adding it again brings it back. An engine word only gets its hidden mark.
+- **Never touched:** anything running, waiting, paused, stopped or failed, whatever its age; any result; and a job with an owner, such as a word's request or the tutor's turn.
+- **When it runs:** when the list is read, at most once a minute, and at once when the learner picks a shorter time.
+
+**Decisions to look at.**
+- **Clean up defaults to 7 days,** as in the sample the user saw. Today nothing is ever cleaned, so on the first read after this merges, finished rows older than 7 days leave the list. Only the rows: the usage report and every result stay.
+- **A job that just finished stays under En cours for 10 minutes,** in its collapsed « Terminées » group, as well as being in the history. Then it's only in the history.
+- **The panel opens on Historique when nothing is running.**
+- **The history shows the latest 30.** With « Jamais » the list itself can grow as it does today, which is a cost on every read.
+- **« Vider l’historique » has no confirmation:** it only hides, as « Tout retirer » does.
+- **Stopped jobs aren't cleaned up.** They wait to be resumed, like failures.
+- **The look setting stays in Réglages.** U.3 said U.5 could bring it into the queue's settings, but U.8 owns that setting, so I left it for U.8.
+
+**Seen in passing, not changed.** In Réglages, the active « IA et réglages » pill at the menu's foot spills past the menu's right edge (`reglages-1440-light`). It's the menu's own, for 12.x.
+
+**One design language, by file.** Zero in every `check:design` rule: `QueueSettings` and its CSS, and everything from U.4. `AppearanceSettings.tsx` is touched lightly, by one import and one line, and keeps its old hits, for 12.10 or 14.0. `AutoCloseIcon` is gone again, as nothing uses it.
+
+**Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
+
+**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (13 and a shots test).
+
+**Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
+- 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
+- 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
+
+**One fix the user asked for at U.5's review, branch `claude/overhaul-u5-fixes`.** Option tracks in Réglages stretched across the page with their choices bunched at the left, as a grid parent stretched them. The shared `Tabs` now hugs its options, wherever it is. A new `fill` makes a bar share the whole width, and only the queue panel's own three tabs use it. Other users of `Tabs` (`MarkLookSetting`, the tutor's `HistoryPanel`, the design pages) now hug too. Their specs pass, and of those I looked only at `MarkLookSetting`, in `reglages-1440-light`. The user kept the 7-day default, and the manager settled the other points as built.
+
+**Results.**
+- On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
+- `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
+- 18 browser specs with retries off: 201 passed, 1 failed, 54 skipped. The failure was a step I'd added to the `word-add-feedback` spec, opening a group its job isn't in. I removed it, and I didn't look at the 54 one by one.
+- On `b22c191b`, which changes only tests: `job-queue-settings` and `word-add-feedback`, retries off, 17 passed, 1 skipped (shots).
+
+**Evidence.** `E:\Generation\fp-work\u5-shots\`, 9 viewport shots. Read at full size: `settings-1440-light`, `settings-390-dark`, `history-390-dark`, `history-1440-light`, `reglages-1440-light`. The other four weren't read.
+
+**Not verified.**
+- A real database with years of rows: how long the first sweep takes, or a very long list.
+- A really hidden tab with the title off: the test sets `document.hidden`.
+- The settings changed in two open tabs: each picks up the other's within a poll by the code, with no test.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
+- "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
+- "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."

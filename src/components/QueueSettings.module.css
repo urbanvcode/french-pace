@@ -1,0 +1,30 @@
+.settings {
+  display: grid;
+  gap: var(--space-4);
+}
+.setting {
+  display: grid;
+  gap: var(--space-2);
+}
+.label {
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.hint {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.45;
+}
+.error {
+  margin: 0;
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-xs);
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.section h3 {
+  margin-bottom: var(--space-3);
+}
