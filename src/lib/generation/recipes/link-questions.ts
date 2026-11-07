@@ -77,6 +77,8 @@ export function locateEvidence(quote: string, sentences: readonly { id: string; 
   return null;
 }
 
+const MOST_OF_A_QUOTE = 0.6;
+
 type Evidence = { quote?: unknown; sourceId?: unknown; turnIndex?: unknown; snappedFrom?: string };
 
 /** Anchors every quote it can to a real sentence. One it can't stays as written, for the checks. */
@@ -96,9 +98,11 @@ function anchorEvidence(reply: string, sentences: readonly { id: string; text: s
     for (const entry of evidence) {
       if (typeof entry?.quote !== "string") continue;
       const given = entry.quote;
-      // A quote cut with an ellipsis, or run over a line into the next row, proves what its longest piece says.
-      const longest = given.split(/…|\.\.\.|\[…\]|\n/u).map((piece) => piece.trim()).sort((a, b) => b.length - a.length)[0] ?? given;
-      const found = locateEvidence(given, sentences) ?? locateEvidence(longest, sentences);
+      // A quote cut with an ellipsis proves what its longest piece says.
+      const longest = given.split(/…|\.\.\.|\[…\]/u).map((piece) => piece.trim()).sort((a, b) => b.length - a.length)[0] ?? given;
+      // One run over a line into the next row, only if most of it is in one row: two halves are sent back.
+      const line = given.split(/\n+/u).map((piece) => piece.trim()).sort((a, b) => b.length - a.length)[0] ?? given;
+      const found = locateEvidence(given, sentences) ?? locateEvidence(longest, sentences) ?? (line.length >= given.length * MOST_OF_A_QUOTE ? locateEvidence(line, sentences) : null);
       if (!found) continue;
       if (found.quote.toLocaleLowerCase("fr") !== given.toLocaleLowerCase("fr") && !entry.snappedFrom) entry.snappedFrom = given;
       entry.quote = found.quote;

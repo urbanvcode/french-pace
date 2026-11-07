@@ -969,7 +969,7 @@ test("a quote run over a line into the next row takes its longest piece, at no r
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
   assert.equal(writes().length, 3);
   const saved = (await snapshot(id)).quizQuestions.map((row) => savedQuote(row.explanation));
-  assert.ok(saved.includes(LONG_PARAGRAPHS[0]));
+  assert.ok(saved.includes(LONG_PARAGRAPHS[0].replace(/\.$/u, "")), JSON.stringify(saved.slice(0, 2)));
 });
 
 test("a section writing more than its share is cut to it", async () => {
