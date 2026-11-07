@@ -5120,3 +5120,32 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 1. Whether to calibrate the reader first, on sets a person has judged and on legacy sets. It would show how much of the 66% is the reader.
 2. Whether a real-fault count from a person, on a larger sample, should stand beside `missionFit`. The target stays as it is either way.
 3. The `answerSupport` cost of the plainer rule, now shown on repeated reads: +14.3 points.
+
+### 6.5d calibration: method, fixed before any answer was seen
+
+**The pack.** `E:\Generation\fp-work\6.5d-data\judging\pack.html`, 8 sets, not 10: about 2,244 words and 42 questions, about 30 minutes by my estimate (15 reading, 15 on questions), where 10 would take about 40. Two sets from each band of the rule-on reads (firm reject, in between, firm pass) and 2 old-generator sets from the database copy, shortest first within each band, so the sample isn't random. Shuffled with a seed. The page doesn't say which is which; `key.json` beside it does. It shows text, not sound.
+
+**What counts.**
+
+- A question has a real fault when the user clicks any fault. "Other" counts and is shown apart. Blank counts as nothing, never as good.
+- A set is good or not good by the user's own overall click, even when its question clicks differ. A set with no overall click leaves the rates.
+- The user's answers aren't overruled by me or by the reader.
+
+**Reader's reads.** 8 per set, on the unchanged prompt. Saved reads count. In the Luna window the 2 old sets get 8 new reads and `04-13-2` one more: 17 reads.
+
+**The comparison, set by set and in total.**
+
+1. A table: set, user's overall, real faults and which, `missionFit` rejected of 8, `answerSupport` rejected of 8.
+2. **The reader's rate on sets the user marked good**, and on sets marked not good, for `missionFit` and `answerSupport`, with the counts. The old sets are shown apart as well as in the totals.
+3. Questions: of those the user faulted, how many are named by at least half the reads; of those named by at least half, how many the user faulted.
+4. From now on, real faults per set and the share of sets marked not good go beside `missionFit`. The target stays under 15%.
+
+**How it will be read, stated now.** On sets marked good, the reader rejects `missionFit` on:
+
+- **At most 15% of reads:** the reader is a fair measure there, and the 66% stands as mostly real.
+- **Over 15% and under 50%:** partly too strict. I give the share and don't correct the 66% by it.
+- **At least 50%:** too strict to stand alone, and `missionFit` can't show real faults by itself.
+
+If fewer than 2 sets land on either side (good, not good), the two can't be separated and I'll say so, not stretch it. Any rate for all 41 gate sets, weighting the bands 20, 18 and 3, is rough, as each band has 2 sets. No reader change, no moved target and no fix follow from this without the user.
+
+**Plainer rule's re-test, in the same window.** The rule-off sets go up to 8 reads each, about 160 reads, for the same paired test on the 39 shared cells: `answerSupport` and `missionFit`, with a range. The user judges only rule-on sets, so this stays a reader's comparison, read in the light of the calibration: if the reader is too strict, the rise isn't shown to be a cost to a learner, and if fair, it is. The rule stays on either way until the user decides.
