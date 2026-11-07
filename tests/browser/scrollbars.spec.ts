@@ -78,7 +78,7 @@ const bar = (scroller: import("@playwright/test").Locator) =>
   scroller.evaluate((element) => {
     const style = (pseudo: string) => getComputedStyle(element, pseudo);
     return {
-      lane: element.offsetWidth - element.clientWidth,
+      lane: (element as HTMLElement).offsetWidth - element.clientWidth,
       width: style("::-webkit-scrollbar").width,
       radius: style("::-webkit-scrollbar-thumb").borderTopLeftRadius,
       thumb: style("::-webkit-scrollbar-thumb").backgroundColor,
@@ -160,4 +160,34 @@ test("no screen sets a scrollbar of its own: every scroller is the shared one or
     stray.push(...found.map((line) => `${route} ${line}`));
   }
   expect(stray).toEqual([]);
+});
+
+/** Shots only with FRENCHPREP_SCROLLBAR_SHOTS_DIR: the job panel, the tutor popover, a long page on the wash. */
+const shots = process.env.FRENCHPREP_SCROLLBAR_SHOTS_DIR;
+test.describe("screenshots", () => {
+  test.skip(!shots, "Only when asked for, with FRENCHPREP_SCROLLBAR_SHOTS_DIR.");
+  for (const theme of ["light", "dark"] as const) {
+    test(`job panel, tutor popover and a long page, ${theme}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.addInitScript((theme) => {
+        localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+      }, theme);
+      const scroller = await openJobPanel(page);
+      await page.waitForTimeout(600);
+      await scroller.evaluate((element) => (element.scrollTop = 40));
+      await page.screenshot({ path: `${shots}/job-panel-${theme}.png` });
+      await page.unroute("**/api/ai/queue");
+      await page.goto("/tutor");
+      await expect(page.locator("[data-tutor-page] [data-ready]")).toBeVisible();
+      await page.locator("[data-level-control]").click();
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `${shots}/tutor-popover-${theme}.png` });
+      await page.goto("/design/frost");
+      await page.waitForTimeout(1500);
+      await page.mouse.wheel(0, 300);
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${shots}/long-page-wash-${theme}.png` });
+    });
+  }
 });
