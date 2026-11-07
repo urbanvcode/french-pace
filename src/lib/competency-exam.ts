@@ -1,6 +1,7 @@
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { z } from "zod";
 import { competencyLabels, type Competency } from "./exam-scoring";
+import { currentFormat } from "./exams/formats";
 export const configSchema = z.object({
   exam: z.enum(["tcf", "tef"]),
   skill: z.enum(["listening", "writing", "speaking"]),
@@ -103,87 +104,51 @@ export type PublicUnit = Omit<
 };
 export function blueprint(c: Config): Plan[] {
   const plans: Plan[] = [];
-  const add = (
-    type: string,
-    count = 0,
-    seconds = 0,
-    prep = 0,
-    min: number | null = null,
-    max: number | null = null,
-    presentation: Plan["presentation"] = "written",
-    preview = 10,
-    response = 15,
-  ) =>
+  const format = currentFormat(c.exam);
+  // Fields with no meaning for a skill keep the values stored plans have always had.
+  const add = ({ type, ...fields }: Partial<Plan> & Pick<Plan, "type">) =>
     plans.push({
       id: `u${plans.length + 1}`,
       type,
-      count,
-      seconds,
-      prep,
-      min,
-      max,
-      presentation,
-      preview,
-      response,
+      count: 0,
+      seconds: 0,
+      prep: 0,
+      min: null,
+      max: null,
+      presentation: "written",
+      preview: 10,
+      response: 15,
       level: c.level,
+      ...fields,
     });
-  if (c.skill === "writing") {
-    if (c.exam === "tcf") {
-      add("task1", 0, 0, 0, 60, 120);
-      add("task2", 0, 0, 0, 120, 150);
-      add("task3", 0, 0, 0, 120, 180);
-    } else {
-      add("sectionA", 0, 1500, 0, 80);
-      add("sectionB", 0, 2100, 0, 200);
-    }
-  } else if (c.skill === "speaking") {
-    if (c.exam === "tcf") {
-      add("task1", 0, 120);
-      add("task2", 0, 210, 120);
-      add("task3", 0, 270);
-    } else {
-      add("sectionA", 0, 300);
-      add("sectionB", 0, 600);
-    }
+  if (c.skill === "writing" || c.skill === "speaking") {
+    for (const task of format[c.skill].tasks)
+      add({
+        type: task.id,
+        seconds: task.seconds,
+        prep: task.prepSeconds,
+        min: task.minWords,
+        max: task.maxWords,
+      });
   } else {
-    const total = c.scope === "full" ? (c.exam === "tcf" ? 39 : 40) : 12;
-    for (let i = 0; i < total;) {
-      if (c.exam === "tef") {
-        if (i < 4)
-          add("picture_dialogue", 1, 0, 0, null, null, "visual", 5, 10);
-        else if (i < 20)
-          add(
-            i < 12 ? "announcement" : "street_interview",
-            1,
-            0,
-            0,
-            null,
-            null,
-            "written",
-            i < 12 ? 10 : 5,
-            i < 12 ? 10 : 15,
-          );
-        else if (i < 30) {
-          const n = Math.min(2, total - i, 30 - i);
-          add(
-            "reportage",
-            n,
-            0,
-            0,
-            null,
-            null,
-            "written",
-            n === 2 ? 20 : 10,
-            n === 2 ? 30 : 15,
-          );
-        } else add("miscellaneous", 1);
-      } else if (i < 4)
-        add("spoken_propositions", 1, 0, 0, null, null, "visual", 5, 10);
-      else if (i < 10)
-        add("spoken_responses", 1, 0, 0, null, null, "spoken", 0, 15);
-      else add(i < 20 ? "conversation" : "reportage", 1);
-      i += plans[plans.length - 1].count;
-    }
+    const section = format.listening;
+    const total =
+      c.scope === "full"
+        ? section.questionCount
+        : format.listeningShortSeries.questionCount;
+    for (const part of section.parts)
+      for (
+        let question = part.firstQuestion;
+        question <= part.lastQuestion && question <= total;
+        question += part.questionsPerUnit
+      )
+        add({
+          type: part.type,
+          count: part.questionsPerUnit,
+          presentation: part.presentation,
+          preview: part.previewSeconds,
+          response: part.responseSeconds,
+        });
     plans.forEach(
       (p, i) =>
         (p.level =
@@ -197,17 +162,11 @@ export function blueprint(c: Config): Plan[] {
   return plans;
 }
 export function duration(c: Config) {
-  return c.skill === "writing"
-    ? 3600
-    : c.skill === "speaking"
-      ? c.exam === "tcf"
-        ? 720
-        : 900
-      : c.scope === "full"
-        ? c.exam === "tcf"
-          ? 2100
-          : 2400
-        : 900;
+  const format = currentFormat(c.exam);
+  if (c.skill !== "listening") return format[c.skill].durationSeconds;
+  return c.scope === "full"
+    ? format.listening.durationSeconds
+    : format.listeningShortSeries.durationSeconds;
 }
 export function examTitle(c: Config) {
   return `${c.exam.toUpperCase()} Canada · ${competencyLabels[c.skill]} · ${c.scope === "full" ? "Examen complet" : c.scope === "source" ? "Extrait authentique" : "Série courte"}`;
@@ -271,7 +230,8 @@ export function validateUnit(raw: unknown, p: Plan, c: Config): Unit {
     );
   if (c.skill === "writing") {
     const docs =
-      c.exam === "tcf" && p.type === "task3" ? 2 : c.exam === "tef" ? 1 : 0;
+      currentFormat(c.exam).writing.tasks.find((task) => task.id === p.type)
+        ?.documents ?? 0;
     if (u.documents.length !== docs)
       throw new Error(`${p.id}: ${docs} document(s) requis.`);
     if (docs === 2 && u.documents[0].body === u.documents[1].body)
