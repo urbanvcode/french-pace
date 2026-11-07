@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { JobMark, MarkLook, SoundLevels } from "@/components/ui/ActivityMarks";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
@@ -535,7 +535,8 @@ export default function ShelfButtonsSample({
   const [arrive, setArrive] = useState(0);
   const { place, form } = usePlace(menuHidden);
   const family: MarkFamily = plain ? "plain" : direction;
-  const shelfBox = useRef<HTMLDivElement | null>(null);
+  // State, not a ref: the shelf lands in the floating layer after this first renders.
+  const [shelfBox, setShelfBox] = useState<HTMLDivElement | null>(null);
 
   // On <html>, as Lottie reads its colours there, and before any mark paints.
   useLayoutEffect(() => {
@@ -560,7 +561,7 @@ export default function ShelfButtonsSample({
   // The menu's links scroll in what the shelf leaves them, as on U.3's shelf.
   useEffect(() => {
     const root = document.documentElement;
-    const element = shelfBox.current;
+    const element = shelfBox;
     if (!element) return;
     const measure = () => {
       if (place === "menu") root.style.setProperty("--shelf-h", `${element.offsetHeight}px`);
@@ -573,7 +574,7 @@ export default function ShelfButtonsSample({
       observer.disconnect();
       root.style.removeProperty("--shelf-h");
     };
-  }, [place, form]);
+  }, [place, form, shelfBox]);
 
   const shelf: ShelfState = { family, unread, arrive, open, setOpen };
   return (
@@ -646,7 +647,8 @@ export default function ShelfButtonsSample({
         )}
         <FloatingLayer>
           <div
-            ref={shelfBox}
+            ref={setShelfBox}
+            data-family={family}
             className={s.shelf}
             data-shelf
             data-place={place}

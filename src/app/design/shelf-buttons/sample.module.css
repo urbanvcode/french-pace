@@ -210,7 +210,7 @@
 .root :global([data-sound-levels]) :global(*),
 .shelf :global([data-job-mark]) :global(*),
 .shelf :global([data-sound-levels]) :global(*) {
-  animation: none !important;
+  animation-play-state: paused !important;
 }
 
 /* Onde as U.3 gives it room: larger, and cropped to its art. */
@@ -218,7 +218,7 @@
 .familyMark :global([data-sound-levels]) :global(svg) {
   transform: scale(var(--sample-crop));
 }
-.soundCard :global([data-sound-levels]) {
+.shelf:not([data-family="plain"]) .soundCard :global([data-sound-levels]) {
   width: var(--sample-sound-wide);
   height: var(--sample-sound-wide);
 }

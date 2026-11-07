@@ -170,6 +170,24 @@ test.describe("the three buttons", () => {
     await expect.poll(painted).toContain("rgb(20,22,28)");
   });
 
+  test("the shelf leaves the menu's foot clear, and the plain tutor mark shows", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await open(page, "d=teinte&scene=lecture&foot=row");
+    const foot = (await page.locator(".sidebar-bottom").boundingBox())!;
+    const shelf = (await page.locator("[data-shelf]").boundingBox())!;
+    expect(foot.y + foot.height).toBeLessThanOrEqual(shelf.y + 1);
+    await open(page, "look=plain&scene=lecture");
+    const disc = await page
+      .locator("[data-shelf] [data-tutor-mark]")
+      .first()
+      .evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return { width: box.width, background: getComputedStyle(element).backgroundColor };
+      });
+    expect(disc.width).toBeGreaterThan(30);
+    expect(disc.background).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
   test("the picker's look swaps every mark, the same setting for all", async ({ page }) => {
     await page.setViewportSize(desk);
     await page.goto("/design/shelf-buttons?d=givre&scene=lecture");

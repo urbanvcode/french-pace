@@ -54,6 +54,38 @@ button:active .mark,
   stroke-linejoin: round;
 }
 
+.bulleArt,
+.bulleArt :global(svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The tutor's drawn mark, as U.3 draws it, to judge the plain set beside it. */
+.tutorDrawn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  border-radius: var(--r-circle);
+  background: var(--action);
+  color: var(--on-action);
+}
+.tutorDrawn svg {
+  width: 62%;
+  height: 62%;
+  overflow: visible;
+}
+.tutorDrawn path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linejoin: round;
+}
+.tutorDrawn circle {
+  fill: currentColor;
+}
+
 /* ---- The glass ---- */
 .cast {
   opacity: 0.36;

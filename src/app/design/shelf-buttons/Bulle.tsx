@@ -13,8 +13,8 @@ export default function Bulle() {
   const lottie = useContext(MarkLook) === "lottie";
   if (lottie)
     return (
-      <span className={`${s.mark} ${s.verre}`} data-tutor-mark>
-        <ShelfLottie path="/animations/shelf-sample-bulle.json" className={s.art} rest={60} />
+      <span className={s.mark} data-tutor-mark>
+        <ShelfLottie path="/animations/shelf-sample-bulle.json" className={s.bulleArt} rest={60} />
       </span>
     );
   return (
