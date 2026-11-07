@@ -3024,7 +3024,9 @@ Everything but the questions finished early (translations median 89 s); the ques
 
 **For 10.5.** Reading passages aren't in this renderer, so the mount has to place them. Stored answers are option text in `ScheduledActivities`, while this renderer uses the option's index, so its adapter must convert. Questions stored with no `id` (811 of the 1,326, mostly older sessions) need one from the adapter. `QuizOptionText` and the two old prompt components can go when their screens have moved.
 
-**Draft changelog, for the manager.** "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
+**Left for 12.17, by the manager:** the read-along's faint unread words and the pale highlight in dark, both visible in these shots. They aren't U.7's.
+
+**Draft changelog, for the manager.** The final bullets are in `E:\Generation\fp-work\u7-logs\changelog.md`. "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
 
 ## Manager's note, 6 Nov 2026 night: handover
 
@@ -5701,14 +5703,14 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 | An examiner's words | Off, with a reason | Off, with a reason | No |
 | Browser speech | Off, with a reason | Off, with a reason | Yes |
 
-**Left out of the popup on purpose.**
-- The listening exam's `<audio>` (« Écoutez une seule fois »), as pause and stop would break its rule.
-- The exam's native `<audio controls>` replays, which have their own controls.
-- Short voice previews and the Audio Lab (`ElevenVoicePreview`, the news voice preview, `AudioLab`), which have their own controls. **Decision for the manager:** they play without the popup. Say if they should appear.
+**Left out of the popup on purpose, decided by the manager on 7 Nov: they have their own controls.**
+- The listening exam's `<audio>` (« Écoutez une seule fois »), as pause and stop would also break its rule.
+- The exam's native `<audio controls>` replays.
+- Short voice previews and the Audio Lab (`ElevenVoicePreview`, the news voice preview, `AudioLab`).
 
 **Bugs found on the way.**
 - **Speed was lost when a source loaded.** Browsers reset `playbackRate` to its default whenever a source loads. So the player's own rate never applied, and only the server's render at that speed did, which some voices ignore. Clips are now rendered at 1× and played at the speed, with `defaultPlaybackRate` holding it.
-- **The listening screen said one speed and played another.** It showed for example « 0.95× · adapté au niveau » and played at 1×, for the same reason. **It now plays at what it says, so listening speed really changes for a learner on the automatic level speed. The user should know.**
+- **The listening screen said one speed and played another.** It showed for example « 0.95× · adapté au niveau » and played at 1×, for the same reason. It now plays at what it says, so listening speed really changes for a learner on the automatic level speed. **The user chose this on 7 Nov, as relayed by the manager, along with approving U.7.**
 - **Speaking's recorded lines** lost their speed the same way.
 - **The sound panel was squeezed on a phone and page text showed through it,** a fault left from U.3. The arrival animation kept holding a transform, which trapped the fixed panel and its blur. A test now holds the panel's place at 1440, 1024 and 390 px.
 - **The popup showed the text of any sound, including a listening question.** Those callers now hide it.
@@ -5767,3 +5769,33 @@ The first 30 ran on `c08cb7d1`, and the last 2 after it. Only test files changed
 - "Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why."
 - "The popup no longer shows the text of a question you're meant to listen to."
 - "Speed now holds on every audio path, including the listening activities, which now really play at the speed they show."
+
+## The job limit test after U.4: the test's timing, and a small real gap found on the way (2026-11-07, branch `claude/overhaul-u4-limit-trace`, cut from `31d5a77b`, version left for the manager)
+
+**In plain language.** `tests/ai-job-list.test.ts:636` read 2 running under a limit of 1, once. That reading was the test's own timing, not U.4 and not a breach. While forcing it I found one real gap, older than U.4: if the limit comes down at the very moment a worker is about to claim a job, one job too many starts. That's fixed.
+
+**Did U.4 widen it? No.** The worker and claim code didn't change between `1974ae6d` and `31d5a77b`. This test uses its own recipe, so it never reaches `runRequestJob` or the writes U.4 added. A real job also counts against the limit from its claim, before those writes.
+
+**Why the test read 2.** A new worker checks for work at once, and the test added its jobs straight after. On a slow moment that first check found them while the limit was still 3, which is allowed, and started two. The test then lowered the limit, and running work isn't stopped when that happens. So it read 2 with no limit broken. Reaching 2 needs that earlier check: a single check under the test's held write can only claim one, then re-reads the limit and stops. The test now waits for the first check to finish before adding its jobs.
+
+**The real gap.** The worker read the limit, then claimed. A limit lowered between the two let one more job start. The AI calls themselves stayed held to the limit at the gateway, so this was one job too many running, not one call too many. `claimNextJob` now reads the limit after its write has the database's lock, in one transaction, and undoes the claim if there's no room. The job stays queued with no lease and starts when a slot frees. Leases and takeover are unchanged, and callers that don't pass a running count keep the plain update.
+
+**A pause needed nothing.** I added the same check for a pause, then a deliberate break showed it did nothing: a job claimed during a pause already hands itself back when its run starts. I removed that check. The test stays, as proof that a pause holds.
+
+**What was forced, with no load, on both commits (`u4-trace-logs`).**
+
+| Forced | `1974ae6d` | `31d5a77b` | With the fix |
+|---|---|---|---|
+| First check held until two jobs exist | 2 running at limit 3, third job queued | the same | the same, as it's allowed |
+| Limit lowered just before the claim | second job starts, 2 running at limit 1 | the same | second job queued, 1 running |
+
+**Not reproduced.** The original failure on its own. Load runs on `1974ae6d` gave 2 passes and 5 failures with no trace lines at all, slow enough to look like timeouts from the load itself, though I didn't confirm that. They say nothing either way, and I stopped them early at the manager's request as the machine was at 100%. `31d5a77b` was never reached under load. So the cause of that one failure is inferred from the forced runs and the code, not seen happening.
+
+**Deliberate breaks.** Taking the running count off the worker's claim fails the new limit test, and only that test. The break of the claim's pause check got through, which is how it was found to be dead code.
+
+**Results, on `ec6d7352`.** Typecheck clean, `check:design` 0. `npm test` twice: 2,710 tests, 2,709 passed, 0 failed, 1 known TODO, both runs, with another session's browser suite running. Not run: `check-green`, the build and browser specs, as this changes only the claim and tests.
+
+**Not verified.** A real worker with a real lowered limit in the running app. Whether an interactive transaction per claim costs anything noticeable: it's only taken when there's a job to claim.
+
+**Draft changelog, for the manager.**
+- "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."
