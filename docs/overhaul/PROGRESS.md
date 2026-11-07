@@ -5671,3 +5671,30 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A small notice says when a long job is ready or any job fails, and the tab's title says so while you're on another tab."
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
+
+## Tableau de bord: Chunk 12.12 (2026-11-07, branch `claude/overhaul-12-12-home`, cut from `claude/competences-overhaul` at `31d5a77b` (1.7.14+40), version left for the manager, review gate)
+
+In plain words: the home page (« Aujourd'hui ») is rebuilt on the shared design system with every feature kept. Nothing on it now owns a colour, a px type size, a px radius, a gradient, a raw button or a direct icon import. Cut before the full browser suite had passed, at the manager's request.
+
+**What changed.**
+- **Every part is shared.** Panels are `Surface`, labelled actions are `ControlLink`/`ControlButton` with a leading icon (« Voir le planning complet », « Mes progrès », « Tout voir », the four shortcuts, « Ajouter des mots »), rows and tiles are `SurfaceButton`, the listen button is an icon `ControlButton` with a tooltip, the level is a `Badge`, the waiting row is `LoadingRow`. The 2 raw buttons in « Créer » and 3 in « Le mot du jour » are gone.
+- **Type and spacing.** Every `font-size` is a `--type-*` token (the page had 8 to 11 px text; nothing is under 11 px now and body text is 13 px or more), radii are `--r-*`, gaps are `--space-*`. A new `PanelHeading` gives every panel the same kicker + title + end slot.
+- **Icons.** All through `icons.ts` and `skillIcons`. Added `GoIcon`, `NewsIcon`, `PictureIcon`, `RevisionIcon`, `ConversationIcon`. « Le mot du jour » had the AI sparkle; it isn't an AI action, so it now has `WordIcon`.
+- **Shared piece added.** `ProgressBar` in `ui/Progress.tsx` (native `<progress>` on tokens).
+- **Looks changed on purpose** (the user can reverse these from the before shots): « Le mot du jour » is a normal card, not the dark inverted one, and the faint giant letter and italic are gone (Inter only, and the inverted card was the one place that re-defined `--ink`, `--line` and `--paper`); the programme's conic-gradient ring is a small « 2/4 » badge beside the one progress bar; the stat labels « Écrits » and « Oral » read « Expression écrite » and « Expression orale ».
+- **New states.** If « À la une » can't load, it says so and offers **Réessayer** (before, the failure was silent); with no edition yet, a waiting row shows; with an older edition, it stays readable under « Recherche des titres du jour… ».
+- **Globals gone.** `home-panel`, `home-section-heading`, `home-text-link`, `home-plan-error` and the `.button small` link no longer exist. `.home-dashboard` stays as the page's hook for tests.
+
+**Left alone, for 14.0 and 12.13.** The body-level `--green` override in `Dashboard.module.css` (kept so the planner's cards inside the programme stay neutral under any accent). `ActivityBoard` and `PlannerPrimitives` (the programme's tiles) are Planifier's, 12.13. The app header, sidebar and footer around the page are the shell's. `src/lib/dashboard-summary.ts` was touched only for two labels. `scripts/design-baseline.json` lowered by the 2 raw-button entries.
+
+**Tests.** `tests/home-tokens.test.ts` (2): the home files hold no colour literal, px size, px radius, gradient, blur, direct Lucide import, raw button, inline colour or legacy class, and every `font-size` is a `--type-*` token. `tests/browser/dashboard.spec.ts` gained 5 under « home states »: a failed request then Réessayer; an older edition under a waiting note; the first waiting row; no schedule and no words; the level badge and a failing audio. `tests/browser/home-capture.spec.ts` is the shots spec (runs only with `FRENCHPREP_HOME_SHOTS_DIR`).
+
+**Deliberate breaks** (good copy committed first, each restored from it): not setting the failure flag (the retry test failed), a waiting row that never shows (the first-wait test failed), a `font-size: 10px` in the CSS (both token tests failed). All caught.
+
+**Results.** Typecheck 0 errors. `check:design` 0 violations (self-test 96 assertions, 8 rules); `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passed. Browser, retries off: `dashboard` 12 of 12; with `storage-blocked`, `green-sweep`, `schedule-overhaul`, `planner`: 50 passed, 0 failed, 30 skipped (capture specs behind a variable); `design-9-1c` with its capture folder set, 30 of 30 (includes the word-of-the-day one-line and contrast tests at 1440 and 390). Hydration messages seen in that run came from the Planifier tests, not the home page (the home test checks for page errors and passes).
+
+**Evidence.** `E:\Generation\fp-work\12.12-shots\`, before and after, light and dark, 1440 and 390 px: `full`, `empty`, `loading`, `errors`, `first-wait` (after only) and `create-menu` (light, 1440). Read first: `after-full-light-1440`, `after-full-dark-1440`, `after-full-dark-390`, `after-errors-light-1440`, with `before-full-light-1440` beside them. Capture again with `FRENCHPREP_HOME_SHOTS_DIR=<dir> FRENCHPREP_HOME_LABEL=after node scripts/run-isolated-tests.mjs browser tests/browser/home-capture.spec.ts`.
+
+**Not verified.** Firefox, Safari, a screen reader, a real franceinfo or RFI list (the shots use a seeded edition), a real audio failure (a blocked route stands in), the full browser suite, weak hardware.
+
+**Draft changelog.** In `docs/overhaul/CHANGELOG-DRAFT-12.12.md`, bullets only.

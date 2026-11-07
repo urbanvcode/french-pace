@@ -243,6 +243,15 @@ for (const theme of themes)
       await shot(page, "loading", theme, size.name);
     });
 
+    test(`home first wait ${theme} ${size.name}`, async ({ page }) => {
+      await seedWords();
+      await seedPlan(1);
+      // No edition at all and a request that never answers: the news panel shows its waiting row.
+      await page.route("**/api/easy-news", () => new Promise(() => {}));
+      await open(page, theme, size);
+      await shot(page, "first-wait", theme, size.name);
+    });
+
     test(`home errors ${theme} ${size.name}`, async ({ page }) => {
       await seedWords();
       await seedPlan(0);
