@@ -155,6 +155,7 @@ test("every curated Essentials session opens, is answered, finishes and reads ba
     );
   }
   assert.ok(answered > 40);
+  console.log(`essentials catalogue run: ${ESSENTIAL_TOPICS.length} topics, ${answered} questions answered, finished and read back`);
 });
 
 test("results exist only for a finished Essentials session", async () => {
