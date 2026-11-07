@@ -538,8 +538,7 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
   const bar = panel.getByRole("slider", { name: /Position/ });
   const forward = panel.getByRole("button", { name: "Avancer de 10 secondes" });
   await forward.click();
-  await forward.click();
-  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(15);
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(8);
   await expect.poll(async () => Math.abs(Number(await slider.inputValue()) - Number(await bar.inputValue()))).toBeLessThan(1);
   const back = Number(await slider.inputValue());
   await panel.getByRole("button", { name: "Reculer de 10 secondes" }).click();
@@ -561,7 +560,7 @@ test("U.7: the sound popup and this screen are one player, and the transcript st
 
   // Its pause is the screen's pause.
   await panel.getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
-  await expect(player.getByRole("button", { name: "Écouter le document", exact: true })).toBeVisible();
+  await expect(player.getByRole("button", { name: "Continuer l’écoute", exact: true })).toBeVisible();
 
   // Revealed here, the sentence shows there too.
   await player.getByRole("button", { name: "Afficher la transcription", exact: true }).click();

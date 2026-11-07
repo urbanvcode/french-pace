@@ -266,6 +266,32 @@ test.describe("a long article, read as several clips", () => {
     await expect(panel(page).getByRole("button", { name: "0,75×" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  for (const [width, height] of [[1440, 900], [1024, 620], [390, 844]] as const)
+    test(`${width} by ${height}: the panel has its whole place, inside the window, with the page blurred behind it`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await startArticle(page);
+      await openPanel(page);
+      await page.waitForTimeout(400);
+      const box = (await panel(page).boundingBox())!;
+      expect(box.width).toBeGreaterThan(Math.min(340, width - 40));
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+      // A transform or filter on an ancestor would take the panel's place and its blur.
+      const traps = await panel(page).evaluate((node) => {
+        const found: string[] = [];
+        for (let up = node.parentElement; up; up = up.parentElement) {
+          const style = getComputedStyle(up);
+          if (style.transform !== "none" || style.filter !== "none" || style.backdropFilter !== "none" || style.perspective !== "none")
+            found.push(up.className.toString().slice(0, 40));
+        }
+        return found;
+      });
+      expect(traps).toEqual([]);
+      await expect(panel(page).getByRole("button", { name: "Avancer de 10 secondes" })).toBeInViewport();
+    });
+
   test("the keyboard moves the bar too", async ({ page }) => {
     await startArticle(page);
     await openPanel(page);

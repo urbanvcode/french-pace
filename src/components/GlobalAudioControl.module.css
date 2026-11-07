@@ -14,6 +14,11 @@
   color: var(--ink);
   --mark-room: 44px;
 }
+/* Its arrival mustn't last: an animation still holding a transform would make this the box its
+ * panel is placed in, and the backdrop that panel blurs, so the panel would be squeezed and clear. */
+.player.player:not([data-closing]) {
+  animation-fill-mode: backwards;
+}
 .player.player[data-form="icons"] {
   display: flex;
   width: auto;

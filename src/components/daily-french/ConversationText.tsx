@@ -72,7 +72,7 @@ export function useConversationAudio(people: Person[]) {
     };
     try {
       await playFrenchAudio(text, {
-        source: { title: "Conversation du jour" },
+        source: { title: "Conversation" },
         customSettings: voice ? { voice } : undefined,
         onStart: () => {
           if (request === serial.current)
