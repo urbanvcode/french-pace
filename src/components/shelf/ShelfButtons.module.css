@@ -129,11 +129,8 @@
   min-width: 0;
 }
 .wordsName {
-  overflow: hidden;
   font-size: var(--type-sm);
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .wordsLine {
   color: var(--ink-muted);

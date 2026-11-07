@@ -7,6 +7,8 @@
   width: var(--control-capsule-icon);
   height: var(--control-capsule-icon);
   transition: transform var(--motion-fast) var(--motion-ease);
+  /* The button's: a press that starts on the art is still a click on the button. */
+  pointer-events: none;
 }
 :global(button):active .mark {
   transform: scale(var(--mark-press));

@@ -234,31 +234,28 @@ const reduced = () =>
  * stutter. A forced one (opening, something new) takes over. Under reduced motion none starts.
  */
 export function useGesture() {
-  const [state, setState] = useState<{ gesture: Gesture | null; n: number }>({ gesture: null, n: 0 });
+  const [gesture, setGesture] = useState<Gesture | null>(null);
   const busy = useRef(false);
-  const play = useCallback((gesture: Gesture, force = false) => {
+  const play = useCallback((next: Gesture, force = false) => {
     if (reduced() || (busy.current && !force)) return;
     busy.current = true;
-    setState((now) => ({ gesture, n: now.n + 1 }));
+    setGesture(next);
   }, []);
   const done = useCallback(() => {
     busy.current = false;
-    setState((now) => ({ gesture: null, n: now.n }));
+    setGesture(null);
   }, []);
-  return { ...state, play, done };
+  return { gesture, play, done };
 }
 
 export function ShelfMark({
   kind,
   gesture = null,
-  n = 0,
   open = false,
   onDone,
 }: {
   kind: MarkKind;
   gesture?: Gesture | null;
-  /** A new number starts the gesture again. */
-  n?: number;
   /** Its menu is open. Only the envelope rests differently: it stays open. */
   open?: boolean;
   onDone?: () => void;
@@ -268,7 +265,6 @@ export function ShelfMark({
   const glass = look === "lottie";
   return (
     <span
-      key={n}
       className={`${s.mark} ${glass ? s.glassLook : s.plainLook}`}
       data-mark={kind}
       data-look={glass ? "glass" : "plain"}

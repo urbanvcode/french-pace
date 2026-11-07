@@ -112,7 +112,12 @@ test.describe("the capsule", () => {
       await expect(button(page, "bell")).toHaveAccessibleName(/^Notifications/);
       await expect(button(page, "mail")).toHaveAccessibleName("Messages");
       await expect(button(page, "user")).toHaveAccessibleName(/^Profil/);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      const spill = await page.evaluate(() =>
+        [...document.querySelectorAll("[data-shelf], [data-shelf] *")]
+          .filter((el) => el.getBoundingClientRect().right > innerWidth)
+          .map((el) => el.tagName),
+      );
+      expect(spill).toEqual([]);
       for (const kind of ["bell", "mail", "user"]) {
         const box = (await button(page, kind).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
@@ -140,6 +145,18 @@ test.describe("the capsule", () => {
     await button(page, "user").click();
     await page.mouse.click(900, 300);
     await expect(panel(page, "user")).toHaveCount(0);
+  });
+
+  test("a quick hover and press still opens it, as the art never takes the pointer", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await prepare(page);
+    await page.goto("/vocabulary");
+    await whenHydrated(button(page, "bell"));
+    const box = (await button(page, "bell").boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(panel(page, "bell")).toBeVisible();
   });
 
   test("the menu's foot is gone: every link is clear of the shelf", async ({ page }) => {
@@ -312,6 +329,7 @@ test.describe("notifications", () => {
     await setStatus(id, "completed", { finishedAt: new Date().toISOString() });
     await expect(noticeRow(page, "ready").filter({ hasText: "Répétition" })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator("[data-job-notice]")).toHaveCount(0);
+    await button(page, "bell").click();
 
     // A real modal with its own buttons, with each panel opened above it.
     await page.evaluate(() => {
@@ -362,9 +380,9 @@ test.describe("messages and profile", () => {
     await expect(button(page, "user").locator("[data-profile-picture]")).toBeVisible();
 
     await button(page, "user").click();
-    await user.getByRole("switch", { name: "Mode sombre" }).click({ force: true });
+    await user.locator("label", { hasText: "Mode sombre" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await user.getByRole("switch", { name: "Mode sombre" }).click({ force: true });
+    await user.locator("label", { hasText: "Mode sombre" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
     await user.getByRole("button", { name: "Retirer" }).click();
@@ -409,6 +427,9 @@ test.describe("looks and motion", () => {
       await page.goto("/vocabulary");
       await whenHydrated(button(page, "bell"));
       await expect(page.locator(`[data-mark="bell"][data-look="${look === "lottie" ? "glass" : "plain"}"]`)).toBeVisible();
+      // The count appears once as the page loads, then nothing moves.
+      await expect.poll(() => moving(page), { timeout: 3000 }).toBe(0);
+      await page.waitForTimeout(1000);
       expect(await moving(page)).toBe(0);
       const rest = await art(page);
       await button(page, "bell").hover();
@@ -453,6 +474,7 @@ test.describe("looks and motion", () => {
     await page.setViewportSize(desk);
     await prepare(page);
     await page.goto("/vocabulary");
+    await expect(button(page, "bell")).toBeVisible();
     const stop = (kind: string) =>
       page.evaluate((kind) => {
         const found = document.querySelector(`[data-shelf-button="${kind}"] linearGradient stop:nth-child(2)`)!;
@@ -472,6 +494,21 @@ test.describe("looks and motion", () => {
   });
 
   for (const theme of ["light", "dark"]) {
+    test(`at a short height the marks stay inside the menu, ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 640 });
+      await prepare(page, theme);
+      await seedJob("Une tâche", "paused");
+      await page.goto("/vocabulary");
+      await expect(page.getByRole("region", { name: "File des générations IA" })).toBeVisible();
+      await page.evaluate(() =>
+        window.dispatchEvent(new CustomEvent("frenchprep_audio_state_changed", { detail: { playing: true, paused: false, text: "Une phrase." } })),
+      );
+      await page.waitForTimeout(500);
+      const menu = (await page.locator(".sidebar-modern").boundingBox())!;
+      const right = await page.locator("[data-shelf] [data-shelf-capsule]").evaluate((el) => el.getBoundingClientRect().right);
+      expect(right).toBeLessThanOrEqual(menu.x + menu.width);
+    });
+
     test(`panels stay readable, ${theme}`, async ({ page }) => {
       await page.setViewportSize(desk);
       await prepare(page, theme);
@@ -547,7 +584,7 @@ test.describe("evidence", () => {
     // The flag on the screens that had the old aura.
     for (const theme of ["light", "dark"]) {
       await page.setViewportSize(desk);
-      await prepare(page, theme);
+      await prepare(page, theme, "lottie");
       for (const [scene, url] of [["news", "/easy-news"], ["daily", "/daily-french"], ["word", "/vocabulary"]]) {
         await page.goto(url);
         await settle(page, theme);
@@ -557,7 +594,7 @@ test.describe("evidence", () => {
     // Sound playing, with the glass pause and stop, and at a short height.
     for (const [label, size] of [["sound", desk], ["sound-short", { width: 1280, height: 640 }], ["sound-phone", phone]] as const) {
       await page.setViewportSize(size);
-      await prepare(page, "light");
+      await prepare(page, "light", "lottie");
       await page.goto("/grammar");
       await settle(page, "light");
       await expect(async () => {

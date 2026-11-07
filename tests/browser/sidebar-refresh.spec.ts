@@ -44,10 +44,10 @@ test("sidebar hides, reclaims space and remembers visibility without losing navi
   ).toHaveAttribute("aria-current", "page");
   // The theme moved to the Profil menu (U.9).
   await page.locator('[data-shelf-button="user"]').click();
-  const theme = page.locator('[data-shelf-panel="user"]').getByRole("switch", { name: "Mode sombre" });
-  await theme.click({ force: true });
+  const theme = page.locator('[data-shelf-panel="user"]').locator("label", { hasText: "Mode sombre" });
+  await theme.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await theme.click({ force: true });
+  await theme.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 

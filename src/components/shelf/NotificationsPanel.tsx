@@ -4,9 +4,9 @@ import { useState } from "react";
 import { JobMark } from "@/components/ui/ActivityMarks";
 import ControlButton from "@/components/ui/ControlButton";
 import {
-  ExpandIcon,
   iconSize,
   LaterIcon,
+  MoreIcon,
   NoticeIcon,
   PlanIcon,
   RecurringIcon,
@@ -90,7 +90,7 @@ function Row({
       <li className={s.noticeColumn} {...attrs}>
         <SurfaceButton className={s.noticeLink} aria-expanded={open} onClick={() => setOpen(!open)}>
           <Words notice={notice} isNew={isNew} />
-          <ExpandIcon size={icon} className={s.quiet} />
+          <MoreIcon size={icon} className={s.quiet} />
         </SurfaceButton>
         {open && (
           <ul className={`${s.details} motion-enter`} data-notice-details>

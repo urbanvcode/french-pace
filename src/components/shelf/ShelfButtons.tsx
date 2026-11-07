@@ -35,7 +35,7 @@ function ShelfButton({
   picture?: string | null;
   onToggle: () => void;
 }) {
-  const { gesture, n, play, done } = useGesture();
+  const { gesture, play, done } = useGesture();
   useEffect(() => {
     if (arrivals) play("arrive", true);
   }, [arrivals, play]);
@@ -62,7 +62,7 @@ function ShelfButton({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={picture} alt="" className={s.picture} data-profile-picture />
         ) : (
-          <ShelfMark kind={kind} gesture={gesture} n={n} open={open} onDone={done} />
+          <ShelfMark kind={kind} gesture={gesture} open={open} onDone={done} />
         )}
       </ControlButton>
       {!!unread && (
@@ -105,7 +105,12 @@ export default function ShelfButtons() {
 
   // A link inside goes somewhere: the panel's job is done.
   useLinkOpened(panel, () => close());
-  useEffect(() => close(), [pathname, close]);
+  // Only on going somewhere: a click made while the page was starting up still opens its panel.
+  const shownOn = useRef(pathname);
+  useEffect(() => {
+    if (shownOn.current !== pathname) close();
+    shownOn.current = pathname;
+  }, [pathname, close]);
 
   useEffect(() => {
     if (!open) return;
