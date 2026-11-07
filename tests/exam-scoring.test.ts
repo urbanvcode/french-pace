@@ -384,6 +384,12 @@ test("an old attempt shows its stored labels, and today's reading of the same sc
     "reading",
   );
   assert.deepEqual(reading.restated, { cefr: "<A1", nclc: "<4" });
+  // Same level, different NCLC: still reported, because the NCLC is what an immigration file uses.
+  const sameLevel = displayEstimate({ ...stored, cefr: "A2", nclc: "<4", centralScore: 4 }, "tcf", "writing");
+  assert.deepEqual(sameLevel.restated, { cefr: "A2", nclc: "4" });
+  // Different level, same NCLC.
+  const sameNclc = displayEstimate({ ...stored, cefr: "A1", nclc: "<4", centralScore: 3 }, "tcf", "writing");
+  assert.deepEqual(sameNclc.restated, { cefr: "A2", nclc: "<4" });
   // An attempt whose labels still agree has nothing beside it.
   const agree = displayEstimate(
     { ...stored, cefr: "A2", centralScore: 3 },
