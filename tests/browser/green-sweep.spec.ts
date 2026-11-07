@@ -62,10 +62,9 @@ for (const theme of ["light", "dark"] as const) {
       if (name === "revision-flashcard") {
         await page.getByRole("button", { name: "Reprendre", exact: true }).click();
         await page.getByRole("button", { name: "Retourner la carte" }).click();
-        await expect(page.locator(".revision-flashcard.flipped")).toBeVisible();
-        await expect(page.locator(".revision-flashcard h2")).toHaveCSS("max-width", "680px");
-        await expect(page.locator(".revision-flashcard-back")).toHaveText("to go");
-        await expect(page.locator(".revision-flashcard-grade")).toHaveCount(4);
+        await expect(page.locator('[data-flashcard="open"]')).toBeVisible();
+        await expect(page.locator("[data-flashcard-back]")).toHaveText("to go");
+        await expect(page.locator("[data-flashcard-ratings]").getByRole("radio")).toHaveCount(4);
       }
       if (name === "essentials-colours") {
         await page.locator(".essentials-category-filters").getByRole("button", { name: /^Couleurs/ }).click();

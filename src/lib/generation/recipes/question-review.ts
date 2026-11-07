@@ -8,7 +8,7 @@ import {
   readReviewReply,
   readSecondLook,
   reviewPrompt,
-  reviewReplySchema,
+  reviewReplySchemaFor,
   secondLookPrompt,
   secondLookReplySchema,
   type ReviewFinding,
@@ -75,7 +75,7 @@ export const questionReviewPart = ({ target = "questions", read, allowedKinds, a
     if (!toRead.length) return coded.map(toDraft(target));
     const { text } = await complete({
       prompt: reviewPrompt({ document, items: toRead, kept, hints: reviewHints(toRead, document, kept), allowedKinds: kinds }),
-      responseFormat: { type: "json-schema", name: "question_review", schema: reviewReplySchema },
+      responseFormat: { type: "json-schema", name: "question_review", schema: reviewReplySchemaFor(toRead) },
       // The engine's repair ladder starts low. A reviewer that tries again must not read less closely.
       reasoning,
     });

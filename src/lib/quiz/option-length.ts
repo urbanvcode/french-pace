@@ -37,8 +37,10 @@ export type LengthFit = {
   hadSpare: boolean;
   /** The key as the model first wrote it, when the short wording shipped instead. */
   keyFrom?: string;
-  /** The wrong option the spare replaced, when it did. */
+  /** The wrong option the spare replaced, with its explanation, and the spare, when it did. */
   droppedOption?: string;
+  droppedWhy?: string;
+  spareShipped?: string;
   /** The lengths shipped, the key first. */
   lengths: number[];
 };
@@ -66,12 +68,16 @@ const MAX_SPARE_SHARE_OF_OPTION = 0.6;
 const same = (a: string, b: string) => normalizePracticeAnswer(a) === normalizePracticeAnswer(b);
 const endOf = (text: string) => text.trim().match(/[.!?…]$/u)?.[0] ?? "";
 const rankOf = (key: string, others: string[]) => others.filter((option) => option.length < key.length).length;
+/** The first word, however it is capitalised or accented: the opening the options of a set share. */
+export const openingOf = (text: string) => normalizePracticeAnswer(text).split(" ")[0] ?? "";
 
 /** Whether the short wording may stand in for the key, or why not. */
 function refusalOfShort(short: string, key: string, options: string[], document: string) {
   if (short.length >= key.length) return "short_not_shorter";
   if (options.some((option) => same(option, short))) return "short_repeats_option";
   if (endOf(short) !== endOf(key)) return "short_other_shape";
+  // « Les résultats permettront… » beside three « Parce que… » points at the answer by itself.
+  if (openingOf(short) !== openingOf(key) && options.every((option) => openingOf(option) === openingOf(key))) return "short_loses_opening";
   // A key copied from the document is the point of the question: only a copy can replace it.
   if (quoteInDocument(key, document) && !quoteInDocument(short, document)) return "short_not_a_quote";
   return null;
@@ -273,7 +279,13 @@ export function fitOptionLengths(items: unknown, { seed, document, kept = [] }: 
       reachable,
       lengths: [chosen.key, ...chosen.others].map((option) => option.length),
       ...(chosen.key !== prepared.key ? { keyFrom: prepared.key } : {}),
-      ...(dropped ? { droppedOption: dropped } : {}),
+      ...(dropped
+        ? {
+            droppedOption: dropped,
+            spareShipped: prepared.spare!,
+            droppedWhy: text(prepared.raw.rationale?.perOption?.find((entry) => typeof entry?.answer === "string" && same(entry.answer, dropped))?.why),
+          }
+        : {}),
     });
     out[at] = shipped(prepared, chosen);
   }

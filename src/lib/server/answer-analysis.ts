@@ -204,7 +204,7 @@ async function fromActivity(id: string): Promise<AnswerAnalysis> {
 
 // Practice sessions: an answer per question, with an attempt log in the session's metadata
 
-const answeredKinds = new Set(["grammar", "vocabulary", "revision", "flashcards", "essentials"]);
+const answeredKinds = new Set(["grammar", "vocabulary", "revision", "mixed", "flashcards", "essentials"]);
 const practiceLabels: Record<string, string> = { grammar: "Grammaire", vocabulary: "Vocabulaire" };
 
 /** The question as the learner saw it: its saved snapshot if there is one, repaired as when it was shown. */

@@ -5,6 +5,9 @@
 //   --plan <file>             activities from a real plan (missionfit-measure --plan-only)
 //   --only a,b  --repeat N  --jobs N  --max-calls N  --first N
 //   --no-old-check            leave out the old reviewer, for a clean timing sample
+//   --plain-off               6.5c: take the plainer-question rule out of every prompt, the same cells otherwise
+//   --also-set held           with --plan: the plan's activities and these cases, as one gate
+//   --old-check-reads N       6.5c: the old reviewer reads each shipped set N times; the first is the measure
 //
 // After each finished job the old listening quality check reads the shipped exercise once, as a
 // measuring instrument only: its reply changes nothing. Those calls aren't counted as the job's.
@@ -14,6 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isolatedTestEnvironment } from "./test-environment.mjs";
 import { keyLengthCounts } from "../src/lib/generation/eval/key-length";
+import { missingDayWords } from "../src/lib/generation/recipes/document-checks";
 import { CHECK_KEYS, LIVE_MODEL, classifyCall, readReview } from "./missionfit-measure-lib";
 
 if (process.env.FRENCHPREP_LIVE_EVAL !== "1") {
@@ -33,6 +37,10 @@ const jobsAtOnce = Number(arg("--jobs") ?? 1);
 const oldCheck = !process.argv.includes("--no-old-check");
 const setName = arg("--set") ?? "tuning";
 const planFile = arg("--plan");
+const plainOff = process.argv.includes("--plain-off");
+const oldCheckReads = Number(arg("--old-check-reads") ?? 1);
+let plainRemoved = 0;
+const extraPlan = arg("--also-set");
 
 const [{ db }, { compileGenerationRecipe, readGenerationResult }, { enqueueGenerationJob }, { createGenerationWorker }, recipes, cases, { onGenerationCall }, factual, scenes, ambience, providers, { isLimitError }, { briefFormatRules }, { generate }, { reviewListeningExercise }, { missionForPrompt }] =
   await Promise.all([
@@ -96,8 +104,11 @@ const budgeted: import("../src/lib/generation/providers/types").GenerationProvid
   ...realProvider,
   capabilities: (...args) => realProvider.capabilities(...args),
   status: (...args) => realProvider.status(...args),
-  async complete(request) {
+  async complete(asked) {
     spend();
+    // The plainer-question rule off, for the on/off comparison only: the same prompt without its line.
+    const request = plainOff ? { ...asked, prompt: asked.prompt.replace(/^FORMULATION AU NIVEAU [^\n]*\n/mu, "") } : asked;
+    if (plainOff && request.prompt !== asked.prompt) plainRemoved += 1;
     try {
       const result = await realProvider.complete(request);
       if (result.model !== LIVE_MODEL) stopReason = `A call used ${result.model}, not ${LIVE_MODEL}.`;
@@ -116,6 +127,7 @@ let selected: Case[];
 if (planFile) {
   const planned = JSON.parse(readFileSync(planFile, "utf8")) as { activities: Activity[] };
   selected = planned.activities.map((activity) => ({ id: `plan-${activity.id}`, activity }));
+  if (extraPlan === "held") selected = [...selected, ...cases.listeningHeldBackCases];
 } else selected = setName === "fresh" ? cases.listeningFreshCases : setName === "held" ? cases.listeningHeldBackCases : cases.listeningQuestionCases;
 // A case named more than once gets its own label each time.
 if (only.length) selected = only.flatMap((id, at) => selected.filter((item) => item.id === id).map((item) => ({ ...item, id: only.indexOf(id) === at ? id : `${id}.${at}` })));
@@ -251,6 +263,12 @@ async function runCase(item: Case, round: number) {
     source: sourceTexts.get(item.activity.id) ?? null,
     result,
     oldCheck: exercise && result && oldCheck && !stopReason ? await readWithOldCheck(missionForPrompt(result.activity), exercise) : null,
+    // Later reads of the same set, to show how much the one read above could differ.
+    oldCheckAgain: exercise && result && oldCheck
+      ? await Promise.all(Array.from({ length: Math.max(0, oldCheckReads - 1) }, () => (stopReason ? null : readWithOldCheck(missionForPrompt(result.activity), exercise))))
+      : [],
+    stemWords: (exercise?.questions ?? []).map((question) => question.question.trim().split(/\s+/u).length),
+    missingDayWords: exercise ? await missingDayWords(exercise, item.activity) : [],
   };
   results.push(row);
   console.log(
@@ -294,7 +312,30 @@ const count = <T,>(list: T[], key: (item: T) => string) =>
     return all;
   }, {});
 const checks = rows.flatMap((row) => (row.oldCheck?.pass === null || !row.oldCheck ? [] : [row.oldCheck]));
+const extra = results as unknown as { level: string; status: string; stemWords: number[]; missingDayWords: string[]; activity: Activity; oldCheck: { keysFalse: string[]; pass: boolean | null } | null; oldCheckAgain: ({ keysFalse: string[]; pass: boolean | null } | null)[]; lengthFit: { droppedOption?: string; keyFrom?: string; refused: string[] }[] }[];
+const mean = (values: number[]) => (values.length ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1)) : null);
 const summary = {
+  plainRule: plainOff ? "off" : "on",
+  plainRemovedFromPrompts: plainRemoved,
+  stemWordsByLevel: Object.fromEntries(
+    [...new Set(extra.map((row) => row.level))].sort().map((level) => {
+      const stems = extra.filter((row) => row.level === level).flatMap((row) => row.stemWords);
+      return [level, { questions: stems.length, mean: mean(stems), median: quantile(stems, 0.5), p90: quantile(stems, 0.9) }];
+    }),
+  ),
+  dayWords: {
+    jobsAsked: extra.filter((row) => row.status === "completed" && row.activity.brief?.dayRole === "input").length,
+    jobsMissingOne: extra.filter((row) => row.missingDayWords.length).length,
+    wordsMissing: extra.reduce((sum, row) => sum + row.missingDayWords.length, 0),
+    wordsAsked: extra.filter((row) => row.status === "completed" && row.activity.brief?.dayRole === "input").reduce((sum, row) => sum + (row.activity.brief?.targets?.words?.length ?? 0), 0),
+  },
+  refusedExtras: count(extra.flatMap((row) => row.lengthFit.flatMap((fit) => fit.refused)), (reason) => reason),
+  missionFitAgain: {
+    sets: extra.filter((row) => row.oldCheckAgain?.length).length,
+    firstReadRejected: extra.filter((row) => row.oldCheckAgain?.length && row.oldCheck?.keysFalse.includes("missionFit")).length,
+    anyReadRejected: extra.filter((row) => row.oldCheckAgain?.length && [row.oldCheck, ...row.oldCheckAgain].some((check) => check?.keysFalse.includes("missionFit"))).length,
+    allReadsRejected: extra.filter((row) => row.oldCheckAgain?.length && [row.oldCheck, ...row.oldCheckAgain].every((check) => check?.keysFalse.includes("missionFit"))).length,
+  },
   jobs: rows.length,
   completed: done.length,
   failed: rows.filter((row) => row.status === "failed").map((row) => row.case),

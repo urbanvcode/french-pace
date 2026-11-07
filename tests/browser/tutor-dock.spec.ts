@@ -369,19 +369,14 @@ test.describe("the docked tutor", () => {
     await openLesson(page);
     const quiz = sampleAnalysis.quizQuestions[0];
     const wrong = (["A", "B", "C", "D"] as const).find((letter) => letter !== quiz.correctOption)!;
-    // Each answer is checked at once. Give the same letter until one is wrong.
-    const ask = page.locator(".revision-answer-options").locator("xpath=ancestor::*[position()<6]").getByRole("button", { name: "Demander au tuteur", exact: true }).first();
+    // Give the same letter and check it, until one is wrong.
+    const ask = page.locator("[data-lesson-quiz] [data-quiz-feedback]").getByRole("button", { name: "Demander au tuteur", exact: true });
     for (let step = 0; step < 30; step++) {
-      // Its letter: a word in the answer's text has a click of its own.
-      await page
-        .getByRole("radiogroup", { name: "Choisir une réponse" })
-        .getByRole("button", { name: new RegExp(`^${wrong} `) })
-        .locator(":scope > span")
-        .first()
-        .click();
-      await page.waitForTimeout(600);
+      await page.locator('[data-lesson-quiz] [data-choice-rows] [role="radio"]').nth("ABCD".indexOf(wrong)).click();
+      await page.locator('[data-lesson-quiz] [data-quiz-primary="check"]').click();
+      await expect(page.locator("[data-lesson-quiz] [data-quiz-feedback]")).toBeVisible();
       if (await ask.isVisible()) break;
-      await page.getByRole("button", { name: "Suivante" }).click();
+      await page.getByRole("button", { name: "Question suivante" }).click();
     }
     await ask.click();
     await expect(chips(page)).toContainText("Question :");

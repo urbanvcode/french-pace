@@ -126,7 +126,7 @@ ${rejected.map(({ item, defects }) => `${JSON.stringify(item)}\nDéfauts : ${def
 ${keptStems.length ? `QUESTIONS CONSERVÉES (ne les répète pas, ne révèle pas leurs réponses) :\n${keptStems.map((stem) => `- ${stem}`).join("\n")}\n` : ""}
 RÉPONSES PAR CLIC UNIQUEMENT : ${allowedKinds.join(", ")}. Aucune réponse à saisir ni à rédiger.
 FORMAT : un tableau JSON avec une question par question rejetée, chacune avec le même id, même structure : 4 options distinctes pour un choix, correctIndex exact${sorting.length ? `, ou tri selon sa structure actuelle (${sorting.join(", ")})` : ""}.
-PREUVE : rationale.evidence contient au moins une entrée {"quote"${listening ? ',"turnIndex"' : ""}}. ${evidenceRuleFor(listening)}
+PREUVE : rationale.evidence contient au moins une entrée {"quote"${listening ? ',"turnIndex"' : ""}}. ${evidenceRuleFor(listening)}${rejected.some(({ item }) => ["order", "classify"].includes(String((item as { kind?: unknown } | null)?.kind))) ? `\nTRI : ${sorting.map((kind) => sortingKinds[kind]).join("\n")}\nGarde une entrée d’evidence par élément, avec son itemId, même si seule l’explication change.` : ""}
 EXPLICATION PAR OPTION : rationale.perOption a une entrée par option, answer égal au texte exact de l’option, why dit d’après le document pourquoi elle est juste ou fausse. rationale.whyCorrect donne l’indice décisif sans recopier la question.
 QUALITÉ : une compétence précise par question, répondable avec ce seul document, une seule option défendable, des distracteurs plausibles tirés de confusions réelles.
 ${questionWordingRule(level)}

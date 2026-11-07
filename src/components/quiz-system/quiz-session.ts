@@ -56,8 +56,10 @@ export type QuizAdapter<Q, A, G, R> = {
 export type QuizSessionConfig<Q, A, G, R> = {
   /** Treat this answer as complete. By default any answer but null, undefined or "" is. */
   isAnswered?: (question: Q, answer: A | undefined) => boolean;
-  /** Offer another try at a graded question (`practice-immediate` only). */
-  retryable?: boolean;
+  /** Offer another try at a graded question (`practice-immediate` only), or only at some of them. */
+  retryable?: boolean | ((question: Q) => boolean);
+  /** Grade as soon as this answer is given, with no separate check (`practice-immediate` only). */
+  checkOnAnswer?: (question: Q, answer: A) => boolean;
   /**
    * In `practice-immediate`, a question that can only be read: an old typed one. It has no check and
    * no second try, and it can't hold up the end. One already graded still shows its correction.
@@ -281,6 +283,8 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       gradeFailed: state.gradeFailed === questionId ? null : state.gradeFailed,
     });
     requestSave();
+    const question = current();
+    if (question?.id === questionId && config.checkOnAnswer?.(question, value)) void check();
   }
 
   function toggleFlag(questionId: string) {
@@ -328,16 +332,15 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
     }
   }
 
+  const mayRetry = (question: Q) =>
+    config.mode === "practice-immediate" &&
+    !isReadOnly(question) &&
+    (typeof config.retryable === "function" ? config.retryable(question) : Boolean(config.retryable));
+
   /** Clears a graded question for another try, on screens that offer one. */
   function tryAgain(questionId: string) {
-    if (
-      config.mode !== "practice-immediate" ||
-      !config.retryable ||
-      state.phase !== "active" ||
-      !state.grades[questionId] ||
-      state.questions.some((question) => question.id === questionId && isReadOnly(question))
-    )
-      return;
+    const question = state.questions.find((item) => item.id === questionId);
+    if (!question || !mayRetry(question) || state.phase !== "active" || !state.grades[questionId]) return;
     const grades = { ...state.grades };
     const answers = { ...state.answers };
     delete grades[questionId];
@@ -446,6 +449,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
     },
     doneCount: () => state.questions.length - missing().length,
     isDone,
+    mayRetry,
     hasAnswer: (question: Q) => isAnswered(question, state.answers[question.id]),
     /** The main button and the Enter key do the same thing: this is that thing. */
     primaryAction(): QuizPrimaryAction {

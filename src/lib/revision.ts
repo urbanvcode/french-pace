@@ -20,7 +20,20 @@ import { parseJson } from "@/lib/schemas";
 import { vocabularyThemeMatches } from "@/lib/vocabulary-themes";
 import { revisionQuestionFrom } from "@/lib/quiz/generator-adapters";
 import { practiceOnEngine, quizEngineHandlesFormat, quizEngineOn, wordReferenceText } from "@/lib/server/quiz-engine";
+import { loadAnswerAnalysis } from "@/lib/server/answer-analysis";
+import { gradeOfItem, stableMatchRights, type ActivityGrade } from "@/lib/schedule/activity-results";
+import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
+import { asLeftBlank, toReviewItem, type ReviewItem } from "@/components/quiz-system/results";
+import { recallLabels } from "@/components/flashcards/revision-quiz";
 export const revisionReference = "revision";
+/** The grade is the only thing a card has: only "À revoir" is wrong, and "Difficile" is on its way. */
+const recallVerdict = (grade: number) =>
+  grade >= 2 ? ("correct" as const) : grade === 1 ? ("partial" as const) : ("incorrect" as const);
+/** No click form: the learner can only read these now, so one left unanswered says nothing about them. */
+const typedResponse = (question: { responseType?: string }) =>
+  ["text", "listening_gaps", "recall"].includes(question.responseType || "");
+const stoodOut = (question: { responseType?: string }, answer?: { revealed: boolean }) =>
+  !!answer?.revealed && typedResponse(question);
 const generatedQuestionSchema = z.object({
   ...interactiveFields,
   id: z.string().min(1),
@@ -543,7 +556,7 @@ export async function startRevision(input: {
         .map((answer) => answer.questionId),
     );
     questions = priorQuestions
-      .filter((question) => missed.has(question.id))
+      .filter((question) => missed.has(question.id) && !typedResponse(question))
       .map((question) => ({
         ...question,
         id: `${question.kind}-${randomUUID()}`,
@@ -649,6 +662,8 @@ export function publicRevisionQuestion(
 ) {
   return {
     ...publicInteractiveFields(question),
+    // The same mix every time, so nothing moves under the learner when a session reopens.
+    ...(question.pairs ? { matchRight: stableMatchRights(question.pairs, question.id) } : {}),
     id: question.id,
     kind: question.kind,
     responseType: question.responseType,
@@ -661,17 +676,14 @@ export function publicRevisionQuestion(
     questionEnglish: question.questionEnglish,
     options: question.options,
     optionsEnglish: question.optionsEnglish,
+    // A card is rated by the learner after turning it over, so its back is no key to keep from them.
     ...(question.responseType === "flashcard"
       ? {
           front: question.front,
-          ...(showSolution
-            ? {
-                back: question.back,
-                contextSentence: question.contextSentence,
-                notes: question.notes,
-                partOfSpeech: question.partOfSpeech,
-              }
-            : {}),
+          back: question.back,
+          contextSentence: question.contextSentence,
+          notes: question.notes,
+          partOfSpeech: question.partOfSpeech,
         }
       : {}),
     ...(showSolution
@@ -682,6 +694,96 @@ export function publicRevisionQuestion(
         }
       : {}),
   };
+}
+type StoredRevisionAnswer = {
+  answer: number;
+  responseText: string | null;
+  correct: boolean;
+  revealed: boolean;
+};
+const correctionNote = (question: RevisionQuestion, answer: StoredRevisionAnswer) => {
+  if (answer.revealed) return undefined;
+  try {
+    return assessInteractiveAnswer(question, answer.answer, answer.responseText || undefined).correctionNote;
+  } catch {
+    return undefined;
+  }
+};
+/**
+ * What the quiz shows for an answered question, keys included: they are only ever sent once it is
+ * answered. A nearly right spelling counts as right, as it does in the stored score.
+ */
+export function revisionGrade(question: RevisionQuestion, answer: StoredRevisionAnswer): ActivityGrade {
+  if (question.responseType === "flashcard") return { verdict: recallVerdict(answer.answer) };
+  const verdict = answer.correct ? ("correct" as const) : ("incorrect" as const);
+  try {
+    const grade = gradeOfItem(fromActivityQuestion(question as unknown as ActivityQuestion), { verdict, comment: null });
+    const note = correctionNote(question, answer);
+    return grade ? { ...grade, ...(note ? { why: [note, grade.why].filter(Boolean).join("\n") } : {}) } : { verdict };
+  } catch {
+    return { verdict };
+  }
+}
+function flashcardReview(question: RevisionQuestion, number: number, answer?: StoredRevisionAnswer): ReviewItem {
+  return {
+    id: question.id,
+    number,
+    itemLabel: `Carte ${number}`,
+    prompt: question.front || question.question,
+    instruction: null,
+    sourceText: null,
+    errorRange: null,
+    section: null,
+    verdict: answer ? recallVerdict(answer.answer) : "not_recorded",
+    ...(answer ? { verdictWord: recallLabels[answer.answer] } : {}),
+    body: {
+      kind: "flashcard",
+      recall: answer ? recallLabels[answer.answer] : null,
+      back: question.back || question.expectedAnswer || null,
+      context: question.contextSentence || null,
+      notes: question.notes || null,
+    },
+    explanation: null,
+    comment: null,
+  };
+}
+const sectionOf = (question: RevisionQuestion) =>
+  question.kind === "grammar" ? "Grammaire" : question.kind === "vocabulary" ? "Vocabulaire" : null;
+/** The results of a finished session. A failure here must not stop the session opening. */
+async function revisionResults(
+  session: { id: string; kind: string },
+  questions: RevisionQuestion[],
+  answers: Map<string, StoredRevisionAnswer>,
+) {
+  try {
+    const analysed = questions.some((question) => question.responseType !== "flashcard")
+      ? (await loadAnswerAnalysis("practice", session.id)).questions
+      : [];
+    const review = questions.map((question, index): ReviewItem => {
+      const answer = answers.get(question.id);
+      if (question.responseType === "flashcard") return flashcardReview(question, index + 1, answer);
+      const item = toReviewItem(analysed[index]);
+      const note = answer && correctionNote(question, answer);
+      const shown = {
+        ...item,
+        ...(session.kind === "mixed" ? { section: sectionOf(question) } : {}),
+        ...(note ? { comment: note } : {}),
+      };
+      // "Je ne sais pas" counts as wrong in the stored score, so it must here. A typed question left unanswered doesn't.
+      return answer?.revealed && !stoodOut(question, answer)
+        ? { ...asLeftBlank(shown), verdictWord: "Réponse révélée" }
+        : shown;
+    });
+    const grades = Object.fromEntries(
+      questions.flatMap((question) => {
+        const answer = answers.get(question.id);
+        return answer ? [[question.id, revisionGrade(question, answer)]] : [];
+      }),
+    );
+    return { review, grades };
+  } catch {
+    return null;
+  }
 }
 function parseMeta(session: { metaJson: string | null }) {
   try {
@@ -699,7 +801,11 @@ export async function getRevisionSession(
     include: { answers: { orderBy: { createdAt: "asc" } } },
   });
   if (!session) throw new Error("Cette révision est introuvable.");
-  const questions = JSON.parse(session.questionsJson) as RevisionQuestion[];
+  // An old row may lack its options: it still opens, as a question that can only be read.
+  const questions = (JSON.parse(session.questionsJson) as RevisionQuestion[]).map((question) => ({
+    ...question,
+    options: question.options ?? [],
+  }));
   const answerMap = new Map(
     session.answers.map((answer) => [answer.questionId, answer]),
   );
@@ -732,11 +838,27 @@ export async function getRevisionSession(
               responseText: answer.responseText,
               correct: answer.correct,
               revealed: answer.revealed,
+              grade: revisionGrade(question, answer),
             }
           : null,
       };
     }),
   };
+}
+/** A session for its screen: once finished, it brings its results. */
+export async function revisionSessionView(sessionId: string) {
+  const view = await getRevisionSession(sessionId, true);
+  if (view.status !== "completed") return { ...view, results: null };
+  const row = await db.practiceSession.findFirstOrThrow({
+    where: { id: sessionId, reference: revisionReference },
+    include: { answers: true },
+  });
+  const results = await revisionResults(
+    row,
+    JSON.parse(row.questionsJson) as RevisionQuestion[],
+    new Map(row.answers.map((answer) => [answer.questionId, answer])),
+  );
+  return { ...view, results };
 }
 export async function answerRevision(input: {
   sessionId: string;
@@ -810,6 +932,12 @@ export async function answerRevision(input: {
       correctIndex: question.correctIndex,
       expectedAnswer: interactiveExpectedAnswer(question),
       explanation: question.explanation,
+      grade: revisionGrade(question, {
+        answer: answerValue,
+        responseText: input.responseText || null,
+        correct,
+        revealed: !!input.reveal,
+      }),
       answeredCount: answers.length,
       total: questions.length,
       score: answers.filter((item) => item.correct).length,
@@ -844,6 +972,7 @@ export async function finishRevision(sessionId: string) {
       )
         continue;
       const answer = answerMap.get(question.id)!;
+      if (stoodOut(question, answer)) continue;
       const grade: Grade =
         question.kind === "flashcards"
           ? (["again", "hard", "good", "easy"] as Grade[])[answer.answer]
@@ -877,14 +1006,14 @@ export async function finishRevision(sessionId: string) {
         status: "completed",
         completedAt: now,
         score,
-        questionCount: questions.length,
+        questionCount: questions.filter((question) => !stoodOut(question, answerMap.get(question.id))).length,
         durationSeconds,
       },
     });
     if (session.kind === "essentials") {
       const topicScores = new Map<string, { score: number; total: number }>();
       for (const question of questions) {
-        if (!question.topicId) continue;
+        if (!question.topicId || stoodOut(question, answerMap.get(question.id))) continue;
         const row = topicScores.get(question.topicId) || { score: 0, total: 0 };
         row.total++;
         if (answerMap.get(question.id)?.correct) row.score++;
