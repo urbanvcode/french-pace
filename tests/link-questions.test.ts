@@ -13,6 +13,7 @@ import {
   QUESTION_FLOOR,
   questionCountFor,
   questionSections,
+  repeatedQuestions,
   tidyLinkReply,
 } from "../src/lib/generation/recipes/link-questions";
 import { changeGenerationJob } from "../src/lib/generation/runner/jobs";
@@ -748,17 +749,20 @@ test("the old paths keep their rule: an analysis with two questions is refused, 
 
 // Chunk 7.7: a long set is written in sections, at once, so no call writes more than a few questions.
 
-const LONG_TEXT = [...PARAGRAPHS, ...PARAGRAPHS, ...PARAGRAPHS].join("\n\n");
+// Each row says something else, so no two proofs read as the same point.
+const LONG_PARAGRAPHS = Array.from({ length: 24 }, (_, i) => `Le dossier${i} du quartier${i} montre que la mesure${i} prise pendant la semaine${i} change le rapport${i} sur la rue${i}.`);
+const LONG_TEXT = LONG_PARAGRAPHS.join("\n\n");
+const longQuestion = (index: number) => question(index, LONG_PARAGRAPHS[(index - 1) % LONG_PARAGRAPHS.length]);
 const sectionOf = (request: CompletionRequest) => Number(request.prompt.match(/PARTIE (\d) SUR \d/u)?.[1] ?? 0);
 const sectionCalls = (requests: CompletionRequest[]) => requests.filter((request) => sectionOf(request) > 0);
 /** Each section's own questions, numbered from 1 the way separate calls do. */
 const sectionReply = (section: number, count = 5) =>
-  Array.from({ length: count }, (_, i) => ({ ...question((section - 1) * 5 + i + 1), id: `q${i + 1}` }));
+  Array.from({ length: count }, (_, i) => ({ ...longQuestion((section - 1) * 5 + i + 1), id: `q${i + 1}` }));
 const savedStems = async (id: string) => (await snapshot(id)).quizQuestions.map((row) => row.questionFrench);
 const jobResult = async () => {
   const job = await db.generationJob.findFirstOrThrow({ where: { recipe: "link-questions" }, orderBy: { createdAt: "desc" } });
   const row = await db.generationPart.findUniqueOrThrow({ where: { jobId_key: { jobId: job.id, key: "assemble" } } });
-  return (JSON.parse(row.outputJson!) as { value: { result: { calls?: { sections: number; askedAgain: number[]; lost: number[] } } } }).value.result;
+  return (JSON.parse(row.outputJson!) as { value: { result: { calls?: { sections: number; askedAgain: number[]; lost: number[]; repeatsDropped: number } } } }).value.result;
 };
 
 test("sections cover every row once, in order, share the questions out and keep short sets whole", () => {
@@ -796,9 +800,9 @@ test("a long set goes out in three calls at once, each on its own rows, and is c
     async complete(request) {
       requests.push(request);
       if (isReview(request)) return { text: cleanReview(request.prompt), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
-      // No call answers until all three have been asked: this hangs if they run one after another.
+      // No call answers until all three have been asked: it fails if they run one after another.
       if (++waiting === 3) release();
-      await allThere;
+      await Promise.race([allThere, new Promise((_, reject) => setTimeout(() => reject(new Error("The sections did not run at once.")), 5_000))]);
       return { text: JSON.stringify(sectionReply(sectionOf(request))), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
     },
   };
@@ -810,13 +814,13 @@ test("a long set goes out in three calls at once, each on its own rows, and is c
   assert.match(writes.find((r) => sectionOf(r) === 3)!.prompt, /les répliques \[16\] à \[23\]/u);
   for (const request of writes) {
     assert.match(request.prompt, /NOMBRE : de 12 à 15 questions/u, "the whole document and the set's rules stay in each");
-    assert.ok(request.prompt.includes(PARAGRAPHS[7]));
+    assert.ok(request.prompt.includes(LONG_PARAGRAPHS[7]));
     assert.ok(!request.prompt.includes("Répartis les questions du début à la fin"), "that is the set's rule, not a section's");
   }
   assert.equal(requests.filter(isReview).length, 1, "one review of the whole set");
   assert.equal(asked(requests.find(isReview)!.prompt).length, 15, "it reads all fifteen, ids apart");
   assert.equal((await savedStems(id)).length, 15);
-  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [], lost: [] });
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [], lost: [], repeatsDropped: 0 });
 });
 
 test("reading: a section is named by its first and last words", async () => {
@@ -824,10 +828,10 @@ test("reading: a section is named by its first and last words", async () => {
   const { requests } = fake((request) => sectionReply(sectionOf(request)));
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
   const first = sectionCalls(requests).find((request) => sectionOf(request) === 1)!;
-  const named = first.prompt.match(/de « (La ville de Lyon a ouvert lundi une) » à « ([^»]+) »/u);
+  const named = first.prompt.match(/de « (Le dossier0 du quartier0 montre que la mesure0) » à « ([^»]+) »/u);
   assert.ok(named, first.prompt.slice(-900));
   assert.equal(named[2].split(" ").length, 8);
-  assert.ok(PARAGRAPHS.some((paragraph) => paragraph.endsWith(named[2])), named[2]);
+  assert.ok(LONG_PARAGRAPHS.some((paragraph) => paragraph.endsWith(named[2])), named[2]);
 });
 
 test("a question without an id costs that question, not the whole set: the code gives it one", async () => {
@@ -847,7 +851,7 @@ test("a question without an id costs that question, not the whole set: the code 
 test("one malformed question is repaired alone, with the others kept as written", async () => {
   const id = await newLesson({ text: LONG_TEXT });
   const { writes } = fake((request) => {
-    if (isRepair(request)) return [{ ...question(99), prompt: { text: "Question refaite sur un point précis ?" } }];
+    if (isRepair(request)) return [{ ...longQuestion(99), prompt: { text: "Question refaite sur un point précis ?" } }];
     const reply: unknown[] = sectionReply(sectionOf(request));
     if (sectionOf(request) === 2) reply[1] = { kind: "choice", prompt: { text: "Sans options ni corrigé ?" } };
     return reply;
@@ -867,7 +871,7 @@ test("the review's fault on one question of a split set repairs that question al
   const id = await newLesson({ text: LONG_TEXT });
   let flagged = false;
   const { writes, requests } = fake(
-    (request) => (isRepair(request) ? [{ ...question(98), prompt: { text: "Question revue sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    (request) => (isRepair(request) ? [{ ...longQuestion(98), prompt: { text: "Question revue sur un point précis ?" } }] : sectionReply(sectionOf(request))),
     (request) => {
       if (isSecondLook(request)) return JSON.stringify({ verdicts: [{ index: 0, confirmed: true, reason: "Confirmé." }] });
       if (flagged) return null;
@@ -890,7 +894,7 @@ test("the review's fault on one question of a split set repairs that question al
 test("two sections asking the same thing: the later one's question goes back, the set stays", async () => {
   const id = await newLesson({ text: LONG_TEXT });
   const { writes } = fake((request) => {
-    if (isRepair(request)) return [{ ...question(97), prompt: { text: "Question différente sur un point précis ?" } }];
+    if (isRepair(request)) return [{ ...longQuestion(97), prompt: { text: "Question différente sur un point précis ?" } }];
     const reply = sectionReply(sectionOf(request));
     if (sectionOf(request) === 2) reply[0] = { ...reply[0], prompt: { text: "Question 1 sur un point précis du document ?", textEnglish: "Question 1?" } };
     return reply;
@@ -901,17 +905,71 @@ test("two sections asking the same thing: the later one's question goes back, th
   assert.equal(new Set(await savedStems(id)).size, 15);
 });
 
+test("repeats are told by their proof or their answer, as on the real lessons, and different points on one row aren't", () => {
+  const item = (quote: string, key: string) => ({ options: [key, "Autre", "Autre", "Autre"], correctIndex: 0, rationale: { evidence: [{ quote }] } });
+  const proof = "Je suis né ici, je travaille ici, j'ai fait mes études entre ici et les États-Unis";
+  assert.deepEqual(repeatedQuestions([item(proof, "Elle y est née et y travaille."), item(proof, "Il y est né, il y travaille et il y a étudié.")]), [1], "Easy French q5 and q6");
+  assert.deepEqual(
+    repeatedQuestions([
+      item("et puis autant ne pas trop s’embrouiller pour rien avec le duc", "Le duc de Clèves peut encore lui être utile."),
+      item("elle a facilement accepté le mariage, gracieusement accepté la demande", "Elle a accepté le divorce et le duc de Clèves peut encore être utile."),
+    ]),
+    [1],
+    "Nota Bene q8 and q11: other proofs, the same answer",
+  );
+  assert.deepEqual(repeatedQuestions([item("la mairie annonce vingt mille voyageurs chaque jour", "Vingt mille voyageurs par jour."), item("les commerçants craignent une baisse de clientèle", "Une baisse de leur clientèle.")]), []);
+  assert.deepEqual(repeatedQuestions([item("oui", "Oui."), item("oui", "Oui.")]), [], "too few words to say");
+});
+
+test("two sections on one point: the later question goes at no call while the set stays in range", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes, requests } = fake((request) => {
+    const reply = sectionReply(sectionOf(request));
+    if (sectionOf(request) === 2) reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: LONG_PARAGRAPHS[0] }] } };
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3, "no repair");
+  assert.equal(asked(requests.find(isReview)!.prompt).length, 14);
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 14);
+  assert.ok(!stems.includes("Question 6 sur un point précis du document ?"));
+  assert.equal((await jobResult()).calls?.repeatsDropped, 1);
+});
+
+test("a repeat that would take the set under its range is repaired alone instead", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  // Twelve is the least for fifteen: one over, and two repeats.
+  const { writes } = fake((request) => {
+    if (isRepair(request)) return [{ ...longQuestion(20), prompt: { text: "Question sur un autre point précis ?" } }];
+    const section = sectionOf(request);
+    const reply = sectionReply(section, section === 3 ? 3 : 5);
+    if (section === 2) {
+      reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: LONG_PARAGRAPHS[0] }] } };
+      reply[1] = { ...reply[1], rationale: { ...reply[1].rationale, evidence: [{ quote: LONG_PARAGRAPHS[1] }] } };
+    }
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1);
+  assert.match(writes().find(isRepair)!.prompt, /"id":"q6"/u);
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 12);
+  assert.ok(stems.includes("Question sur un autre point précis ?"));
+  assert.equal((await jobResult()).calls?.repeatsDropped, 1);
+});
+
 test("a section writing more than its share is cut to it", async () => {
   const id = await newLesson({ text: LONG_TEXT });
   const { writes } = fake((request) => {
     const section = sectionOf(request);
-    return section === 1 ? [...sectionReply(1), { ...question(90), id: "q6" }, { ...question(91), id: "q7" }] : sectionReply(section);
+    return section === 1 ? [...sectionReply(1), { ...longQuestion(16), id: "q6" }, { ...longQuestion(17), id: "q7" }] : sectionReply(section);
   });
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
   assert.equal(writes().length, 3);
   const stems = await savedStems(id);
   assert.equal(stems.length, 15);
-  assert.ok(!stems.includes("Question 90 sur un point précis du document ?"));
+  assert.ok(!stems.includes("Question 16 sur un point précis du document ?"));
 });
 
 test("a section whose call fails is asked again alone, and the others aren't", async () => {
@@ -927,7 +985,7 @@ test("a section whose call fails is asked again alone, and the others aren't", a
   assert.deepEqual([tries.get(1), tries.get(2), tries.get(3)], [1, 2, 1]);
   assert.equal(sectionCalls(requests).length, 4);
   assert.equal((await savedStems(id)).length, 15);
-  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [1], lost: [] });
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [1], lost: [], repeatsDropped: 0 });
 });
 
 test("an unreadable section reply is asked again the same way", async () => {
@@ -942,7 +1000,7 @@ test("an unreadable section reply is asked again the same way", async () => {
   });
   assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
   assert.equal((await savedStems(id)).length, 15);
-  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [] });
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [], repeatsDropped: 0 });
 });
 
 test("a section failing twice costs its own questions: the lesson keeps the others and the result says so", async () => {
@@ -958,7 +1016,7 @@ test("a section failing twice costs its own questions: the lesson keeps the othe
   assert.ok(stems.includes("Question 1 sur un point précis du document ?"));
   assert.ok(stems.includes("Question 11 sur un point précis du document ?"));
   assert.ok(!stems.includes("Question 6 sur un point précis du document ?"));
-  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [1], lost: [1] });
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [1], lost: [1], repeatsDropped: 0 });
 });
 
 test("every section failing fails the part, with nothing saved", async () => {

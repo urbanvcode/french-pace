@@ -129,7 +129,7 @@ const SINGLE_CALL_QUESTIONS = 6;
 const QUESTIONS_PER_CALL = 5;
 const EDGE_WORDS = 8;
 
-export type QuestionSection = { from: number; to: number; min: number; max: number };
+export type QuestionSection = { from: number; to: number; max: number };
 
 /** How a set is cut: the document in runs of rows of about the same length, the questions shared out evenly. */
 export function questionSections(sentences: readonly { text: string }[], max: number): QuestionSection[] {
@@ -146,7 +146,7 @@ export function questionSections(sentences: readonly { text: string }[], max: nu
     reached += lengths[to];
     // Each section stops at its share of the text, and leaves a row for each one after it.
     while (to + 1 < sentences.length - left && (index === calls - 1 || reached + lengths[to + 1] / 2 <= (total * (index + 1)) / calls)) reached += lengths[++to];
-    sections.push({ from, to, min: Math.max(1, Math.ceil(share * 0.75)), max: share });
+    sections.push({ from, to, max: share });
     from = to + 1;
   }
   return sections;
@@ -161,7 +161,7 @@ function sectionRule(section: QuestionSection, index: number, calls: number, sen
     ? `les répliques [${section.from}] à [${section.to}]`
     : `le passage qui va de « ${opening(sentences[section.from].text)} » à « ${closing(sentences[section.to].text)} »`;
   return `
-PARTIE ${index + 1} SUR ${calls} : cet appel n’écrit qu’une partie de la série ; les autres parties sont écrites à part, sur les autres passages. Le NOMBRE donné plus haut vaut pour toute la série : ici, écris de ${section.min} à ${section.max} questions sur ${where}, réparties dans ce passage, chacune avec sa preuve copiée de ce passage. Le reste du document sert seulement de contexte : une bonne réponse doit rester la seule défendable au regard de tout le document. ${index === 0 ? "Une question de cette partie peut porter sur l’idée générale du document." : "Ne pose pas de question sur l’idée générale du document : la première partie s’en charge."}
+PARTIE ${index + 1} SUR ${calls} : cet appel n’écrit qu’une partie de la série ; les autres parties sont écrites à part, sur les autres passages. Le NOMBRE donné plus haut vaut pour toute la série : ici, écris ${section.max} questions sur ${where} (moins seulement si ce passage ne les porte pas), réparties dans ce passage. Chaque preuve est copiée de ce passage et d’aucun autre, même si un autre endroit du document en parle : une autre partie s’en charge. Le reste du document sert seulement de contexte : une bonne réponse doit rester la seule défendable au regard de tout le document. ${index === 0 ? "Une question de cette partie peut porter sur l’idée générale du document." : "Ne pose pas de question sur l’idée générale du document : la première partie s’en charge."}
 Retourne uniquement le tableau JSON.`;
 }
 
@@ -178,8 +178,31 @@ function repliedQuestions(text: string) {
   return list && (list as unknown[]).filter((item): item is Record<string, unknown> => !!item && typeof item === "object" && !Array.isArray(item));
 }
 
-/** What became of a split set's calls: how many, which were asked twice, which sections gave nothing. */
-export type QuestionCalls = { sections: number; askedAgain: number[]; lost: number[] };
+/** Two calls can't see each other, so they can land on one point of the source. Measured on the 7 real lessons. */
+const REPEAT_OVERLAP = 0.6;
+const REPEAT_MIN_WORDS = 3;
+const contentWords = (text: unknown) =>
+  new Set(typeof text === "string" ? folded(text).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 3) : []);
+function samePoint(a: unknown, b: unknown) {
+  const [first, second] = [contentWords(a), contentWords(b)];
+  if (Math.min(first.size, second.size) < REPEAT_MIN_WORDS) return false;
+  const shared = [...first].filter((word) => second.has(word)).length;
+  return shared / (first.size + second.size - shared) >= REPEAT_OVERLAP;
+}
+
+type WrittenChoice = { options?: unknown; correctIndex?: unknown; rationale?: { evidence?: { quote?: unknown }[] } };
+const proofOf = (item: WrittenChoice) => item.rationale?.evidence?.[0]?.quote;
+const keyOf = (item: WrittenChoice) => (Array.isArray(item.options) && typeof item.correctIndex === "number" ? item.options[item.correctIndex] : undefined);
+
+/** The places of the questions that prove the same thing as an earlier one, or give the same answer. */
+export function repeatedQuestions(items: readonly WrittenChoice[]) {
+  return items.flatMap((item, at) =>
+    items.slice(0, at).some((earlier) => samePoint(proofOf(item), proofOf(earlier)) || samePoint(keyOf(item), keyOf(earlier))) ? [at] : [],
+  );
+}
+
+/** What became of a split set's calls: how many, which were asked twice, which sections gave nothing, how many repeats went. */
+export type QuestionCalls = { sections: number; askedAgain: number[]; lost: number[]; repeatsDropped: number };
 
 type QuestionsOutput = { items: unknown; found: { code: string; questionId?: string; message: string }[]; calls?: QuestionCalls };
 
@@ -248,6 +271,7 @@ export const linkQuestionsPart = (): RecipePart => ({
     // is what is left when even the sections gave too little.
     const sections = repair ? [] : questionSections(input.sentences, count.max);
     let calls: QuestionCalls | undefined;
+    const repeats: QuestionsOutput["found"] = [];
     const output = (await baseQuestions.run({
       ...context,
       jobInput: {
@@ -286,10 +310,22 @@ export const linkQuestionsPart = (): RecipePart => ({
         const ending = failed.find(({ error }) => endsTheJob(error, context.signal));
         if (ending || failed.length === sections.length) throw (ending ?? failed[0]).error;
         const replies = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
-        calls = { sections: sections.length, askedAgain: [...askedAgain], lost: failed.map(({ index }) => index) };
         // In the document's order and numbered by the code, so two calls' ids can never meet.
         const merged = replies.flatMap(({ list }) => list).map((item, index) => ({ ...item, id: `q${index + 1}` }));
-        return { ...replies[0].result, text: tidied(JSON.stringify(merged)) };
+        // Read on the anchored proofs. A repeat goes while the set stays in range, at no call; past that it is repaired alone.
+        const anchored = (repliedQuestions(tidied(JSON.stringify(merged))) ?? merged) as (WrittenChoice & { id: string })[];
+        const repeated = repeatedQuestions(anchored);
+        const spare = Math.max(0, anchored.length - count.min);
+        const dropped = new Set(repeated.slice(-spare || anchored.length));
+        for (const at of repeated)
+          if (!dropped.has(at))
+            repeats.push({
+              code: "repeated_point",
+              questionId: anchored[at].id,
+              message: "Cette question reprend la preuve ou la réponse d’une autre : pose-la sur un autre point du passage.",
+            });
+        calls = { sections: sections.length, askedAgain: [...askedAgain], lost: failed.map(({ index }) => index), repeatsDropped: dropped.size };
+        return { ...replies[0].result, text: JSON.stringify(anchored.filter((_, at) => !dropped.has(at))) };
       },
     })) as QuestionsOutput;
     const written = Array.isArray(output.items) ? output.items.length : 0;
@@ -299,6 +335,7 @@ export const linkQuestionsPart = (): RecipePart => ({
       found: [
         // Fewer than asked isn't a fault while they stand up: a lesson keeps what the source can carry.
         ...output.found.filter((defect) => !(defect.code === "question_count" && written >= QUESTION_FLOOR && written <= count.max)),
+        ...repeats,
         ...linkDefects(output.items, input.sentences),
       ],
     } satisfies QuestionsOutput;
