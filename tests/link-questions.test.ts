@@ -959,6 +959,20 @@ test("a repeat that would take the set under its range is repaired alone instead
   assert.equal((await jobResult()).calls?.repeatsDropped, 1);
 });
 
+test("a quote run over a line into the next row takes its longest piece, at no repair", async () => {
+  const id = await newLesson({ text: LONG_TEXT, skill: "listening" });
+  const { writes } = fake((request) => {
+    const reply = sectionReply(sectionOf(request));
+    if (sectionOf(request) === 1) reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: `${LONG_PARAGRAPHS[0]}
+Le dossier1` }] } };
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3);
+  const saved = (await snapshot(id)).quizQuestions.map((row) => savedQuote(row.explanation));
+  assert.ok(saved.includes(LONG_PARAGRAPHS[0]));
+});
+
 test("a section writing more than its share is cut to it", async () => {
   const id = await newLesson({ text: LONG_TEXT });
   const { writes } = fake((request) => {

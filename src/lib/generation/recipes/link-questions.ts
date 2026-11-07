@@ -96,8 +96,9 @@ function anchorEvidence(reply: string, sentences: readonly { id: string; text: s
     for (const entry of evidence) {
       if (typeof entry?.quote !== "string") continue;
       const given = entry.quote;
-      // A quote cut with an ellipsis proves what its longest piece says.
-      const longest = given.split(/…|\.\.\.|\[…\]/u).map((piece) => piece.trim()).sort((a, b) => b.length - a.length)[0] ?? given;
+      // A quote cut with an ellipsis, or run over a line into the next row, proves what its longest piece says.
+      const longest = given.split(/…|\.\.\.|\[…\]|
+/u).map((piece) => piece.trim()).sort((a, b) => b.length - a.length)[0] ?? given;
       const found = locateEvidence(given, sentences) ?? locateEvidence(longest, sentences);
       if (!found) continue;
       if (found.quote.toLocaleLowerCase("fr") !== given.toLocaleLowerCase("fr") && !entry.snappedFrom) entry.snappedFrom = given;
