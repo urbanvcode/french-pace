@@ -443,7 +443,6 @@
   max-height: 460px;
   overflow: auto;
   padding: 8px 6px 12px 0;
-  scrollbar-width: thin;
 }
 .message {
   display: flex;

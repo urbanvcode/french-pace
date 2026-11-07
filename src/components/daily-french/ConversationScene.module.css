@@ -161,8 +161,6 @@
   max-height: 520px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
   padding: 22px 25px;
   min-height: 170px;
 }

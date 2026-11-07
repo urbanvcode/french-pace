@@ -1,17 +1,26 @@
 .popover {
+  /* What a popover's content can use: its widest box, less its own padding and 1 px border each side.
+     Content that sets its own width takes this (never a number of its own), or the popover scrolls
+     sideways by exactly what the padding takes. */
+  --popover-pad-x: 16px;
+  --popover-room: calc(min(320px, 100vw - 16px) - 2 * var(--popover-pad-x) - 2px);
   position: fixed;
   inset: auto;
   width: max-content;
   max-width: min(320px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
   margin: 0;
-  padding: 14px 16px;
+  padding: 14px var(--popover-pad-x);
   overflow: auto;
   border-radius: var(--r-md);
   color: var(--ink);
   font-size: var(--type-md);
   line-height: 1.5;
   transform-origin: top right;
+}
+/* Whatever is put in a popover can't be wider than the popover, so it never scrolls sideways. */
+.popover > * {
+  max-width: 100%;
 }
 /* Enter and exit come from the global .motion-enter and .motion-exit classes (Popover.tsx). */
 .popover[data-closing] {

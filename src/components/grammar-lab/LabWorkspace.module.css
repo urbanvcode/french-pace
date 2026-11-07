@@ -557,9 +557,6 @@
   max-height: 524px;
   overflow: auto;
   padding: 0 18px 19px 24px;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--grammar) 22%, var(--line))
-    transparent;
   scroll-behavior: smooth;
   overscroll-behavior: contain;
 }

@@ -53,7 +53,6 @@ dialog.dialog[open] {
 .dialog :global(.pl-dialog-body) {
   padding: 0;
   margin: 0;
-  scrollbar-color: rgb(120 120 130 / 28%) transparent;
 }
 .dialog :global(.pl-dialog-body:focus-visible) {
   outline: 0;
@@ -497,7 +496,6 @@ dialog.dialog[open] {
     overflow-x: auto;
     gap: 4px;
     padding: 4px;
-    scrollbar-width: thin;
   }
   .skill {
     flex: 0 0 86px;

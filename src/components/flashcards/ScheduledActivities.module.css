@@ -468,7 +468,7 @@
 .historyMenuHeader small { color: var(--muted); font-size: 11px; }
 .historyMenuHeader .icon { width: 34px; height: 34px; }
 .historyMenuActions { display: flex; align-items: center; gap: 6px; }
-.historyMenuList { overflow: auto; padding: 5px 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.historyMenuList { overflow: auto; padding: 5px 10px; }
 .historyMenuRow { display: flex; align-items: center; gap: 5px; padding: 5px; border-bottom: 1px solid var(--line); }
 .historyMenuRow:last-child { border-bottom: 0; }
 .historyOpen { flex: 1; min-width: 0; display: grid; gap: 5px; padding: 9px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }

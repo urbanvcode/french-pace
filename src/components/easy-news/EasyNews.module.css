@@ -770,7 +770,6 @@
 }
 .digest :global(.easy-news-digest-body) {
   padding: 23px 30px 30px;
-  scrollbar-color: var(--line) transparent;
 }
 .digest :global(.easy-news-digest-meta) {
   margin-bottom: 24px;

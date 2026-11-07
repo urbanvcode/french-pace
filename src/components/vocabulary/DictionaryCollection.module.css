@@ -87,8 +87,6 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--paper);
-  scrollbar-width: thin;
-  scrollbar-color: var(--green-muted, #a5a5a5) transparent;
   overscroll-behavior: contain;
 }
 .table {
@@ -287,8 +285,6 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 8px 30px #24242426;
-  scrollbar-width: thin;
-  scrollbar-color: #a5a5a5 transparent;
 }
 .actionMenu button {
   display: flex;

@@ -905,7 +905,6 @@
     overflow-x: auto;
     padding: 2px 0 10px;
     gap: 7px;
-    scrollbar-width: thin;
   }
   .category {
     flex-shrink: 0;

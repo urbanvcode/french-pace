@@ -1,6 +1,6 @@
 {
  "colour-literal": {
-  "src/app/globals.css": 2529,
+  "src/app/globals.css": 2516,
   "src/app/vocabulary/page.tsx": 1,
   "src/app/vocabulary/workspace.css": 52,
   "src/components/InteractivePracticeAnswer.module.css": 1,
@@ -15,7 +15,7 @@
   "src/components/flashcards/ActivityResourcePreview.module.css": 2,
   "src/components/flashcards/ActivityResourcePreview.tsx": 3,
   "src/components/flashcards/ListeningAvatar.tsx": 30,
-  "src/components/flashcards/OnDemandActivity.module.css": 45,
+  "src/components/flashcards/OnDemandActivity.module.css": 44,
   "src/components/grammar-lab/GrammarLab.module.css": 25,
   "src/components/grammar-lab/LabSentence.tsx": 8,
   "src/components/grammar-lab/LabWorkspace.module.css": 13,
@@ -46,8 +46,8 @@
   "src/components/vocabulary/ActivitySeriesCreator.module.css": 1,
   "src/components/vocabulary/ActivitySeriesPreview.module.css": 1,
   "src/components/vocabulary/CorpusBrowser.tsx": 18,
-  "src/components/vocabulary/DictionaryCollection.module.css": 26,
-  "src/components/vocabulary/DictionaryLookup.module.css": 20,
+  "src/components/vocabulary/DictionaryCollection.module.css": 24,
+  "src/components/vocabulary/DictionaryLookup.module.css": 14,
   "src/components/vocabulary/EssentialsHub.tsx": 40,
   "src/components/vocabulary/ExplanationHighlight.module.css": 5,
   "src/components/vocabulary/VocabularyProgress.module.css": 8,

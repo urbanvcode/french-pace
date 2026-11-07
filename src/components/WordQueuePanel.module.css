@@ -181,7 +181,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
+  /* Opening a group can start the bar: keep its lane, so the rows don't jump sideways. */
+  scrollbar-gutter: stable;
 }
 .group {
   border-top: 1px solid var(--line);

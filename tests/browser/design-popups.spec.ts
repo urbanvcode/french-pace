@@ -180,6 +180,17 @@ test("a tooltip waits on hover, appears at once on keyboard focus, and Escape di
 test("a tooltip in a scrolling row isn't clipped by it", async ({ page }) => {
   const row = page.locator("[data-scroll-row]");
   const button = row.getByRole("button", { name: "Copier" });
+  // The page grows by 64 px when the Lottie sample above this row loads, which moves the button out from
+  // under a pointer that was already placed. Hover only once the page has stopped growing.
+  await page.waitForLoadState("networkidle");
+  const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await expect
+    .poll(async () => {
+      const before = await pageHeight();
+      await page.waitForTimeout(600);
+      return (await pageHeight()) === before;
+    })
+    .toBe(true);
   await button.hover();
   const tooltip = page.getByRole("tooltip");
   await expect(tooltip).toHaveText("Copier");
