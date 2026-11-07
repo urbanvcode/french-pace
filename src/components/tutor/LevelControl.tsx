@@ -12,7 +12,7 @@ import s from "./TutorPage.module.css";
 const LEVEL_KEY = "frenchprep:tutor-level";
 const FRENCH_KEY = "frenchprep:tutor-immersion";
 
-/** The same saved choices the old tutor reads, so the two agree until it goes. */
+/** The level and French-only choices, saved in the browser under the keys the old tutor used, so a learner keeps theirs. */
 export function useLevelSettings() {
   const [level, setLevelState] = useState("B1");
   const [frenchOnly, setFrenchOnlyState] = useState(true);

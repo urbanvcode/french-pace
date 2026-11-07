@@ -283,7 +283,7 @@ async function open(page: Page, source: string, id: string, theme = "light") {
   );
   await page.goto(`/analyser?source=${source}&id=${encodeURIComponent(id)}`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
+  await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
   await expect(page.locator("[data-analysis-state=loading]")).toHaveCount(0);
 }
 const card = (page: Page, id: string) => page.locator(`[data-question="${id}"]`);

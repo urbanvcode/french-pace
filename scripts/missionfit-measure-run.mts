@@ -8,6 +8,8 @@
 //   --at-once N        listening generations at once (1 to 4, default 4)
 //   --target-checks N  stop starting activities once this many checks ran (default 34)
 //   --max-activities N, --max-calls N, --max-minutes N   budgets (defaults 45, 220, 120)
+//   --start-date YYYY-MM-DD, --weekdays 1,2,4,5   another calendar for the same learner, so a new
+//                      plan puts other activities on other days (6.5c: cells nobody tuned on)
 //
 // Never retries an activity: one generateActivityAttempt per planned listening activity, with
 // only the retries the app does itself. No audio: prepareAudio is a no-op, and the function
@@ -131,6 +133,8 @@ const log = (message: string) =>
 
 // ---- 1. The plan, through the real planning path (as src/app/api/schedule/generate/route.ts) ----
 // The learner's real profile (TCF, B1 mid to B2 full, five weekdays, 3.5 h a day), starting today.
+const stringArg = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+const weekdays = stringArg("--weekdays")?.split(",").map(Number) ?? [1, 2, 3, 4, 5];
 const input = {
   track: "exam" as const,
   currentLevel: "B1" as const,
@@ -139,11 +143,11 @@ const input = {
   targetSubLevel: "full" as const,
   planMode: "pace" as const,
   hoursPerDay: 3.5,
-  startDate: localDate(),
+  startDate: stringArg("--start-date") ?? localDate(),
   examType: "tcf" as const,
   priorityFocus: "balanced" as const,
-  weeklyRhythm: 5,
-  selectedWeekdays: [1, 2, 3, 4, 5],
+  weeklyRhythm: weekdays.length,
+  selectedWeekdays: weekdays,
   thematicFocus: [] as string[],
   title: "Mesure missionFit (copie isolée)",
 };

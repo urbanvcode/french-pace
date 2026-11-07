@@ -24,7 +24,7 @@ export async function open(page: Page, mode: string, only: string | string[] = "
   await page.goto(`/design/quiz/formats?mode=${mode}&set=${set}${keys ? `&only=${keys}` : ""}${extra}`);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: ".smart-tutor, [data-tutor-launcher] { display: none !important; }" });
+  await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
   await expect(page.locator("[data-quiz-mode]")).not.toHaveAttribute("data-quiz-phase", "loading");
 }
 export const primary = (page: Page) => page.locator("[data-quiz-primary]");

@@ -19,10 +19,6 @@
 :global(body):has(.root) {
   --tutor-bar-top: 80px;
 }
-/* Until T.3d docks the mini form: the old floating tutor doesn't sit on top of this one. */
-:global(body):has(.root) :global(.smart-tutor) {
-  display: none;
-}
 
 .root {
   --tutor-top: 80px;
