@@ -3,6 +3,7 @@ import { normalizePracticeAnswer, parseConversationAnswer } from "@/lib/interact
 import { readTaskResponse } from "@/lib/listening-tasks";
 import { findQuote, type TextRange } from "@/lib/text-ranges";
 import type { QuizItem, QuizItemOf } from "./schema";
+import { targetOf, type QuestionTarget } from "./targets";
 
 /**
  * The analysis of one finished attempt, on stored data only: what the learner chose, what was right,
@@ -68,6 +69,8 @@ export type AnalysisQuestion = {
   /** The sentence the learner heard, kept in the question's audio. It holds the answer, so it only comes after grading. */
   heardText: string | null;
   section: string | null;
+  /** What the question trains, as it stored it (11.4): the patterns view groups by this. Null when it stored none. */
+  target: QuestionTarget | null;
   verdict: AnalysisVerdict;
   body: AnalysisBody;
   explanation: string | null;
@@ -378,6 +381,7 @@ export function analyseItem(input: {
     errorRange: sourceText && errorSpan ? findQuote(sourceText, errorSpan) : null,
     heardText: heardSentence(item),
     section: clean(item.prompt.section),
+    target: targetOf(item.targets),
     verdict,
     body,
     explanation: words(clean(item.rationale.whyCorrect)),
@@ -398,6 +402,7 @@ export function unreadableQuestion(id: string, number: number): AnalysisQuestion
     errorRange: null,
     heardText: null,
     section: null,
+    target: null,
     verdict: "ungraded",
     body: { kind: "unreadable" },
     explanation: null,
