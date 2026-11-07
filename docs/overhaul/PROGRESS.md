@@ -5207,3 +5207,77 @@ A learner **cannot see a wrong state.** The source stage is « waiting » (the b
 **Counts.** Not reproduced: 10 runs of the file with 8 busy processes on the old test, 0 failed; the failures were in the full run, where disk stalls add to the load. So the count before is the three full runs the manager saw, and after is 10 of 10 clean under the same load. **Deliberate break:** with the source stage never marked running, the test fails after 10 s (« running » expected).
 
 **Checks.** See the commit message.
+
+## The shelf: Chunk U.3 (2026-11-08, branch `claude/overhaul-u3-shelf`, version left for the manager, review gate)
+
+**In plain language.** The queue, the sound player and « Demander au tuteur » now live together. On a computer they sit at the foot of the menu, floating over nothing. On a phone they sit in a strip at the top. The sound player only exists while sound plays or the voice is in use. The tutor has its own designed animation, and Réglages can switch all these marks from the colourful set to the ring and bars.
+
+**Where they go.**
+- **Computer, normal height:** at the foot of the menu, in words. The menu's own foot is one line, and its tiles are shorter. Its links scroll in what's left.
+- **A laptop's window, under 860 px tall:** words stay, and each tile becomes one line. At 1440 by 780 with a job and sound, « Planifier » needs a small scroll. It stays reachable, and a test checks that.
+- **Under 680 px tall:** one row of marks in the same spot. What they hold opens as a panel beside the menu.
+- **Menu hidden:** the same row in the bottom-left corner.
+- **Phone:** a centred strip at the top. The mini starts under it, and when the phone's menu is open the strip gives way to it.
+- **No sound:** no slot, box or gap. Sound arrives after the queue with the shared motion and leaves the same way. On a computer the job and tutor don't move; on a phone the strip stays centred and glides, keeping its pieces the same distance apart.
+
+**Popups, past what U.2 did.** A panel opened over a popup now moves the popup aside, which closes what U.2 left open.
+- **Popups without a `<dialog>`,** such as the word card, keep clear too. Their fixed backdrop is what moves. This was a real fault that the vocabulary specs caught.
+- **A popup centred with a transform** moved off screen at first, also caught by a real spec. Its transform now gives way while it's moved.
+- **On a phone with mini, sound and job all open above a popup,** the popup now gets at least 280 px and sits between strip and mini, against the short scrolling strip it had in U.2's `popup-tutor-open-390-light`.
+
+**The tutor's animation, Bulle (`public/animations/tutor-bulle.json`, built by `scripts/animations/build-bulle.mjs`, named in `animations.ts`).** A glass speech bubble in the Perles and Goutte family swells slightly while three beads rise one after another, as if about to speak. The ring-and-bars look has the same idea in the page's ink, in `motion.css` as `motion-bulle`.
+- **How it stays quiet:** it never loops. It plays once for a pointer or keyboard on it, and once on arriving at a page, 1.4 s after arriving, at most every five minutes and never in a hidden tab. Otherwise it rests and uses nothing. Under reduced motion it doesn't move.
+
+**The look setting:** in Réglages, under the frost slider (`MarkLookSetting.tsx`, `lib/mark-look.ts`). U.5 can move it into the queue's own settings. Goutte and Onde are enlarged inside a clipped circle (`--mark-lottie-crop`), so they read at this size with the files themselves unchanged. Onde now has 44 px on the card.
+
+**Decisions to look at.**
+- « Sur cette page » on the entry is read from the page's title.
+- The entry stays on the shelf while the mini is open, reads « Tuteur ouvert » and closes it. T.3d hid it instead.
+- « Données locales » is hidden from the menu's foot, for room. Its information may want a place in U.9's user menu.
+- On a phone the mini is no longer the whole screen: the strip stays above it, so the queue and sound stay in reach.
+- In the job row, the queue's panel has no title of its own, as the row beside it says « Vos générations ». U.4 rebuilds the panel.
+
+**U.9's capsule: where it should sit.**
+- **Computer:** on the menu's foot line, above the shelf, with « Mode clair » and « IA et réglages » moving into the user button's menu. That line grows from about 38 to 46 px, and the room can come from the tile rows.
+- **Short window and hidden menu:** the same foot line when the menu shows; when it's hidden, after the row in the corner, as a second capsule.
+- **Phone:** at the end of the strip. The strip measures about 268 px at 390, which fits between the reopen and search buttons. Under about 360 px it won't fit, so there it should go in the phone menu's foot.
+- Nothing is built and no gap is left: the shelf is a flex row and takes one more item.
+
+**The sound card's pause and stop.** They use `SoundPauseIcon` and `SoundStopIcon`, one line each in `src/components/ui/icons.ts`, only here, so the pick from U.9 changes them alone.
+
+**One design language, by file.** At zero in every `check:design` rule: `GlobalAudioControl`, everything in `components/shelf`, `TutorLauncher`, `TutorDock`, `ActivityMarks`, `FloatingLayer`, `MarkLookSetting`, `AIJobBar`, `/design/dock`. Lightly touched and keeping old hits, for 14.0:
+- `WordQueuePanel.tsx`: raw buttons 9, direct icons 1. U.4 rebuilds it.
+- `Navbar.tsx`: raw buttons 4.
+- `globals.css`: colour literals 2,529, backdrop filters 16. Only removals here.
+- `GenerationSparkles.tsx`: AI icon 1, untouched, still used by the queue's rows.
+
+**The cause of `tutor-parts.spec.ts:68`.** `answer-analysis.spec` left an active plan in the shared test database, so the next spec found a plan with no open day. It reproduced on the overhaul tip with those two specs alone. That spec now removes its plan.
+
+**`confirmation-dialog.spec.ts:55` and `vocabulary-overhaul.spec.ts:106`, from 10.6: both come from U.2.** Both pass on `642b2486` and fail on the tip.
+- `vocabulary-overhaul:106`: U.2's tutor pill really sat on « Enregistrer ce mot ». The shelf fixes it in the app.
+- `confirmation-dialog:55`: the test counts a popup's buttons, and the layer lives inside the popup on purpose, or it would be inert. So I changed the test to count the popup's own two. **This one is a test change, not an app fix, as you'd asked for the app first:** the app has to work this way. A screen reader in a popup will also find these three controls, which is the point of them, and no screen reader was tried.
+
+**Tests.** New `tests/browser/shelf.spec.ts`, `shelf-helpers.ts`. Added: the lesson quiz's buttons and foot, Revision's main button and a card's four ratings at both widths, all with a job and sound showing. Real screens: on-demand activities, the full tutor page, the lesson quiz, Revision, text history and the planner's « Vos programmes ». Sound here is the player's own state, or a local silent file through the real player in `floating-layer.spec`; nothing paid.
+
+**Changed in other specs.** `tutor-dock:423` now expects the mini under the strip. `job-bar-collapse` reads the mark's icon. `ai-job-bar` names the new place. `revision-flow:714` now polls: it read the width during a question's slide-in, a 7 px transient, and failed only when the page was fast. It failed in two long runs before that fix.
+
+**Deliberate breaks: 34 this chunk, each with a good copy and a time limit.** 7 got through at first because the tests or breaks were weak: sound's exit, the look setting, the play button's box, the mini over the page, the quiz foot, the ratings, and a tile's words. Each test or break was strengthened. See the results below for the last round.
+
+**A mistake of mine, for the record.** I once started the breaks while a merge had unresolved conflicts, and stopping it left one break in place. It was restored from the good copy straight away, the stray processes were stopped, and the status was checked before going on.
+
+**Not verified.**
+- The other real popups: news, grammar practice, dictionary, vocabulary progress. They use the same mechanism. Fake modals other than the word card (10 other files carry `aria-modal`) aren't opened by a test.
+- A popup with fixed-position children that aren't in a fixed backdrop.
+- Real paid or generated audio: only silence through the real player.
+- A real job finishing in the browser, so Goutte's real moment: the shot and test use a held frame and the notice's mark. The queue's rows still use the old mark in both looks until U.4.
+- The idle cost over hours: that's U.8.
+- A screen reader, Firefox and Safari.
+- Widths between 781 and about 1,100 px with the mini open, beyond no sideways scroll.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "The queue, the sound player and « Demander au tuteur » now sit together: at the foot of the menu on a computer, and in a strip at the top on a phone. They no longer cover a page's buttons."
+- "The sound player appears only while sound plays or the voice is in use."
+- "« Demander au tuteur » has its own animation, which plays only when you reach for it or arrive at a page, at most every five minutes."
+- "Réglages can switch the job, sound and tutor animations between the colourful set and a plain ring and bars."
+- "A popup moves aside rather than letting any of these sit on its buttons, including the word card."
