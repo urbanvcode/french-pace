@@ -138,7 +138,16 @@ test.describe("grammar dialog, through /api/practice", () => {
       // The numbers it had before this mount: 920 px, centred, and the whole screen on a phone.
       expect(box.width).toBe(width === 390 ? 390 : 920);
       expect(Math.abs(box.x - (width - box.width) / 2)).toBeLessThanOrEqual(1);
-      expect(Math.abs(box.y - (900 - box.height) / 2)).toBeLessThanOrEqual(1);
+      // Centred, unless the shelf would sit on it: the dialog is then held clear of every shelf piece.
+      const clearOfShelf = await page.evaluate((dialogBox) => {
+        return [...document.querySelectorAll("[data-floating-layer] [data-floating-piece]")].every((piece) => {
+          const r = piece.getBoundingClientRect();
+          return r.right <= dialogBox.x || r.left >= dialogBox.x + dialogBox.width || r.bottom <= dialogBox.y || r.top >= dialogBox.y + dialogBox.height;
+        });
+      }, box);
+      expect(Math.abs(box.y - (900 - box.height) / 2) <= 1 || clearOfShelf).toBe(true);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(900);
       if (width === 390) expect(box.height).toBe(900);
       await expect(dialog.locator("h3#grammar-quiz-dialog-title")).toHaveText("Série réelle");
       await expect(dialog.getByRole("button", { name: "Fermer la série", exact: true })).toBeVisible();

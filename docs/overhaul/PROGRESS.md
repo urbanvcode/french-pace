@@ -6728,3 +6728,78 @@ What is still different from `/api/lessons/start`:
 4. **Range widening for disagreeing tasks:** proposed, not built.
 
 **Draft changelog:** `E:\Generation\fp-work\13.4-data\changelog.md`. Logs and the pre-13.4 numbers are in `E:\Generation\fp-work\13.4-data\`.
+
+## Stage 10 close: the whole browser suite, retries off (7 and 8 Nov 2026, branch `claude/overhaul-stage-10-close`, version left alone, no Luna)
+
+**The suite's done-when has NOT been met.** It asked for 0 failures on a clean full run with retries off. The last full run on the merged tip still had 8 failures, and the user has since moved the full run to the very end, after all chunks, so there is no final clean run here. Everything below is what was found, fixed and left open.
+
+### Every run (one worker, `npm run test:e2e -- --retries=0`, `FRENCHPREP_BLOCK_AI=1`)
+
+| Run | Code | Passed | Failed | Skipped | Time | What the failures were |
+|---|---|---|---|---|---|---|
+| 1 | `1974ae6d`, 1.7.14+38 | 1,084 | 9 | 228 | 40 min | The 9 in the first block |
+| 2 | +38 and the fixes | 1,082 | 11 | 228 | 53 min | `answer-patterns:203` (real test race, fixed); 10 five-second waits in `planner`, `practice-runner-flow`, `revision-flow` during other sessions' heavy CPU load, all passing on a quiet machine (46 passed, 5 skipped) |
+| 3 | +38 and the fixes | 1,091 | 2 | 228 | 37 min | `listening-player:349` (real app race, fixed); `practice-runner-flow:153` (not reproduced) |
+| 4 | tip +43 merged | 1,124 | 2 | 230 | 45 min | `design-popups:229`, `listening-player:507` (test races, fixed) |
+| 5 | same | 1,124 | 2 | 230 | 44 min | `design-popups:156`, `speaking-activity:679` (clicks before hydration) |
+| 6 | same, every spec waits for hydration | 1,123 | 3 | 230 | 45 min | 3 `storage-blocked` specs: the fixture change exposed a real bug (below) |
+| 7a | +43, storage fix | 1,125 | 1 | 230 | 47 min | `design-dock:333` |
+| 7b | tip 1.7.15+4 merged | 1,210 | 8 | 237 | 51 min | The 8 in the last block |
+
+Unit tests, `npm test`: 2,668 tests (2,667 passed, 1 TODO) twice on +38; 2,760 (2,759 passed) twice on +43; 2,957 (2,956 passed) twice on 1.7.15+4. Build with `FRENCHPREP_BLOCK_AI=1`: exit 0 each time. Typecheck, `check:design` (0) and `check-green` (0) were clean on each commit. The unit run on the last commit is at the end of this section.
+
+### First run: the 9 failures, each traced
+
+Seven failed alone too (deterministic); two passed alone (order dependent).
+
+- **`grammar-lesson-studio:78`, test stale.** Since U.3 the phone strip puts `scroll-padding-top` on the page, which adds to the lesson sections' own scroll margin, so a section lands at 141 px, just under the sticky nav, not at the 70 to 100 px the test fixed. The screen was right. The test now says what it means: the section sits just under the nav.
+- **`interactive-practice:32`, app.** At 390 px the « Reprendre le dernier exercice sauvegardé » button was 322 px in a 320 px column (the shared button never shrinks). `ExerciseStudio.module.css` lets that one wrap.
+- **`on-demand-layout:7` at 1280, app.** Since the floating layer keeps dialogs clear of the shelf, the Écriture step (640 px) did not fit in what was left (600 px), and « Continuer » sat below the fold. Fixed first by compacting the spacing on short windows. After the shelf grew in 1.7.15 that was not enough: see the last block.
+- **`schedule-overhaul:346`, test stale.** Since U.2 the floating layer, not the bar, is the popover inside the modal. Same one-line fix the tip made.
+- **`scheduled-activities:1462`, app.** The word card is drawn in a `<dialog>` host with a backdrop between it and the card. When the queue panel moves the host, the card (672 px) stayed taller than the host's room (478 px) and its close button went off screen. The `materials.css` rule that caps it applied only to non-dialog hosts; it now covers any host.
+- **`speaking-suggestions:10`, app.** The text typed before the conversation's session exists was wiped when the session id arrived (an effect restored a saved draft over it). A saved draft now comes back only on switching sessions, not over text typed first.
+- **`word-add-feedback:3`, test stale.** After U.3 the queue region is only its 34 px mark on the shelf; the list is its floating panel, which fits the phone (8 to 382 of 390 px). The test now measures the panel.
+- **`schedule-overhaul:102`, test race (passed alone).** A hover before React took over the page is dropped; it failed on the first visit to `/schedule` on a fresh server. `whenHydrated`, the helper written for this, is now used.
+- **`tutor-settings:162`, test race on shared state (passed alone).** The test never set its own connection; an earlier spec leaves Gemini saved, which takes pictures. Reproduced by saving Gemini first. The test now chooses a connection that takes none.
+
+### Later runs: traced and fixed
+
+- **`answer-patterns:203`, test race.** After the resize to 1440 px the page slides into its wide layout for about 300 ms (the table's left edge moves 214 to 361 px); the test measured while it moved. 11 of 12 failed alone before; 12 of 12 pass after, waiting for the table to stop.
+- **`listening-player:349`, app.** The play button was enabled for one render before its audio was requested: the phase was still « ready » until an effect set « preparing ». Logged: enabled 11 ms before the wav request. 3 of 25 failed alone; 0 of 40 after, with the preparing state derived at render time.
+- **`listening-player:507`, test race.** The transcript scrolls smoothly; the test read the current line's offset as soon as the scroll passed 400 px. It now waits for the line to settle.
+- **`design-popups:229`, test race.** The app writes the saved reduced-motion setting onto the page when it hydrates, overwriting the test's value. Shown by setting it before hydration (it reads « false » after). The test waits for the app first.
+- **`design-popups:156` and `speaking-activity:679`, tests acting before hydration.** The speaking one's page snapshot still showed the free voice pressed. Now `whenHydrated`. Because each full run found another test of this kind, `fixtures.ts` now waits (bounded, never failing) after every `goto` and `reload` until the app has written the text size onto the page, which only happens after it has taken over.
+- **`storage-blocked` x3 (run 6), app, and a blind spot in the test.** With the browser's storage blocked, Vocabulaire, Activités and Réglages showed « Impossible de charger cette page »: `DictionaryControls`, `ActivityCollection`, `SettingsLanguage`, then `PronunciationModeProvider` and `AppearanceSettings` each threw on `localStorage` (195 uses in 63 files). The test passed before only because it looked for the error before the page finished loading. Fixed at the root: `src/lib/storage-fallback.ts`, an inline script in the layout's head, puts an in-memory store in place of a blocked one. `tests/storage-fallback.test.ts` covers it. A React console warning about a script tag on `/study/*` appears with or without it.
+
+### Last block: tip 1.7.15+4, the 8 failures, and where each stands
+
+Rerun alone after the run: 6 failed alone, 4 passed alone (two of the 8 and two more that the manager named).
+
+1. **`answer-patterns:275`, test stale, fixed.** The shell now also reads `/api/notifications` and `/api/settings/profile` (U.9's user button); the test lists the shell's own reads. Passes.
+2. **`design-popups:332` (reported as `:324`), test stale, fixed.** The shelf's capsule is a third `data-liquid="fallback"` piece; the test counts only those outside the floating layer. Passes.
+3. **`on-demand-layout:7` at 1280 and `scheduled-activities:1384`, app, fixed.** Same cause: the shelf's two marks stack up to 696 px, so a dialog that overlaps its column was cut to 562 px above it, and its main button (« Enregistrer et ouvrir » at 572 to 614 px) ended up below the dialog's bottom edge. `clearFor` now prefers a way that keeps the popup's own height (beside the shelf) over one that cuts it short, as long as it fits; a popup too wide to go beside the shelf is cut short as before. The activity-creation dialog is narrowed on short windows so it fits beside the shelf. `tests/floating-clear.test.ts` has the new case. Both pass; shots read at 1280 by 768 in light and dark and at 1280 by 720.
+4. **`practice-runner-flow:133` at 1440, test stale, fixed.** The 920 px dialog was 70 px above centre: the new shelf is 248 px wide (x 24 to 272) and the dialog starts at 260, so its centred place would overlap it and the app lifts it clear, as designed. The test now accepts centred or clear of every shelf piece, and inside the screen.
+5. **`design-tutor:191`, app (sample page), fixed.** At 390 px the shelf's tutor disc (x 105 to 151, y 4 to 50) lay on the design sample's « Question suivante » (x 91 to 125, y 6 to 40), because the bare sample starts flush at the top. The sample now starts below the strip. This is only the sample page: the real tutor page has no such pager and its own spec passes. `design-tutor` 42 passed, 1 skipped.
+6. **`design-dock:333` (menu fit at 1440 by 900), not reproduced, passes alone.** Failed in runs 7a and 7b at 1.1 s; 10 of 10 pass after the test reads the two edges together and polls. Cause inferred (the shelf's pieces arrive with the shared motion), not seen. It is not a lasting overlap in either scene, so it does not look like something 12.20 has to fix; it goes away if the menu is replaced.
+7. **`scheduled-activities:1205`, passes alone, not traced.** The hover tooltip never appeared; the hydration wait in the fixture covers this kind, unconfirmed.
+8. **`shelf:362` at 390 px, passes alone, not traced.** The tutor dock's textbox did not show after the entry was clicked; probably a click before hydration, unconfirmed.
+9. **`word-card-display:14`, passes alone (5 of 5), cause inferred.** Two separate reads of the example cards differed by 0.09 px while the tab panel eased in; both are now read in one frame and polled.
+
+### Still open for the final full run
+
+- `practice-runner-flow:153` (a 60 s wait for the build tile « Il »): seen once, in run 3 on +38 and under 16 to 80% CPU from other sessions; 0 failures in 29 runs alone (14 with 8 busy loops) and in runs 4 to 7. Not traced. Its artifacts were lost to a later run.
+- Items 6 to 9 above are explained or inferred, not confirmed. The hydration wait in the shared fixture was in the run 6 and 7 runs only.
+- Each full run found different intermittent failures (one or two a run). Some are likely still there.
+- No full run has been made on the last commit. Runs of 1,124 to 1,125 passed tests on the +43 code say how close it is; the 1.7.15+4 code had 8 failures.
+
+### Skips (237 on 1.7.15+4; 228 on the first runs)
+
+- **About 225, capture-only specs.** They take screenshots when a folder variable such as `FRENCHPREP_DESIGN_CAPTURE_DIR` or one of the `FRENCHPREP_*_SHOTS_DIR` is set (design-9-1c, design-review, design-capture, design-graphics, brand-logo, leaks-capture, the quiz-flow shots and others). They don't test behaviour.
+- **10 in `link-lesson-flow` and `link-lesson-sources`: the other mode.** The spec runs once as it is (legacy) and once with `FRENCHPREP_ENGINE_LINK_LESSON=v2` and `FRENCHPREP_LESSON_BUILD_HOLD_MS`. The v2 run (hold 4000): 11 passed, 4 skipped (legacy only, the shots, the old steps).
+- **1, `lesson-voice`:** needs the free voice engine and a connection (`FRENCHPREP_VOICE_REAL`).
+- **2, `planner-resume` and `vocabulary-series-library`:** read-only checks against an existing planner or series, which the isolated database does not have.
+- **`lesson-creator-opens`, 6:** capture only, needs a source database.
+
+### Checks on the last commit
+
+Typecheck: exit 0. `npm test` once on this commit: 2,958 tests, 2,957 passed, 0 failed, 1 TODO. `check:design` 0 and `check-green` 0 on the code commit before this log. No build and no browser run on this commit.

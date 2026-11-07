@@ -1,6 +1,6 @@
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
-import { test, expect } from "./fixtures";
+import { test, expect, whenHydrated } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
 import { stageLabels } from "../../src/lib/schedule/engine";
@@ -123,6 +123,8 @@ test("planner word actions work on tile titles and inside modals; filter icons a
     .first()
     .locator(".interactive-word")
     .first();
+  // On a fresh server the page compiles on first visit; a hover before React has taken over is dropped.
+  await whenHydrated(word);
   await word.hover();
   await expect(
     page.locator(".interactive-word-hover-tooltip:popover-open"),

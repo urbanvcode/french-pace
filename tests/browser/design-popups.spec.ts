@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, whenHydrated, type Page } from "./fixtures";
 
 // Dialogs, popups, tooltips and motion, on the /design/motion sample.
 const moment = (page: Page, name: string) =>
@@ -157,6 +157,8 @@ test("a tooltip waits on hover, appears at once on keyboard focus, and Escape di
   page,
 }) => {
   const button = page.getByRole("button", { name: "Plus d’actions" });
+  // A hover before React has taken over the page is dropped and never sent again.
+  await whenHydrated(button);
   await button.hover();
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await expect(page.getByRole("tooltip")).toHaveText("Plus d’actions");
@@ -220,10 +222,16 @@ for (const [how, setUp] of [
   ],
   [
     "the Réglages setting",
-    (page: Page) =>
-      page.evaluate(() => {
+    async (page: Page) => {
+      // The app writes the saved setting onto the page when it hydrates (it sets the text size
+      // in the same step); a value set before that is overwritten, so wait for it first.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.dataset.textSize))
+        .toBeDefined();
+      await page.evaluate(() => {
         document.documentElement.dataset.reducedMotion = "true";
-      }),
+      });
+    },
   ],
 ] as const) {
   test(`reduced motion from ${how} keeps a short fade and no movement`, async ({
@@ -327,7 +335,9 @@ test("bending stays off pieces that float over reading text", async ({ page }) =
   await expect(
     page.locator('[data-sample-dashboard] [data-liquid="refract"]'),
   ).toHaveCount(1);
-  await expect(page.locator('[data-liquid="fallback"]')).toHaveCount(2);
+  // The sample's two floating pieces. The app's own shelf also floats over the page and is drawn
+  // the same way, so it is left out of the count.
+  await expect(page.locator('[data-liquid="fallback"]:not([data-floating-layer] *)')).toHaveCount(2);
 });
 
 test("the animations named in the map load through their real components", async ({

@@ -51,6 +51,29 @@ export const test = base.extend<{
           localStorage.setItem("frenchprep:word-hover-style", style);
       } catch {}
     }, readingStyle);
+    // The server sends the page before its scripts run, and a hover or a click in that gap is
+    // dropped. The app writes the saved preferences onto the page (the text size among them) in
+    // its first effects, so once that is there React has taken over: every spec then starts
+    // from a page that answers. Bounded and never failing, so a page without the app's layout
+    // (or a test that leaves at once) behaves as before.
+    const settled = () =>
+      page
+        .waitForFunction(() => document.documentElement.dataset.textSize !== undefined, undefined, {
+          timeout: 15000,
+        })
+        .catch(() => undefined);
+    const goto = page.goto.bind(page);
+    page.goto = async (...args: Parameters<typeof goto>) => {
+      const response = await goto(...args);
+      await settled();
+      return response;
+    };
+    const reload = page.reload.bind(page);
+    page.reload = async (...args: Parameters<typeof reload>) => {
+      const response = await reload(...args);
+      await settled();
+      return response;
+    };
     await use(page);
   },
 });

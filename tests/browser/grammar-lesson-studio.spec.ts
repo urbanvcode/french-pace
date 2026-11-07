@@ -151,9 +151,12 @@ test("subjunctive cards, vocabulary and tooltips work on desktop and mobile", as
     ).toBe(true);
     if (width === 390) {
       await nav.getByRole("button", { name: "La règle", exact: true }).click();
+      // The rule lands just under the sticky navigation: not covered by it, and close to it.
+      // A fixed pixel range was wrong once the phone strip added its own scroll padding.
       await page.waitForFunction(() => {
-        const rect = document.getElementById("regle")!.getBoundingClientRect();
-        return rect.top >= 70 && rect.top <= 100;
+        const rule = document.getElementById("regle")!.getBoundingClientRect();
+        const bar = document.querySelector('nav[aria-label="Contenu de la leçon"]')!.getBoundingClientRect();
+        return rule.top >= bar.bottom && rule.top - bar.bottom <= 40;
       });
       await page.screenshot({
         path: "test-results/grammar-studio-mobile-rule.png",

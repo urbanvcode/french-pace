@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Brand from "@/components/ui/Brand";
 import { BRAND_REVEAL_SCRIPT } from "@/components/ui/brand-session";
+import { STORAGE_FALLBACK_SCRIPT } from "@/lib/storage-fallback";
 import Navbar from "@/components/Navbar";
 import AIJobBar from "@/components/AIJobBar";
 import WordCardOverlay from "@/components/vocabulary/WordCardOverlay";
@@ -49,6 +50,7 @@ export default function RootLayout({
     // The brand script below sets data-brand-reveal on <html> before the first paint.
     <html lang="fr" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: STORAGE_FALLBACK_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: BRAND_REVEAL_SCRIPT }} />
       </head>
       <body>

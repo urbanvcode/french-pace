@@ -212,6 +212,18 @@ test("the attempt's own table fits on a phone too, and a wide screen keeps its s
   await expect(page.getByRole("columnheader", { name: "Fausses" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "En partie" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "À revoir" })).toHaveCount(0);
+  // The page slides into its wide layout for about 300 ms (the table's left edge moves by over
+  // 100 px), so measure only once the table has stopped moving.
+  const table = page.locator("[role=region][aria-label$='en tableau']").first();
+  let before = "";
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await table.boundingBox());
+      const still = now === before;
+      before = now;
+      return still;
+    }, { intervals: [150] })
+    .toBe(true);
   await expectNothingCutOff(page);
 });
 
@@ -263,8 +275,11 @@ test("a failed load says so and retrying works; nothing else is lost", async ({ 
 test("a reading changes nothing and calls no AI: only reads, one per filter", async ({ page }) => {
   const calls: string[] = [];
   page.on("request", (request) => {
-    // The app's own shell keeps the AI provider choice on every page, and polls the queue: neither is this page's.
-    const shell = ["/api/ai/queue", "/api/settings/ai-provider"].some((path) => request.url().includes(path));
+    // The app's own shell keeps the AI provider choice on every page, polls the queue, and since U.9 reads the
+    // learner's profile and notifications for the user button: none of these is this page's.
+    const shell = ["/api/ai/queue", "/api/settings/ai-provider", "/api/notifications", "/api/settings/profile"].some((path) =>
+      request.url().includes(path),
+    );
     if (request.url().includes("/api/") && !shell) calls.push(`${request.method()} ${new URL(request.url()).pathname}`);
   });
   await patterns(page);

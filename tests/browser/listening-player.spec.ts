@@ -610,14 +610,18 @@ test("transcript follows playback and paused waveform seeks inside its own scrol
   await expect
     .poll(() => transcript.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(400);
-  const offset = await transcript.evaluate((element) => {
-    const item = element.querySelector('[aria-current="true"]')!;
-    return (
-      item.getBoundingClientRect().top - element.getBoundingClientRect().top
-    );
-  });
-  expect(offset).toBeGreaterThanOrEqual(-1);
-  expect(offset).toBeLessThan(300);
+  // The transcript scrolls smoothly to the current line, so it is past 400 px well before it
+  // arrives: wait for the line to settle near the top, never above it.
+  await expect
+    .poll(() =>
+      transcript.evaluate((element) => {
+        const item = element.querySelector('[aria-current="true"]')!;
+        const offset =
+          item.getBoundingClientRect().top - element.getBoundingClientRect().top;
+        return offset >= -1 && offset < 300;
+      }),
+    )
+    .toBe(true);
   expect(await page.evaluate(() => window.scrollY)).toBe(pageTop);
   await slider.press("Home");
   await expect(transcript.locator('[data-turn="0"]')).toHaveAttribute(

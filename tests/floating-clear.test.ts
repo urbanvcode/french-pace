@@ -31,6 +31,17 @@ test("a tall popup may get shorter and scroll rather than sit on a piece", () =>
   assert.equal(clear.bottom, 432);
 });
 
+test("a popup that would be cut short above a low piece goes sideways when it fits there whole", () => {
+  const view = { width: 1280, height: 720 };
+  const shelf = { left: 24, top: 586, right: 272, bottom: 696 };
+  // 860 wide and 640 tall: above the shelf only 570 is left, but beside it there is room for all.
+  const beside = clearFor(view, { width: 860, height: 640 }, shelf, NO_CLEAR);
+  assert.deepEqual(beside, { ...NO_CLEAR, left: 280 });
+  // 1040 wide does not fit beside the shelf, so it is cut short above it, as before.
+  const above = clearFor(view, { width: 1040, height: 640 }, shelf, NO_CLEAR);
+  assert.deepEqual(above, { ...NO_CLEAR, bottom: 720 - 586 + 8 });
+});
+
 test("with no good room anywhere it keeps the most height", () => {
   const panel = { left: 0, top: 200, right: 390, bottom: 640 };
   const clear = clearFor(phone, { width: 390, height: 500 }, panel, NO_CLEAR);

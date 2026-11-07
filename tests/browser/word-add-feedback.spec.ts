@@ -224,12 +224,23 @@ test("adding multiple words leaves reading free and exposes queue status, retry,
     path: test.info().outputPath("word-queue-desktop.png"),
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await queue.evaluate(
-      (element) => element.scrollWidth > element.clientWidth,
-    ),
-  ).toBe(false);
-  await queue.screenshot({
+  // Since U.3 the region is only the queue's mark on the shelf; the list the learner reads is
+  // its floating panel, so that is what must fit the phone.
+  const panel = queue.locator("[data-floating-piece]");
+  await expect(panel).toBeVisible();
+  await expect
+    .poll(() =>
+      panel.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return (
+          element.scrollWidth <= element.clientWidth &&
+          box.left >= 0 &&
+          box.right <= innerWidth
+        );
+      }),
+    )
+    .toBe(true);
+  await panel.screenshot({
     path: test.info().outputPath("word-queue-mobile.png"),
   });
   await queue.getByRole("tab", { name: "En cours", exact: true }).click();
