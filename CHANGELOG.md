@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+28 — 2026-11-07 · Development
+
+- Link lessons: a YouTube lesson that was stopped and started again now still gets its sentences made from the captions.
+
 ## 1.7.14+27 — 2026-11-07 · Development
 
 - Revision and flashcards now use the shared quiz screen and results; a pick still grades at once, and flashcards and « Je ne sais pas » still work.
