@@ -179,6 +179,171 @@
   animation-delay: var(--motion-phase, 0ms);
 }
 
+/* The shelf's marks (ui/GlassMarks). Each gesture plays once and comes back to rest. How far things
+ * go is set by the mark's look. Its length is on the mark, so its end says when it's free. */
+@keyframes motion-mark-length {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes motion-mark-swing {
+  18% {
+    transform: rotate(calc(var(--mark-swing) * -1));
+  }
+  42% {
+    transform: rotate(calc(var(--mark-swing) * 0.72));
+  }
+  66% {
+    transform: rotate(calc(var(--mark-swing) * -0.36));
+  }
+  86% {
+    transform: rotate(calc(var(--mark-swing) * 0.14));
+  }
+}
+@keyframes motion-mark-swing-late {
+  24% {
+    transform: rotate(calc(var(--mark-swing) * -1.3));
+  }
+  50% {
+    transform: rotate(calc(var(--mark-swing) * 0.95));
+  }
+  74% {
+    transform: rotate(calc(var(--mark-swing) * -0.45));
+  }
+  92% {
+    transform: rotate(calc(var(--mark-swing) * 0.18));
+  }
+}
+@keyframes motion-mark-flap {
+  36%,
+  56% {
+    transform: var(--mark-flap-open);
+  }
+}
+@keyframes motion-mark-seal {
+  36%,
+  56% {
+    transform: var(--mark-seal-open);
+  }
+}
+@keyframes motion-mark-from-rest {
+  from {
+    transform: none;
+  }
+}
+@keyframes motion-mark-flap-shut {
+  from {
+    transform: var(--mark-flap-open);
+  }
+}
+@keyframes motion-mark-seal-shut {
+  from {
+    transform: var(--mark-seal-open);
+  }
+}
+@keyframes motion-mark-head {
+  38% {
+    transform: translateY(calc(var(--mark-rise) * -1)) scale(1.08);
+  }
+}
+@keyframes motion-mark-shoulders {
+  42% {
+    transform: scale(1.04);
+  }
+}
+/* Glass is soft: it gives a little and comes back. */
+@keyframes motion-mark-jelly {
+  22% {
+    transform: scale(1.07, 0.94);
+  }
+  50% {
+    transform: scale(0.97, 1.04);
+  }
+  76% {
+    transform: scale(1.015, 0.99);
+  }
+}
+@keyframes motion-mark-ripple {
+  12% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+@keyframes motion-mark-seal-new {
+  34% {
+    transform: var(--mark-seal-new);
+  }
+}
+
+[data-mark][data-gesture] {
+  animation: motion-mark-length var(--motion-mark-gesture) linear;
+}
+[data-mark][data-gesture="arrive"] {
+  animation-duration: var(--motion-mark-arrive);
+}
+[data-mark="mail"][data-gesture="open"],
+[data-mark="mail"][data-gesture="close"] {
+  animation-duration: var(--motion-enter);
+}
+[data-mark][data-gesture]:not([data-gesture="arrive"]) [data-part="bell-body"] {
+  animation: motion-mark-swing var(--motion-mark-gesture) var(--motion-ease);
+}
+[data-mark][data-gesture]:not([data-gesture="arrive"]) [data-part="bell-clapper"] {
+  animation: motion-mark-swing-late var(--motion-mark-gesture) var(--motion-ease);
+}
+[data-mark][data-gesture="hover"] [data-part="mail-flap"] {
+  animation: motion-mark-flap var(--motion-mark-gesture) var(--motion-ease);
+}
+[data-mark][data-gesture="hover"] [data-part="mail-seal"] {
+  animation: motion-mark-seal var(--motion-mark-gesture) var(--motion-ease);
+}
+[data-mark][data-gesture="open"] [data-part="mail-flap"],
+[data-mark][data-gesture="open"] [data-part="mail-seal"] {
+  animation: motion-mark-from-rest var(--motion-enter) var(--motion-ease-out);
+}
+[data-mark][data-gesture="close"] [data-part="mail-flap"] {
+  animation: motion-mark-flap-shut var(--motion-enter) var(--motion-ease-out);
+}
+[data-mark][data-gesture="close"] [data-part="mail-seal"] {
+  animation: motion-mark-seal-shut var(--motion-enter) var(--motion-ease-out);
+}
+[data-mark][data-gesture]:not([data-gesture="arrive"]) [data-part="user-head"] {
+  animation: motion-mark-head var(--motion-mark-gesture) var(--motion-ease);
+}
+[data-mark][data-gesture]:not([data-gesture="arrive"]) [data-part="user-body"] {
+  animation: motion-mark-shoulders var(--motion-mark-gesture) var(--motion-ease);
+}
+[data-mark][data-gesture="hover"] [data-part="jelly"],
+[data-mark="bell"][data-gesture="open"] [data-part="jelly"],
+[data-mark="user"][data-gesture="open"] [data-part="jelly"] {
+  animation: motion-mark-jelly var(--motion-mark-gesture) var(--motion-ease);
+}
+[data-mark][data-gesture="arrive"] {
+  --mark-swing: var(--mark-swing-big);
+}
+[data-mark][data-gesture="arrive"] [data-part="bell-body"] {
+  animation: motion-mark-swing var(--motion-mark-arrive) var(--motion-ease);
+}
+[data-mark][data-gesture="arrive"] [data-part="bell-clapper"] {
+  animation: motion-mark-swing-late var(--motion-mark-arrive) var(--motion-ease);
+}
+[data-mark][data-gesture="arrive"] [data-part="mail-seal"] {
+  animation: motion-mark-seal-new var(--motion-mark-arrive) var(--motion-ease);
+}
+[data-mark][data-gesture="arrive"] [data-part="ripple"],
+[data-mark][data-gesture="arrive"] [data-part="ripple-late"] {
+  animation: motion-mark-ripple var(--motion-mark-gesture) var(--motion-ease-out) both;
+}
+[data-mark][data-gesture="arrive"] [data-part="ripple-late"] {
+  animation-delay: calc(var(--motion-emphasis) / 2);
+}
+[data-mark][data-gesture="arrive"] [data-part="jelly"] {
+  animation: motion-mark-jelly var(--motion-mark-arrive) var(--motion-ease);
+}
+
 /* Nothing keeps moving under reduced motion. The words beside a spinner say what is happening. */
 @media (prefers-reduced-motion: reduce) {
   .motion-turn,
@@ -187,10 +352,18 @@
   .motion-bulle {
     animation: none;
   }
+  [data-mark],
+  [data-mark] * {
+    animation: none !important;
+  }
 }
 html[data-reduced-motion="true"] .motion-turn,
 html[data-reduced-motion="true"] .motion-breathe,
 html[data-reduced-motion="true"] .motion-level,
 html[data-reduced-motion="true"] .motion-bulle {
   animation: none;
+}
+html[data-reduced-motion="true"] [data-mark],
+html[data-reduced-motion="true"] [data-mark] * {
+  animation: none !important;
 }

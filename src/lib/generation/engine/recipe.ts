@@ -44,6 +44,8 @@ export type PartItems = {
   write(output: unknown, items: unknown[]): unknown;
   /** The fewest items this part can ship with. */
   minimum(jobInput: unknown): number;
+  /** With `auditRepairRounds`: an item goes early only while this many remain. Defaults to `minimum`. */
+  earlyMinimum?(jobInput: unknown): number;
   /** Quick check that the changed items still fit with the rest. It reports only against
    * ids in `changed`, so a repair never reaches an item that didn't change. */
   fit?(items: unknown[], changed: string[], deps: Record<string, unknown>, jobInput: unknown): DefectDraft[] | Promise<DefectDraft[]>;
@@ -90,6 +92,9 @@ export type GenerationRecipe = {
     /** Critical defects here fail the job. There's no model call to repair. */
     check?(result: unknown): DefectDraft[];
   };
+  /** After this many audit repair rounds an item still blocked goes instead of having another, while
+   * `earlyMinimum` holds. Past that it has the rounds it always had. Absent: every round runs. */
+  auditRepairRounds?: number;
   /** Soft repairs stop this long before the deadline, so the job can still ship. */
   deadlineReserveMs?: number;
   /** Test seam. Defaults to the job's provider. */

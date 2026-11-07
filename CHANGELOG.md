@@ -2,6 +2,73 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+4 — 2026-11-08 · Development
+
+- The band of light that spilled outside the bell, mail and profile marks is gone.
+- The queue, tutor and button marks in the shelf now share one surface, in light and dark.
+
+## 1.7.15+3 — 2026-11-08 · Development
+
+- TCF writing and speaking estimates now place each level at the middle of its official score band. A2 on every task gives 4/20 (it gave 5/20), with a range of 2 to 6 instead of 2 to 7. When the tasks average between A1 and B1, a few results come out one level lower than before (B1 with NCLC 5 becomes A2 with NCLC 4). TEF estimates and the reading and listening estimates are unchanged.
+- A result you already have keeps the score, level and NCLC it was given. Where the official TCF grid has since been corrected so that the same score reads as a different level, the result says so beside the stored level instead of changing it.
+- Each new estimate now records which scoring version and table versions it was worked out with, the NCLC at each end of its range, and the counts behind it: right and total per question level and per question group for reading and listening, and the level given to each task for writing and speaking.
+- When no level can be given, the reason is now recorded, for example a series that was not complete or a task level that was missing. The wording shown is unchanged.
+- Practice scoring now lives in one place with one entry point and a versioned history, and is covered by pinned results for reading, listening, writing and speaking on both exams.
+
+## 1.7.15+2 — 2026-11-08 · Development
+
+- Exams now run on one server-side session engine, with no change to how they play.
+- A finished reading exam keeps its stored result when opened, instead of being re-graded silently.
+- Exam pages no longer send the notes on why a question is rated at its level, which could hint at the answer.
+- Reading exam practice now gives a correction only for a question with a saved answer.
+- An exam attempt that can't be read, or that comes from a newer version, now says so and is left untouched.
+
+## 1.7.15+1 — 2026-11-08 · Development
+
+- The queue's, the sound player's and the tutor's animations are the colourful set by default: Perles, Goutte, Onde and Bulle, in the logo's colours. A new setting in the queue's Réglages, also under « File des générations » in Réglages, switches them all, the glass marks included, to the plain ring and bars. It's kept on this device and reaches your other open tabs.
+- Perles, the beads on the queue's mark, is wider and larger, and on a phone the job count no longer sits on its beads.
+- Reduced motion from Réglages now stops the colourful animations at once, as the system's setting already did.
+- The colourful animations draw only the animation file's own 30 frames a second, and wait in a tab you're not looking at. Nothing on the shelf moves, or asks the browser for a frame, while nothing is happening.
+
+## 1.7.14+49 — 2026-11-07 · Development
+
+- Link lessons: the new way of making a lesson is now the default: one field takes a link, a file or a text, the lesson opens at once and fills in on its own page, with its questions first.
+- A manual exchange keeps the older steps, and `FRENCHPREP_ENGINE_LINK_LESSON=legacy` goes back.
+
+## 1.7.14+48 — 2026-11-07 · Development
+
+- Link lessons (behind the `link-lesson` flag, still off): a long question set is now written by up to three calls at once, one per section of the source, with a failed section asked again alone, so most lessons finish in under three minutes (6 of 7 measured, median 147 s, against 3 of 7 and 186 s).
+- Link lessons (behind the `link-lesson` flag, still off): a lesson's questions now go ahead of its other parts, a question that keeps failing is dropped instead of taking a slow second repair, and an empty or mislabelled reply no longer costs a section or a repair, so 13 of 14 measured lessons finish within three minutes (median about 100 s).
+
+## 1.7.14+47 — 2026-11-07 · Development
+
+- Three new buttons at the foot of the menu, and on a phone's top strip: notifications, messages and your profile.
+- Notifications list finished jobs with one click to the result, failed jobs with a plain reason and Réessayer, today's plan, a missed day, words and points to review, and what's new, in French. What you've read stays read after a reload.
+- Messages opens a "coming later" panel, for partners and the community after 2.0.
+- The profile menu holds your name and picture, the theme, Réglages and backup. The menu's old "Mode clair / IA et réglages" line is gone.
+- The new buttons are thick tinted glass by default, with plain versions under the same setting as the ring and bars.
+- Every colourful animation now takes the colours of the logo's flag. Right answers stay green.
+- The sound card's play, pause and stop are redrawn, in the same glass or in plain ink.
+- Perles' middle bead now reads white, like the logo's dots.
+
+## 1.7.14+46 — 2026-11-07 · Development
+
+- A job's details stay open when it starts or moves on by itself, instead of closing on you.
+
+## 1.7.14+45 — 2026-11-07 · Development
+
+- Jobs waiting in the queue now read in the order they'll start, and each has « Lancer ensuite » and « Monter d’une place ».
+- The order you choose is kept across a restart, and a running job is never interrupted.
+
+## 1.7.14+44 — 2026-11-07 · Development
+
+- The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from.
+- A long article or the news digest now plays as one sound: one bar over all of it, and seeking works across its parts.
+- Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why.
+- The popup no longer shows the text of a question you're meant to listen to.
+- Speed now holds on every audio path that can change it, including a dialogue's recorded lines and the speed saved in Réglages, and Réglages now goes up to 1.5×.
+- Listening activities now play at the speed they show.
+
 ## 1.7.14+43 — 2026-11-07 · Development
 
 - The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it.

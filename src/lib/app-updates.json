@@ -1,0 +1,27 @@
+{
+  "1.7.15+1": [
+    "Les animations de la file, du son et du tuteur sont colorées par défaut. Un réglage, dans la file, permet de revenir à l’anneau et aux barres."
+  ],
+  "1.7.14+49": [
+    "Créez une leçon depuis un seul champ, lien, fichier ou texte : elle s’ouvre aussitôt et se remplit sous vos yeux."
+  ],
+  "1.7.14+47": [
+    "Trois nouveaux boutons au pied du menu : notifications, messages et profil.",
+    "Les marques et les animations de l’app prennent les couleurs du drapeau du logo."
+  ],
+  "1.7.14+44": [
+    "Dans le lecteur audio, faites glisser la barre pour vous déplacer dans l’écoute.",
+    "Ouvrez le lecteur pour voir la phrase en cours, reculer ou avancer de 10 secondes, choisir la vitesse et revenir à la page d’origine."
+  ],
+  "1.7.14+43": [
+    "La file des générations garde un court historique, à un clic de chaque résultat.",
+    "Elle a aussi ses propres réglages : quand l’afficher et quand la vider."
+  ],
+  "1.7.14+40": [
+    "Chaque génération montre ses étapes et le temps passé.",
+    "Un petit message vous prévient quand une longue génération est prête, ou si elle échoue."
+  ],
+  "1.7.14+38": [
+    "Le Grammar Lab, le quiz des actualités et Daily French utilisent désormais le même écran de quiz."
+  ]
+}

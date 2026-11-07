@@ -5,7 +5,7 @@ import { db } from "../../src/lib/db";
 // No network: a pasted text needs none, and the private address is refused before any fetch.
 
 // With link-lesson on v2 one field replaces these steps; link-lesson-flow.spec.ts covers that path.
-const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON === "v2";
+const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON !== "legacy";
 const lessonIds: string[] = [];
 test.afterAll(async () => {
   await db.lesson.deleteMany({ where: { id: { in: lessonIds } } });

@@ -62,12 +62,12 @@ export function mergeItems(list: unknown[], replies: unknown, targets: string[])
 
 /** The items to remove so these critical defects go, or null if that can't be done: a
  * defect isn't about one item, or too few would remain. */
-export function droppableItems(items: PartItems | undefined, output: unknown, critical: Defect[], jobInput: unknown) {
+export function droppableItems(items: PartItems | undefined, output: unknown, critical: Defect[], jobInput: unknown, least = items?.minimum(jobInput) ?? 0) {
   if (!items) return null;
   const targets = repairTargets(items, output, critical);
   if (!targets) return null;
   const count = (items.read(output) as unknown[]).length;
-  return count - targets.length >= items.minimum(jobInput) ? targets : null;
+  return count - targets.length >= least ? targets : null;
 }
 
 export const withoutItems = (list: unknown[], ids: string[]) => list.filter((item) => !ids.includes(idOf(item)!));

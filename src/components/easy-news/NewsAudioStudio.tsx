@@ -39,6 +39,7 @@ import type {
   NewsAudioVersion,
   NewsDirection,
 } from "@/lib/news-audio";
+import { useTrackedAudio } from "@/lib/now-playing";
 import s from "./NewsAudioStudio.module.css";
 
 async function read<T>(url: string): Promise<T> {
@@ -387,6 +388,13 @@ export default function NewsAudioStudio({
     audio.current.currentTime = next;
     setTime(next);
   }
+  // The popup moves the same recording as the journal's own bar, which follows the element.
+  useTrackedAudio(audio, selectedVersion?.id, {
+    title: "Journal du jour",
+    hideText: true,
+    duration: () => selectedVersion?.audio?.duration || 0,
+    seek,
+  });
   function chooseEngine(next: typeof engine) {
     if (engine !== next) {
       onStopDefault();

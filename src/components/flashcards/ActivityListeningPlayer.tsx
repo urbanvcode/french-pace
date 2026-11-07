@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 import { AiIcon, CorrectIcon, ListenIcon, LoadingIcon, MuteIcon, OptionsIcon, PauseIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
 import { AUDIO_STATE_EVENT, stopFrenchAudio } from "@/lib/audioSettings";
+import { useTrackedAudio } from "@/lib/now-playing";
 import {
   listeningVoices,
   recommendedListeningSpeed,
@@ -336,6 +337,8 @@ export default function ActivityListeningPlayer({
         objectUrl = URL.createObjectURL(blob);
         const audio = new Audio(objectUrl);
         audio.preload = "auto";
+        // A browser resets the rate to its default at `load()`, below, so the default holds it too.
+        audio.defaultPlaybackRate = speedRef.current;
         audio.playbackRate = speedRef.current;
         const positionKey = `frenchprep:listening:position:${attemptId}:${data.id}`;
         let resumeAt = 0;
@@ -441,7 +444,10 @@ export default function ActivityListeningPlayer({
     };
   }, [attemptId, sourceAudio, loaded, retry]);
   useEffect(() => {
-    if (player.current) player.current.playbackRate = speed;
+    if (player.current) {
+      player.current.defaultPlaybackRate = speed;
+      player.current.playbackRate = speed;
+    }
   }, [speed]);
   useEffect(() => {
     if (!playing || !loop || !manifest) return;
@@ -578,6 +584,27 @@ export default function ActivityListeningPlayer({
     player.current?.pause();
     if (phase === "playing") setPhase("paused");
   }
+  // The popup and this screen are one player: each moves what the other shows. The transcript is
+  // what's being tested until it's revealed here, so the popup's sentence waits for that too.
+  useTrackedAudio(player, manifest?.id, {
+    title: exercise.title,
+    hideText: !revealed,
+    duration: () => manifest?.duration || 0,
+    sentence: (position) => {
+      const segments = manifest?.segments ?? [];
+      const index = segments.reduce(
+        (found, item, next) => (position >= item.start ? next : found),
+        0,
+      );
+      return exercise.turns[index]?.text ?? null;
+    },
+    speeds: [0.75, 0.85, 1, 1.15, 1.25],
+    play: () => void play(),
+    pause,
+    stop: pause,
+    seek: (next) => seek(next),
+    setSpeed: (rate) => save({ ...preferences, speed: rate }),
+  });
   const duration = manifest?.duration || 0,
     progress = duration ? Math.min(100, (time / duration) * 100) : 0;
   const tools = (

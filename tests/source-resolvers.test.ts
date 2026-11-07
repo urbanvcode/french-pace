@@ -540,8 +540,8 @@ const withEngine = async <T,>(value: "legacy" | "v2", run: () => Promise<T>) => 
 };
 const jobCount = () => db.generationJob.count({ where: { recipe: LINK_SOURCE_RECIPE } });
 
-test("the link-lesson recipe stays on the old path by default", () => {
-  assert.equal(engineFor("link-lesson", {}), "legacy");
+test("the link-lesson recipe fetches in a job by default", () => {
+  assert.equal(engineFor("link-lesson", {}), "v2");
 });
 
 test("pasted text and RFI make the same lesson on the old path and in a job; only the job path creates a job row", async (t) => {

@@ -142,7 +142,7 @@ export default function WordSentences({
                 aria-label={`Écouter la phrase ${index + 1}`}
                 title="Écouter la phrase"
                 onClick={() =>
-                  void playFrenchAudio(item.french).catch((e) =>
+                  void playFrenchAudio(item.french, { source: { title: "Phrases du mot" } }).catch((e) =>
                     setError(
                       e instanceof Error
                         ? e.message

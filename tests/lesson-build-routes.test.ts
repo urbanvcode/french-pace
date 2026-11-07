@@ -56,7 +56,7 @@ test("on legacy none of the new routes does anything, even to a lesson that exis
   hold();
   const { id } = await (await start(json({ value: "https://exemple.fr/article", ...base }))).json();
   created.push(id);
-  delete process.env[flag];
+  process.env[flag] = "legacy";
   const before = await db.lesson.count();
   assert.equal((await start(json({ value: "https://www.rfi.fr/x", ...base }))).status, 404);
   assert.equal((await command(json({ action: "stop" }), ctx(id))).status, 404);

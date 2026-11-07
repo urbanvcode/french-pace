@@ -6,10 +6,10 @@ import { saveAnalysis } from "../../src/lib/lessons";
 import { sampleAnalysis, sampleText } from "../../src/lib/sample";
 
 // Chunk 7.6: one field, a lesson that opens at once and fills in place. Run once with the flag as
-// it is (legacy) and once with FRENCHPREP_ENGINE_LINK_LESSON=v2 and FRENCHPREP_LESSON_BUILD_HOLD_MS
+// it is (v2), with FRENCHPREP_LESSON_BUILD_HOLD_MS, and once with FRENCHPREP_ENGINE_LINK_LESSON=legacy
 // (the test hold keeps a lesson visibly filling in). Shots only when FRENCHPREP_BUILD_SHOTS names a folder.
 
-const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON === "v2";
+const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON !== "legacy";
 const shots = process.env.FRENCHPREP_BUILD_SHOTS;
 const ids: string[] = [];
 test.afterAll(async () => {
@@ -124,7 +124,8 @@ test("a link that can't be read opens an empty lesson with a French sentence, an
   await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
   await page.waitForURL(/\/study\//, { timeout: 15000 });
   ids.push(lessonIdFromUrl(page.url()));
-  await expect(page.getByRole("heading", { name: "Votre leçon se prépare" }).or(page.getByText("Votre leçon se prépare")).first()).toBeVisible();
+  // No check on « Votre leçon se prépare » here: a link that can't be read can fail before the page paints, and then the
+  // card never shows, which is right. What the learner must end up with is below. The two specs that hold a lesson filling in check the card.
   await expect(page.getByRole("heading", { name: "Cette leçon n’a pas encore de texte" })).toBeVisible({ timeout: 40000 });
   await expect(page.getByText("Cette source n’a pas pu être lue. Vérifiez le lien ou collez le texte, puis réessayez.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Ajouter le texte" })).toBeDisabled();

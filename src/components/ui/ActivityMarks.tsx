@@ -1,19 +1,14 @@
 "use client";
 
-import { createContext, useContext, type CSSProperties } from "react";
+import { useContext, type CSSProperties } from "react";
 import { CorrectIcon, iconSize, ListenIcon, PauseIcon, WarningIcon } from "./icons";
-import type { MarkLookName } from "@/lib/mark-look";
+import { MarkLook } from "./mark-look-context";
 import LottieMark from "./LottieMark";
 import s from "./ActivityMarks.module.css";
 
 export type JobMarkState = "queued" | "running" | "paused" | "done" | "failed";
 
-/**
- * Two looks for these marks, the user's choice in Réglages (lib/mark-look.ts). "lottie", the
- * default, is the app's own Perles, Goutte, Onde and Bulle (animations.ts). "drawn" is a ring and
- * four bars in CSS, with a drawn bubble.
- */
-export const MarkLook = createContext<MarkLookName>("lottie");
+export { MarkLook };
 
 /**
  * What a job is doing, as one small round mark. A finished one rests as a neutral check, as green
@@ -52,10 +47,12 @@ export function JobMark({
     </svg>
   );
   const playsGoutte = lottie && fresh && state === "done";
+  const playsPerles = lottie && state === "running";
   return (
     <span
-      className={`${s.mark} ${s[lottie ? "lg" : size]} ${s[state]} ${playsGoutte ? s.fresh : ""}`}
+      className={`${s.mark} ${s[lottie ? "lg" : size]} ${s[state]} ${playsGoutte ? s.fresh : ""} ${playsPerles ? s.perles : ""}`}
       data-job-mark={state}
+      data-look={lottie ? "lottie" : "drawn"}
       aria-hidden="true"
     >
       {state === "queued" && (
@@ -90,7 +87,12 @@ export function SoundLevels({ playing, frame }: { playing: boolean; frame?: numb
   const lottie = useContext(MarkLook) === "lottie";
   if (lottie)
     return (
-      <span className={s.wave} data-sound-levels={playing ? "playing" : "paused"} aria-hidden="true">
+      <span
+        className={s.wave}
+        data-sound-levels={playing ? "playing" : "paused"}
+        data-look="lottie"
+        aria-hidden="true"
+      >
         <LottieMark
           name="voice"
           active={playing}
@@ -101,7 +103,12 @@ export function SoundLevels({ playing, frame }: { playing: boolean; frame?: numb
       </span>
     );
   return (
-    <span className={s.levels} data-sound-levels={playing ? "playing" : "paused"} aria-hidden="true">
+    <span
+      className={s.levels}
+      data-sound-levels={playing ? "playing" : "paused"}
+      data-look="drawn"
+      aria-hidden="true"
+    >
       {[0, 1, 2, 3].map((bar) => (
         <span
           key={bar}

@@ -257,8 +257,9 @@ test("status follows the parts: none, some, all", () => {
   ]);
 });
 
-test("on legacy the route stays all or nothing, and replaces sentence rows as before", async () => {
-  delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
+test("on legacy the route stays all or nothing, and replaces sentence rows as before", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
   const bad = await newLesson();
   const refused = await analyze(post({ lessonId: bad, response: JSON.stringify(withBadConnector()) }));
   assert.equal(refused.ok, false);

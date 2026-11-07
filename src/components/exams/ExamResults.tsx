@@ -2,9 +2,8 @@
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { formatDuration } from "@/lib/format-duration";
 import {
+  displayEstimate,
   equivalencySource,
-  officialCefr,
-  officialNclc,
   type ExamName,
   type Competency,
   type LevelEstimate,
@@ -42,19 +41,9 @@ export default function ExamResults({
       ? Math.round((100 * Number(raw[1])) / Number(raw[2]))
       : null;
   const provisional = estimate.status === "provisional";
-  const centralScore =
-    estimate.centralScore ??
-    (estimate.scoreRange
-      ? Math.round((estimate.scoreRange[0] + estimate.scoreRange[1]) / 2)
-      : null);
-  const cefr =
-    provisional && centralScore !== null
-      ? officialCefr(exam, skill, centralScore)
-      : estimate.cefr;
-  const nclc =
-    provisional && centralScore !== null
-      ? officialNclc(exam, skill, centralScore)
-      : estimate.nclc;
+  // An attempt shows the level and NCLC it was scored with, never today's tables applied to it.
+  const { restated } = displayEstimate(estimate, exam, skill);
+  const { cefr, nclc } = estimate;
   return (
     <section className={s.results}>
       <header className={s.heading}>
@@ -139,6 +128,14 @@ export default function ExamResults({
             ce n’est ni un intervalle statistique calibré ni un score officiel.
           </p>
         </details>
+      )}
+      {provisional && restated && (
+        <p className="small muted">
+          Le niveau affiché est celui calculé lors de cette tentative. Depuis,
+          la grille officielle a été corrigée : ce score correspond maintenant
+          à {restated.cefr} (NCLC{" "}
+          {restated.nclc === "10+" ? "≥10" : restated.nclc}).
+        </p>
       )}
       <div className={s.explanation}>
         <Info size={18} />

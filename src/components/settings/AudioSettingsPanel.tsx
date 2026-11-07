@@ -249,6 +249,7 @@ export default function AudioSettingsPanel() {
 
     try {
       await playFrenchAudio(testPhrase, {
+        source: { title: "Essai de la voix" },
         customSettings: ttsSettings,
         onStart: () => setIsPlaying(true),
         onEnded: () => {
@@ -802,7 +803,7 @@ export default function AudioSettingsPanel() {
             <input
               type="range"
               min="0.65"
-              max="1.4"
+              max="1.5"
               step="0.05"
               value={ttsSettings.speed}
               onChange={(e) => updateTtsSetting("speed", parseFloat(e.target.value))}

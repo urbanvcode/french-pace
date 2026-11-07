@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test, whenHydrated } from "./fixtures";
 
 // The generations dock can cover the composer; these tests start with an empty queue.
 test.beforeEach(async ({ page }) => {
@@ -50,6 +50,7 @@ test("conversation suggestions show complete text and task tags", async ({
   const input = workspace.getByRole("textbox", {
     name: "Votre message en français",
   });
+  await whenHydrated(input);
   await input.fill("Je pense que ce sujet mérite d'être discuté.");
   await workspace.getByRole("button", { name: "Envoyer" }).click();
 

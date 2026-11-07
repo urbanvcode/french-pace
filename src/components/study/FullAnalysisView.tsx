@@ -264,7 +264,7 @@ export default function FullAnalysisView({
                     <button
                       type="button"
                       className="button small icon-only analysis-detail-icon-button"
-                      onClick={() => void playFrenchAudio(c.connector)}
+                      onClick={() => void playFrenchAudio(c.connector, { source: { title: "Connecteur de la leçon" } })}
                       aria-label={`Écouter « ${c.connector} »`}
                       title={`Écouter « ${c.connector} »`}
                     >

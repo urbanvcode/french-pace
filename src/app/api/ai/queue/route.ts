@@ -12,9 +12,11 @@ import {
 import {
   changeWordAddJob,
   listWordAddJobs,
+  moveWordAddJob,
   runWordAddQueue,
 } from "@/lib/server/word-add-queue";
 import { cleanUpFinishedJobs, cleanUpFinishedJobsNowAndThen, hideFinishedJobs } from "@/lib/server/job-cleanup";
+import { JobNotQueued, moveQueuedJob } from "@/lib/generation/runner/jobs";
 import { failure, jsonBody } from "@/lib/http";
 import { JobApiError, actOnJob, listJobs, type JobAction } from "@/lib/generation/api/jobs";
 export const runtime = "nodejs";
@@ -88,6 +90,8 @@ export async function PATCH(request: Request) {
           "concurrency",
           "settings",
           "clear_finished",
+          "run_next",
+          "move_up",
         ]),
         id: z.string().optional(),
         target: z.enum(["word", "ai", "generation"]).optional(),
@@ -107,7 +111,11 @@ export async function PATCH(request: Request) {
       // A shorter time takes effect now, not at the next sweep.
       await cleanUpFinishedJobs();
     } else if (input.action === "clear_finished") await hideFinishedJobs(new Date());
-    else if (input.id) {
+    else if (input.action === "run_next" || input.action === "move_up") {
+      if (!input.id) throw new JobApiError(400, "Cette génération n’est pas précisée.");
+      const how = input.action === "run_next" ? "next" : "up";
+      await (input.target === "word" ? moveWordAddJob(input.id, how) : moveQueuedJob(input.id, how));
+    } else if (input.id) {
       if (input.target === "generation") {
         if (input.action === "delete") throw new JobApiError(409, "Cette génération ne peut pas être retirée de la file.");
         await actOnJob(input.id, input.action as JobAction);
@@ -135,6 +143,8 @@ export async function PATCH(request: Request) {
   } catch (error) {
     if (error instanceof JobApiError)
       return Response.json({ error: error.message }, { status: error.status });
+    if (error instanceof JobNotQueued)
+      return Response.json({ error: "Seule une génération en attente peut changer de place." }, { status: 409 });
     return failure(error);
   }
 }

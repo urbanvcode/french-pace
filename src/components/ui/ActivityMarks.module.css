@@ -55,6 +55,20 @@
 .wave .art {
   transform: scale(var(--mark-lottie-crop));
 }
+/* Perles: wide where the caller gives room (--mark-perles-room), as tall as any lg mark. The art is
+ * as wide as the mark and centred, so its beads are bigger and nothing else changes. */
+.perles {
+  position: relative;
+  width: var(--mark-perles-room, var(--icon-xl));
+}
+.perles .art {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+}
 .failed {
   background: var(--state-incorrect-soft);
   color: var(--state-incorrect-ink);

@@ -99,8 +99,8 @@
   font-weight: 600;
 }
 .steps li[aria-current="step"] .stepIcon {
-  background: color-mix(in srgb, var(--aura-violet) 10%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--aura-violet) 3.5%, transparent);
+  background: color-mix(in srgb, var(--aura-indigo) 10%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--aura-indigo) 3.5%, transparent);
 }
 .steps li[data-complete="true"] {
   color: var(--ink);

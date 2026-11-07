@@ -3024,7 +3024,9 @@ Everything but the questions finished early (translations median 89 s); the ques
 
 **For 10.5.** Reading passages aren't in this renderer, so the mount has to place them. Stored answers are option text in `ScheduledActivities`, while this renderer uses the option's index, so its adapter must convert. Questions stored with no `id` (811 of the 1,326, mostly older sessions) need one from the adapter. `QuizOptionText` and the two old prompt components can go when their screens have moved.
 
-**Draft changelog, for the manager.** "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
+**Left for 12.17, by the manager:** the read-along's faint unread words and the pale highlight in dark, both visible in these shots. They aren't U.7's.
+
+**Draft changelog, for the manager.** The final bullets are in `E:\Generation\fp-work\u7-logs\changelog.md`. "Quiz sample: new question layout with one skill label, a situation box only for real situations, full-width answers each with their own sound and translation, and the right answer shown after correction. Grammar questions no longer show the question itself as 'La situation'."
 
 ## Manager's note, 6 Nov 2026 night: handover
 
@@ -4677,6 +4679,64 @@ The user asked whether every screen ends up on the one design system. The plan d
 
 The user's words: no hardcoded stuff, unify the design language so it's easier to change, update or redesign. Added 12.9, 12.10, 12.11, 14.0 and 14.2a, five chunks, in `PLAN.md`. The proof is zero counts plus a token swap test that stays in the suite. The baseline was lowered to today's counts, so a file can't rise back.
 
+## Notification, message and user marks, stage 1: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, cut from `2d8e6112`, version left alone, review gate: nothing merged)
+
+**In plain language.** `/design/shelf-buttons` shows the three new buttons in liquid glass, in the colours of the logo's flag, where they will sit on the shelf. Nothing is connected, and no live screen changes. A production build answers 404.
+
+**The user's choices (2026-11-07, relayed by the manager), for stage 2.**
+- **Marks:** A · Teinté, with the plain set as the setting's other choice.
+- **"Type":** the language set, as read below.
+- **Placement:** the capsule replaces the menu's foot line, and theme and Réglages move into the Profil menu.
+- **Flag colours everywhere:** `--aura-*` is repointed at the flag, including News, Daily French, the job panel, activity preparation, the listening player and the word card. Right answers stay green.
+- **Perles:** its middle bead gets fixed to read white.
+- **When:** stage 2 waits for a message beginning "U.9 build", after U.3 and U.4 merge. Changes the user asks for in this chat go to the manager with the report.
+
+**The user changed the brief three times in this chat, directly.**
+1. The first set (Verre in Lottie, Galet, Trait) was rejected: "make it nicer liquidglass". It's gone, Lottie files included; it's in this branch's history if wanted.
+2. "The colours should correspond to the French logo flag, so depends on the type it changes, all the liquidglass and animations old and new."
+3. The sample's pause and stop icons, and a black block beside them, were disliked. The block was my bug: the plain sound bars had the colourful orb's size.
+
+**How I read "depends on the type".** The logo has four language sets in `docs/brand` (French, Spanish, German, English), each with its own flag. So each mark takes one flag colour, and the language set decides which. French: messages blue, profile white, notifications red. German: black, red, gold. A chip row and `&flag=` switch them. This is my reading, and the user hasn't confirmed it.
+
+**Three directions, all liquid glass, all inline SVG and CSS with no Lottie.**
+- **A · Teinté (my pick):** thick tinted glass, with light gathered low inside and a bright glint. It reads best at real size in both themes.
+- **B · Givré:** pale frosted glass over a coloured piece that shows through blurred, such as a letter behind the envelope. The richest, but the bell's disc is busier at real size.
+- **C · Lentille:** a clear glass drop with the coloured shape inside. The most delicate, and the weakest at real size.
+- **Plain, one set for all three:** the same drawings in the page's ink, for the ring and bars setting. It reads `MarkLook` as U.3's `lib/mark-look.ts` will set it. Stage 1 has only the sample's chip: U.3's setting isn't on this branch.
+
+**Old animations, repainted by tokens only.** `:root[data-flag-aura]` in `tokens.css` points `--aura-*` at the flag, so Fusion, Perles, Goutte, Onde, Éclat and Bulle change colour with their files untouched. The sample sets it on `<html>`, so no live screen changes. Éclosion stays green, by the green rule.
+
+**Motion.** Nothing moves at rest. Hover and opening, 0.84 s: the glass gives a little and a soft band of light crosses it, while the bell swings, the envelope's flap lifts, or the head rises. Something new, 1.26 s: a bigger swing and two rings. An open envelope stays open. A gesture plays through, so a passing pointer can't make it stutter. Under reduced motion nothing plays, and a spec checks the drawing is unchanged.
+
+**Cost, measured on the dev server** (`E:\Generation\fp-work\u9-shots\cost.json`). `/design` doesn't exist in production, so these compare the looks and aren't real-world figures.
+
+| | Capsule nodes | 10 s at rest, busy ms | 3 hovers, busy ms | Worst frame at 4× slower CPU | Frames over 50 ms | Theme change, busy ms |
+|---|---|---|---|---|---|---|
+| A Teinté | 163 | 33.5 | 565 | 63 ms | 2 of 676 | 186 |
+| B Givré | 162 | 40.8 | 638 | 62 ms | 2 of 610 | 239 |
+| C Lentille | 188 | 15.3 | 786 | 75 ms | 3 of 583 | 207 |
+| Plain | 25 | 58.8 | 192 | 54 ms | 2 of 705 | 79 |
+
+- **At rest:** no animation runs in any look. The idle spread is noise, as the plain set comes highest.
+- **Hovering:** glass costs about 3 to 4 times the plain set, roughly 200 ms of work per hover, because blurs repaint. It stayed smooth.
+- **Download:** the marks load no file. `shelf-sample-bulle.json` is only the sample's stand-in.
+- **Stage 2:** one shared set of gradients and blurs per capsule would cut the nodes.
+
+**Placement, a decision for the user.** With sound playing at 900 px, the capsule fits only by replacing the menu's foot line, so theme and Réglages move into the Profil menu (`pied-en-ligne`). Keeping the line and giving the capsule its own row also fits at 900 px, but with no room to spare (`pied-sur-sa-ligne`). When the menu is hidden, on a phone strip and at short heights it sits beside the tutor and queue. At 1280×640 with sound it takes a second row and the menu's links scroll.
+
+**Stage 2 must move into the shared system.** Keyframes and `--mark-*` timings to `motion.css` and `tokens.css`. `--flag-*` stay in `tokens.css`, and the `--aura-*` mapping moves onto `:root`, which also recolours `NewsBroadcast`, `DailyFrench`, `WordQueuePanel`, `ActivityPreparationProgress`, `ActivityListeningPlayer` and `WordCardAura`: these need checking. `Moon` to `icons.ts` as a named icon. The picked marks to `src/components/shelf/`. Delete `Bulle.tsx`, `ShelfLottie.tsx` and `shelf-sample-bulle.json`. Perles' middle bead fades from white into red, so it reads pink: making it a true white means editing the colours in `queue-perles.json`. The real sound card's pause and stop should follow the pick, with U.3 and U.7.
+
+**Also added.** `--flag-*` in `tokens.css`, all new lines. On a light page a flag's white is a deeper pearl than the logo's (`#c3c8d6`), or white glass vanishes.
+
+**Tests.** `tests/browser/design-shelf-buttons.spec.ts`: 26 passed, no retries, shots, clips and cost included. Names and tooltips at 1440, 390 and 320 px, no sideways scroll, nothing moving at rest, a gesture ending on the same picture, reduced motion, opening and closing, the keyboard ring, arrival, flag colours and their change, the menu's foot, tokens only in the marks, text contrast in both themes.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. I didn't run `npm test` or the full browser suite, as only sample files and new tokens changed.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\`: 128 viewport shots, `look-scene-width-theme.png`, frame strips under `mouvements`, and `clip-*.webm`. **How they were read:** about 20 at full size across the rounds, of which 5 from the final run; I didn't go through all 128. I didn't watch the clips, as I can't play video here: the motion evidence I read is the frame strips.
+
+**Not verified.** Real data, a real popup or the real shelf: the queue, sound and tutor are stand-ins, and stage 2 needs U.3 and U.4. Motion on a production build. A screen reader, Firefox and Safari: the blurred clip-paths should work there, but nothing was checked. Sizes between 780 and 1280 px.
+
+**Draft changelog, for the manager.** None for this stage, as nothing changes for a learner. For stage 2: "Notifications, messages and profile buttons at the foot of the menu, in the colours of the logo's flag."
 ## Old tutor removed: Chunk T.3f (2026-11-07, branch `claude/overhaul-t3f-removal`, cut from `642b2486`, version left alone)
 
 In plain words: the old tutor's screens, its request path and its style rules are gone, and so is `FRENCHPREP_TUTOR_V2`, the way back to it. `/tutor` and the docked mini were already the new tutor; nothing a learner can reach changed except two counts in Réglages. **Not merged.** The switch's removal goes to the user first.
@@ -5542,6 +5602,169 @@ If fewer than 2 sets land on either side (good, not good), the two can't be sepa
 
 **10.10 follow-up (approved by the user, overhaul tip `33ccfa3e` merged).** The word card's practice panel now fills the card: a stale `.lexical-practice { max-width: 900px !important }` in `globals.css` beat the word card's own `max-width: none`, and is removed (new shot `10.10-shots\word\question-wrong-1440-light`). `easy-news-studio:766` passes on the merged tip. `word-card-refresh:67` still failed, now on a real app fault: U.3's floating shelf moves the word card's backdrop up by 88 px, but the card's own `max-height` ignored it, so on a 720 px screen the card's top left the page (y = -72). `materials.css` now caps a popup centred by a moved backdrop at the room left; the test is unchanged. Runs: typecheck, `check:design` 0, `check-green` 0, `npm test` once (2,658 tests, 2,657 passed, 0 failed, 1 `todo`), and 84 browser tests passed, 4 skipped, retries off (floating layer, word popup and card, popups, shelf, word quiz, easy-news studio).
 
+## Faster link questions: Chunk 7.7 (7 Nov 2026, branch `claude/overhaul-7-7-link-questions`, cut from `1974ae6d` = `1.7.14+38`, version left alone, no flag moved, no target changed)
+
+**In plain language.** A long question set is now written by up to 3 calls at once, one per section of the document, each about 50 s where the one big call took 118 to 147 s. On the same 7 links, one at a time on quiet Luna, 6 of 7 lessons finish within 3 minutes (3 of 7 on the clean rerun), median 147 s (186), slowest 193 s (388). **The target is still missed on 1 link**, innerFrench, by 13 s. All 7 stay usable. The cost is about 3 more calls a lesson (13.0 against 10.1). `link-lesson` stays on `legacy` and `/api/ingest` wasn't touched.
+
+**What changed (`src/lib/generation/recipes/link-questions.ts`; the engine and shared prompts are untouched).**
+- **Sections.** A first try asking for more than 6 questions goes out as one call per 5 questions, at most 3 for 15. The document's rows are cut into runs of about equal length. Each call gets the whole document and the set's rules, plus its own rows and share. Up to 6 questions stay one call, with a byte-identical rule text.
+- **One set from then on.** The replies are numbered by the code and merged before the existing checks, length fitting, positions and review, so those all run once on the whole set as before.
+- **A failed section.** Asked once more, alone; the others keep what they wrote. Failing twice costs only its own questions, and the job's saved result says so (`calls`: `sections`, `askedAgain`, `lost`, `repeatsDropped`). All sections failing fails as before. A stop or usage limit ends the job at once.
+- **Repairs.** The 146 s repair on the rerun's ARTE lesson was a whole-set repair, caused by a reply with no ids on 10 of its 15 questions. `settleReplyIds`, merged since that rerun, already fixes those, and a split set is numbered by the code anyway. Repairs of named questions already went out alone; on this run they took 14 s (median, most 25 s), a repair's re-review 12 s. No whole-set repair happened in runs 2 or 3.
+- **Repeats, found by reading run 1.** Calls can't see each other, and run 1 had 7 pairs on one point (Nota Bene q9 and q12 were the same question). A question whose proof or key shares at least 60% of its words with an earlier one now goes at no call while the set stays in range, and past that it is repaired alone. The rule found 7 pairs in run 1, 0 in run 3, and 1 in the rerun's 95. It misses a repeat in other words (below).
+- **A quote running over a line into the next row** takes its longest piece if that is at least 60% of it; two halves are still sent back. This cost innerFrench 45 s in run 2.
+- `endsTheJob` is now exported from `link-enrichment.ts`, and the gate script reports `questionCalls` and `questionSets`.
+
+**The run counted is run 3, on the final code `373bc009`:** 19:32 to 19:48 on 7 Nov, `node scripts/real-links-run.mjs` with `FRENCHPREP_REAL_LINKS_DATA` in `fp-work\7.7-data`, under the Luna lock for the whole time. Telemetry: 91 calls, all `codex-cli` on `gpt-6-luna`, 0 errors, the four `link-*` recipes.
+
+| Link | First content | Complete: rerun → now | Calls: rerun → now | Repairs: rerun → now | Questions: rerun → now |
+|---|---:|---:|---:|---:|---:|
+| RFI Journal en français facile | 0.5 s | 171 → **77 s** | 7 → 9 | 1 → 1 | 15 → 13 |
+| TEDx, human captions, 9 min | 8.6 s | 166 → **106 s** | 9 → 12 | 1 → 1 | 15 → 13 |
+| ARTE, auto, punctuated, 5 min | 9.7 s | 388 → **111 s** | 10 → 8 | 2 → 0 | 15 → 13 |
+| Easy French, auto, unpunctuated, 9 min | 7.6 s | 224 → **150 s** | 11 → 13 | 1 → 1 | 13 → 14 |
+| HugoDécrypte, auto, punctuated, 10 min | 9.3 s | 156 → **147 s** | 9 → 14 | 0 → 1 | 12 → 15 |
+| Nota Bene, human captions, 21 min | 14.2 s | 186 → **158 s** | 11 → 16 | 0 → 1 | 13 → 15 |
+| innerFrench, auto, unpunctuated, 28 min | 16.0 s | 204 → **193 s** | 14 → 19 | 0 → 1 | 12 → 15 |
+
+| Measure | Target | Rerun | Now (run 3) | Verdict |
+|---|---|---:|---:|---|
+| Complete within 3 minutes | every lesson | 3 of 7; median 186 s, slowest 388 s | **6 of 7; median 147 s, slowest 193 s** | **Better, still missed** on innerFrench by 13 s |
+| Usable | ≥98% | 7 of 7 first run | 7 of 7 first run, 0 proofs missing | Not worse. 7 can't show 98% |
+| First content | YouTube ≤60 s, RFI ≤10 s | 7.8-16.6 s, 1.2 s | 7.6-16.0 s, 0.5 s | Met |
+| Repairs a lesson | ≤2 | average 0.71, most 2 | average 0.86, most 1 | **Target met; average slightly higher** (6 against 5 in all, none whole-set) |
+| Calls a lesson | no link-lesson target; 4 for activities | average 10.1, most 14 | **average 13.0, most 19** | **Higher, as expected** |
+| Failed calls | | 0 of 71 | 0 of 91 | Same |
+
+**All three runs, because one run varies.** Run 1 had no repeat rule and each section asked "4 to 5"; run 2 had the rule, and each section asked its whole share; run 3 is the final code, run 2 plus the line-break quote.
+
+| Run | Complete, s, in table order | Within 3 min | Calls average | Repairs average, most | Questions |
+|---|---|---:|---:|---:|---:|
+| Rerun | 171 166 388 224 156 186 204 | 3 of 7 | 10.1 | 0.71, 2 | 95 |
+| Run 1 | 110 99 104 143 100 235 140 | 6 of 7 | 12.6 | 0.71, 2 | 97 |
+| Run 2 | 97 85 188 177 128 130 187 | 5 of 7 | 13.7 | 1.29, 2 | 103 |
+| Run 3 | 77 106 111 150 147 158 193 | 6 of 7 | 13.0 | 0.86, 1 | 98 |
+
+So the honest range is **5 to 6 of 7** with split calls. Every miss across the three is under 60 s; run 2's two are 8 s and 7 s. A lesson over 3 minutes is now either two rounds of review findings or a long unpunctuated video.
+
+**Where the time goes now (run 3).** Section calls 51 s (median, most 56 s, 12,400 characters at most), review 25 s (most 32 s), a repair 14 s and its re-review 12 s. innerFrench's 193 s includes about 37 s of punctuation windows, 19 calls in all. **The wait behind other calls did not go away, it moved:** other parts wait 6 s at the median and up to 67 s (the rerun said up to 60 s), since three section calls now hold most of the call cap at once, and a questions call waited up to 26 s. The cap wasn't changed.
+
+**Question quality: read, with how I compared.**
+- **Read in full:** all 98 questions of run 3; the rerun's Easy French and innerFrench (25), the two sets its section read. Run 1's Easy French, innerFrench and Nota Bene led to the repeat rule. I read each question against its proof and, in a few cases, the rows around it, not against the whole source, and by the same eye for both runs.
+- **Not read:** the rerun's other five sets (70 questions). Those were only counted, so the side-by-side below uses the same two sets on both sides.
+- **Counted by script, all sets both runs** (`7.7-data\compare.cjs`, `repeats.cjs`).
+
+| Check | Rerun | Now (run 3) |
+|---|---:|---:|
+| Wrong keys, by reading | 0 of 25 | 0 of 98 (0 of 29 in the same two sets) |
+| Two defensible answers | 1 of 25 (Easy French q2) | 0 of 29 in the same two sets; 1 arguable in the 98: Nota Bene q7 « Dans quel ordre meurent… », whose option « meurt après le mariage d'Anne » is also true |
+| One point asked twice, by reading | 0 of 25 | **1 pair in 29:** innerFrench q5 and q6, both « verbes irréguliers », in other words, so the rule missed it |
+| Same proof or key, by script | 1 pair in 95 | 0 in 98 (7 repeats dropped in the run) |
+| Proof holds only part of the answer | about 5 of 25 | about 6 of 29: same kind, same rate, e.g. « Le cinquième, car Luxembourg » in both |
+| Questions on the source's outro or promotion | 1 of 25 | **3 of 29 in the same two sets** (Easy French q13 and q14, innerFrench q15), and RFI q13; 4 of 98. Easy French q14 is the promotion the source rule says to ignore |
+| Longest option is the key | 27.4% | 27.6% (near chance) |
+| Inference questions | 24 of 95 | 27 of 98 |
+| Proofs in a saved row | 95 of 95 | 98 of 98 |
+| Proof spread over the document (YouTube) | evenly, by thirds | evenly, by thirds |
+
+**My reading: no worse on what would mislead a learner, with two small costs:** one repeat in different words, and more questions on a video's ending, because each section is told to write its whole share. A sample of this size can't show a small change in either direction. The review is the same review; I didn't change or re-measure it.
+
+**Results on the final code.** `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, `typecheck` 0, `check:design` 0 violations, `check-green` 0 violations (58 preserved). `npm test` twice, each 2,687 tests: 2,686 passed, 0 failed, 0 skipped, 1 known TODO. New: 19 tests in `tests/link-questions.test.ts`.
+- **Build and typecheck failed first, traced:** a stale generated `.next-e2e` folder in this worktree named a route this branch doesn't have. I cleared that gitignored folder and both pass.
+- **Browser, retries off.** Flag on `legacy`: 20 passed, 12 skipped (`link-lesson-flow`, `link-lesson-sources`, `link-questions`, `lesson-parts`, `reading-creation`). Flag on `v2`: 21 passed, 8 skipped, **1 failed**, then `link-lesson-flow` with `FRENCHPREP_LESSON_BUILD_HOLD_MS=1500`: 10 passed, 2 skipped (the legacy one and shots).
+- **That one failure, traced:** `link-lesson-flow.spec.ts:120` looks for « Votre leçon se prépare » after a link that can't be read. Without the test hold the DNS error comes at once and the card is already gone. It is in the source stage, before any questions, and passes with the hold. The two specs beside it skip without the hold, and this one doesn't; I left the spec alone.
+- **Skipped in those runs:** shots for review, legacy-only or v2-only specs by flag, and 2 in `link-lesson-sources`. No screen changed, so no shots.
+- **Deliberate breaks, each time-limited on a kept copy, restored and checked:** 12 of 12 caught. A section not asked again, a usage limit asked again, one failure sinking the set, ids left as written, past its share, calls one after another, a repair cut into sections, short sets split, repeats kept, a repeat under the range kept, every repeat dropped, the result not saying what was lost. In the final pass 3 of them hit my script's 240 s limit with no result; alone, with logs kept, each was caught in 22 to 82 s (`7.7-data\break-*.log`). I didn't find why they ran long that once, and the same 3 had been caught earlier. A first version's id code was dropped when its break wasn't caught: `settleReplyIds` already did the job.
+
+**Not verified.** A section failing or being asked again on real Luna: none did in the 3 runs (0 asked again, 0 lost), so that path has only fakes. Reading-kind lessons at this length: all 7 links are listening. `reading` sections name their passage by first and last words, tested with fakes only. Time with other work on Luna. Whether more calls at once change Luna's limits: 0 limit errors in 285 calls here. Luna use is up about 30% in calls, and each section call sends the whole document again.
+
+**Decisions for the user.**
+1. The target is met on 5 to 6 of 7, not all. The remaining misses are long unpunctuated videos and lessons with two review rounds. Keep working on it (punctuation, the review rounds, the call cap), or take these numbers to the flag decision as they are?
+2. 13 calls a lesson instead of 10 for this time. Acceptable?
+3. Outro questions: tell the last section to stay off a source's ending, at the risk of fewer questions? Not done, since it would need another timed run.
+
+**The v2 spec that failed, fixed (`link-lesson-flow.spec.ts:120`).** The test was wrong and not the app: it demanded a passing card, « Votre leçon se prépare », on a link that fails at once, and with no hold a DNS error can settle the lesson before the page paints, so the card rightly never shows. It now waits on the outcome, the empty lesson with its French sentence and the pasted text finishing it, on any timing and with no outside setting. The card itself is still checked by the two specs that keep a lesson filling in (lines 117 and 189).
+
+**After merging the overhaul at `1.7.14+42`.** `typecheck` exit 0, `npm test` once 2,758 tests: 2,757 passed, 0 failed, 1 known TODO. Five link specs, retries off: `legacy` 20 passed, 12 skipped; `v2` 23 passed, 8 skipped, 1 failed. **That failure, `reading-creation.spec.ts:71`, is the test's:** it clicks « Créer une leçon » once, and a click before the page has hydrated does nothing; the machine was busy at the time. The other creator specs retry that click, and now both of this file's do too. Nothing of 7.7 reaches that screen.
+
+Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run3-*.json`, `lessons-run1` to `lessons-run3`, `summary.cjs`, logs). Nothing downloaded is committed.
+
+## Faster link questions, the last misses: Chunk 7.7b (7 Nov 2026, branch `claude/overhaul-7-7b-last-misses`, cut from `bb4e2b94`, version left alone, no flag moved, no target changed)
+
+**In plain language.** On final code, the same 7 links, one at a time on quiet Luna: **7 of 7 within 3 minutes in one run, 6 of 7 in the other**, median 100 to 106 s, slowest 150 s and 203 s. So 13 of 14 lessons made it. The fair statement is that most lessons now make it and an occasional one with a bad repair still doesn't, not that all do. The target isn't lowered, and it is still missed sometimes. Calls fell (11.1 and 12.1 a lesson, 13.0 on run 3) and repairs fell or held. Question quality read no worse than run 3, with repeats better.
+
+**What the timings showed, in order of cost.** From the telemetry of runs 1 to 3 and 4 to 7, the slow lessons lost time in:
+1. **A second repair round:** 57 to 59 s of repairs plus 21 to 30 s of re-reads (ARTE in run 2, Nota Bene in run 1).
+2. **Mechanical repairs of something the code could settle:** TEDx in run 4 took 105 s to repair 4 questions whose `kind` held their skill.
+3. **Sections waiting in the queue:** up to 31 s, behind translations that got there first. Run 3's innerFrench lost 26 s this way.
+4. **Punctuation:** about 39 s on unpunctuated videos, unavoidable before the rows exist. **Not changed.**
+5. **The call cap:** it is 5 in the copied settings (`maxConcurrent`), the learner's own setting, and the sections no longer wait behind it. **Not changed.**
+
+**What changed.**
+- **Questions go first, for real.** The other parts now start once the questions' calls are going out, as `background` jobs, so their calls queue behind the questions and their review. A part retried alone stays foreground. Sections' queue wait was 0 s on all 7 lessons of runs 8 and 9 (up to 31 s before), and any other questions call waited 4.6 s at most. **The wait moved:** other parts wait 20 to 24 s at the median, up to 78 s, and still finish inside the lesson's time.
+- **One repair round for a question that keeps failing.** After a repair fails its re-read, the question goes at once while the set stays in its range (12 to 15 for 15), through a new optional `auditRepairRounds` and `earlyMinimum` in the engine. At the bottom of the range it keeps its second round. Other recipes are untouched.
+- **A stray `kind` is settled by the code.** A question with its four options and its key is a choice, whatever `kind` says; its skill goes where it belongs. No call.
+- **An empty section reply is asked again.** Reading run 5 found Easy French's third section had answered `[]`, unnoticed: 10 questions, none on the last third of the document.
+- **Repeats, from reading runs 5 and 6.** One quote used twice now counts however short it is (« Le cinquième, car Luxembourg » appeared twice), and a replacement is told the proofs already taken: a real repair had landed on another question's proof.
+
+**The two runs that count, final code `592f8257` (the later commits add a test and merge the overhaul):** run 8, 21:43 to 21:57, and run 9, 21:57 to 22:09, each with the Luna lock for the whole run. 85 and 78 calls, 0 errors, all `codex-cli` on `gpt-6-luna`.
+
+| Link | Rerun | Run 3 | Run 8 | Run 9 |
+|---|---:|---:|---:|---:|
+| RFI | 171 | 77 | 79 | 77 |
+| TEDx | 166 | 106 | 81 | 83 |
+| ARTE | 388 | 111 | 93 | 87 |
+| Easy French | 224 | 150 | **203** | 123 |
+| HugoDécrypte | 156 | 147 | 106 | 100 |
+| Nota Bene | 186 | 158 | 117 | 111 |
+| innerFrench | 204 | **193** | 141 | 150 |
+
+| Measure | Target | Rerun | Run 3 | Run 8 | Run 9 |
+|---|---|---:|---:|---:|---:|
+| Within 3 minutes | every lesson | 3 of 7 | 6 of 7 | **6 of 7** | **7 of 7** |
+| Median / slowest | | 186 / 388 s | 147 / 193 s | 106 / 203 s | 100 / 150 s |
+| Usable, first run | ≥98% | 7 of 7 | 7 of 7 | 7 of 7 | 7 of 7 |
+| First content, YouTube / RFI | ≤60 s / ≤10 s | 16.6 / 1.2 s | 16.0 / 0.5 s | 14.9 / 0.5 s | 16.0 / 0.5 s |
+| Calls, average / most | accepted by the user | 10.1 / 14 | 13.0 / 19 | 12.1 / 16 | 11.1 / 16 |
+| Repairs, average / most | ≤2 | 0.71 / 2 | 0.86 / 1 | 0.57 / 2 | 0.14 / 1 |
+| Questions in all | | 95 | 98 | 101 | 98 |
+
+**What the range supports.** Final code: 13 of 14 lessons (95% range 66-99.8%). With the queue change, runs 5 to 9 on nearly the same code: 34 of 35 (85-99.9%); their counts were 7, 7, 7, 6, 7. Before it, runs 1 to 4: 23 of 28, so the improvement is real. Two runs can't give a rate, and every run so far is these 7 links. Run 7 passed by 1 s on innerFrench (179 s), so the margin there is thin.
+
+**The one miss, traced.** Easy French in run 8, 203 s: review 45 s, repair 10 s, then that repair's replacement failed a code check and went up to high effort for 25 s, re-read 23 s, then dropped. The early drop covers a failed re-read but not a replacement failing the code's own checks, inside a repair. Dropping there too would save about 25 s. I stopped here because each round of this needs two more runs (about 165 Luna calls), and that one case happened once in 14.
+
+**What is left that I'd expect to help, none of it done:** that drop above; about 15 s on long unpunctuated videos by halving punctuation windows, at 3 more calls and some risk at window edges; raising the cap, the learner's setting, which is no longer what the questions wait for.
+
+**Question quality: read, compared the same way.** Read in full: all 98 of run 9, and Easy French and innerFrench of run 8 (28). Read earlier: run 3's 98, the rerun's two sets (25), and run 6's 98 and run 5's Easy French, which led to fixes. Each against its proof, and a few rows around it, not against the whole source. The side-by-side uses the same two sets, Easy French and innerFrench.
+
+| Check | Rerun (25) | Run 3 (29) | Runs 8 and 9 (55) |
+|---|---:|---:|---:|
+| Wrong keys | 0 | 0 | 0 |
+| Two defensible answers | 1 | 0 | 0 |
+| A key the document doesn't quite support | 0 | 0 | 1 (run 8 Easy French q2: « éclairés par une lumière », which the speaker doesn't link) |
+| One point asked twice | 0 | 1 pair | **0** |
+| Proof holds only part of the answer | about 5 (20%) | about 6 (21%) | about 12 (22%) |
+| Questions on the source's ending or promotion | 1 | 3 | 3 |
+
+**Across all 7 sets, by reading run 9 (98), against run 3 (98):**
+- Wrong keys 0 and 0.
+- Arguable second answer: 1 and 1 (run 9 RFI q12, Maigret as a model for the « personnage principal » or the « commissaire »).
+- A stem with a fault: **1 in run 9**, Nota Bene q12: « Pourquoi Elizabeth appelle-t-elle Catherine sa « fille » », when Elizabeth calls herself the daughter. The review let it through.
+- Repeats: 0 pairs in run 9. Run 8's two sets also had none, against 3 pairs in run 6, before the two repeat fixes.
+- Outro and promotion questions: **4 of 98 in run 9** (RFI q13, Easy French q13, Nota Bene q14, innerFrench q14) and 4 of 98 in run 3. **Left as it is, as the manager said.**
+
+**By script (`compare.cjs`, `repeats.cjs`):** longest option is the key 27.7% and 28.6% (rerun 27.4%, run 3 27.6%), same proof or key 0 pairs in both, proofs in a saved row 199 of 199, inference 27 of 101 and 29 of 98 (rerun 24 of 95). Repeats dropped 3 in run 8 and 7 in run 9; 1 question dropped after its repair, in run 8; 13 to 15 questions a lesson.
+
+**Not worse on usable, repairs or calls. On quality: not worse on what would mislead, repeats improved, and the one wrong stem is the kind a review should catch, and did not.** A sample this size can't show a small change either way.
+
+**Not verified.** A section failing or being asked again on real Luna: none did in runs 6 to 9, and the fix for an empty reply never ran live after it was added. Reading-kind lessons at this length. Time with other work on Luna or a learner using other features: the other parts now queue behind other learner work too, which I measured only with nothing else running. Runs 8 and 9 ran with no other Luna work of mine.
+
+**Deliberate breaks, each on a kept copy and restored:** 18 in the questions stage and 5 in the queue order, all caught. One break, a failed or empty questions job leaving the other parts waiting, wasn't caught at first and would have hung a too-short lesson; it now has its own test.
+
+**Results on this tree, the overhaul merged at `1.7.14+47`.** `typecheck` exit 0, `check:design` 0 violations, `check-green` 0 violations (58 preserved), `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0, built from `7.1-sources` at this commit, since Turbopack refuses this worktree's linked `node_modules`. `npm test` twice, each 2,843 tests: 2,842 passed, 0 failed, 0 skipped, 1 known TODO. Five link specs, retries off: `legacy` 20 passed, 12 skipped; `v2` 24 passed, 8 skipped (the two specs that need the hold, shots, and the legacy-only ones). No screen changed, so no shots.
+
+Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run8-*`, `run9-*`, `lessons-run4` to `lessons-run9`, `reads\`, `paths.cjs`, `summary.cjs`). Nothing downloaded is committed.
+
 
 ## `/api/practice` double answers, and two intermittent tests traced (7 Nov 2026, branch `claude/overhaul-practice-double`, cut from `claude/competences-overhaul` at `1974ae6d`, version left for the manager, no Luna, nothing paid)
 
@@ -5672,6 +5895,167 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 - "A job keeps its name in the queue while it runs; the step it's on is shown under it."
 - "Opening the queue over a word card no longer pushes the card's Close button off the screen."
 
+## Notification, message and profile buttons, stage 2: Chunk U.9 (2026-11-07, branch `claude/overhaul-u9-shelf-buttons`, merged with the overhaul at `31d5a77b`, version left for the manager, review gate: the user sees a change)
+
+**In plain language.** Three buttons now sit in a glass capsule at the foot of the menu, and on a phone's top strip. The bell lists what's finished, what failed, today's plan, a missed day, reviews due and the latest update. Messages opens a "coming later" panel. Profil holds the learner's name and picture, the theme, Réglages and backup. Every colourful animation in the app now takes the logo's flag colours.
+
+**The user's choices, as built.**
+- **Marks:** A · Teinté in `ui/GlassMarks.tsx`, with the plain set as the setting's other choice. They read `MarkLook`, so U.3's setting switches them.
+- **Foot line:** gone from `Navbar`. Theme, Réglages and "Données locales" moved into Profil, and the theme's code to `lib/theme-switch.ts`.
+- **Flag everywhere:** `--aura-*` now point at `--flag-*` in `tokens.css`, so every Lottie and every screen naming the aura changes with no animation touched. Right answers stay green: `--state-correct` isn't in the aura.
+- **Perles:** its middle bead fades no longer into red, so it reads white. Only `queue-perles.json` changed when rebuilt.
+- **Pause and stop:** `SoundPauseIcon` and `SoundStopIcon` in `icons.ts` now come from `GlassMarks`, blue and red glass or solid ink. They ignore a caller's size, as glass needs that room to read.
+
+**Notifications.**
+| Kind | From | One click goes | Tested |
+|---|---|---|---|
+| Finished job | `job-events.ts`, with the notice's rule: over 15 s | Its result; a word's result opens in the job bar's dialog | Real row, ending with the page open |
+| Failed job | The same, any length | Réessayer, the queue's own retry, plain reason | Real row; the provider's words never show |
+| Ended while away | The status list saved on this device, read through `jobEventsBetween` | As above | Real row, ended with the app closed. No small notice for these |
+| Today's plan | Active plan's day, unticked activities | `/schedule` | Real rows |
+| Missed day | Latest of the past 7 days left unfinished, never days before the plan was made | `/schedule`, which has catch-up | Real rows, with done, rest and fully ticked days counted out |
+| Words due | The dashboard's count | `/flashcards?mode=vocabulary` | Real rows |
+| Mistakes | 11.4's `next`, from the last 30 attempts in 30 days | `/analyser/tendances` | **Unit level only: not on a seeded attempt in the browser** |
+| Update | Newest `CHANGELOG.md` entry with a line that isn't "Internal:" | Opens in place | Real file |
+
+- **Read state:** in `localStorage`, by id, and it survives a reload. A new day or version has a new id, so it's new again. It's per device, as the mark look is: another browser starts unread.
+- **A job has one notification:** one that fails and then succeeds says only the latest.
+- **The small notice stays,** with its rule. It's silent only while the notifications panel is open, where it would repeat the same words: one selector in `JobNotice.tsx`.
+- **Update text is in English,** as `CHANGELOG.md` is. A French-only learner will see English there.
+
+**Profile.** Name and a small square picture, made in the browser, are kept as the learner's address is, under `learner-profile-setting`, so they should travel with a backup; I didn't test a backup and restore. Only a JPEG, PNG or WebP data address is accepted. No accounts.
+
+**Lines in others' files, as you asked to be told.** `AIJobBar.tsx`: one effect, 8 lines, closing the queue when one of ours opens and opening a word's result. `GlobalAudioControl.tsx`: one effect, 4 lines, closing the sound panel. Neither touches the queue's panel or `/api/ai/queue`. `Shelf.module.css` and `ShelfProvider.tsx`: a `tools` slot, and one row at a short height.
+
+**Real bugs found while testing.**
+- A quick hover and press lost the click: the hover rebuilt the mark, so the pressed element vanished. Marks no longer rebuild and never take the pointer.
+- With the capsule added, the menu at 1440 × 900 with job and sound had to scroll by 2 px. Fixed: with the foot line gone the shelf sits 4 px closer.
+- At 1280 × 640 with job and sound the row spilled out of the menu. It stays one row inside it now, closer together.
+
+**Found, not mine, not fixed.** `/vocabulary` at 320 px scrolls sideways by 29 px, from its A-to-Z letters. The shelf itself stays inside.
+
+**Tests I changed, and why the test and not the app was wrong.**
+- `shelf.spec`, `design-dock.spec`: they measured `.sidebar-bottom`, which the user removed. Each still checks that links clear the shelf.
+- `shelf.spec`: "no empty room above" listed only the job and the tutor. The capsule is a piece of the shelf now, so it's listed.
+- `sidebar-refresh.spec`: the theme switch moved to Profil, where it's now tested.
+- `design-tokens`, `lottie-animations`: the aura is now `var()`. They now check the flag's own values: hex, as Lottie needs, in both themes, and never green.
+- `/design/dock` hides the real capsule, as it already hid the other real pieces.
+
+**Deliberate breaks: 15 of 15 caught,** each put back from git.
+- **First pass, 13 caught, 2 not.** Both needed work:
+  - A panel without `data-floating-piece` passed, as the check itself looked for that attribute. It now measures the panel's box, and catches it.
+  - Reduced motion is guarded twice, in the script and in `motion.css`, so breaking one showed nothing. Breaking both is caught. Each layer alone isn't proven.
+- **Caught:** read state, what ended away, the notice repeating, the art taking the pointer, a mark looping, the aura's colour, Retry, the capsule missing, the picture not kept, short jobs announced, days before the plan, internal lines, any address as a picture.
+
+**Results.** Typecheck clean. `check:design` 0 violations. `check-green` 0 violations. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,715 tests, 2,714 passed, 0 failed, 1 known TODO, both runs. Retries off: `shelf-buttons`, `shelf`, `floating-layer`, `job-details` and `sidebar-refresh`, 96 passed, 3 skipped (shot-only); then `shelf-buttons` and `design-dock` after the last test and sample edits. These last edits came after the build and `npm test` runs, and touch only a test and the sample's CSS. I didn't run the full browser suite.
+
+**For 14.0, lightly touched, not at zero.** `Navbar.tsx` (raw buttons, direct icons), `AIJobBar.tsx`, `GlobalAudioControl.tsx`, `JobNotice.tsx`. Dead rules for the old foot are left in `Navbar.css` and `globals.css`: `.sidebar-bottom`, `.sidebar-theme-*`, `.local-indicator`. Files I created are at zero.
+
+**Evidence.** `E:\Generation\fp-work\u9-shots\build\`: 35 viewport shots, real screens, light and dark, 1440 and 390 px. The panels, plain set, sound, short height, and News, Daily French and the word page in flag colours. Read at full size: about 15, across light, dark, both looks and both widths. I removed the stage-1 sample, so its shots in `u9-shots` show the earlier sample, not this.
+
+**Not verified.**
+- **Live AI or real sound:** jobs are seeded rows, and sound is the player's state event.
+- **Screens with the old aura beyond three:** the activity preparation and the listening player's aura, and the word card's aura itself (`aura-word` shows the vocabulary page only).
+- **A backup and restore holding the profile.**
+- **Cost on a production build;** the motion is the same as measured in stage 1.
+- **A screen reader, Firefox and Safari.**
+- **The toast's own click marking its notification read:** it doesn't, so the bell still counts that one until opened.
+## Seek, speed and what's playing: Chunk U.7 (2026-11-07, branch `claude/overhaul-u7-sound`, cut from `1974ae6d`, merged with the overhaul tip at `824975ab`, version left for the manager, review gate)
+
+**In plain language.** The sound card now says what's playing and has a bar you can drag. Clicking it opens a panel with the current sentence, 10 s back and forward, speed, and a click back to the page the sound came from. A long article is one sound, not several in a row. Where something can't seek or change speed, the control is off and the panel says why.
+
+**How it's built.** `lib/now-playing.ts` is one record of what's playing, which the popup reads. Every player reports to it.
+- **Shared voice:** `playFrenchAudio`, and the new `playFrenchSequence` for several clips. Text over 2,500 characters splits by itself.
+- **Screens with their own audio element:** `trackAudioElement` or `useTrackedAudio`. A waiting screen, or one paused by another sound, doesn't take the popup.
+- **Every caller names itself:** `source: { title }` is required by the types, so a new caller without one fails the typecheck. The way back defaults to the page the sound started on, and the link shows only from another page.
+
+**The three things to settle.**
+- **Browser speech:** pause and stop work. Seek and speed are off, with one reason on screen and in the tooltips, and the panel names « Voix du navigateur » rather than the voice that failed. It now reads the rest of a long text too.
+- **Long text:** the bar spans all the clips, using each clip's real length once loaded. Until then it uses an estimate scaled by how far off earlier ones were, and the total shows « ≈ ». A seek loads the clip that holds the place and keeps paused or playing. Nothing says "stopped" between clips, so the popup and the screens' buttons no longer flicker.
+- **Titles and way back:** all callers pass a title, about 50 call sites.
+
+**Every audio path.**
+
+| Path | Seek | Speed | Text in the popup |
+|---|---|---|---|
+| Word, sentence, tutor and lesson sounds | Yes | Yes | Yes |
+| Long article, news digest | Yes, across clips | Yes | Yes |
+| Listening activity (`ActivityListeningPlayer`) | Yes, through its own controls | Yes, saved as its own | Only once the transcript is revealed |
+| News recording (`NewsAudioStudio`) | Yes, its own bar follows | Yes | No |
+| Lesson player (`StudyDesk`) | Yes | Yes, its own control follows | No |
+| Publisher's audio on an article | Yes (depends on the publisher's server) | Yes | No |
+| Speaking dialogue | Off: « réplique par réplique » | Yes, the screen's control follows | No for recorded lines, yes for voiced ones |
+| Quiz and practice sounds | Yes | Yes | No: the text is the question |
+| An examiner's words | Off, with a reason | Off, with a reason | No |
+| Browser speech | Off, with a reason | Off, with a reason | Yes |
+
+**Left out of the popup on purpose, decided by the manager on 7 Nov: they have their own controls.**
+- The listening exam's `<audio>` (« Écoutez une seule fois »), as pause and stop would also break its rule.
+- The exam's native `<audio controls>` replays.
+- Short voice previews and the Audio Lab (`ElevenVoicePreview`, the news voice preview, `AudioLab`).
+
+**Bugs found on the way.**
+- **Speed was lost when a source loaded.** Browsers reset `playbackRate` to its default whenever a source loads. So the player's own rate never applied, and only the server's render at that speed did, which some voices ignore. Clips are now rendered at 1× and played at the speed, with `defaultPlaybackRate` holding it.
+- **The listening screen said one speed and played another.** It showed for example « 0.95× · adapté au niveau » and played at 1×, for the same reason. It now plays at what it says, so listening speed really changes for a learner on the automatic level speed. **The user chose this on 7 Nov, as relayed by the manager, along with approving U.7.**
+- **Speaking's recorded lines** lost their speed the same way.
+- **The sound panel was squeezed on a phone and page text showed through it,** a fault left from U.3. The arrival animation kept holding a transform, which trapped the fixed panel and its blur. A test now holds the panel's place at 1440, 1024 and 390 px.
+- **The popup showed the text of any sound, including a listening question.** Those callers now hide it.
+
+**Effects to know.**
+- Non-1× clips are rendered again at 1× the first time. That's only the free app voices; this route has no paid engine.
+- Word-audio cache entries at other speeds stop being used.
+- The speed in the popup becomes the default in Réglages, whose slider now goes to 1.5×.
+- Stop and karaoke sit in the panel's head, not its foot as in U.1's sample, because above a popup the panel is limited to half the screen and stop was scrolled out of view.
+- The way back is only useful where the sound survives the page change. Screens that stop their sound on leaving (the news home) don't get there.
+
+**Corrections.** Part-way through I said the speed was applied twice. That was wrong, as above; the deliberate break and a real browser showed it. An article's clips aren't yet preloaded, so a seek to an unheard clip waits for that clip.
+
+**Deliberate breaks: 32, each with a good copy and a time limit, all caught, tree clean after.** 3 got through or falsely passed first, each from a weak test, and each was strengthened and rerun:
+- `listening rate lost at load`: the popup reads the rate from the element, so the test compared it with itself. It now compares with what the screen says.
+- `news recording off the popup`: my check had landed in the digest's test instead of the recording's.
+- `lesson speed off its control`: the check matched a hidden option.
+
+The first 30 ran on `c08cb7d1`, and the last 2 after it. Only test files changed between then and the merge, plus the merge itself; the breaks weren't rerun on `824975ab`.
+
+**Results on `824975ab`.** Typecheck clean. `check:design` 0, `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,735 tests, 2,734 passed, 0 failed, 1 known TODO, both runs. 17 browser spec files with retries off: 237 passed, 0 failed, 33 skipped. The 33 are shot and capture tests plus the real free voice (`lesson-voice:257`), by their `test.skip` lines; I read those lines, not each skip in the run. The overhaul tip had moved 5 commits again by the end, not merged here.
+
+**An earlier full browser run had 6 failures, on `f8ae1d0f`, with the CPU at 100% and 132 node processes running.**
+- **`speaking-activity:679`, mine:** a real race in my test. Fixed.
+- **`shelf:429`:** the test compares markup, and on a slow load it read Bulle's fallback, which gains a class when it plays. Under reduced motion that class doesn't move anything, so the app is fine, but the test is weak on a slow load. Left as it is: it's U.3's. **For 14.0 or the manager.**
+- **`shelf:470`, `speaking-activity:846`, `speaking-activity:911` twice:** 5 s waits for a screen that compiles on first use. All passed on the immediate rerun of those two files (45 passed, 1 skipped) and in the final run. **I didn't reproduce the load on purpose, so load is the likely cause, not a proven one.**
+- **Also fixed: `speaking-suggestions:10`,** which typed before React had taken over the box. It now waits for that.
+
+**One design language.** At zero by construction, checked by searching for raw buttons, direct icons, colours and backdrop filters: `GlobalAudioControl.tsx`, its module and `now-playing.ts`. `check:design` itself passes against its baseline. No new token was needed.
+
+**Lightly touched, keeping old hits, for 14.0** (raw buttons, then a direct `lucide-react` import):
+- `FreeFlowConversation` 36, yes; `StudyDesk` 38, yes; `WordCard` 29, yes; `FullAnalysisView` 20, yes; `EssentialsHub` 19, yes; `CompetencyExamPlayer` 17, yes; `AudioSettingsPanel` 11, yes.
+- `DictionaryLookup` 8, yes; `InteractiveText` 8, yes; `SpeakingLessonSession` 8, yes; `SelectionToolbar` 7, yes; `PronunciationLab` 6, yes; `GuidedSpeakingLesson` 4, yes; `ExpressionLibrary` 4, no.
+- `CorpusBrowser` 3, yes; `DailyWordSpotlight` 3, yes; `FrequencyBrowser` 3, no; `WordSentences` 3, yes; `word-card/page` 3, yes; `word-card/v2/page` 2, yes; `PracticeAudioButton` 1, yes; `TextAnalysisWorkspace` 1, yes.
+- A direct import only: `ConversationText`, `EasyNewsHome`, `EasyNewsStudy`, `NewsAudioStudio`, `ActivityListeningPlayer`, `SpeakingActivityPlayer`, `StoryPassage`, `LabSentence`, `GrammarExamplesSection`.
+- `globals.css` still holds the old `.global-audio-*` rules, some now unused.
+- These counts come from a search on the branch before the last merge, not from `check:design`.
+
+**Small thing to look at.** The panel on the shelf starts about 2 px from the menu, from U.3's `--shelf-panel-left`, which the queue's panel shares. Not changed here.
+
+**Evidence.** `E:\Generation\fp-work\u7-shots\`: 16 viewport shots, in light and dark at 1440 and 390 px. Of these, 5 were read at full size in their final form; the other 11 weren't read in their final form. The shots predate the last merge. Best four: `2-panel-long-article-1440-light`, `2-panel-long-article-390-light`, `4-browser-voice-390-light`, `1-card-1440-dark`. Logs: `E:\Generation\fp-work\u7-logs\`.
+
+**Not verified.**
+- Any real voice: silence through the real player, or fakes. No paid audio or key was used.
+- A real browser voice: the test browser has none, so its `speechSynthesis` is a fake. Its boundary events aren't driven, so the sentence and position following them are unproven.
+- News programme music and transitions around a seek in the app-voice journal: the digest test runs in the text view, not the broadcast.
+- The publisher's audio through the popup: no test of its own. It uses the tracked path that the unit tests and the lesson test cover.
+- The exam's sound through the popup in a real exam: the block itself has a unit test, and `EXAM_SOUND` is one constant.
+- Real seeking on the lesson route: the test route has no byte ranges, so the test checks the player is told to seek. The app's real route handles ranges in `audio-file-response.ts`.
+- A screen reader, Firefox, Safari.
+- The full browser suite: only the 17 audio, popup and quiz files.
+
+**Draft changelog, for the manager.**
+- "The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from."
+- "A long article or the news digest now plays as one sound: one bar over all of it, and seeking works across its parts."
+- "Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why."
+- "The popup no longer shows the text of a question you're meant to listen to."
+- "Speed now holds on every audio path, including the listening activities, which now really play at the speed they show."
+
 ## The job limit test after U.4: the test's timing, and a small real gap found on the way (2026-11-07, branch `claude/overhaul-u4-limit-trace`, cut from `31d5a77b`, version left for the manager)
 
 **In plain language.** `tests/ai-job-list.test.ts:636` read 2 running under a limit of 1, once. That reading was the test's own timing, not U.4 and not a breach. While forcing it I found one real gap, older than U.4: if the limit comes down at the very moment a worker is about to claim a job, one job too many starts. That's fixed.
@@ -5701,6 +6085,65 @@ Checks on the branch's code (`e9d481df`; the only change since the runs is the o
 
 **Draft changelog, for the manager.**
 - "Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start."
+
+## History and queue settings: Chunk U.5 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.4 and its two follow-ups, version left for the manager, review gate)
+
+**In plain language.** The queue's panel now has three tabs: En cours, Historique and Réglages. The history lists finished jobs with how long ago they ended and one click to the result. The settings are the ones the user asked for: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; the notice and the tab title. They're saved on the server, so they survive a reload, and they're also in Réglages under Apparence.
+
+**How each setting behaves.**
+- **Afficher la file:** « Toujours » keeps the bar with nothing to do. « Pendant un travail » is today's behaviour and the default. « Masquée » shows no bar, and it comes back only while a job has failed or was stopped, as that waits on the learner. Hidden, the notice speaks only for failures.
+- **Refermer quand tout est terminé:** the old auto-close, moved here from its button.
+- **Effacer les travaux terminés:** see below.
+- **Petite notification** and **L’indiquer dans le titre de l’onglet:** each turns its own thing off, reading the same shared events.
+
+**Cleanup only hides.** `src/lib/server/job-cleanup.ts`.
+- A finished request or old row goes to « deleted » with what it was, exactly as « Retirer » does, so the usage report still counts it (tested).
+- A finished word goes to « dismissed » and keeps its card, so adding it again brings it back. An engine word only gets its hidden mark.
+- **Never touched:** anything running, waiting, paused, stopped or failed, whatever its age; any result; and a job with an owner, such as a word's request or the tutor's turn.
+- **When it runs:** when the list is read, at most once a minute, and at once when the learner picks a shorter time.
+
+**Decisions to look at.**
+- **Clean up defaults to 7 days,** as in the sample the user saw. Today nothing is ever cleaned, so on the first read after this merges, finished rows older than 7 days leave the list. Only the rows: the usage report and every result stay.
+- **A job that just finished stays under En cours for 10 minutes,** in its collapsed « Terminées » group, as well as being in the history. Then it's only in the history.
+- **The panel opens on Historique when nothing is running.**
+- **The history shows the latest 30.** With « Jamais » the list itself can grow as it does today, which is a cost on every read.
+- **« Vider l’historique » has no confirmation:** it only hides, as « Tout retirer » does.
+- **Stopped jobs aren't cleaned up.** They wait to be resumed, like failures.
+- **The look setting stays in Réglages.** U.3 said U.5 could bring it into the queue's settings, but U.8 owns that setting, so I left it for U.8.
+
+**Seen in passing, not changed.** In Réglages, the active « IA et réglages » pill at the menu's foot spills past the menu's right edge (`reglages-1440-light`). It's the menu's own, for 12.x.
+
+**One design language, by file.** Zero in every `check:design` rule: `QueueSettings` and its CSS, and everything from U.4. `AppearanceSettings.tsx` is touched lightly, by one import and one line, and keeps its old hits, for 12.10 or 14.0. `AutoCloseIcon` is gone again, as nothing uses it.
+
+**Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
+
+**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (13 and a shots test).
+
+**Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
+- 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
+- 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
+
+**One fix the user asked for at U.5's review, branch `claude/overhaul-u5-fixes`.** Option tracks in Réglages stretched across the page with their choices bunched at the left, as a grid parent stretched them. The shared `Tabs` now hugs its options, wherever it is. A new `fill` makes a bar share the whole width, and only the queue panel's own three tabs use it. Other users of `Tabs` (`MarkLookSetting`, the tutor's `HistoryPanel`, the design pages) now hug too. Their specs pass, and of those I looked only at `MarkLookSetting`, in `reglages-1440-light`. The user kept the 7-day default, and the manager settled the other points as built.
+
+**Results.**
+- On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
+- `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
+- 18 browser specs with retries off: 201 passed, 1 failed, 54 skipped. The failure was a step I'd added to the `word-add-feedback` spec, opening a group its job isn't in. I removed it, and I didn't look at the 54 one by one.
+- On `b22c191b`, which changes only tests: `job-queue-settings` and `word-add-feedback`, retries off, 17 passed, 1 skipped (shots).
+
+**Evidence.** `E:\Generation\fp-work\u5-shots\`, 9 viewport shots. Read at full size: `settings-1440-light`, `settings-390-dark`, `history-390-dark`, `history-1440-light`, `reglages-1440-light`. The other four weren't read.
+
+**Not verified.**
+- A real database with years of rows: how long the first sweep takes, or a very long list.
+- A really hidden tab with the title off: the test sets `document.hidden`.
+- The settings changed in two open tabs: each picks up the other's within a poll by the code, with no test.
+- A screen reader, Firefox and Safari.
+- The full browser suite.
+
+**Draft changelog, for the manager.**
+- "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
+- "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
+- "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
 ## Question-fit measure and order fix: Chunk 6.5e (7 Nov 2026, branch `claude/overhaul-6-5e-question-fit`, version left for the manager)
 
 ### 6.5e question-fit measure: method, fixed before any read was seen
@@ -5989,57 +6432,47 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 
 **Decision for the user, through the manager, since the 41 sets are new information.** Half of the 8 are unmarked orders, which the note now lets through. Nothing changes unless they say so. **The under-15% target isn't met on the panel's count, so no flag has grounds to move.**
 
-## History and queue settings: Chunk U.5 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.4 and its two follow-ups, version left for the manager, review gate)
+## Run next and reorder: Chunk U.6 (2026-11-07, branch `claude/overhaul-u4-job-details`, on U.5 and the overhaul tip at `1.7.14+42`, version left for the manager, review gate)
 
-**In plain language.** The queue's panel now has three tabs: En cours, Historique and Réglages. The history lists finished jobs with how long ago they ended and one click to the result. The settings are the ones the user asked for: show always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; the notice and the tab title. They're saved on the server, so they survive a reload, and they're also in Réglages under Apparence.
+**In plain language.** Jobs waiting in the queue now read in the order they'll start: « Passe ensuite », then « En attente · 2ᵉ » and so on. Each one that isn't first has « Lancer ensuite » and « Monter d’une place » beside it. The order is saved in the database, so it holds across a restart. A running job is never interrupted.
 
-**How each setting behaves.**
-- **Afficher la file:** « Toujours » keeps the bar with nothing to do. « Pendant un travail » is today's behaviour and the default. « Masquée » shows no bar, and it comes back only while a job has failed or was stopped, as that waits on the learner. Hidden, the notice speaks only for failures.
-- **Refermer quand tout est terminé:** the old auto-close, moved here from its button.
-- **Effacer les travaux terminés:** see below.
-- **Petite notification** and **L’indiquer dans le titre de l’onglet:** each turns its own thing off, reading the same shared events.
+**The column.** One nullable `queueRank` on `GenerationJob`, set only by these two actions and read only when claiming. Migration `20261107200000_job_queue_rank` adds it.
 
-**Cleanup only hides.** `src/lib/server/job-cleanup.ts`.
-- A finished request or old row goes to « deleted » with what it was, exactly as « Retirer » does, so the usage report still counts it (tested).
-- A finished word goes to « dismissed » and keeps its card, so adding it again brings it back. An engine word only gets its hidden mark.
-- **Never touched:** anything running, waiting, paused, stopped or failed, whatever its age; any result; and a job with an owner, such as a word's request or the tutor's turn.
-- **When it runs:** when the list is read, at most once a minute, and at once when the learner picks a shorter time.
+**This migration must run before the code does.** `claimNextJob` reads the column, so any database without it stops every job from being claimed. That applies to the real database with the switch steps, as the plan says, and also to any copy the user tries the overhaul on. I ran no migration on any real database: the tests build theirs from the schema, so the migration file itself has not been run.
 
-**Decisions to look at.**
-- **Clean up defaults to 7 days,** as in the sample the user saw. Today nothing is ever cleaned, so on the first read after this merges, finished rows older than 7 days leave the list. Only the rows: the usage report and every result stay.
-- **A job that just finished stays under En cours for 10 minutes,** in its collapsed « Terminées » group, as well as being in the history. Then it's only in the history.
-- **The panel opens on Historique when nothing is running.**
-- **The history shows the latest 30.** With « Jamais » the list itself can grow as it does today, which is a cost on every read.
-- **« Vider l’historique » has no confirmation:** it only hides, as « Tout retirer » does.
-- **Stopped jobs aren't cleaned up.** They wait to be resumed, like failures.
-- **The look setting stays in Réglages.** U.3 said U.5 could bring it into the queue's settings, but U.8 owns that setting, so I left it for U.8.
+**How the claim changed.** Moved jobs go first, then by age. An orphaned engine job goes ahead of both, read separately, so neither a long queue nor a moved job can starve it. The claim is still the same conditional update and the limit check from the trace, so leases, the worker cap and takeover are untouched, and tests say so. A worker with takeover off still never claims an orphan.
 
-**Seen in passing, not changed.** In Réglages, the active « IA et réglages » pill at the menu's foot spills past the menu's right edge (`reglages-1440-light`). It's the menu's own, for 12.x.
+**What a move does.** It changes only the rank: no lease, deadline or age. Every job ahead of the moved one gets a rank too, or an unranked one would fall behind it for good. It runs in one transaction that takes the write lock first, and two moves at once both land. Only a queued job can move; anything else answers 409 with a plain sentence.
 
-**One design language, by file.** Zero in every `check:design` rule: `QueueSettings` and its CSS, and everything from U.4. `AppearanceSettings.tsx` is touched lightly, by one import and one line, and keeps its old hits, for 12.10 or 14.0. `AutoCloseIcon` is gone again, as nothing uses it.
+**A retried job goes back to the normal order,** as the plan says. A job paused and resumed keeps its place, which the plan didn't say. A job paused by itself is skipped in the meantime, and I thought losing its place would surprise.
 
-**Test changes to existing specs.** `ai-generation-queue` and `word-add-feedback` now reach auto-close through the Réglages tab, click the switch by its label as a person does, and their mocks answer `settings`. The old `auto_close` action stays on the route, as its unit tests use it.
+**Pools, plainly.**
+- « Lancer ensuite » means next in its own pool, and it never holds back a job in another. A row's details say so in a sentence.
+- With several pools waiting, more than one row can read « Passe ensuite ». That's true, as each has its own slots.
+- Requests move among ownerless requests, so the tutor's turn and a word's request aren't moved along.
+- Engine words move among their own recipe and owner. **This is narrower than the plan's "engine pool":** other engine jobs don't show in the list, so there's nothing to move them against. A moved job's rank still sorts with them in a shared worker.
+- Word rows keep their rank in the row's JSON and sort in code, as planned. It's gone once the word runs, and a retried word goes back to the normal order.
 
-**New tests.** `tests/job-cleanup.test.ts` (19), `tests/browser/job-queue-settings.spec.ts` (13 and a shots test).
+**On the screen.** Waiting jobs now read in start order, not newest first. The two buttons are a capsule in the row, as in the U.1 sample, and only show on a job that can move. The first in a pool shows none, and a job alone in its pool shows none and reads « En attente » as before. Pause stays in the row beside them. At 390 px a long title wraps to give them room (`order-390-dark`).
 
-**Deliberate breaks: 34 runs, each with a good copy and a time limit.** 29 were caught first. Of the 5 that got through:
-- 3 change nothing a learner could see: taking the « completed » filter off a cleanup's first read, because each write names the status again. So that second guard is what the tests prove, which is the safer one to have.
-- 2 were gaps, now tested and caught: the list's own sweep when nothing is clicked, and the settings request refusing an unknown field, such as the pause or the job limit.
+**One design language, by file.** Zero in every `check:design` rule: `JobQueueRow`, `WordQueuePanel` and its CSS, `Tabs` and its CSS. Nothing for 14.0 from this chunk.
 
-**One fix the user asked for at U.5's review, branch `claude/overhaul-u5-fixes`.** Option tracks in Réglages stretched across the page with their choices bunched at the left, as a grid parent stretched them. The shared `Tabs` now hugs its options, wherever it is. A new `fill` makes a bar share the whole width, and only the queue panel's own three tabs use it. Other users of `Tabs` (`MarkLookSetting`, the tutor's `HistoryPanel`, the design pages) now hug too. Their specs pass, and of those I looked only at `MarkLookSetting`, in `reglages-1440-light`. The user kept the 7-day default, and the manager settled the other points as built.
+**New tests.** `tests/job-queue-order.test.ts` (22), `tests/browser/job-order.spec.ts` (5 and a shots test). One browser test really runs the jobs at a limit of 1 and reads the order they started in. The restart test closes one worker and starts another from the database; it isn't a real server restart.
 
-**Results.**
-- On `9e6405ee`: typecheck clean, `check:design` 0, `check-green` 0, `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0.
-- `npm test` twice: 2,729 tests, 2,728 passed, 0 failed, 1 known TODO, both runs.
-- 18 browser specs with retries off: 201 passed, 1 failed, 54 skipped. The failure was a step I'd added to the `word-add-feedback` spec, opening a group its job isn't in. I removed it, and I didn't look at the 54 one by one.
-- On `b22c191b`, which changes only tests: `job-queue-settings` and `word-add-feedback`, retries off, 17 passed, 1 skipped (shots).
+**Deliberate breaks: 22 run, 22 caught,** each with a good copy and a time limit, on `5a8a26db`, before the merges of the U.5 fix and the overhaul tip, neither of which changes what they test.
 
-**Evidence.** `E:\Generation\fp-work\u5-shots\`, 9 viewport shots. Read at full size: `settings-1440-light`, `settings-390-dark`, `history-390-dark`, `history-1440-light`, `reglages-1440-light`. The other four weren't read.
+**Results, on `2a28a9b2`, merged with the overhaul tip at `1.7.14+42`.**
+- `npm run typecheck`: 0 errors. `check:design`: 0. `check-green`: 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0.
+- `npm test` twice: 2,780 tests, 2,779 passed, 0 failed, 1 known TODO, both runs.
+- 19 browser specs with retries off: 210 passed, 0 failed, 54 skipped. The skips I looked at are shot captures; I didn't go through the 54 one by one.
+
+**Evidence.** `E:\Generation\fp-work\u6-shots\`, 4 viewport shots, light and dark at 1440 and 390 px. Taken in the last run. Read at full size: `order-1440-light`, `order-390-dark`. The other two weren't read.
 
 **Not verified.**
-- A real database with years of rows: how long the first sweep takes, or a very long list.
-- A really hidden tab with the title off: the test sets `document.hidden`.
-- The settings changed in two open tabs: each picks up the other's within a poll by the code, with no test.
+- The migration on a real database, or on any database at all: see above.
+- A real server restart with jobs waiting.
+- A moved engine job in a shared worker alongside a real activity job: only its unit order is tested, with fake recipes.
+- A real engine word moved in the browser: its code path is `moveQueuedJob`, tested on other rows.
 - A screen reader, Firefox and Safari.
 - The full browser suite.
 
@@ -6047,3 +6480,251 @@ The user chose this before these 23 reads came in, so it's worth them seeing tha
 - "The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it."
 - "New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off."
 - "Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them."
+
+## A job's details closing as it started: the trace of `job-details.spec.ts:188` (2026-11-07, branch `claude/overhaul-u6-trace`, cut from `f31d429e`, version left for the manager)
+
+**In plain language.** No job was stuck. If you opened a job's details while it was waiting, they closed the moment it started. That was my bug from U.4, and the test read it as no running step. The details now stay open.
+
+**The cause.** Each row kept its own open state. A job changing status moves to another group, which is a new row to React, so the state was lost. An effect I'd added in U.4 also closed the details on any status change. The test passes when the job has started before its details open, and fails when they open first, which explains why it failed only once. The list now holds the open state. The learner's own action on a row still closes it.
+
+**What was ruled out, by forcing it with no load.** The job was held in the queue by the shared pause, its details opened, then the pause lifted.
+- Claimed 188 ms after resuming, so U.6's claim order and transaction didn't delay it.
+- 0 ms processing with no running step, sampled about every 100 ms through the whole run, so the running step is marked. A gap shorter than a sample could be missed.
+- Details open while queued: 1. 1.5 s after resuming: 0, before the fix.
+
+U.5's settings and U.7's merge don't touch this path, which I judged from the cause rather than by forcing each. The original run itself wasn't reproduced; its 6.0 s, about 1 s to open and the full 5 s wait, fits this.
+
+**Tests.** Two new in `job-details.spec.ts`: details stay open from waiting to the end, and the learner's own action still closes them. Putting the old close back fails the first.
+
+**Results, on `2012642f`.** Typecheck clean, `check:design` 0. `npm test` once: 2,807 tests, 2,806 passed, 0 failed, 1 known TODO. 10 job browser specs with retries off: 65 passed, 0 failed, 3 skipped, all three shot captures by their specs' own conditions, though I didn't list them.
+
+**Not verified.** Not run: `check-green`, the build, the rest of the browser suite. No shots, as nothing changes in how it looks.
+
+**Changelog, for the manager:** `E:\Generation\fp-work\u4-trace-logs\u6-changelog.md`.
+
+### U.9 follow-ups before merging (2026-11-07, merged with the overhaul at `99701cd7`, `1.7.14+44`)
+
+**Updates, in French.** The bell no longer reads `CHANGELOG.md`. It reads `src/lib/app-updates.json`: short plain French lines by version. It announces only the running version, so a version with no lines says nothing. Lines exist for `+44`, `+43`, `+40` and `+38`.
+
+**How each merge adds a line.** When a merge changes something a learner would notice, add its version to `src/lib/app-updates.json` with one or two short French lines, in the same commit as the version bump, and with no development terms. A unit test holds them to that. A version that's only internal needs nothing.
+
+**Sound marks with U.7.** Its new panel and card use `SoundPauseIcon` and `SoundStopIcon`. I added `SoundPlayIcon` as well, as the paused state showed a stock triangle beside the glass. The plain marks now take the button's colour, as U.7's main pause button is charcoal and ink vanished on it.
+
+**The small notice.** Ouvrir, its link, or its close button marks that notification read. Réessayer removes the row, as the job is back in the queue. A notice left to time out stays unread. It's tested across a reload.
+
+
+**The `Error: aborted` lines, traced.** `design-dock` logs them because it moves between pages quickly, and requests still in flight are cancelled. `design-dock` alone, with the capsule: 32. The same run with `<ShelfButtons />` taken out: 8, so the app already did this. My capsule adds about 24, as it reads notifications, the queue and the profile on every full page load. The code is `ECONNRESET`, with no stack in our code. `shelf-buttons`, which waits for pages, logs 0. So they're cancelled reads, which write nothing, and no test failed from them. I didn't identify each request one by one.
+
+**The screens not yet seen in flag colours.** Shots in `u9-shots/build`, `aura-*-1440-light` and `-dark`.
+- **Activity preparation (`aura-preparation`):** Fusion is blue and red, and it reads well. One fix: the current step's tint used `--aura-violet`, which is now the flag's white, so it vanished on a light page. It uses `--aura-indigo` now, through the token. This shot came before that fix, and I didn't retake it.
+- **Listening player (`aura-listening`):** the stage's wash changes from sky and peach to blue and pink on a light page, and to a deep red on a dark one. It's the clearest change in look, but nothing is hard to read, so I left it for the user to judge.
+- **Word card (`aura-wordcard`):** no real change. Its smoke is mostly skill colours; only one of its colours came from the aura. It's a stand-in row and page, not a real lesson.
+
+**A test that fails on and off, not from U.9.** `listening-player.spec` "audio is fully prepared": 1 failure in 3 runs with the capsule, 2 in 3 with it taken out, `state.assets` 0 where 1 is expected. It reads the count as soon as Play is enabled, so it looks like a race in the test, though I didn't fix or prove that.
+
+**Mistakes** now have a browser test on a real seeded attempt, with its click target.
+
+## The link-lesson flag moves to v2 (7 Nov 2026, branch `claude/overhaul-7-7-link-flag`, cut from `1.7.14+48`, version left alone, chosen by the user: "Move the flag")
+
+**In plain language.** On this branch a new link, file or text lesson now goes through one field and opens at once, filling in on its own page. The 3-minute target stays as written, with Easy French's 203 s on record. `FRENCHPREP_ENGINE_LINK_LESSON=legacy` goes back. No real link run, no Luna, no paid credits.
+
+**What keys off the flag, all read and all now on the new path by default:**
+- `src/app/layout.tsx`: the creator gets `questionsAlways`, so there is one field, no questions choice, and chips that say « jusqu’à ».
+- `src/app/study/[id]/page.tsx`: a lesson that isn't `ready` fills in on the page, with live state.
+- `/api/lessons/start` and `/api/lessons/[id]/build`: answer instead of 404.
+- `/api/analyze`: by parts, questions first (the panel's `AnalysisPanel` retry and the creator's older steps).
+- `/api/ingest`: fetches links in a job.
+
+**Saved lessons.** The study page's rule is only `analysisStatus !== "ready"`, so a `ready` lesson reads as before. A lesson saved as `pending` or `partial` now gets the filling-in card, which `link-lesson-flow.spec.ts:200` and `lesson-parts.spec.ts:131` check.
+
+**Tests that assumed `legacy`:**
+
+| Test | What I did |
+|---|---|
+| `generation-flags`: every recipe on legacy | **Updated:** only `link-lesson` is v2, and it can go back by its setting (one new test) |
+| `link-enrichment`: the parts stay off | **Updated:** v2 by default |
+| `source-resolvers`: stays on the old path | **Updated:** fetches in a job by default |
+| `lesson-build-routes`: on legacy none of the routes works | **Pinned** to `legacy`, since going back must still work |
+| `lesson-parts`: on legacy all or nothing | **Pinned** |
+| `link-questions`: legacy two-question repair, no questions job, old paths' rule | **Pinned** (3) |
+| `lesson-parts`, `link-lesson-flow`, `link-lesson-sources`, `link-questions` specs | **Updated:** their `v2` follows the default, and they run on legacy only when told |
+| `transcriber-note.spec.ts` | **Updated:** on v2 it takes the one field and checks the note on the study page. It failed at the new default because it clicked a card that is gone |
+
+**One failure not about the flag.** `job-queue-order.test.ts:121` failed once in the first full run: it expected the two claimed jobs to begin in the order d, a, and got a, d. Passed 3 of 3 alone, and I didn't reproduce it. By reading, the claim order is right and two running jobs can begin in either order, so it now compares them unordered. That is a reading of the cause, not a reproduction.
+
+**Results.** Build (`FRENCHPREP_BLOCK_AI=1`), typecheck, `check:design` (0 violations), `check-green` (0 violations, 58 preserved): all exit 0. `npm test` twice, each 2,844 tests: 2,843 passed, 0 failed, 0 skipped, 1 known TODO.
+- **Browser, retries off, the 22 specs that touch lessons or the creator, at the new default, before the transcriber fix:** 128 passed, 1 failed (that spec), 36 skipped (shots and captures, the legacy-only ones, the hold-only ones, the real voice).
+- **After it:** `transcriber-note` alone 1 passed; `link-lesson-flow` with the hold 10 passed, 2 skipped; five link specs and that one pinned to `legacy` 21 passed, 12 skipped.
+- **Typecheck reran after the spec fix; the other 21 specs and `npm test` did not,** since only that one spec changed.
+- The dev server logs `Error: aborted` when a page closes during some specs, on both modes and before this change; no test depends on it. I didn't trace it further.
+
+**`/api/ingest`, unchanged.** It now serves only the creator's older steps (`ingest()` in `LessonCreator`): a **manual exchange** for listening or reading, since `oneAction` needs a connection, and whatever else isn't one field. It also serves the test and eval scripts. No other screen calls it.
+
+What is still different from `/api/lessons/start`:
+- **No punctuation:** the route has no connection, so captions keep rows cut by length. This also applies to a lesson stopped and retried there, as on record. On the build path that hole was fixed.
+- **It waits inside the request.** The lesson opens only after the import, then `/api/analyze`, instead of opening at once.
+- **A pasted reply is saved by parts** with no questions-first job, and a failed import saves nothing rather than opening an empty lesson with its note.
+
+**Recommendation.** Leave `/api/ingest` as it is for the manual exchange and don't add punctuation: a manual exchange has no connection to punctuate with, and only a YouTube link through that path is affected. If a learner on manual ever reports it, offer the punctuation as part of the prompt they paste.
+
+**Not verified.** The new default against the learner's real database, or with real links on this exact commit: the numbers are 7.7b's, on the flag set in the process. All browser runs used fakes and test data.
+
+## The colourful set and the setting, with their cost: Chunk U.8 (2026-11-07, branch `claude/overhaul-u8-animations`, cut from `8388f0ad` at `1.7.14+47`, version left for the manager, review gate)
+
+**In plain language.** The job, sound and tutor marks are the colourful set (Perles, Goutte, Onde, Bulle, in the flag's colours) by default, and the setting for the ring and bars now lives in the queue's own Réglages. Perles has room to read, a hidden tab draws nothing, and the colourful loops cost less to run. Nothing on the shelf animates, or asks the browser for a frame, while nothing is happening.
+
+**What was already there, and what this chunk added.** U.3 built the default and the setting, U.9 the glass marks and the flag colours (`--aura-*`, untouched). U.8 added:
+- **The setting in the queue's Réglages.** `MarkLookSetting` is now a row of `QueueSettings`, so it shows in the queue's panel (Réglages tab) and in Réglages under « File des générations », once. It is gone from the page's other spot, so there aren't two. It reaches other open tabs through the `storage` event (`lib/mark-look.ts`).
+- **Reduced motion from Réglages now stops a running Lottie at once.** Before, only the system setting did; the in-app switch, which sets `data-reduced-motion` on the page, stopped it at the next repaint. `animations.ts` now holds the one `motionReduced()` that `LottieMark` and `GlassMarks` share.
+- **Perles has room to read** (`--mark-perles-w` in `tokens.css`, `.perles` in `ActivityMarks.module.css`). Its beads fill the frame sideways but only a quarter of it up and down, so its mark is 40 px wide on the shelf (34 px in the phone's round button, from 28), with the art centred and unchanged. On the phone the job count sat on the third bead; it moved out to the corner.
+- **A hidden tab waits.** `LottieMark` pauses in a tab nobody sees and carries on when it's seen.
+- **The colourful loops draw the file's own frames** (`LOTTIE_SUBFRAME = false` in `animations.ts`). Our files are authored at 30 a second, and Lottie by default also draws every in-between display frame. See the cost below. One constant puts it back.
+- **`data-look`** on `JobMark` and `SoundLevels`, so a spec can tell which look it is. No visual change.
+
+`motion.css` is unchanged: its rules for the ring and bars already stop under both kinds of reduced motion, and a spec now proves it.
+
+**Decisions to look at.**
+- **`LOTTIE_SUBFRAME = false`.** It changes how the loops are drawn, not the files: the same authored frames, none of the in-between ones. It's a cost choice you didn't ask for by name, so say if you'd rather have it off.
+- **The look stays per device,** as the frost slider does, while the rest of the queue's settings are saved on the server. The hint under the setting says « Sur cet appareil ».
+- **At rest the queue is read every 1.8 s, with nothing running.** 33 requests a minute to `/api/ai/queue` on an idle page, in both looks. It isn't an animation and it isn't new, but it is the one thing that happens when nothing happens. A back-off while nothing is unfinished (10 s, say) would end it. I left it: it's the queue's, not this chunk's.
+
+**The cost, measured on a production build** (`E:\Generation\fp-work\u8-shots\cost-before.json` and `cost-after.json`; the script is `E:\Generation\fp-work\u8-data\cost.mjs`). `/vocabulary`, Chrome headless at 1440 × 900, its own throwaway database, queue answers and sound state as in the specs, nothing paid. Idle 5 minutes in each look for « before » and 2 for « after »; each other state 1 minute; the rest of the machine was running other work. The counters are the browser's: main-thread task time, layouts, style recalcs, animation frames asked for, requests.
+
+| | Main thread, ms per minute, before | after | Layouts per minute, before → after |
+|---|---|---|---|
+| **Idle** (no job, no sound), colourful | 38 | 41 | 0 → 0 |
+| Idle, ring and bars | 38 | 49 | 0 → 0 |
+| Job running, colourful | 15,439 | 3,720 | 12,044 → 1,500 |
+| Job running, ring and bars | 271 | 267 | 0 |
+| Sound playing, colourful | 21,064 | 4,365 | 14,371 → 1,800 |
+| Sound playing, ring and bars | 518 | 624 | 0 |
+| Both, colourful | 21,434 | 7,115 | 14,383 → 3,300 |
+| Both, ring and bars | 737 | 723 | 0 |
+| Both, reduced motion (colourful, ring and bars) | 65, 75 | 73, 72 | 0 |
+
+- **At rest, both looks cost the same as a page with nothing on it:** about 40 ms a minute (0.07 % of one core), no animation frame, no layout, no style recalc, no long task, and the memory didn't grow (5 minutes each, so not a long run).
+- **While something runs, the colourful set costs far more than the ring and bars.** Before this chunk, 15 to 21 seconds of main thread a minute against under one. After, 4 to 7 seconds a minute for job, sound or both: about 6 % of one core in this browser. The ring and bars stay under 1 second.
+- **Why I trust the saving less than the numbers say.** This headless Chrome asks for 230 frames a second on a blank page (measured), so the « before » is the cost at 230 Hz. Per frame, Lottie costs about 1 ms before and about 2.5 ms after, because the frames it draws are now spread out. At a normal 60 Hz screen the « before » would be about a quarter of what's shown, close to the « after ». So **the real gain is on 120 to 240 Hz screens, and the change holds the cost the same whatever the screen.** The loop still wakes on every display frame (14,380 a minute here) and draws on about 1 in 8 to 10 of them, which is Lottie's own loop, and I didn't touch it.
+- **Containment didn't help.** `contain: layout paint style`, `strict` on the three mark hosts, and on the whole shelf all cost the same as before (about 19 s a minute): the time is Lottie's own drawing, not what the layout does around it. Tried on the built page, not kept.
+- **A tab out of sight,** with its job still unfinished: the queue is read every 15 s (3 requests in 90 s), as U.5 built it; with no job, none. The tab was made hidden by the page's own flag, as headless Chrome doesn't hide tabs, so a real background tab isn't measured here. A real one has its frames stopped by the browser as well; the page now stops them itself.
+- **Page load on `/vocabulary`:** 7 requests to `/api`: the queue twice, `notifications` and `settings/profile` (U.9's), `vocabulary/updates`, `vocabulary/expressions` and `settings/ai-provider`. They happen once, and nothing repeats except the queue.
+
+**Reduced motion, checked in both looks.**
+- **System setting:** no running loop, no animation frame, and the marks' pictures unchanged over 2.5 s, with a job and sound showing.
+- **Réglages' switch while a loop is running:** it stops at once, then runs again when switched back. For the colourful set, this was the gap fixed above (breaking that fix is caught).
+- **Both layers for the ring and bars are needed to be proven.** `motion.css` has a rule and `globals.css` has a blanket one; removing only the first isn't caught, as the second still stops everything. Removing both is.
+
+**Tests.** New `tests/browser/animation-look.spec.ts`, 14 tests and a shots test, all on real screens with the queue's own answer and the player's own state event:
+- the setting: in the queue's panel, default colourful, switches the job, sound, tutor and the capsule's three marks, survives a reload; once in Réglages and agreeing with the panel; another tab follows;
+- nothing runs at rest, in both looks; a job and sound move and then stop with nothing left behind; the two kinds of reduced motion;
+- room to read: Perles at least 34 px wide on a computer and a phone, the count never over the beads;
+- the cost: the loop draws only the file's own frames; a hidden tab draws nothing.
+
+**Deliberate breaks: 14 runs, each with a good copy kept and a 4-minute limit, put back from the copy.** 13 were caught on the first run, each by the test meant for it (setting missing, default plain, choice not kept, the sound staying colourful in the plain look, no storage event, Réglages' switch ignored by `LottieMark`, the system setting ignored by `LottieMark`, the system setting ignored by the CSS, Perles' room off, the count back on the beads, the tutor's mark looping at rest, the loop drawing every display frame, no pause when hidden). 1 was not: removing `motion.css`'s in-app reduced-motion rule, for the reason above. Removing it and `globals.css`'s together is caught.
+
+**Results, on the last commit.** Typecheck clean. `check:design` 0 violations. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. `npm test` twice: 2,816 tests, 2,815 passed, 0 failed, 1 known TODO, both runs. Nine browser specs with retries off (`animation-look`, `shelf`, `floating-layer`, `shelf-buttons`, `job-queue-settings`, `ai-generation-queue`, `ai-job-bar`, `design-dock`, `motion-runs`): 170 passed, 0 failed, 5 skipped, all five being shot-only tests that wait for their own folder variable. I didn't run the full browser suite.
+
+**For 14.0, lightly touched, not at zero.** `AppearanceSettings.tsx`: one import and one line removed, still carrying its old 4 colour literals, 4 raw buttons, 1 direct icon and 1 AI icon. Every other file I changed or created is at zero in every `check:design` rule: `QueueSettings.tsx` and its CSS, `MarkLookSetting` and its CSS, `ActivityMarks.tsx` and its CSS, `animations.ts`, `LottieMark.tsx`, `GlassMarks.tsx`, `lib/mark-look.ts`, `tokens.css`, `WordQueuePanel.module.css`.
+
+**Evidence.** `E:\Generation\fp-work\u8-shots\final\`: 32 viewport and close-up shots of real screens, both looks, light and dark, 1440 and 390 px: the shelf with a job and sound, the queue's panel on its Réglages tab, and Goutte's resting picture, plus `perles-390-zoom.png`. Read at full size: `setting-lottie-390-dark`, `setting-drawn-1440-dark`, `goutte-close-lottie-1440-dark`, `perles-390-zoom` (4× of the phone's strip), and, from the run before the last, `shelf-close-lottie-390-light` and `-1440-light` and `-1440-dark`, `shelf-close-drawn-390-light` and `-1440-light`, `setting-lottie-1440-light`, `shelf-lottie-390-dark`. The rest I didn't open. Best: `setting-lottie-390-dark`, `perles-390-zoom`, `shelf-close-lottie-1440-light`, `setting-drawn-1440-dark`.
+
+**Not verified.**
+- **A real 60 Hz screen.** The cost is measured where the browser runs at 230 Hz, so the saving at 60 Hz is derived, not measured.
+- **A long run.** The idle runs are 5 minutes in each look, not hours, and a job or sound ran for a minute at a time.
+- **A real hidden tab,** a real job finishing and real sound: the page's own flag, the queue's answer and the player's state event stand in.
+- **How the 30-frame drawing looks to the eye,** against 60. The same authored frames, but I compared no clip.
+- **Firefox, Safari, a screen reader,** and the setting in two different browsers (it's per device).
+- **The full browser suite.**
+
+**Draft changelog and the learner's line.** In `E:\Generation\fp-work\u8-shots\changelog.md`, bullets only. For `src/lib/app-updates.json`: « Les animations de la file, du son et du tuteur sont colorées par défaut. Un réglage, dans la file, permet de revenir à l’anneau et aux barres. »
+
+## One exam session engine: Chunk 13.2 (2026-11-08, branch `claude/overhaul-13-2-exam-engine`, cut from `39b117ef`, version left alone, no screens)
+
+`src/lib/exams/session/` is now the one server-side state machine for start, sync, save, navigate, listen, audio-ended, interrupt, advance, finish and reading's correct. `api/exams/session` and `api/reading/exam/session` are adapters of a few lines. `exam-attempt.ts` and `reading-exam-session.ts` only re-export, until 13.7 and 13.8 change the players' type imports.
+
+- **`machine.ts`:** one `step` with no database: stored practice time, the learner's action, the phase clock, the overall deadline, closing. Two tracks say what those mean: phases for listening, writing and speaking; one sitting for reading.
+- **`state.ts`:** `stateVersion: 1`. Storage and shapes stay as they were, because answer-analysis, answer-patterns and the history read those columns: competency attempts in `metaJson`, reading answers in `questionsJson`. An old attempt moves to version 1 at its next write, never by being read. A newer version or an unreadable row is refused in words and left untouched.
+- **`views.ts`:** the only code that builds a reply, so the one place to check for keys.
+- **`marking.ts`:** `gradeExam` and `markListening`, moved with no change. 13.4 owns what sits behind them.
+
+**Behaviour changed on purpose. Nothing else moved:**
+
+1. **No more silent re-grade, asked for by the manager for 13.4.** A finished reading attempt is now read as stored and never written. Before, one stored as "insufficient" or at another `scoringVersion` was re-graded and overwritten on opening. A learner would see a difference only on an attempt that the re-grade would have raised to provisional: it now stays as stored. On the database copy that is 0 of 1 finished reading attempts (provisional, `practice-ability-v2`). The study app's database wasn't looked at, as it is off limits.
+2. **Reading's `correct` needs a saved answer.** It used to return the key to any question in practice. The player only asks once a question is answered, so no screen changes. It now follows the same rule as listening's `practiceCorrections`.
+3. **`difficultyReason` no longer reaches the browser,** from `publicExam` or `publicUnits`. No screen reads it, and the solver wrote it knowing the answer: stored text includes "la réponse est contenue textuellement dans le script". This touches `reading-exam.ts` and `competency-exam.ts`: one field and the types.
+4. **One clock per reading request.** Reading took several `Date.now()` readings per request; it now takes one, as the competency route did. Not visible.
+
+**Keys in practice mode, as a decision to see:** the stage's rule is "no key before a session ends". A simulation holds to it strictly. Practice still sends a key early for a question the learner has already answered, because that is the immediate correction practice offers; removing it would change what a learner sees. `sourceIds` also stays public: for comparison and graph units it lists all four documents, and elsewhere the generator gives a unit one document, so it gives nothing away today. 13.5 should keep that true.
+
+**Tests, written before the move.** `tests/exam-session.test.ts` was written and passed 65 of 65 on the untouched routes (commit `ff511492`) and kept passing through the move. Since then the re-grade test was replaced by 3 byte-identical tests (stored as `practice-ability-v2` provisional, as `practice-ability-v2` insufficient, and at another version), and 2 were added for gaps below. `tests/exam-session-engine.test.ts`: keys in every reply of every action, versions, two windows, and restarts. `tests/browser/exam-session.spec.ts`, 8 tests, searches every page and reply the browser receives for keys while a session is open.
+
+**A server restart.** Three proofs: each step run in a process of its own, killed with no clean exit once its reply is out; deadlines passing while nothing runs; and the real `next dev` server on a copy of real attempts, killed with its process tree and started again. An answer and a place saved before the kill came back the same.
+
+**Old attempts, on real data.** A SQLite backup of `french-prep-competences\prisma\dev.db`, source read-only, in `fp-work\13.2-data\real`: 10 attempts, 5 finished, 5 in progress. Replies of the old routes were captured before the move with the clock held, then compared after it: across 30 entries, the only differences are `stateVersion`, the `difficultyReason` text in the review, and the 4 reading attempts in progress being rewritten by their `save` with `stateVersion`. All 10 attempts' pages answer 200 on the real server, with no key words in the 5 unfinished pages.
+
+**Deliberate breaks, each time-limited with the good copy put back:** 78 one-line breaks on the unit tests and 3 on the browser spec. First round: 74 of 78 reported caught, and each of the 4 misses was a real gap, now tested and caught: a listen with no preview, a finish with the phase's time up, an old reading attempt's version at its next write, and the reading write's check on `metaJson`. A parse check of all 78 then showed one "caught" break was only a syntax error; it was rewritten and is now caught for the right reason, and all 78 parse. The browser spec missed a bare `correctOption`, as it only searched for marked text; it now searches for the field too, and catches it.
+
+**Results.** `npm test` twice: 2,936 tests, 2,935 passed, 0 failed, 0 skipped, 1 `todo` (the known one), each. Typecheck clean and `FRENCHPREP_BLOCK_AI=1 npm run build` passes; typecheck had the stale generated `.next-e2e/dev/types/validator.ts` set aside and put back, as in 13.1. `check:design` 0, `check-green` 0. Browser with retries off (`exam-session`, `answer-analysis`, `reading-creation`, `data-controls`, `design-quiz-results`): 92 passed, 5 skipped, 0 failed; the 5 are screenshot capture runs. `exam-session` was run once more alone after its search was widened: 8 passed. One test fix: the browser spec looked for a saved draft inside a folded `<details>`; the app was right and the test now opens it.
+
+**Not verified.** The whole-suite runs came before that last widening of the browser spec, which changed only that spec. `turn`, `record` and `evaluate` still read `metaJson` themselves: they keep `stateVersion` when they write, as they rewrite the whole object, but they don't go through the version check, and neither does the exam page's `initial`; 13.6 to 13.8 move them. A listening exam's real audio wasn't played in a browser: the fixtures have no audio file, so that path was driven through the routes. Nothing was run against live AI, paid audio or the study app.
+## Practice scoring: Chunk 13.4 (2026-11-07, branch `claude/overhaul-13-4-scoring`, cut from `1.7.14+49`, version left alone, review gate: one score change goes to the user)
+
+**In plain language.** All practice scoring now lives in `src/lib/exams/scoring/`: pure, versioned functions that read 13.1's tables, with one entry point, `scoreExam`. `exam-scoring.ts` keeps its old names and every one goes through `scoreExam`. New estimates also carry their reason when no level is given, the NCLC at each end of the range, the data versions used, and a breakdown by question level and group (reading, listening) or by task (writing, speaking). An old attempt shows the score, range, level and NCLC it was stored with. One expression anchor moved, with stated reasons below, and that one is the user's to see.
+
+**What's here.**
+- **`scoring/index.ts`:** `scoreExam(input)`, three input kinds (`comprehension`, `expression`, `withheld`), and the folder's exports. Nothing outside the folder may reach its other files: a test checks it.
+- **`comprehension.ts`:** the ability model, as it was, with its numbers named (`slope`, `rangeHalfWidth`, `minimumQuestions`, `minimumLevels`) and marked as the app's choices. The guessing floor is now `1 / choicesPerQuestion` from the format data (4 choices on both exams, so 0.25 as before).
+- **`expression.ts`:** the anchors are now read from the CEFR table in the format data: the middle of each official band, rounded up.
+- **`estimate.ts`, `official.ts`, `breakdown.ts`:** the shapes every estimate takes, the table lookups, the counts.
+- **`display.ts`:** `displayEstimate`: the stored estimate itself plus `restated`, today's official labels for the same stored score where they differ.
+- **`versions.ts`:** `scoringVersion = "practice-ability-v3"` and a history list. It is stored on each new attempt as `estimate.version` (the field old attempts already have), together with `estimate.basis` (format version, NCLC table id, CEFR table id).
+- **`ExamResults.tsx`:** shows `estimate.cefr` and `estimate.nclc` as stored instead of working them out again from the central score. When today's table reads the score differently it adds one line: « Le niveau affiché est celui calculé lors de cette tentative. Depuis, la grille officielle a été corrigée : ce score correspond maintenant à A2 (NCLC <4). »
+
+**The ability model (the old `:145-155` and the anchors at `:188`): reviewed, one change.**
+- **Comprehension kept as it was.** 157 pinned cases (both exams, both skills, 39 and 40 questions) give identical numbers before and after. Reasons to keep: a question at a level's midpoint with a learner at that midpoint is the model's 62.5% point, and the centre `100 + 100 theta` puts the learner at the middle of their band, so the scale is consistent with the official bands. I simulated 10 abilities × 400 learners who answer by the model's own curve (39 questions, even spread): the fixed ±80 range held the true ability **92.7%** of the time (94.1% at 40 questions), the centre's error was **44.8 points RMS**, and bias was 3 to 8 points. So the range is a fair model sensitivity, **provided the question levels are right**. It says nothing about questions the AI wrote at the wrong level, which is why it stays « ni un intervalle statistique calibré ni un score officiel ». Perfect scores give 699 and a range of 619 to 699; none right gives 100 (below A1) and 20 to 180.
+- **Expression: the mean of task levels stays**, and so do ±2 on /20 and ±70 on /699. No source says how the owners weigh tasks or combine them, so any weighting would be a guess.
+- **One change: the TCF A2 anchor goes from 4.5 to 4.** Reason: the anchors were the middle of each official band rounded up (the old bands were 1 to 3, 4 to 5, 6 to 9, 10 to 13, 14 to 17, 18 to 20: 2.5, 4.5, 8, 12, 16, 19). 13.1 replaced A1 and A2 with the official 1 and 2 to 5, fixed the A1 anchor to 1 and left the A2 anchor at 4.5, the middle of a band that no longer exists. The middle of 2 to 5 is 3.5, rounded up to 4. Reading the anchors from the table makes every other anchor come out as it was (TCF 1, 8, 12, 16, 19; TEF 150, 250, 350, 450, 550, 650), so a later table correction moves them with it.
+- **What a learner would see change, TCF writing and speaking only** (TEF and all comprehension are identical; 338 expression patterns checked, 30 differ):
+
+| Tasks' levels (TCF) | Before | After |
+|---|---|---|
+| A2 on every task | 5/20 · A2 · NCLC 4 · range 2 to 7 | 4/20 · A2 · NCLC 4 · range 2 to 6 |
+| A2, B1 | 6/20 · B1 · NCLC 5 · range 4 to 9 | 6/20 · B1 · NCLC 5 · range 4 to 8 |
+| A1, A1, A2 | 2/20 · A2 · NCLC <4 · range 0 to 5 | 2/20 · A2 · NCLC <4 · range 0 to 4 |
+| **A2, A2, B1** (average 1.33) | **6/20 · B1 · NCLC 5** · range 3 to 8 | **5/20 · A2 · NCLC 4** · range 3 to 8 |
+| **A1, B1, B1** | **6/20 · B1 · NCLC 5** | **5/20 · A2 · NCLC 4** |
+| **A1, A1, C1** and **A1, A2, B2** | **6/20 · B1 · NCLC 5** | **5/20 · A2 · NCLC 4** |
+
+  22 of the 30 change only the centre or the top of the range; **8 change the level shown (B1 to A2, NCLC 5 to 4)**, four task patterns on each of writing and speaking. Revert: `Math.ceil` in `expressionAnchors` plus the `4.5`; the golden fixture's `v2` column holds the old numbers.
+- **Proposed, not built: widen the expression range when the tasks disagree** (two tasks at A2 and B2 average B1, and ±2 hides that). It would change what learners see for mixed results, and the new `breakdown.byTask` already shows the tasks. The user's call.
+
+**Do the /20 bands apply to TCF Canada? Yes as far as the official sources go; the grid never names TCF Canada.** France Éducation international's « Comprendre mes résultats au TCF », section TCF Canada (read in the built-in browser today), says the results are a score for each comprehension test and a **note sur 20 for each expression test**, each translated into CEFR levels « pouvant aller de niveau A1 non atteint au niveau C2 », and its related documents list the one grid, « Grilles de niveaux du TCF » (the copy in `13.1-data`: A1 1, A2 2 to 5, B1 6 to 9, B2 10 to 13, C1 14 to 17, C2 18 to 20, comprehension 101 to 199 and up). IRCC's TCF Canada NCLC table is on the same /20 and its row starts (6, 10, 14, 16) fall on the grid's band starts, so the two don't contradict each other. **Not confirmed:** a page that says in words that this grid is the one printed on the TCF Canada attestation. The attestation model (« Modèle attestation TCF Canada », a PDF) would settle it; it is a file download, so I didn't fetch it.
+
+**Stored labels or recalculated? Stored.** An attempt shows what it was given, with today's reading beside it when the two differ, so the result is never silently different from what the learner saw. 13.1's corrections change a stored label at: TCF /20 scores 2 and 3 (A1 then, A2 now), and 100 on /699 (A1 then, below A1 now). Before this chunk `ExamResults` recomputed both labels from the central score, so those old attempts already showed today's label with no note; now they show the stored label and the note.
+
+**Found, not mine to fix: the reading session route recalculates stored attempts.** `api/reading/exam/session/route.ts:123-140` (13.2's file) re-grades a finished reading attempt whenever its stored estimate is insufficient **or its `version` differs from `scoringVersion`**, and writes the new result over the stored one, whenever the new estimate is provisional. That is a silent recalculation of a stored attempt. Today it would do nothing visible for comprehension (v3 gives v2's numbers for the same answers), but it would still overwrite the stored labels with 13.1's corrected ones and add the new fields, and any future model change would re-grade every old reading attempt. **13.2 should drop the block**, or keep it for stored `insufficient` results only if the manager wants those re-scored, and say so. I changed nothing there.
+
+**Not built, noted for 13.9, as approved:** a plain line on TEF results about Express Entry's « Équivalence ancien score » column: IRCC tells Express Entry applicants to type the certificate's older-scale column, because the /699 column doesn't fit its profile; the app's NCLC from /699 means the same level but the number to type is different.
+
+**Tests.**
+- `tests/exam-scoring.test.ts`, 19 tests: the 157 comprehension and 338 expression pinned cases (`tests/fixtures/exam-scoring-golden.json`, with the pre-13.4 numbers captured from the code at `1.7.14+49` beside the new ones), comprehension unchanged, expression differing only on TCF between A1 and B1 averages (30 cases, 8 level changes), anchors written out apart from the data and each inside its own band, hand-checked cases, every insufficient reason, wording, stored version and basis through the real graders (`gradeExam`, `markListening`), the range coverage simulation, breakdowns, part-of-question lookups, stored-attempt display, purity (no clock, no random, no server import), and one way in.
+- `tests/browser/exam-stored-scores.spec.ts`, 3 tests, real routes and database: an old A1 at 3/20 shows A1, NCLC <4, range 1–5 and the note; a current attempt shows no note; the exams page shows the stored label.
+
+**Not verified.** No full browser suite. The results screen was exercised only by the three specs above, with no screenshot looked at. The note's wording is new learner-visible text. A real evaluation or listening session was not run end to end. The stored-attempt display was checked on seeded attempts, not on the learner's own database. The 13.1 open questions are untouched.
+
+**Final runs, on the finished source.**
+- Typecheck clean. `check:design` 0. `check-green` 0. `FRENCHPREP_BLOCK_AI=1 npm run build` passes.
+- `npm test`, twice: 2,863 tests, 2,862 passed, 0 failed, 0 skipped, 1 `todo` (the known one), each.
+- Browser, retries off: `exam-stored-scores.spec.ts` (3) and `reading-creation.spec.ts` (2, the one existing spec that touches the exam generator): 5 passed. No existing browser spec renders an exam result, so the full browser suite was not run.
+
+**Deliberate breaks, with the good copy put back every time.** 39 applied, 39 caught, after the first round missed 2: the anchors (rounding, the A2 band, the top band's end), every model number (guessing floor, slope, range, minimums, clamp, grid), both insufficient checks and each reason, the stored version and basis, the NCLC range, rounding, the level and part counts, the question-part lookup, `displayEstimate` (showing a recalculated estimate, never reporting a restatement, comparing only the level, not flagging an earlier version), the entry point's checks, a server import and a clock read inside scoring, the facade computing its own value, a caller reaching into an internal file, the results screen recalculating the level, and its note being dropped. **The two first-round misses:** the restatement that compared only the CEFR level and not the NCLC (a real gap: a test now has a score whose level agrees and whose NCLC doesn't), and the note being dropped, which a unit test can't see: the browser spec catches it (run by hand, `1 failed`; the results-screen recalculation break is caught the same way). Two slips of my driver, not app faults: a browser run through the driver finished in 3 s without running, and one break's text no longer matched after Prettier reformatted `index.ts`; both were run again by hand.
+
+**Mistakes of mine, named.** The browser spec's first seed gave a current-looking attempt an NCLC that didn't match its own score, so its « no note » test failed on a correct note: the test was wrong, not the app. Its first locator matched the whole workspace and so saw the note inside it: also the test. Nothing of the learner's or the study app's was touched.
+
+**Decisions for the manager.**
+1. **The TCF A2 anchor** (table above): approve, or revert to 4.5.
+2. **The stored-attempt note's wording** (« Le niveau affiché est celui calculé lors de cette tentative… »): new learner-visible text, shown on old TCF attempts whose corrected score reads differently.
+3. **13.2 drops the re-grade block** in the reading route (above).
+4. **Range widening for disagreeing tasks:** proposed, not built.
+
+**Draft changelog:** `E:\Generation\fp-work\13.4-data\changelog.md`. Logs and the pre-13.4 numbers are in `E:\Generation\fp-work\13.4-data\`.

@@ -4,6 +4,7 @@ import { POST as analyze } from "../src/app/api/analyze/route";
 import { analysisPrompt } from "../src/lib/ai/prompts";
 import { db } from "../src/lib/db";
 import { GENERATION_PROVIDERS } from "../src/lib/generation/providers";
+import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import {
   createLinkQuestionsRecipe,
@@ -11,6 +12,8 @@ import {
   sourceFrenchAsNotes,
   QUESTION_FLOOR,
   questionCountFor,
+  questionSections,
+  repeatedQuestions,
   tidyLinkReply,
 } from "../src/lib/generation/recipes/link-questions";
 import { changeGenerationJob } from "../src/lib/generation/runner/jobs";
@@ -696,7 +699,8 @@ test("on v2 retrying only the questions makes no analysis call", async (t) => {
 });
 
 test("on legacy a reply with two questions still costs its repair, and passes only with three", async (t) => {
-  delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
   const text = sampleAnalysis.sentences.map((s) => s.frenchText).join(" ");
   const calls = fakeConnection(t, [{ ...sampleAnalysis, quizQuestions: sampleAnalysis.quizQuestions.slice(0, 2) }, sampleAnalysis]);
   const id = await newLesson({ text });
@@ -717,8 +721,9 @@ test("on v2 a finished lesson is left alone and nothing is asked", async (t) => 
   assert.equal((await snapshot(id)).parts.length, 0);
 });
 
-test("on legacy the route starts no questions job", async () => {
-  delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
+test("on legacy the route starts no questions job", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
   const id = await newLesson();
   const { requests } = fake(() => set(5));
   const jobs = await db.generationJob.count({ where: { recipe: "link-questions" } });
@@ -730,7 +735,9 @@ test("on legacy the route starts no questions job", async () => {
   assert.equal((await snapshot(id)).parts.length, 0);
 });
 
-test("the old paths keep their rule: an analysis with two questions is refused, on the same wording", async () => {
+test("the old paths keep their rule: an analysis with two questions is refused, on the same wording", async (t) => {
+  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
+  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
   const two = { ...sampleAnalysis, quizQuestions: sampleAnalysis.quizQuestions.slice(0, 2) };
   assert.equal(analysisSchema.safeParse(two).success, true);
   assert.equal(legacyAnalysisSchema.safeParse(two).success, false);
@@ -742,4 +749,441 @@ test("the old paths keep their rule: an analysis with two questions is refused, 
   assert.match(sent, /"minItems":3,"maxItems":30/u);
   assert.match(sent, /Génère exactement 4 QCM/u);
   assert.match(sent, /FORMAT TCF CANADA/u);
+});
+
+// Chunk 7.7: a long set is written in sections, at once, so no call writes more than a few questions.
+
+// Each row says something else, so no two proofs read as the same point.
+const LONG_PARAGRAPHS = Array.from({ length: 24 }, (_, i) => `Le dossier${i} du quartier${i} montre que la mesure${i} prise pendant la semaine${i} change le rapport${i} sur la rue${i}.`);
+const LONG_TEXT = LONG_PARAGRAPHS.join("\n\n");
+const longQuestion = (index: number) => question(index, LONG_PARAGRAPHS[(index - 1) % LONG_PARAGRAPHS.length]);
+const sectionOf = (request: CompletionRequest) => Number(request.prompt.match(/PARTIE (\d) SUR \d/u)?.[1] ?? 0);
+const sectionCalls = (requests: CompletionRequest[]) => requests.filter((request) => sectionOf(request) > 0);
+/** Each section's own questions, numbered from 1 the way separate calls do. */
+const sectionReply = (section: number, count = 5) =>
+  Array.from({ length: count }, (_, i) => ({ ...longQuestion((section - 1) * 5 + i + 1), id: `q${i + 1}` }));
+const savedStems = async (id: string) => (await snapshot(id)).quizQuestions.map((row) => row.questionFrench);
+const jobResult = async () => {
+  const job = await db.generationJob.findFirstOrThrow({ where: { recipe: "link-questions" }, orderBy: { createdAt: "desc" } });
+  const row = await db.generationPart.findUniqueOrThrow({ where: { jobId_key: { jobId: job.id, key: "assemble" } } });
+  return (JSON.parse(row.outputJson!) as { value: { result: { calls?: { sections: number; askedAgain: number[]; lost: number[]; repeatsDropped: number } } } }).value.result;
+};
+
+test("sections cover every row once, in order, share the questions out and keep short sets whole", () => {
+  const rows = (lengths: number[]) => lengths.map((length) => ({ text: "x".repeat(length) }));
+  for (const lengths of [Array(35).fill(120), [5000, 10, 10, 10, 10, 10], [10, 10, 10, 10, 10, 5000], [300, 200, 100, 900, 50, 700, 60, 80]]) {
+    for (const max of [7, 10, 12, 13, 15]) {
+      const sections = questionSections(rows(lengths), max);
+      assert.equal(sections[0].from, 0);
+      assert.equal(sections.at(-1)!.to, lengths.length - 1);
+      sections.forEach((section, index) => {
+        assert.ok(section.to >= section.from);
+        if (index) assert.equal(section.from, sections[index - 1].to + 1);
+        assert.ok(section.max <= 5, "no call writes more than five");
+      });
+      assert.equal(sections.reduce((sum, section) => sum + section.max, 0), max);
+    }
+  }
+  assert.equal(questionSections(rows([100, 100, 100]), 6).length, 1, "six stay in one call");
+  assert.equal(questionSections(rows([100, 100]), 15).length, 2, "never more calls than rows");
+  assert.equal(questionSections(rows([100]), 15).length, 1);
+  // Three sections of about the same length.
+  assert.deepEqual(questionSections(rows(Array(30).fill(100)), 15).map(({ from, to }) => [from, to]), [[0, 9], [10, 19], [20, 29]]);
+});
+
+test("a long set goes out in three calls at once, each on its own rows, and is checked and reviewed as one set", async () => {
+  const id = await newLesson({ text: LONG_TEXT, skill: "listening" });
+  let waiting = 0;
+  let release = () => {};
+  const allThere = new Promise<void>((resolve) => (release = resolve));
+  const requests: CompletionRequest[] = [];
+  const provider: GenerationProvider = {
+    id: "codex-cli",
+    capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
+    status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
+    async complete(request) {
+      requests.push(request);
+      if (isReview(request)) return { text: cleanReview(request.prompt), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
+      // No call answers until all three have been asked: it fails if they run one after another.
+      if (++waiting === 3) release();
+      await Promise.race([allThere, new Promise((_, reject) => setTimeout(() => reject(new Error("The sections did not run at once.")), 5_000))]);
+      return { text: JSON.stringify(sectionReply(sectionOf(request))), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
+    },
+  };
+  useLessonQuestionsRecipe(createLinkQuestionsRecipe(provider));
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  const writes = sectionCalls(requests);
+  assert.deepEqual(writes.map(sectionOf).sort(), [1, 2, 3]);
+  assert.match(writes.find((r) => sectionOf(r) === 1)!.prompt, /les répliques \[0\] à \[7\]/u);
+  assert.match(writes.find((r) => sectionOf(r) === 3)!.prompt, /les répliques \[16\] à \[23\]/u);
+  for (const request of writes) {
+    assert.match(request.prompt, /NOMBRE : de 12 à 15 questions/u, "the whole document and the set's rules stay in each");
+    assert.ok(request.prompt.includes(LONG_PARAGRAPHS[7]));
+    assert.ok(!request.prompt.includes("Répartis les questions du début à la fin"), "that is the set's rule, not a section's");
+  }
+  assert.equal(requests.filter(isReview).length, 1, "one review of the whole set");
+  assert.equal(asked(requests.find(isReview)!.prompt).length, 15, "it reads all fifteen, ids apart");
+  assert.equal((await savedStems(id)).length, 15);
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [], lost: [], repeatsDropped: 0 });
+});
+
+test("reading: a section is named by its first and last words", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { requests } = fake((request) => sectionReply(sectionOf(request)));
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  const first = sectionCalls(requests).find((request) => sectionOf(request) === 1)!;
+  const named = first.prompt.match(/de « (Le dossier0 du quartier0 montre que la mesure0) » à « ([^»]+) »/u);
+  assert.ok(named, first.prompt.slice(-900));
+  assert.equal(named[2].split(" ").length, 8);
+  assert.ok(LONG_PARAGRAPHS.some((paragraph) => paragraph.endsWith(named[2])), named[2]);
+});
+
+test("a question without an id costs that question, not the whole set: the code gives it one", async () => {
+  // As on the real ARTE lesson: its first reply gave q1 to q5 ids and left the other ten without, and its repair took 146 s.
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes } = fake((request) => sectionReply(sectionOf(request)).map((item, index) => (index < 2 ? item : (({ id: _id, ...rest }) => rest)(item))));
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3, "no repair");
+  assert.equal((await savedStems(id)).length, 15);
+
+  const short = await newLesson();
+  const one = fake(() => set(5).map((item, index) => (index < 2 ? item : (({ id: _id, ...rest }) => rest)(item))));
+  assert.equal((await run(short, { targetQuestionCount: 5 })).status, "done");
+  assert.equal(one.writes().length, 1, "the same when it is one call");
+});
+
+test("one malformed question is repaired alone, with the others kept as written", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes } = fake((request) => {
+    if (isRepair(request)) return [{ ...longQuestion(99), prompt: { text: "Question refaite sur un point précis ?" } }];
+    const reply: unknown[] = sectionReply(sectionOf(request));
+    if (sectionOf(request) === 2) reply[1] = { kind: "choice", prompt: { text: "Sans options ni corrigé ?" } };
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 4, "three sections and one repair");
+  const repair = writes().find(isRepair)!;
+  assert.match(repair.prompt, /"id":"q7"/u);
+  assert.ok(!repair.prompt.includes("ESSAI PRÉCÉDENT REJETÉ. Défauts constatés"), "not the whole set's repair");
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 15);
+  assert.ok(stems.includes("Question refaite sur un point précis ?"));
+  assert.ok(stems.includes("Question 1 sur un point précis du document ?"));
+});
+
+test("the review's fault on one question of a split set repairs that question alone", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let flagged = false;
+  const { writes, requests } = fake(
+    (request) => (isRepair(request) ? [{ ...longQuestion(98), prompt: { text: "Question revue sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    (request) => {
+      if (isSecondLook(request)) return JSON.stringify({ verdicts: [{ index: 0, confirmed: true, reason: "Confirmé." }] });
+      if (flagged) return null;
+      flagged = true;
+      return JSON.stringify({
+        solved: asked(request.prompt).map((qid) => ({ id: qid, answer: qid === "q12" ? 1 : 0, quote: "phrase" })),
+        findings: [{ id: "q12", code: "wrong_key", severity: "blocking", quote: "Question 12 sur un point", reason: "La réponse établie diffère du corrigé." }],
+      });
+    },
+  );
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1);
+  assert.equal(writes().length, 4);
+  assert.equal(sectionCalls(requests).length, 3, "no section is asked again");
+  const stems = await savedStems(id);
+  assert.ok(stems.includes("Question revue sur un point précis ?"));
+  assert.ok(!stems.includes("Question 12 sur un point précis du document ?"));
+});
+
+test("two sections asking the same thing: the later one's question goes back, the set stays", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes } = fake((request) => {
+    if (isRepair(request)) return [{ ...longQuestion(97), prompt: { text: "Question différente sur un point précis ?" } }];
+    const reply = sectionReply(sectionOf(request));
+    if (sectionOf(request) === 2) reply[0] = { ...reply[0], prompt: { text: "Question 1 sur un point précis du document ?", textEnglish: "Question 1?" } };
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1);
+  assert.match(writes().find(isRepair)!.prompt, /"id":"q6"/u);
+  assert.equal(new Set(await savedStems(id)).size, 15);
+});
+
+test("repeats are told by their proof or their answer, as on the real lessons, and different points on one row aren't", () => {
+  const item = (quote: string, key: string) => ({ options: [key, "Autre", "Autre", "Autre"], correctIndex: 0, rationale: { evidence: [{ quote }] } });
+  const proof = "Je suis né ici, je travaille ici, j'ai fait mes études entre ici et les États-Unis";
+  assert.deepEqual(repeatedQuestions([item(proof, "Elle y est née et y travaille."), item(proof, "Il y est né, il y travaille et il y a étudié.")]), [1], "Easy French q5 and q6");
+  assert.deepEqual(
+    repeatedQuestions([
+      item("et puis autant ne pas trop s’embrouiller pour rien avec le duc", "Le duc de Clèves peut encore lui être utile."),
+      item("elle a facilement accepté le mariage, gracieusement accepté la demande", "Elle a accepté le divorce et le duc de Clèves peut encore être utile."),
+    ]),
+    [1],
+    "Nota Bene q8 and q11: other proofs, the same answer",
+  );
+  assert.deepEqual(repeatedQuestions([item("la mairie annonce vingt mille voyageurs chaque jour", "Vingt mille voyageurs par jour."), item("les commerçants craignent une baisse de clientèle", "Une baisse de leur clientèle.")]), []);
+  assert.deepEqual(repeatedQuestions([item("Le cinquième, car Luxembourg", "Le jardin."), item("le cinquième, car  Luxembourg", "Les librairies.")]), [1], "Easy French q4 and q7: one short quote twice");
+  assert.deepEqual(repeatedQuestions([item("oui", "Oui."), item("non", "Oui.")]), [], "too few words to say");
+});
+
+test("two sections on one point: the later question goes at no call while the set stays in range", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes, requests } = fake((request) => {
+    const reply = sectionReply(sectionOf(request));
+    if (sectionOf(request) === 2) reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: LONG_PARAGRAPHS[0] }] } };
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3, "no repair");
+  assert.equal(asked(requests.find(isReview)!.prompt).length, 14);
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 14);
+  assert.ok(!stems.includes("Question 6 sur un point précis du document ?"));
+  assert.equal((await jobResult()).calls?.repeatsDropped, 1);
+});
+
+test("a repeat that would take the set under its range is repaired alone instead", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  // Twelve is the least for fifteen: one over, and two repeats.
+  const { writes } = fake((request) => {
+    if (isRepair(request)) return [{ ...longQuestion(20), prompt: { text: "Question sur un autre point précis ?" } }];
+    const section = sectionOf(request);
+    const reply = sectionReply(section, section === 3 ? 3 : 5);
+    if (section === 2) {
+      reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: LONG_PARAGRAPHS[0] }] } };
+      reply[1] = { ...reply[1], rationale: { ...reply[1].rationale, evidence: [{ quote: LONG_PARAGRAPHS[1] }] } };
+    }
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1);
+  assert.match(writes().find(isRepair)!.prompt, /"id":"q6"/u);
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 12);
+  assert.ok(stems.includes("Question sur un autre point précis ?"));
+  assert.equal((await jobResult()).calls?.repeatsDropped, 1);
+});
+
+test("a quote run over a line into the next row takes its longest piece, at no repair", async () => {
+  const id = await newLesson({ text: LONG_TEXT, skill: "listening" });
+  const { writes } = fake((request) => {
+    const reply = sectionReply(sectionOf(request));
+    if (sectionOf(request) === 1) reply[0] = { ...reply[0], rationale: { ...reply[0].rationale, evidence: [{ quote: `${LONG_PARAGRAPHS[0]}\nLe dossier1` }] } };
+    return reply;
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3);
+  const saved = (await snapshot(id)).quizQuestions.map((row) => savedQuote(row.explanation));
+  assert.ok(saved.includes(LONG_PARAGRAPHS[0].replace(/\.$/u, "")), JSON.stringify(saved.slice(0, 2)));
+});
+
+/** The review keeps blocking one question, whatever its wording. */
+const keepsFailing = (id: string) => (request: CompletionRequest) => {
+  if (isSecondLook(request)) return JSON.stringify({ verdicts: [{ index: 0, confirmed: true, reason: "Confirmé." }] });
+  if (!asked(request.prompt).includes(id)) return null;
+  return JSON.stringify({
+    solved: asked(request.prompt).map((qid) => ({ id: qid, answer: qid === id ? 1 : 0, quote: "phrase" })),
+    findings: [{ id, code: "wrong_key", severity: "blocking", quote: "un point", reason: "La réponse établie diffère du corrigé." }],
+  });
+};
+
+test("a question that fails its re-read goes after one repair while the set stays in range", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes, requests } = fake(
+    (request) => (isRepair(request) ? [{ ...longQuestion(20), prompt: { text: "Question refaite sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    keepsFailing("q12"),
+  );
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1, "no second round");
+  assert.equal(requests.filter(isReview).length, 2, "the review, and one re-read of the repaired question");
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 14);
+  assert.ok(!stems.includes("Question refaite sur un point précis ?"));
+  assert.ok(stems.includes("Question 11 sur un point précis du document ?"));
+});
+
+test("at the bottom of the range it still has its second round, and goes only after that", async () => {
+  const id = await newLesson();
+  // Five asked means four at least: four written leaves nothing to spare.
+  const { writes } = fake(
+    (request) => (isRepair(request) ? [{ ...question(7), prompt: { text: "Question refaite sur un point précis ?" } }] : set(4)),
+    keepsFailing("q2"),
+  );
+  assert.equal((await run(id, { targetQuestionCount: 5 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 2, "both rounds");
+  assert.equal((await savedStems(id)).length, 3);
+});
+
+test("a repair that passes its re-read stays: only a question still blocked goes", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let flagged = false;
+  const { writes } = fake(
+    (request) => (isRepair(request) ? [{ ...longQuestion(20), prompt: { text: "Question refaite sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    (request) => {
+      if (flagged) return null;
+      flagged = true;
+      return keepsFailing("q3")(request);
+    },
+  );
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().filter(isRepair).length, 1);
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 15);
+  assert.ok(stems.includes("Question refaite sur un point précis ?"));
+});
+
+test("a choice question that names its skill as its kind, or no kind, is still a choice, at no repair", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes } = fake((request) => {
+    const reply = sectionReply(sectionOf(request));
+    if (sectionOf(request) !== 3) return reply;
+    reply[0] = { ...reply[0], kind: "inference", targets: {} as Question["targets"] };
+    const { kind: _kind, ...noKind } = reply[1];
+    return [reply[0], noKind, ...reply.slice(2)];
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3, "no repair");
+  const rows = (await snapshot(id)).quizQuestions;
+  assert.equal(rows.length, 15);
+  assert.ok(rows.some((row) => row.targetSkill === "inference"));
+});
+
+test("a replacement is told which proofs the kept questions already use", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let flagged = false;
+  const { writes } = fake(
+    (request) => (isRepair(request) ? [{ ...longQuestion(20), prompt: { text: "Question refaite sur un point précis ?" } }] : sectionReply(sectionOf(request))),
+    (request) => {
+      if (flagged) return null;
+      flagged = true;
+      return keepsFailing("q3")(request);
+    },
+  );
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  const prompt = writes().find(isRepair)!.prompt;
+  const taken = prompt.slice(prompt.indexOf("PREUVES DÉJÀ PRISES"));
+  assert.ok(taken.includes(LONG_PARAGRAPHS[0].replace(/\.$/u, "")), "a kept question's proof");
+  assert.ok(!taken.includes(LONG_PARAGRAPHS[2].replace(/\.$/u, "")), "not the rejected question's own");
+});
+
+test("a section writing more than its share is cut to it", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes } = fake((request) => {
+    const section = sectionOf(request);
+    return section === 1 ? [...sectionReply(1), { ...longQuestion(16), id: "q6" }, { ...longQuestion(17), id: "q7" }] : sectionReply(section);
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 3);
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 15);
+  assert.ok(!stems.includes("Question 16 sur un point précis du document ?"));
+});
+
+test("a section whose call fails is asked again alone, and the others aren't", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const tries = new Map<number, number>();
+  const { requests } = fake((request) => {
+    const section = sectionOf(request);
+    tries.set(section, (tries.get(section) ?? 0) + 1);
+    if (section === 2 && tries.get(2) === 1) throw new Error("The call broke.");
+    return sectionReply(section);
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.deepEqual([tries.get(1), tries.get(2), tries.get(3)], [1, 2, 1]);
+  assert.equal(sectionCalls(requests).length, 4);
+  assert.equal((await savedStems(id)).length, 15);
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [1], lost: [], repeatsDropped: 0 });
+});
+
+test("an unreadable section reply is asked again the same way", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let once = false;
+  fake((request) => {
+    if (sectionOf(request) === 3 && !once) {
+      once = true;
+      return "Voici les questions, désolé.";
+    }
+    return sectionReply(sectionOf(request));
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal((await savedStems(id)).length, 15);
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [], repeatsDropped: 0 });
+});
+
+test("a section answering with an empty list is asked again, and a second empty one is reported as lost", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  let once = false;
+  fake((request) => {
+    if (sectionOf(request) === 3 && !once) {
+      once = true;
+      return [];
+    }
+    return sectionReply(sectionOf(request));
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal((await savedStems(id)).length, 15);
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [], repeatsDropped: 0 });
+
+  const again = await newLesson({ text: LONG_TEXT });
+  fake((request) => (sectionOf(request) === 3 ? [] : sectionReply(sectionOf(request))));
+  assert.equal((await run(again, { targetQuestionCount: 15 })).status, "done");
+  assert.equal((await savedStems(again)).length, 10);
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [2], lost: [2], repeatsDropped: 0 });
+});
+
+test("a section failing twice costs its own questions: the lesson keeps the others and the result says so", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { writes } = fake((request) => {
+    if (sectionOf(request) === 2) throw new Error("The call broke.");
+    return sectionReply(sectionOf(request));
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "done");
+  assert.equal(writes().length, 4, "three sections and one second try, no whole-set repair");
+  const stems = await savedStems(id);
+  assert.equal(stems.length, 10);
+  assert.ok(stems.includes("Question 1 sur un point précis du document ?"));
+  assert.ok(stems.includes("Question 11 sur un point précis du document ?"));
+  assert.ok(!stems.includes("Question 6 sur un point précis du document ?"));
+  assert.deepEqual((await jobResult()).calls, { sections: 3, askedAgain: [1], lost: [1], repeatsDropped: 0 });
+});
+
+test("every section failing fails the part, with nothing saved", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  fake(() => {
+    throw new Error("The call broke.");
+  });
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "failed");
+  const lesson = await snapshot(id);
+  assert.equal(lesson.quizQuestions.length, 0);
+  assert.equal(lesson.parts.find((p) => p.part === "questions")?.status, "failed");
+});
+
+test("the sections giving under the floor: nothing is kept that a lesson can't use", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  fake((request) => (sectionOf(request) === 1 ? sectionReply(1, 1) : isRepair(request) ? [] : sectionOf(request) ? [] : [question(1)]));
+  assert.equal((await run(id, { targetQuestionCount: 15 })).status, "failed");
+  assert.equal((await snapshot(id)).quizQuestions.length, 0);
+});
+
+test("a usage limit in one section ends the job at once: it isn't asked again", async () => {
+  const id = await newLesson({ text: LONG_TEXT });
+  const { requests } = fake((request) => {
+    if (sectionOf(request) === 2) throw new Error("usage limit reached");
+    return sectionReply(sectionOf(request));
+  });
+  const outcome = await run(id, { targetQuestionCount: 15 }).catch((error: Error) => ({ status: error.message }));
+  assert.notEqual(outcome.status, "done");
+  assert.equal(sectionCalls(requests).filter((request) => sectionOf(request) === 2).length, 1);
+  assert.equal((await snapshot(id)).quizQuestions.length, 0);
+  resetCallLimits(); // A limit error pauses every later call for its cooldown.
+});
+
+test("a short set is still one call, on the set's own rule", async () => {
+  const id = await newLesson();
+  const { writes } = fake(() => set(5));
+  assert.equal((await run(id, { targetQuestionCount: 5 })).status, "done");
+  assert.equal(writes().length, 1);
+  assert.equal(sectionOf(writes()[0]), 0);
+  assert.ok(writes()[0].prompt.includes("Répartis les questions du début à la fin du document."));
+  assert.equal((await jobResult()).calls, undefined);
 });

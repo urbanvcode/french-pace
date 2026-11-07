@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { JobMark, type JobMarkState } from "@/components/ui/ActivityMarks";
-import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import ControlButton, {
+  ControlGroup,
+  ControlLink,
+} from "@/components/ui/ControlButton";
 import {
   CorrectIcon,
   DeleteIcon,
@@ -10,10 +13,12 @@ import {
   ExpressionIcon,
   iconSize,
   MoreIcon,
+  MoveUpIcon,
   OpenIcon,
   PauseIcon,
   PlayIcon,
   RestartIcon,
+  RunNextIcon,
   SaveIcon,
   StopIcon,
 } from "@/components/ui/icons";
@@ -53,6 +58,14 @@ const MARKS: Record<string, JobMarkState> = {
   failed: "failed",
 };
 
+/** With several waiting in its pool, its place says when it goes. */
+const placeLine = (job: JobListItem) =>
+  job.status !== "queued" || (job.placeOf ?? 1) < 2
+    ? undefined
+    : job.place === 1
+      ? "Passe ensuite"
+      : `En attente · ${job.place}ᵉ`;
+
 /** A row's main action stands beside it. The rest of what's known opens under it. */
 export default function JobQueueRow({
   job,
@@ -61,6 +74,8 @@ export default function JobQueueRow({
   onChange,
   onRespond,
   ended,
+  open,
+  onOpen,
 }: {
   job: QueueItem;
   /** When the list was last read, for the time so far. */
@@ -70,14 +85,15 @@ export default function JobQueueRow({
   onRespond: (job: QueueItem, response: string) => Promise<boolean>;
   /** In the history: when it ended, in place of its state. */
   ended?: string;
+  /** Held by the list: as a job moves on, its row moves to another group and starts afresh. */
+  open: boolean;
+  onOpen: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [manual, setManual] = useState(false);
   const [response, setResponse] = useState("");
-  // An action settles the row: what it offers changes with its new state.
-  useEffect(() => setOpen(false), [job.status]);
   const act = (action: string) => {
-    setOpen(false);
+    // The learner's own action settles the row. A job only moving on by itself leaves it open.
+    onOpen(false);
     onChange(action, job);
   };
   const time = elapsedLine(job, now);
@@ -86,6 +102,7 @@ export default function JobQueueRow({
     job.status,
   );
   const retryable = ["failed", "stopped"].includes(job.status) && !job.archived;
+  const canMove = job.status === "queued" && (job.place ?? 1) > 1;
   return (
     <li className={s.row} data-job={job.id} data-status={job.status}>
       <div className={s.rowHead}>
@@ -109,7 +126,7 @@ export default function JobQueueRow({
           )}
           <span className={s.rowLine}>
             {job.kind ? `${job.kind} · ` : ""}
-            {ended ?? labels[job.status] ?? job.status}
+            {ended ?? placeLine(job) ?? labels[job.status] ?? job.status}
           </span>
           {job.progress && job.status !== "completed" && (
             <span className={s.rowLine} data-generation-progress>
@@ -121,6 +138,28 @@ export default function JobQueueRow({
           )}
         </span>
         <span className={s.rowActions}>
+          {canMove && (
+            <ControlGroup aria-label={`Ordre de ${job.title}`}>
+              <ControlButton
+                variant="icon"
+                disabled={busy}
+                tooltip="Lancer ensuite"
+                aria-label={`Lancer ensuite ${job.title}`}
+                onClick={() => act("run_next")}
+              >
+                <RunNextIcon size={icon} />
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                disabled={busy}
+                tooltip="Monter d’une place"
+                aria-label={`Monter d’une place ${job.title}`}
+                onClick={() => act("move_up")}
+              >
+                <MoveUpIcon size={icon} />
+              </ControlButton>
+            </ControlGroup>
+          )}
           {pausable ? (
             <ControlButton
               variant="icon"
@@ -178,7 +217,7 @@ export default function JobQueueRow({
             tooltip="Détails et actions"
             aria-label={`Actions pour ${job.title}`}
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            onClick={() => onOpen(!open)}
           >
             <MoreIcon
               size={icon}
@@ -217,6 +256,12 @@ export default function JobQueueRow({
             <p className={s.elapsed}>
               <DurationIcon size={icon} />
               Commence dès qu’une place se libère.
+            </p>
+          )}
+          {job.status === "queued" && (job.placeOf ?? 1) > 1 && (
+            <p className={s.elapsed}>
+              Son ordre vaut parmi les générations du même genre. Celles en
+              cours ne sont jamais interrompues.
             </p>
           )}
           {job.archived && (

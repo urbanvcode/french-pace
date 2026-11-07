@@ -591,6 +591,13 @@ Before committing each chunk, put screenshots (light, dark, desktop, phone) in `
 | **12.18** | Import, search, the selection toolbar, error and 404 pages | S | Std |
 | **12.19** | Mini and full word cards: a pass onto the one language, keeping what the user approved unless they choose otherwise. Coordinate with 12.9 | M | Deep |
 
+**H.1 Word hover lookup (user, 2026-11-08)** · M · Deep — moved into 2.0 from the later list by the user: better meaning in context, faster and steadier. Measure first, on real sentences: time to show a meaning, how often it's wrong for the context, failures. Set targets before reading, then fix. The popup itself wasn't asked to be redesigned and links-to-learning weren't picked; it still ends on the one design language with 12.19. Live Luna only, no paid credits. Live copy for the user to try.
+- Done when: the numbers beat today's on the same sentences, against the targets, and the user has tried it.
+
+**12.20 The sidebar (user, 2026-11-07)** · M · Deep — "remake the side bar properly it doesnt fit now wiht the new ehtmeing and icons and animation and liquidglass etc." Samples first, on the design standard below. The theme toggle and Réglages stay in Profil, as the user confirmed. Needs 12.12.
+
+**Design standard: colour wash and glass, each screen with its own identity (user, 2026-11-07), for every Stage 12 and 13 chunk and 14.0:** "i like the way we made the homescreen with colours in background etc. and liquid glass cards etc, lets use that design stadard for other screens ... with its own twitst i dont meant ot make it same, but we need to use similar philosophy and elements. each activity can have its unique intdentity or each tab/ feature can have its unique indetnity." 12.12 builds the shared page wash and glass surface in the design system, with each screen's or skill's identity as tokens, not one-off styling. The Réglages setting that turns glass into white cards applies app-wide. Screens differ on purpose but share the philosophy: clean and calm, no fancy graphics, motion only on change, text contrast measured on the wash, frost rather than bending behind reading text, no green except right answers. Big screens (home, Planifier, landings, Activités, progress) get samples and the user's pick first; small pages a clean pass with shots. **Animations (user, 2026-11-07):** "reusing anitmaitons and creating anitmations is also imporatnt." Every screen reuses the app's animation set (`animations.ts`, `motion.css`, the Lottie set) and creates new ones where a moment deserves it, added to the shared set so others can use them, in flag colours through `--aura-*`, respecting reduced motion, nothing looping while idle. Shots can't show this, so chunks with new motion bring a short video. **Competence washes (user, 2026-11-07):** during an activity or on a tab of one skill, the wash takes that competence's colour from `skill-appearance`, softly; home and screens with no one skill keep the flag wash.
+
 **Whole-app streamlining (user, 2026-11-07), for every Stage 12 chunk and 14.0:** cover all the pages, "basically everything and anything", so there aren't different styles of buttons, icons, colour system or design. This overrides the "keep, moved onto the system only" list in section 7a: kept screens get a real pass too. No screen is left out, every file a chunk owns ends at zero in `check:design`, features stay, and each chunk's shots come to the user.
 
 **Stage 10 close: full browser suite (user, 2026-11-07)** · S · Std — once all quiz screens are in, before Stage 12: the whole browser suite with retries off, and fix what it finds. No chunk has run it during this stretch. Done when: 0 failures, each skip named, flaky tests traced.
@@ -622,7 +629,13 @@ If 12.7 grows, split it by conversation setup, transcript and controls, each as 
 - A recipe replacing `api/exams/generate` comprehension and `api/reading/exam/generate`, plus `api/exams/from-source`: format-driven level spread, documents, then questions. Keeps the independent solver (`reading/exam/generate:122`, `exams/generate:287`) as a required check. Listening uses `server/exam-audio.ts` through the audio registry.
 - Done when: eval passes with zero critical defects, and level distribution matches the spec.
 
-**13.6 Expression generator and evaluation** · M · Deep
+**M.1 Measure writing marking (user, 2026-11-07)** · M · Deep — before 12.5 and 13.6. Four separate markers judge writing (practice, free writing, written activities, exams), none ever measured, so one text could get different levels. Measure consistency, planted errors caught, false corrections, level accuracy against a stated reference, agreement across markers, and whether corrections and next steps help. Method and proposed targets committed before any read. Live Luna only, no paid credits. No change to how the app marks.
+- Done when: the user has the numbers per marker against the targets, with real examples, and chooses the targets for M.2.
+
+**M.2 One writing judgement (user, 2026-11-07)** · M · Deep — after the reset, needs M.1. One shared core for level and criteria, each screen showing what it needs, so a text gets one level everywhere; fixes from M.1's findings; old saved corrections keep opening; recurring writing mistakes reach Analyser and Mes tendances, which skip writing today. The oral exam shares the exam route and needs its own check.
+- Done when: re-measured on M.1's method against the user's targets, and the user has the numbers.
+
+**13.6 Expression generator and evaluation** · M · Deep — uses M.2's core for written tasks.
 - Writing and speaking exam tasks as recipes using the task catalogues. Move `api/exams/evaluate` and `api/exams/turn` onto the provider layer with typed errors and partial results. Keep `api/exams/record`.
 - Done when: a failed evaluation never loses the learner's writing or recording, and can be retried alone.
 
@@ -654,7 +667,7 @@ Stage **done when**: no answer key reaches the browser before a session ends (ch
 
 **14.2c Real failure drills (user, 2026-11-07)** · M · Deep — a real provider failure, a real crash and restart, and a real usage limit, on Luna, no paid credits. Each shows what the learner sees and that nothing is lost. These have been unverified throughout. Runs before 14.3.
 
-**14.3 Switch rehearsal** · S · Deep — take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
+**14.3 Switch rehearsal** · S · Deep — **Schema (checked on a copy of the real database, 2026-11-07):** use `prisma db push --skip-generate`, not `prisma migrate deploy`. The real database records only 1 of 9 migrations, so deploy stops at "table already exists". Push added U.6's `queueRank` and the new tables, and no existing row count changed. Without `queueRank` no job can be claimed, so this must run before the new code does, at 14.4 too. Take a **fresh** backup of your real `dev.db` and audio; merge the latest `main` into the branch; run the schema push on a copy; check saved lessons, attempts, progress and audio open correctly.
 
 **14.4 Switch, only when you say so** · S · Std — back up, merge into `main`, apply the additive schema, check your real data. Remove the worktree, removing any data links first. Consolidate `CHANGELOG.md` and prepare a release only if you ask.
 

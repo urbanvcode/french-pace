@@ -1109,6 +1109,7 @@ export default function FreeFlowConversation({
 
     try {
       await playFrenchAudio(text, {
+        source: { title: "Conversation libre" },
         speed: currentSpeed,
         onTimeUpdate: (currentTime, duration) => {
           if (currentToken !== playbackTokenRef.current) return;
