@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+30 — 2026-11-07 · Development
+
+- The vocabulary exercise studio and Essentials practice now use the shared quiz screen and results: choose, check, see why, and try again.
+- Old saved exercises still open, and an old typed exercise opens read-only with its model answer.
+- « Analyser mes réponses » is available on Essentials results.
+
 ## 1.7.14+29 — 2026-11-07 · Development
 
 - The quiz history now shows what you answered, with the quiz's own number and the words, and says so plainly when an answer can't be matched.
