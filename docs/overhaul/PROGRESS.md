@@ -5180,7 +5180,7 @@ Results a learner sees change at these scores only. `ExamResults` works the leve
 
 **Shots.** 68 viewport shots in `E:\Generation\fp-work\10.10-shots\{lab,news,word,daily}`, light and dark, 1440 and 390 px, after the animations settle. I read about 10, not all 68. Look at these first: `lab\choice-wrong-1440-light`, `daily\turn-wrong-390-dark`, `news\results-390-light`, `word\question-wrong-1440-light`. Capture again with `FRENCHPREP_LAB_SHOTS_DIR`, `FRENCHPREP_NEWS_SHOTS_DIR`, `FRENCHPREP_WORD_SHOTS_DIR` and `FRENCHPREP_DAILY_SHOTS_DIR` set to folders, and `-g screenshots`, on the four specs.
 
-**Seen in the shots.** The summary on a Daily French result says « 3 fausses » for replies the rows call « Moins naturelle »: the shared badge's word. The job bar and « Demander au tuteur » sit over the foot of a tall scene on a phone, as 10.6 saw.
+**Seen in the shots.** The summary on a Daily French result says « 3 fausses » for replies the rows call « Moins naturelle »: the shared badge's word.
 
 **Not verified.** A real model writing a series, an article's questions, a conversation or a word question: a fixed answer stood in, and the new prompts weren't run against one. Real sound. A word card whose stored exercise opens first (the spec opens it through the card's own generation route). A screen reader. Firefox and Safari. A browser on the learner's own database. The full browser suite.
 
