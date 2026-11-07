@@ -326,6 +326,8 @@ test("screenshots", async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" })), theme);
     const shoot = async (name: string) => {
       await page.evaluate(() => document.fonts.ready);
+      // Let the step and fade animations finish, so the shot shows what a learner settles on.
+      await page.waitForTimeout(900);
       await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
       await page.screenshot({ path: `${dir}/${name}-${size}.png` });
     };
