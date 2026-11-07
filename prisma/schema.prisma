@@ -658,6 +658,9 @@ model GenerationJob {
   deadlineAt    DateTime
   provider      String
   telemetryJson String           @default("{}")
+  /// Set only by « Lancer ensuite » or « Monter d’une place », read only when claiming: lower goes
+  /// first, and jobs with none follow by age. `createdAt` stays the real time.
+  queueRank     Int?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   parts         GenerationPart[]

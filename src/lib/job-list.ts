@@ -30,6 +30,10 @@ export type JobListItem = {
   createdAt?: string;
   /** A row from before Q.1, which can only be read and cleared. */
   archived?: boolean;
+  /** Its place among queued jobs of its own pool, from 1, and how many are in that pool. */
+  place?: number;
+  placeOf?: number;
+  queueRank?: number | null;
 };
 
 /** What `/api/ai/queue` answers: every kind of job in the app, from one request. */
@@ -88,6 +92,7 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       createdAt: word.createdAt,
       error: word.error || child?.error,
       prompt: word.prompt,
+      queueRank: word.queueRank ?? null,
       ...stepFields(word.steps ?? child?.steps),
       ...timing(word.runStartedAt ?? word.startedAt ?? child?.runStartedAt, word.endedAt),
       href: word.saved
@@ -107,6 +112,7 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       error: job.error,
       href: job.href,
       contextResult: job.contextResult,
+      queueRank: job.queueRank ?? null,
       ...stepFields(job.steps),
       ...timing(job.runStartedAt ?? job.startedAt, job.endedAt),
       ...(job.archived ? { archived: true } : {}),
@@ -121,11 +127,28 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       target: "generation",
       title: job.title,
       status: job.status,
-      createdAt: job.updatedAt,
+      createdAt: job.createdAt ?? job.updatedAt,
+      queueRank: job.queueRank ?? null,
       error: job.error?.message,
       progress: current ? `${current.label} · ${count}` : job.status === "processing" ? count : undefined,
       steps: job.stages.map((stage) => ({ label: stage.label, state: STAGE_STATE[stage.status] })),
       ...timing(job.startedAt, ["completed", "failed", "stopped"].includes(job.status) ? job.updatedAt : undefined),
+    });
+  }
+  return withPlaces(items);
+}
+
+/** The three pools have their own slots: engine jobs and word rows, AI requests, staged jobs. */
+const poolOf = (item: JobListItem) => (item.target === "word" ? (item.id.startsWith("job-") ? "engine-word" : "word") : item.target);
+const inQueueOrder = (a: JobListItem, b: JobListItem) =>
+  (a.queueRank ?? Infinity) - (b.queueRank ?? Infinity) || (time(a.createdAt) ?? 0) - (time(b.createdAt) ?? 0);
+function withPlaces(items: JobListItem[]) {
+  const queued = items.filter((item) => item.status === "queued");
+  for (const pool of new Set(queued.map(poolOf))) {
+    const line = queued.filter((item) => poolOf(item) === pool).sort(inQueueOrder);
+    line.forEach((item, index) => {
+      item.place = index + 1;
+      item.placeOf = line.length;
     });
   }
   return items;

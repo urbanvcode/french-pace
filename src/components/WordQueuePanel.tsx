@@ -162,7 +162,9 @@ export default function WordQueuePanel({
     jobs: current
       .filter((job) => group.statuses.includes(job.status))
       .sort(
-        (a, b) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""),
+        (a, b) =>
+          (a.place ?? 0) - (b.place ?? 0) ||
+          Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""),
       ),
   })).filter((group) => group.jobs.length > 0);
   return (
