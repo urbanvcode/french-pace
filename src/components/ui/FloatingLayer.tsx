@@ -32,18 +32,39 @@ function dropClear(dialog: HTMLDialogElement) {
     dialog.style.removeProperty(`--floating-clear-${side}`);
 }
 
-/** The first piece sitting on one of the popup's own controls, if any. */
-function pieceOnControl(dialog: HTMLDialogElement, host: HTMLElement) {
-  const popup = dialog.getBoundingClientRect();
-  const controls = [...dialog.querySelectorAll(CONTROLS)]
+/** The popup's own controls that can be seen. */
+function ownControls(dialog: HTMLDialogElement, host: HTMLElement, popup: DOMRect) {
+  return [...dialog.querySelectorAll(CONTROLS)]
     .filter((control) => !host.contains(control))
     .map((control) => visibleBox(control, popup))
     .filter((box): box is Box => !!box);
+}
+
+/** A host that fills the screen, with its real popup inside it, such as the word card's. */
+const fillsView = (popup: DOMRect) =>
+  popup.width >= window.innerWidth * 0.9 && popup.height >= window.innerHeight * 0.9;
+
+/** The size that has to fit. For a host that fills the screen, that of what's inside it. */
+function sizeToFit(dialog: HTMLDialogElement, host: HTMLElement) {
+  const popup = dialog.getBoundingClientRect();
+  if (!fillsView(popup)) return { width: dialog.offsetWidth, height: dialog.offsetHeight };
+  const controls = ownControls(dialog, host, popup);
+  if (!controls.length) return { width: dialog.offsetWidth, height: dialog.offsetHeight };
+  return {
+    width: Math.max(...controls.map((box) => box.right)) - Math.min(...controls.map((box) => box.left)),
+    height: Math.max(...controls.map((box) => box.bottom)) - Math.min(...controls.map((box) => box.top)),
+  };
+}
+
+/** The first piece sitting on one of the popup's own controls, if any. */
+function pieceOnControl(dialog: HTMLDialogElement, host: HTMLElement) {
+  const popup = dialog.getBoundingClientRect();
+  const controls = ownControls(dialog, host, popup);
   for (const piece of host.querySelectorAll("[data-floating-piece]")) {
     const box = piece.getBoundingClientRect();
     if (!box.width || !box.height) continue;
     if (controls.some((control) => overlaps(box, control))) return box;
-    if (piece.closest("[data-floating-whole]") && overlaps(box, popup)) return box;
+    if (piece.closest("[data-floating-whole]") && !fillsView(popup) && overlaps(box, popup)) return box;
   }
   return null;
 }
@@ -69,7 +90,7 @@ function keepPopupClear(dialog: HTMLDialogElement, host: HTMLElement, again: boo
     if (!piece) break;
     clear = clearFor(
       { width: window.innerWidth, height: window.innerHeight },
-      { width: dialog.offsetWidth, height: dialog.offsetHeight },
+      sizeToFit(dialog, host),
       piece,
       clear,
     );

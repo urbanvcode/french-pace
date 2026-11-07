@@ -8,10 +8,10 @@ import {
   CloseIcon,
   KaraokeIcon,
   ListenIcon,
-  PauseIcon,
   PlayIcon,
   RecordIcon,
-  StopIcon,
+  SoundPauseIcon,
+  SoundStopIcon,
 } from "@/components/ui/icons";
 import { ShelfPiece, useShelf } from "@/components/shelf/ShelfProvider";
 import {
@@ -210,7 +210,7 @@ export default function GlobalAudioControl() {
         </div>
         <ControlButton
           size="row"
-          icon={<StopIcon size={12} fill="currentColor" />}
+          icon={<SoundStopIcon size={12} fill="currentColor" />}
           tooltip="Arrêter l'enregistrement vocal"
           onClick={stopVoiceRecording}
           className={styles.action}
@@ -301,7 +301,7 @@ export default function GlobalAudioControl() {
           }
           onClick={paused ? resumeFrenchAudio : pauseFrenchAudio}
         >
-          {paused ? <PlayIcon size={13} fill="currentColor" /> : <PauseIcon size={13} fill="currentColor" />}
+          {paused ? <PlayIcon size={13} fill="currentColor" /> : <SoundPauseIcon size={13} fill="currentColor" />}
         </ControlButton>
         <ControlButton
           variant="icon"
@@ -316,7 +316,7 @@ export default function GlobalAudioControl() {
           tooltip="Arrêter toute lecture audio"
           onClick={stopFrenchAudio}
         >
-          <StopIcon size={12} fill="currentColor" />
+          <SoundStopIcon size={12} fill="currentColor" />
         </ControlButton>
       </ControlGroup>
     </Player>

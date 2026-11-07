@@ -3577,7 +3577,9 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
 }
 .word-modal-backdrop {
   position: fixed;
-  inset: 0;
+  /* Inside a popup host, it keeps out of FloatingLayer's way along with the host. */
+  inset: var(--floating-clear-top, 0px) var(--floating-clear-right, 0px)
+    var(--floating-clear-bottom, 0px) var(--floating-clear-left, 0px);
   z-index: 210;
   display: grid;
   place-items: center;
