@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+27 — 2026-11-07 · Development
+
+- Revision and flashcards now use the shared quiz screen and results; a pick still grades at once, and flashcards and « Je ne sais pas » still work.
+- Going back from Analyser no longer loses your revision results.
+- Flashcards no longer turn over to an empty back.
+- A mixed revision session now opens in Analyser, and the setup's answer count stays right after leaving a quiz.
+
 ## 1.7.14+26 — 2026-11-07 · Development
 
 - The quiz under a lesson now uses the shared quiz screen and results: choose, check, see why, and try again.
