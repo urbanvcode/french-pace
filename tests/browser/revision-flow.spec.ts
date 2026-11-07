@@ -734,7 +734,8 @@ test("keys, focus, row heights and no sideways scroll, on a phone too", async ({
       return row!.x + row!.width - (shell!.x + shell!.width);
     })
     .toBeLessThanOrEqual(0.5);
-  expect(await quiz(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  // Polled: a new question slides in, and is briefly wider until it settles.
+  await expect.poll(() => quiz(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
 test("reduced motion: a card turns over with nothing moving", async ({ page }) => {

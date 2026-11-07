@@ -879,6 +879,9 @@ html body:has(.sidebar-glass) .sidebar-edge-close .sidebar-edge-grip {
     align-items: center;
     min-height: 38px !important;
     gap: var(--space-1);
+    padding-inline: 6px;
+    white-space: normal;
+    line-height: 1.15;
   }
   html body .sidebar-glass .sidebar-caption {
     display: none;

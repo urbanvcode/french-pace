@@ -162,6 +162,10 @@ test.describe("the three in their place", () => {
     await link.scrollIntoViewIfNeeded();
     const box = (await link.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(foot.y + 1);
+    const spilling = await page.locator(".sidebar-modern .nav-learning-links .nav-link").evaluateAll((tiles) =>
+      tiles.filter((tile) => tile.scrollWidth > tile.clientWidth + 1).map((tile) => tile.textContent),
+    );
+    expect(spilling, "each tile's words stay inside it").toEqual([]);
   });
 
   test("a short window: one row of marks, and every link can still be reached", async ({ page }) => {
