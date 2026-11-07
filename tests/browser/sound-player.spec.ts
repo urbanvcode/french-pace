@@ -367,6 +367,36 @@ test.describe("a long article, read as several clips", () => {
   });
 });
 
+/** A browser voice that says it speaks French, as the test browser has none. */
+async function fakeBrowserVoice(page: Page) {
+  await page.addInitScript(() => {
+    const spoken: { onend?: () => void; onboundary?: (event: { charIndex: number }) => void; text: string }[] = [];
+    const state = { speaking: false, paused: false, cancelled: 0 };
+    Object.assign(window, { __spoken: spoken, __speech: state });
+    class FakeUtterance {
+      constructor(public text: string) {}
+    }
+    Object.assign(window, { SpeechSynthesisUtterance: FakeUtterance });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        get speaking() { return state.speaking; },
+        get paused() { return state.paused; },
+        getVoices: () => [{ lang: "fr-FR", name: "Fausse voix" }],
+        speak: (utterance: (typeof spoken)[number]) => {
+          state.speaking = true;
+          spoken.push(utterance);
+        },
+        cancel: () => {
+          state.cancelled += 1;
+          state.speaking = false;
+        },
+        pause: () => { state.paused = true; },
+        resume: () => { state.paused = false; },
+      },
+    });
+  });
+}
+
 test.describe("a word and what can't seek", () => {
   /** A word card open on the page, through the card overlay's own listener. */
   async function openWord(page: Page) {
@@ -404,32 +434,7 @@ test.describe("a word and what can't seek", () => {
   });
 
   test("the browser's voice takes over when a file can't play, and says why it can't seek or change speed", async ({ page }) => {
-    await page.addInitScript(() => {
-      const spoken: { onend?: () => void; onboundary?: (event: { charIndex: number }) => void; text: string }[] = [];
-      const state = { speaking: false, paused: false, cancelled: 0 };
-      Object.assign(window, { __spoken: spoken, __speech: state });
-      class FakeUtterance {
-        constructor(public text: string) {}
-      }
-      Object.assign(window, { SpeechSynthesisUtterance: FakeUtterance });
-      Object.defineProperty(window, "speechSynthesis", {
-        value: {
-          get speaking() { return state.speaking; },
-          get paused() { return state.paused; },
-          getVoices: () => [{ lang: "fr-FR", name: "Fausse voix" }],
-          speak: (utterance: (typeof spoken)[number]) => {
-            state.speaking = true;
-            spoken.push(utterance);
-          },
-          cancel: () => {
-            state.cancelled += 1;
-            state.speaking = false;
-          },
-          pause: () => { state.paused = true; },
-          resume: () => { state.paused = false; },
-        },
-      });
-    });
+    await fakeBrowserVoice(page);
     await page.route("**/api/vocabulary/audio**", (route) =>
       route.fulfill({ contentType: "audio/wav", body: Buffer.from("not a sound file") }),
     );
@@ -459,6 +464,27 @@ test.describe("a word and what can't seek", () => {
     await expect(pill(page)).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { __speech: { cancelled: number } }).__speech.cancelled)).toBeGreaterThan(1);
   });
+
+  const shotsFolder = process.env.FRENCHPREP_U7_SHOTS_DIR;
+  for (const [width, height] of [[1440, 900], [390, 844]] as const)
+    for (const theme of ["light", "dark"] as const)
+      test(`shot: the browser's voice, ${width} px, ${theme}`, async ({ page }) => {
+        test.skip(!shotsFolder, "Only when FRENCHPREP_U7_SHOTS_DIR names a folder.");
+        await page.setViewportSize({ width, height });
+        await page.addInitScript((value) => {
+          localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" }));
+        }, theme);
+        await page.emulateMedia({ colorScheme: theme });
+        await fakeBrowserVoice(page);
+        await page.route("**/api/vocabulary/audio**", (route) =>
+          route.fulfill({ contentType: "audio/wav", body: Buffer.from("not a sound file") }),
+        );
+        const popup = await openWord(page);
+        await popup.getByRole("button", { name: "Écouter la prononciation" }).first().click();
+        await openPanel(page);
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `${shotsFolder}/4-browser-voice-${width}-${theme}.png` });
+      });
 
   test("recording and analysis keep their own modes, with no bar or speed", async ({ page }) => {
     await page.goto("/");
