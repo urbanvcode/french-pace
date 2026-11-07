@@ -5689,6 +5689,82 @@ So the honest range is **5 to 6 of 7** with split calls. Every miss across the t
 
 Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run3-*.json`, `lessons-run1` to `lessons-run3`, `summary.cjs`, logs). Nothing downloaded is committed.
 
+## Faster link questions, the last misses: Chunk 7.7b (7 Nov 2026, branch `claude/overhaul-7-7b-last-misses`, cut from `bb4e2b94`, version left alone, no flag moved, no target changed)
+
+**In plain language.** On final code, the same 7 links, one at a time on quiet Luna: **7 of 7 within 3 minutes in one run, 6 of 7 in the other**, median 100 to 106 s, slowest 150 s and 203 s. So 13 of 14 lessons made it. The fair statement is that most lessons now make it and an occasional one with a bad repair still doesn't, not that all do. The target isn't lowered, and it is still missed sometimes. Calls fell (11.1 and 12.1 a lesson, 13.0 on run 3) and repairs fell or held. Question quality read no worse than run 3, with repeats better.
+
+**What the timings showed, in order of cost.** From the telemetry of runs 1 to 3 and 4 to 7, the slow lessons lost time in:
+1. **A second repair round:** 57 to 59 s of repairs plus 21 to 30 s of re-reads (ARTE in run 2, Nota Bene in run 1).
+2. **Mechanical repairs of something the code could settle:** TEDx in run 4 took 105 s to repair 4 questions whose `kind` held their skill.
+3. **Sections waiting in the queue:** up to 31 s, behind translations that got there first. Run 3's innerFrench lost 26 s this way.
+4. **Punctuation:** about 39 s on unpunctuated videos, unavoidable before the rows exist. **Not changed.**
+5. **The call cap:** it is 5 in the copied settings (`maxConcurrent`), the learner's own setting, and the sections no longer wait behind it. **Not changed.**
+
+**What changed.**
+- **Questions go first, for real.** The other parts now start once the questions' calls are going out, as `background` jobs, so their calls queue behind the questions and their review. A part retried alone stays foreground. Sections' queue wait was 0 s on all 7 lessons of runs 8 and 9 (up to 31 s before), and any other questions call waited 4.6 s at most. **The wait moved:** other parts wait 20 to 24 s at the median, up to 78 s, and still finish inside the lesson's time.
+- **One repair round for a question that keeps failing.** After a repair fails its re-read, the question goes at once while the set stays in its range (12 to 15 for 15), through a new optional `auditRepairRounds` and `earlyMinimum` in the engine. At the bottom of the range it keeps its second round. Other recipes are untouched.
+- **A stray `kind` is settled by the code.** A question with its four options and its key is a choice, whatever `kind` says; its skill goes where it belongs. No call.
+- **An empty section reply is asked again.** Reading run 5 found Easy French's third section had answered `[]`, unnoticed: 10 questions, none on the last third of the document.
+- **Repeats, from reading runs 5 and 6.** One quote used twice now counts however short it is (« Le cinquième, car Luxembourg » appeared twice), and a replacement is told the proofs already taken: a real repair had landed on another question's proof.
+
+**The two runs that count, final code `592f8257` (the later commits add a test and merge the overhaul):** run 8, 21:43 to 21:57, and run 9, 21:57 to 22:09, each with the Luna lock for the whole run. 85 and 78 calls, 0 errors, all `codex-cli` on `gpt-6-luna`.
+
+| Link | Rerun | Run 3 | Run 8 | Run 9 |
+|---|---:|---:|---:|---:|
+| RFI | 171 | 77 | 79 | 77 |
+| TEDx | 166 | 106 | 81 | 83 |
+| ARTE | 388 | 111 | 93 | 87 |
+| Easy French | 224 | 150 | **203** | 123 |
+| HugoDécrypte | 156 | 147 | 106 | 100 |
+| Nota Bene | 186 | 158 | 117 | 111 |
+| innerFrench | 204 | **193** | 141 | 150 |
+
+| Measure | Target | Rerun | Run 3 | Run 8 | Run 9 |
+|---|---|---:|---:|---:|---:|
+| Within 3 minutes | every lesson | 3 of 7 | 6 of 7 | **6 of 7** | **7 of 7** |
+| Median / slowest | | 186 / 388 s | 147 / 193 s | 106 / 203 s | 100 / 150 s |
+| Usable, first run | ≥98% | 7 of 7 | 7 of 7 | 7 of 7 | 7 of 7 |
+| First content, YouTube / RFI | ≤60 s / ≤10 s | 16.6 / 1.2 s | 16.0 / 0.5 s | 14.9 / 0.5 s | 16.0 / 0.5 s |
+| Calls, average / most | accepted by the user | 10.1 / 14 | 13.0 / 19 | 12.1 / 16 | 11.1 / 16 |
+| Repairs, average / most | ≤2 | 0.71 / 2 | 0.86 / 1 | 0.57 / 2 | 0.14 / 1 |
+| Questions in all | | 95 | 98 | 101 | 98 |
+
+**What the range supports.** Final code: 13 of 14 lessons (95% range 66-99.8%). With the queue change, runs 5 to 9 on nearly the same code: 34 of 35 (85-99.9%); their counts were 7, 7, 7, 6, 7. Before it, runs 1 to 4: 23 of 28, so the improvement is real. Two runs can't give a rate, and every run so far is these 7 links. Run 7 passed by 1 s on innerFrench (179 s), so the margin there is thin.
+
+**The one miss, traced.** Easy French in run 8, 203 s: review 45 s, repair 10 s, then that repair's replacement failed a code check and went up to high effort for 25 s, re-read 23 s, then dropped. The early drop covers a failed re-read but not a replacement failing the code's own checks, inside a repair. Dropping there too would save about 25 s. I stopped here because each round of this needs two more runs (about 165 Luna calls), and that one case happened once in 14.
+
+**What is left that I'd expect to help, none of it done:** that drop above; about 15 s on long unpunctuated videos by halving punctuation windows, at 3 more calls and some risk at window edges; raising the cap, the learner's setting, which is no longer what the questions wait for.
+
+**Question quality: read, compared the same way.** Read in full: all 98 of run 9, and Easy French and innerFrench of run 8 (28). Read earlier: run 3's 98, the rerun's two sets (25), and run 6's 98 and run 5's Easy French, which led to fixes. Each against its proof, and a few rows around it, not against the whole source. The side-by-side uses the same two sets, Easy French and innerFrench.
+
+| Check | Rerun (25) | Run 3 (29) | Runs 8 and 9 (55) |
+|---|---:|---:|---:|
+| Wrong keys | 0 | 0 | 0 |
+| Two defensible answers | 1 | 0 | 0 |
+| A key the document doesn't quite support | 0 | 0 | 1 (run 8 Easy French q2: « éclairés par une lumière », which the speaker doesn't link) |
+| One point asked twice | 0 | 1 pair | **0** |
+| Proof holds only part of the answer | about 5 (20%) | about 6 (21%) | about 12 (22%) |
+| Questions on the source's ending or promotion | 1 | 3 | 3 |
+
+**Across all 7 sets, by reading run 9 (98), against run 3 (98):**
+- Wrong keys 0 and 0.
+- Arguable second answer: 1 and 1 (run 9 RFI q12, Maigret as a model for the « personnage principal » or the « commissaire »).
+- A stem with a fault: **1 in run 9**, Nota Bene q12: « Pourquoi Elizabeth appelle-t-elle Catherine sa « fille » », when Elizabeth calls herself the daughter. The review let it through.
+- Repeats: 0 pairs in run 9. Run 8's two sets also had none, against 3 pairs in run 6, before the two repeat fixes.
+- Outro and promotion questions: **4 of 98 in run 9** (RFI q13, Easy French q13, Nota Bene q14, innerFrench q14) and 4 of 98 in run 3. **Left as it is, as the manager said.**
+
+**By script (`compare.cjs`, `repeats.cjs`):** longest option is the key 27.7% and 28.6% (rerun 27.4%, run 3 27.6%), same proof or key 0 pairs in both, proofs in a saved row 199 of 199, inference 27 of 101 and 29 of 98 (rerun 24 of 95). Repeats dropped 3 in run 8 and 7 in run 9; 1 question dropped after its repair, in run 8; 13 to 15 questions a lesson.
+
+**Not worse on usable, repairs or calls. On quality: not worse on what would mislead, repeats improved, and the one wrong stem is the kind a review should catch, and did not.** A sample this size can't show a small change either way.
+
+**Not verified.** A section failing or being asked again on real Luna: none did in runs 6 to 9, and the fix for an empty reply never ran live after it was added. Reading-kind lessons at this length. Time with other work on Luna or a learner using other features: the other parts now queue behind other learner work too, which I measured only with nothing else running. Runs 8 and 9 ran with no other Luna work of mine.
+
+**Deliberate breaks, each on a kept copy and restored:** 18 in the questions stage and 5 in the queue order, all caught. One break, a failed or empty questions job leaving the other parts waiting, wasn't caught at first and would have hung a too-short lesson; it now has its own test.
+
+**Results on this tree, the overhaul merged at `1.7.14+47`.** `typecheck` exit 0, `check:design` 0 violations, `check-green` 0 violations (58 preserved), `FRENCHPREP_BLOCK_AI=1 npm run build` BUILDRESULT. `npm test` twice, each 2,843 tests: 2,842 passed, 0 failed, 0 skipped, 1 known TODO. Five link specs, retries off: `legacy` 20 passed, 12 skipped; `v2` 24 passed, 8 skipped (the two specs that need the hold, shots, and the legacy-only ones). No screen changed, so no shots.
+
+Data: `E:\Generation\fp-work\7.7-data` (`work\reports\link-lesson-run8-*`, `run9-*`, `lessons-run4` to `lessons-run9`, `reads\`, `paths.cjs`, `summary.cjs`). Nothing downloaded is committed.
+
 
 ## `/api/practice` double answers, and two intermittent tests traced (7 Nov 2026, branch `claude/overhaul-practice-double`, cut from `claude/competences-overhaul` at `1974ae6d`, version left for the manager, no Luna, nothing paid)
 
