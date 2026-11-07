@@ -9,6 +9,10 @@
   animation: arrive 220ms ease-out;
   scrollbar-width: thin;
 }
+/* Over a popup, the open list leaves room for it. */
+:global(dialog:modal) .dock.dock {
+  max-height: 50dvh;
+}
 .dock.dock:has(.queue[data-expanded="false"]) {
   width: min(330px, calc(100vw - 28px));
   border-radius: 26px;

@@ -34,7 +34,7 @@ test("AI status stays above native dialogs, survives navigation and can stop on 
     dialog.showModal();
   });
   await expect(
-    page.locator("#test-modal > .ai-job-bar:popover-open"),
+    page.locator("#test-modal > [data-floating-layer]:popover-open .ai-job-bar"),
   ).toBeVisible();
   await page.evaluate(() => {
     const dialog = document.createElement("dialog");
@@ -43,14 +43,14 @@ test("AI status stays above native dialogs, survives navigation and can stop on 
     dialog.showModal();
   });
   await expect(
-    page.locator("#second-modal > .ai-job-bar:popover-open"),
+    page.locator("#second-modal > [data-floating-layer]:popover-open .ai-job-bar"),
   ).toBeVisible();
   await expect(bar).toContainText("Test generation");
   await page.evaluate(() => {
     (document.querySelector("#second-modal") as HTMLDialogElement).close();
   });
   await expect(
-    page.locator("#test-modal > .ai-job-bar:popover-open"),
+    page.locator("#test-modal > [data-floating-layer]:popover-open .ai-job-bar"),
   ).toBeVisible();
   await page.evaluate(() => {
     (document.querySelector("#test-modal") as HTMLDialogElement).close();
@@ -58,7 +58,7 @@ test("AI status stays above native dialogs, survives navigation and can stop on 
     (document.querySelector("#test-modal") as HTMLDialogElement).showModal();
   });
   await expect(
-    page.locator("#test-modal > .ai-job-bar:popover-open"),
+    page.locator("#test-modal > [data-floating-layer]:popover-open .ai-job-bar"),
   ).toBeVisible();
   await page.goto("/writing");
   await expect(bar).toBeVisible();

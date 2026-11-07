@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import FloatingLayer from "@/components/ui/FloatingLayer";
 import type { ContextPack } from "@/lib/tutor/context";
 import { contextTitle, fitContext, OPEN_TUTOR_EVENT, type OpenTutorRequest } from "@/lib/tutor/open";
 import TutorLauncher from "./TutorLauncher";
@@ -76,23 +77,29 @@ export default function TutorDock() {
   if (onFullPage) return null;
   if (!dockOpen) return <TutorLauncher ref={launcher} />;
   return (
-    <aside
-      className={`${s.panel} material-surface motion-enter`}
-      aria-label="Tuteur"
-      data-tutor-dock
-      onKeyDown={(event: KeyboardEvent) => {
-        // A popup inside handles its own Escape and stops it there.
-        if (event.key === "Escape") close();
-      }}
-    >
-      <TutorSurface
-        form="mini"
-        onClose={close}
-        onExpand={() => {
-          setDockOpen(false);
-          router.push("/tutor");
+    <FloatingLayer>
+      <aside
+        className={`${s.panel} material-surface motion-enter`}
+        aria-label="Tuteur"
+        data-tutor-dock
+        data-floating-piece
+        onKeyDown={(event: KeyboardEvent) => {
+          // A popup inside handles its own Escape and stops it there.
+          if (event.key !== "Escape") return;
+          // This one closes the panel, not a popup it may be open above.
+          event.preventDefault();
+          close();
         }}
-      />
-    </aside>
+      >
+        <TutorSurface
+          form="mini"
+          onClose={close}
+          onExpand={() => {
+            setDockOpen(false);
+            router.push("/tutor");
+          }}
+        />
+      </aside>
+    </FloatingLayer>
   );
 }

@@ -503,7 +503,7 @@ export function JobsPanel({ dock, split = false }: { dock: Dock; split?: boolean
   return (
     <section
       className={`${s.panel} material-frost motion-enter`}
-      data-panel="jobs"
+      data-floating-piece data-panel="jobs"
       data-split={split || undefined}
       aria-label="Générations"
     >
@@ -563,7 +563,7 @@ export function SoundPanel({ dock }: { dock: Dock }) {
   return (
     <section
       className={`${s.panel} ${s.soundPanel} material-frost motion-enter`}
-      data-panel="sound"
+      data-floating-piece data-panel="sound"
       aria-label="Lecture audio"
     >
       <header className={s.panelHead}>
@@ -650,7 +650,7 @@ export function SoundPanel({ dock }: { dock: Dock }) {
 /** The small notice when a job finishes. The tab title says the same (useDock). */
 export function DoneNotice({ dock }: { dock: Dock }) {
   return (
-    <div className={`${s.notice} material-frost motion-enter`} role="status" data-notice>
+    <div className={`${s.notice} material-frost motion-enter`} role="status" data-floating-piece data-notice>
       <JobMark state="done" fresh />
       <span className={s.rowText}>
         <span className={s.rowTitle}>Le subjonctif présent est prêt</span>

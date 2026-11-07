@@ -123,7 +123,7 @@ function Island({ dock }: { dock: Dock }) {
       {dock.notice && <DoneNotice dock={dock} />}
       {dock.panel === "jobs" && <JobsPanel dock={dock} />}
       {dock.panel === "sound" && <SoundPanel dock={dock} />}
-      <div className={`${s.island} material-frost motion-enter`} data-bar>
+      <div className={`${s.island} material-frost motion-enter`} data-floating-piece data-bar>
         <IslandTutor open={dock.mini} onOpen={() => dock.setMini(!dock.mini)} />
         {dock.jobs.length > 0 && (
           <>
@@ -245,7 +245,7 @@ function Rail({ dock }: { dock: Dock }) {
       {dock.notice && <DoneNotice dock={dock} />}
       {dock.panel === "jobs" && <JobsPanel dock={dock} />}
       {dock.panel === "sound" && <SoundPanel dock={dock} />}
-      <div className={`${s.railStack} motion-enter`} data-bar>
+      <div className={`${s.railStack} motion-enter`} data-floating-piece data-bar>
         <span className={s.railItem}>
           {invite && !dock.mini && !dock.panel && !dock.notice && (
             <SurfaceButton
@@ -366,7 +366,7 @@ function ShelfSound({
 function ShelfStrip({ dock }: { dock: Dock }) {
   const jobs = jobSummary(dock.jobs);
   return (
-    <div className={`${s.strip} material-frost`} data-bar="phone">
+    <div className={`${s.strip} material-frost`} data-floating-piece data-bar="phone">
       {dock.mini ? (
         <span className={s.stripLabel}>Tuteur ouvert</span>
       ) : (
@@ -409,7 +409,7 @@ function ShelfStrip({ dock }: { dock: Dock }) {
 function ShelfFolded({ dock }: { dock: Dock }) {
   const jobs = jobSummary(dock.jobs);
   return (
-    <ControlGroup aria-label="Toujours à portée" className={`${s.folded} motion-enter`} data-bar>
+    <ControlGroup aria-label="Toujours à portée" className={`${s.folded} motion-enter`} data-floating-piece data-bar>
       <ControlButton
         variant="icon"
         emphasis
@@ -459,7 +459,7 @@ function Shelf({ dock, folded }: { dock: Dock; folded: boolean }) {
       {folded ? (
         <ShelfFolded dock={dock} />
       ) : (
-        <div className={`${s.shelf} motion-enter`} data-bar="wide">
+        <div className={`${s.shelf} motion-enter`} data-floating-piece data-bar="wide">
           {dock.audio && (
             <ShelfSound
               dock={dock}

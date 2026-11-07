@@ -3,7 +3,9 @@
 /* The real pieces stay out of the way on this page. */
 :global(body):has(.root) :global(.smart-tutor),
 :global(body):has(.root) :global(.ai-job-bar),
-:global(body):has(.root) :global(.global-audio-pill) {
+:global(body):has(.root) :global(.global-audio-pill),
+:global(body):has(.root) :global([data-tutor-launcher]),
+:global(body):has(.root) :global([data-tutor-dock]) {
   display: none !important;
 }
 
@@ -25,18 +27,13 @@
 }
 :global(html):has(.root[data-direction="island"]) {
   --island-bottom: calc(var(--dock-bar-h) + var(--space-3));
-  --floating-clear-left: var(--dock-page-left);
 }
 :global(html):has(.root[data-direction="island"][data-popup]) {
   --island-bottom: var(--space-4);
-  --floating-clear-bottom: calc(var(--dock-capsule-h) + var(--space-5));
 }
 :global(html):has(.root[data-direction="rail"]) {
-  --floating-clear-left: var(--dock-page-left);
-  --floating-clear-right: var(--space-7);
 }
 :global(html):has(.root[data-direction="shelf"]) {
-  --floating-clear-left: var(--dock-page-left);
 }
 /* The menu gives the shelf its foot: the links scroll above it, and its own foot gets smaller. */
 :global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) {
@@ -981,7 +978,6 @@
   /* A: the capsule fills the width. Only the words that fit stay; the marks carry the rest. */
   :global(html):has(.root[data-direction="island"]) {
     --island-bottom: calc(var(--dock-bar-h) + var(--space-2));
-    --floating-clear-left: 0px;
   }
   :global(html):has(.root[data-direction="island"][data-mini]) {
     --island-bottom: calc(var(--dock-mini-h) + var(--space-2));
@@ -1006,9 +1002,6 @@
 
   /* B: the rail would sit on the text, so it lies down in the phone's empty top strip. */
   :global(html):has(.root[data-direction="rail"]) {
-    --floating-clear-left: 0px;
-    --floating-clear-right: 0px;
-    --floating-clear-top: 60px;
   }
   .railDock {
     top: 6px;
@@ -1033,8 +1026,6 @@
 
   /* C: a strip along the bottom that the page and any popup stop above. */
   :global(html):has(.root[data-direction="shelf"]) {
-    --floating-clear-bottom: var(--dock-strip-h);
-    --floating-clear-left: 0px;
   }
   :global(html):has(.root[data-direction="shelf"]) :global(.sidebar-modern) {
     padding-bottom: 18px;
