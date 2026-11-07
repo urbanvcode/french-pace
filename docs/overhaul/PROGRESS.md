@@ -5094,3 +5094,116 @@ The last case fixes a real fault: such an answer used to be dropped and the ques
 **For 10.8 and after.** `flashcards/activity-quiz.ts` is now used by three mounts and belongs in `quiz-system/`, but moving it needs a moment when no other session is on it. `PublicQuestion` and `Feedback` live in `practice-quiz.ts`, re-exported from the runner.
 
 **Draft changelog, for the manager.** "Grammar quizzes, in the lesson's dialog and in the Studio, now use the shared quiz screen and the shared results. Every answer is a click; old typed questions can only be read and no longer stop a quiz from ending. Keyboard shortcuts now work inside the dialog."
+
+## Exam formats and score source: Chunk 13.1 (2026-11-07, branch `claude/overhaul-13-1-formats`, cut from `4106b9a2`)
+
+TCF Canada and TEF Canada are now versioned data in `src/lib/exams/formats/`: sections, question counts, timing, task types, NCLC and level tables. Each value carries a status and its sources, and each source its check date. `exam-scoring.ts` and `competency-exam.ts` read from it and keep no copies.
+
+**Review gate:** `E:\Generation\fp-work\13.1-shots\13.1-format-table.md`, written from the data. The official level grid is copied to `E:\Generation\fp-work\13.1-data\` with its source.
+
+**Checked against official sources.** Confirmed as they were: question counts, durations, task times, word limits and documents for all four tests of both exams; the TEF and TCF NCLC tables, on three IRCC pages for TCF and on two IRCC pages plus the owner's PDF for TEF; NCLC 11 and 12 for TEF, which IRCC doesn't print but Le français des affaires does; the TEF reading groups; the TEF listening timings except at question 21 to 30.
+
+**Two values were wrong and are corrected, from France Éducation international's « Grilles de niveaux du TCF »:**
+
+| TCF value | Was | Official |
+|---|---|---|
+| A1 on /20 | 1 to 3 | 1 |
+| A2 on /20 | 4 to 5 | 2 to 5 |
+| A1 on /699 | 100 to 199 | 101 to 199; 100 is below A1 |
+
+Results a learner sees change at these scores only. `ExamResults` works the level out again from the stored central score when it displays, so **old attempts at those scores show the corrected level too**; their stored score isn't touched. 13.4's "old attempts display their stored score unchanged" still holds for scores; it should decide whether stored level labels should win.
+
+**One model value changed, as 13.4 requires a stated reason:** the TCF A1 anchor at `exam-scoring.ts` goes from 2.5 to 1. With the corrected table, 2.5 would have shown an A1-rated piece of work as A2. `scoringVersion` stays `practice-ability-v2` on purpose: bumping it makes `api/reading/exam/session` re-grade and rewrite finished reading attempts.
+
+**Small side change:** `officialCefr` with a non-number used to return C2 for TCF expression and nothing for the rest; it now returns `<A1`. No caller passes one.
+
+**Left alone for 13.5:** `reading-exam.ts` and `ReadingExamOptions.tsx` still hold their own 39, 40 and 3600, as they weren't in this chunk's files. A test now fails if the reading generator disagrees with the data.
+
+**Open, listed and not guessed:** eight questions, in `open-questions.ts` and the table. The Manuel du Candidat TCF PDF may settle the three TCF ones; it wasn't downloaded, see below.
+
+**How the sources were read.** France Éducation international refuses automated fetches, so its pages were read in the built-in browser. Its PDF link came back as a download and put `grilleniveauxtcf.pdf` in the user's Downloads folder, which was unintended. It was left there and copied to 13.1-data. Nothing else was downloaded to the user's folders.
+
+**Tests.** `tests/exam-formats.test.ts`, 12 tests: official rows written out apart from the data, before-and-after behaviour against `tests/fixtures/exam-format-golden.json`, parts and times adding up, every value and doubt sourced, the reading generator agreeing. The fixture was captured from the old code; the corrections changed exactly four numbers in it.
+
+**Deliberate breaks, with the good copy put back every time:** 30, all caught. The first round found a real gap: a document count was only checked against itself, so it's now pinned to the official number.
+
+**Results.** Typecheck clean and `FRENCHPREP_BLOCK_AI=1 npm run build` passes, both with one stale generated file set aside and put back: `.next-e2e/dev/types/validator.ts` in this folder points at a tutor route from another branch and fails both with or without this work. `check:design` 0. `check-green` 0. `npm test` twice: 2,572 tests, 2,571 passed, 0 failed, 1 `todo` (the known one), each.
+
+**Not verified.** No screen was opened: results and exam screens get the same data but weren't looked at. Listening preview and response times for the TCF have no official source. The Express Entry column question needs a wording decision. Nothing was run against live AI.
+
+**Draft changelog, for the manager.** "TCF results now use the official level grid: A1 is 1/20 and A2 is 2 to 5/20, and 100 on a comprehension test is below A1." "Exam formats and score tables now come from one checked source, with no change to how exams run."
+
+
+## Timing rerun on a quiet Luna: 7.3's 4 unclean sources and V.2's series and updates (7 Nov 2026, branch `claude/overhaul-timing-rerun`, cut from `df8440c5` = `1.7.14+26`, version left alone, no flag moved, no target changed)
+
+**Window.** Opened by the manager at about 08:58 UTC, closed by me at 09:22:53 UTC. Everything below ran inside it, one job at a time, from this one process (`codex-cli` only, no other key). Nothing else of mine ran during it: the database copy was made after the first 7.3 job and no test or build ran until it closed. Whether anything else on the shared Luna ran I can't see: the queue wait on every call of the 7.3 jobs was 11 to 18 ms, so nothing queued in front of them.
+
+**The settings took effect (from the saved call telemetry, `generation-calls.jsonl` of each throwaway run).** Every call, 7.3 (8 calls) and V.2 (133 calls): provider `codex-cli`, model `gpt-6-luna`, reasoning `medium`, feature `recipe:link-questions` (parts `questions`, `review`) and `recipe:word-series-pick`, `recipe:word-card` (parts `core`, `family`, `review`), so each ran on the engine's recipe and not the old path. The 7.3 job rows are `link-questions` v1, parts `document`, `questions`, `review`, `assemble`, all `completed`.
+
+### 7.3, the 4 sources the last sample could not run clean (`link-questions-timed2-2026-11-07T09-08-43-404Z.json`)
+
+| Source | Words | Questions part | Questions call | Output | Review call | Calls | Repairs | Questions (asked) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `t-l00` listening | 1,444 | **176.0 s** | 153.3 s | 33,925 chars | 22.2 s | 2 | 0 | 15 (12-15) |
+| `t-r1` reading | 527 | 99.8 s | 79.8 s | 18,040 | 19.4 s | 2 | 0 | **8 (9-11)** |
+| `t-r0` reading | 422 | 80.6 s | 62.0 s | 13,587 | 18.3 s | 2 | 0 | 6 (6-8) |
+| `t-r2` reading | 1,021 | 139.1 s | 125.1 s | 28,136 | 13.7 s | 2 | 0 | 12 (12-15) |
+
+**The breakdown the manager asked for.** The time of a lesson's questions part is the questions call plus the review call, nothing else: the document and assemble parts took 5 and 6 ms, and the queue wait was 11 to 18 ms. The questions call is 78 to 87% of it and runs at **4.4 to 4.6 s for every 1,000 characters it writes** (33,925 chars in 153.3 s, 18,040 in 79.8, 13,587 in 62.0, 28,136 in 125.1), so the time follows how much is written, not the source's length alone. The review is 14 to 22 s. **There was no repair in these 4, so the extra ~146 s a questions repair costs did not enter.** One repair on `t-l00` would have taken it to about 320 s.
+
+| Measure | Target | Result | Verdict |
+|---|---|---|---|
+| Link lesson complete | ≤3 min | **Questions part 80.6 to 176.0 s, all 4 within 3 min (P50 99.8 s, P90 and max 176.0 s).** The other parts run beside it and finished earlier on the last run, but I did not time them here | **Met on the questions part, with 4 s to spare on the long listening source.** The whole lesson was not measured, 4 sources, so the 95% range on 4 of 4 is 40-100% |
+| First content (source) | ≤10 s | max 1.06 s (fetched earlier, the same 6 fetches) | **Met**, but from the sources file, not re-fetched; no YouTube |
+| Calls | at most 4 a lesson | 2.0 on average, 4 of 4 at 2 | **Met** |
+| Repairs | at most 2 | 0 on each | **Met** |
+| Usable | ≥98% | 4 of 4 (95% range 40-100%) | **Not shown**: 4 sources cannot show 98% |
+| Questions asked | the count table | **3 of 4 within the range; `t-r1` wrote 8 where 9-11 were asked** (no drop, no repair; the model wrote fewer) | **A miss on 1 of 4**, as the last sample's `fullCount` |
+| Evidence and ids | all proofs found, sentence ids unchanged | 41 of 41 found, 0 changed | Met |
+| Longest option is the key | near chance (25%) | 8 of 41, 19.5% (9-35%) | Near chance |
+
+Against the earlier unclean times for the same sources: `t-l00` 197.6 s, now 176.0 s; `t-r1` 112.2 s, now 99.8 s; `t-r0` 75.9 s, now 80.6 s; `t-r2` 162.2 s, now 139.1 s. Four sources, one run each: the differences are within what one run varies by.
+
+### V.2, series and updates (`word-series-engine-2026-11-07T09-19-54-504Z.json`, `word-update-engine-2026-11-07T09-22-53-821Z.json`)
+
+**No series or update time target is written in PLAN or AUDIT**, only V.1's for a single word and the old path's figures measured on 6 Nov. I used both and say which.
+
+| Measure | Target or baseline | Series (6 jobs, 24 words) | Update (3 jobs, 12 words) | Verdict |
+|---|---|---|---|---|
+| Time per call, P50 | 19 s (V.1) | **15.0 s** (P90 21.6, max 29.4) | **13.1 s** (P90 18.4, max 24.8) | **Met** |
+| Time per word | old path 31.7 s series, 78.7 s update (6 Nov, shared Luna, no review); V.1's whole word 31.0 s + 13 s | **26.7 s** a word (jobs: P50 92.0 s, max 164.7 s) | **14.7 s** a word (jobs 51.5, 73.7, 50.9 s) | **Met against both baselines**: no worse than the old path, which writes half the family cards and no review. The 6 Nov shared-Luna figure for the engine's series was 26.8 s, so a quiet Luna did not make it faster |
+| Calls per word | 2.2 (V.1) | **4.25** (102 for 24) | **2.58** (31 for 12) | **Miss, series by nearly 2x.** A series writes core, family and review for each word and picks the words first (1 light call a job) |
+| Review's calls | about +1 a word | 27 for 24 words (1.1); review call P50 11.2 s | 12 for 12 (1.0); P50 6.5 s | Met, +1 a word |
+| Repairs, share of calls | ≤23% | 5 of 102 (4.9%) | 1 of 31 (3.2%) | **Met** |
+| Failed calls | ≤1.6% | 0 of 102 | 0 of 31 | Met; 133 calls cannot show 1.6% (95% upper limit about 2.7%) |
+| Words finished | | 24 of 24 delivered; **1 word failed and was replaced** (`trempé`: « ne correspond à aucune analyse du lexique »: the lexicon reads it as a noun and as a verb, not an adjective), the job and its series completed | 12 of 12 | The one failed word is the engine's own « a failed word does not sink the series » working, and the first real one seen live |
+| Queue wait | | **401 s over 102 calls**, 33 to 107 s a job (summed over the words that ran together, so more than the wait the job itself felt) | 0.9 s | Series: its own up-to-3 words at once wait for a turn on the shared gateway; the time per word above already includes it |
+
+Per series job: `cuisine` 4 words, 13 calls, 0 repairs, 69.4 s; `transports` 4, 16, 1, 93.2 s; `sante` 4, 15, 0, 87.1 s; `travail` 5, 23, 1, 135.1 s; `meteo` 3, 16, 1, 92.0 s; `libre` 4, 19, 2, 164.7 s. Update: 10, 11 and 10 calls.
+
+**What flatters or limits these numbers.** 6 series and 3 update jobs, one run each; the series words are the 6 requests the eval defines, and the updates the first 12 saved words in a fixed order; the review runs Luna on Luna; "usable" here means the engine's own checks passed, and I read no card; the 878-word catalogue is a copy of a 6 Nov database; the series and update quality was not re-read. The step the run cannot show is time with other work running, which the learner has: on shared Luna the same 6 series took 26.8 s a word, so the quiet figure is not a promise.
+
+### The flaky `tests/lesson-build-routes.test.ts:96`
+
+Same race as `lesson-build.test.ts:226` (traces branch): the test reads the build's state through the route right after the start and expects the source stage to be `running`, but the build marks it `running` only after its own first database read, so a slow database gives `waiting`. It now waits up to 3 s for `running` (same loop as the other test); the other assertions are unchanged. It did not fail in 10 runs of the two files together before or after, so this is the same kind by reading, not a reproduction.
+
+## Two intermittent unit tests: the queue's job limit and the link lesson's source stage (7 Nov 2026, branch `claude/overhaul-flaky-two`, cut from `claude/competences-overhaul` at `1.7.14+30`, version left alone, no Luna)
+
+### `tests/ai-job-list.test.ts:586`, « maxConcurrent 1 holds route work to 1 at once »: the app was wrong, in two ways
+
+**Can the real cap be breached? Yes, for jobs, by two causes. For the AI calls themselves, no.** The gateway reads the limit fresh each time a call waits for a turn (`gateway.ts`, `sharedQueueSettings()` in its wait loop), so the number of provider calls at once follows the setting. What was wrong is how many **jobs** a worker starts (route work, the engine's workers):
+
+1. **A stale limit inside one check (`runner/worker.ts`, `tick`).** The worker read `maxConcurrent` once at the top of a check, then swept, then claimed jobs in a loop against that reading. A check already under way when the limit was lowered kept the old number and claimed that many jobs: 3 against a limit of 1, the reported symptom exactly (the test makes `limit + 2` = 3 routes). In the test, a check that a previous test's job ending had started can still be running when the next test lowers the limit. In the app it is the same whenever the learner lowers the limit (or pauses) while a check waits on the database. **Forced:** a check holds the old limit while the database's write lock is held, the lowered limit is committed behind it (the lock holder does it in its own transaction), and 3 jobs wait: 3 ran against a limit of 1. **Fix:** the loop reads the limit and the pause again before every claim (one small read each), 3 lines in `tick`. A job can still be claimed in the instant between that read and its claim; that is one read, not a whole check.
+2. **A lost update on the settings row (`ai/request-settings.ts`, `changeQueueSettings`).** It read the row, merged, and wrote it whole, so two changes made together (a pause with a new limit, the limit with auto-close) overwrote each other and **the limit went back to the old one: 83 of 100 tries** (`Promise.all([setQueueConcurrency(1), changeAIQueue("pause")…])`). This is longer-lived than the first: the wrong limit stays until someone sets it again. **Fix:** one statement on the row, `json_patch(metaJson, <the change>)`, after making sure the row exists. 0 of 100 after; the test runs 40.
+
+**Natural reproduction: not achieved.** 12 runs of the whole `ai-job-list.test.ts` on the unfixed code with 8 CPU-busy processes beside them: the original test at 586 passed in all 12. The two new tests that force the mechanisms failed in 12 of 12, as designed. So I cannot say which of the two did it in the one full run on `1.7.14+27`; the first one gives the exact symptom (3 at once), the second would give the same when the pause or the limit had been written at the same moment as the limit by a leftover of an earlier test. Both are real in the code and both are fixed.
+
+**Tests (`tests/ai-job-list.test.ts`).** `a worker that read the limit before it was lowered does not start more than the new limit` (before: 3 against 1; after: 1) and `a pause and a new limit made together both stay` (before: lost, 83 of 100 by hand; after: 0 of 40). **Deliberate breaks, each alone:** the old `tick` makes only the first fail; the old `changeQueueSettings` makes only the second fail. After both fixes the file: 5 of 5 runs clean (57 tests).
+
+### `tests/lesson-build-routes.test.ts:96`, « a link makes the lesson and answers at once, before the source is read »: the test, not the app
+
+A learner **cannot see a wrong state.** The source stage is « waiting » (the build is queued, and says so) until the build has done its own first database read, the guard that leaves a finished lesson alone, and then « running ». That read takes milliseconds, a few seconds when the disk stalls; during it the stage has not started, so « waiting » is true. Moving « running » before the guard would flash it on a finished lesson, which is wrong. The test read the state once, right after the start, and asserted « running ». It now waits up to 10 s for « running » (the source is held, so it stays there), with the other assertions unchanged. The same race as `lesson-build.test.ts:226` (fixed on the traces branch).
+
+**Counts.** Not reproduced: 10 runs of the file with 8 busy processes on the old test, 0 failed; the failures were in the full run, where disk stalls add to the load. So the count before is the three full runs the manager saw, and after is 10 of 10 clean under the same load. **Deliberate break:** with the source stage never marked running, the test fails after 10 s (« running » expected).
+
+**Checks.** See the commit message.

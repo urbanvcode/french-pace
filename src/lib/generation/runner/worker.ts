@@ -398,7 +398,12 @@ export function createGenerationWorker({
       unknownRecipes: sweepUnknownRecipes,
       ...(takeOver ? {} : { failOrphans: [...running.keys()] }),
     });
-    while (!closed && running.size < settings.maxConcurrent) {
+    for (;;) {
+      // Read again before each job: the limit or the pause may have changed while the sweep or the
+      // last claim waited for the database, and a job started on the old reading breaks the new
+      // limit (a limit of 1 once ran 3 at a time).
+      const now = await sharedQueueSettings();
+      if (closed || now.paused || running.size >= now.maxConcurrent) return;
       const token = randomUUID();
       const job = await claimNextJob(names, token, leaseMs, [...running.keys()], { takeOver });
       if (!job) return;
