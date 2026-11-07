@@ -549,9 +549,16 @@ test.describe("screenshots", () => {
         await primary(page).click();
         await expect(page.locator("[data-quiz-results]")).toBeVisible();
         await shoot("studio-results");
-        await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
-        await expect(page.locator('[data-format="build"]')).toBeVisible();
-        await shoot("studio-build");
+        for (const [name, library, wanted] of [
+          ["studio-build", [typedOld, exercises.order], '[data-format="build"]'],
+          ["studio-typed-read-only", [exercises.order, typedOld], "[data-exercise-legacy]"],
+        ] as const) {
+          await page.evaluate((value) => localStorage.setItem("frenchprep-exercise-library", value), JSON.stringify(library));
+          await page.reload();
+          await page.getByRole("button", { name: "Reprendre le dernier exercice sauvegardé" }).click();
+          await expect(page.locator(wanted)).toBeVisible();
+          await shoot(name);
+        }
         // Essentials.
         await page.goto("/vocabulary?mode=essentials");
         await startGuided(page, "espace-positions");
