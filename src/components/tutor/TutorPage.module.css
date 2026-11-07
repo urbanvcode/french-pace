@@ -538,6 +538,7 @@
 
 /* The launcher: where the mini form opens from, on the shelf (components/shelf). */
 .launcher {
+  --mark-room: var(--control-capsule-icon);
   display: flex;
 }
 /* The mini form: docked to the edge, with the page moved aside so the lesson stays readable. */
