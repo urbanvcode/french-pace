@@ -41,7 +41,7 @@ export default function DailyWordSpotlight({
     setSpeaking(true);
     setAudioError("");
     try {
-      await playFrenchAudio(featured.french);
+      await playFrenchAudio(featured.french, { source: { title: "Mot du jour" } });
     } catch {
       setAudioError("L’audio est indisponible pour le moment.");
     } finally {

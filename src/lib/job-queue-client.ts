@@ -1,6 +1,7 @@
 import type { JobSnapshot, JobTarget } from "@/lib/job-list";
+import type { QueueChoices } from "@/lib/job-queue-settings";
 
-export type QueueChange = { action: string; id?: string; target?: JobTarget; enabled?: boolean };
+export type QueueChange = { action: string; id?: string; target?: JobTarget; enabled?: boolean; choices?: Partial<QueueChoices> };
 
 /** Every control of the job list goes through this one request, and its answer is the new list. */
 export async function changeQueue(change: QueueChange): Promise<JobSnapshot> {

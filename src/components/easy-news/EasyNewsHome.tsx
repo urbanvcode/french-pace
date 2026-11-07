@@ -29,6 +29,7 @@ import {
   AUDIO_STATE_EVENT,
   pauseFrenchAudio,
   playFrenchAudio,
+  playFrenchSequence,
   resumeFrenchAudio,
   stopFrenchAudio,
   subscribeKaraokeState,
@@ -262,6 +263,7 @@ export default function EasyNewsHome({
     setListeningStoryId(story.id);
     setStoryAudioPaused(false);
     void playFrenchAudio(story.excerpt || story.title, {
+      source: { title: story.title },
       customSettings: { language: "fr" },
       onEnded: () => setListeningStoryId(null),
       onStop: () => {
@@ -411,44 +413,37 @@ export default function EasyNewsHome({
     stopFrenchAudio();
     setDigestAudioPlaying(true);
     setDigestAudioPaused(false);
-    const speakSegment = (index: number) => {
+    const finish = () => {
       if (digestAudioRun.current !== run) return;
-      if (index >= audioSegments.length) {
-        setDigestAudioPlaying(false);
-        setDigestActiveSpeechText("");
-        return;
-      }
-      setDigestActiveSpeechText(audioSegments[index]);
-      void playFrenchAudio(audioSegments[index], {
-        customSettings: { language: "fr", karaokeEnabled: true },
-        onEnded: () => speakSegment(index + 1),
-        onStop: () => {
-          if (digestAudioRun.current !== run) return;
-          digestAudioRun.current += 1;
-          setDigestAudioPlaying(false);
-          setDigestAudioPaused(false);
-          setDigestActiveSpeechText("");
-        },
-        onError: (cause) => {
-          if (digestAudioRun.current !== run) return;
-          setDigestAudioPlaying(false);
-          setDigestActiveSpeechText("");
-          setDigestError(
-            cause instanceof Error
-              ? cause.message
-              : "Lecture audio impossible.",
-          );
-        },
-      }).catch((cause) => {
-        if (digestAudioRun.current !== run) return;
-        setDigestAudioPlaying(false);
-        setDigestActiveSpeechText("");
-        setDigestError(
-          cause instanceof Error ? cause.message : "Lecture audio impossible.",
-        );
-      });
+      setDigestAudioPlaying(false);
+      setDigestAudioPaused(false);
+      setDigestActiveSpeechText("");
     };
-    speakSegment(startAt ?? 0);
+    const fail = (cause: unknown) => {
+      if (digestAudioRun.current !== run) return;
+      setDigestAudioPlaying(false);
+      setDigestActiveSpeechText("");
+      setDigestError(
+        cause instanceof Error ? cause.message : "Lecture audio impossible.",
+      );
+    };
+    void playFrenchSequence(audioSegments, {
+      source: { title: "Journal du jour" },
+      startAt,
+      customSettings: { language: "fr", karaokeEnabled: true },
+      onClip: (_, text) => {
+        if (digestAudioRun.current === run) setDigestActiveSpeechText(text);
+      },
+      onEnded: finish,
+      onStop: () => {
+        if (digestAudioRun.current !== run) return;
+        digestAudioRun.current += 1;
+        setDigestAudioPlaying(false);
+        setDigestAudioPaused(false);
+        setDigestActiveSpeechText("");
+      },
+      onError: fail,
+    }).catch(fail);
   }
 
   async function refresh() {

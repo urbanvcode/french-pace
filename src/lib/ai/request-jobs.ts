@@ -83,6 +83,7 @@ export type AIQueueJob = {
   runStartedAt?: number;
   endedAt?: string;
   steps?: JobStep[];
+  queueRank?: number | null;
   responseStatus?: number;
   error?: string;
   model?: string;
@@ -94,7 +95,7 @@ export type AIQueueJob = {
   archived?: boolean;
 };
 /** Only what the app reads, not the request's text or its reply. */
-export function requestJobView(row: { id: string; status: string; createdAt: Date; updatedAt?: Date; telemetryJson: string }): AIQueueJob {
+export function requestJobView(row: { id: string; status: string; createdAt: Date; updatedAt?: Date; telemetryJson: string; queueRank?: number | null }): AIQueueJob {
   const telemetry = requestTelemetry(row);
   const seed = requestSeed(row);
   const contextResult = row.status === "completed" ? savedWordContextResult(seed.path, seed.body, telemetry.response) : undefined;
@@ -106,6 +107,7 @@ export function requestJobView(row: { id: string; status: string; createdAt: Dat
     reasoning: telemetry.reasoning,
     startedAt: telemetry.startedAt,
     runStartedAt: telemetry.runStartedAt,
+    queueRank: row.queueRank ?? null,
     ...(ENDED.includes(row.status) && row.updatedAt ? { endedAt: telemetry.finishedAt ?? row.updatedAt.toISOString() } : {}),
     ...(steps.length ? { steps } : {}),
     responseStatus: telemetry.responseStatus,

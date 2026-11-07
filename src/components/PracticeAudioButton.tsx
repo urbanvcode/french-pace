@@ -11,7 +11,10 @@ export default function PracticeAudioButton({
   accessibleLabel,
   large = false,
   buttonClassName,
+  showText = false,
 }: {
+  /** The sound is read along with text on screen, so the popup may show it too. Off by default, as a practice sound is often the question. */
+  showText?: boolean;
   text: string;
   label?: string;
   language?: "fr" | "en";
@@ -46,6 +49,7 @@ export default function PracticeAudioButton({
           setPhase("loading");
           try {
             await playFrenchAudio(text, {
+              source: { title: label, hideText: !showText },
               onStart: () => setPhase("playing"),
               onStop: () => setPhase("idle"),
               onEnded: () => setPhase("idle"),

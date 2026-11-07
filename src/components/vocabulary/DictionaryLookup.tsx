@@ -289,7 +289,7 @@ export default function DictionaryLookup({
                         className={styles.audio}
                         aria-label="Écouter le mot"
                         onClick={() =>
-                          void playFrenchAudio(preview.french).catch((e) =>
+                          void playFrenchAudio(preview.french, { source: { title: "Dictionnaire" } }).catch((e) =>
                             setError(
                               e instanceof Error
                                 ? e.message

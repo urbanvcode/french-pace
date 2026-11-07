@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import type { JobStep } from "@/lib/job-steps";
+import { JobNotQueued, movedOrder, moveQueuedJob } from "@/lib/generation/runner/jobs";
 import { normalizeWord } from "@/lib/vocabulary";
 import {
   withWordQueueOwner,
@@ -33,11 +34,14 @@ export type WordAddJob = {
   runStartedAt?: number;
   endedAt?: string;
   steps?: JobStep[];
+  queueRank?: number | null;
   prompt?: string;
   error?: string;
   saved?: { id: string; french: string };
 };
 type Meta = {
+  /** Set only by « Lancer ensuite » or « Monter d’une place », and gone once it runs. */
+  queueRank?: number;
   startedAt?: number;
   prompt?: string;
   error?: string;
@@ -153,6 +157,31 @@ export async function enqueueWordAdd(input: WordAddRequest): Promise<WordAddJob>
     return view(await db.practiceSession.findUniqueOrThrow({ where: { id } }));
   }
   return view(row);
+}
+/** Moved words first, then by age. There are few, so this sorts in code. */
+const inWordOrder = <T extends { metaJson: string | null }>(rows: T[]) =>
+  rows
+    .map((row, age) => ({ row, age, rank: metadata(row.metaJson).queueRank ?? Infinity }))
+    .sort((a, b) => a.rank - b.rank || a.age - b.age)
+    .map(({ row }) => row);
+
+/** « Lancer ensuite » or « Monter d’une place » for a word, in its own pool. */
+export async function moveWordAddJob(id: string, how: "next" | "up") {
+  if (isEngineJob(id)) return moveQueuedJob(id, how);
+  await db.$transaction(async (tx) => {
+    const locked = await tx.practiceSession.updateMany({ where: { id, kind, status: "queued" }, data: { status: "queued" } });
+    if (!locked.count) throw new JobNotQueued();
+    const waiting = inWordOrder(await tx.practiceSession.findMany({ where: { kind, status: "queued" }, orderBy: { createdAt: "asc" } }));
+    const order = movedOrder(waiting.map((row) => row.id), id, how);
+    const reached = waiting.findIndex((row) => row.id === id);
+    for (const [rank, wordId] of order.slice(0, reached + 1).entries()) {
+      const row = waiting.find((other) => other.id === wordId)!;
+      await tx.practiceSession.updateMany({
+        where: { id: wordId, status: "queued" },
+        data: { metaJson: JSON.stringify({ ...metadata(row.metaJson), queueRank: rank + 1 }) },
+      });
+    }
+  });
 }
 export async function changeWordAddJob(
   id: string,
@@ -282,7 +311,7 @@ export function runWordAddQueue(
           });
         }
         if (activeCount >= config.maxConcurrent) return null;
-        const next = await tx.practiceSession.findFirst({
+        const waiting = await tx.practiceSession.findMany({
           where: {
             kind,
             status: "queued",
@@ -290,6 +319,7 @@ export function runWordAddQueue(
           },
           orderBy: { createdAt: "asc" },
         });
+        const next = inWordOrder(waiting)[0];
         if (!next) return null;
         const claim = await tx.practiceSession.updateMany({
           where: { id: next.id, status: "queued" },

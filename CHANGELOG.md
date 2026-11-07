@@ -2,6 +2,42 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.14+46 — 2026-11-07 · Development
+
+- A job's details stay open when it starts or moves on by itself, instead of closing on you.
+
+## 1.7.14+45 — 2026-11-07 · Development
+
+- Jobs waiting in the queue now read in the order they'll start, and each has « Lancer ensuite » and « Monter d’une place ».
+- The order you choose is kept across a restart, and a running job is never interrupted.
+
+## 1.7.14+44 — 2026-11-07 · Development
+
+- The sound card shows what's playing with a bar you can drag. Open it for the current sentence, 10 s back and forward, speed, and a way back to the page the sound came from.
+- A long article or the news digest now plays as one sound: one bar over all of it, and seeking works across its parts.
+- Where a sound can't seek or change speed, such as the browser's own voice or an examiner's words, the control is off and says why.
+- The popup no longer shows the text of a question you're meant to listen to.
+- Speed now holds on every audio path that can change it, including a dialogue's recorded lines and the speed saved in Réglages, and Réglages now goes up to 1.5×.
+- Listening activities now play at the speed they show.
+
+## 1.7.14+43 — 2026-11-07 · Development
+
+- The queue's panel has a short history of finished jobs, each one click from its result, and « Vider l’historique » to clear it.
+- New queue settings, in its panel and in Réglages: show it always, during a job or hidden; close by itself; clean up finished jobs after 1 h, 1 day, 7 days or never; turn the notice and the tab title on or off.
+- Finished jobs now leave the list after 7 days by default. Only the row goes: results stay, and failures stay until you remove them.
+- Option tracks now hug their choices instead of stretching across the page.
+
+## 1.7.14+42 — 2026-11-07 · Development
+
+- New listening path, not shown to learners while `listening` stays on `legacy`: the question writer is told to use an order only where the document marks it (d'abord, puis, ensuite, a date or a time), never for habits, definitions or sentence order.
+- New listening path, not shown to learners while `listening` stays on `legacy`: the review notes an order the document doesn't mark, visibly and without rewriting the question.
+- New listening path, not shown to learners while `listening` stays on `legacy`: the blind check no longer shows sorting items under ids that gave the key away.
+- Question review: a quote cut with `[…]` or `[...]` is now found, so a finding that uses one isn't lost.
+
+## 1.7.14+41 — 2026-11-07 · Development
+
+- Lowering the number of jobs at once now holds exactly, even at the moment a job is about to start.
+
 ## 1.7.14+40 — 2026-11-07 · Development
 
 - Each job in the queue now shows its steps, the time so far and, if it failed, a plain reason with Réessayer.

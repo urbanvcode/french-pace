@@ -1,16 +1,17 @@
 import { db } from "@/lib/db";
+import { readQueueChoices, type QueueChoices } from "@/lib/job-queue-settings";
 
 /** The shared pause, auto-close and job limit. `runner/jobs.ts` reads the same row. */
 const settingId = "ai-queue-settings";
-type Settings = { paused?: boolean; autoClose?: boolean; maxConcurrent?: number };
+type Settings = { paused?: boolean; maxConcurrent?: number } & Partial<QueueChoices>;
 
 export async function queueSettings() {
   const row = await db.practiceSession.findUnique({ where: { id: settingId } });
   const saved = JSON.parse(row?.metaJson || "{}") as Settings;
   return {
     paused: false,
-    autoClose: false,
     ...saved,
+    ...readQueueChoices(saved),
     maxConcurrent: Number.isSafeInteger(saved.maxConcurrent) && saved.maxConcurrent! >= 1 ? saved.maxConcurrent! : 3,
   };
 }
@@ -30,6 +31,9 @@ export async function setQueueConcurrency(maxConcurrent: number) {
   if (!Number.isSafeInteger(maxConcurrent) || maxConcurrent < 1)
     throw new Error("Le nombre de requêtes simultanées doit être un entier positif.");
   await changeQueueSettings({ maxConcurrent });
+}
+export async function setQueueChoices(choices: Partial<QueueChoices>) {
+  await changeQueueSettings(choices);
 }
 export async function setQueueAutoClose(autoClose: boolean) {
   await changeQueueSettings({ autoClose });

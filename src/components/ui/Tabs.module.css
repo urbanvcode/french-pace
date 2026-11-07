@@ -1,11 +1,20 @@
+/* Hugs its options, even in a parent that would stretch it. `.fill` is for a bar that heads a panel. */
 .bar {
   display: inline-flex;
+  width: fit-content;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .bar::-webkit-scrollbar {
   display: none;
+}
+.fill {
+  display: flex;
+  width: 100%;
+}
+.fill .tab {
+  flex: 1 0 auto;
 }
 .tab {
   display: inline-flex;

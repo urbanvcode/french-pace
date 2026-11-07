@@ -22,6 +22,7 @@ export default function Tabs<T extends string>({
   label,
   idPrefix,
   variant = "segmented",
+  fill = false,
   className = "",
 }: {
   items: TabItem<T>[];
@@ -30,6 +31,8 @@ export default function Tabs<T extends string>({
   label: string;
   idPrefix?: string;
   variant?: "segmented" | "underline";
+  /** Share the whole width, for a bar heading a narrow panel. Otherwise it hugs its options. */
+  fill?: boolean;
   className?: string;
 }) {
   const bar = useRef<HTMLDivElement>(null);
@@ -58,7 +61,7 @@ export default function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`${s.bar} ${s[variant]} ${className}`}
+      className={`${s.bar} ${s[variant]} ${fill ? s.fill : ""} ${className}`}
     >
       {items.map((item) => (
         <button

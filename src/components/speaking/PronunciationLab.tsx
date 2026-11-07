@@ -218,6 +218,7 @@ export default function PronunciationLab() {
     setIsPlayingReference(true);
     try {
       await playFrenchAudio(selectedExercise.frenchText, {
+        source: { title: "Laboratoire de prononciation" },
         speed: referenceSpeed,
         onEnded: () => setIsPlayingReference(false),
         onError: () => setIsPlayingReference(false),
@@ -229,7 +230,7 @@ export default function PronunciationLab() {
 
   const playWord = async (word: string) => {
     try {
-      await playFrenchAudio(word, { speed: 0.85 });
+      await playFrenchAudio(word, { source: { title: "Laboratoire de prononciation" }, speed: 0.85 });
     } catch {}
   };
 

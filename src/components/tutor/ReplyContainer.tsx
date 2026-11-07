@@ -46,7 +46,7 @@ export default function ReplyContainer({
       setPlaying(false);
     };
     try {
-      audio.current = await playFrenchAudio(text, { onEnded: finished, onError: finished });
+      audio.current = await playFrenchAudio(text, { source: { title: "Réponse du tuteur" }, onEnded: finished, onError: finished });
     } catch {
       finished();
     }

@@ -1116,7 +1116,9 @@ export default function WordCard({
     try {
       setPlayingAudioText(text);
       await playFrenchAudio(text, {
+        source: { title: "Carte de mot" },
         customSettings: { speed: audioSpeed },
+        onSpeedChange: setAudioSpeed,
         onEnded: () => setPlayingAudioText(null),
         onError: () => setPlayingAudioText(null),
       });

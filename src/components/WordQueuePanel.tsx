@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { JobMark } from "@/components/ui/ActivityMarks";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import {
-  AutoCloseIcon,
   CloseIcon,
   DeleteIcon,
   iconSize,
@@ -14,10 +13,20 @@ import {
   StopIcon,
 } from "@/components/ui/icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { jobProgress, jobReason, type JobSnapshot } from "@/lib/job-list";
+import Tabs from "@/components/ui/Tabs";
+import {
+  endedAgo,
+  jobProgress,
+  jobReason,
+  justFinished,
+  newestFirst,
+  type JobSnapshot,
+} from "@/lib/job-list";
+import type { QueueChoices } from "@/lib/job-queue-settings";
 import { changeQueue, type QueueChange } from "@/lib/job-queue-client";
 import { useLinkOpened } from "@/lib/use-link-opened";
 import JobQueueRow, { type QueueItem } from "./JobQueueRow";
+import QueueSettings from "./QueueSettings";
 import s from "./WordQueuePanel.module.css";
 
 export type { QueueItem };
@@ -36,6 +45,9 @@ const GROUPS = [
 ];
 /** Keeps the rows through the panel's closing, which is this long at most. */
 const CLOSING_MS = 450;
+/** A short history: the list itself can hold every job the learner chose to keep. */
+const HISTORY_SHOWN = 30;
+type Tab = "now" | "history" | "settings";
 
 export default function WordQueuePanel({
   jobs,
@@ -43,6 +55,7 @@ export default function WordQueuePanel({
   expanded,
   onExpand,
   settings,
+  choices,
   onChange,
   onSnapshot,
 }: {
@@ -52,6 +65,7 @@ export default function WordQueuePanel({
   expanded: boolean;
   onExpand: () => void;
   settings: JobSnapshot["settings"];
+  choices: QueueChoices;
   onChange: () => Promise<void>;
   onSnapshot: (value: JobSnapshot) => void;
 }) {
@@ -106,14 +120,14 @@ export default function WordQueuePanel({
   const interrupted = jobs.filter((job) => job.status === "stopped").length;
   // The moment the last job finishes, once: a list already done when the page opens stays still.
   const hadPending = useRef(false);
-  const [justFinished, setJustFinished] = useState(false);
+  const [fresh, setFresh] = useState(false);
   useEffect(() => {
     if (pending > 0) {
       hadPending.current = true;
-      setJustFinished(false);
+      setFresh(false);
     } else if (hadPending.current && ready > 0) {
       hadPending.current = false;
-      setJustFinished(true);
+      setFresh(true);
     }
   }, [pending, ready]);
   // A closed panel holds no rows, so their marks aren't left running out of sight.
@@ -126,12 +140,40 @@ export default function WordQueuePanel({
     const timer = window.setTimeout(() => setRowsShown(false), CLOSING_MS);
     return () => clearTimeout(timer);
   }, [expanded]);
+  const history = jobs
+    .filter((job) => job.status === "completed")
+    .sort(newestFirst);
+  const current = jobs.filter(
+    (job) => job.status !== "completed" || justFinished(job, now),
+  );
+  // Until the learner picks one: what's running, or what ran if nothing is.
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set());
+  const tab: Tab =
+    picked ?? (!current.length && history.length ? "history" : "now");
+  const rowProps = (job: QueueItem) => ({
+    open: openRows.has(job.id),
+    onOpen: (open: boolean) =>
+      setOpenRows((now) => {
+        const next = new Set(now);
+        if (open) next.add(job.id);
+        else next.delete(job.id);
+        return next;
+      }),
+    now,
+    busy: !!busy,
+    onChange: (action: string, row: QueueItem) =>
+      void change({ action, id: row.id, target: row.target }, row.id),
+    onRespond: respond,
+  });
   const groups = GROUPS.map((group) => ({
     ...group,
-    jobs: jobs
+    jobs: current
       .filter((job) => group.statuses.includes(job.status))
       .sort(
-        (a, b) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""),
+        (a, b) =>
+          (a.place ?? 0) - (b.place ?? 0) ||
+          Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""),
       ),
   })).filter((group) => group.jobs.length > 0);
   return (
@@ -168,13 +210,14 @@ export default function WordQueuePanel({
                     : "done"
             }
             progress={jobProgress(featured)}
-            fresh={justFinished}
+            fresh={fresh}
           />
           <span className={s.summaryText}>
             <strong>
               {expanded
                 ? "Vos générations"
-                : featured?.title || "Générations terminées"}
+                : featured?.title ||
+                  (ready ? "Générations terminées" : "Vos générations")}
             </strong>
             <small aria-live="polite">
               {settings.paused || pending || failed ? (
@@ -195,8 +238,10 @@ export default function WordQueuePanel({
                 </>
               ) : interrupted ? (
                 `${interrupted} à reprendre`
-              ) : (
+              ) : ready ? (
                 `${ready} ${ready === 1 ? "prête" : "prêtes"}`
+              ) : (
+                "Rien en cours"
               )}
             </small>
           </span>
@@ -225,21 +270,6 @@ export default function WordQueuePanel({
             <span className={s.panelTools}>
               <ControlButton
                 variant="icon"
-                tooltip="Fermer automatiquement une fois terminé"
-                aria-pressed={settings.autoClose}
-                className={settings.autoClose ? s.selected : undefined}
-                disabled={!!busy}
-                onClick={() =>
-                  void change(
-                    { action: "auto_close", enabled: !settings.autoClose },
-                    "auto_close",
-                  )
-                }
-              >
-                <AutoCloseIcon size={icon} />
-              </ControlButton>
-              <ControlButton
-                variant="icon"
                 tooltip="Fermer la file"
                 onClick={onExpand}
               >
@@ -247,8 +277,25 @@ export default function WordQueuePanel({
               </ControlButton>
             </span>
           </header>
-          {rowsShown && (
+          <Tabs
+            label="Vos générations"
+            fill
+            value={tab}
+            onChange={setPicked}
+            items={[
+              { id: "now", label: "En cours" },
+              { id: "history", label: "Historique" },
+              { id: "settings", label: "Réglages" },
+            ]}
+          />
+          {rowsShown && tab === "now" && (
             <div className={s.groups}>
+              {!groups.length && (
+                <p className={s.empty}>
+                  Aucun travail en cours. Ce que vous lancez apparaît ici, et
+                  les résultats restent dans l’historique.
+                </p>
+              )}
               {groups.map((group) => (
                 <details
                   key={group.title}
@@ -262,64 +309,93 @@ export default function WordQueuePanel({
                   </summary>
                   <ul className={s.rows}>
                     {group.jobs.map((job) => (
-                      <JobQueueRow
-                        key={job.id}
-                        job={job}
-                        now={now}
-                        busy={!!busy}
-                        onChange={(action, row) =>
-                          void change(
-                            { action, id: row.id, target: row.target },
-                            row.id,
-                          )
-                        }
-                        onRespond={respond}
-                      />
+                      <JobQueueRow key={job.id} job={job} {...rowProps(job)} />
                     ))}
                   </ul>
                 </details>
               ))}
             </div>
           )}
-          <div className={s.panelFoot}>
-            <ControlGroup aria-label="Actions sur toute la file">
+          {rowsShown && tab === "history" && (
+            <div className={s.groups} data-queue-history>
+              {history.length ? (
+                <ul className={s.rows}>
+                  {history.slice(0, HISTORY_SHOWN).map((job) => (
+                    <JobQueueRow
+                      key={job.id}
+                      job={job}
+                      ended={endedAgo(job, now)}
+                      {...rowProps(job)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className={s.empty}>Rien de terminé pour le moment.</p>
+              )}
+            </div>
+          )}
+          {rowsShown && tab === "settings" && (
+            <div className={s.groups}>
+              <QueueSettings
+                choices={choices}
+                onSnapshot={onSnapshot}
+                linkToSettings
+              />
+            </div>
+          )}
+          {tab === "now" && (
+            <div className={s.panelFoot}>
+              <ControlGroup aria-label="Actions sur toute la file">
+                <ControlButton
+                  variant="icon"
+                  tooltip={
+                    settings.paused ? "Tout reprendre" : "Tout mettre en pause"
+                  }
+                  disabled={!!busy || (!pending && !settings.paused)}
+                  onClick={() =>
+                    void change(
+                      { action: settings.paused ? "resume" : "pause" },
+                      "all",
+                    )
+                  }
+                >
+                  {settings.paused ? (
+                    <PlayIcon size={icon} />
+                  ) : (
+                    <PauseIcon size={icon} />
+                  )}
+                </ControlButton>
+                <ControlButton
+                  variant="icon"
+                  tooltip="Tout arrêter"
+                  disabled={!!busy || !pending}
+                  onClick={() => void change({ action: "stop" }, "all")}
+                >
+                  <StopIcon size={icon} />
+                </ControlButton>
+                <ControlButton
+                  variant="icon"
+                  tooltip="Tout retirer de la file"
+                  disabled={!!busy}
+                  onClick={() => void change({ action: "delete" }, "all")}
+                >
+                  <DeleteIcon size={icon} />
+                </ControlButton>
+              </ControlGroup>
+            </div>
+          )}
+          {tab === "history" && !!history.length && (
+            <div className={s.panelFoot}>
               <ControlButton
-                variant="icon"
-                tooltip={
-                  settings.paused ? "Tout reprendre" : "Tout mettre en pause"
-                }
-                disabled={!!busy || (!pending && !settings.paused)}
-                onClick={() =>
-                  void change(
-                    { action: settings.paused ? "resume" : "pause" },
-                    "all",
-                  )
-                }
-              >
-                {settings.paused ? (
-                  <PlayIcon size={icon} />
-                ) : (
-                  <PauseIcon size={icon} />
-                )}
-              </ControlButton>
-              <ControlButton
-                variant="icon"
-                tooltip="Tout arrêter"
-                disabled={!!busy || !pending}
-                onClick={() => void change({ action: "stop" }, "all")}
-              >
-                <StopIcon size={icon} />
-              </ControlButton>
-              <ControlButton
-                variant="icon"
-                tooltip="Tout retirer de la file"
+                size="row"
+                icon={<DeleteIcon size={icon} />}
                 disabled={!!busy}
-                onClick={() => void change({ action: "delete" }, "all")}
+                onClick={() => void change({ action: "clear_finished" }, "all")}
               >
-                <DeleteIcon size={icon} />
+                Vider l’historique
               </ControlButton>
-            </ControlGroup>
-          </div>
+            </div>
+          )}
           {error && (
             <p role="alert" className={s.reason}>
               {jobReason(error)}

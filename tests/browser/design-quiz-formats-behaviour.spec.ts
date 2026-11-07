@@ -31,6 +31,45 @@ const focusedName = (page: Page) =>
   page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim() ?? "");
 const note = (page: Page) => page.locator("[data-quiz-note]");
 
+/** A second of silence as a real file, so the real player plays it. */
+function silentSecond() {
+  const samples = 4000;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(samples, 24);
+  wav.writeUInt32LE(samples, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  return wav;
+}
+
+test("U.7: a question's sound doesn't show its text in the popup", async ({ page }) => {
+  await page.route("**/api/vocabulary/audio**", (route) => route.fulfill({ contentType: "audio/wav", body: silentSecond() }));
+  let sentences = 0;
+  await open(page, "practice-batch", "build-listen");
+  await page.exposeFunction("__sawSentence", () => { sentences += 1; });
+  await page.evaluate(() =>
+    new MutationObserver(() => {
+      if (document.querySelector(".global-audio-pill [data-sentence]")) (window as any).__sawSentence();
+    }).observe(document.body, { subtree: true, childList: true }),
+  );
+  await page.getByRole("button", { name: "Écouter la phrase" }).click();
+  const pill = page.locator(".global-audio-pill");
+  await expect(pill).toBeVisible();
+  await page.locator("[data-sound-entry]:visible").click();
+  await expect(page.locator("[data-panel=sound] [data-sound-title]")).toHaveText("Question");
+  await expect(page.locator("[data-panel=sound] [data-sentence]")).toHaveCount(0);
+  expect(await pill.innerText()).not.toContain(sample("build-listen").audioText as string);
+  expect(sentences).toBe(0);
+});
+
 test.describe("nothing about the key before the correction", () => {
   for (const key of clickKeys)
     test(`${key}: no mark, no right answer, and no grading until it is marked`, async ({ page }) => {
