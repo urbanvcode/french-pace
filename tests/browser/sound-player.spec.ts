@@ -166,6 +166,8 @@ test.describe("a long article, read as several clips", () => {
     await expect(panel(page).locator("[data-seek-total]")).toContainText("≈");
     await expect(panel(page).locator("[data-sentence]")).toContainText(/ville|équipes|associations/);
     const total = Number(await bar(page).getAttribute("max"));
+    await expect.poll(() => page.locator('[data-active-karaoke="true"]').count()).toBe(1);
+    const firstTop = await page.evaluate(() => document.querySelector('[data-active-karaoke="true"]')!.getBoundingClientRect().top + window.scrollY);
     expect(total).toBeGreaterThan(CLIP_SECONDS * 2);
 
     await drag(page, 0.8);
@@ -175,6 +177,13 @@ test.describe("a long article, read as several clips", () => {
     const after = await position(page);
     expect(after).toBeGreaterThan(CLIP_SECONDS);
     await expect.poll(() => position(page), { timeout: 5000, message: "it goes on playing from there" }).toBeGreaterThan(after);
+    // The article's own highlight goes there too, far down its text rather than in its first part.
+    const wordTop = () =>
+      page.evaluate(() => {
+        const word = document.querySelector('[data-active-karaoke="true"]');
+        return word ? word.getBoundingClientRect().top + window.scrollY : null;
+      });
+    await expect.poll(wordTop, { message: "the word being read is marked" }).toBeGreaterThan(firstTop + 1000);
     expect(await stops(page)).toBe(stopsAtStart);
 
     // Back across a clip's start: to where its neighbour ends.
