@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { localDate } from "../../src/lib/schedule/planner";
+import { card } from "../fixtures/vocabulary-card";
 
 async function installDashboardPlan() {
   const dateKey = localDate(new Date());
@@ -275,4 +276,118 @@ test("dashboard presents saved grammar lessons separately and combines activity 
   const images = news.locator("img");
   if (await images.count())
     await expect(images.first()).toHaveAttribute("src", /^https?:/);
+});
+
+async function seedEdition(dateKey: string, tag: string) {
+  const edition = await db.newsEdition.create({ data: { dateKey } });
+  const story = await db.newsStory.create({
+    data: {
+      sourceKey: "test",
+      sourceName: "Source test",
+      sourceUrl: `https://example.test/home/${tag}`,
+      title: `Titre ${tag}`,
+    },
+  });
+  await db.newsEditionStory.create({
+    data: { editionId: edition.id, storyId: story.id, position: 0 },
+  });
+}
+
+test.describe("home states", () => {
+  test.afterEach(async () => {
+    await db.newsEdition.deleteMany({});
+    await db.newsStory.deleteMany({});
+    await db.vocabularyItem.deleteMany({ where: { normalizedKey: { startsWith: "home-state-" } } });
+  });
+
+  test("with no headlines at all, a failed request says so and Réessayer loads them", async ({
+    page,
+  }) => {
+    await db.newsEdition.deleteMany({});
+    // The development server runs each effect twice, so the answer depends on a switch, not a count.
+    let working = false;
+    await page.route("**/api/easy-news", (route) => {
+      return !working
+        ? route.fulfill({ status: 500, body: "{}" })
+        : route.fulfill({
+            json: {
+              dateKey: localDate(new Date()),
+              stories: [
+                { id: "retry-story", title: "Titre après nouvel essai", sourceName: "Source", category: "Société", imageUrl: null },
+              ],
+            },
+          });
+    });
+    await page.goto("/");
+    const news = page.getByRole("region", { name: "À la une" });
+    await expect(news).toContainText("Les titres du jour ne se chargent pas");
+    working = true;
+    await news.getByRole("button", { name: "Réessayer" }).click();
+    await expect(news.getByRole("link", { name: /Titre après nouvel essai/ })).toBeVisible();
+    await expect(news).not.toContainText("ne se chargent pas");
+  });
+
+  test("while today's headlines are searched, an older edition stays readable under a waiting note", async ({
+    page,
+  }) => {
+    await seedEdition("2020-01-01", "ancien");
+    await page.route("**/api/easy-news", () => new Promise(() => {}));
+    await page.goto("/");
+    const news = page.getByRole("region", { name: "À la une" });
+    await expect(news.getByRole("status")).toContainText("Recherche des titres du jour");
+    await expect(news.getByRole("link", { name: /Titre ancien/ })).toBeVisible();
+  });
+
+  test("with no headlines yet, a waiting row shows until the request ends", async ({
+    page,
+  }) => {
+    await db.newsEdition.deleteMany({});
+    await page.route("**/api/easy-news", () => new Promise(() => {}));
+    await page.goto("/");
+    const news = page.getByRole("region", { name: "À la une" });
+    await expect(news.getByRole("status")).toContainText("Recherche des titres du jour");
+    await expect(news.getByText("Et si on lisait un peu de français ?")).toHaveCount(0);
+  });
+
+  test("with no schedule and no saved words, the panels invite the next step", async ({
+    page,
+  }) => {
+    await db.studySchedule.deleteMany({});
+    await db.vocabularyItem.deleteMany({ where: { saved: true } });
+    await page.route("**/api/easy-news", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    const plan = page.getByRole("region", { name: "Programme du jour" });
+    await expect(plan.getByRole("link", { name: "Créer mon programme" })).toHaveAttribute("href", "/schedule");
+    await expect(plan.getByRole("progressbar")).toHaveCount(0);
+    const words = page.getByRole("region", { name: "Le mot du jour" });
+    await expect(words.getByRole("link", { name: "Ajouter des mots" })).toHaveAttribute("href", "/vocabulary");
+    await expect(page.getByText("Vos séances enregistrées apparaîtront ici.")).toBeVisible();
+  });
+
+  test("a word of the day shows its level and a spoken-audio failure stays on the card", async ({
+    page,
+  }) => {
+    await db.vocabularyItem.deleteMany({ where: { saved: true } });
+    const detail = card("la réussite", "nom");
+    await db.vocabularyItem.create({
+      data: {
+        french: "la réussite",
+        english: "success",
+        definitionFrench: detail.definitionFrench,
+        partOfSpeech: "nom",
+        cefrLevel: "B2",
+        saved: true,
+        normalizedKey: "home-state-1",
+        detailsJson: JSON.stringify(detail),
+      },
+    });
+    await page.route("**/api/**/audio**", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.route("**/api/tts**", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    const words = page.getByRole("region", { name: "Le mot du jour" });
+    await expect(words.getByText("B2", { exact: true })).toBeVisible();
+    await words.getByRole("button", { name: "Écouter : la réussite" }).click();
+    await expect(words.getByText("L’audio est indisponible pour le moment.")).toBeVisible();
+    await expect(words.getByRole("button", { name: "Écouter : la réussite" })).toBeEnabled();
+  });
 });

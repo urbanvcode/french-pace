@@ -260,8 +260,8 @@
   padding: 0;
   background: none;
   /* Room for the word: the row, less the arrow, the audio button and the gaps (about 96 px);
-   * a letter takes about 0.56 em at this tracking. Never larger than --type-5xl, never below 20 px. */
-  font-size: clamp(var(--icon-lg), calc((100cqi - 96px) / (var(--word-length, 10) * 0.56)), var(--type-5xl));
+   * a letter takes about 0.56 em at this tracking. Never larger than --type-5xl, never below --type-xl. */
+  font-size: clamp(var(--type-xl), calc((100cqi - 96px) / (var(--word-length, 10) * 0.56)), var(--type-5xl));
   letter-spacing: -0.04em;
   font-weight: 600;
   line-height: 1.1;
