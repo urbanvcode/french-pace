@@ -2,6 +2,7 @@ import base, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
 import type { AddressInfo } from "node:net";
 import { db } from "../src/lib/db";
 import {
@@ -41,6 +42,7 @@ import { GENERATION_PROVIDERS } from "../src/lib/generation/providers";
 import { changeGenerationJob, renewLease, sweepJobs } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { jobListItems, type JobSnapshot } from "../src/lib/job-list";
+import { isolatedTestEnvironment } from "../scripts/test-environment.mjs";
 import type { AIQueueJob } from "../src/lib/ai/request-queue";
 
 /** A fault here used to leave a test waiting for good. Each now fails with its name. */
@@ -595,6 +597,67 @@ for (const limit of [1, 2]) {
     assert.equal((await queueSettings()).maxConcurrent, limit);
   });
 }
+
+test("a worker that read the limit before it was lowered does not start more than the new limit", async () => {
+  // The race of « maxConcurrent 1 holds route work to 1 »: a check was already under way, with the
+  // old limit read, when the limit was lowered (a worker's check a job's end had started, in the
+  // test). The check goes on to claim the waiting jobs, and used to start as many as the old limit.
+  // Forced: the limit is lowered while the check waits for the database's write lock.
+  await setQueueConcurrency(3);
+  let running = 0;
+  let peak = 0;
+  const gates: (() => void)[] = [];
+  const recipes = new Map([
+    [
+      "cap-test",
+      async () => {
+        running++;
+        peak = Math.max(peak, running);
+        await new Promise<void>((resolve) => gates.push(resolve));
+        running--;
+      },
+    ],
+  ]);
+  const worker = createGenerationWorker({ recipes, pollMs: 2 ** 31 - 1, wakeWhenFree: true, sweepUnknownRecipes: false });
+  for (const id of ["job-cap-1", "job-cap-2", "job-cap-3"])
+    await db.generationJob.create({ data: { id, owner: "cap", recipe: "cap-test", provider: "none", deadlineAt: new Date(Date.now() + 60_000) } });
+  // This client waits for readers at its commit, as the app's own client waits for it.
+  const holder = new DatabaseSync(isolatedTestEnvironment().database, { timeout: 30_000 });
+  try {
+    holder.exec("BEGIN IMMEDIATE");
+    holder.exec(`UPDATE PracticeSession SET metaJson = json_set(metaJson, '$.maxConcurrent', 1) WHERE id = 'ai-queue-settings'`);
+    const check = worker.wake();
+    // The check has read 3 and now waits for the lock; the lowered limit is committed behind it.
+    await sleep(400);
+    holder.exec("COMMIT");
+    await check;
+    await sleep(200);
+    assert.equal(running, 1, "one job runs under a limit of 1");
+    assert.equal(peak, 1, "never more than the limit");
+  } finally {
+    try {
+      holder.exec("ROLLBACK");
+    } catch {}
+    holder.close();
+    gates.splice(0).forEach((open) => open());
+    await worker.close();
+  }
+});
+
+test("a pause and a new limit made together both stay", async () => {
+  // Each used to read the settings row and write it back whole, so one overwrote the other and the
+  // limit went back to the old one (83 of 100 tries before the change).
+  let lost = 0;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    await setQueueConcurrency(3);
+    await changeAIQueue("resume");
+    await Promise.all([setQueueConcurrency(1), changeAIQueue("pause"), setQueueAutoClose(true)]);
+    const settings = await queueSettings();
+    if (settings.maxConcurrent !== 1 || !settings.paused || !settings.autoClose) lost++;
+    await setQueueAutoClose(false);
+  }
+  assert.equal(lost, 0, "no change was lost");
+});
 
 // ---- Clear --------------------------------------------------------------------------
 
