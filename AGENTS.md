@@ -19,6 +19,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## UI preferences
 
+- **Read `docs/design/DESIGN-LANGUAGE.md` before working on any screen.** It holds the current design language: glass over a colour wash, each screen's identity from its competence or the flag colours, the shared elements and animations, and how a screen adopts them. Where it and older notes disagree, it's newer.
 - Never hardcode a visual element or colour. Use the shared system (`src/styles/tokens.css`, `materials.css`, shared components in `src/components/ui/`, `icons.ts`, `skill-appearance.ts`, the motion rules), or properly add the missing piece to it. `npm run check:design` must stay at 0 violations.
 - Every labelled button has a leading icon; no text-only buttons. Soft green is the one exception to the no-green rule, for right answers only.
 - All new app redesigns must follow the established Activities and Planner control style. Reuse the shared `ControlButton` and `ControlGroup` in `src/components/ui/ControlButton.tsx` for new controls, and match the existing Activity/Planner implementations when extending them.
