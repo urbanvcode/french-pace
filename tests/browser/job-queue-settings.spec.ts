@@ -69,8 +69,8 @@ test("the history lists finished jobs, newest first, each one click from its res
   const rows = queueOf(page).locator("[data-queue-history] [data-job]");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("Plus récente");
-  await expect(rows.nth(0)).toContainText("il y a 20 min");
-  await expect(rows.nth(1)).toContainText("il y a 3 h");
+  await expect(rows.nth(0)).toContainText(/il y a 20\smin/u);
+  await expect(rows.nth(1)).toContainText(/il y a 3\sh/u);
   await queueOf(page).getByRole("link", { name: "Ouvrir Plus récente", exact: true }).click();
   await expect(page).toHaveURL(/\/grammar/u);
   await expect(queueOf(page)).toHaveAttribute("data-expanded", "false");

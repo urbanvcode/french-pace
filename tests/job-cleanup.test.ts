@@ -98,12 +98,12 @@ test("how long ago reads in plain words, and what's unknown says nothing", () =>
   const now = 10 * DAY;
   const at = (ms: number) => ({ endedAt: now - ms });
   assert.equal(endedAgo(at(5_000), now), "à l’instant");
-  assert.equal(endedAgo(at(4 * 60_000), now), "il y a 4 min");
-  assert.equal(endedAgo(at(2 * HOUR), now), "il y a 2 h");
+  assert.equal(endedAgo(at(4 * 60_000), now), "il y a 4\u00a0min");
+  assert.equal(endedAgo(at(2 * HOUR), now), "il y a 2\u00a0h");
   assert.equal(endedAgo(at(DAY + HOUR), now), "hier");
-  assert.equal(endedAgo(at(3 * DAY), now), "il y a 3 jours");
+  assert.equal(endedAgo(at(3 * DAY), now), "il y a 3\u00a0jours");
   assert.equal(endedAgo({}, now), undefined);
-  assert.equal(endedAgo({ createdAt: new Date(now - 2 * HOUR).toISOString() }, now), "il y a 2 h");
+  assert.equal(endedAgo({ createdAt: new Date(now - 2 * HOUR).toISOString() }, now), "il y a 2\u00a0h");
 });
 
 test("a job just ended stays with what's running; later it's only in the history, newest first", () => {

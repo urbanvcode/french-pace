@@ -177,11 +177,11 @@ export function endedAgo(job: Pick<JobListItem, "endedAt" | "createdAt">, now: n
   if (end === undefined) return undefined;
   const minutes = Math.floor((now - end) / 60_000);
   if (minutes < 1) return "à l’instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 60) return `il y a ${keepTogether(minutes, "min")}`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `il y a ${hours} h`;
+  if (hours < 24) return `il y a ${keepTogether(hours, "h")}`;
   const days = Math.floor(hours / 24);
-  return days === 1 ? "hier" : `il y a ${days} jours`;
+  return days === 1 ? "hier" : `il y a ${keepTogether(days, "jours")}`;
 }
 
 /** How far along it is, from 0 to 1, for the ring. Unknown steps show a quarter, as before. */
