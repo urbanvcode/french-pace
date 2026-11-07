@@ -147,6 +147,7 @@ export function useSpeakingAudio({
         if (done) return;
         done = true;
         audio.pause();
+        tracked.release();
         if (clip.current === audio) clip.current = null;
         settle.current = null;
         if (error && request === sequence.current) reject(error);
