@@ -356,7 +356,7 @@ html[data-reduced-motion="true"] {
   --flag-3-bright: #ff5a6a;
   --flag-3-deep: #941a26;
 }
-:root[data-theme="dark"] {
+html[data-theme="dark"] {
   --flag-1: #2e5fe8;
   --flag-1-bright: #6a92ff;
   --flag-1-deep: #1e3e97;

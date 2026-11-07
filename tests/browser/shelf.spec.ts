@@ -267,7 +267,7 @@ test.describe("sound is there only while it plays", () => {
       const before = await places();
       const gap = await page.evaluate(() => {
         const shelf = document.querySelector("[data-shelf]")!.getBoundingClientRect();
-        const pieces = [...document.querySelectorAll("[data-shelf] .ai-job-bar, [data-shelf] [data-tutor-launcher]")].map((piece) => piece.getBoundingClientRect());
+        const pieces = [...document.querySelectorAll("[data-shelf] .ai-job-bar, [data-shelf] [data-tutor-launcher], [data-shelf] [data-shelf-capsule]")].map((piece) => piece.getBoundingClientRect());
         return { top: Math.min(...pieces.map((r) => r.top)) - shelf.top, left: Math.min(...pieces.map((r) => r.left)) - shelf.left };
       });
       expect(gap.top, "no empty room above them").toBeLessThanOrEqual(1);

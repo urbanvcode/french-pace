@@ -82,9 +82,14 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
-/* On the menu the marks stay inside it: with sound and a job, the capsule takes a second row. */
+/* One row inside the menu, even with sound and a job: it takes the menu's width, closer together. */
 .shelf[data-place="menu"][data-form="icons"] {
-  flex-wrap: wrap;
+  left: calc(var(--space-3) + var(--space-2));
+  width: auto;
+  gap: var(--space-1);
+}
+.shelf[data-place="menu"][data-form="icons"] [data-shelf-capsule] > * {
+  padding-inline: var(--space-1);
 }
 .shelf[data-form="icons"] .capsule:not(:has(> .slot:not(:empty))) {
   display: none;

@@ -507,6 +507,7 @@ test.describe("looks and motion", () => {
       const menu = (await page.locator(".sidebar-modern").boundingBox())!;
       const right = await page.locator("[data-shelf] [data-shelf-capsule]").evaluate((el) => el.getBoundingClientRect().right);
       expect(right).toBeLessThanOrEqual(menu.x + menu.width);
+      expect((await page.locator("[data-shelf]").boundingBox())!.height, "one row").toBeLessThanOrEqual(60);
     });
 
     test(`panels stay readable, ${theme}`, async ({ page }) => {
