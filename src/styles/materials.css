@@ -118,8 +118,8 @@ dialog[data-floating-clear]:modal,
   overflow: auto;
 }
 
-/* A popup centred by a backdrop that moved out of the way (a word card): it can be no taller than the room the backdrop has left, or its top goes off the screen. */
-[data-floating-clear]:not(dialog) > [aria-modal="true"] {
+/* A popup centred by a backdrop that moved out of the way (a word card: the host is a dialog, and its backdrop sits between it and the card): it can be no taller than the room the backdrop has left, or its top goes off the screen. */
+[data-floating-clear] [aria-modal="true"] {
   max-height: 100% !important;
 }
 

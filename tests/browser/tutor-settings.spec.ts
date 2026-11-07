@@ -160,6 +160,9 @@ test("starters: saved words come first; taking the chip off takes the starter to
 });
 
 test("picture: no control on a connection that doesn't take pictures, and paste does nothing", async ({ page }) => {
+  // The saved connection is shared by every spec and an earlier one can leave Gemini, which takes
+  // pictures. Choose one that doesn't, so the server's own answer is what the page follows.
+  await page.route("**/api/settings/ai-provider", (route) => route.fulfill({ json: { provider: "codex-cli" } }));
   await open(page);
   await expect(imageControl(page)).toHaveCount(0);
   await dropFile(page, "paste");

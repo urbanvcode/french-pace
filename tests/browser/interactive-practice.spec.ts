@@ -87,11 +87,11 @@ test("word-card formats retain selections across families and alternate generate
     .click();
   expect(requested).toEqual(["matching", "order"]);
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page
-      .locator(".exercise-studio")
-      .evaluate((e) => e.scrollWidth <= e.clientWidth),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      page.locator(".exercise-studio").evaluate((e) => e.scrollWidth <= e.clientWidth),
+    )
+    .toBe(true);
 });
 
 test("repeat practice confirms one phrase and French matching audio never selects an answer", async ({

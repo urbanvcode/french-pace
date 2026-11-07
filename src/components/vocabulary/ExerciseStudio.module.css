@@ -48,6 +48,12 @@
   display: flex;
   min-width: 0;
 }
+/* The shared button never shrinks; this label is long, so on a phone it wraps inside the column. */
+.resume > button {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+}
 .formats [role="group"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

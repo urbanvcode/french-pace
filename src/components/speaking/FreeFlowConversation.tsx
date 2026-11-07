@@ -480,11 +480,17 @@ export default function FreeFlowConversation({
       localStorage.setItem(`${sessionStorageKey}:input:${activeSessionId}`, value);
     } catch {}
   }
+  const sessionWasStarted = useRef(false);
   useEffect(() => {
     if (!activeSessionId) return;
+    // The first session starts after the page loads. Text typed before then stays: the saved
+    // draft must not wipe it. Switching to another session shows that session's own draft.
+    const firstSession = !sessionWasStarted.current;
+    sessionWasStarted.current = true;
     try {
       localStorage.setItem(`${sessionStorageKey}:active`, activeSessionId);
-      setTextInputState(localStorage.getItem(`${sessionStorageKey}:input:${activeSessionId}`) || "");
+      const saved = localStorage.getItem(`${sessionStorageKey}:input:${activeSessionId}`) || "";
+      setTextInputState((typed) => (firstSession && typed ? typed : saved));
     } catch {}
   }, [activeSessionId, sessionStorageKey]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

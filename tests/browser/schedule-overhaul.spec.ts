@@ -1,6 +1,6 @@
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
-import { test, expect } from "./fixtures";
+import { test, expect, whenHydrated } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
 import { stageLabels } from "../../src/lib/schedule/engine";
@@ -123,6 +123,8 @@ test("planner word actions work on tile titles and inside modals; filter icons a
     .first()
     .locator(".interactive-word")
     .first();
+  // On a fresh server the page compiles on first visit; a hover before React has taken over is dropped.
+  await whenHydrated(word);
   await word.hover();
   await expect(
     page.locator(".interactive-word-hover-tooltip:popover-open"),
@@ -401,7 +403,8 @@ test("regeneration shows batch progress and keeps AI controls above the modal", 
   await expect(progress).toHaveAttribute("value", "0");
   await expect(dialog.getByText("Préparation de vos activités…")).toBeVisible();
   await expect(
-    page.locator("dialog:modal .ai-job-bar:popover-open"),
+    // Since U.2 the floating layer is the popover, and it sits inside the open modal.
+    page.locator("dialog:modal > [data-floating-layer]:popover-open .ai-job-bar"),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/regeneration-loading.png" });
   release();
