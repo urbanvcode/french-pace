@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+9 — 2026-11-08 · Development
+
+- Internal: writing marking measured across its four markers, with a method and a report; nothing about how the app marks changed.
+
 ## 1.7.15+8 — 2026-11-08 · Development
 
 - The tutor's level popover no longer shows a sideways scrollbar. The popover's own padding was not counted when its content set a width; content now takes the popover's real room, and nothing put in a popover can be wider than it.
