@@ -275,8 +275,11 @@ test("a failed load says so and retrying works; nothing else is lost", async ({ 
 test("a reading changes nothing and calls no AI: only reads, one per filter", async ({ page }) => {
   const calls: string[] = [];
   page.on("request", (request) => {
-    // The app's own shell keeps the AI provider choice on every page, and polls the queue: neither is this page's.
-    const shell = ["/api/ai/queue", "/api/settings/ai-provider"].some((path) => request.url().includes(path));
+    // The app's own shell keeps the AI provider choice on every page, polls the queue, and since U.9 reads the
+    // learner's profile and notifications for the user button: none of these is this page's.
+    const shell = ["/api/ai/queue", "/api/settings/ai-provider", "/api/notifications", "/api/settings/profile"].some((path) =>
+      request.url().includes(path),
+    );
     if (request.url().includes("/api/") && !shell) calls.push(`${request.method()} ${new URL(request.url()).pathname}`);
   });
   await patterns(page);

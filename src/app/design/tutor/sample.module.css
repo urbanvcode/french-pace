@@ -75,6 +75,12 @@
   .root {
     --tutor-top: 0px;
   }
+  /* A phone's shelf strip lies over the top of the page: the sample starts below it, so its
+     pager and tools can be pressed. */
+  :global(html[data-shelf-place="strip"]) .root {
+    --tutor-top: calc(var(--control-row-h) + var(--space-3));
+    padding-top: calc(var(--control-row-h) + var(--space-3));
+  }
   .root:not([data-bare]) {
     --picker: 148px;
   }

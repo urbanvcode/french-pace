@@ -335,7 +335,9 @@ test("bending stays off pieces that float over reading text", async ({ page }) =
   await expect(
     page.locator('[data-sample-dashboard] [data-liquid="refract"]'),
   ).toHaveCount(1);
-  await expect(page.locator('[data-liquid="fallback"]')).toHaveCount(2);
+  // The sample's two floating pieces. The app's own shelf also floats over the page and is drawn
+  // the same way, so it is left out of the count.
+  await expect(page.locator('[data-liquid="fallback"]:not([data-floating-layer] *)')).toHaveCount(2);
 });
 
 test("the animations named in the map load through their real components", async ({

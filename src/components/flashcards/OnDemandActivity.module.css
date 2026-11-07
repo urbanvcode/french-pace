@@ -869,6 +869,11 @@ dialog.dialog[open] {
 /* A laptop's window: the dialog is held clear of the shelf, so the tallest step (Écriture)
    gives back some air to fit without scrolling and keeps « Continuer » in view. */
 @media (min-width: 701px) and (max-height: 800px) {
+  /* Narrow enough to sit beside the shelf, so the floating layer can move it sideways instead
+     of cutting it short above the shelf's marks. */
+  dialog.dialog[open] {
+    width: min(1040px, calc(100vw - var(--shelf-menu-w) - var(--space-7) - var(--space-5))) !important;
+  }
   .dialog .intro {
     padding-bottom: var(--space-3);
   }

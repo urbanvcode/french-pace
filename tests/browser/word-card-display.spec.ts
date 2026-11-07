@@ -120,10 +120,16 @@ test("expanded tabs use the available width and adapt their columns", async ({
       const examples = dialog
         .getByRole("tabpanel", { name: "Exemples" })
         .locator("article");
-      const first = await examples.nth(0).boundingBox();
-      const second = await examples.nth(1).boundingBox();
-      expect(second!.x).toBeCloseTo(first!.x, 0);
-      expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height - 1);
+      // The panel is still easing in when the tab opens, so both boxes are read in one frame and
+      // checked until the columns have settled: two separate reads would catch it between frames.
+      await expect
+        .poll(() =>
+          examples.evaluateAll((items) => {
+            const [first, second] = items.slice(0, 2).map((item) => item.getBoundingClientRect());
+            return Math.abs(second.x - first.x) < 0.5 && second.y >= first.y + first.height - 1;
+          }),
+        )
+        .toBe(true);
       await dialog
         .getByRole("button", { name: "Réduire la fiche", exact: true })
         .click();

@@ -35,7 +35,11 @@ export function clearFor(view: Size, popup: Size, piece: Box, now: Clear): Clear
   const fits = options.filter(
     (clear) => width(clear) >= popup.width && height(clear) >= Math.min(popup.height, MIN_HEIGHT),
   );
-  if (fits.length) return fits.reduce((best, clear) => (cost(clear) < cost(best) ? clear : best));
+  // A way that keeps the popup at its own height beats one that cuts it short: a popup with its
+  // buttons below the fold is worse than one moved to the side.
+  const whole = fits.filter((clear) => height(clear) >= popup.height);
+  const pool = whole.length ? whole : fits;
+  if (pool.length) return pool.reduce((best, clear) => (cost(clear) < cost(best) ? clear : best));
   // Only up or down: going sideways is what didn't fit, and it would leave all the height unused.
   return options.slice(0, 2).reduce((best, clear) => (height(clear) > height(best) ? clear : best));
 }
