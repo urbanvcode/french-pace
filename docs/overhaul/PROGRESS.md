@@ -5261,7 +5261,11 @@ A learner **cannot see a wrong state.** The source stage is « waiting » (the b
 
 **Changed in other specs.** `tutor-dock:423` now expects the mini under the strip. `job-bar-collapse` reads the mark's icon. `ai-job-bar` names the new place. `revision-flow:714` now polls: it read the width during a question's slide-in, a 7 px transient, and failed only when the page was fast. It failed in two long runs before that fix.
 
-**Deliberate breaks: 34 this chunk, each with a good copy and a time limit.** 7 got through at first because the tests or breaks were weak: sound's exit, the look setting, the play button's box, the mini over the page, the quiz foot, the ratings, and a tile's words. Each test or break was strengthened. See the results below for the last round.
+**Deliberate breaks: 28 runs over four rounds, each with a good copy and a time limit. Every fault is caught in its last run.** 8 runs got through first because a test or a break was weak: sound's exit, the look setting, the card's controls, the mini over the page, the frame's play button, the quiz foot, and the ratings twice. Each test or break was strengthened and rerun. Most of those runs were on earlier merges, not the last one.
+
+**Results, on `bf15c749`, merged with the overhaul tip.** Typecheck clean. `check:design` 0, `check-green` 0. `npm test` twice: 2,614 tests, 2,613 passed, 0 failed, 1 known TODO, both runs. `FRENCHPREP_BLOCK_AI=1 npm run build`: exit 0. 25 job, tutor, audio, popup, quiz and Revision browser specs: 357 passed, 0 failed, 37 skipped; I didn't look into the skips. **One flaky case:** `answer-analysis.spec.ts:413` failed once in an earlier long run, passed alone, and passed in the last run. I didn't find why.
+
+**Evidence.** `E:\Generation\fp-work\u3-shots\`: 39 viewport shots. About 10 read at full size across the rounds, and the rest on contact sheets, where small faults could be missed. Of the final set I read two at full size, as the code since the last sheets changed only the tiles on a laptop window.
 
 **A mistake of mine, for the record.** I once started the breaks while a merge had unresolved conflicts, and stopping it left one break in place. It was restored from the good copy straight away, the stray processes were stopped, and the status was checked before going on.
 
