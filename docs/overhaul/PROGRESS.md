@@ -6917,3 +6917,35 @@ What is still different from `/api/lessons/start`:
 
 **Not verified.** Dark `.material-dialog` where it renders inside `main`: it matches a `-dialog` legacy rule the same way, read from the selector and not measured. `ui/Dialog` portals out of `main`; `PlannerPrimitives`, `NewsDialog`, `SpotlightSearch`, `TextHistory` and `WordContextResultDialog` also use the class and were not checked. Left alone here as this chunk doesn't own them.
 
+
+### 12.20, the build (2026-11-08, version left for the manager, review gate)
+
+In plain words: the sample is gone and this is the real menu. On a computer it is either the glass panel or one circle in the corner, chosen in Réglages. The tutor, jobs, sound, notifications, messages and profile are one row at the foot of the window, on the left, in the middle or on the right, also chosen there. In compact the page is centred in the window. The user asked to check real things, not mockups, so `http://localhost:3120/` served this from the first working version.
+
+**What changed.**
+- `Navbar.tsx` and `Navbar.css` are rewritten: `FullMenu` (the panel, one list, the moving pill), `CompactMenu` (the circle, the icons coming down and going back up, each name sliding out). `#app-sidebar` stays; `.sidebar-modern`, `.sidebar-glass`, `.nav-link` and the tiles are gone. Their old rules remain in `globals.css`, unused, for 14.0.
+- The hidden state became compact, with the same key, so a learner who hid the menu gets compact. A phone has its own drawer state and no longer writes that key.
+- `lib/menu-layout.ts`: both choices, and a script that sets them before the first paint. The side travels in a backup (`shelfSide` in the appearance schema).
+- `components/settings/MenuLayoutSetting.tsx`: « Menu et boutons » in Réglages, Apparence, using the shared `Tabs`.
+- The shelf has one form on a computer. The words on the job row and the sound card are gone with the wide form, so a job's name and a sound's title and its stop are in the panels their marks open. `Shelf.module.css` is rewritten for the three sides.
+- `Brand variant="initial"`: the word's first letter and the logo's flag stop, built by `docs/brand/build-logos.py` for all four language sets (`initial-light/dark.svg`).
+- `--tutor-dock-w` moved to `tokens.css`, so the row can stand clear of the mini window.
+
+**The open checks.**
+- **Centre and Droite over reading text:** at the end of each of the 15 screens nothing is left under the row. While scrolling it does pass over text, as any floating piece does. That is the user's choice, and it's why the side is a setting.
+- **The tutor's own page:** its composer stood under the row at Centre, found by the sweep. Wherever the row can fall over it, the composer now stands above it.
+- **Droite and Centre against the mini tutor:** the row moves clear at 1440 and 1024.
+- **Every screen's top line:** no text under the circle on any of the 15 screens, and the page is centred within 1 px.
+- **A logo mark per language:** built and copied for each set. Only French is served.
+- **Contrast:** the menu's words at `/`, `/grammar` and `/settings`, and a compact icon's name, light and dark, all reach the minimum.
+
+**Specs changed, and why.**
+- `sidebar-refresh.spec.ts`: no hide button on a computer, so it tests the setting; the edge drag moved to a phone, the only place it exists now.
+- `shelf.spec.ts`: « at the foot of the menu », the wide tests and the laptop tests became the row's own. The whole menu at 1440 × 900 is now tested with Compétences open, which is harder. The stop is in the panel.
+- `shelf-buttons.spec.ts`: `.sidebar-modern` and the menu's foot are gone; the row is measured against the page.
+- `job-details.spec.ts`, `design-dock.spec.ts`: only the selector, now `#app-sidebar`.
+- `ai-provider-settings.spec.ts`: compact through the setting's own event, as there is no button to press.
+- `floating-layer.spec.ts`, `sound-player.spec.ts`: the stop is in the panel the sound's mark opens.
+- New: `sidebar.spec.ts`.
+
+**Deliberate breaks, all caught, each restored from a commit, run in a spare worktree so the live copy was never touched:** no script before the first paint, compact keeping its gutter, the top line under the circle, the row ignoring the mini window, shut icons reachable by keyboard, the side out of the backup, the composer under the row, a panel over the full menu, a name that never shows, nothing marked current, the menu running under the row, the tutor-like mark in the circle.
