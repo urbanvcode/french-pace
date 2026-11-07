@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./fixtures";
+import { test, expect, whenHydrated, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 
 /**
@@ -33,6 +33,7 @@ const paragraph =
   "La ville prépare de nouveaux espaces pour les habitants du quartier. Les équipes travaillent ensemble pour améliorer les déplacements du quotidien. Les associations participent aux discussions et proposent des idées concrètes. ";
 const longText = paragraph.repeat(32).trim();
 const prefix = `u7-sound-${Date.now()}`;
+const emptyPack = { keyVocabulary: [], connectors: [], verbs: [], grammarPoints: [], questions: [] };
 let storyId = "";
 let wordId = "";
 
@@ -125,15 +126,20 @@ async function startArticle(page: Page) {
   await page.route("**/api/ai/queue", (route) =>
     route.fulfill({ json: { jobs: [], words: [], settings: { paused: false, autoClose: true } } }),
   );
+  await page.route("**/api/easy-news/*/simplification", (route) =>
+    route.fulfill({ json: { text: longText, cached: true } }),
+  );
+  await page.route("**/api/easy-news/*/study-pack", (route) =>
+    route.fulfill({ json: { pack: emptyPack, cached: true } }),
+  );
   await watchPlayer(page);
   const sound = await routeSound(page);
   await page.goto(`/easy-news/${storyId}`);
-  const listen = page.locator("button.easy-news-tts-button").last();
-  await expect(listen).toBeVisible();
-  await expect(async () => {
-    await listen.click();
-    await expect(pill(page)).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  const listen = page.getByRole("button", { name: "Écouter l’article en français facile", exact: true });
+  await expect(listen).toBeEnabled();
+  await whenHydrated(listen);
+  await listen.click();
+  await expect(pill(page)).toBeVisible();
   await expect.poll(() => paused(page)).toBe(false);
   return sound;
 }
@@ -381,7 +387,8 @@ test.describe("a word and what can't seek", () => {
       await expect(button).toHaveAttribute("aria-disabled", "true");
       await button.hover();
       await expect(page.getByRole("tooltip", { name: "La voix du navigateur ne permet pas de se déplacer dans la lecture." })).toBeVisible();
-      await button.click();
+      await button.click({ force: true });
+      await expect(pill(page)).toBeVisible();
     }
     for (const chip of await panel(page).getByRole("group", { name: "Vitesse de lecture" }).getByRole("button").all())
       await expect(chip).toBeDisabled();
@@ -405,13 +412,41 @@ test.describe("a word and what can't seek", () => {
       await expect(pill(page)).toBeVisible({ timeout: 800 });
     }).toPass();
     await expect(pill(page)).toContainText("Écoute vocale active");
-    await expect(pill(page).getByRole("button", { name: /Arrêter l'enregistrement/ })).toBeVisible();
+    await expect(pill(page).getByRole("button", { name: "Terminer" })).toBeVisible();
     await expect(pill(page).getByRole("slider")).toHaveCount(0);
     await say({ analyzing: true });
     await expect(pill(page)).toContainText("Analyse vocale en cours");
-    await expect(pill(page).getByRole("button", { name: /Annuler l'analyse/ })).toBeVisible();
+    await expect(pill(page).getByRole("button", { name: "Annuler" })).toBeVisible();
     await expect(pill(page).getByRole("slider")).toHaveCount(0);
     await say({});
     await expect(pill(page)).toHaveCount(0);
   });
+});
+
+const shotsDir = process.env.FRENCHPREP_U7_SHOTS_DIR;
+test.describe("review shots", () => {
+  test.skip(!shotsDir, "Only when FRENCHPREP_U7_SHOTS_DIR names a folder.");
+  for (const [width, height] of [[1440, 900], [390, 844]] as const)
+    for (const theme of ["light", "dark"] as const)
+      test(`${width} px, ${theme}`, async ({ page }) => {
+        test.setTimeout(120000);
+        const shot = (name: string) => page.screenshot({ path: `${shotsDir}/${name}-${width}-${theme}.png` });
+        await page.setViewportSize({ width, height });
+        await page.addInitScript((value) => {
+          localStorage.setItem("frenchprep-theme", value);
+          localStorage.setItem("theme", value);
+        }, theme);
+        await page.emulateMedia({ colorScheme: theme });
+        await startArticle(page);
+        await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+        await page.waitForTimeout(800);
+        await shot("1-card");
+        await openPanel(page);
+        await page.waitForTimeout(500);
+        await shot("2-panel-long-article");
+        await panel(page).getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
+        await panel(page).getByRole("button", { name: "1,25×" }).click();
+        await page.waitForTimeout(300);
+        await shot("3-panel-paused-speed");
+      });
 });

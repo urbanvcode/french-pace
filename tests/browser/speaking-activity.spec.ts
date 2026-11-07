@@ -676,6 +676,26 @@ test.describe("speaking workshop in Épuré", () => {
       ).toBe(true);
     });
 
+  test("U.7: a dialogue's line can't seek, says why, and its speed follows the screen's", async ({ page }) => {
+    await mockSpeaking(page, { readyAudio: true });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2");
+    const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+    await oral.getByRole("button", { name: "Écouter : façon 1", exact: true }).click();
+    const pill = page.locator(".global-audio-pill");
+    await expect(pill).toBeVisible();
+    await page.locator("[data-sound-entry]:visible").click();
+    const panel = page.locator("[data-panel=sound]");
+    await expect(panel.locator("[data-sound-title]")).toHaveText(tcfSpeakingExercise.title);
+    await expect(panel.locator("[data-sound-reason]")).toContainText("réplique par réplique");
+    await expect(panel.getByRole("slider", { name: /Position/ })).toBeDisabled();
+    await expect(panel.getByRole("button", { name: "Avancer de 10 secondes" })).toHaveAttribute("aria-disabled", "true");
+    const fast = panel.getByRole("button", { name: "1,25×" });
+    await expect(fast).toBeEnabled();
+    await fast.click();
+    await expect(fast).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("with ElevenLabs chosen, conversation lines play the generated audio in Apprendre", async ({
     page,
   }) => {

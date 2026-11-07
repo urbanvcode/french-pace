@@ -504,6 +504,58 @@ test("visual settings change voices, instant speed and saved notes without dropd
   await expect(page.getByRole("radio", { name: /Le budget/ })).toHaveAttribute("aria-checked", "true");
 });
 
+test("U.7: the sound popup and this screen are one player, and the transcript stays hidden until it's revealed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const state = await setup(page, false, true);
+  state.release();
+  await page.goto(url);
+  const player = page.getByRole("region", { name: "Document sonore" });
+  const listen = player.getByRole("button", { name: "Écouter le document", exact: true });
+  await expect(listen).toBeEnabled();
+  const pill = page.locator(".global-audio-pill");
+  await expect(pill, "a screen waiting to be played doesn't take the popup").toHaveCount(0);
+  await listen.click();
+  await expect(pill).toBeVisible();
+  await page.locator("[data-sound-entry]:visible").click();
+  const panel = page.locator("[data-panel=sound]");
+  await expect(panel.locator("[data-sound-title]")).toHaveText(listeningExercise.title);
+  await expect(panel.locator("[data-sentence]"), "the text is what's being tested").toHaveCount(0);
+
+  // The popup moves the screen.
+  const slider = player.getByRole("slider", { name: "Position d’écoute" });
+  const bar = panel.getByRole("slider", { name: /Position/ });
+  await bar.focus();
+  await page.keyboard.press("End");
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(5);
+  await expect.poll(async () => Math.abs(Number(await slider.inputValue()) - Number(await bar.inputValue()))).toBeLessThan(1);
+  const back = Number(await slider.inputValue());
+  await panel.getByRole("button", { name: "Reculer de 10 secondes" }).click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(back - 5);
+
+  // Speed from the popup is the screen's speed, saved where the screen keeps it.
+  await panel.getByRole("button", { name: "1,15×" }).click();
+  await expect(player.getByText("1.15×", { exact: false }).first()).toBeVisible();
+  await expect(panel.getByRole("button", { name: "1,15×" })).toHaveAttribute("aria-pressed", "true");
+
+  // The screen moves the popup.
+  await slider.press("Home");
+  await expect.poll(async () => Number(await bar.inputValue())).toBeLessThan(2);
+
+  // Its pause is the screen's pause.
+  await panel.getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
+  await expect(player.getByRole("button", { name: "Écouter le document", exact: true })).toBeVisible();
+
+  // Revealed here, the sentence shows there too.
+  await player.getByRole("button", { name: "Afficher la transcription", exact: true }).click();
+  await expect(panel.locator("[data-sentence]")).toContainText(listeningExercise.turns[0].text.slice(0, 20));
+
+  // Stop leaves the popup and the screen paused where it was.
+  await panel.getByRole("button", { name: /Arrêter/ }).click();
+  await expect(pill).toHaveCount(0);
+});
+
 test("transcript follows playback and paused waveform seeks inside its own scroll container", async ({
   page,
 }) => {

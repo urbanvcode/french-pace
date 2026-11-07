@@ -540,6 +540,89 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
   ).toBe(0);
 });
 
+test("U.7: the digest is one sound in the popup, its parts crossed by seeking and the page's text following", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addInitScript(() => localStorage.removeItem("frenchprep_audio_settings"));
+  // Real silence through the real player, the same length for every part.
+  const rate = 4000;
+  const samples = rate * 15;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  const asked: string[] = [];
+  await page.route("**/api/vocabulary/audio?**", (route) => {
+    asked.push(new URL(route.request().url()).searchParams.get("text") || "");
+    return route.fulfill({ contentType: "audio/wav", body: wav });
+  });
+  await page.route("**/api/vocabulary/search?**", (route) =>
+    route.fulfill({ json: { word: null, matches: [], formAnalysis: null } }),
+  );
+  await page.route("**/api/easy-news/daily-digest", (route) =>
+    route.fulfill({
+      json: {
+        dateKey: today,
+        storyCount: 2,
+        sources: ids.slice(0, 2).map((id, i) => ({
+          title: titles[i],
+          source: "franceinfo",
+          category: categories[i],
+          sourceUrl: `https://www.franceinfo.fr/${prefix}-${i}.html`,
+          imageUrl: `/test-news/${i}.svg`,
+        })),
+        digest: {
+          headline: "Les idées qui font avancer la ville",
+          subtitle: "Un regard sur les projets du quotidien.",
+          introduction: "Bonjour, voici les nouvelles du jour.",
+          sections: [
+            { sourceIndex: 1, summary: original },
+            { sourceIndex: 2, summary: "Un théâtre accueille de nouveaux publics." },
+          ],
+          closing: "À demain pour une nouvelle découverte.",
+        },
+      },
+    }),
+  );
+  await page.goto("/easy-news");
+  await page.getByRole("button", { name: "Résumé du jour", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Écouter le résumé en français", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Mettre en pause le résumé", exact: true })).toBeVisible();
+  await expect(page.locator(".global-audio-pill")).toBeVisible();
+  await page.locator("[data-sound-entry]:visible").click();
+  const panel = page.locator("[data-panel=sound]");
+  await expect(panel.locator("[data-sound-title]")).toHaveText("Journal du jour");
+  const bar = panel.getByRole("slider", { name: /Position/ });
+  await expect.poll(async () => Number(await bar.getAttribute("max"))).toBeGreaterThan(20);
+  const first = asked.length;
+  expect(first).toBe(1);
+  await panel.getByRole("button", { name: "Avancer de 10 secondes" }).click();
+  await panel.getByRole("button", { name: "Avancer de 10 secondes" }).click();
+  await expect.poll(() => asked.length, { message: "the next part was asked for" }).toBe(2);
+  expect(asked[1]).not.toBe(asked[0]);
+  // The page's own button and the popup agree: the sound never stopped.
+  await expect(dialog.getByRole("button", { name: "Mettre en pause le résumé", exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Mettre en pause la lecture audio" }).click();
+  await expect(dialog.getByRole("button", { name: "Reprendre la lecture du résumé", exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Reprendre la lecture du résumé", exact: true }).click();
+  await expect(panel).toContainText("Lecture en cours");
+  await panel.getByRole("button", { name: /Arrêter/ }).click();
+  await expect(page.locator(".global-audio-pill")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Écouter le résumé en français", exact: true })).toBeVisible();
+});
+
 test("news reader keeps both versions, learning filters, word actions and saved quiz progress", async ({
   page,
 }) => {
