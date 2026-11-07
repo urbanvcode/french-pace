@@ -478,6 +478,7 @@ test("quiz task and corrections explain the submitted answer, and old typed ques
   const go = async (number: number) => {
     await page.getByRole("button", { name: "Toutes les questions", exact: true }).click();
     await page.locator("[data-quiz-grid]").getByRole("button", { name: new RegExp(`^Question ${number},`) }).click();
+    await expect(page.locator("[data-quiz-grid]")).toHaveCount(0);
   };
   await go(5);
   const question = page.locator("[data-quiz-question]");

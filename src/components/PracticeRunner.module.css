@@ -129,7 +129,7 @@
   text-decoration: line-through;
 }
 .minimalChange strong {
-  color: var(--state-correct-ink);
+  color: var(--ink);
   font-weight: 600;
 }
 .diagnosisBody .minimalChange p {

@@ -417,6 +417,9 @@ test.describe("Studio, through its own routes", () => {
     await check(quiz).click();
     await expect(verdict(quiz)).toBeVisible();
     expect(answers).toHaveLength(1);
+    // The right answer is this same sentence: it isn't written out a second time.
+    await expect(verdict(quiz).locator("[data-practice-corrected]")).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => (cursor as { attemptCount?: number } | null)?.attemptCount).toBe(1);
 
     // No accents bar, no field: the quiz's typed questions can only be read now.

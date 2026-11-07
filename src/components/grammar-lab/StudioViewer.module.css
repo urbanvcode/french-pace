@@ -2168,6 +2168,11 @@
   background: var(--paper);
   padding: clamp(22px, 3.5vw, 42px);
 }
+@media (max-width: 520px) {
+  .sharedQuiz {
+    padding: var(--space-3);
+  }
+}
 .practiceHeader {
   margin: 4px 0 24px;
 }

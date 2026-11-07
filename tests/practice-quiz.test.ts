@@ -23,8 +23,10 @@ import real from "./fixtures/real-practice-questions.json";
 
 type Stored = InteractiveQuestion & { id: string; question: string; options: string[]; correctIndex: number; explanation: string };
 const pool = real as unknown as Record<"choice" | "tiles" | "matching" | "conversation" | "repeat" | "text", Stored[]>;
+// Real questions come from different sessions, so their short ids repeat across kinds.
+const uniqueId = (q: Stored) => `${q.responseType ?? "choice"}-${q.id}`;
 const publicOf = (q: Stored): PublicQuestion =>
-  ({ id: q.id, question: q.question, options: q.options, ...publicInteractiveFields(q) }) as PublicQuestion;
+  ({ id: uniqueId(q), question: q.question, options: q.options, ...publicInteractiveFields(q) }) as PublicQuestion;
 const feedback = (over: Partial<Feedback> = {}): Feedback => ({
   correct: true,
   verdict: "correct",
@@ -153,10 +155,11 @@ test("an old typed answer stays readable with its correction, and is never reope
 
 test("the browser's old record reads, a bad one doesn't, and it never needs the new fields", () => {
   const session = { id: "s", questions: [publicOf(pool.choice[0])] };
-  const recorded = { [pool.choice[0].id]: { choice: 0, feedback: feedback() } };
+  const firstId = uniqueId(pool.choice[0]);
+  const recorded = { [firstId]: { choice: 0, feedback: feedback() } };
   const old = readLocalPractice(JSON.stringify({ session, index: 0, choice: 0, recorded, feedback: feedback() }));
   assert.ok(old);
-  assert.deepEqual(old.attempts, { [pool.choice[0].id]: [recorded[pool.choice[0].id]] });
+  assert.deepEqual(old.attempts, { [firstId]: [recorded[firstId]] });
   assert.equal(old.responseText, "");
   assert.equal(old.finished, false);
   assert.equal(readLocalPractice("{not json"), null);
