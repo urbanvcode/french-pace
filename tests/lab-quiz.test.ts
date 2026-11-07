@@ -24,7 +24,7 @@ const one = (kind: LabCheck["kind"]): LabCheck =>
   kind === "repair"
     ? { ...structuredClone(everyCheck.find((check) => check.kind === "transform")!), kind: "repair" }
     : structuredClone(everyCheck.find((check) => check.kind === kind)!);
-const feedbackFor = (check: LabCheck, input: Parameters<typeof gradeLabCheck>[1], extra: Partial<LabFeedback> = {}): LabFeedback => ({
+const feedbackFor = (check: LabCheck, input: Parameters<typeof gradeLabCheck>[1] & { order?: number[] }, extra: Partial<LabFeedback> = {}): LabFeedback => ({
   ...gradeLabCheck(check, input),
   firstCorrect: false,
   revealed: false,

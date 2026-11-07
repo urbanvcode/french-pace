@@ -2,20 +2,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BookPlus, MessageCircle, Quote } from "lucide-react";
 import {
-  BookOpen,
-  BookPlus,
-  CheckCircle2,
-  ChevronLeft,
-  Flag,
-  Link2,
-  MessageCircle,
-  Quote,
-  Send,
-  SpellCheck,
-  WandSparkles,
-} from "lucide-react";
-import { AiIcon, BackIcon, ContinueIcon, CorrectIcon, HintIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
+  AiIcon,
+  BackIcon,
+  ConstructionIcon,
+  CorrectIcon,
+  FlagIcon,
+  HintIcon,
+  LinkIcon,
+  LoadingIcon,
+  RestartIcon,
+  WordIcon,
+} from "@/components/ui/icons";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ControlButton, {
   ControlGroup,
@@ -25,13 +24,14 @@ import { ErrorMessage, ManualExchange, patch, post } from "@/components/ui";
 import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { dailyFrenchPersonas } from "@/lib/daily-french-personas";
-import { turnEmotion } from "@/lib/listening-scene";
 import type { DailyFrenchContent } from "@/lib/daily-french";
+import type { QuizViewChange } from "@/components/quiz-system";
+import { turnEmotion } from "@/lib/listening-scene";
 import ConversationText, {
   ConversationContext,
-  FrenchWords,
   useConversationAudio,
 } from "./ConversationText";
+import ConversationQuiz, { type ConversationAttempt } from "./ConversationQuiz";
 import { categoryStyle, sceneIcon } from "./scenes";
 import s from "./DailyFrench.module.css";
 import c from "./ConversationScene.module.css";
@@ -48,71 +48,7 @@ type Conversation = {
   createdAt: string;
   content: DailyFrenchContent;
 };
-type Attempt = {
-  id: string;
-  answers: Record<string, number>;
-  currentTurn: number;
-  completed: boolean;
-};
-
-function HighlightedText({
-  text,
-  notes,
-  selected,
-  onSelect,
-}: {
-  text: string;
-  notes: DailyFrenchContent["turns"][number]["coach"];
-  selected: number;
-  onSelect: (index: number) => void;
-}) {
-  const matches = notes
-    .map((note, index) => ({
-      index,
-      target: note.target,
-      start: text
-        .toLocaleLowerCase("fr")
-        .indexOf(note.target.toLocaleLowerCase("fr")),
-    }))
-    .filter((item) => item.start >= 0)
-    .sort((a, b) => a.start - b.start);
-  const parts: React.ReactNode[] = [];
-  let cursor = 0;
-  for (const match of matches) {
-    if (match.start < cursor) continue;
-    if (match.start > cursor)
-      parts.push(
-        <FrenchWords
-          key={`p${cursor}`}
-          text={text.slice(cursor, match.start)}
-          context={text}
-        />,
-      );
-    parts.push(
-      <span
-        key={`n${match.index}`}
-        className={`${c.highlight} ${selected === match.index ? c.highlightSelected : ""}`}
-        onMouseEnter={() => onSelect(match.index)}
-        onFocus={() => onSelect(match.index)}
-      >
-        <FrenchWords
-          text={text.slice(match.start, match.start + match.target.length)}
-          context={text}
-        />
-      </span>,
-    );
-    cursor = match.start + match.target.length;
-  }
-  if (cursor < text.length)
-    parts.push(
-      <FrenchWords
-        key={`p${cursor}`}
-        text={text.slice(cursor)}
-        context={text}
-      />,
-    );
-  return <>{parts}</>;
-}
+type Attempt = ConversationAttempt;
 
 export default function DailyFrenchConversation({
   conversation,
@@ -126,7 +62,9 @@ export default function DailyFrenchConversation({
   const router = useRouter();
   const { provider } = useAIProvider();
   const [attempt, setAttempt] = useState<Attempt | null>(initialAttempt);
-  const [index, setIndex] = useState(initialAttempt?.currentTurn || 0);
+  const [view, setView] = useState<QuizViewChange>({ phase: "loading", index: initialAttempt?.currentTurn || 0 });
+  const [answers, setAnswers] = useState<Record<string, number>>(initialAttempt?.answers ?? {});
+  const index = view.index;
   const [selectedCoach, setSelectedCoach] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -139,12 +77,7 @@ export default function DailyFrenchConversation({
   const turn = conversation.content.turns[index];
   const activeNote =
     turn?.coach[Math.min(selectedCoach, (turn?.coach.length || 1) - 1)];
-  const selectedAnswer = attempt?.answers[String(index)];
-  const answeredCount = Object.keys(attempt?.answers || {}).length;
-  const score = Object.entries(attempt?.answers || {}).filter(
-    ([turnIndex, choice]) =>
-      conversation.content.turns[Number(turnIndex)]?.correctIndex === choice,
-  ).length;
+  const selectedAnswer = answers[String(index)];
 
   const people = useMemo(
     () => dailyFrenchPersonas(conversation.content, conversation.id),
@@ -153,7 +86,6 @@ export default function DailyFrenchConversation({
   const playback = useConversationAudio(people);
   const translations = useRef(new Map<string, string>());
   const [typing, setTyping] = useState(false);
-  const thread = useRef<HTMLDivElement>(null);
   const person =
     people.find((item) => item.name === turn?.speaker) ?? people[0];
 
@@ -167,9 +99,12 @@ export default function DailyFrenchConversation({
     return () => window.clearTimeout(timer);
   }, [attempt?.id, attempt?.completed, index]);
 
+  // Moving to another turn stops the sound and starts its notes from the first.
   useEffect(() => {
-    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
-  }, [typing, selectedAnswer, index]);
+    playback.stop();
+    setSelectedCoach(0);
+    setSavedWordId(null);
+  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const key = attempt && `${attempt.id}:${index}`;
@@ -198,7 +133,8 @@ export default function DailyFrenchConversation({
         {},
       );
       setAttempt({ ...result, completed: false });
-      setIndex(0);
+      setAnswers({});
+      setView({ phase: "loading", index: 0 });
       setSelectedCoach(0);
       setSavedWordId(null);
       router.replace(`/daily-french/${conversation.id}?attemptId=${result.id}`);
@@ -219,83 +155,6 @@ export default function DailyFrenchConversation({
       void startFresh();
     }
   }, [restartOnOpen, initialAttempt]);
-
-  async function saveProgress(
-    nextAnswers: Record<string, number>,
-    nextTurn: number,
-    completed = false,
-  ) {
-    if (!attempt) return;
-    const result = await patch<{
-      id: string;
-      currentTurn: number;
-      completedAt: string | null;
-    }>(`/api/daily-french/attempts/${encodeURIComponent(attempt.id)}`, {
-      answers: nextAnswers,
-      currentTurn: nextTurn,
-      completed,
-    });
-    setAttempt({
-      id: result.id,
-      answers: nextAnswers,
-      currentTurn: result.currentTurn,
-      completed: !!result.completedAt,
-    });
-  }
-
-  async function chooseOption(optionIndex: number) {
-    if (!attempt || !turn || busy) return;
-    const previous = attempt;
-    const answers = { ...attempt.answers, [String(index)]: optionIndex };
-    setAttempt({ ...attempt, answers });
-    setBusy(true);
-    setError("");
-    try {
-      await saveProgress(answers, index);
-    } catch (cause) {
-      setAttempt(previous);
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Votre réponse n’a pas pu être enregistrée.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function moveTo(next: number) {
-    if (
-      !attempt ||
-      next < 0 ||
-      next >= conversation.content.turns.length ||
-      busy
-    )
-      return;
-    if (next > index && selectedAnswer === undefined) return;
-    const completed =
-      index === conversation.content.turns.length - 1 &&
-      next === index &&
-      selectedAnswer !== undefined;
-    setBusy(true);
-    setError("");
-    try {
-      await saveProgress(attempt.answers, next, completed);
-      playback.stop();
-      setIndex(next);
-      setSelectedCoach(0);
-      setSavedWordId(null);
-      if (completed) router.refresh();
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Impossible d’enregistrer votre progression.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function saveDictionaryWord(
     word: string,
@@ -402,53 +261,14 @@ export default function DailyFrenchConversation({
   const SceneGlyph = sceneIcon(conversation.topic, conversation.category);
   const NoteGlyph =
     activeNote?.type === "grammar"
-      ? SpellCheck
+      ? ConstructionIcon
       : activeNote?.type === "connector"
-        ? Link2
+        ? LinkIcon
         : activeNote?.type === "expression"
           ? Quote
-          : BookOpen;
-  const visibleTurns = conversation.content.turns.slice(
-    0,
-    attempt?.completed ? undefined : index + 1,
-  );
-  const currentAnswer =
-    selectedAnswer === undefined ? undefined : turn?.options[selectedAnswer];
+          : WordIcon;
   const speaking =
     playback.audio?.playing && playback.audio.speaker === person?.name;
-
-  function replies() {
-    return (
-      <div className={c.suggestions}>
-        {turn.options.map((option, optionIndex) => (
-          <article
-            className={c.suggestion}
-            key={`${index}-${optionIndex}`}
-            aria-label={`Suggestion ${optionIndex + 1}`}
-          >
-            <ConversationText
-              text={option.french}
-              english={option.english}
-              label={`réponse ${optionIndex + 1}`}
-            />
-            <ControlButton
-              variant={selectedAnswer === optionIndex ? "primary" : "secondary"}
-              disabled={busy}
-              aria-label={`Répondre : ${option.french}`}
-              onClick={() => void chooseOption(optionIndex)}
-            >
-              {selectedAnswer === optionIndex ? (
-                <CorrectIcon size={14} />
-              ) : (
-                <Send size={14} />
-              )}{" "}
-              Répondre
-            </ControlButton>
-          </article>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <ConversationContext.Provider
@@ -487,7 +307,7 @@ export default function DailyFrenchConversation({
                 disabled={busy}
                 onClick={() => void makeNewVersion()}
               >
-                <WandSparkles size={17} />
+                <AiIcon size={17} />
               </ControlButton>
             </ControlGroup>
           </nav>
@@ -538,10 +358,6 @@ export default function DailyFrenchConversation({
                     ? "Votre conversation"
                     : "En conversation"}
                 </span>
-                <span className={c.saved}>
-                  <CorrectIcon size={12} />{" "}
-                  {busy ? "Enregistrement…" : "Progression enregistrée"}
-                </span>
               </header>
               {!attempt ? (
                 <div className={c.welcome}>
@@ -562,264 +378,55 @@ export default function DailyFrenchConversation({
                   />
                   <ControlButton
                     variant="primary"
+                    size="comfortable"
                     disabled={busy}
+                    icon={
+                      busy ? (
+                        <LoadingIcon size={16} className="motion-turn" />
+                      ) : (
+                        <MessageCircle size={16} />
+                      )
+                    }
                     onClick={() => void startFresh()}
                   >
-                    {busy ? (
-                      <LoadingIcon size={16} className="spin" />
-                    ) : (
-                      <MessageCircle size={16} />
-                    )}{" "}
                     Commencer cette conversation
                   </ControlButton>
                 </div>
               ) : (
-                <>
-                  {attempt.completed && (
-                    <header className={c.completion}>
-                      <CheckCircle2 size={27} />
-                      <div>
-                        <h2>Conversation terminée.</h2>
-                        <p>
-                          {score} réponses naturelles sur{" "}
-                          {conversation.content.turns.length}. Retrouvez votre
-                          échange ci-dessous.
-                        </p>
-                      </div>
-                      <ControlButton
-                        disabled={busy}
-                        onClick={() => void startFresh()}
-                      >
-                        <RestartIcon size={15} /> Recommencer la conversation
-                      </ControlButton>
-                    </header>
-                  )}
-                  <div className={c.progress}>
-                    <span>
-                      {attempt.completed
-                        ? "Échange complet"
-                        : `Tour ${String(index + 1).padStart(2, "0")} / ${String(conversation.content.turns.length).padStart(2, "0")}`}
-                    </span>
-                    <progress
-                      aria-label="Progression de la scène"
-                      value={answeredCount}
-                      max={conversation.content.turns.length}
-                    />
-                    <span>
-                      {answeredCount} / {conversation.content.turns.length}
-                    </span>
-                  </div>
-                  <section
-                    aria-label={
-                      attempt.completed
-                        ? "Conversation complète"
-                        : "Fil de la conversation"
-                    }
-                    className={c.thread}
-                    ref={thread}
-                    tabIndex={0}
-                  >
-                    {visibleTurns.map((item, turnIndex) => {
-                      const cast = people.find(
-                        (entry) => entry.name === item.speaker,
-                      )!;
-                      const answerIndex = attempt.answers[String(turnIndex)];
-                      const answer =
-                        answerIndex === undefined
-                          ? undefined
-                          : item.options[answerIndex];
-                      const isCurrent =
-                        turnIndex === index && !attempt.completed;
-                      return (
-                        <article
-                          className={c.exchange}
-                          key={`${attempt.id}-${turnIndex}`}
-                          aria-label={`Échange ${turnIndex + 1}`}
-                        >
-                          <div className={c.partnerRow}>
-                            <div className={c.smallPortrait}>
-                              <ListeningAvatar
-                                seed={cast.seed}
-                                gender={cast.gender}
-                                small
-                                emotion={turnEmotion({
-                                  text: item.partnerFrench,
-                                })}
-                                speaking={
-                                  !!(
-                                    playback.audio?.playing &&
-                                    playback.audio.speaker === cast.name &&
-                                    isCurrent
-                                  )
-                                }
-                              />
-                            </div>
-                            <div className={c.partnerMessage}>
-                              <span className={c.sender}>{item.speaker}</span>
-                              {isCurrent && typing ? (
-                                <div
-                                  className={c.typing}
-                                  role="status"
-                                  aria-label={`${item.speaker} prépare sa réplique`}
-                                >
-                                  <i />
-                                  <i />
-                                  <i />
-                                </div>
-                              ) : (
-                                <ConversationText
-                                  text={item.partnerFrench}
-                                  english={item.partnerEnglish}
-                                  label={`réplique ${turnIndex + 1}`}
-                                  speaker={item.speaker}
-                                >
-                                  {isCurrent ? (
-                                    <HighlightedText
-                                      text={item.partnerFrench}
-                                      notes={item.coach}
-                                      selected={selectedCoach}
-                                      onSelect={(note) => {
-                                        setSelectedCoach(note);
-                                        setSavedWordId(null);
-                                      }}
-                                    />
-                                  ) : undefined}
-                                </ConversationText>
-                              )}
-                            </div>
-                          </div>
-                          {answer && (
-                            <div className={c.learnerRow}>
-                              <div className={c.learnerMessage}>
-                                <span className={c.sender}>
-                                  Vous <CorrectIcon size={12} />
-                                </span>
-                                <ConversationText
-                                  key={answer.french}
-                                  text={answer.french}
-                                  english={answer.english}
-                                  label={`votre message ${turnIndex + 1}`}
-                                />
-                              </div>
-                            </div>
-                          )}
-                          {attempt.completed &&
-                            answer &&
-                            answerIndex !== item.correctIndex && (
-                              <div className={c.reviewCorrection}>
-                                <span className={c.eyebrow}>
-                                  Une formulation plus naturelle
-                                </span>
-                                <ConversationText
-                                  text={item.options[item.correctIndex].french}
-                                  english={
-                                    item.options[item.correctIndex].english
-                                  }
-                                  label={`suggestion du coach ${turnIndex + 1}`}
-                                />
-                              </div>
-                            )}
-                        </article>
-                      );
-                    })}
-                  </section>
-                  {!attempt.completed && turn && !typing && (
-                    <section
-                      className={c.replyArea}
-                      aria-label="Choisir votre réponse"
-                      key={`${attempt.id}-${index}`}
+                <ConversationQuiz
+                  key={attempt.id}
+                  conversation={conversation}
+                  attempt={attempt}
+                  people={people}
+                  speakingName={
+                    playback.audio?.playing ? playback.audio.speaker : undefined
+                  }
+                  typing={typing}
+                  selectedCoach={selectedCoach}
+                  answers={answers}
+                  onSelectCoach={(note) => {
+                    setSelectedCoach(note);
+                    setSavedWordId(null);
+                  }}
+                  onView={setView}
+                  onAnswers={setAnswers}
+                  onFinished={() => {
+                    setAttempt((current) =>
+                      current ? { ...current, completed: true } : current,
+                    );
+                    router.refresh();
+                  }}
+                  restart={
+                    <ControlButton
+                      size="row"
+                      disabled={busy}
+                      icon={<RestartIcon size={16} />}
+                      onClick={() => void startFresh()}
                     >
-                      {currentAnswer ? (
-                        <>
-                          <div className={c.feedback} key={selectedAnswer}>
-                            <span className={c.feedbackIcon}>
-                              {selectedAnswer === turn.correctIndex ? (
-                                <CheckCircle2 size={18} />
-                              ) : (
-                                <HintIcon size={18} />
-                              )}
-                            </span>
-                            <div>
-                              <span className={c.eyebrow}>
-                                {selectedAnswer === turn.correctIndex
-                                  ? "Bien dans la conversation"
-                                  : "Le conseil du coach"}
-                              </span>
-                              <ConversationText
-                                text={currentAnswer.feedbackFrench}
-                                label={`conseil du tour ${index + 1}`}
-                              />
-                              {selectedAnswer !== turn.correctIndex && (
-                                <ConversationText
-                                  text={turn.options[turn.correctIndex].french}
-                                  english={
-                                    turn.options[turn.correctIndex].english
-                                  }
-                                  label="formulation plus naturelle"
-                                />
-                              )}
-                            </div>
-                          </div>
-                          <details className={c.retry}>
-                            <summary>Essayer une autre réponse</summary>
-                            {replies()}
-                          </details>
-                        </>
-                      ) : (
-                        <>
-                          <span className={c.eyebrow}>
-                            <Send size={12} /> À vous de répondre
-                          </span>
-                          <ConversationText
-                            text={turn.promptFrench}
-                            english={turn.promptEnglish}
-                            label="votre intention"
-                            heading="h2"
-                            className={c.prompt}
-                          />
-                          <p className={c.replyHint}>
-                            Explorez les mots, écoutez, puis envoyez votre
-                            réponse.
-                          </p>
-                          {replies()}
-                        </>
-                      )}
-                      <footer className={c.turnNav}>
-                        <ControlButton
-                          variant="icon"
-                          tooltip="Précédent"
-                          disabled={busy || index === 0}
-                          onClick={() => void moveTo(index - 1)}
-                        >
-                          <ChevronLeft size={17} />
-                        </ControlButton>
-                        <span>
-                          {index + 1} / {conversation.content.turns.length}
-                        </span>
-                        <ControlButton
-                          variant="primary"
-                          disabled={busy || selectedAnswer === undefined}
-                          onClick={() =>
-                            void moveTo(
-                              index === conversation.content.turns.length - 1
-                                ? index
-                                : index + 1,
-                            )
-                          }
-                        >
-                          {index === conversation.content.turns.length - 1 ? (
-                            <CorrectIcon size={16} />
-                          ) : (
-                            <ContinueIcon size={16} />
-                          )}
-                          {index === conversation.content.turns.length - 1
-                            ? "Terminer"
-                            : "Continuer"}
-                        </ControlButton>
-                      </footer>
-                    </section>
-                  )}
-                </>
+                      Recommencer la conversation
+                    </ControlButton>
+                  }
+                />
               )}
             </main>
             <aside className={c.sidebar}>
@@ -870,7 +477,7 @@ export default function DailyFrenchConversation({
               </section>
               <section className={c.mission} aria-label="Votre défi">
                 <span className={c.eyebrow}>
-                  <Flag size={13} /> Votre défi
+                  <FlagIcon size={13} /> Votre défi
                 </span>
                 <ConversationText
                   text={conversation.objectiveFrench}
@@ -955,7 +562,7 @@ export default function DailyFrenchConversation({
                               className={s.pillLink}
                               href={`/vocabulary?mode=dictionary&open=${encodeURIComponent(savedWordId)}`}
                             >
-                              <CheckCircle2 size={14} /> Enregistré · voir la
+                              <CorrectIcon size={14} /> Enregistré · voir la
                               fiche
                             </Link>
                           ) : (
