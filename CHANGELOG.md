@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+16 — 2026-11-08 · Development
+
+- « Fil du jour » reads as today's agenda: the topic and situation set the scene, then « Mots du jour », « Point de grammaire » and « Étape suivante » as numbered steps.
+- The words of the day are larger word chips you can hover, and each step is ticked once that part of the day is done.
+
 ## 1.7.15+15 — 2026-11-08 · Development
 
 - New « Mes progrès » page: your six competences side by side, with the sessions you finished in the last 8 weeks and, with a programme, the minutes you validated in each.
