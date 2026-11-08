@@ -153,7 +153,11 @@
 :global(html[data-theme="dark"]) .row[data-whole-row]:hover {
   background-color: var(--surface-soft) !important;
 }
-:global(html[data-theme="dark"]) .row[data-whole-row] .title {
+/* Traced (12.13): « html[data-theme="dark"] main :is(button, a.button, [role="button"]):hover:not(…) »
+ * paints soft-strong with !important at (0,6,3) on the title while it's hovered. This beats it until
+ * the app-wide removal (branch claude/overhaul-dark-boxes) takes that rule out. */
+:global(html[data-theme="dark"]) .row.row[data-whole-row] .title.title,
+:global(html[data-theme="dark"]) .row.row[data-whole-row] .title.title:hover {
   background-color: transparent !important;
 }
 @media (prefers-reduced-motion: reduce) {

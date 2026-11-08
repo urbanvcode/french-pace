@@ -284,14 +284,28 @@ for (const theme of ["light", "dark"])
     expect(gaps.bottom).toBeGreaterThanOrEqual(2);
     const session = page.getByRole("region", { name: "Séance" });
     const row = session.locator("article").first();
-    await row.hover({ position: { x: 200, y: 10 } });
+    // Hover the title itself (the user's case): legacy rules paint a button while it's hovered.
+    await row.locator('[aria-label^="Voir les consignes"]').hover();
     const fill = await row.evaluate((el) => {
       const own = getComputedStyle(el).backgroundColor;
-      const title = el.querySelector('[aria-label^="Voir les consignes"]') as HTMLElement;
-      return { own, title: getComputedStyle(title).backgroundColor };
+      const clear = /^(rgba\(\d+, \d+, \d+, 0\)|none|transparent)$/;
+      const boxes: string[] = [];
+      // Every descendant and pseudo-element, except the shared controls and marks that are meant
+      // to be filled: none may paint a fill different from the row's own.
+      for (const node of el.querySelectorAll("*")) {
+        if (node.closest("[class*=ControlButton-module__], [class*=SkillMark-module__]")) continue;
+        for (const pseudo of [null, "::before", "::after"]) {
+          const s = getComputedStyle(node, pseudo);
+          if (pseudo && (s.content === "none" || s.content === "normal")) continue;
+          for (const value of [s.backgroundColor, s.backgroundImage, s.boxShadow])
+            if (!clear.test(value) && value !== own)
+              boxes.push(`${node.tagName.toLowerCase()}${pseudo || ""}.${String(node.className).slice(0, 40)}: ${value}`);
+        }
+      }
+      return { own, boxes };
     });
     expect(fill.own, "the row itself is filled on hover").not.toBe("rgba(0, 0, 0, 0)");
-    expect(fill.title, "the title has no box of its own").toBe("rgba(0, 0, 0, 0)");
+    expect(fill.boxes, "nothing inside the row paints a box of its own").toEqual([]);
     // A click anywhere on the row, away from the title, opens the activity's popup.
     await row.click({ position: { x: 200, y: 10 } });
     await expect(page.locator("dialog:modal")).toBeVisible();
