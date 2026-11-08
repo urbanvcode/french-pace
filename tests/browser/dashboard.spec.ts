@@ -637,6 +637,9 @@ test.describe("home schedule", () => {
 test.describe("home readability", () => {
   test.beforeEach(async () => {
     await installDashboardPlan();
+    // An earlier test may have left today's edition behind.
+    await db.newsEdition.deleteMany({});
+    await db.newsStory.deleteMany({});
     await seedEdition(localDate(new Date()), "lecture");
   });
   test.afterEach(async () => {

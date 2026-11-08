@@ -72,7 +72,7 @@ export default function DailyWordSpotlight({
             className={s.wordLine}
             style={{ "--word-length": featured.french.length } as CSSProperties}
           >
-            <h2 aria-label={featured.french} data-word-title>
+            <h2 aria-label={featured.french} data-word-title data-fitted-type>
               <AnimatedWord text={featured.french} lit={lit} />
             </h2>
             <ControlButton
