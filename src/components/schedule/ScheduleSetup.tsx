@@ -452,7 +452,7 @@ export default function ScheduleSetup({
                 </label>
               )}
               {calculation.error && (
-                <p role="alert" className="pl-warning">
+                <p role="alert" className="pl-warning" data-part="problem">
                   {calculation.error}
                 </p>
               )}
@@ -583,7 +583,7 @@ export default function ScheduleSetup({
           </aside>
         </div>
         {preview?.warning && (
-          <div className="pl-warning pl-wide" role="alert">
+          <div className="pl-warning pl-wide" role="alert" data-part="problem">
             <strong>Un objectif très intensif</strong>
             <p>{preview.warning}</p>
             <button

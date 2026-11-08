@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import { motionMs } from "@/lib/motion";
 import ControlButton, { ControlGroup } from "./ControlButton";
-import { CloseIcon, CorrectIcon } from "./icons";
+import { CloseIcon, CorrectIcon, iconSize } from "./icons";
 import s from "./Dialog.module.css";
 
 /**
@@ -31,6 +31,8 @@ export default function Dialog({
   size = "regular",
   dismissible = true,
   initialFocus,
+  closeButton = false,
+  scrollBody = false,
   className = "",
 }: {
   open: boolean;
@@ -42,7 +44,15 @@ export default function Dialog({
   actions?: ReactNode;
   children?: ReactNode;
   role?: "dialog" | "alertdialog";
-  size?: "small" | "regular";
+  /** "wide" for a dialog that holds a list or a form, such as the Planifier's. */
+  size?: "small" | "regular" | "wide";
+  /** A round « Fermer » button in the corner, for dialogs with no cancel action of their own. */
+  closeButton?: boolean;
+  /**
+   * For long content: the title and « Fermer » stay put while the body scrolls in its own region,
+   * which the keyboard can reach.
+   */
+  scrollBody?: boolean;
   /** False while something must finish: Escape and outside clicks do nothing. */
   dismissible?: boolean;
   initialFocus?: RefObject<HTMLElement | null>;
@@ -99,7 +109,7 @@ export default function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       data-closing={closing || undefined}
-      className={`material-dialog ${closing ? "motion-exit" : "motion-enter"} ${s.dialog} ${s[size]} ${className}`}
+      className={`material-dialog ${closing ? "motion-exit" : "motion-enter"} ${s.dialog} ${s[size]} ${scrollBody ? s.scrolling : ""} ${className}`}
       onCancel={(event) => {
         event.preventDefault();
         request();
@@ -116,8 +126,20 @@ export default function Dialog({
           request();
       }}
     >
-      {icon && <div className={s.icon}>{icon}</div>}
-      <h2 id={titleId} className={s.title}>
+      {closeButton && (
+        <ControlButton
+          variant="icon"
+          tooltip="Fermer"
+          aria-label="Fermer"
+          className={s.close}
+          disabled={!dismissible}
+          onClick={request}
+        >
+          <CloseIcon size={iconSize.md} />
+        </ControlButton>
+      )}
+      {icon && <div className={s.icon} data-part="dialog-icon">{icon}</div>}
+      <h2 id={titleId} className={`${s.title} ${closeButton ? s.titleBesideClose : ""}`}>
         {title}
       </h2>
       {description && (
@@ -125,7 +147,19 @@ export default function Dialog({
           {description}
         </p>
       )}
-      {children && <div className={s.body}>{children}</div>}
+      {children &&
+        (scrollBody ? (
+          <div
+            className={`${s.body} ${s.scrollRegion}`}
+            role="region"
+            aria-label="Contenu de la fenêtre"
+            tabIndex={0}
+          >
+            {children}
+          </div>
+        ) : (
+          <div className={s.body}>{children}</div>
+        ))}
       {actions && <div className={s.actions}>{actions}</div>}
     </dialog>,
     document.body,

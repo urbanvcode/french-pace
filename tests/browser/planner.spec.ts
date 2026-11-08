@@ -422,7 +422,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/schedule");
-  const timeSegments = page.locator(".pl-progress-by-activity > span");
+  const timeSegments = page.locator("[data-part=activity-time] > span");
   await expect(timeSegments).toHaveCount(3);
   const longestSegment = (await timeSegments.nth(0).boundingBox())!;
   const shorterSegment = (await timeSegments.nth(1).boundingBox())!;
@@ -451,7 +451,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     { times: 1 },
   );
   await check.click();
-  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+  await expect(page.locator("[data-part=problem]")).toContainText(
     "réessayez",
   );
   await page.getByRole("button", { name: "Réessayer", exact: true }).click();
@@ -481,9 +481,9 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Mois", exact: true }).click();
-  await expect(page.locator(".pl-calendar")).toBeVisible();
+  await expect(page.locator("[data-part=calendar]")).toBeVisible();
   await expect(
-    page.locator(".pl-month-grid .pl-month-skills").first(),
+    page.locator("[data-part=month-grid] [data-part=month-skills]").first(),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/planner-month-skill-colors.png",
@@ -530,7 +530,7 @@ test("history opens centered and wizard stages read as individual step cards", a
   await page.goto("/schedule");
   await page.getByRole("button", { name: "Historique", exact: true }).click();
   const activeItem = page
-    .locator(".pl-history-item.is-active")
+    .locator("[data-part=history-item][data-active]")
     .filter({ hasText: prefix });
   await expect(activeItem).toBeVisible();
   await expect(activeItem.getByText("Programme actif")).toBeVisible();
@@ -566,13 +566,13 @@ test("history opens centered and wizard stages read as individual step cards", a
   await regeneration
     .getByRole("button", { name: "Appliquer ces changements", exact: true })
     .click();
-  await expect(page.locator(".pl-notice")).toContainText(
+  await expect(page.locator("[data-part=notice]")).toContainText(
     "3 séances régénérées",
   );
   await page.unroute(`**/api/schedule/${fixtureId}/regenerate`);
   await page.reload();
   await page.getByRole("button", { name: "Historique", exact: true }).click();
-  const box = await page.locator(".pl-dialog").boundingBox();
+  const box = await page.locator("dialog:modal").boundingBox();
   expect(box).not.toBeNull();
   const viewport = page.viewportSize()!;
   expect(Math.abs(box!.x + box!.width / 2 - viewport.width / 2)).toBeLessThan(
@@ -624,7 +624,7 @@ test("wizard keeps choices, previews only in review, handles overload and manual
   await page
     .getByLabel("Date de fin souhaitée", { exact: true })
     .fill(addDays(today, 7));
-  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+  await expect(page.locator("[data-part=problem]")).toContainText(
     "optimisée à 3h30",
   );
   await page
@@ -678,7 +678,7 @@ test("rescheduling previews before applying and rejects stale state", async ({
   await page
     .getByRole("button", { name: "Prévisualiser les changements", exact: true })
     .click();
-  await expect(page.locator(".pl-reschedule-preview")).toBeVisible();
+  await expect(page.locator("[data-part=reschedule-preview]")).toBeVisible();
   const update = await request.patch(`/api/schedule/${fixtureId}/day`, {
     data: {
       dateKey: today,
@@ -691,7 +691,7 @@ test("rescheduling previews before applying and rejects stale state", async ({
   await page
     .getByRole("button", { name: "Appliquer ces changements", exact: true })
     .click();
-  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+  await expect(page.locator("[data-part=problem]")).toContainText(
     "Le programme a changé",
   );
   await page

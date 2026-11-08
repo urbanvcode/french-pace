@@ -3,11 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { PlanIcon, TodayIcon, WarningIcon, iconSize } from "@/components/ui/icons";
-import LiquidGlass from "@/components/ui/LiquidGlass";
-import MomentMark from "@/components/ui/MomentMark";
-import { ProgressBar } from "@/components/ui/Progress";
-import Surface from "@/components/ui/Surface";
-import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
+import DayPlan from "@/components/schedule/DayPlan";
 import { swellWash } from "@/lib/page-wash";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { useGlide } from "@/lib/use-glide";
@@ -85,76 +81,58 @@ export default function TodayPlanCard({
   }
 
   return (
-    <Surface
-      as="section"
+    <DayPlan
       ref={panel}
-      material="panel"
-      padding="none"
-      className={`${s.panel} ${s.schedule} motion-enter`}
+      label="Programme du jour"
+      kicker="Aujourd’hui"
+      homeBadge
+      className={`${s.panel} motion-enter`}
       style={{ "--motion-order": 4 } as CSSProperties}
-      aria-label="Programme du jour"
-    >
-      <div className={s.scheduleHead}>
-        <span className={s.kicker}>Aujourd’hui</span>
-        {plan.activities.length > 0 && (
-          <LiquidGlass guardReading carriesText className={s.count} aria-hidden="true" data-home-badge>
-            {checkedCount}/{plan.activities.length}
-            <MomentMark name="results" trigger={finishes} size="lg" />
-          </LiquidGlass>
-        )}
-      </div>
-      {plan.activities.length > 0 ? (
-        <>
-          <ProgressBar
-            className={s.progress}
-            max={plan.activities.length}
-            value={checkedCount}
-            label="Progression du programme du jour"
-          />
-          <ActivityCards
-            scheduleId={plan.scheduleId}
-            compact
-            dashboard
-            showOverview={false}
-            activities={plan.activities.map(
-              (a) =>
-                ({
-                  ...a.source,
-                  id: a.id,
-                  title: a.title,
-                  guidance: a.description,
-                  minutes: a.minutes || 0,
-                  checked: a.checked,
-                  appLink: a.href,
-                  appLinkLabel: a.linkLabel,
-                }) as Activity,
-            )}
-            pending={busy || !canUpdate}
-            onToggle={(activity) => void toggleActivity(activity.id)}
-          />
-          {error && (
-            <p role="alert" className={s.problem}>
-              <WarningIcon size={iconSize.md} />
-              {error}
-            </p>
-          )}
-          <div className={s.scheduleFoot}>
-            <span aria-live="polite">
-              {finished
-                ? "Programme terminé. Bravo."
-                : `Encore ${formatMinutes(remainingMinutes)}`}
-            </span>
-            <ControlLink
-              href={plan.href}
-              variant="quiet"
-              size="row"
-              icon={<TodayIcon size={iconSize.md} />}
-            >
-              Voir le planning complet
-            </ControlLink>
-          </div>
-        </>
-      ) : (
+      finishes={finishes}
+      scheduleId={plan.scheduleId}
+      activities={plan.activities.map(
+        (a) =>
+          ({
+            ...a.source,
+            id: a.id,
+            title: a.title,
+            guidance: a.description,
+            minutes: a.minutes || 0,
+            checked: a.checked,
+            appLink: a.href,
+            appLinkLabel: a.linkLabel,
+          }) as Activity,
+      )}
+      pending={busy || !canUpdate}
+      onToggle={(activity) => void toggleActivity(activity.id)}
+      problem={
+        error && (
+          <p role="alert" className={s.problem}>
+            <WarningIcon size={iconSize.md} />
+            {error}
+          </p>
+        )
+      }
+      footText={
+        plan.activities.length > 0
+          ? finished
+            ? "Programme terminé. Bravo."
+            : `Encore ${formatMinutes(remainingMinutes)}`
+          : undefined
+      }
+      footAction={
+        plan.activities.length > 0 && (
+          <ControlLink
+            href={plan.href}
+            variant="quiet"
+            size="row"
+            icon={<TodayIcon size={iconSize.md} />}
+          >
+            Voir le planning complet
+          </ControlLink>
+        )
+      }
+      empty={
         <div className={s.empty}>
           <p>{plan.title}</p>
           <small>{plan.description}</small>
@@ -174,7 +152,7 @@ export default function TodayPlanCard({
               : "Voir le planning complet"}
           </ControlLink>
         </div>
-      )}
-    </Surface>
+      }
+    />
   );
 }

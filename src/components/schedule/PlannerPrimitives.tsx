@@ -1,9 +1,13 @@
 "use client";
+import Chip from "@/components/ui/Chip";
+import Dialog from "@/components/ui/Dialog";
+import { CorrectIcon, iconSize } from "@/components/ui/icons";
+import s from "./PlannerPrimitives.module.css";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { X, type LucideIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import dialogStyles from "./PlannerDialog.module.css";
-import InteractiveText from "@/components/vocabulary/InteractiveText";
-import { useEffect, useRef } from "react";
-import { Check, X, type LucideIcon } from "lucide-react";
 import { WEEKDAYS } from "@/lib/schedule/planner";
 import {
   skillColors,
@@ -38,12 +42,12 @@ export function WeekdayPicker({
   onChange: (days: number[]) => void;
 }) {
   return (
-    <div className="pl-weekdays" role="group" aria-label="Jours d’étude">
+    <div className={s.weekdays} role="group" aria-label="Jours d’étude">
       {WEEKDAYS.map((label, i) => (
-        <button
+        <Chip
           key={label}
-          type="button"
-          aria-pressed={value.includes(i + 1)}
+          selected={value.includes(i + 1)}
+          icon={value.includes(i + 1) ? <CorrectIcon size={iconSize.sm} /> : undefined}
           onClick={() =>
             onChange(
               value.includes(i + 1)
@@ -53,13 +57,54 @@ export function WeekdayPicker({
           }
         >
           {label}
-          <span>{value.includes(i + 1) ? <Check size={13} /> : "—"}</span>
-        </button>
+        </Chip>
       ))}
     </div>
   );
 }
 export { default as ActivityCards } from "./ActivityBoard";
+/**
+ * The Planifier's dialogs (12.13), on the shared Dialog: frost,
+ * a round « Fermer », Escape and a click outside. The title keeps word hover.
+ */
+export function PlanifierDialog({
+  title,
+  titleIcon,
+  wide = false,
+  className = "",
+  children,
+  onClose,
+}: {
+  title: string;
+  titleIcon?: React.ReactNode;
+  wide?: boolean;
+  className?: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      open
+      closeButton
+      scrollBody
+      size="wide"
+      onClose={onClose}
+      icon={titleIcon}
+      title={<InteractiveText text={title} />}
+      className={`${s.dialog} ${wide ? s.wide : ""} ${className}`}
+    >
+      <div className={s.dialogBody} data-part="dialog-body">
+        {children}
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * The old dialog frame, kept only for screens outside the Planifier that still lay their content out
+ * with its legacy rules (on-demand and scheduled activities, the listening player, card updates).
+ * 14.0 moves them to PlanifierDialog's shared Dialog.
+ */
 export function PlannerDialog({
   title,
   titleIcon,
@@ -125,5 +170,19 @@ export function PlannerDialog({
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** The row of actions at the foot of a Planifier dialog. */
+export function DialogActions({ children }: { children: React.ReactNode }) {
+  return <footer className={s.actions}>{children}</footer>;
+}
+
+/** A problem inside the Planifier, with its retry beside it. */
+export function PlannerProblem({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="alert" className={s.problem} data-part="problem">
+      {children}
+    </div>
   );
 }

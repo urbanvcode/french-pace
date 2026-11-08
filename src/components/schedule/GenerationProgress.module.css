@@ -4,7 +4,7 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--soft);
-  color: var(--green-strong);
+  color: var(--action);
 }
 .heading {
   display: flex;
@@ -29,26 +29,26 @@
   overflow: hidden;
   appearance: none;
   background: var(--line);
-  accent-color: var(--green);
+  accent-color: var(--action-tone);
 }
 .bar::-webkit-progress-bar {
   background: var(--line);
   border-radius: 99px;
 }
 .bar::-webkit-progress-value {
-  background: var(--green);
+  background: var(--action-tone);
   border-radius: 99px;
   transition: width 0.3s ease;
 }
 .bar::-moz-progress-bar {
-  background: var(--green);
+  background: var(--action-tone);
   border-radius: 99px;
 }
 .bar:indeterminate {
   background: linear-gradient(
     90deg,
     var(--line) 20%,
-    var(--green) 50%,
+    var(--action-tone) 50%,
     var(--line) 80%
   );
   background-size: 200% 100%;

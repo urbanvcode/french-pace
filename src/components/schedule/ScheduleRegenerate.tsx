@@ -12,7 +12,7 @@ import {
   formatMinutes,
   type Activity,
 } from "@/lib/schedule/planner";
-import { ActivityCards, PlannerDialog } from "./PlannerPrimitives";
+import { ActivityCards, DialogActions, PlanifierDialog, PlannerProblem } from "./PlannerPrimitives";
 
 type Preview = {
   ready?: boolean;
@@ -99,7 +99,7 @@ export default function ScheduleRegenerate({
     <>
       <ControlButton
         variant="icon"
-        className={compact ? "pl-history-regenerate" : undefined}
+        data-part={compact ? "history-regenerate" : undefined}
         tooltip="Régénérer avec les paramètres actuels"
         aria-label={`Régénérer ${title} avec les paramètres actuels`}
         onClick={() => {
@@ -112,7 +112,7 @@ export default function ScheduleRegenerate({
         <RefreshIcon size={iconSize.md} />
       </ControlButton>
       {open && (
-        <PlannerDialog
+        <PlanifierDialog
           title="Régénérer mon programme"
           onClose={() => {
             if (!busy) setOpen(false);
@@ -179,7 +179,7 @@ export default function ScheduleRegenerate({
             </div>
           )}
           {error && (
-            <div role="alert" className="pl-warning">
+            <PlannerProblem>
               {error}
               <ControlButton
                 variant="quiet"
@@ -194,9 +194,9 @@ export default function ScheduleRegenerate({
               >
                 Préparer un nouvel aperçu
               </ControlButton>
-            </div>
+            </PlannerProblem>
           )}
-          <footer className="pl-dialog-actions">
+          <DialogActions>
             <ControlButton
               variant="secondary"
               size="row"
@@ -233,8 +233,8 @@ export default function ScheduleRegenerate({
                       : "Préparer l’aperçu"}
               </ControlButton>
             )}
-          </footer>
-        </PlannerDialog>
+          </DialogActions>
+        </PlanifierDialog>
       )}
     </>
   ));

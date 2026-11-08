@@ -22,7 +22,7 @@ import { preparePlannerLesson } from "@/lib/schedule/lesson-draft";
 import { vocabularyLaunchLink } from "@/lib/schedule/vocabulary-draft";
 import { activityOutcomes } from "@/lib/schedule/daily-blocks";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
-import { PlannerDialog, skills } from "./PlannerPrimitives";
+import { PlanifierDialog, skills } from "./PlannerPrimitives";
 import DayRow, { dayRowClass } from "@/components/dashboard/DayRow";
 import s from "./ActivityBoard.module.css";
 import StageLabel from "./StageLabel";
@@ -310,7 +310,7 @@ export default function ActivityBoard({
         </div>
       )}
       {activity && (
-        <PlannerDialog
+        <PlanifierDialog
           wide
           titleIcon={
             <span
@@ -418,7 +418,7 @@ export default function ActivityBoard({
               </div>
             )}
           </div>
-        </PlannerDialog>
+        </PlanifierDialog>
       )}
     </div>
   );

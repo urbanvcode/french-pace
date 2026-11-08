@@ -57,7 +57,7 @@ import ScheduleSetup from "./ScheduleSetup";
 import ScheduleCalendar from "./ScheduleCalendar";
 import ScheduleDayDetail from "./ScheduleDayDetail";
 import ScheduleCatchUp from "./ScheduleCatchUp";
-import { PlannerDialog, WeekdayPicker, skills } from "./PlannerPrimitives";
+import { DialogActions, PlanifierDialog, PlannerProblem, WeekdayPicker, skills } from "./PlannerPrimitives";
 import s from "./ScheduleView.module.css";
 
 export type ScheduleDayData = {
@@ -358,7 +358,7 @@ export default function ScheduleView({
     }
   }
   const errors = error && (
-    <div role="alert" className={`pl-warning ${s.problem}`}>
+    <PlannerProblem>
       <span>{error}</span>
       {retry && (
         <ControlButton
@@ -371,15 +371,15 @@ export default function ScheduleView({
           Réessayer
         </ControlButton>
       )}
-    </div>
+    </PlannerProblem>
   );
   const historyDialog = modal === "history" && (
-    <PlannerDialog title="Vos programmes" onClose={() => setModal(null)}>
+    <PlanifierDialog title="Vos programmes" onClose={() => setModal(null)}>
       {errors}
       {pastSchedules.length ? (
         pastSchedules.map((item) => (
           <article
-            className={`pl-history-item ${s.historyItem} ${item.active ? "is-active" : ""}`}
+            className={s.historyItem} data-part="history-item" data-active={item.active || undefined}
             key={item.id}
           >
             <div>
@@ -398,8 +398,7 @@ export default function ScheduleView({
                 <ControlButton
                   variant="secondary"
                   size="row"
-                  className="pl-history-resume"
-                  icon={<PlayIcon size={iconSize.md} />}
+                                    icon={<PlayIcon size={iconSize.md} />}
                   disabled={pending}
                   onClick={() => void activate(item.id)}
                 >
@@ -420,8 +419,7 @@ export default function ScheduleView({
               <ControlButton
                 variant="icon"
                 tooltip="Supprimer ce programme"
-                className="pl-history-delete"
-                disabled={pending}
+                                disabled={pending}
                 aria-label={`Supprimer ${item.title}`}
                 onClick={() => void remove(item.id, item.title)}
               >
@@ -433,13 +431,13 @@ export default function ScheduleView({
       ) : (
         <p>Aucun programme enregistré.</p>
       )}
-    </PlannerDialog>
+    </PlanifierDialog>
   );
   if (!schedule || setup)
     return formatQuotedNodes((
       <div className={`planner ${s.page}`}>
         <PageWash />
-        <div className={`pl-setup-actions ${s.setupActions}`}>
+        <div className={s.setupActions}>
           {pastSchedules.length > 0 && (
             <ControlButton
               variant="secondary"
@@ -484,7 +482,8 @@ export default function ScheduleView({
         as="section"
         material="panel"
         padding="none"
-        className={s.journey}
+        className={`${s.journey} motion-enter`}
+        style={{ "--motion-order": 0 } as CSSProperties}
         aria-label="Mon parcours"
       >
         <header className={s.journeyTop}>
@@ -589,7 +588,7 @@ export default function ScheduleView({
               >
                 <span className={s.weekTrack}>
                   <span
-                    className={s.weekFill}
+                    className={`${s.weekFill} motion-grow`}
                     data-part="week-fill"
                     style={{ "--share": Math.min(1, share) } as CSSProperties}
                   >
@@ -664,25 +663,25 @@ export default function ScheduleView({
         </p>
       </Surface>
       {notice && (
-        <p className={`pl-notice ${s.notice}`} role="status">
+        <p className={s.notice} data-part="notice" role="status">
           {notice}
         </p>
       )}
       {!modal && errors}
       {summary.warning && (
-        <details className={`pl-warning ${s.notice}`}>
+        <details className={s.notice} data-part="warning">
           <summary>Rythme intensif · activités plafonnées à 3 h 30</summary>
           <span className={s.noticeBody}>{summary.warning}</span>
         </details>
       )}
       {Number(summary.uncoveredMinutes) > 0 && (
-        <p className={`pl-warning ${s.notice}`}>
+        <p className={s.notice} data-part="warning">
           {formatMinutes(Number(summary.uncoveredMinutes))} du parcours restent
           à programmer après la date cible.
         </p>
       )}
       {finished && (
-        <div className={`pl-notice ${s.notice}`}>
+        <div className={s.notice} data-part="notice">
           <strong>Toutes vos séances sont validées.</strong>
           <span className={s.noticeBody}>
             {remaining > 0
@@ -746,7 +745,8 @@ export default function ScheduleView({
               as="section"
               material="panel"
               padding="none"
-              className={s.panel}
+              className={`${s.panel} motion-enter`}
+              style={{ "--motion-order": 1 } as CSSProperties}
               aria-label={`Semaine ${week}`}
             >
               <header className={s.panelHead}>
@@ -773,7 +773,8 @@ export default function ScheduleView({
                 </ControlGroup>
               </header>
               <ul
-                className={s.days} data-part="week"
+                key={week}
+                className={`${s.days} motion-settle`} data-part="week"
                 aria-label="Répartition quotidienne des compétences. Sélectionnez un jour ou un segment pour afficher sa séance."
               >
                 {weekDays.map((d) => {
@@ -784,7 +785,13 @@ export default function ScheduleView({
                     .join(", ");
                   const name = WEEKDAYS[weekday(d.dateKey) - 1];
                   return (
-                    <li key={d.id} className={s.day} data-past={d.dateKey < today || undefined}>
+                    <li
+                      key={d.id}
+                      className={s.day}
+                      data-part="week-row"
+                      data-past={d.dateKey < today || undefined}
+                      data-selected={d.dateKey === day?.dateKey || undefined}
+                    >
                       <SurfaceButton
                         className={s.dayButton} data-part="week-day"
                         aria-label={`${name} ${Number(d.dateKey.slice(-2))}, ${d.isRestDay ? "repos" : d.completed ? "terminée" : formatMinutes(d.totalMinutes)}${skillNames ? ` · ${skillNames}` : ""}`}
@@ -867,7 +874,8 @@ export default function ScheduleView({
               as="section"
               material="panel"
               padding="none"
-              className={s.panel}
+              className={`${s.panel} motion-enter`}
+              style={{ "--motion-order": 2 } as CSSProperties}
               aria-label="Vos compétences"
             >
               <h2 className={s.panelTitle}>Vos compétences</h2>
@@ -911,7 +919,8 @@ export default function ScheduleView({
               as="section"
               material="panel"
               padding="none"
-              className={s.panel}
+              className={`${s.panel} motion-enter`}
+              style={{ "--motion-order": 3 } as CSSProperties}
               aria-label="Prochaine étape"
             >
               <span className={s.kicker}>
@@ -945,7 +954,7 @@ export default function ScheduleView({
               )}
             </Surface>
           </div>
-          <div className={s.main}>
+          <div className={`${s.main} motion-step-forward`} key={view}>
             {view === "catchup" && (
               <ScheduleCatchUp
                 entries={missed}
@@ -963,7 +972,7 @@ export default function ScheduleView({
               />
             )}
             {view === "today" && day?.dateKey !== today && (
-              <p className={`pl-notice ${s.notice}`}>
+              <p className={s.notice} data-part="notice">
                 {today > schedule.endDate
                   ? "Votre calendrier est terminé. Adaptez le plan pour reprendre les activités restantes."
                   : `Pas de séance aujourd’hui. Voici votre prochaine séance disponible : ${day ? formatDate(day.dateKey) : ""}.`}
@@ -1009,7 +1018,7 @@ export default function ScheduleView({
       </p>
       {historyDialog}
       {modal === "adjust" && (
-        <PlannerDialog
+        <PlanifierDialog
           title="Adapter mon plan"
           onClose={() => {
             if (!pending) setModal(null);
@@ -1020,7 +1029,7 @@ export default function ScheduleView({
             réparties à partir d’aujourd’hui. Les activités validées et vos
             notes restent conservées.
           </p>
-          <label className="pl-field">
+          <label className={s.field}>
             Temps par jour d’étude
             <VisualSelect
               aria-label="Temps par jour d’étude"
@@ -1044,8 +1053,8 @@ export default function ScheduleView({
           />
           {errors}
           {preview && (
-            <div className="pl-reschedule-preview" aria-live="polite">
-              <span className="pl-kicker">APERÇU DES CHANGEMENTS</span>
+            <div className={s.preview} data-part="reschedule-preview" aria-live="polite">
+              <span className={s.kicker}>Aperçu des changements</span>
               <h3>
                 {formatDate(preview.oldEndDate)} → {formatDate(preview.endDate)}
               </h3>
@@ -1064,7 +1073,7 @@ export default function ScheduleView({
               </small>
             </div>
           )}
-          <footer className="pl-dialog-actions">
+          <DialogActions>
             <ControlButton
               variant="secondary"
               size="row"
@@ -1093,8 +1102,8 @@ export default function ScheduleView({
                   ? "Appliquer ces changements"
                   : "Prévisualiser les changements"}
             </ControlButton>
-          </footer>
-        </PlannerDialog>
+          </DialogActions>
+        </PlanifierDialog>
       )}
       {confirmDialog}
     </div>

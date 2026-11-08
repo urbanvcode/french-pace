@@ -137,8 +137,8 @@ test("planner word actions work on tile titles and inside modals; filter icons a
     .locator("article")
     .first()
     .click({ position: { x: 8, y: 8 } });
-  const modal = page.locator("dialog.pl-dialog:modal");
-  await modal.locator("header .interactive-word").first().click();
+  const modal = page.locator("dialog:modal");
+  await modal.locator("h2 .interactive-word").first().click();
   await expect(modal.locator(".global-word-menu:popover-open")).toBeVisible();
   await modal
     .locator(".global-word-menu")
@@ -270,18 +270,18 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   await expect(
     dialog.getByRole("heading", { name: "La méthode" }),
   ).toBeVisible();
-  await expect(dialog.locator("header h2 svg")).toHaveCount(1);
-  expect((await dialog.locator("header h2").innerText()).length).toBeLessThan(
+  await expect(dialog.locator("[data-part=dialog-icon] svg")).toHaveCount(1);
+  expect((await dialog.locator("h2").first().innerText()).length).toBeLessThan(
     120,
   );
   await expect(dialog).toHaveCSS("overflow", "hidden");
   const content = dialog.getByRole("region", { name: "Contenu de la fenêtre" });
   await expect(content).toHaveCSS("overflow-y", "auto");
-  const headerTop = (await dialog.locator("header").first().boundingBox())!.y;
+  const headerTop = (await dialog.locator("h2").first().boundingBox())!.y;
   await content.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
-  expect((await dialog.locator("header").first().boundingBox())!.y).toBe(headerTop);
+  expect((await dialog.locator("h2").first().boundingBox())!.y).toBe(headerTop);
   await content.evaluate((element) => {
     element.scrollTop = 0;
   });

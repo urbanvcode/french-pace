@@ -1,0 +1,145 @@
+/* The Planifier's day panel (12.13). Tokens only; motion only when something changes. */
+.panel.panel {
+  gap: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+}
+.before {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.kicker {
+  display: block;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.muted {
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.muted strong {
+  color: var(--ink);
+}
+
+.rest {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) 0;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.restTitle {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* The day's thread */
+.thread {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.threadHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.threadTopic {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.threadParts {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+}
+.threadParts > div {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+.threadParts dt {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.threadParts dd {
+  margin: 0;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* The day's goal: a small ring that fills, and its line */
+.goal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.goal strong {
+  color: var(--ink);
+}
+.ring {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-circle);
+  background: conic-gradient(var(--action-tone) calc(var(--ring) * 1%), var(--line) 0);
+  mask: radial-gradient(circle, transparent 54%, var(--ink) 56%);
+  transition: background var(--motion-slow-reveal) var(--motion-ease-out);
+}
+
+/* Time by activity: grey until validated, then the competence's colour */
+.progress {
+  display: grid;
+  gap: var(--space-2);
+}
+.byActivity {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.byActivity > span {
+  flex-basis: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.byActivity > span[data-checked] {
+  background: var(--activity-colour);
+}
+
+.notes {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 680px) {
+  .panel.panel {
+    padding: var(--space-5);
+  }
+  .threadParts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .byActivity > span {
+    transition: none;
+  }
+}

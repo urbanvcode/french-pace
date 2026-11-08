@@ -161,6 +161,33 @@ test("the path leads, its weeks are solid, and a week can be opened", async ({ p
   await expect(page.locator("[data-part=metrics] > div").first()).not.toContainText(/^Pratique validée0 min/);
 });
 
+for (const theme of ["light", "dark"])
+  test(`a selected day keeps its time bar whole and on top: ${theme}`, async ({ page }) => {
+    // The user's screenshot, 2026-11-08: the selected row's ring was drawn over the bar beneath it.
+    await open(page, theme, 1440);
+    const rows = page.locator("[data-part=week-row]");
+    const studyRow = rows.filter({ has: page.locator("[data-part=day-time]") }).first();
+    await studyRow.locator("[data-part=week-day]").click();
+    await expect(studyRow).toHaveAttribute("data-selected", "true");
+    for (const state of ["selected", "hovered"]) {
+      if (state === "hovered") await studyRow.hover();
+      const result = await studyRow.evaluate((row) => {
+        const bar = row.querySelector("[data-part=day-time]") as HTMLElement;
+        const r = row.getBoundingClientRect();
+        const b = bar.getBoundingClientRect();
+        const inside = b.top >= r.top && b.bottom <= r.bottom && b.left >= r.left && b.right <= r.right;
+        // Every segment is what the pointer would hit at its centre: nothing covers it.
+        const onTop = [...bar.children].every((segment) => {
+          const s = segment.getBoundingClientRect();
+          return segment.contains(document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2));
+        });
+        return { inside, onTop, height: b.height };
+      });
+      expect(result, state).toEqual({ inside: true, onTop: true, height: result.height });
+      expect(result.height, state).toBeGreaterThan(3);
+    }
+  });
+
 test("every width and theme: no sideways scroll, every feature reachable", async ({ page }) => {
   test.setTimeout(180_000);
   if (shots) fs.mkdirSync(shots, { recursive: true });

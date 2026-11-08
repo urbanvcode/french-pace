@@ -19,7 +19,9 @@ import {
   CalendarDays,
   CalendarPlus,
   ChartNoAxesColumn,
+  ChevronDown,
   ChevronLeft,
+  Compass,
   ChevronRight,
   Flame,
   Leaf,
@@ -181,6 +183,10 @@ export const AllActivitiesIcon = List;
 export const StreakIcon = Flame;
 export const RestDayIcon = Leaf;
 export const MilestoneIcon = Target;
+/** The day's thread: its mission, words and structure. */
+export const ThreadIcon = Compass;
+/** Opens or closes a row's details in place. */
+export const DisclosureIcon = ChevronDown;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

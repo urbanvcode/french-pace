@@ -1,13 +1,17 @@
 "use client";
-import { useState } from "react";
-import {
-  Compass,
-  Leaf,
-} from "lucide-react";
-import { CorrectIcon, SaveIcon, iconSize } from "@/components/ui/icons";
-import ControlButton from "@/components/ui/ControlButton";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import TooltipButton from "@/components/ui/TooltipButton";
+import {
+  CorrectIcon,
+  RestDayIcon,
+  RestartIcon,
+  SaveIcon,
+  ThreadIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import Badge from "@/components/ui/Badge";
+import ControlButton from "@/components/ui/ControlButton";
+import TextArea from "@/components/ui/TextArea";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import {
   activitiesFor,
@@ -18,7 +22,10 @@ import {
   readJson,
   type Activity,
 } from "@/lib/schedule/planner";
-import { ActivityCards, skills } from "./PlannerPrimitives";
+import { swellWash } from "@/lib/page-wash";
+import DayPlan from "./DayPlan";
+import { skillIdOf } from "@/lib/schedule/week-blocks";
+import s from "./ScheduleDayDetail.module.css";
 import type { ScheduleDayData } from "./ScheduleView";
 
 export default function ScheduleDayDetail({
@@ -64,107 +71,92 @@ export default function ScheduleDayDetail({
       setStatus("error");
     }
   }
+  const percent = goal.required
+    ? Math.min(100, Math.round((goal.done / goal.required) * 100))
+    : 0;
+  // A day just finished plays the « results » moment over its badge, as on home.
+  const [finishes, setFinishes] = useState(0);
+  const wasCompleted = useRef(day.completed);
+  useEffect(() => {
+    if (day.completed && !wasCompleted.current) {
+      setFinishes((count) => count + 1);
+      swellWash();
+    }
+    wasCompleted.current = day.completed;
+  }, [day.completed]);
+  const remaining = sessionMinutes - validatedActivityMinutes;
   return (
-    <section className="pl-panel material-panel pl-session" aria-busy={pending}>
-      <div className="pl-session-header">
-        <div>
-          <span className="pl-kicker">
-            {day.dateKey === localDate() ? "AUJOURD’HUI" : "VOTRE SÉANCE"}
-          </span>
-          <h2>{formatDate(day.dateKey)}</h2>
-          <p>
-            <InteractiveText text={day.themeLabel || ""} />
-          </p>
-        </div>
-        <span className="pl-tag">
+    <DayPlan
+      label="Séance"
+      kicker={day.dateKey === localDate() ? "Aujourd’hui" : "Votre séance"}
+      heading={formatDate(day.dateKey)}
+      theme={day.themeLabel ? <InteractiveText text={day.themeLabel} /> : undefined}
+      aside={
+        <Badge>
           {day.isRestDay ? (
             <>
-              <Leaf size={15} />
-              Repos
+              <RestDayIcon size={iconSize.sm} aria-hidden="true" /> Repos
             </>
           ) : day.completed ? (
             <>
-              <CorrectIcon size={15} />
-              Terminée
+              <CorrectIcon size={iconSize.sm} aria-hidden="true" /> Terminée
             </>
           ) : (
             formatMinutes(day.totalMinutes)
           )}
-        </span>
-      </div>
-      {day.isRestDay ? (
-        <div className="pl-rest">
-          <Leaf size={30} />
-          <h3>Une pause fait partie du programme.</h3>
-          <p>Profitez de votre journée. Aucune activité à valider.</p>
-          {nextDay && (
-            <p>
-              Prochaine séance : <strong>{formatDate(nextDay.dateKey)}</strong>{" "}
-              · {formatMinutes(nextDay.totalMinutes)}
-            </p>
-          )}
-        </div>
-      ) : (
-        <>
+        </Badge>
+      }
+      className={s.panel}
+      busy={pending}
+      finishes={finishes}
+      scheduleId={day.scheduleId}
+      activities={activities}
+      pending={pending}
+      onToggle={onActivity}
+      before={
+        <div className={s.before}>
           {goal.mission && (
-            <div className="pl-thread" aria-label="Fil du jour">
-              <div className="pl-thread-head">
-                <span className="pl-thread-icon" aria-hidden="true">
-                  <Compass size={18} />
-                </span>
-                <div>
-                  <span className="pl-kicker">FIL DU JOUR</span>
-                  <strong>{goal.mission.topic}</strong>
-                </div>
+            <section className={s.thread} aria-label="Fil du jour">
+              <div className={s.threadHead}>
+                <ThreadIcon size={iconSize.md} aria-hidden="true" />
+                <span className={s.kicker}>Fil du jour</span>
               </div>
-              <p>{goal.mission.situation}</p>
-              <dl>
-                {goal.words.length > 0 && (
-                  <div
-                    style={
-                      {
-                        "--skill-color": skills.vocabulary.color,
-                      } as CSSProperties
-                    }
-                  >
-                    <dt>Mots du jour</dt>
-                    <dd>
-                      <ul className="pl-word-pills">
+              <strong className={s.threadTopic}>{goal.mission.topic}</strong>
+              <span className={s.muted}>{goal.mission.situation}</span>
+              {(goal.words.length > 0 || goal.structure) && (
+                <dl className={s.threadParts}>
+                  {goal.words.length > 0 && (
+                    <div>
+                      <dt>Mots du jour</dt>
+                      <dd className={s.pills}>
                         {goal.words.map((word) => (
-                          <li key={word}>{word}</li>
+                          <Badge key={word}>
+                            <InteractiveText text={word} />
+                          </Badge>
                         ))}
-                      </ul>
-                    </dd>
-                  </div>
-                )}
-                {goal.structure && (
-                  <div
-                    style={
-                      { "--skill-color": skills.grammar.color } as CSSProperties
-                    }
-                  >
-                    <dt>Structure</dt>
-                    <dd>
-                      <span className="pl-structure-pill">
-                        {goal.structure}
-                      </span>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </div>
+                      </dd>
+                    </div>
+                  )}
+                  {goal.structure && (
+                    <div>
+                      <dt>Structure</dt>
+                      <dd className={s.pills}>
+                        <Badge>
+                          <InteractiveText text={goal.structure} />
+                        </Badge>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </section>
           )}
-          <div className="pl-goal" role="status">
-            <svg className="pl-goal-ring" viewBox="0 0 36 36" aria-hidden="true">
-              <circle cx="18" cy="18" r="15" pathLength={100} />
-              <circle
-                cx="18"
-                cy="18"
-                r="15"
-                pathLength={100}
-                strokeDasharray={`${goal.required ? Math.min(100, Math.round((goal.done / goal.required) * 100)) : 0} 100`}
-              />
-            </svg>
+          <div className={s.goal} role="status">
+            <span
+              className={s.ring}
+              style={{ "--ring": percent } as CSSProperties}
+              aria-hidden="true"
+            />
             {goal.met ? (
               <span>
                 <strong>Objectif du jour atteint.</strong>{" "}
@@ -187,12 +179,13 @@ export default function ScheduleDayDetail({
               </span>
             )}
           </div>
-          <div className="pl-session-progress">
-            <span>
-              {checked} / {activities.length} activités validées
+          <div className={s.progress}>
+            <span className={s.muted}>
+              {checked} / {activities.length} activités validées · le temps de chaque activité
             </span>
             <div
-              className="pl-progress-by-activity"
+              className={s.byActivity}
+              data-part="activity-time"
               role="progressbar"
               aria-label="Activités validées"
               aria-valuemin={0}
@@ -200,51 +193,49 @@ export default function ScheduleDayDetail({
               aria-valuenow={validatedActivityMinutes}
               aria-valuetext={`${validatedActivityMinutes} minutes validées sur ${sessionMinutes} minutes prévues`}
             >
-              {activities.map((activity) => (
-                <span
-                  key={activity.id}
-                  className={activity.checked ? "is-checked" : ""}
-                  style={
-                    {
-                      "--activity-color":
-                        skills[activity.skill]?.color || "var(--action-tone)",
-                      flex: `0 0 ${(activity.minutes / Math.max(1, sessionMinutes)) * 100}%`,
-                    } as React.CSSProperties
-                  }
-                />
-              ))}
+              {activities.map((activity) => {
+                const id = skillIdOf(activity.skill);
+                return (
+                  <span
+                    key={activity.id}
+                    data-checked={activity.checked || undefined}
+                    style={
+                      {
+                        "--activity-colour": id ? `var(--skill-${id})` : "var(--action-tone)",
+                        flexGrow: activity.minutes,
+                      } as CSSProperties
+                    }
+                  />
+                );
+              })}
             </div>
           </div>
-          <ActivityCards
-            scheduleId={day.scheduleId}
-            activities={activities}
-            pending={pending}
-            onToggle={onActivity}
-          />
-          <footer className="pl-session-footer">
-            <small>
-              Les pauses ne sont pas comptées comme du temps d’étude.
-            </small>
-            <TooltipButton
-              className="pl-icon-button"
-              tooltip={
-                day.completed ? "Rouvrir la journée" : "Valider la journée"
-              }
-              aria-label={
-                day.completed ? "Rouvrir la journée" : "Valider la journée"
-              }
-              disabled={pending}
-              onClick={onDay}
-            >
-              <CorrectIcon size={18} />
-            </TooltipButton>
-          </footer>
-        </>
-      )}
-      <div className="pl-notes">
-        <label htmlFor={`notes-${day.id}`}>Notes personnelles</label>
-        <textarea
+        </div>
+      }
+      empty={
+        <div className={s.rest}>
+          <RestDayIcon size={iconSize.xl} aria-hidden="true" />
+          <h3 className={s.restTitle}>
+            {day.isRestDay ? "Une pause fait partie du programme." : "Aucune activité ce jour-là."}
+          </h3>
+          <span className={s.muted}>
+            {day.isRestDay
+              ? "Profitez de votre journée. Aucune activité à valider."
+              : "Adaptez votre programme pour organiser la suite."}
+          </span>
+          {nextDay && (
+            <span className={s.muted}>
+              Prochaine séance : <strong>{formatDate(nextDay.dateKey)}</strong> ·{" "}
+              {formatMinutes(nextDay.totalMinutes)}
+            </span>
+          )}
+        </div>
+      }
+      after={
+        <TextArea
+          className={s.notes}
           id={`notes-${day.id}`}
+          label="Notes personnelles"
           rows={3}
           value={notes}
           disabled={status === "saving"}
@@ -256,27 +247,58 @@ export default function ScheduleDayDetail({
             if (status === "unsaved") void save();
           }}
           placeholder="Une expression à retenir, un point à revoir…"
+          status={
+            <>
+              {status === "saving"
+                ? "Enregistrement…"
+                : status === "unsaved"
+                  ? "Modifications non enregistrées"
+                  : status === "error"
+                    ? "Échec de l’enregistrement. Votre texte est conservé."
+                    : "Notes enregistrées"}
+              {(status === "error" || status === "unsaved") && (
+                <ControlButton
+                  variant="quiet"
+                  size="row"
+                  icon={<SaveIcon size={iconSize.md} />}
+                  onClick={() => void save()}
+                >
+                  Enregistrer à nouveau
+                </ControlButton>
+              )}
+            </>
+          }
         />
-        <div aria-live="polite">
-          {status === "saving"
-            ? "Enregistrement…"
-            : status === "unsaved"
-              ? "Modifications non enregistrées"
-              : status === "error"
-                ? "Échec de l’enregistrement. Votre texte est conservé."
-                : "Notes enregistrées"}
-          {(status === "error" || status === "unsaved") && (
-            <ControlButton
-              variant="quiet"
-              size="row"
-              icon={<SaveIcon size={iconSize.md} />}
-              onClick={() => void save()}
-            >
-              Enregistrer à nouveau
-            </ControlButton>
-          )}
-        </div>
-      </div>
-    </section>
+      }
+      footText={
+        day.isRestDay || activities.length === 0
+          ? "Les pauses ne sont pas comptées comme du temps d’étude."
+          : day.completed
+            ? "Journée validée."
+            : remaining > 0
+              ? `Encore ${formatMinutes(remaining)}`
+              : "Toutes les activités sont validées."
+      }
+      footAction={
+        !day.isRestDay &&
+        activities.length > 0 && (
+          <ControlButton
+            variant={day.completed ? "secondary" : "primary"}
+            size="row"
+            icon={
+              day.completed ? (
+                <RestartIcon size={iconSize.md} />
+              ) : (
+                <CorrectIcon size={iconSize.md} />
+              )
+            }
+            disabled={pending}
+            onClick={onDay}
+          >
+            {day.completed ? "Rouvrir la journée" : "Valider la journée"}
+          </ControlButton>
+        )
+      }
+    />
   );
 }
