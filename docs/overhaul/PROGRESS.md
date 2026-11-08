@@ -7175,6 +7175,7 @@ The user: "that dark mode grey box rule needs to be removed from the app from ev
 - `globals.css:33014`: `… main .page p`, `label`, `h1`–`h4`, `strong`, `b`, `small`, `time`, `[class*="muted"]` (colour only, which explains « use a span »).
 - `globals.css:4788`: `html[data-theme="dark"] .panel`, `.card`, `.sidebar`, `.topbar`, `input`, `select`, `textarea` and more, which paint `--paper`.
 - `globals.css:33076`: `… main button.primary:hover` and the like, with `!important` and `#fff`.
+- `globals.css:34347` to `:34357`: `html[data-theme="dark"] main :is(button, a.button, [role="button"]):hover:not(.primary):not(.active):not([aria-pressed="true"])`, which paints `--soft-strong` and a green border with `!important` at (0,6,3) on any hovered button. This is the box the user still saw on the Planifier's row titles at `071eaea9`; 12.13 beats it in `DayRow.module.css` until it is removed.
 
 The other ~125 are screen-scoped (`.essentials-*`, `.revision-*`, `.lesson-library-*`, `.lexical-*`, `.quiz-*`, `.dictionary-collection-*`, `.home-review-*`, `.speaking-hero-*`): each goes with its screen's own token-based style when that screen is rebuilt, or here screen by screen.
 
