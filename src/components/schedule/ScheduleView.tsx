@@ -52,7 +52,7 @@ import {
 } from "@/lib/schedule/planner";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { estimateHours } from "@/lib/ai/schedule-prompt";
-import { skills as skillAppearance, type SkillId } from "@/lib/skill-appearance";
+import { skillIdOf, weekBlocks } from "@/lib/schedule/week-blocks";
 import ScheduleSetup from "./ScheduleSetup";
 import ScheduleCalendar from "./ScheduleCalendar";
 import ScheduleDayDetail from "./ScheduleDayDetail";
@@ -130,8 +130,6 @@ type ReschedulePreview = {
 };
 
 type View = "today" | "week" | "month" | "catchup" | "activities";
-
-const skillIdOf = (key: string) => (key in skillAppearance ? (key as SkillId) : null);
 
 /**
  * The Planifier (12.13, direction « Le parcours »). The path to the target level leads: the two
@@ -565,12 +563,13 @@ export default function ScheduleView({
             const weekPlanned = inWeek.reduce((sum, d) => sum + d.totalMinutes, 0);
             const weekDone = inWeek.reduce((sum, d) => sum + validatedMinutes(d), 0);
             const share = weekPlanned ? weekDone / weekPlanned : 0;
-            // The validated time, divided by competence (user, 2026-11-08): one solid block each.
+            // The validated time, divided by competence, kept clean (see weekBlocks).
             const bySkill = new Map<string, number>();
             for (const d of inWeek)
               for (const a of activitiesFor(d))
                 if (d.completed || a.checked)
                   bySkill.set(a.skill, (bySkill.get(a.skill) || 0) + a.minutes);
+            const blocks = weekBlocks(bySkill, weekDone);
             const state =
               number === week
                 ? "current"
@@ -594,7 +593,7 @@ export default function ScheduleView({
                     data-part="week-fill"
                     style={{ "--share": Math.min(1, share) } as CSSProperties}
                   >
-                    {[...bySkill].map(([key, minutes]) => {
+                    {blocks.map(([key, minutes]) => {
                       const id = skillIdOf(key);
                       return (
                         <span

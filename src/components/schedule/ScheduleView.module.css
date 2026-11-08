@@ -127,15 +127,15 @@
 }
 .weekFill {
   display: flex;
-  gap: 1px;
   width: calc(var(--share) * 100%);
   height: 100%;
+  /* Under the blocks: validated time whose competence has no colour of its own. */
+  background: var(--line-strong);
   transition: width var(--motion-slow-reveal) var(--motion-ease-out);
 }
 /* One solid block per competence, as wide as the time validated in it. */
 .weekSkill {
   flex: var(--skill-share) 1 0;
-  min-width: 2px;
   background: var(--segment-colour);
 }
 .week[data-state="current"] {

@@ -39,8 +39,11 @@ test("all five grammar questions separate scenarios, tasks and long answer claus
     task, resources: null, history: [],
     attempt: { ...attempt(), exercise: { ...exercise, questions: grammarFive } },
   } }));
+  // The compact menu, from its setting (since 12.20 the hide button is only a phone drawer's), so the
+  // question has the window's width as it had before.
+  await page.addInitScript(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  await page.getByRole("button", { name: "Masquer la barre latérale", exact: true }).click();
+  await expect(page.locator("[data-menu-glass]")).toBeVisible();
   for (let i = 0; i < 5; i++) {
     await expect(count(page)).toHaveText(`Question ${i + 1} sur 5`);
     if (i === 1 || i === 2) {
