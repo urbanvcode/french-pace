@@ -4791,9 +4791,6 @@ html[data-theme="dark"] .sidebar,
 html[data-theme="dark"] .topbar,
 html[data-theme="dark"] .settings-language,
 html[data-theme="dark"] .button:not(.primary):not(.danger),
-html[data-theme="dark"] input,
-html[data-theme="dark"] select,
-html[data-theme="dark"] textarea,
 html[data-theme="dark"] .settings-choice,
 html[data-theme="dark"] .settings-accent,
 html[data-theme="dark"] .reset-grid button,
@@ -33055,32 +33052,6 @@ html[data-theme="dark"] main .page .home-plan-activity {
   color: var(--ink);
   border-color: var(--line);
 }
-html[data-theme="dark"]
-  main
-  .page
-  button:not(.primary):not(.danger):not(.active),
-html[data-theme="dark"] main .page input,
-html[data-theme="dark"] main .page select,
-html[data-theme="dark"] main .page textarea {
-  background-color: var(--paper);
-  color: var(--ink);
-  border-color: var(--line);
-}
-html[data-theme="dark"] main .page button.active,
-html[data-theme="dark"] main .page button[aria-pressed="true"],
-html[data-theme="dark"] main .page .button.primary {
-  background-color: var(--green-strong);
-  border-color: var(--green-strong);
-  color: #fff;
-}
-html[data-theme="dark"] main button.primary:hover,
-html[data-theme="dark"] main .button.primary:hover,
-html[data-theme="dark"] main button[aria-pressed="true"]:hover,
-html[data-theme="dark"] main button.active:hover {
-  background-color: var(--green-strong) !important;
-  border-color: var(--green-strong);
-  color: #fff;
-}
 html[data-theme="dark"] main .page a:hover {
   color: var(--green);
 }
@@ -34353,14 +34324,6 @@ html[data-theme="dark"]
   )
   * {
   color: var(--ink) !important;
-}
-html[data-theme="dark"]
-  main
-  :is(button, a.button, [role="button"]):hover:not(.primary):not(.active):not(
-    [aria-pressed="true"]
-  ) {
-  background-color: var(--soft-strong) !important;
-  border-color: var(--green) !important;
 }
 
 /* Quiz correction and answer analysis are nested panels with their own light fills. */
