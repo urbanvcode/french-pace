@@ -216,6 +216,7 @@ for (const theme of ["light", "dark"])
       { name: "Semaine", open: async (p) => p.getByRole("tab", { name: "Semaine", exact: true }).click() },
       { name: "Mois", open: async (p) => p.getByRole("tab", { name: "Mois", exact: true }).click() },
       { name: "À rattraper", open: async (p) => p.getByRole("tab", { name: /^À rattraper/ }).click() },
+      { name: "Toutes les activités", open: async (p) => p.getByRole("button", { name: "Toutes les activités", exact: true }).click() },
       { name: "Aujourd’hui again", open: async (p) => p.getByRole("tab", { name: "Aujourd’hui", exact: true }).click() },
       {
         name: "Adapter mon plan",
