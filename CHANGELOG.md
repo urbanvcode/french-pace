@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+12 — 2026-11-08 · Development
+
+- Real liquid glass, where the page shows through bent along the edges, on the compact menu's circle, the row of marks at the foot of the window and home's schedule badge. Panels stay frosted.
+- Glass never bends over text: while reading text is behind the circle, the row or the badge, it shows plain blur and the bright rim instead, at every row position and while scrolling.
+- New in Réglages, Apparence: « Verre qui courbe le fond », to turn the bending off. Saved with the appearance, kept in backups, shown from the first paint.
+- The row of marks now bends as one surface, the tutor's mark included.
+
 ## 1.7.15+11 — 2026-11-08 · Development
 
 - The menu is rebuilt in the new look, as a full panel or a compact one, chosen in Réglages, Apparence: compact is a circle in the corner whose icons come down, with each name on hover.
