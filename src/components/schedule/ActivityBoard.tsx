@@ -236,6 +236,7 @@ export default function ActivityBoard({
                   }
                   data-done={dashboard && a.checked ? "" : undefined}
                   data-next={dashboard && expandNext && index === 0 && !a.checked ? "" : undefined}
+                  data-whole-row={dashboard && !expandNext ? "" : undefined}
                   style={{ "--activity-color": skill.color } as CSSProperties}
                 >
                   {dashboard ? (

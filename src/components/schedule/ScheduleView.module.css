@@ -286,7 +286,9 @@
   padding: 0;
   list-style: none;
 }
+/* The row's fill sits inside its dividers, with a gap above and below (user, 2026-11-08). */
 .day {
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--line);
 }
 .dayButton {

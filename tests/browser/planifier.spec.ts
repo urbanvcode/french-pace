@@ -266,6 +266,37 @@ for (const theme of ["light", "dark"])
     ]);
   });
 
+for (const theme of ["light", "dark"])
+  test(`hover fills sit inside their dividers and cover the whole row: ${theme}`, async ({ page }) => {
+    // User, 2026-11-08: a week row's hover touched the lines above and below, and a session row's
+    // hover hugged only the title text.
+    await open(page, theme, 1440);
+    await page.getByRole("button", { name: "Semaine suivante", exact: true }).first().click();
+    const weekRow = page.locator("[data-part=week-row]").first();
+    await weekRow.locator("[data-part=week-day]").click();
+    await weekRow.hover();
+    const gaps = await weekRow.evaluate((row) => {
+      const r = row.getBoundingClientRect();
+      const b = row.querySelector("[data-part=week-day]")!.getBoundingClientRect();
+      return { top: b.top - r.top, bottom: r.bottom - b.bottom };
+    });
+    expect(gaps.top).toBeGreaterThanOrEqual(2);
+    expect(gaps.bottom).toBeGreaterThanOrEqual(2);
+    const session = page.getByRole("region", { name: "Séance" });
+    const row = session.locator("article").first();
+    await row.hover({ position: { x: 200, y: 10 } });
+    const fill = await row.evaluate((el) => {
+      const own = getComputedStyle(el).backgroundColor;
+      const title = el.querySelector('[aria-label^="Voir les consignes"]') as HTMLElement;
+      return { own, title: getComputedStyle(title).backgroundColor };
+    });
+    expect(fill.own, "the row itself is filled on hover").not.toBe("rgba(0, 0, 0, 0)");
+    expect(fill.title, "the title has no box of its own").toBe("rgba(0, 0, 0, 0)");
+    // A click anywhere on the row, away from the title, opens the activity's popup.
+    await row.click({ position: { x: 200, y: 10 } });
+    await expect(page.locator("dialog:modal")).toBeVisible();
+  });
+
 test("every width and theme: no sideways scroll, every feature reachable", async ({ page }) => {
   test.setTimeout(180_000);
   if (shots) fs.mkdirSync(shots, { recursive: true });

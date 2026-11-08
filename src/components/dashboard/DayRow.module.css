@@ -118,3 +118,46 @@
     opacity: 1;
   }
 }
+
+/* The Planifier's rows (12.13, expandNext off): the whole row is the target that opens the
+ * activity's popup, its hover a rounded fill inset from the dividers. The tick and the play button
+ * stay their own controls above it. Home keeps the look above. */
+.row[data-whole-row] {
+  position: relative;
+  margin: var(--space-1) 0;
+  padding: var(--space-2);
+  border-bottom: 0;
+  border-radius: var(--r-md);
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.row[data-whole-row]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--space-1) - 0.5px);
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+.row[data-whole-row]:last-child::after,
+.row[data-whole-row]:has(+ div)::after {
+  display: none;
+}
+.row[data-whole-row]:hover {
+  background: var(--surface-soft);
+}
+.row[data-whole-row] .title {
+  background: transparent;
+}
+/* Legacy dark rules paint a button's hover and clear a row's background; the row's fill wins here. */
+:global(html[data-theme="dark"]) .row[data-whole-row]:hover {
+  background-color: var(--surface-soft) !important;
+}
+:global(html[data-theme="dark"]) .row[data-whole-row] .title {
+  background-color: transparent !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row[data-whole-row] {
+    transition: none;
+  }
+}
