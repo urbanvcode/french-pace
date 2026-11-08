@@ -15,6 +15,7 @@ import { measureTextContrast as measure, type Reading } from "./text-contrast";
 const TITLE = "Planifier 12.13 fixture";
 const today = localDate();
 const monday = addDays(today, 1 - weekday(today) - 7);
+const SCOPE = [".planner", ".topbar", ".footer"];
 const shots = process.env.FRENCHPREP_PLANIFIER_SHOTS_DIR;
 
 async function seed() {
@@ -92,17 +93,18 @@ test.afterAll(async () => {
 for (const theme of ["light", "dark"]) {
   for (const width of [1440, 390])
     test(`contrast as it is: ${theme} ${width}`, async ({ page }) => {
-      await open(page, theme, width);
-      report(await measure(page));
+      // A tall window, so every panel is in view and measured, not only the top.
+      await open(page, theme, width, width === 390 ? 3200 : 1900);
+      report(await measure(page, SCOPE));
     });
   for (const aura of ["--aura-sky", "--aura-rose", "--aura-peach"])
     test(`contrast with ${aura} behind everything: ${theme}`, async ({ page }) => {
-      await open(page, theme, 1440);
+      await open(page, theme, 1440, 1900);
       await page.addStyleTag({
         content: `.page-wash i { display: none !important; } .page-wash { background: color-mix(in srgb, var(${aura}) calc(var(--wash-share) * 100%), var(--surface-page)) !important; }`,
       });
       await page.waitForTimeout(300);
-      report(await measure(page));
+      report(await measure(page, SCOPE));
     });
 }
 
@@ -129,12 +131,12 @@ test("the path leads, its weeks are solid, and a week can be opened", async ({ p
   await weeks.nth(2).click();
   await expect(page.getByRole("heading", { level: 2, name: "Semaine 3" })).toBeVisible();
   await expect(weeks.nth(2)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".pl-week-strip .pl-week-day")).toHaveCount(7);
+  await expect(page.locator("[data-part=week] [data-part=week-day]")).toHaveCount(7);
   // Ticking an activity of week 3 moves its segment and the validated total.
   const before = await weeks.nth(2).getAttribute("aria-label");
   await page.getByRole("button", { name: /^Terminer : / }).first().click();
   await expect(weeks.nth(2)).not.toHaveAttribute("aria-label", before || "");
-  await expect(page.locator(".pl-metrics article").first()).not.toContainText(/^Pratique validée0 min/);
+  await expect(page.locator("[data-part=metrics] > div").first()).not.toContainText(/^Pratique validée0 min/);
 });
 
 test("every width and theme: no sideways scroll, every feature reachable", async ({ page }) => {

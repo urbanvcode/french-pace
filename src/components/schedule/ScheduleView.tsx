@@ -593,22 +593,22 @@ export default function ScheduleView({
             );
           })}
         </div>
-        <div className={`pl-metrics ${s.metrics}`} role="group" aria-label="Progression du parcours">
-          <article>
+        <div className={s.metrics} data-part="metrics" role="group" aria-label="Progression du parcours">
+          <div>
             <span className={s.metricName}>Pratique validée</span>
             <span className={s.metricValue}>
               <strong>{formatMinutes(done)}</strong>
               <span>sur {formatMinutes(planned)} planifiées</span>
             </span>
-          </article>
-          <article>
+          </div>
+          <div>
             <span className={s.metricName}>Parcours restant</span>
             <span className={s.metricValue}>
               <strong>{formatMinutes(remaining)}</strong>
               <span>volume de référence : {benchmark} h</span>
             </span>
-          </article>
-          <article>
+          </div>
+          <div>
             <span className={s.metricName}>Semaine {week}</span>
             <span className={s.metricValue}>
               <strong>
@@ -618,8 +618,8 @@ export default function ScheduleView({
                 {formatMinutes(weeklyDone)} / {formatMinutes(weeklyTotal)} validées
               </span>
             </span>
-          </article>
-          <article>
+          </div>
+          <div>
             <span className={s.metricName}>Dernière séance prévue</span>
             <span className={s.metricValue}>
               <strong>{formatDate(lastStudy)}</strong>
@@ -629,7 +629,7 @@ export default function ScheduleView({
                   : "Le volume du parcours est planifié"}
               </span>
             </span>
-          </article>
+          </div>
         </div>
         <p className={s.journeyFoot}>
           <span>{formatDate(schedule.startDate)}</span>
@@ -750,7 +750,7 @@ export default function ScheduleView({
                 </ControlGroup>
               </header>
               <ul
-                className={`pl-week-strip pl-week-chart ${s.days}`}
+                className={s.days} data-part="week"
                 aria-label="Répartition quotidienne des compétences. Sélectionnez un jour ou un segment pour afficher sa séance."
               >
                 {weekDays.map((d) => {
@@ -763,7 +763,7 @@ export default function ScheduleView({
                   return (
                     <li key={d.id} className={s.day} data-past={d.dateKey < today || undefined}>
                       <SurfaceButton
-                        className={`pl-week-day ${s.dayButton}`}
+                        className={s.dayButton} data-part="week-day"
                         aria-label={`${name} ${Number(d.dateKey.slice(-2))}, ${d.isRestDay ? "repos" : d.completed ? "terminée" : formatMinutes(d.totalMinutes)}${skillNames ? ` · ${skillNames}` : ""}`}
                         aria-pressed={d.dateKey === day?.dateKey}
                         aria-current={d.dateKey === today ? "date" : undefined}
@@ -772,7 +772,7 @@ export default function ScheduleView({
                         <span className={s.dayName}>
                           {name} <strong>{Number(d.dateKey.slice(-2))}</strong>
                         </span>
-                        <span className={`pl-day-skills ${s.dayMarks}`} aria-hidden="true">
+                        <span className={s.dayMarks} data-part="day-skills" aria-hidden="true">
                           {daySkills.slice(0, 4).map((key) => {
                             const id = skillIdOf(key);
                             return id ? <SkillMark key={key} skill={id} size="sm" /> : null;
@@ -790,7 +790,7 @@ export default function ScheduleView({
                       </SurfaceButton>
                       {daySkills.length > 0 && (
                         <span
-                          className={`pl-chart-stack ${s.stack}`}
+                          className={s.stack} data-part="day-time"
                           style={{ "--day-share": d.totalMinutes / maxDailyMinutes } as CSSProperties}
                         >
                           {daySkills.map((key) => {
@@ -807,7 +807,7 @@ export default function ScheduleView({
                             return (
                               <SurfaceButton
                                 key={key}
-                                className={`pl-chart-segment ${s.segment}`}
+                                className={s.segment} data-part="segment"
                                 style={
                                   {
                                     "--segment-colour": id ? `var(--skill-${id})` : "var(--action-tone)",
@@ -831,7 +831,7 @@ export default function ScheduleView({
                   );
                 })}
               </ul>
-              <p className={`pl-chart-caption ${s.caption}`}>
+              <p className={s.caption} data-part="chart-caption">
                 Gris : temps prévu. Couleur : activités validées. Une nouvelle
                 séance commence à zéro.
               </p>
@@ -848,12 +848,12 @@ export default function ScheduleView({
               aria-label="Vos compétences"
             >
               <h2 className={s.panelTitle}>Vos compétences</h2>
-              <p className={`pl-skill-summary ${s.caption}`}>
+              <p className={s.caption} data-part="skill-summary">
                 {done === 0
                   ? "Vos activités validées feront progresser ces barres."
                   : `${formatMinutes(done)} validées sur ${formatMinutes(planned)} planifiées dans ce programme.`}
               </p>
-              <ul className={`pl-skills ${s.skills}`}>
+              <ul className={s.skills} data-part="skills">
                 {Object.entries(skillMinutes).map(([key, value]) => {
                   const id = skillIdOf(key);
                   const label = skills[key]?.label || "Pratique";
@@ -877,7 +877,7 @@ export default function ScheduleView({
                   );
                 })}
               </ul>
-              <p className={`pl-chart-caption ${s.caption}`}>
+              <p className={s.caption} data-part="chart-caption">
                 Les barres suivent le temps de pratique validé, pas un niveau de
                 maîtrise. Elles restent cumulatives quand vous changez de
                 semaine.
@@ -887,7 +887,7 @@ export default function ScheduleView({
               as="section"
               material="panel"
               padding="none"
-              className={`pl-milestone ${s.panel}`}
+              className={s.panel}
               aria-label="Prochaine étape"
             >
               <span className={s.kicker}>
@@ -966,7 +966,7 @@ export default function ScheduleView({
                   as="section"
                   material="panel"
                   padding="none"
-                  className={`pl-rest ${s.panel}`}
+                  className={s.panel}
                 >
                   <TodayIcon size={iconSize.xl} aria-hidden="true" />
                   <h2 className={s.panelTitle}>Aucune séance prévue</h2>

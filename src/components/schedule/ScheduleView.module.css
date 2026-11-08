@@ -158,7 +158,7 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
-.metrics article {
+.metrics > div {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
@@ -195,7 +195,7 @@
 }
 
 /* Notices and problems sit on the glass too. */
-.notice {
+.notice.notice {
   margin: 0;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
@@ -213,7 +213,7 @@
   margin-top: var(--space-1);
   color: var(--ink-muted);
 }
-.problem {
+.problem.problem {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

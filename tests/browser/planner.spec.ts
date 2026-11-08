@@ -205,11 +205,11 @@ test("specific assignments open the matching activity and new skill progress sta
   });
   try {
     await page.goto("/schedule");
-    const matrix = page.locator(".pl-skills");
+    const matrix = page.locator("[data-part=skills]");
     await expect(matrix.locator("progress")).toHaveCount(6);
     for (const progress of await matrix.locator("progress").all())
       await expect(progress).toHaveAttribute("value", "0");
-    await expect(page.locator(".pl-chart-caption").first()).toContainText(
+    await expect(page.locator("[data-part=chart-caption]").first()).toContainText(
       "Gris : temps prévu",
     );
     // One connected day: its thread is shown and every step has its own card.
@@ -223,7 +223,7 @@ test("specific assignments open the matching activity and new skill progress sta
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       const stacksFit = await page
-        .locator(".pl-chart-stack")
+        .locator("[data-part=day-time]")
         .evaluateAll((stacks) =>
           stacks.every((stack) => {
             const bounds = stack.getBoundingClientRect();
@@ -361,10 +361,10 @@ test("competency progress covers the whole programme after completing one week",
     await expect(
       page.getByText("Pratique cumulée · programme complet"),
     ).toBeVisible();
-    const progress = page.locator('.pl-skills progress[aria-label^="Écoute"]');
+    const progress = page.locator('[data-part=skills] progress[aria-label^="Écoute"]');
     await expect(progress).toHaveAttribute("value", "210");
     await expect(progress).toHaveAttribute("max", "420");
-    await expect(page.locator(".pl-skill-summary")).toContainText(
+    await expect(page.locator("[data-part=skill-summary]")).toContainText(
       "7 h validées sur 14 h",
     );
   } finally {
@@ -458,7 +458,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   await expect(
     page.getByRole("button", { name: "Décocher : Écoute ciblée", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".pl-metrics article").first()).toContainText(
+  await expect(page.locator("[data-part=metrics] > div").first()).toContainText(
     "30 min",
   );
   await page
@@ -472,9 +472,9 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     .click();
   await expect(check).toBeEnabled();
   await page.getByRole("button", { name: "Semaine", exact: true }).click();
-  await expect(page.locator(".pl-week-strip .pl-week-day")).toHaveCount(7);
+  await expect(page.locator("[data-part=week] [data-part=week-day]")).toHaveCount(7);
   await expect(
-    page.locator(".pl-week-strip .pl-day-skills").first(),
+    page.locator("[data-part=week] [data-part=day-skills]").first(),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/planner-week-skill-colors.png",
@@ -490,7 +490,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Aujourd’hui", exact: true }).click();
-  const skillSegments = page.locator(".pl-chart-segment");
+  const skillSegments = page.locator("[data-part=segment]");
   await expect(skillSegments).not.toHaveCount(0);
   await expect(skillSegments.first()).toHaveAttribute("title", /prévu/);
   await skillSegments.first().click();
