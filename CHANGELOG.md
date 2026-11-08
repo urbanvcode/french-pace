@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+14 — 2026-11-08 · Development
+
+- Planifier redesigned: your path to the target level leads, with one bar per week coloured by the competences you practised, and every part of the page in the same calm style in light and dark.
+- Your day reads as one card: the day's thread (topic, situation, words of the day you can hover, grammar point, next step), the activities as simple rows you can tick, and « Valider la journée ».
+- « Semaine » shows the whole week day by day, Mois is a calm month with today marked, and « À rattraper » groups missed activities by day with simple filters.
+- « Toutes les activités » has a new table: click anywhere on a row to open the activity, pick dates in a calendar, and filter by competence, stage, level or status.
+- Creating a programme is a clearer three-step wizard with a live summary of your path.
+- The activity popup is redesigned everywhere it opens, with a labelled « Commencer » button.
+
 ## 1.7.15+13 — 2026-11-08 · Development
 
 - Dark mode no longer paints grey boxes inside search fields, inputs, lists and buttons: the old app-wide dark rules that caused them are removed, not overridden.
