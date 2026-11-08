@@ -1,6 +1,6 @@
 "use client";
 
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, Ref } from "react";
 import { SearchIcon, iconSize } from "./icons";
 import s from "./SearchField.module.css";
 
@@ -11,12 +11,14 @@ import s from "./SearchField.module.css";
 export default function SearchField({
   label,
   className = "",
+  children,
   ...props
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; ref?: Ref<HTMLInputElement> }) {
   return (
     <label className={`${s.field} ${className}`}>
       <SearchIcon size={iconSize.md} aria-hidden="true" />
       <input {...props} type="search" aria-label={label} className={s.input} />
+      {children}
     </label>
   );
 }

@@ -1,19 +1,20 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, useId } from "react";
-import { useWordHoverStyle } from "@/lib/word-hover-style";
 import { createPortal } from "react-dom";
 import {
-  BotMessageSquare,
-  Copy,
-  Languages,
-  Loader2,
-  MoreHorizontal,
-  ScanText,
-  Volume2,
-  X,
-} from "lucide-react";
-import { AiIcon } from "@/components/ui/icons";
-import SurfaceButton from "@/components/ui/SurfaceButton";
+  AiIcon,
+  AnalyseIcon,
+  CloseIcon,
+  ConversationIcon,
+  CopyIcon,
+  ListenIcon,
+  LoadingIcon,
+  MoreActionsIcon,
+  TranslateIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import t from "@/components/ui/Type.module.css";
 import { contextTitle, openTutor } from "@/lib/tutor/open";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -34,7 +35,6 @@ type SelectionState = {
 };
 export default function SelectionToolbar() {
   const [selection, setSelection] = useState<SelectionState | null>(null);
-  const readingStyle = useWordHoverStyle();
   const [translation, setTranslation] = useState("");
   const [translating, setTranslating] = useState(false);
   const [more, setMore] = useState(false);
@@ -240,12 +240,10 @@ export default function SelectionToolbar() {
     }
   };
   if (!selection) return null;
-  const focusStyle = readingStyle === "focus";
   return createPortal(
     <div
       key={selection.id}
-      className={`selection-tutor-popover ${s.popover}`}
-      data-style={readingStyle}
+      className={`selection-tutor-popover ${s.popover} motion-fade-in`}
       popover="manual"
       ref={popoverRef}
       onMouseDown={(event) => {
@@ -254,89 +252,103 @@ export default function SelectionToolbar() {
       }}
       style={{ inset: "auto", margin: 0 }}
     >
-      <div
-        className={s.toolbar}
+      <ControlGroup
+        className={s.capsule}
         role="toolbar"
         aria-label="Actions pour le texte sélectionné"
       >
-        <button
-          type="button"
+        <ControlButton
+          variant="quiet"
+          size="row"
           data-action="audio"
           aria-label="Écouter"
+          icon={<ListenIcon size={iconSize.md} />}
           onClick={() => {
             void playFrenchAudio(selection.text, { source: { title: "Votre sélection" } });
             dismiss();
           }}
         >
-          <Volume2 size={14} />
-          <span>Écouter</span>
-        </button>
-        <button
-          type="button"
+          <span className={s.word}>Écouter</span>
+        </ControlButton>
+        <ControlButton
+          variant="quiet"
+          size="row"
           data-action="explain"
           aria-label="Expliquer"
+          icon={<AiIcon size={iconSize.md} />}
           onClick={() =>
             setHelpAction(/\s/u.test(selection.text) ? "simplify" : "explain")
           }
         >
-          <BotMessageSquare size={14} />
-          <span>Expliquer</span>
-        </button>
-        <button
-          type="button"
+          <span className={s.word}>Expliquer</span>
+        </ControlButton>
+        <ControlButton
+          variant="quiet"
+          size="row"
           data-action="translate"
           aria-label={translating ? "Traduction en cours" : "Traduire"}
-          onClick={() => void translate()}
           aria-expanded={!!translation}
           disabled={translating}
+          icon={
+            translating ? (
+              <LoadingIcon size={iconSize.md} className="spin" />
+            ) : (
+              <TranslateIcon size={iconSize.md} />
+            )
+          }
+          onClick={() => void translate()}
         >
-          {translating ? (
-            <Loader2 size={14} className="spin" />
-          ) : (
-            <Languages size={14} />
-          )}
-          <span>{translating ? "Traduction…" : "Traduire"}</span>
-        </button>
-        <button
-          type="button"
-          className={s.iconButton}
+          <span className={s.word}>{translating ? "Traduction…" : "Traduire"}</span>
+        </ControlButton>
+        <ControlButton
+          variant="icon"
+          tooltip="Plus d’options"
           aria-label="Plus d’options"
           aria-expanded={more}
           aria-controls={more ? extraId : undefined}
           onClick={() => setMore(!more)}
         >
-          <MoreHorizontal size={17} />
-        </button>
-        <button
-          type="button"
-          className={`${s.iconButton} ${s.close}`}
-          onClick={dismiss}
+          <MoreActionsIcon size={iconSize.md} />
+        </ControlButton>
+        <ControlButton
+          variant="icon"
+          tooltip="Fermer"
           aria-label="Fermer les actions de sélection"
+          onClick={dismiss}
         >
-          <X size={15} />
-        </button>
-      </div>
+          <CloseIcon size={iconSize.md} />
+        </ControlButton>
+      </ControlGroup>
       {more && (
-        <div
+        <ControlGroup
           id={extraId}
-          className={s.extra}
-          role="group"
+          className={`${s.capsule} motion-fade-in`}
           aria-label="Autres actions de sélection"
         >
-          <button
-            type="button"
+          <ControlButton
+            variant="quiet"
+            size="row"
             data-action="grammar"
+            icon={<AnalyseIcon size={iconSize.md} />}
             onClick={() => setHelpAction("grammar")}
           >
-            <ScanText size={15} />
             Grammaire
-          </button>
-          <button type="button" data-action="copy" onClick={copy}>
-            <Copy size={14} />
+          </ControlButton>
+          <ControlButton
+            variant="quiet"
+            size="row"
+            data-action="copy"
+            icon={<CopyIcon size={iconSize.md} />}
+            onClick={copy}
+          >
             Copier
-          </button>
+          </ControlButton>
           {!selection.insideTutor && (
-            <SurfaceButton
+            <ControlButton
+              variant="quiet"
+              size="row"
+              data-action="tutor"
+              icon={<ConversationIcon size={iconSize.md} />}
               onClick={() => {
                 openTutor({
                   context: {
@@ -349,29 +361,24 @@ export default function SelectionToolbar() {
                 dismiss();
               }}
             >
-              <AiIcon size={14} />
               Demander au tuteur
-            </SurfaceButton>
+            </ControlButton>
+          )}
+        </ControlGroup>
+      )}
+      {(translation || translating) && (
+        <div
+          className={`selection-quick-translation ${s.translation} motion-fade-in`}
+          role="status"
+          aria-busy={translating}
+        >
+          <span className={t.label}>Traduction rapide</span>
+          {translation ? (
+            <span className={t.body}>{translation}</span>
+          ) : (
+            <span className={t.meta}>Traduction en cours…</span>
           )}
         </div>
-      )}
-      {translation ? (
-        <div
-          className={`selection-quick-translation ${s.translation}`}
-          role="status"
-        >
-          <span>Traduction rapide</span>
-          <p>{translation}</p>
-        </div>
-      ) : (
-        focusStyle &&
-        translating && (
-          <div className={`${s.translation} ${s.translationLoading}`}>
-            <span>Traduction rapide</span>
-            <i />
-            <i />
-          </div>
-        )
       )}
       {helpAction && (
         <LearningHelpPanel
