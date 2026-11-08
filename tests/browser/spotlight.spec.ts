@@ -408,8 +408,9 @@ test("creation is explicit, queued words stay in place and completed cards open 
     "imprimeur",
   );
   expect(posts).toBe(0);
+  // 12.18: the search uses the word save's shared control (« Enregistrer le mot »).
   await palette(page)
-    .getByRole("button", { name: "Ajouter à ma collection" })
+    .getByRole("button", { name: "Enregistrer le mot" })
     .click();
   await expect(palette(page).getByRole("status")).toContainText(
     "Fiche en préparation",

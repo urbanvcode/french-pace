@@ -34,6 +34,24 @@
   color: var(--ink);
   overflow: hidden;
 }
+/* Arrives only while open, so a closing dialog leaves the top layer at once. */
+.dialog[open] {
+  animation: arrive var(--motion-enter) var(--motion-ease-out);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2))) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .dialog[open] {
+  animation: none;
+}
 .shell {
   display: flex;
   flex-direction: column;

@@ -68,7 +68,11 @@ export default function SpotlightSearch() {
     input = useRef<HTMLInputElement>(null),
     origin = useRef<HTMLElement | null>(null);
   const changed = useCallback(() => setRevision((value) => value + 1), []);
+  // Read by the key listener, so a second Escape right after the first, before React re-renders,
+  // isn't taken for the search's own and reaches what lies beneath (a word card).
+  const isOpen = useRef(false);
   const close = useCallback(() => {
+    isOpen.current = false;
     dialog.current?.close();
     setOpen(false);
   }, []);
@@ -77,6 +81,7 @@ export default function SpotlightSearch() {
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    isOpen.current = true;
     setOpen(true);
   }, []);
   useEffect(() => {
@@ -86,9 +91,9 @@ export default function SpotlightSearch() {
       if (matchesSearchShortcut(event, prefs.spotlight.shortcut)) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (open) close();
+        if (isOpen.current) close();
         else show();
-      } else if (open && event.key === "Escape") {
+      } else if (isOpen.current && event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
         close();
@@ -245,7 +250,7 @@ export default function SpotlightSearch() {
         <dialog
           ref={dialog}
           data-search-dialog
-          className={`material-dialog motion-enter ${s.dialog}`}
+          className={`material-dialog ${s.dialog}`}
           aria-labelledby={`${id}-title`}
           onCancel={(event) => {
             event.preventDefault();
