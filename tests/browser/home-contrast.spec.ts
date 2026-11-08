@@ -140,3 +140,41 @@ for (const theme of ["light", "dark"])
       await page.waitForTimeout(150);
       report(`${theme} tint ${skill}`, await measure(page));
     });
+
+// A word chip's edge against the panel it sits on, from real pixels: at least 3:1 (non-text), over
+// the vocabulary tint, in light and dark. The chip's own fill is just inside its edge.
+for (const theme of ["light", "dark"])
+  test(`a word chip's edge stands out from the tinted panel: ${theme}`, async ({ page }) => {
+    await open(page, theme, 1440, 900);
+    const chip = page.getByRole("region", { name: "Mots à revoir" }).locator('[class*="Badge-module__word"]').first();
+    await expect(chip).toBeVisible();
+    const box = (await chip.boundingBox())!;
+    const shot = (await page.screenshot({ animations: "disabled" })).toString("base64");
+    const ratio = await page.evaluate(
+      async ({ shot, box }) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${shot}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const lum = (x: number, y: number) => {
+          const [r, g, b] = context.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+          const c = [r, g, b].map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+        const y = box.y + box.height / 2;
+        const edge = lum(box.x + 0.5, y);
+        const panel = lum(box.x - 4, y);
+        const [hi, lo] = edge > panel ? [edge, panel] : [panel, edge];
+        return (hi + 0.05) / (lo + 0.05);
+      },
+      { shot, box },
+    );
+    expect(ratio, `edge against panel, ${theme}`).toBeGreaterThanOrEqual(3);
+  });

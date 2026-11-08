@@ -2,6 +2,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
+import Badge from "@/components/ui/Badge";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import type { CollectionWord } from "@/components/vocabulary/WordCard";
 import s from "./Dashboard.module.css";
@@ -25,7 +26,7 @@ export default function DueWords({ words }: { words: CollectionWord[] }) {
             title={word.english}
             onClick={() => setSelected(word)}
           >
-            {word.french}
+            <Badge tone="word">{word.french}</Badge>
           </SurfaceButton>
         ))}
       </div>

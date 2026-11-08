@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { GoIcon, NewsIcon, RefreshIcon, WarningIcon, iconSize } from "@/components/ui/icons";
@@ -88,8 +89,13 @@ export default function NewsSuggestions({
       )}
       {news ? (
         <ul className={s.headlines}>
-          {news.stories.map((story) => (
-            <li key={story.id} className={`${s.row} motion-lift`}>
+          {news.stories.map((story, index) => (
+            <li
+              key={story.id}
+              className={`${s.row} ${index === 0 ? s.leadStory : s.story} motion-lift motion-enter`}
+              style={{ "--motion-order": 9 + index } as CSSProperties}
+            >
+              <NewsPicture src={story.imageUrl} alt={story.title} lead={index === 0} />
               <Link className={s.rowLink} href={`/easy-news/${encodeURIComponent(story.id)}`}>
                 {story.title}
               </Link>
@@ -128,5 +134,20 @@ export default function NewsSuggestions({
         )
       )}
     </Surface>
+  );
+}
+
+/** The source's own picture in a frame of fixed shape, so nothing moves while it loads; a calm
+ * neutral mark when there is none or it fails. */
+function NewsPicture({ src, alt, lead }: { src: string | null; alt: string; lead: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={`${s.picture} ${lead ? s.pictureLead : ""}`} data-news-picture>
+      {src && !failed ? (
+        <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      ) : (
+        <NewsIcon size={lead ? iconSize.xl : iconSize.md} aria-hidden="true" />
+      )}
+    </span>
   );
 }

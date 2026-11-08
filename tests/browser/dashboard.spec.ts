@@ -740,6 +740,48 @@ test.describe("home readability", () => {
     expect(b.colour).not.toBe(a.colour);
   });
 
+  test("À la une leads with the first story's picture; the others have thumbnails, and a missing or failed one is a calm mark", async ({
+    page,
+  }) => {
+    const dateKey = localDate(new Date());
+    await db.newsEdition.deleteMany({});
+    await db.newsStory.deleteMany({});
+    const edition = await db.newsEdition.create({ data: { dateKey } });
+    for (const [position, image] of ["https://example.test/pic-ok.png", "https://example.test/pic-broken.png", null].entries()) {
+      const story = await db.newsStory.create({
+        data: {
+          sourceKey: "test",
+          sourceName: "Source test",
+          sourceUrl: `https://example.test/home/pic-${position}`,
+          title: `Titre image ${position}`,
+          imageUrl: image,
+        },
+      });
+      await db.newsEditionStory.create({ data: { editionId: edition.id, storyId: story.id, position } });
+    }
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    await page.route("https://example.test/pic-ok.png", (route) => route.fulfill({ contentType: "image/png", body: png }));
+    await page.route("https://example.test/pic-broken.png", (route) => route.fulfill({ status: 404, body: "" }));
+    await page.goto("/");
+    const news = page.getByRole("region", { name: "À la une" });
+    const pictures = news.locator("[data-news-picture]");
+    await expect(pictures).toHaveCount(3);
+    const lead = pictures.nth(0);
+    await expect(lead.locator("img")).toHaveAttribute("alt", "Titre image 0");
+    await expect.poll(() => lead.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+    // The failed and the missing picture fall back to the mark, in frames of the same shape.
+    await expect(pictures.nth(1).locator("img")).toHaveCount(0);
+    await expect(pictures.nth(1).locator("svg")).toBeVisible();
+    await expect(pictures.nth(2).locator("svg")).toBeVisible();
+    const [leadBox, thumbBox] = [(await lead.boundingBox())!, (await pictures.nth(1).boundingBox())!];
+    expect(Math.abs(leadBox.width / leadBox.height - 16 / 9)).toBeLessThan(0.05);
+    expect(Math.abs(thumbBox.width - thumbBox.height)).toBeLessThan(1);
+    expect(leadBox.width).toBeGreaterThan(thumbBox.width * 3);
+  });
+
   for (const width of [1440, 1024, 768, 390])
     test(`no sideways scroll at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

@@ -339,17 +339,18 @@
 }
 .dueChip {
   max-width: 100%;
-  overflow: hidden;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--line);
+  padding: 0;
+  border: 0;
   border-radius: var(--r-pill);
   background: none;
-  font-size: var(--type-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.dueChip:hover {
-  border-color: var(--line-strong);
+.dueChip > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dueChip:hover > span {
+  background: var(--surface-card);
 }
 .lowerMain {
   display: grid;
@@ -444,6 +445,42 @@
 }
 .row:has(.rowLink:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--action);
+}
+/* À la une: the first story leads with its picture above it; the others have a small one beside. */
+.leadStory {
+  grid-template-columns: minmax(0, 1fr);
+}
+.story {
+  grid-template-columns: var(--news-thumb-size) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  align-items: center;
+}
+.story .picture {
+  grid-row: 1 / span 2;
+}
+.picture {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  background: var(--surface-soft);
+  color: var(--ink-faint);
+}
+.pictureLead {
+  aspect-ratio: 16 / 9;
+  margin-bottom: var(--space-2);
+  border-radius: var(--r-md);
+}
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.leadStory .rowLink {
+  font-size: var(--type-lg);
+  font-weight: 600;
 }
 .row small {
   font-size: var(--type-sm);
