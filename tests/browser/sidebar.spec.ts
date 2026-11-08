@@ -66,7 +66,7 @@ test.describe("the compact menu", () => {
     const dropped = await page.locator("[data-menu-drop]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     const listed = await page.locator("#app-sidebar nav [data-menu-row]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     expect(dropped.sort()).toEqual(listed.sort());
-    expect(dropped.length).toBe(14);
+    expect(dropped.length).toBe(15);
   });
 
   test("by keyboard: the circle, then each icon with its name, with nothing reachable while shut", async ({ page }) => {
