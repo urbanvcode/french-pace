@@ -8,6 +8,10 @@
   border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
+/* A row with no tick (a preview): the title takes the first column, not a content-sized one. */
+.row:not(:has(> .tickPlace)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 /* The last row of the list, and the last before « Activités terminées », which has its own line. */
 .row:last-child,
 .row:has(+ div) {

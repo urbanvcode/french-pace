@@ -1,5 +1,7 @@
 /* The one data table (12.13). Rows with dividers; the whole row is the target; no inner scroll. */
+/* Positioned, so the visually hidden captions inside stay clipped by its sideways scroll. */
 .wrap {
+  position: relative;
   min-width: 0;
   overflow-x: auto;
 }

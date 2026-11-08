@@ -1,6 +1,7 @@
 /* The Planifier's day (12.13): one panel, rows with dividers. Type comes from ui/Type.module.css. */
 .panel.panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   padding: var(--space-6);
   border-radius: var(--r-xl);

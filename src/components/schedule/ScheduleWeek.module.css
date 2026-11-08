@@ -1,6 +1,7 @@
 /* « Semaine » (12.13): one panel, a heading per day, rows with dividers. */
 .panel.panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   padding: var(--space-6);
   border-radius: var(--r-xl);

@@ -1,6 +1,7 @@
 /* The Planifier's month (12.13). Tokens only. */
 .panel.panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-5);
