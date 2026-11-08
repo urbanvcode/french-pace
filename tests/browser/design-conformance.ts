@@ -78,7 +78,9 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
             found.push({ rule: "shared control", what: name(el) });
             continue;
           }
-          if (/SurfaceButton-module__/.test(String(el.className))) continue; // rows take their content's height
+          // Rows and choice cards take their content's height; compact choices are pills and are checked.
+          if (/SurfaceButton-module__/.test(String(el.className))) continue;
+          if (/ChoiceCards-module__/.test(String(el.className)) && !el.closest("[class*=ChoiceCards-module__chips]")) continue;
           const h = Math.round(el.getBoundingClientRect().height * 10) / 10;
           if (![...steps].some((step) => Math.abs(step - h) <= 1))
             found.push({ rule: "size step", what: `${name(el)} is ${h}px` });
@@ -111,6 +113,8 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           "input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, td button, td a, td span, td strong",
         )) {
           if (!visible(el)) continue;
+          // Marks, badges and shared controls (their pressed state) are meant to be filled.
+          if (el.closest("[class*=SkillMark-module__], [class*=Badge-module__], [class*=ControlButton-module__]")) continue;
           const own = painted(el);
           if (!own) continue;
           // An element with its own visible border is the field itself, not a box inside one.
