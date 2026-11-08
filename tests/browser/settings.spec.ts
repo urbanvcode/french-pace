@@ -35,6 +35,11 @@ const dialogState = (name: string, opener: (page: Page) => Promise<void>): Confo
   },
 });
 
+/** Flips a Toggle by its visible name: the real checkbox sits under the drawn track. */
+async function flip(page: Page, name: RegExp | string) {
+  await page.locator("label", { has: page.getByRole("switch", { name }) }).click();
+}
+
 function report(readings: Reading[], least = 3) {
   expect(readings.length, "text was found to measure").toBeGreaterThanOrEqual(least);
   expect(readings.filter((r) => r.ratio < 4.5), "text below 4.5").toEqual([]);
@@ -124,9 +129,9 @@ test("every setting survives a reload", async ({ page }) => {
   const display = page.locator("[data-appearance-display]");
   await display.getByRole("tab", { name: "Sombre" }).click();
   await display.getByRole("button", { name: "Océan" }).click();
-  await page.getByRole("switch", { name: /Couleurs en mouvement/ }).uncheck();
+  await flip(page, /Couleurs en mouvement/);
   await page.getByRole("tab", { name: "Classique" }).click();
-  await page.getByRole("switch", { name: "Verre qui courbe le fond" }).uncheck();
+  await flip(page, "Verre qui courbe le fond");
   await page.locator("[data-menu-layout-setting]").getByRole("tab", { name: "Droite" }).click();
   await page.locator("[data-mark-look-setting]").getByRole("tab", { name: "Anneau et barres" }).click();
   await page.reload();
@@ -143,7 +148,7 @@ test("every setting survives a reload", async ({ page }) => {
   await page.locator("[data-tab=learning]").click();
   await page.getByRole("tab", { name: "C1" }).click();
   await page.getByRole("tab", { name: "Encore plus grand" }).click();
-  await page.getByRole("switch", { name: "Réduire les animations" }).check();
+  await flip(page, "Réduire les animations");
   await page.reload();
   await expect(page.locator("[data-settings-section=learning]")).toBeVisible();
   await expect(page.getByRole("tab", { name: "C1" })).toHaveAttribute("aria-selected", "true");
@@ -151,14 +156,14 @@ test("every setting survives a reload", async ({ page }) => {
   await expect(page.getByRole("switch", { name: "Réduire les animations" })).toBeChecked();
 
   await page.locator("[data-tab=experimental]").click();
-  await page.getByRole("switch", { name: "Recherche universelle" }).check();
+  if (!(await page.getByRole("switch", { name: "Recherche universelle" }).isChecked())) await flip(page, "Recherche universelle");
   await page.getByRole("tab", { name: /Maj \+ F/ }).click();
   await page.reload();
   await expect(page.getByRole("tab", { name: /Maj \+ F/ })).toHaveAttribute("aria-selected", "true");
 
   await page.locator("[data-tab=audio]").click();
   await page.locator("[data-tab=speaking]").click();
-  await page.getByRole("switch", { name: /Ponctuation/ }).uncheck();
+  await flip(page, /Ponctuation/);
   await page.reload();
   await expect(page.locator("[data-tab=speaking]")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("switch", { name: /Ponctuation/ })).not.toBeChecked();

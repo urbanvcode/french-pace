@@ -2,7 +2,14 @@
 
 import { ControlLink } from "@/components/ui/ControlButton";
 import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
-import { OpenIcon, iconSize } from "@/components/ui/icons";
+import {
+  AudioFileIcon,
+  CommandIcon,
+  ConnectionIcon,
+  LessonIcon,
+  OpenIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import s from "./SettingsPage.module.css";
 
 const external = { target: "_blank", rel: "noreferrer" } as const;
@@ -13,6 +20,7 @@ export default function SettingsGuides({ en }: { en: boolean }) {
   return (
     <>
       <SettingsPanel
+      icon={<CommandIcon size={iconSize.md} />}
         title={en ? "Run FrenchPrep locally" : "Lancer FrenchPrep en local"}
         meta={
           en
@@ -36,6 +44,7 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         </SettingRow>
       </SettingsPanel>
       <SettingsPanel
+      icon={<ConnectionIcon size={iconSize.md} />}
         title={en ? "Your existing AI accounts" : "Vos comptes IA existants"}
         meta={
           en
@@ -56,6 +65,7 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         </div>
       </SettingsPanel>
       <SettingsPanel
+      icon={<AudioFileIcon size={iconSize.md} />}
         title={en ? "YouTube and audio extraction" : "YouTube et extraction audio"}
         meta={
           en
@@ -66,6 +76,7 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         <pre className={s.code}>YT_DLP_PATH=yt-dlp{"\n"}FFMPEG_PATH=ffmpeg</pre>
       </SettingsPanel>
       <SettingsPanel
+      icon={<LessonIcon size={iconSize.md} />}
         title={en ? "TCF Canada and TEF Canada" : "TCF Canada et TEF Canada"}
         meta={
           en

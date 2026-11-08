@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
+import ControlButton from "./ControlButton";
+import { InfoIcon, iconSize } from "./icons";
 import Surface from "./Surface";
 import t from "./Type.module.css";
 import s from "./SettingsPanel.module.css";
@@ -10,6 +12,7 @@ import s from "./SettingsPanel.module.css";
  * Never a card inside it; a row is a SettingRow, a `Toggle layout="row"`, or plain content.
  */
 export default function SettingsPanel({
+  icon,
   title,
   meta,
   actions,
@@ -23,6 +26,11 @@ export default function SettingsPanel({
   actions?: ReactNode;
   children?: ReactNode;
   className?: string;
+  /**
+   * A plain icon from icons.ts for what the section is about, in a flag colour (12.10). A shared
+   * heading-with-icon pattern is coming from home's chunk; this is the one place to swap it in.
+   */
+  icon?: ReactNode;
 } & { [key: `data-${string}`]: string | boolean | undefined }) {
   const id = useId();
   return (
@@ -31,12 +39,17 @@ export default function SettingsPanel({
       material="panel"
       padding="none"
       aria-labelledby={id}
-      className={`${s.panel} ${className}`}
+      className={`${s.panel} motion-enter ${className}`}
       {...data}
     >
       <header className={s.head}>
         <div className={s.headText}>
-          <h2 id={id} className={t.panelTitle}>
+          <h2 id={id} className={`${t.panelTitle} ${s.title}`}>
+            {icon && (
+              <span className={s.icon} aria-hidden="true">
+                {icon}
+              </span>
+            )}
             {title}
           </h2>
           {meta && <p className={t.meta}>{meta}</p>}
@@ -55,6 +68,8 @@ export default function SettingsPanel({
 export function SettingRow({
   label,
   meta,
+  info,
+  icon,
   control,
   children,
   stack = false,
@@ -67,6 +82,10 @@ export function SettingRow({
   children?: ReactNode;
   stack?: boolean;
   labelId?: string;
+  /** The rest of a long explanation, behind a round info button with a tooltip. */
+  info?: string;
+  /** Only where the icon says what the setting is about (theme, glass, menu, AI, audio, data). */
+  icon?: ReactNode;
 } & { [key: `data-${string}`]: string | boolean | undefined }) {
   return (
     <div className={`${s.row} ${stack ? s.stack : ""}`} {...data}>
@@ -74,7 +93,17 @@ export function SettingRow({
         <div className={s.text}>
           {label && (
             <span id={labelId} className={`${t.body} ${s.label}`}>
+              {icon && (
+                <span className={s.rowIcon} aria-hidden="true">
+                  {icon}
+                </span>
+              )}
               {label}
+              {info && (
+                <ControlButton variant="icon" tooltip={info} className={s.info}>
+                  <InfoIcon size={iconSize.sm} />
+                </ControlButton>
+              )}
             </span>
           )}
           {meta && <span className={t.meta}>{meta}</span>}

@@ -85,14 +85,22 @@
   flex-direction: row-reverse;
   justify-content: space-between;
   gap: var(--space-5);
-  width: 100%;
+  width: calc(100% + var(--space-4));
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--r-md);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+/* A subtle hover on the whole clickable row (12.10). */
+.row:hover:not(:has(.input:disabled)) {
+  background: var(--surface-soft);
 }
 .row .text {
   gap: 2px;
 }
 .row .label {
   font-size: var(--type-base);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
 }
 .row .hint {

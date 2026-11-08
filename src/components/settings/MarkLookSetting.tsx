@@ -22,7 +22,8 @@ export default function MarkLookSetting() {
     <SettingRow
       data-mark-look-setting
       label={TITLE}
-      meta="Sur cet appareil. Les deux restent immobiles quand rien ne se passe, et s’arrêtent si vous réduisez les animations."
+      meta="Sur cet appareil."
+      info="Les deux restent immobiles quand rien ne se passe, et s’arrêtent si vous réduisez les animations."
       control={
         <Tabs
           label={TITLE}

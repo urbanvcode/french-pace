@@ -57,7 +57,8 @@ test("section resets confirm scope and fit mobile without mutating live data", a
       exact: true,
     })
     .click();
-  await expect(page.getByRole("dialog")).toContainText(
+  // 12.10: the section reset asks through the shared ConfirmDialog, an alertdialog.
+  await expect(page.getByRole("alertdialog")).toContainText(
     "Les programmes et notes sont conservés",
   );
   await page.getByRole("button", { name: "Annuler", exact: true }).click();

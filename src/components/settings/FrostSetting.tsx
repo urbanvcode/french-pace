@@ -7,6 +7,7 @@ import {
   HintIcon,
   ListenIcon,
   RestartIcon,
+  ScreenIcon,
   iconSize,
 } from "@/components/ui/icons";
 import SettingsPanel, { SettingNote } from "@/components/ui/SettingsPanel";
@@ -58,11 +59,12 @@ export default function FrostSetting({ en }: { en: boolean }) {
   };
   return (
     <SettingsPanel
+      icon={<ScreenIcon size={iconSize.md} />}
       title={en ? "Glass and colour" : "Verre et couleur"}
       meta={
         en
-          ? "How frosted panels and menus look. Text stays readable at every setting."
-          : "L’aspect dépoli des panneaux et des menus. Le texte reste lisible à chaque réglage."
+          ? "How frosted panels and menus look. Text stays readable."
+          : "L’aspect dépoli des panneaux et des menus. Le texte reste lisible."
       }
       actions={
         frost !== FROST_DEFAULT && !lessGlass ? (
@@ -135,8 +137,8 @@ export default function FrostSetting({ en }: { en: boolean }) {
         label={en ? "Glass and colour wash" : "Verre et voile de couleur"}
         hint={
           en
-            ? "Pages use clear glass panels over a soft wash of colour. Off: white cards on a plain background."
-            : "Les pages en panneaux de verre clair sur un léger voile de couleur. Désactivé : des cartes blanches sur un fond uni."
+            ? "Glass panels over a soft colour wash. Off: white cards."
+            : "Des panneaux de verre sur un léger voile de couleur. Désactivé : des cartes blanches."
         }
       />
       <Slider
@@ -164,8 +166,8 @@ export default function FrostSetting({ en }: { en: boolean }) {
         label={en ? "Glass that bends the background" : "Verre qui courbe le fond"}
         hint={
           en
-            ? "The menu’s circle, the row of marks and home’s badges bend the page along their edges, never over text. Off: blur and the bright rim only."
-            : "Le cercle du menu, la rangée de repères et les pastilles de l’accueil courbent la page sur leurs bords, jamais sur du texte. Désactivé : seulement le flou et le reflet."
+            ? "The menu’s circle and the bottom row bend the page at their edges, never over text."
+            : "Le cercle du menu et la rangée du bas courbent la page sur leurs bords, jamais sur du texte."
         }
       />
     </SettingsPanel>

@@ -23,6 +23,7 @@ import Tabs from "@/components/ui/Tabs";
 import t from "@/components/ui/Type.module.css";
 import {
   AppearanceIcon,
+  ChartIcon,
   ConnectionIcon,
   DataIcon,
   DiagnosticIcon,
@@ -142,6 +143,7 @@ export default function SettingsTabsView({
             <AIConcurrencySettings />
             <APIKeyVault />
             <SettingsPanel
+      icon={<ChartIcon size={iconSize.md} />}
               title={en ? "Provider status" : "État des fournisseurs"}
               meta={
                 en

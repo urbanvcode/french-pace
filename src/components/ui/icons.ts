@@ -90,6 +90,7 @@ import {
   Terminal,
   Accessibility,
   TextCursorInput,
+  Info,
   AudioWaveform,
   Type,
 } from "lucide-react";
@@ -253,6 +254,8 @@ export const AccessibilityIcon = Accessibility;
 export const WritingAidIcon = TextCursorInput;
 export const VoiceIcon = AudioWaveform;
 export const TextSizeIcon = Type;
+/** « More about this », on a row whose explanation is longer than one line. */
+export const InfoIcon = Info;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

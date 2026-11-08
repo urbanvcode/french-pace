@@ -7,7 +7,7 @@
 .keyLabel {
   display: grid;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
   flex: 1;
   min-width: 180px;
 }
@@ -28,7 +28,7 @@
 }
 .help {
   width: 100%;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   color: var(--muted);
   line-height: 1.6;
 }
@@ -36,7 +36,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
   color: var(--muted);
 }
 .balance {
@@ -51,7 +51,7 @@
 }
 .balance span {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   margin-left: auto;
 }
 .search {
@@ -67,12 +67,12 @@
 }
 .cast h3,
 .settings h3 {
-  font-size: 0.95rem;
+  font-size: var(--type-base);
   margin: 8px 0 14px;
 }
 .cast h3 small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   font-weight: 400;
   color: var(--muted);
   margin-top: 5px;
@@ -94,11 +94,11 @@
 }
 .voice strong {
   display: block;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
 }
 .voice small {
   display: block;
-  font-size: 0.73rem;
+  font-size: var(--type-xs);
   color: var(--muted);
   margin-top: 5px;
 }
@@ -125,7 +125,7 @@
   border-radius: 16px;
   padding: 18px;
   margin-top: 20px;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
   line-height: 1.6;
 }
 .quote p {
@@ -137,7 +137,7 @@
 .reason {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
 }
 
 .voiceRow {
@@ -175,7 +175,7 @@
 .libraryCard small,
 .libraryCard p {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--type-sm);
   line-height: 1.5;
 }
 .libraryCard p {

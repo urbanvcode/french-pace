@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ControlLink } from "@/components/ui/ControlButton";
-import { iconSize, SettingsIcon } from "@/components/ui/icons";
+import {
+  RecurringIcon,
+  SettingsIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import Tabs from "@/components/ui/Tabs";
 import Toggle from "@/components/ui/Toggle";
 import { changeQueue } from "@/lib/job-queue-client";
@@ -40,7 +44,8 @@ export default function QueueSettings({
     <SettingRows data-queue-settings>
       <SettingRow
         label="Afficher la file"
-        meta="Masquée, elle revient seulement si un travail échoue. Vous la rallumez dans Réglages, sous Apparence."
+        meta="Masquée, elle revient si un travail échoue."
+        info="Vous la rallumez ici, dans Réglages, Apparence."
         control={
           <Tabs
             label="Afficher la file"
@@ -56,7 +61,8 @@ export default function QueueSettings({
       />
       <SettingRow
         label="Effacer les travaux terminés"
-        meta="Seule la ligne s’efface : vos résultats restent dans l’app. Un échec reste jusqu’à ce que vous le retiriez."
+        meta="Seule la ligne s’efface, vos résultats restent."
+        info="Un échec reste jusqu’à ce que vous le retiriez."
         control={
           <Tabs
             label="Effacer les travaux terminés"
@@ -129,8 +135,9 @@ export function QueueSettingsSection() {
   }, []);
   return (
     <SettingsPanel
+      icon={<RecurringIcon size={iconSize.md} />}
       title="File des générations"
-      meta="Les leçons, activités et mots préparés par l’IA, et leur file en bas de l’écran."
+      meta="Ce que l’IA prépare, et sa file en bas de l’écran."
       data-queue-settings-section={ready || undefined}
     >
       <QueueSettings

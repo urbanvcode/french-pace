@@ -117,11 +117,12 @@ export default function APIKeyVault() {
   const current = providers.find((provider) => provider.id === active);
   return (
     <SettingsPanel
+      icon={<KeyIcon size={iconSize.md} />}
       title={en ? "Protected API connections" : "Connexions API protégées"}
       meta={
         en
-          ? "Optional. Keys are stored in the local configuration file. FrenchPrep shows only their status, never their value."
-          : "Facultatif. Les clés sont enregistrées dans le fichier local de configuration. FrenchPrep affiche uniquement leur état, jamais leur valeur."
+          ? "Optional. Only their state is shown, never their value."
+          : "Facultatif. Seul leur état est affiché, jamais leur valeur."
       }
     >
       {providers.map((provider) => {

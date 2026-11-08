@@ -1,6 +1,13 @@
 "use client";
 
-import { DeleteIcon, RefreshIcon, iconSize } from "@/components/ui/icons";
+import {
+  DeleteIcon,
+  DiagnosticIcon,
+  HistoryIcon,
+  RefreshIcon,
+  WarningIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
 import s from "./SettingsPage.module.css";
@@ -90,6 +97,7 @@ export default function DiagnosticSettings() {
   return (
     <div className={s.contents} data-testid="diagnostic-settings">
       <SettingsPanel
+      icon={<DiagnosticIcon size={iconSize.md} />}
         title="Reconnaissance vocale"
         meta="Ces détails servent à comprendre un problème. Les écrans d’apprentissage n’en ont pas besoin."
       >
@@ -114,6 +122,7 @@ export default function DiagnosticSettings() {
         />
       </SettingsPanel>
       <SettingsPanel
+      icon={<HistoryIcon size={iconSize.md} />}
         title="Tâches IA récentes"
         meta="Les vingt dernières, avec leur connexion et leur erreur."
         actions={
@@ -134,6 +143,7 @@ export default function DiagnosticSettings() {
         ))}
       </SettingsPanel>
       <SettingsPanel
+      icon={<WarningIcon size={iconSize.md} />}
         title="Erreurs de requêtes"
         meta="Enregistrées sur cet appareil. Les analyses complètes y sont aussi : en régénérer une la remplace et utilise des crédits IA."
         actions={

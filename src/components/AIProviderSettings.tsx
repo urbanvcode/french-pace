@@ -133,6 +133,7 @@ export default function AIProviderSettings() {
   };
   return (
     <SettingsPanel
+      icon={<ConnectionIcon size={iconSize.md} />}
       title={en ? "Current AI connection" : "Connexion IA actuelle"}
       meta={
         en

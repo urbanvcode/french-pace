@@ -6,9 +6,11 @@ import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
 import Toggle from "@/components/ui/Toggle";
 import {
+  AppearanceIcon,
   DarkThemeIcon,
   LightThemeIcon,
   SystemThemeIcon,
+  WordIcon,
   iconSize,
 } from "@/components/ui/icons";
 import { readWordCardAura, saveWordCardAura } from "@/lib/word-card-aura";
@@ -77,11 +79,13 @@ export default function AppearanceSettings() {
   return (
     <>
       <SettingsPanel
+      icon={<AppearanceIcon size={iconSize.md} />}
         title={en ? "Display" : "Affichage"}
         meta={en ? "For the whole app, on this device." : "Pour toute l’application, sur cet appareil."}
         data-appearance-display
       >
         <SettingRow
+          icon={<SystemThemeIcon size={iconSize.md} />}
           label={themeLabel}
           meta={en ? "System follows your device." : "Système suit votre appareil."}
           control={
@@ -119,6 +123,7 @@ export default function AppearanceSettings() {
       <FrostSetting en={en} />
       <MenuLayoutSetting en={en} />
       <SettingsPanel
+      icon={<WordIcon size={iconSize.md} />}
         title={en ? "Words and reading" : "Mots et lecture"}
         meta={
           en

@@ -1,11 +1,7 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-
-
-import VisualSelect from "@/components/ui/VisualSelect";
 import PremiumVoiceSettings from "@/components/settings/PremiumVoiceSettings";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   AVAILABLE_VOICES,
@@ -25,27 +21,32 @@ import {
   saveAsrSettings,
   VoiceOption,
 } from "@/lib/audioSettings";
-import {
-  Volume2,
-  Headphones,
-  Mic,
-  Sparkles,
-  Zap,
-  Cloud,
-  RotateCcw,
-  CheckCircle2,
-  Gauge,
-  Sliders,
-  Play,
-  Square,
-  HardDrive,
-  Trash2,
-  RefreshCw,
-  Radio,
-  Globe,
-  Eye,
-} from "lucide-react";
 import VoiceRecorder from "@/components/speaking/VoiceRecorder";
+import Chip from "@/components/ui/Chip";
+import ChoiceCards from "@/components/ui/ChoiceCards";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import { ProgressBar } from "@/components/ui/Progress";
+import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
+import Slider from "@/components/ui/Slider";
+import Tabs from "@/components/ui/Tabs";
+import TextArea from "@/components/ui/TextArea";
+import Toggle from "@/components/ui/Toggle";
+import {
+  DeleteIcon,
+  ListenIcon,
+  OpenIcon,
+  PlayIcon,
+  RecordIcon,
+  RefreshIcon,
+  RestartIcon,
+  StopIcon,
+  StorageIcon,
+  VoiceIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import stats from "./DataSectionStats.module.css";
+import s from "./AudioSettingsPanel.module.css";
 
 interface CacheStatsState {
   totalBytes: number;
@@ -110,6 +111,8 @@ export default function AudioSettingsPanel() {
   const [pruneMsg, setPruneMsg] = useState<string | null>(null);
 
   const [saveToast, setSaveToast] = useState(false);
+  const [micTest, setMicTest] = useState(false);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
   useEffect(() => {
     // 1. Initial settings sync from localStorage
@@ -331,1131 +334,405 @@ export default function AudioSettingsPanel() {
     return defaultDesc;
   };
 
-  return formatQuotedNodes((
-    <div className="panel stack audio-settings-panel" style={{ gap: "1.75rem" }}>
-      {/* Header */}
-      <div className="row between align-center audio-settings-heading" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
-        <div>
-          <span className="eyebrow">{t("MODULE AUDIO & VOIX AVANCÉ", "ADVANCED AUDIO & VOICE MODULE")}</span>
-          <h2>
-            <Volume2 size={24} className="accent" />
-            {t("Paramètres Audio, Voix & Reconnaissance", "Audio, Voice & Speech Recognition Settings")}
-          </h2>
-          <p className="muted small">
-            {t(
-              "Configurez distinctement la Synthèse Vocale (la voix qui vous parle) et la Reconnaissance Vocale (le modèle qui écoute votre français).",
-              "Separately configure Text-to-Speech (the AI voice that speaks to you) and Speech Recognition (the model that listens to your French)."
-            )}
-          </p>
-        </div>
-
-        <div className="row gap-sm align-center">
-          {saveToast && (
-            <span
-              className="badge"
-              style={{ background: "var(--success-soft, #f4f4f4)", color: "var(--success, #606060)" }}
-            >
-              <CheckCircle2 size={13} style={{ marginRight: 4 }} />
-              {t("Enregistré", "Saved")}
-            </span>
-          )}
-
-          <button
-            type="button"
+  const engines: { id: AudioEngine; name: string; fr: string; en: string }[] = [
+    { id: "chatterbox", name: "Chatterbox", fr: "Local, modèle 500M (FR/EN) et Turbo 350M · prosodie vivante, clonage et réglages fins", en: "Local, 500M (FR/EN) and Turbo 350M · lifelike prosody, cloning and fine tuning" },
+    { id: "qwen-0.6b", name: "Qwen3-TTS 0.6B", fr: "Local, version légère · une voix française de référence, téléchargée au premier usage", en: "Local, light · a French reference voice, downloaded on first use" },
+    { id: "qwen-1.7b", name: "Qwen3-TTS 1.7B", fr: "Local, haute qualité · la même voix, plus riche, téléchargée au premier usage", en: "Local, high quality · the same voice, richer, downloaded on first use" },
+    { id: "kokoro", name: "Kokoro-82M", fr: "Recommandé · très naturel, respiration et intonation françaises, léger et rapide", en: "Recommended · very natural French pacing and breaths, light and fast" },
+    { id: "piper", name: "Piper", fr: "Hors ligne · très rapide, articulation nette pour le vocabulaire", en: "Offline · very fast, crisp articulation for vocabulary" },
+    { id: "edge", name: "Microsoft Studio", fr: "En ligne · voix de studio (Vivienne, Rémy), idéales pour les longues écoutes", en: "Online · studio voices (Vivienne, Rémy), for long listening" },
+    { id: "google", name: "Google TTS", fr: "En ligne · léger, et prend le relais si un autre moteur échoue", en: "Online · light, and takes over if another engine fails" },
+  ];
+  const confirmPurge = async () => {
+    const yes = await confirm({
+      title: t("Vider tout le cache audio ?", "Empty the whole audio cache?"),
+      message: t(
+        "Tous les fichiers audio en cache sont supprimés, vocabulaire compris. Ils seront recréés à la prochaine écoute.",
+        "Every cached audio file is removed, vocabulary included. They are made again the next time you listen.",
+      ),
+      confirmLabel: t("Tout vider", "Purge all"),
+      cancelLabel: t("Annuler", "Cancel"),
+      destructive: true,
+    });
+    if (yes) void handlePrune("purge_all");
+  };
+  const floating = (
+    <SettingsPanel
+      icon={<OpenIcon size={iconSize.md} />}
+      title={t("Bouton flottant", "Floating button")}
+      meta={t(
+        "La barre en bas de l’écran pendant une lecture ou un enregistrement.",
+        "The bar at the bottom of the screen while audio plays or records.",
+      )}
+    >
+      <Toggle
+        layout="row"
+        label={t("Afficher le bouton flottant", "Show the floating button")}
+        hint={t(
+          "Pour arrêter l’audio ou l’enregistrement, et suivre la lecture en direct.",
+          "To stop playback or recording, and follow what plays.",
+        )}
+        checked={ttsSettings.showFloatingStatus !== false}
+        onChange={(event) => updateTtsSetting("showFloatingStatus", event.target.checked)}
+      />
+      <Toggle
+        layout="row"
+        label={t("Afficher le nom du modèle", "Show the model’s name")}
+        hint={t("Par exemple Kokoro, Piper Siwis ou Nemotron.", "For example Kokoro, Piper Siwis or Nemotron.")}
+        checked={ttsSettings.showModelBadge !== false}
+        onChange={(event) => updateTtsSetting("showModelBadge", event.target.checked)}
+      />
+    </SettingsPanel>
+  );
+  const speedLabel = t("Vitesse de lecture", "Playback speed");
+  return formatQuotedNodes(
+    <>
+      <SettingsPanel
+      icon={<ListenIcon size={iconSize.md} />}
+        title={t("Audio et voix", "Audio and speech")}
+        meta={t(
+          "La voix qui vous parle, le modèle qui écoute votre français, et l’audio gardé sur cet appareil.",
+          "The voice that speaks to you, the model that listens to your French, and the audio kept on this device.",
+        )}
+        actions={
+          <ControlButton
+            variant="icon"
+            tooltip={t("Rétablir les réglages d’usine", "Reset to factory defaults")}
             onClick={() => {
               setTtsSettings(saveAudioSettings(DEFAULT_AUDIO_SETTINGS));
               setAsrSettings(saveAsrSettings(DEFAULT_ASR_SETTINGS));
               triggerToast();
             }}
-            className="button small ghost muted"
-            title={t("Rétablir les réglages d'usine", "Reset to factory defaults")}
           >
-            <RotateCcw size={14} />
-            {t("Par défaut", "Defaults")}
-          </button>
+            <RestartIcon size={iconSize.md} />
+          </ControlButton>
+        }
+      >
+        <SettingRow
+          icon={<VoiceIcon size={iconSize.md} />}
+          label={t("Atelier de comparaison des voix", "Voice comparison lab")}
+          meta={t("Écoutez les voix côte à côte avant de choisir.", "Listen to the voices side by side before you choose.")}
+          control={
+            <ControlLink href="/settings/audio-lab" icon={<VoiceIcon size={iconSize.md} />}>
+              {t("Ouvrir l’atelier", "Open the lab")}
+            </ControlLink>
+          }
+        />
+        <div className={s.subnav}>
+          <Tabs
+            label={t("Parties de l’audio", "Audio parts")}
+            idPrefix="audio"
+            value={subTab}
+            onChange={handleSubTabChange}
+            items={[
+              { id: "vocal", label: t("Synthèse vocale", "Text to speech"), icon: <ListenIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "speaking", label: t("Reconnaissance vocale", "Speech recognition"), icon: <RecordIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "cache", label: t("Stockage", "Storage"), icon: <StorageIcon size={iconSize.md} aria-hidden="true" /> },
+            ]}
+          />
         </div>
-      </div>
+        {saveToast && <SettingNote role="status">{t("Enregistré.", "Saved.")}</SettingNote>}
+      </SettingsPanel>
 
-      <Link href="/settings/audio-lab" className="button" style={{ alignSelf: "flex-start" }}>
-        <Headphones size={18} />{t("Atelier de comparaison des voix", "Voice comparison lab")}
-      </Link>
-      <PremiumVoiceSettings />
-      {/* Sub-navigation Pills (Vocal vs Speaking vs Cache) */}
-      <div className="audio-settings-subnav" role="tablist">
-        <button
-          type="button"
-          onClick={() => handleSubTabChange("vocal")}
-          className={`button small ${subTab === "vocal" ? "primary" : "ghost"}`}
-          style={{ flex: "1 1 auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-        >
-          <Volume2 size={15} />
-          <span>{t("1. Synthèse Vocale (Vocal / TTS)", "1. Text-to-Speech (Vocal / TTS)")}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSubTabChange("speaking")}
-          className={`button small ${subTab === "speaking" ? "primary" : "ghost"}`}
-          style={{ flex: "1 1 auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-        >
-          <Mic size={15} />
-          <span>{t("2. Reconnaissance Vocale (Speaking / ASR)", "2. Speech Recognition (Speaking / ASR)")}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSubTabChange("cache")}
-          className={`button small ${subTab === "cache" ? "primary" : "ghost"}`}
-          style={{ flex: "1 1 auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
-        >
-          <HardDrive size={15} />
-          <span>{t("3. Cache & Stockage Audio", "3. Audio Cache & Storage")}</span>
-        </button>
-      </div>
-
-      {/* ========================================== */}
-      {/* 🔊 TAB 1: SYNTHÈSE VOCALE (VOCAL / TTS)   */}
-      {/* ========================================== */}
       {subTab === "vocal" && (
-        <div className="stack" style={{ gap: "1.75rem" }}>
-          {/* Moteur TTS */}
-          <section className="stack" style={{ gap: "0.75rem" }}>
-            <div className="row between align-center">
-              <label className="small muted bold" style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                {t("Moteur de Synthèse (Écoute & Prononciation)", "Voice Synthesis Engine (Listening & Pronunciation)")}
-              </label>
-              <span className="small muted">
-                {t("La voix qui lit vos textes et le vocabulaire", "The AI voice that speaks lesson text and vocabulary")}
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                gap: "0.85rem",
-              }}
-            >
-              {/* Chatterbox Neural */}
-              <div
-                onClick={() => updateTtsSetting("engine", "chatterbox")}
-                style={{
-                  padding: "1rem",
-                  borderRadius: "8px",
-                  border: `2px solid ${
-                    ttsSettings.engine === "chatterbox" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
-                  }`,
-                  background:
-                    ttsSettings.engine === "chatterbox" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Sparkles size={16} className="accent" />
-                    Chatterbox AI SOTA
-                  </span>
-                  <span className="badge small" style={{ background: "#fdf2f8", color: "#db2777" }}>
-                    RTX 5090 SOTA
-                  </span>
-                </div>
-                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
-                  {t(
-                    "Modèle 500M multilingue (FR/EN) et Turbo 350M. Prosodie humaine vivante, clonage zéro-shot et réglages CFG.",
-                    "500M Multilingual (FR/EN) & Turbo 350M model. Lifelike human prosody, zero-shot cloning, and CFG tuning."
-                  )}
-                </p>
-              </div>
-
-              {/* Qwen3-TTS 0.6B */}
-              <div
-                onClick={() => updateTtsSetting("engine", "qwen-0.6b")}
-                style={{
-                  padding: "1rem", borderRadius: "8px",
-                  border: `2px solid ${ttsSettings.engine === "qwen-0.6b" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"}`,
-                  background: ttsSettings.engine === "qwen-0.6b" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                  cursor: "pointer", transition: "all 0.15s ease",
-                }}
-              >
-                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}><Sparkles size={16} className="accent" />Qwen3-TTS 0.6B</span>
-                  <span className="badge small">{t("Local", "Local")}</span>
-                </div>
-                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
-                  {t("Version légère, clonage d'une voix française de référence. Téléchargement au premier usage.", "Lightweight version with a French reference voice. Downloads on first use.")}
-                </p>
-              </div>
-
-              {/* Qwen3-TTS 1.7B */}
-              <div
-                onClick={() => updateTtsSetting("engine", "qwen-1.7b")}
-                style={{
-                  padding: "1rem", borderRadius: "8px",
-                  border: `2px solid ${ttsSettings.engine === "qwen-1.7b" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"}`,
-                  background: ttsSettings.engine === "qwen-1.7b" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                  cursor: "pointer", transition: "all 0.15s ease",
-                }}
-              >
-                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}><Sparkles size={16} className="accent" />Qwen3-TTS 1.7B</span>
-                  <span className="badge small accent">{t("Haute qualité", "High quality")}</span>
-                </div>
-                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
-                  {t("Version plus riche, clonage de la même voix française. Téléchargement au premier usage.", "Higher-capacity version using the same French voice. Downloads on first use.")}
-                </p>
-              </div>
-
-              {/* Kokoro-82M */}
-              <div
-                onClick={() => updateTtsSetting("engine", "kokoro")}
-                style={{
-                  padding: "1rem",
-                  borderRadius: "8px",
-                  border: `2px solid ${
-                    ttsSettings.engine === "kokoro" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
-                  }`,
-                  background:
-                    ttsSettings.engine === "kokoro" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Sparkles size={16} className="accent" />
-                    Kokoro-82M Neural
-                  </span>
-                  <span className="badge small accent">{t("Recommandé", "Recommended")}</span>
-                </div>
-                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
-                  {t(
-                    "Qualité humaine ultra-naturelle avec respiration et intonation française. Léger et rapide.",
-                    "Ultra-natural human audio quality with French pacing and natural breaths. Fast and lightweight."
-                  )}
-                </p>
-              </div>
-
-              {/* Piper Local */}
-              <div
-                onClick={() => updateTtsSetting("engine", "piper")}
-                style={{
-                  padding: "1rem",
-                  borderRadius: "8px",
-                  border: `2px solid ${
-                    ttsSettings.engine === "piper" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
-                  }`,
-                  background:
-                    ttsSettings.engine === "piper" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Zap size={16} style={{ color: "#d97706" }} />
-                    Piper Neural Local
-                  </span>
-                  <span className="badge small">100% Offline</span>
-                </div>
-                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
-                  {t(
-                    "Moteur ONNX optimisé. Ultra-rapide, articulation pédagogique claire pour le vocabulaire.",
-                    "Optimized local ONNX engine. Ultra-fast with crisp pedagogical articulation for vocabulary."
-                  )}
-                </p>
-              </div>
-
-              {/* Edge Studio Cloud */}
-              <div
-                onClick={() => updateTtsSetting("engine", "edge")}
-                style={{
-                  padding: "1rem",
-                  borderRadius: "8px",
-                  border: `2px solid ${
-                    ttsSettings.engine === "edge" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
-                  }`,
-                  background: ttsSettings.engine === "edge" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Cloud size={16} style={{ color: "#2563eb" }} />
-                    Microsoft Studio Neural
-                  </span>
-                  <span className="badge small">Studio Cloud</span>
-                </div>
-                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
-                  {t(
-                    "Voix de studio de très haute fidélité (Vivienne, Rémy). Idéal pour les longues écoutes.",
-                    "High-fidelity cloud studio voices (Vivienne, Rémy). Perfect for extended listening sessions."
-                  )}
-                </p>
-              </div>
-
-              {/* Google Web TTS */}
-              <div
-                onClick={() => updateTtsSetting("engine", "google")}
-                style={{
-                  padding: "1rem",
-                  borderRadius: "8px",
-                  border: `2px solid ${
-                    ttsSettings.engine === "google" ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
-                  }`,
-                  background: ttsSettings.engine === "google" ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                    <Globe size={16} style={{ color: "#2563eb" }} />
-                    Google TTS
-                  </span>
-                  <span className="badge small">{t("En ligne", "Online")}</span>
-                </div>
-                <p className="small muted" style={{ margin: 0, lineHeight: 1.4 }}>
-                  {t(
-                    "Synthèse vocale Google accessible en ligne. Peut aussi prendre le relais si un autre moteur échoue.",
-                    "Google’s lightweight online speech synthesis. It can also take over if another engine fails."
-                  )}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* Choix de la voix */}
-          <section className="stack" style={{ gap: "0.75rem" }}>
-            <label className="small muted bold" style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              {t("Voix Active", "Active Voice")} ({ttsSettings.engine.toUpperCase()})
-            </label>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                gap: "0.75rem",
-              }}
-            >
-              {engineVoices.map((voice) => {
-                const isSelected = ttsSettings.voice === voice.id;
-                return (
-                  <div
-                    key={voice.id}
-                    onClick={() => updateTtsSetting("voice", voice.id)}
-                    style={{
-                      padding: "0.85rem 1rem",
-                      borderRadius: "8px",
-                      border: `1.5px solid ${
-                        isSelected ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
-                      }`,
-                      background: isSelected ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: "0.75rem",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 18,
-                        height: 18,
-                        borderRadius: "50%",
-                        border: `2px solid ${isSelected ? "var(--accent, #6366f1)" : "#cbd5e1"}`,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        marginTop: 2,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {isSelected && (
-                        <div
-                          style={{
-                            width: 10,
-                            height: 10,
-                            borderRadius: "50%",
-                            background: "var(--accent, #6366f1)",
-                          }}
-                        />
-                      )}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div className="row between align-center">
-                        <span style={{ fontWeight: 600 }}>{voice.name}</span>
-                        <div className="row gap-xs">
-                          {voice.recommended && (
-                            <span className="badge small accent">{t("Recommandé", "Top pick")}</span>
-                          )}
-                          <span className="badge small">{voice.accent}</span>
-                        </div>
-                      </div>
-                      <p className="small muted" style={{ margin: "2px 0 0 0", fontSize: "0.8rem", lineHeight: 1.3 }}>
-                        {getVoiceDesc(voice)}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Réglages fins Chatterbox */}
-          {ttsSettings.engine === "chatterbox" && (
-            <section
-              className="stack"
-              style={{
-                gap: "1rem",
-                padding: "1rem",
-                borderRadius: "8px",
-                background: "var(--surface-sunken, #f8fafc)",
-                border: "1px solid var(--border, #e2e8f0)",
-              }}
-            >
-              <div className="row between align-center">
-                <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                  <Sliders size={16} className="accent" />
-                  {t("Réglages Fins Chatterbox (Prosodie & Émotion)", "Chatterbox Fine-Tuning (Prosody & Emotion)")}
-                </span>
-                <span className="badge small">Neural Conditioning</span>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                <div>
-                  <div className="row between small muted" style={{ marginBottom: 4 }}>
-                    <span>{t("Exagération Émotionnelle", "Emotional Exaggeration")}</span>
-                    <b>{(ttsSettings.exaggeration ?? 0.5).toFixed(2)}</b>
-                  </div>
-                  <input
-                    type="range"
-                    min="0.1"
-                    max="1.0"
-                    step="0.05"
-                    value={ttsSettings.exaggeration ?? 0.5}
-                    onChange={(e) => updateTtsSetting("exaggeration", parseFloat(e.target.value))}
-                    style={{ width: "100%", accentColor: "var(--accent, #6366f1)" }}
-                  />
-                  <span className="small muted" style={{ fontSize: "0.7rem" }}>
-                    {t("Plus élevé = ton plus dramatique et expressif", "Higher = more dramatic and expressive tone")}
-                  </span>
-                </div>
-
-                <div>
-                  <div className="row between small muted" style={{ marginBottom: 4 }}>
-                    <span>{t("Poids CFG (Classifier-Free Guidance)", "CFG Weight (Classifier-Free Guidance)")}</span>
-                    <b>{(ttsSettings.cfgWeight ?? 0.5).toFixed(2)}</b>
-                  </div>
-                  <input
-                    type="range"
-                    min="0.1"
-                    max="1.0"
-                    step="0.05"
-                    value={ttsSettings.cfgWeight ?? 0.5}
-                    onChange={(e) => updateTtsSetting("cfgWeight", parseFloat(e.target.value))}
-                    style={{ width: "100%", accentColor: "var(--accent, #6366f1)" }}
-                  />
-                  <span className="small muted" style={{ fontSize: "0.7rem" }}>
-                    {t(
-                      "Plus bas (0.3) = rythme plus posé sans accent résiduel",
-                      "Lower (0.3) = calmer rhythm with less residual accent"
-                    )}
-                  </span>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Vitesse & Preview */}
-          <section className="stack" style={{ gap: "0.75rem" }}>
-            <div className="row between align-center">
-              <label className="small muted bold" style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                {t("Vitesse de lecture", "Playback Speed")}
-              </label>
-              <span className="badge" style={{ fontWeight: 600 }}>
-                <Gauge size={13} style={{ marginRight: 4 }} />
-                {ttsSettings.speed.toFixed(2)}x
-              </span>
-            </div>
-
-            <div className="row gap-sm" style={{ flexWrap: "wrap" }}>
-              {SPEED_OPTIONS.map((opt) => {
-                const isActive = Math.abs(ttsSettings.speed - opt.value) < 0.01;
-                const speedInfo = SPEED_LABELS[opt.value] || { fr: opt.description, en: opt.description };
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => updateTtsSetting("speed", opt.value)}
-                    className={`button small ${isActive ? "primary" : "ghost"}`}
-                    style={{ flex: "1 1 auto", minWidth: 90 }}
-                  >
-                    <b>{opt.label}</b>
-                    <span style={{ opacity: 0.75, fontSize: "0.75rem", marginLeft: 4 }}>
-                      {isEn ? speedInfo.en.split(" ")[0] : speedInfo.fr.split(" ")[0]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <input
-              type="range"
-              min="0.65"
-              max="1.5"
-              step="0.05"
-              value={ttsSettings.speed}
-              onChange={(e) => updateTtsSetting("speed", parseFloat(e.target.value))}
-              style={{ width: "100%", accentColor: "var(--accent, #6366f1)" }}
-            />
-          </section>
-
-          {/* Test & Exemple Texte-vers-Audio (TTS Studio) */}
-          <section
-            className="stack"
-            style={{
-              padding: "1.25rem",
-              borderRadius: "8px",
-              background: "var(--surface-sunken, #f8fafc)",
-              border: "1px solid var(--border, #e2e8f0)",
-              gap: "1rem",
-            }}
+        <>
+          <PremiumVoiceSettings />
+          <SettingsPanel
+      icon={<VoiceIcon size={iconSize.md} />}
+            title={t("Synthèse vocale", "Text to speech")}
+            meta={t("La voix qui lit vos textes et le vocabulaire.", "The voice that reads your texts and vocabulary.")}
           >
-            <div className="row space-between align-center" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
-              <div>
-                <span className="eyebrow">
-                  {t("TEST EN DIRECT & EXEMPLE TEXTE-VERS-AUDIO", "LIVE TEST & TEXT-TO-SPEECH STUDIO")}
-                </span>
-                <h4 style={{ margin: "2px 0 0 0", display: "flex", alignItems: "center", gap: 6 }}>
-                  <Volume2 size={16} className="accent" />
-                  {t("Testez la voix avec votre propre texte", "Test the voice with your own text")}
-                </h4>
-              </div>
-              <span className="badge small">
-                {AVAILABLE_VOICES.find((v) => v.id === ttsSettings.voice)?.name || ttsSettings.voice} • {ttsSettings.speed.toFixed(2)}x
-              </span>
-            </div>
-
-            {/* Quick Sample Presets */}
-            <div className="stack" style={{ gap: "0.4rem" }}>
-              <span className="small muted" style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase" }}>
-                {t("Exemples de phrases à tester :", "Sample phrases to test:")}
-              </span>
-              <div className="row gap-xs" style={{ flexWrap: "wrap" }}>
-                {SAMPLE_TEST_PHRASES.map((sample, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setTestText(sample.text)}
-                    className="button small ghost"
-                    style={{ fontSize: "0.75rem", padding: "4px 10px", borderRadius: 6 }}
+            <ChoiceCards<AudioEngine>
+              label={t("Moteur", "Engine")}
+              value={ttsSettings.engine}
+              onChange={(engine) => updateTtsSetting("engine", engine)}
+              options={engines.map((engine) => ({ value: engine.id, label: engine.name, detail: isEn ? engine.en : engine.fr }))}
+            />
+            <ChoiceCards<string>
+              label={`${t("Voix", "Voice")} · ${engines.find((engine) => engine.id === ttsSettings.engine)?.name ?? ttsSettings.engine}`}
+              value={ttsSettings.voice}
+              onChange={(voice) => updateTtsSetting("voice", voice)}
+              options={engineVoices.map((voice) => ({
+                value: voice.id,
+                label: voice.recommended ? `${voice.name} · ${t("recommandée", "top pick")}` : voice.name,
+                detail: `${getVoiceDesc(voice)} · ${voice.accent}`,
+              }))}
+            />
+            {ttsSettings.engine === "chatterbox" && (
+              <>
+                <Slider
+                  className={s.slider}
+                  label={t("Expressivité", "Expressiveness")}
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={ttsSettings.exaggeration ?? 0.5}
+                  valueLabel={(ttsSettings.exaggeration ?? 0.5).toFixed(2)}
+                  startLabel={t("Posée", "Calm")}
+                  endLabel={t("Expressive", "Dramatic")}
+                  onChange={(value) => updateTtsSetting("exaggeration", value)}
+                />
+                <Slider
+                  className={s.slider}
+                  label={t("Poids CFG", "CFG weight")}
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={ttsSettings.cfgWeight ?? 0.5}
+                  valueLabel={(ttsSettings.cfgWeight ?? 0.5).toFixed(2)}
+                  startLabel={t("Rythme posé, moins d’accent", "Calmer, less accent")}
+                  endLabel={t("Guidage fort", "Strong guidance")}
+                  onChange={(value) => updateTtsSetting("cfgWeight", value)}
+                />
+              </>
+            )}
+            <SettingRow stack label={speedLabel} meta={(isEn ? SPEED_LABELS[ttsSettings.speed]?.en : SPEED_LABELS[ttsSettings.speed]?.fr) ?? ""}>
+              <div className={s.chips}>
+                {SPEED_OPTIONS.map((option) => (
+                  <Chip
+                    key={option.value}
+                    selected={Math.abs(ttsSettings.speed - option.value) < 0.01}
+                    onClick={() => updateTtsSetting("speed", option.value)}
                   >
-                    💬 {isEn ? sample.labelEn : sample.labelFr}
-                  </button>
+                    {option.label}
+                  </Chip>
                 ))}
               </div>
-            </div>
-
-            {/* Textarea for custom input */}
-            <div className="stack" style={{ gap: "0.4rem" }}>
-              <div className="row space-between small muted">
-                <span>{t("Texte français à prononcer :", "French text to pronounce:")}</span>
-                <span>{testText.length} {t("caractères", "characters")}</span>
+              <Slider
+                className={s.slider}
+                label={speedLabel}
+                min={0.65}
+                max={1.5}
+                step={0.05}
+                value={ttsSettings.speed}
+                valueLabel={`${ttsSettings.speed.toFixed(2)}×`}
+                startLabel="0,65×"
+                endLabel="1,5×"
+                onChange={(value) => updateTtsSetting("speed", value)}
+              />
+            </SettingRow>
+          </SettingsPanel>
+          <SettingsPanel
+      icon={<PlayIcon size={iconSize.md} />}
+            title={t("Essayer la voix", "Try the voice")}
+            meta={t(
+              `Avec ${engines.find((engine) => engine.id === ttsSettings.engine)?.name ?? ttsSettings.engine}, ${AVAILABLE_VOICES.find((v) => v.id === ttsSettings.voice)?.name ?? ttsSettings.voice}, à ${ttsSettings.speed.toFixed(2)}×. L’extrait est gardé en cache.`,
+              `With ${engines.find((engine) => engine.id === ttsSettings.engine)?.name ?? ttsSettings.engine}, ${AVAILABLE_VOICES.find((v) => v.id === ttsSettings.voice)?.name ?? ttsSettings.voice}, at ${ttsSettings.speed.toFixed(2)}×. The clip is cached.`,
+            )}
+          >
+            <SettingRow stack label={t("Exemples", "Samples")}>
+              <div className={s.chips}>
+                {SAMPLE_TEST_PHRASES.map((sample) => (
+                  <Chip key={sample.text} selected={testText === sample.text} onClick={() => setTestText(sample.text)}>
+                    {isEn ? sample.labelEn : sample.labelFr}
+                  </Chip>
+                ))}
               </div>
-              <textarea
+              <TextArea
+                label={t("Texte français à prononcer", "French text to pronounce")}
+                status={`${testText.length} ${t("caractères", "characters")}`}
                 value={testText}
-                onChange={(e) => setTestText(e.target.value)}
                 rows={3}
+                onChange={(event) => setTestText(event.target.value)}
                 placeholder={t(
-                  "Écrivez ou collez n'importe quel texte en français pour tester la voix...",
-                  "Type or paste any text in French to test the voice..."
+                  "Écrivez ou collez un texte en français pour tester la voix…",
+                  "Type or paste any French text to test the voice…",
                 )}
-                style={{
-                  width: "100%",
-                  padding: "0.75rem 0.85rem",
-                  borderRadius: "6px",
-                  border: "1px solid var(--border, #cbd5e1)",
-                  fontSize: "0.9rem",
-                  lineHeight: 1.45,
-                  resize: "vertical",
-                  fontFamily: "inherit",
-                  background: "var(--surface, #ffffff)",
-                }}
               />
-            </div>
-
-            {/* Play Button & Status */}
-            <div className="row space-between align-center" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
-              <p className="small muted" style={{ margin: 0, maxWidth: "60%" }}>
-                {t(
-                  `Synthétisé via le moteur ${ttsSettings.engine.toUpperCase()} (${ttsSettings.voice}) et mis en cache automatiquement.`,
-                  `Synthesized using the ${ttsSettings.engine.toUpperCase()} engine (${ttsSettings.voice}) with automatic caching.`
-                )}
-              </p>
-
-              <button
-                type="button"
-                onClick={testVoice}
-                disabled={!testText.trim()}
-                className={`button ${isPlaying ? "danger" : "primary"}`}
-                style={{ display: "flex", alignItems: "center", gap: "0.5rem", minWidth: 180 }}
-              >
-                {isPlaying ? (
-                  <>
-                    <Square size={16} fill="currentColor" />
-                    {t("Arrêter la lecture", "Stop playback")}
-                  </>
-                ) : (
-                  <>
-                    <Play size={16} fill="currentColor" />
-                    {t("Écouter ce texte →", "Listen to this text →")}
-                  </>
-                )}
-              </button>
-            </div>
-
-            {previewError && (
-              <span className="small danger" style={{ marginTop: 2 }}>
-                ⚠️ {previewError}
-              </span>
-            )}
-          </section>
-
-          {/* Options d'Affichage & Barre Flottante */}
-          <section
-            className="stack"
-            style={{
-              gap: "0.85rem",
-              padding: "1rem",
-              borderRadius: "8px",
-              background: "var(--surface-sunken, #f8fafc)",
-              border: "1px solid var(--border, #e2e8f0)",
-            }}
-          >
-            <div className="row space-between align-center">
-              <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                <Eye size={16} className="accent" />
-                {t("Barre de Contrôle Flottante & Badge Modèle", "Floating Control Bar & Model Badge")}
-              </span>
-              <span className="badge small">{t("Interface", "UI Setting")}</span>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.5rem 0",
-                borderBottom: "1px solid var(--border, #e2e8f0)",
-              }}
-            >
-              <div>
-                <span style={{ fontWeight: 500, fontSize: "0.9rem", display: "block" }}>
-                  {t("Afficher le bouton flottant au bas de l'écran", "Show floating button at the bottom of the screen")}
-                </span>
-                <span className="small muted">
-                  {t(
-                    "Affiche la barre de statut pour arrêter l'audio ou suivre la lecture en direct",
-                    "Displays status pill to stop playback or monitor audio state in real-time"
-                  )}
-                </span>
+              <div className={s.actions}>
+                <ControlButton
+                  size="row"
+                  variant={isPlaying ? "secondary" : "primary"}
+                  icon={isPlaying ? <StopIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
+                  disabled={!testText.trim()}
+                  onClick={testVoice}
+                >
+                  {isPlaying ? t("Arrêter la lecture", "Stop playback") : t("Écouter ce texte", "Listen to this text")}
+                </ControlButton>
               </div>
-              <input
-                type="checkbox"
-                checked={ttsSettings.showFloatingStatus !== false}
-                onChange={(e) => updateTtsSetting("showFloatingStatus", e.target.checked)}
-                style={{ width: 18, height: 18, accentColor: "var(--accent, #6366f1)" }}
-              />
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.5rem 0",
-              }}
-            >
-              <div>
-                <span style={{ fontWeight: 500, fontSize: "0.9rem", display: "block" }}>
-                  {t("Afficher le nom du modèle IA sur le bouton flottant", "Show active AI model name on floating button")}
-                </span>
-                <span className="small muted">
-                  {t(
-                    "Affiche le badge du modèle actif (ex. Chatterbox Céline, Piper Siwis)",
-                    "Displays badge of the active model (e.g. Chatterbox Céline, Piper Siwis)"
-                  )}
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={ttsSettings.showModelBadge !== false}
-                onChange={(e) => updateTtsSetting("showModelBadge", e.target.checked)}
-                style={{ width: 18, height: 18, accentColor: "var(--accent, #6366f1)" }}
-              />
-            </div>
-          </section>
-        </div>
+              {previewError && <SettingNote role="alert">{previewError}</SettingNote>}
+            </SettingRow>
+          </SettingsPanel>
+          {floating}
+        </>
       )}
 
-      {/* ========================================== */}
-      {/* 🎙️ TAB 2: RECONNAISSANCE VOCALE (ASR / STT)*/}
-      {/* ========================================== */}
       {subTab === "speaking" && (
-        <div className="stack" style={{ gap: "1.75rem" }}>
-          {/* ASR Model Selector */}
-          <section className="stack" style={{ gap: "0.75rem" }}>
-            <div className="row between align-center">
-              <label className="small muted bold" style={{ textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                {t("Modèle de Reconnaissance Vocale (Speech-to-Text)", "Speech Recognition Model (Speech-to-Text)")}
-              </label>
-              <span className="small muted">
-                {t("Le modèle IA qui transcrit vos réponses orales", "The AI model that transcribes your spoken answers")}
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-                gap: "0.85rem",
-              }}
-            >
-              {AVAILABLE_ASR_MODELS.map((model) => {
-                const isSelected = asrSettings.model === model.id;
-                return (
-                  <div
-                    key={model.id}
-                    onClick={() => handleAsrModelSelect(model.id)}
-                    style={{
-                      padding: "1rem",
-                      borderRadius: "8px",
-                      border: `2px solid ${
-                        isSelected ? "var(--accent, #6366f1)" : "var(--border, #e2e8f0)"
-                      }`,
-                      background: isSelected ? "var(--accent-soft, #f5f5ff)" : "var(--surface, #fff)",
-                      cursor: "pointer",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    <div className="row between align-center" style={{ marginBottom: "0.5rem" }}>
-                      <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                        <Radio size={16} className={isSelected ? "accent" : "muted"} />
-                        {model.name}
-                      </span>
-                      {model.recommended && (
-                        <span className="badge small accent">{t("Recommandé", "Top pick")}</span>
-                      )}
-                    </div>
-                    <p className="small muted" style={{ margin: "0 0 0.5rem 0", lineHeight: 1.4, fontSize: "0.8rem" }}>
-                      {getAsrDesc(model.id, model.description)}
-                    </p>
-                    <div className="row between small" style={{ fontSize: "0.75rem" }}>
-                      <span className="badge small ghost">
-                        {model.vramMB > 0 ? `${model.vramMB} MB VRAM` : "0 MB VRAM"}
-                      </span>
-                      <span className="muted">{model.latencyDesc}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Advanced ASR Options */}
-          <section
-            className="stack"
-            style={{
-              gap: "1rem",
-              padding: "1rem",
-              borderRadius: "8px",
-              background: "var(--surface-sunken, #f8fafc)",
-              border: "1px solid var(--border, #e2e8f0)",
-            }}
+        <>
+          <SettingsPanel
+      icon={<RecordIcon size={iconSize.md} />}
+            title={t("Reconnaissance vocale", "Speech recognition")}
+            meta={t("Le modèle qui transcrit vos réponses orales.", "The model that transcribes your spoken answers.")}
           >
-            <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-              <Globe size={16} className="accent" />
-              {t("Options Avancées de Reconnaissance Vocale", "Advanced Speech Recognition Options")}
-            </span>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
-              {/* Dialect */}
-              <div className="stack" style={{ gap: "0.35rem" }}>
-                <label className="small bold">{t("Accent / Dialecte Cible", "Target Dialect / Accent")}</label>
-                <VisualSelect
+            <ChoiceCards<string>
+              label={t("Modèle", "Model")}
+              value={asrSettings.model}
+              onChange={handleAsrModelSelect}
+              options={AVAILABLE_ASR_MODELS.map((model) => ({
+                value: model.id,
+                label: model.recommended ? `${model.name} · ${t("recommandé", "top pick")}` : model.name,
+                detail: `${getAsrDesc(model.id, model.description)} · ${model.vramMB} MB VRAM · ${model.latencyDesc}`,
+              }))}
+            />
+            <SettingRow
+              label={t("Accent visé", "Target accent")}
+              control={
+                <Tabs
+                  label={t("Accent visé", "Target accent")}
                   value={asrSettings.locale}
-                  onChange={(e) => updateAsrSetting("locale", e.target.value as "fr-FR" | "fr-CA" | "auto")}
-                  style={{
-                    padding: "0.5rem",
-                    borderRadius: "6px",
-                    border: "1px solid var(--border, #cbd5e1)",
-                    background: "var(--surface, #fff)",
-                  }} aria-label="Choix"
-                >
-                  <option value="fr-FR">{t("France métropolitaine (fr-FR)", "Metropolitan France (fr-FR)")}</option>
-                  <option value="fr-CA">{t("Canada / Québec (fr-CA)", "Canada / Quebec (fr-CA)")}</option>
-                  <option value="auto">{t("Détection automatique", "Auto-detect")}</option>
-                </VisualSelect>
-              </div>
-
-              {/* Latency Mode */}
-              <div className="stack" style={{ gap: "0.35rem" }}>
-                <label className="small bold">{t("Mode de Latence Streaming", "Streaming Latency Mode")}</label>
-                <VisualSelect
+                  onChange={(locale: AsrSettings["locale"]) => updateAsrSetting("locale", locale)}
+                  items={[
+                    { id: "fr-FR", label: t("France", "France") },
+                    { id: "fr-CA", label: t("Canada", "Canada") },
+                    { id: "auto", label: t("Automatique", "Automatic") },
+                  ]}
+                />
+              }
+            />
+            <SettingRow
+              label={t("Latence", "Latency")}
+              meta={t(
+                "Temps réel ~80 ms pour la conversation, équilibré ~320 ms, précis ~1120 ms pour le DALF ou le C1.",
+                "Realtime ~80 ms for conversation, balanced ~320 ms, precise ~1120 ms for DALF or C1.",
+              )}
+              control={
+                <Tabs
+                  label={t("Latence", "Latency")}
                   value={asrSettings.latencyMode}
-                  onChange={(e) =>
-                    updateAsrSetting("latencyMode", e.target.value as "realtime" | "balanced" | "accurate")
-                  }
-                  style={{
-                    padding: "0.5rem",
-                    borderRadius: "6px",
-                    border: "1px solid var(--border, #cbd5e1)",
-                    background: "var(--surface, #fff)",
-                  }} aria-label="Choix"
-                >
-                  <option value="realtime">{t("Temps réel (~80 ms - Pratique orale)", "Realtime (~80 ms - Conversational)")}</option>
-                  <option value="balanced">{t("Équilibré (~320 ms - Standard)", "Balanced (~320 ms - Standard)")}</option>
-                  <option value="accurate">{t("Haute Précision (~1120 ms - DALF/C1)", "High Precision (~1120 ms - DALF/C1)")}</option>
-                </VisualSelect>
-              </div>
-            </div>
-          </section>
-
-          {/* Punctuation toggle */}
-          <div
-            style={{
-              padding: "0.85rem 1rem",
-              borderRadius: "8px",
-              background: "var(--surface-sunken, #f8fafc)",
-              border: "1px solid var(--border, #e2e8f0)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div>
-              <span style={{ fontWeight: 600, fontSize: "0.9rem", display: "block" }}>
-                {t("Ponctuation & Majuscules Françaises Automatiques", "Automatic French Punctuation & Capitalization")}
-              </span>
-              <span className="small muted">
-                {t(
-                  "Préserve les apostrophes et contractions (l'apprentissage, c'est, j'ai)",
-                  "Preserves native French apostrophes and contractions (l'apprentissage, c'est, j'ai)"
-                )}
-              </span>
-            </div>
-            <input
-              type="checkbox"
+                  onChange={(mode: AsrSettings["latencyMode"]) => updateAsrSetting("latencyMode", mode)}
+                  items={[
+                    { id: "realtime", label: t("Temps réel", "Realtime") },
+                    { id: "balanced", label: t("Équilibré", "Balanced") },
+                    { id: "accurate", label: t("Précis", "Precise") },
+                  ]}
+                />
+              }
+            />
+            <Toggle
+              layout="row"
+              label={t("Ponctuation et majuscules automatiques", "Automatic punctuation and capitals")}
+              hint={t(
+                "Garde les apostrophes et contractions : l’apprentissage, c’est, j’ai.",
+                "Keeps French apostrophes and contractions: l’apprentissage, c’est, j’ai.",
+              )}
               checked={asrSettings.punctuation}
-              onChange={(e) => updateAsrSetting("punctuation", e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: "var(--accent, #6366f1)" }}
+              onChange={(event) => updateAsrSetting("punctuation", event.target.checked)}
             />
-          </div>
-
-          {/* Test Micro en Direct */}
-          <div
-            style={{
-              padding: "1.25rem",
-              borderRadius: "8px",
-              background: "var(--surface-sunken, #f8fafc)",
-              border: "1px solid var(--border, #e2e8f0)",
-              display: "flex",
-              flexDirection: "column",
-              gap: "0.85rem",
-            }}
-          >
-            <span className="eyebrow">{t("TEST DU MICROPHONE & TRANSCRIPTION EN DIRECT", "LIVE MICROPHONE TEST & TRANSCRIPTION")}</span>
-            <p className="small muted" style={{ margin: 0 }}>
-              {t(
-                `Dites quelques mots en français ci-dessous pour tester votre microphone avec le modèle actif (${asrSettings.model}) :`,
-                `Speak a few words in French below to test your microphone with the active model (${asrSettings.model}):`
-              )}
-            </p>
-            <VoiceRecorder
-              onTranscriptionComplete={(text) => setAsrTestTranscript(text)}
-              language={asrSettings.locale}
-              maxDurationSec={60}
-              uiLang={uiLang}
-            />
-
-            {asrTestTranscript && (
-              <div
-                style={{
-                  marginTop: "0.5rem",
-                  padding: "0.75rem",
-                  background: "var(--surface, #fff)",
-                  borderRadius: 6,
-                  border: "1px solid var(--border, #e2e8f0)",
-                }}
-              >
-                <span className="small bold" style={{ display: "block", color: "var(--accent, #6366f1)", marginBottom: 2 }}>
-                  {t("Résultat de la transcription :", "Transcription result:")}
-                </span>
-                <p style={{ margin: 0, fontStyle: "italic", fontSize: "0.95rem" }}>
-                  « {asrTestTranscript} »
-                </p>
-              </div>
+          </SettingsPanel>
+          <SettingsPanel
+      icon={<RecordIcon size={iconSize.md} />}
+            title={t("Tester le microphone", "Test the microphone")}
+            meta={t(
+              `Dites quelques mots en français pour essayer le modèle actif (${asrSettings.model}).`,
+              `Say a few words in French to try the active model (${asrSettings.model}).`,
             )}
-          </div>
-
-          {/* Options d'Affichage & Barre Flottante */}
-          <section
-            className="stack"
-            style={{
-              gap: "0.85rem",
-              padding: "1rem",
-              borderRadius: "8px",
-              background: "var(--surface-sunken, #f8fafc)",
-              border: "1px solid var(--border, #e2e8f0)",
-            }}
           >
-            <div className="row space-between align-center">
-              <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
-                <Eye size={16} className="accent" />
-                {t("Barre de Contrôle Flottante & Badge Modèle", "Floating Control Bar & Model Badge")}
-              </span>
-              <span className="badge small">{t("Interface", "UI Setting")}</span>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.5rem 0",
-                borderBottom: "1px solid var(--border, #e2e8f0)",
-              }}
-            >
-              <div>
-                <span style={{ fontWeight: 500, fontSize: "0.9rem", display: "block" }}>
-                  {t("Afficher le bouton flottant au bas de l'écran", "Show floating button at the bottom of the screen")}
-                </span>
-                <span className="small muted">
-                  {t(
-                    "Affiche l'indicateur d'enregistrement et permet de stopper la capture d'un clic",
-                    "Displays recording status pill and allows ending audio capture in 1 click"
-                  )}
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={ttsSettings.showFloatingStatus !== false}
-                onChange={(e) => updateTtsSetting("showFloatingStatus", e.target.checked)}
-                style={{ width: 18, height: 18, accentColor: "var(--accent, #6366f1)" }}
-              />
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.5rem 0",
-              }}
-            >
-              <div>
-                <span style={{ fontWeight: 500, fontSize: "0.9rem", display: "block" }}>
-                  {t("Afficher le nom du modèle IA sur le bouton flottant", "Show active AI model name on floating button")}
-                </span>
-                <span className="small muted">
-                  {t(
-                    "Affiche le badge du modèle actif (ex. NVIDIA Nemotron 3.5 ASR, Whisper Turbo)",
-                    "Displays active model badge (e.g. NVIDIA Nemotron 3.5 ASR, Whisper Turbo)"
-                  )}
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={ttsSettings.showModelBadge !== false}
-                onChange={(e) => updateTtsSetting("showModelBadge", e.target.checked)}
-                style={{ width: 18, height: 18, accentColor: "var(--accent, #6366f1)" }}
-              />
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* ========================================== */}
-      {/* 💾 TAB 3: STOCKAGE & CACHE AUDIO           */}
-      {/* ========================================== */}
-      {subTab === "cache" && (
-        <div className="stack" style={{ gap: "1.5rem" }}>
-          <div className="row between align-center" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
-            <div>
-              <h3 style={{ margin: 0 }}>{t("Stockage & Gestionnaire de Cache Audio", "Audio Storage & Cache Manager")}</h3>
-              <p className="small muted" style={{ margin: "2px 0 0 0" }}>
-                {t(
-                  "Architecture à deux niveaux : vocabulaire permanent vs conversations éphémères avec quota LRU.",
-                  "Two-tier architecture: permanent vocabulary vs ephemeral conversations with LRU quota."
+            {micTest ? (
+              <SettingRow stack>
+                <VoiceRecorder
+                  onTranscriptionComplete={(text) => setAsrTestTranscript(text)}
+                  language={asrSettings.locale}
+                  maxDurationSec={60}
+                  uiLang={uiLang}
+                />
+                {asrTestTranscript && (
+                  <SettingNote role="status">
+                    {t("Transcription", "Transcript")} : « {asrTestTranscript} »
+                  </SettingNote>
                 )}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={fetchCacheStats}
-              className="button small ghost muted"
-              title={t("Actualiser les statistiques du cache", "Refresh cache metrics")}
-            >
-              <RefreshCw size={13} />
-              {t("Actualiser", "Refresh")}
-            </button>
-          </div>
-
-          {cacheStats && (
-            <div className="stack" style={{ gap: "1rem" }}>
-              {/* Storage breakdown */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: "0.85rem",
-                }}
-              >
-                <div
-                  style={{
-                    padding: "1rem",
-                    background: "var(--surface, #fff)",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border, #e2e8f0)",
-                  }}
-                >
-                  <span className="small muted" style={{ display: "block" }}>
-                    {t("Vocabulaire Pinned (Permanent)", "Pinned Vocabulary (Permanent)")}
-                  </span>
-                  <b style={{ fontSize: "1.35rem", color: "var(--accent, #6366f1)" }}>
-                    {formatMB(cacheStats.vocabBytes)} {t("Mo", "MB")}
-                  </b>
-                  <span className="small muted" style={{ display: "block", fontSize: "0.75rem", marginTop: 2 }}>
-                    {cacheStats.vocabFiles} {t("mots / cartes (conservés pour toujours)", "words / cards (kept permanently)")}
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    padding: "1rem",
-                    background: "var(--surface, #fff)",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border, #e2e8f0)",
-                  }}
-                >
-                  <span className="small muted" style={{ display: "block" }}>
-                    {t("Audio Dynamique (Quota 300 Mo)", "Dynamic Audio (300 MB Quota)")}
-                  </span>
-                  <b style={{ fontSize: "1.35rem" }}>{formatMB(cacheStats.dynamicBytes)} {t("Mo", "MB")}</b>
-                  <span className="small muted" style={{ display: "block", fontSize: "0.75rem", marginTop: 2 }}>
-                    {cacheStats.dynamicFiles} {t("phrases", "sentences")} • {cacheStats.quotaPercent}% {t("du quota", "of quota")}
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    padding: "1rem",
-                    background: "var(--surface, #fff)",
-                    borderRadius: "8px",
-                    border: "1px solid var(--border, #e2e8f0)",
-                  }}
-                >
-                  <span className="small muted" style={{ display: "block" }}>
-                    {t("Total Disque Utilisé", "Total Disk Space Used")}
-                  </span>
-                  <b style={{ fontSize: "1.35rem" }}>{formatMB(cacheStats.totalBytes)} {t("Mo", "MB")}</b>
-                  <span className="small muted" style={{ display: "block", fontSize: "0.75rem", marginTop: 2 }}>
-                    {cacheStats.totalFiles} {t("fichiers totaux", "total files")}
-                  </span>
-                </div>
-              </div>
-
-              {/* Quota Bar */}
-              <div>
-                <div className="row between small muted" style={{ marginBottom: 4 }}>
-                  <span>{t("Utilisation du quota dynamique", "Dynamic quota usage")}</span>
-                  <b>{cacheStats.quotaPercent}% (max 300 {t("Mo", "MB")})</b>
-                </div>
-                <div style={{ width: "100%", height: 8, background: "#e2e8f0", borderRadius: 4, overflow: "hidden" }}>
-                  <div
-                    style={{
-                      width: `${cacheStats.quotaPercent}%`,
-                      height: "100%",
-                      background: cacheStats.quotaPercent > 85 ? "#ef4444" : "var(--accent, #6366f1)",
-                      transition: "width 0.3s ease",
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Multi-engine distribution */}
-              {Object.keys(cacheStats.byEngine).length > 0 && (
-                <div
-                  style={{
-                    padding: "0.85rem 1rem",
-                    borderRadius: "8px",
-                    background: "var(--surface-sunken, #f8fafc)",
-                    border: "1px solid var(--border, #e2e8f0)",
-                  }}
-                >
-                  <span className="small bold" style={{ display: "block", marginBottom: 6 }}>
-                    {t("Répartition par moteur de synthèse :", "Breakdown by synthesis engine:")}
-                  </span>
-                  <div className="row gap-md" style={{ flexWrap: "wrap" }}>
-                    {Object.entries(cacheStats.byEngine).map(([engine, data]) => (
-                      <div key={engine} className="small">
-                        <span style={{ textTransform: "capitalize", fontWeight: 600 }}>{engine}</span> :{" "}
-                        <span className="muted">
-                          {formatMB(data.bytes)} {t("Mo", "MB")} ({data.files} {t("fichiers", "files")})
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Pruning actions */}
-              <div className="row gap-sm" style={{ flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  disabled={isPruning}
-                  onClick={() => handlePrune("clear_dynamic")}
-                  className="button ghost"
-                  style={{ display: "flex", alignItems: "center", gap: 6 }}
-                >
-                  <Trash2 size={14} />
-                  {t("Nettoyer l'audio temporaire", "Clear temporary audio")}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isPruning}
-                  onClick={() => handlePrune("clear_inactive_engines")}
-                  className="button ghost"
-                  style={{ display: "flex", alignItems: "center", gap: 6 }}
-                >
-                  <RotateCcw size={14} />
-                  {t("Purger moteurs inactifs", "Purge inactive engines")}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isPruning}
-                  onClick={() => handlePrune("purge_all")}
-                  className="button ghost danger"
-                  style={{ display: "flex", alignItems: "center", gap: 6 }}
-                >
-                  <Trash2 size={14} />
-                  {t("Tout vider", "Purge all")}
-                </button>
-              </div>
-
-              {pruneMsg && (
-                <span className="small" style={{ color: "var(--success, #606060)", fontWeight: 500 }}>
-                  {pruneMsg}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+              </SettingRow>
+            ) : (
+              <SettingRow
+                label={t("Essai en direct", "Live test")}
+                meta={t("Le micro ne s’ouvre qu’après votre accord.", "The microphone opens only after you allow it.")}
+                control={
+                  <ControlButton size="row" variant="secondary" icon={<RecordIcon size={iconSize.md} />} onClick={() => setMicTest(true)}>
+                    {t("Commencer l’essai", "Start the test")}
+                  </ControlButton>
+                }
+              />
+            )}
+          </SettingsPanel>
+          {floating}
+        </>
       )}
-    </div>
-  ));
+
+      {subTab === "cache" && (
+        <SettingsPanel
+      icon={<StorageIcon size={iconSize.md} />}
+          title={t("Stockage audio", "Audio storage")}
+          meta={t(
+            "Deux niveaux : le vocabulaire, gardé pour toujours, et les phrases, dans un quota de 300 Mo qui efface les plus anciennes.",
+            "Two tiers: vocabulary, kept for good, and sentences, in a 300 MB quota that drops the oldest.",
+          )}
+          actions={
+            <ControlButton variant="icon" tooltip={t("Actualiser les statistiques du cache", "Refresh cache metrics")} onClick={fetchCacheStats}>
+              <RefreshIcon size={iconSize.md} />
+            </ControlButton>
+          }
+        >
+          {cacheStats ? (
+            <>
+              <dl className={stats.metrics}>
+                {[
+                  [`${formatMB(cacheStats.vocabBytes)} ${t("Mo", "MB")}`, `${cacheStats.vocabFiles} ${t("mots, gardés", "words, kept")}`],
+                  [`${formatMB(cacheStats.dynamicBytes)} ${t("Mo", "MB")}`, `${cacheStats.dynamicFiles} ${t("phrases", "sentences")}`],
+                  [`${formatMB(cacheStats.totalBytes)} ${t("Mo", "MB")}`, `${cacheStats.totalFiles} ${t("fichiers en tout", "files in all")}`],
+                ].map(([value, label]) => (
+                  <div className={stats.metric} key={label}>
+                    <dt className={stats.value}>{value}</dt>
+                    <dd className={stats.label}>{label}</dd>
+                  </div>
+                ))}
+              </dl>
+              <SettingRow
+                stack
+                label={t("Quota des phrases", "Sentence quota")}
+                meta={`${cacheStats.quotaPercent} % ${t("de 300 Mo", "of 300 MB")}${
+                  Object.keys(cacheStats.byEngine).length
+                    ? ` · ${Object.entries(cacheStats.byEngine)
+                        .map(([engine, data]) => `${engine} ${formatMB(data.bytes)} ${t("Mo", "MB")} (${data.files})`)
+                        .join(", ")}`
+                    : ""
+                }`}
+              >
+                <ProgressBar value={cacheStats.quotaPercent} max={100} label={t("Quota des phrases", "Sentence quota")} />
+              </SettingRow>
+            </>
+          ) : (
+            <SettingNote role="status">{t("Lecture du cache…", "Reading the cache…")}</SettingNote>
+          )}
+          <SettingRow
+            label={t("Nettoyer l’audio temporaire", "Clear temporary audio")}
+            meta={t("Les phrases seulement ; le vocabulaire reste.", "Sentences only; vocabulary stays.")}
+            control={
+              <ControlButton size="row" variant="secondary" icon={<DeleteIcon size={iconSize.md} />} disabled={isPruning} onClick={() => void handlePrune("clear_dynamic")}>
+                {t("Nettoyer", "Clear")}
+              </ControlButton>
+            }
+          />
+          <SettingRow
+            label={t("Purger les moteurs inactifs", "Purge inactive engines")}
+            meta={t("L’audio des moteurs que vous n’utilisez plus.", "Audio from engines you no longer use.")}
+            control={
+              <ControlButton size="row" variant="secondary" icon={<RestartIcon size={iconSize.md} />} disabled={isPruning} onClick={() => void handlePrune("clear_inactive_engines")}>
+                {t("Purger", "Purge")}
+              </ControlButton>
+            }
+          />
+          <SettingRow
+            label={t("Tout vider", "Purge all")}
+            meta={t("Tout le cache audio, vocabulaire compris.", "The whole audio cache, vocabulary included.")}
+            control={
+              <ControlButton size="row" variant="danger" icon={<DeleteIcon size={iconSize.md} />} disabled={isPruning} onClick={() => void confirmPurge()}>
+                {t("Tout vider", "Purge all")}
+              </ControlButton>
+            }
+          />
+          {pruneMsg && <SettingNote role="status">{pruneMsg}</SettingNote>}
+        </SettingsPanel>
+      )}
+      {confirmDialog}
+    </>,
+  );
 }

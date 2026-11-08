@@ -1,5 +1,7 @@
 "use client";
 
+import { RunNextIcon, iconSize } from "@/components/ui/icons";
+
 import { useEffect, useState } from "react";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 import SettingsPanel, { SettingNote } from "@/components/ui/SettingsPanel";
@@ -52,6 +54,7 @@ export default function AIConcurrencySettings() {
   const label = en ? "Maximum simultaneous requests" : "Requêtes simultanées au plus";
   return (
     <SettingsPanel
+      icon={<RunNextIcon size={iconSize.md} />}
       title={en ? "Simultaneous AI requests" : "Requêtes IA simultanées"}
       meta={
         en

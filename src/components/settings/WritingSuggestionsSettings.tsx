@@ -9,7 +9,11 @@ import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
 import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
 import Toggle from "@/components/ui/Toggle";
-import { RestartIcon, iconSize } from "@/components/ui/icons";
+import {
+  RestartIcon,
+  WritingAidIcon,
+  iconSize,
+} from "@/components/ui/icons";
 
 /** Réglages, Apprentissage: the help offered while writing, and its two resets. */
 export default function WritingSuggestionsSettings() {
@@ -18,6 +22,7 @@ export default function WritingSuggestionsSettings() {
   const { confirm, confirmDialog } = useConfirmDialog();
   return (
     <SettingsPanel
+      icon={<WritingAidIcon size={iconSize.md} />}
       title={en ? "Writing assistance" : "Aide à l’écriture"}
       meta={
         en

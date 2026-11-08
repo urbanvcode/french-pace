@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessibilityIcon, LearningIcon, iconSize } from "@/components/ui/icons";
+
 import WritingSuggestionsSettings from "./WritingSuggestionsSettings";
 import LearnerAddressChoice from "./LearnerAddressChoice";
 import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
@@ -100,6 +102,7 @@ export default function LearningPreferences() {
   return (
     <>
       <SettingsPanel
+      icon={<LearningIcon size={iconSize.md} />}
         title={en ? "Study defaults" : "Préférences d’étude"}
         meta={
           en
@@ -123,6 +126,7 @@ export default function LearningPreferences() {
       </SettingsPanel>
       <WritingSuggestionsSettings />
       <SettingsPanel
+      icon={<AccessibilityIcon size={iconSize.md} />}
         title={en ? "Reading and accessibility" : "Lecture et accessibilité"}
         meta={
           en

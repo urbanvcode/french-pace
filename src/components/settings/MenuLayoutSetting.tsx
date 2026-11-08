@@ -1,5 +1,7 @@
 "use client";
 
+import { ListIcon, iconSize } from "@/components/ui/icons";
+
 import { useEffect, useState } from "react";
 import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
@@ -30,6 +32,7 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
   const sideLabel = en ? "Buttons at the bottom" : "Boutons en bas";
   return (
     <SettingsPanel
+      icon={<ListIcon size={iconSize.md} />}
       title={en ? "Menu and buttons" : "Menu et boutons"}
       meta={
         en
@@ -40,10 +43,11 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
     >
       <SettingRow
         label={menuLabel}
-        meta={
+        meta={en ? "Compact: one circle in the corner." : "Compact : un seul cercle dans le coin."}
+        info={
           en
-            ? "Compact is one circle in the corner, and the page takes the whole window. A small window always uses it."
-            : "Compact : un seul cercle dans le coin, et la page occupe toute la fenêtre. Une petite fenêtre l’utilise toujours."
+            ? "The page then takes the whole window. A small window always uses it."
+            : "La page occupe alors toute la fenêtre. Une petite fenêtre l’utilise toujours."
         }
         control={
           <Tabs

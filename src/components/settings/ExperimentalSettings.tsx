@@ -1,5 +1,7 @@
 "use client";
 
+import { ExperimentalIcon, iconSize } from "@/components/ui/icons";
+
 import { useState } from "react";
 import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
@@ -36,11 +38,12 @@ export default function ExperimentalSettings() {
   const shortcutLabel = en ? "Search keyboard shortcut" : "Raccourci de recherche";
   return (
     <SettingsPanel
+      icon={<ExperimentalIcon size={iconSize.md} />}
       title={en ? "Try what’s next" : "Essayez les nouveautés"}
       meta={
         en
-          ? "Turn on each experiment separately. These tools are still evolving. Your choices are saved in this browser."
-          : "Activez chaque expérience séparément. Ces outils évoluent encore. Vos choix sont conservés dans ce navigateur."
+          ? "Tools still evolving, each on its own. Saved in this browser."
+          : "Des outils qui évoluent encore, chacun à part. Gardé dans ce navigateur."
       }
     >
       {EXPERIMENTS.map((experiment) => (
@@ -53,17 +56,14 @@ export default function ExperimentalSettings() {
             label={en ? "Universal search" : experiment.title}
             hint={
               en
-                ? "Find words, lessons, activities and series from any page. Open word cards there, or prepare something new."
-                : "Retrouvez mots, leçons, activités et séries depuis chaque page. Ouvrez une fiche sur place ou préparez une création."
+                ? "Find words, lessons and activities from any page."
+                : "Retrouvez mots, leçons et activités depuis chaque page."
             }
           />
           <SettingRow
             label={shortcutLabel}
-            meta={
-              en
-                ? "Turning search off also removes its button and shortcut. Change the shortcut if another tool uses it."
-                : "Désactiver la recherche retire son bouton et son raccourci. Changez le raccourci s’il est déjà utilisé par un autre outil."
-            }
+            meta={en ? "Change it if another tool uses it." : "À changer si un autre outil l’utilise."}
+            info={en ? "Turning search off also removes its button and shortcut." : "Désactiver la recherche retire aussi son bouton et son raccourci."}
             control={
               <Tabs
                 label={shortcutLabel}
@@ -87,8 +87,8 @@ export default function ExperimentalSettings() {
             label={en ? "Show the search button" : "Afficher le bouton de recherche"}
             hint={
               en
-                ? "Hidden by default to keep the header quiet. Your shortcut still opens search. With no shortcut, the button stays visible."
-                : "Masqué par défaut pour alléger l’en-tête. Le raccourci ouvre toujours la recherche. Sans raccourci, le bouton reste visible."
+                ? "Hidden by default; the shortcut still opens search."
+                : "Masqué par défaut ; le raccourci ouvre toujours la recherche."
             }
           />
         </SettingRows>

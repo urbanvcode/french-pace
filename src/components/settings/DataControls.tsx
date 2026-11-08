@@ -27,10 +27,12 @@ import Tabs from "@/components/ui/Tabs";
 import TextField from "@/components/ui/TextField";
 import {
   CancelIcon,
+  DataIcon,
   DeleteIcon,
   DownloadIcon,
   RefreshIcon,
   RestartIcon,
+  SaveIcon,
   UploadIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -490,14 +492,16 @@ export default function DataControls() {
   return (
     <>
       <SettingsPanel
+      icon={<SaveIcon size={iconSize.md} />}
         title={en ? "Portable backup" : "Sauvegarde portable"}
         meta={
           en
-            ? "Every learning and planning record, uploaded audio and non-secret preferences. API keys and sign-in credentials are left out."
-            : "Toutes les données d’apprentissage et de planification, les fichiers audio importés et les préférences non secrètes. Les clés API et identifiants de connexion sont exclus."
+            ? "Everything you learned and planned, without API keys."
+            : "Tout votre apprentissage et vos plans, sans les clés API."
         }
       >
         <SettingRow
+          icon={<DownloadIcon size={iconSize.md} />}
           label={en ? "Download a backup" : "Télécharger une sauvegarde"}
           meta={en ? "A .frenchprep file you can keep anywhere." : "Un fichier .frenchprep à garder où vous voulez."}
           control={
@@ -513,6 +517,7 @@ export default function DataControls() {
           }
         />
         <SettingRow
+          icon={<UploadIcon size={iconSize.md} />}
           label={en ? "Restore a backup" : "Restaurer une sauvegarde"}
           meta={
             en
@@ -535,11 +540,12 @@ export default function DataControls() {
         {message && <SettingNote role="status">{message}</SettingNote>}
       </SettingsPanel>
       <SettingsPanel
+      icon={<DataIcon size={iconSize.md} />}
         title={en ? "What is stored here" : "Données enregistrées ici"}
         meta={
           en
-            ? "Live counts. Revision leaves out exam sets, drafts and attempts. Audio counts imported files only."
-            : "Comptages en direct. La révision exclut les séries, brouillons et tentatives d’examen. L’audio compte uniquement les fichiers importés."
+            ? "Live counts from this device."
+            : "Comptages en direct, sur cet appareil."
         }
         actions={
           <ControlButton
@@ -566,11 +572,12 @@ export default function DataControls() {
         )}
       </SettingsPanel>
       <SettingsPanel
+      icon={<RestartIcon size={iconSize.md} />}
         title={en ? "Reset by app section" : "Réinitialiser par rubrique"}
         meta={
           en
-            ? "Linked records go with the content they depend on. Other sections stay as they are."
-            : "Les données liées partent avec le contenu dont elles dépendent. Les autres rubriques restent intactes."
+            ? "Linked records go with their content; nothing else changes."
+            : "Les données liées partent avec leur contenu ; le reste ne change pas."
         }
       >
         <div className={styles.tabs}>
@@ -635,7 +642,8 @@ export default function DataControls() {
           </div>
         </SettingRows>
       </SettingsPanel>
-      <SettingsPanel title={en ? labels.all.en : labels.all.fr} meta={en ? labels.all.descriptionEn : labels.all.descriptionFr}>
+      <SettingsPanel
+      icon={<DeleteIcon size={iconSize.md} />} title={en ? labels.all.en : labels.all.fr} meta={en ? labels.all.descriptionEn : labels.all.descriptionFr}>
         <SettingRow
           label={en ? "Start again from nothing" : "Repartir de zéro"}
           meta={en ? "AI connections are kept." : "Les connexions IA sont conservées."}

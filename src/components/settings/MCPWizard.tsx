@@ -5,7 +5,12 @@ import Badge from "@/components/ui/Badge";
 import ControlButton from "@/components/ui/ControlButton";
 import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
 import Toggle from "@/components/ui/Toggle";
-import { LinkIcon, RefreshIcon, UnlinkIcon, iconSize } from "@/components/ui/icons";
+import {
+  LinkIcon,
+  RefreshIcon,
+  UnlinkIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 
 type Connection = { id: string; name: string; detected: boolean; connected: boolean; file: string };
@@ -61,11 +66,12 @@ export default function MCPWizard() {
   }
   return (
     <SettingsPanel
+      icon={<LinkIcon size={iconSize.md} />}
       title={en ? "Connect FrenchPrep to your assistants" : "Connecter FrenchPrep à vos assistants"}
       meta={
         en
-          ? "Model Context Protocol. Detect, connect or remove each client. No API key is needed. The server uses Node, tsx and scripts/mcp-server.ts in this project."
-          : "Model Context Protocol. Détectez, connectez ou retirez chaque client. Aucune clé API n’est nécessaire. Le serveur utilise Node, tsx et scripts/mcp-server.ts dans ce projet."
+          ? "Model Context Protocol, with no API key."
+          : "Model Context Protocol, sans clé API."
       }
       actions={
         <ControlButton variant="icon" tooltip={en ? "Refresh" : "Actualiser"} onClick={() => void refresh()}>

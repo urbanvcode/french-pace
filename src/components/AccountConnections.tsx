@@ -3,7 +3,11 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { ControlLink } from "@/components/ui/ControlButton";
 import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
-import { OpenIcon, iconSize } from "@/components/ui/icons";
+import {
+  CommandIcon,
+  OpenIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { useSettingsLanguage } from "./settings/useSettingsLanguage";
 import p from "./settings/SettingsPage.module.css";
 
@@ -13,11 +17,12 @@ export default function AccountConnections() {
   const open = <OpenIcon size={iconSize.sm} aria-hidden="true" />;
   return formatQuotedNodes(
     <SettingsPanel
+      icon={<CommandIcon size={iconSize.md} />}
       title={en ? "Use a local AI account" : "Utiliser un compte IA local"}
       meta={
         en
-          ? "Automatic, no API key. FrenchPrep can use Gemini CLI or Codex CLI installed on your computer; sign-in stays with the official tool."
-          : "Automatique, sans clé API. FrenchPrep peut utiliser Gemini CLI ou Codex CLI installé sur votre ordinateur ; la connexion reste gérée par l’outil officiel."
+          ? "Gemini CLI or Codex CLI on this computer, with no API key."
+          : "Gemini CLI ou Codex CLI sur cet ordinateur, sans clé API."
       }
     >
       <SettingRow
