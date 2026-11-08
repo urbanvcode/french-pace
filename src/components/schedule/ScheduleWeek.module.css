@@ -1,0 +1,66 @@
+/* « Semaine » (12.13): one panel, a heading per day, rows with dividers. */
+.panel.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.day {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  border-radius: var(--r-md);
+  text-align: start;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.dayHead:hover {
+  background: var(--surface-soft);
+}
+.dayHead:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.dayName {
+  font-weight: 600;
+}
+.dayName::first-letter {
+  text-transform: uppercase;
+}
+.day {
+  scroll-margin-top: var(--space-6);
+}
+.day[data-selected] .dayHead {
+  background: var(--surface-raised);
+}
+@media (max-width: 680px) {
+  .panel.panel {
+    padding: var(--space-5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dayHead {
+    transition: none;
+  }
+}

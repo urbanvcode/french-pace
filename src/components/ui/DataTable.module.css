@@ -1,0 +1,103 @@
+/* The one data table (12.13). Rows with dividers; the whole row is the target; no inner scroll. */
+/* Positioned, so the visually hidden captions inside stay clipped by its sideways scroll. */
+.wrap {
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--type-sm);
+  color: var(--ink);
+}
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.table th {
+  padding: 0 var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  border-radius: var(--r-sm);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.sort:hover,
+th[aria-sort="ascending"] .sort,
+th[aria-sort="descending"] .sort {
+  color: var(--ink);
+}
+.sort:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.idle {
+  opacity: 0.4;
+}
+.headLabel {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.table td {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.main {
+  min-width: 14rem;
+}
+.actions {
+  white-space: nowrap;
+  text-align: end;
+}
+.actionsHead {
+  width: 1%;
+}
+/* The whole row opens it: one fill across the row, inset by the cells' own padding. */
+.openable {
+  cursor: pointer;
+}
+.openable > td {
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.openable:hover > td,
+.openable:focus-visible > td {
+  background: var(--surface-soft);
+}
+.openable:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.openable > td:first-child {
+  border-radius: var(--r-md) 0 0 var(--r-md);
+}
+.openable > td:last-child {
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+}
+.empty {
+  padding: var(--space-6) var(--space-2);
+  font-size: var(--type-sm);
+  text-align: center;
+  color: var(--ink-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .openable > td {
+    transition: none;
+  }
+}

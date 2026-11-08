@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { CorrectIcon, iconSize } from "@/components/ui/icons";
 import GenerationSparkles from "@/components/GenerationSparkles";
 import styles from "./GenerationProgress.module.css";
 
@@ -45,7 +45,7 @@ export default function GenerationProgress({
         {busy ? (
           <GenerationSparkles variant="task" />
         ) : ready ? (
-          <CheckCircle2 size={20} aria-hidden="true" />
+          <CorrectIcon size={iconSize.lg} aria-hidden="true" />
         ) : null}
         <strong>{label}</strong>
         {percent !== undefined && (

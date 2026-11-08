@@ -1,0 +1,49 @@
+/* The Planifier's dialog body and weekday picker. Tokens only; the frame is the shared Dialog. */
+/* The shared Dialog's own height limit applies; this only widens it. */
+.dialog.dialog {
+  min-width: 0;
+}
+.wide.wide {
+  width: min(860px, calc(100vw - 32px));
+}
+.dialogBody {
+  min-width: 0;
+  color: var(--ink);
+}
+.dialogBody > p,
+.dialogBody h3 {
+  margin-bottom: 0;
+}
+.dialogBody h3 {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.dialogBody > p {
+  color: var(--ink-muted);
+}
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--state-incorrect-soft);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+}

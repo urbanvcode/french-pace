@@ -22,7 +22,8 @@ import { preparePlannerLesson } from "@/lib/schedule/lesson-draft";
 import { vocabularyLaunchLink } from "@/lib/schedule/vocabulary-draft";
 import { activityOutcomes } from "@/lib/schedule/daily-blocks";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
-import { PlannerDialog, skills } from "./PlannerPrimitives";
+import { PlanifierDialog, skills } from "./PlannerPrimitives";
+import ActivityDetail from "./ActivityDetail";
 import DayRow, { dayRowClass } from "@/components/dashboard/DayRow";
 import s from "./ActivityBoard.module.css";
 import StageLabel from "./StageLabel";
@@ -43,6 +44,8 @@ export type ActivityBoardProps = {
   onDetailClose?: () => void;
   dashboard?: boolean;
   showOverview?: boolean;
+  /** Home opens the next activity larger with « Commencer »; the Planifier keeps every row plain. */
+  expandNext?: boolean;
 };
 
 export default function ActivityBoard({
@@ -56,6 +59,7 @@ export default function ActivityBoard({
   onDetailClose,
   dashboard = false,
   showOverview = true,
+  expandNext = true,
 }: ActivityBoardProps) {
   const router = useRouter();
   const progress = usePlannerProgress(preview ? undefined : scheduleId);
@@ -231,7 +235,8 @@ export default function ActivityBoard({
                       : `${s.tile} ${a.checked ? s.done : ""}`
                   }
                   data-done={dashboard && a.checked ? "" : undefined}
-                  data-next={dashboard && index === 0 && !a.checked ? "" : undefined}
+                  data-next={dashboard && expandNext && index === 0 && !a.checked ? "" : undefined}
+                  data-whole-row={dashboard && !expandNext ? "" : undefined}
                   style={{ "--activity-color": skill.color } as CSSProperties}
                 >
                   {dashboard ? (
@@ -239,7 +244,7 @@ export default function ActivityBoard({
                       activity={a}
                       heading={copy.heading}
                       skillLabel={skill.label}
-                      next={index === 0 && !a.checked}
+                      next={expandNext && index === 0 && !a.checked}
                       launch={launchState(a)}
                       pending={pending}
                       onDetails={() => setSelected(a.id)}
@@ -310,115 +315,27 @@ export default function ActivityBoard({
         </div>
       )}
       {activity && (
-        <PlannerDialog
-          wide
-          titleIcon={
-            <span
-              className={s.heroIcon}
-              style={
-                { "--activity-color": selectedSkill.color } as CSSProperties
-              }
-            >
-              <SelectedIcon size={27} />
-            </span>
-          }
+        <PlanifierDialog
           title={detailCopy!.heading}
           onClose={() => {
             setSelected(null);
             onDetailClose?.();
           }}
         >
-          <div
-            className={s.detail}
-            style={{ "--activity-color": selectedSkill.color } as CSSProperties}
-          >
-            <div className={s.detailMeta}>
-              <span>{skills[activity.skill]?.label}</span>
-              <span>{formatMinutes(activity.minutes)}</span>
-              <span>
-                <StageLabel stage={activity.learningStage} />
-              </span>
-              {activity.cefrLevel && (
-                <span aria-label={`Niveau ${activity.cefrLevel}`}>
-                  {activity.cefrLevel}
-                </span>
-              )}
-            </div>
-            {detailCopy!.context && (
-              <p className={s.context}>
-                <InteractiveText text={detailCopy!.context} />
-              </p>
-            )}
-            {detailCopy!.objective && (
-              <p className={s.objective}>
-                <InteractiveText text={detailCopy!.objective} />
-              </p>
-            )}
-            <h3>
-              <Target size={17} /> <InteractiveText text="Votre mission" />
-            </h3>
-            <div className={s.mission}>
-              {instructionParagraphs(activity.guidance || "").map(
-                (paragraph, i) => (
-                  <p key={i}>
-                    <InteractiveText
-                      text={paragraph}
-                      contextText={activity.guidance}
-                    />
-                  </p>
-                ),
-              )}
-            </div>
-            {!!activity.focusItems?.length && (
-              <ul className={s.chips}>
-                {activity.focusItems.map((word, i) => (
-                  <li key={i}>
-                    <InteractiveText
-                      text={word}
-                      contextText={activity.guidance}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-            <h3>
-              <ListChecks size={17} /> <InteractiveText text="La méthode" />
-            </h3>
-            {activity.steps?.length ? (
-              <ol>
-                {activity.steps.map((step, i) => (
-                  <li key={i}>
-                    <InteractiveText
-                      text={step}
-                      contextText={activity.guidance}
-                    />
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p>Pratiquez cette compétence avec un support de votre choix.</p>
-            )}
-            <div className={s.outcome}>
-              <h3>
-                <Flag size={17} />{" "}
-                <InteractiveText text="À la fin de l’activité" />
-              </h3>
-              <p>
-                <InteractiveText
-                  text={
-                    activity.deliverable || activityOutcomes[activity.skill]
-                  }
-                />
-              </p>
-            </div>
-            {!preview && (
-              <div className={s.detailActions}>
-                <span>À valider après votre pratique</span>
-                {actions(activity, false)}
-              </div>
-            )}
-          </div>
-        </PlannerDialog>
+          <ActivityDetail
+            activity={activity}
+            skillLabel={skills[activity.skill]?.label || "Pratique"}
+            context={detailCopy!.context}
+            objective={detailCopy!.objective}
+            paragraphs={instructionParagraphs(activity.guidance || "")}
+            outcome={activity.deliverable || activityOutcomes[activity.skill]}
+            launch={launchState(activity)}
+            pending={pending}
+            preview={preview}
+            onLaunch={() => launch(activity)}
+            onToggle={onToggle ? () => onToggle(activity) : undefined}
+          />
+        </PlanifierDialog>
       )}
     </div>
   );

@@ -8,6 +8,10 @@
   border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
+/* A row with no tick (a preview): the title takes the first column, not a content-sized one. */
+.row:not(:has(> .tickPlace)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 /* The last row of the list, and the last before « Activités terminées », which has its own line. */
 .row:last-child,
 .row:has(+ div) {
@@ -116,5 +120,41 @@
 @media (hover: none) {
   .start {
     opacity: 1;
+  }
+}
+
+/* The Planifier's rows (12.13, expandNext off): the whole row is the target that opens the
+ * activity's popup, its hover a rounded fill inset from the dividers. The tick and the play button
+ * stay their own controls above it. Home keeps the look above. */
+.row[data-whole-row] {
+  position: relative;
+  margin: var(--space-1) 0;
+  padding: var(--space-2);
+  border-bottom: 0;
+  border-radius: var(--r-md);
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.row[data-whole-row]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--space-1) - 0.5px);
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+.row[data-whole-row]:last-child::after,
+.row[data-whole-row]:has(+ div)::after {
+  display: none;
+}
+.row[data-whole-row]:hover {
+  background: var(--surface-soft);
+}
+.row[data-whole-row] .title {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row[data-whole-row] {
+    transition: none;
   }
 }

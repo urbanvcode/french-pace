@@ -1,13 +1,15 @@
 "use client";
-import TooltipButton from "@/components/ui/TooltipButton";
 import { useEffect, useState } from "react";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import Badge from "@/components/ui/Badge";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Leaf,
-  Target,
-} from "lucide-react";
-import { CorrectIcon } from "@/components/ui/icons";
+  CorrectIcon,
+  NextIcon,
+  PreviousIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import {
   dailyGoal,
   activitiesFor,
@@ -18,6 +20,14 @@ import {
 } from "@/lib/schedule/planner";
 import type { ScheduleDayData } from "./ScheduleView";
 import { skills } from "./PlannerPrimitives";
+import DayBar from "./DayBar";
+import s from "./ScheduleCalendar.module.css";
+import t from "@/components/ui/Type.module.css";
+
+/**
+ * The Planifier's month (12.13): one glass panel, a quiet grid. Each day is its date, a tick when
+ * validated, « Aujourd'hui » for today, and the same competence bar as the week rows.
+ */
 export default function ScheduleCalendar({
   days,
   selectedDate,
@@ -33,42 +43,53 @@ export default function ScheduleCalendar({
   const first = `${month}-01`;
   const gridStart = addDays(first, 1 - weekday(first));
   const map = new Map(days.map((d) => [d.dateKey, d]));
+  const maxMinutes = Math.max(
+    1,
+    ...days.map((d) => activitiesFor(d).reduce((sum, a) => sum + a.minutes, 0)),
+  );
   function move(offset: number) {
     const d = new Date(`${first}T12:00:00`);
     d.setMonth(d.getMonth() + offset);
     setMonth(localDate(d).slice(0, 7));
   }
   return (
-    <section className="pl-panel pl-calendar">
-      <header>
-        <h2>
+    <Surface
+      as="section"
+      material="panel"
+      padding="none"
+      className={s.panel}
+      data-part="calendar"
+      aria-label="Mois"
+    >
+      <header className={s.head}>
+        <h2 className={`${t.panelTitle} ${s.title}`}>
           {new Date(`${first}T12:00:00`).toLocaleDateString("fr-FR", {
             month: "long",
             year: "numeric",
           })}
         </h2>
-        <div>
-          <TooltipButton
+        <ControlGroup aria-label="Mois">
+          <ControlButton
+            variant="icon"
             tooltip="Mois précédent"
-            className="pl-icon-button"
             aria-label="Mois précédent"
             onClick={() => move(-1)}
           >
-            <ChevronLeft size={18} />
-          </TooltipButton>
-          <TooltipButton
+            <PreviousIcon size={iconSize.md} />
+          </ControlButton>
+          <ControlButton
+            variant="icon"
             tooltip="Mois suivant"
-            className="pl-icon-button"
             aria-label="Mois suivant"
             onClick={() => move(1)}
           >
-            <ChevronRight size={18} />
-          </TooltipButton>
-        </div>
+            <NextIcon size={iconSize.md} />
+          </ControlButton>
+        </ControlGroup>
       </header>
-      <div className="pl-month-grid">
+      <div className={s.grid} data-part="month-grid">
         {WEEKDAYS.map((d) => (
-          <span className="pl-month-label" key={d}>
+          <span className={s.label} key={d}>
             {d}
           </span>
         ))}
@@ -79,61 +100,37 @@ export default function ScheduleCalendar({
           const daySkills = [
             ...new Set(dayActivities.map((activity) => activity.skill)),
           ];
-          const dayColor = skills[daySkills[0]]?.color || "var(--green)";
           const skillNames = daySkills
             .map((skill) => skills[skill]?.label || skill)
             .join(", ");
+          const total = dayActivities.reduce((sum, activity) => sum + activity.minutes, 0);
           return (
-            <button
+            <SurfaceButton
               key={key}
+              className={s.day}
               disabled={!day}
+              data-outside={key.slice(0, 7) !== month || undefined}
+              data-rest={day?.isRestDay || undefined}
               aria-pressed={selectedDate === key}
               aria-current={key === today ? "date" : undefined}
-              aria-label={`${key}${day ? `${day.isRestDay ? ", repos" : day.completed ? ", terminée" : dailyGoal(day).met ? ", objectif du jour atteint" : `, ${day.totalMinutes} minutes`}${skillNames ? ` · ${skillNames}` : ""}` : ", aucune séance"}`}
+              aria-label={`${key}${day ? `${day.isRestDay ? ", repos" : day.completed ? ", terminée" : dailyGoal(day).met ? ", objectif du jour atteint" : `, ${total} minutes`}${skillNames ? ` · ${skillNames}` : ""}` : ", aucune séance"}`}
               onClick={() => onSelectDate(key)}
-              className={`${key.slice(0, 7) !== month ? "outside " : ""}${key < today ? "is-past " : ""}${daySkills.length ? "has-activities" : day?.isRestDay ? "is-rest" : ""}`}
-              style={{ "--day-color": dayColor } as React.CSSProperties}
             >
-              <strong>{Number(key.slice(-2))}</strong>
-              {daySkills.length > 0 && (
-                <span className="pl-month-skills" aria-hidden="true">
-                  {daySkills.slice(0, 3).map((skill) => {
-                    const SkillIcon = skills[skill]?.icon;
-                    return SkillIcon ? (
-                      <i
-                        key={skill}
-                        style={
-                          {
-                            "--skill-color": skills[skill].color,
-                          } as React.CSSProperties
-                        }
-                      >
-                        <SkillIcon size={10} />
-                      </i>
-                    ) : null;
-                  })}
+              <span className={s.top}>
+                <strong className={s.number}>{Number(key.slice(-2))}</strong>
+                {day?.completed && <CorrectIcon size={iconSize.sm} aria-hidden="true" />}
+              </span>
+              {key === today && (
+                <span className={s.today}>
+                  <Badge>Aujourd’hui</Badge>
                 </span>
               )}
-              <span className="pl-month-status">
-                {day?.completed ? (
-                  <CorrectIcon size={13} />
-                ) : day && !day.isRestDay && dailyGoal(day).met ? (
-                  <Target size={13} />
-                ) : day?.isRestDay ? (
-                  <Leaf size={13} />
-                ) : day ? (
-                  `${day.totalMinutes} min`
-                ) : (
-                  ""
-                )}
-              </span>
-            </button>
+              {day && total > 0 && <DayBar day={day} share={Math.min(1, total / maxMinutes)} />}
+            </SurfaceButton>
           );
         })}
       </div>
-      <p className="pl-muted">
-        Sélectionnez une date pour afficher ses activités ci-dessous.
-      </p>
-    </section>
+      <p className={t.meta}>Sélectionnez une date pour afficher sa séance.</p>
+    </Surface>
   );
 }

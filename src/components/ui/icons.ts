@@ -19,7 +19,15 @@ import {
   CalendarDays,
   CalendarPlus,
   ChartNoAxesColumn,
+  ArrowUpDown,
+  ChevronDown,
+  ListFilter,
+  ChevronLeft,
+  Compass,
   ChevronRight,
+  Flame,
+  Leaf,
+  List,
   CircleDashed,
   CircleDot,
   CornerDownRight,
@@ -169,6 +177,23 @@ export const NewsIcon = Newspaper;
 export const PictureIcon = Picture;
 export const RevisionIcon = Layers;
 export const ConversationIcon = MessageCircle;
+
+/* The Planifier (12.13): the previous and next week, the whole list, the streak, a rest day, the next step. */
+export const PreviousIcon = ChevronLeft;
+export const NextIcon = ChevronRight;
+export const AllActivitiesIcon = List;
+export const StreakIcon = Flame;
+export const RestDayIcon = Leaf;
+export const MilestoneIcon = Target;
+/** The day's thread: its mission, words and structure. */
+export const ThreadIcon = Compass;
+/** Opens or closes a row's details in place. */
+export const DisclosureIcon = ChevronDown;
+/* Shared data tables and filters (12.13): sorting and filtering a list. */
+export const SortIcon = ArrowUpDown;
+export const SortAscendingIcon = ArrowUp;
+export const SortDescendingIcon = ArrowDown;
+export const FilterIcon = ListFilter;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

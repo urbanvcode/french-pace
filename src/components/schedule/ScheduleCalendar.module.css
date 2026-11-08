@@ -1,0 +1,109 @@
+/* The Planifier's month (12.13). Tokens only. */
+.panel.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.title {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+  color: inherit;
+}
+.title::first-letter {
+  text-transform: uppercase;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.today {
+  display: inline-flex;
+}
+.label {
+  padding-bottom: var(--space-1);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-muted);
+}
+/* A day: no tile, just its date, a tick, today's badge and its bar. Selected is a quiet fill. */
+.day {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 4.25rem;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-align: start;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.day:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+.day:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.day[aria-pressed="true"] {
+  background: var(--surface-raised);
+}
+.day:disabled {
+  color: var(--ink-faint);
+}
+.day[data-outside] {
+  opacity: 0.5;
+}
+.day[data-rest] .number {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--ink-muted);
+}
+.number {
+  font-size: var(--type-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (max-width: 680px) {
+  .day {
+    min-height: 3.5rem;
+    padding: var(--space-1);
+  }
+  .day :global([data-part="day-time"]) {
+    display: none;
+  }
+  /* A cell is too narrow for the badge: today's date takes a ring instead. */
+  .today {
+    display: none;
+  }
+  .day[aria-current="date"] .number {
+    padding: 0 var(--space-1);
+    border-radius: var(--r-pill);
+    box-shadow: 0 0 0 1.5px var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day {
+    transition: none;
+  }
+}

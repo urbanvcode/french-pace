@@ -70,6 +70,12 @@
   padding: 0;
   border-radius: var(--r-circle);
 }
+/* The danger kind of an icon-only control (delete). */
+.iconDanger:hover:not(:disabled),
+.iconDanger:focus-visible {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
 .quiet {
   background: transparent;
   border-color: transparent;

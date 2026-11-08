@@ -1,3 +1,4 @@
+/* Choices as cards, or as compact pills (12.13: tokens only, the type roles, no green). */
 .group {
   border: 0;
   padding: 0;
@@ -5,90 +6,99 @@
   min-width: 0;
 }
 .group legend {
-  color: var(--ink);
-  font-size: 0.85rem;
-  font-weight: 700;
   padding: 0;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-2);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: var(--space-3);
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .choice {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: flex-start;
-  text-align: left;
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 18px;
-  background: var(--paper);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
   color: var(--ink);
+  text-align: start;
   cursor: pointer;
   transition:
-    background 0.15s,
-    border-color 0.15s;
+    background var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
 }
-.choice:hover {
-  border-color: var(--green);
+.choice:hover:not(:disabled) {
+  border-color: var(--line-strong);
 }
 .choice:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 .choice:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 .selected {
-  border-color: var(--green);
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--green);
+  border-color: var(--ink);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .indicator {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  margin-top: 1px;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-circle);
 }
 .selected .indicator {
-  background: var(--green);
-  border-color: var(--green);
-  color: var(--paper);
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
 }
 .copy {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1);
 }
 .optionIcon {
   display: grid;
   place-items: center;
-  color: var(--muted);
   align-self: center;
+  color: var(--ink-muted);
 }
 .copy b {
-  font-size: 0.9rem;
+  font-size: var(--type-base);
+  font-weight: 600;
 }
 .copy small {
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.6;
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
 }
+/* Compact: pills at the shared row height, like Chip. */
 .chips .choice {
-  padding: 9px 13px;
-  border-radius: 10px;
+  align-items: center;
+  min-height: var(--control-row-h);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-pill);
 }
 .chips .copy b {
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
 }

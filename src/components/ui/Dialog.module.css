@@ -20,6 +20,40 @@
 .regular {
   width: min(520px, calc(100vw - 32px));
 }
+/* scrollBody: the dialog holds still, its body scrolls. */
+.scrolling[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.scrolling > .title,
+.scrolling > .icon,
+.scrolling > .actions {
+  flex-shrink: 0;
+}
+.scrollRegion {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: calc(-1 * var(--space-2));
+  padding-right: var(--space-2);
+}
+.scrollRegion:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+.wide {
+  width: min(720px, calc(100vw - 32px));
+}
+.close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+.titleBesideClose {
+  padding-right: var(--space-7);
+}
 .icon {
   display: grid;
   place-items: center;

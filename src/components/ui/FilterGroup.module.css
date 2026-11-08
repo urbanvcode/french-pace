@@ -1,0 +1,14 @@
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: 22rem;
+  padding: var(--space-2);
+}
+.option {
+  justify-content: flex-start;
+}
+.chosen.chosen {
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}

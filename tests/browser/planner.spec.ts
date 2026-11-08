@@ -2,7 +2,7 @@ import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 import { studentActivityCopy } from "../../src/lib/schedule/student-copy";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
-import { addDays, localDate, type Activity } from "../../src/lib/schedule/planner";
+import { addDays, formatDate, localDate, type Activity } from "../../src/lib/schedule/planner";
 import { generateRoadmapHeuristic } from "../../src/lib/ai/schedule-prompt";
 import { sustainableActivities } from "../../src/lib/schedule/daily-blocks";
 
@@ -56,7 +56,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
   try {
     await page.goto("/schedule");
     await page
-      .getByRole("button", { name: "À rattraper · 2", exact: true })
+      .getByRole("tab", { name: "À rattraper · 2", exact: true })
       .click();
     await expect(
       page.getByText("Lecture déjà validée", { exact: true }),
@@ -79,12 +79,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
       .getByRole("group", { name: "Compétence", exact: true })
       .getByRole("button", { name: /Grammaire/ })
       .click();
-    await page
-      .getByRole("button", {
-        name: /Grammaire structurée : cause et conséquence/,
-      })
-      .first()
-      .click();
+    // Each row is the shared one (12.13): its title opens the details, the tick validates it.
     await expect(
       page
         .getByRole("button", { name: /^Voir les consignes : Grammaire structurée/ })
@@ -108,10 +103,10 @@ test("catch-up filters past work and saves completion to its original day", asyn
       fullPage: true,
     });
     await page
-      .getByRole("button", { name: /^Valider : Grammaire structurée/ })
+      .getByRole("button", { name: /^Terminer : Grammaire structurée/ })
       .click();
     await expect(
-      page.getByRole("button", { name: "À rattraper · 1", exact: true }),
+      page.getByRole("tab", { name: "À rattraper · 1", exact: true }),
     ).toBeVisible({ timeout: 15000 });
     const saved = await db.scheduleDay.findUniqueOrThrow({
       where: { id: past.id },
@@ -205,13 +200,10 @@ test("specific assignments open the matching activity and new skill progress sta
   });
   try {
     await page.goto("/schedule");
-    const matrix = page.locator(".pl-skills");
+    const matrix = page.locator("[data-part=skills]");
     await expect(matrix.locator("progress")).toHaveCount(6);
     for (const progress of await matrix.locator("progress").all())
       await expect(progress).toHaveAttribute("value", "0");
-    await expect(page.locator(".pl-chart-caption").first()).toContainText(
-      "Gris : temps prévu",
-    );
     // One connected day: its thread is shown and every step has its own card.
     await expect(page.getByLabel("Fil du jour")).toContainText(
       blocks[0].brief!.mission!.topic,
@@ -222,20 +214,12 @@ test("specific assignments open the matching activity and new skill progress sta
     ).toHaveCount(blocks.length);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 1000 });
-      const stacksFit = await page
-        .locator(".pl-chart-stack")
-        .evaluateAll((stacks) =>
-          stacks.every((stack) => {
-            const bounds = stack.getBoundingClientRect();
-            return [...stack.children].every((child) => {
-              const rect = child.getBoundingClientRect();
-              return (
-                rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
-              );
-            });
-          }),
+      const rowsFit = await page
+        .locator("[data-part=week-day]")
+        .evaluateAll((rows) =>
+          rows.every((row) => row.scrollWidth <= row.clientWidth + 1),
         );
-      expect(stacksFit).toBe(true);
+      expect(rowsFit).toBe(true);
       // The sidebar animates its margin when crossing the mobile breakpoint.
   await expect
     .poll(() =>
@@ -255,7 +239,7 @@ test("specific assignments open the matching activity and new skill progress sta
     const output = blocks.find((b) => b.brief?.dayRole === "output")!;
     const outputCard = page.locator(`#task-${output.id}`);
     await outputCard
-      .getByRole("button", { name: "Ouvrir l’activité", exact: true })
+      .getByRole("button", { name: /^Ouvrir l’activité : / })
       .click();
     await expect(page).toHaveURL(
       (url) =>
@@ -361,10 +345,10 @@ test("competency progress covers the whole programme after completing one week",
     await expect(
       page.getByText("Pratique cumulée · programme complet"),
     ).toBeVisible();
-    const progress = page.locator('.pl-skills progress[aria-label^="Écoute"]');
+    const progress = page.locator('[data-part=skills] progress[aria-label^="Écoute"]');
     await expect(progress).toHaveAttribute("value", "210");
     await expect(progress).toHaveAttribute("max", "420");
-    await expect(page.locator(".pl-skill-summary")).toContainText(
+    await expect(page.locator("[data-part=skill-summary]")).toContainText(
       "7 h validées sur 14 h",
     );
   } finally {
@@ -422,14 +406,12 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/schedule");
-  const timeSegments = page.locator(".pl-progress-by-activity > span");
-  await expect(timeSegments).toHaveCount(3);
-  const longestSegment = (await timeSegments.nth(0).boundingBox())!;
-  const shorterSegment = (await timeSegments.nth(1).boundingBox())!;
-  expect(longestSegment.width / shorterSegment.width).toBeCloseTo(2, 1);
   await expect(
-    page.getByRole("button", { name: "Aujourd’hui", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("region", { name: "Séance" }).getByLabel("Activités de la séance").locator("article"),
+  ).toHaveCount(3);
+  await expect(
+    page.getByRole("tab", { name: "Aujourd’hui", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
   await page
     .getByRole("button", { name: "Voir les consignes : Écoute ciblée" })
     .first()
@@ -451,14 +433,14 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     { times: 1 },
   );
   await check.click();
-  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+  await expect(page.locator("[data-part=problem]")).toContainText(
     "réessayez",
   );
   await page.getByRole("button", { name: "Réessayer", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Décocher : Écoute ciblée", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".pl-metrics article").first()).toContainText(
+  await expect(page.locator("[data-part=metrics] > div").first()).toContainText(
     "30 min",
   );
   await page
@@ -471,30 +453,29 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     .getByRole("button", { name: "Rouvrir la journée", exact: true })
     .click();
   await expect(check).toBeEnabled();
-  await page.getByRole("button", { name: "Semaine", exact: true }).click();
-  await expect(page.locator(".pl-week-strip button")).toHaveCount(7);
-  await expect(
-    page.locator(".pl-week-strip .pl-day-skills").first(),
-  ).toBeVisible();
+  await page.getByRole("tab", { name: "Semaine", exact: true }).click();
+  // « Semaine » is its own view: the whole week, a heading and rows per day.
+  await expect(page.locator("[data-part=week-agenda] [data-part=agenda-day]")).toHaveCount(7);
+  await expect(page.locator("[data-part=week]")).toHaveCount(1);
   await page.screenshot({
     path: "test-results/planner-week-skill-colors.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Mois", exact: true }).click();
-  await expect(page.locator(".pl-calendar")).toBeVisible();
+  await page.getByRole("tab", { name: "Mois", exact: true }).click();
+  await expect(page.locator("[data-part=calendar]")).toBeVisible();
   await expect(
-    page.locator(".pl-month-grid .pl-month-skills").first(),
+    page.locator("[data-part=month-grid] [data-part=day-time]").first(),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/planner-month-skill-colors.png",
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Aujourd’hui", exact: true }).click();
-  const skillSegments = page.locator(".pl-chart-segment");
-  await expect(skillSegments).not.toHaveCount(0);
-  await expect(skillSegments.first()).toHaveAttribute("title", /prévu/);
-  await skillSegments.first().click();
-  await expect(skillSegments.first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("tab", { name: "Aujourd’hui", exact: true }).click();
+  const weekRows = page.locator("[data-part=week] [data-part=week-day]");
+  await expect(weekRows).toHaveCount(7);
+  await expect(page.locator("[data-part=week] [data-part=day-skills]").first()).toBeVisible();
+  await weekRows.first().click();
+  await expect(weekRows.first()).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({
     path: "test-results/planner-desktop-light.png",
     fullPage: true,
@@ -530,7 +511,7 @@ test("history opens centered and wizard stages read as individual step cards", a
   await page.goto("/schedule");
   await page.getByRole("button", { name: "Historique", exact: true }).click();
   const activeItem = page
-    .locator(".pl-history-item.is-active")
+    .locator("[data-part=history-item][data-active]")
     .filter({ hasText: prefix });
   await expect(activeItem).toBeVisible();
   await expect(activeItem.getByText("Programme actif")).toBeVisible();
@@ -566,13 +547,13 @@ test("history opens centered and wizard stages read as individual step cards", a
   await regeneration
     .getByRole("button", { name: "Appliquer ces changements", exact: true })
     .click();
-  await expect(page.locator(".pl-notice")).toContainText(
+  await expect(page.locator("[data-part=notice]")).toContainText(
     "3 séances régénérées",
   );
   await page.unroute(`**/api/schedule/${fixtureId}/regenerate`);
   await page.reload();
   await page.getByRole("button", { name: "Historique", exact: true }).click();
-  const box = await page.locator(".pl-dialog").boundingBox();
+  const box = await page.locator("dialog:modal").boundingBox();
   expect(box).not.toBeNull();
   const viewport = page.viewportSize()!;
   expect(Math.abs(box!.x + box!.width / 2 - viewport.width / 2)).toBeLessThan(
@@ -588,10 +569,11 @@ test("history opens centered and wizard stages read as individual step cards", a
   if (!(await newPlan.isVisible()))
     await page.locator(".pl-menu summary").click();
   await newPlan.click();
-  const cards = page.locator(".pl-step-card");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.first()).toHaveCSS("border-radius", "15px");
-  await expect(cards.first()).toHaveCSS("min-height", "94px");
+  // The steps are the shared Tabs (12.13): three, the later ones closed until reached.
+  const steps = page.getByRole("tablist", { name: "Étapes du programme" }).getByRole("tab");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.first()).toHaveAttribute("aria-selected", "true");
+  await expect(steps.nth(2)).toBeDisabled();
 });
 
 test("wizard keeps choices, previews only in review, handles overload and manual generation", async ({
@@ -613,18 +595,22 @@ test("wizard keeps choices, previews only in review, handles overload and manual
     await page.locator(".pl-menu summary").click();
   await newPlan.click();
   await page
-    .getByRole("radiogroup", { name: "Mon objectif", exact: true })
-    .locator('[data-choice-value="B2"]')
+    .getByRole("group", { name: "Mon objectif", exact: true })
+    .getByRole("button", { name: "B2", exact: true })
     .click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   expect(requests).toBe(0);
   await page
     .getByRole("button", { name: "Je choisis ma date de fin", exact: false })
     .click();
-  await page
-    .getByLabel("Date de fin souhaitée", { exact: true })
-    .fill(addDays(today, 7));
-  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+  // The end date comes from the shared date picker (12.13), not a native input.
+  await page.getByRole("button", { name: /^Date de fin souhaitée/ }).click();
+  const target = page.getByRole("gridcell", { name: formatDate(addDays(today, 7)), exact: true });
+  for (let i = 0; i < 6 && !(await target.isVisible()); i++)
+    await page.getByRole("button", { name: "Mois précédent", exact: true }).last().click();
+  await target.first().click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-part=problem]")).toContainText(
     "optimisée à 3h30",
   );
   await page
@@ -639,9 +625,9 @@ test("wizard keeps choices, previews only in review, handles overload and manual
   await page.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(
     page
-      .getByRole("radiogroup", { name: "Mon objectif", exact: true })
-      .getByRole("radio", { name: "B2", exact: true }),
-  ).toHaveAttribute("aria-checked", "true");
+      .getByRole("group", { name: "Mon objectif", exact: true })
+      .getByRole("button", { name: "B2", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.screenshot({
     path: "test-results/planner-wizard-routine.png",
@@ -678,7 +664,7 @@ test("rescheduling previews before applying and rejects stale state", async ({
   await page
     .getByRole("button", { name: "Prévisualiser les changements", exact: true })
     .click();
-  await expect(page.locator(".pl-reschedule-preview")).toBeVisible();
+  await expect(page.locator("[data-part=reschedule-preview]")).toBeVisible();
   const update = await request.patch(`/api/schedule/${fixtureId}/day`, {
     data: {
       dateKey: today,
@@ -691,7 +677,7 @@ test("rescheduling previews before applying and rejects stale state", async ({
   await page
     .getByRole("button", { name: "Appliquer ces changements", exact: true })
     .click();
-  await expect(page.locator(".pl-warning[role=alert]")).toContainText(
+  await expect(page.locator("[data-part=problem]")).toContainText(
     "Le programme a changé",
   );
   await page

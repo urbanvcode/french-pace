@@ -2,9 +2,9 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import GenerationProgress from "./GenerationProgress";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton from "@/components/ui/ControlButton";
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { CancelIcon, ConfirmIcon, RefreshIcon, RevealIcon, iconSize } from "@/components/ui/icons";
 import { ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import {
@@ -12,7 +12,7 @@ import {
   formatMinutes,
   type Activity,
 } from "@/lib/schedule/planner";
-import { ActivityCards, PlannerDialog } from "./PlannerPrimitives";
+import { ActivityCards, DialogActions, PlanifierDialog, PlannerProblem } from "./PlannerPrimitives";
 
 type Preview = {
   ready?: boolean;
@@ -97,10 +97,9 @@ export default function ScheduleRegenerate({
   const dates = [...new Set(preview?.activities?.map((a) => a.dateKey))];
   return formatQuotedNodes((
     <>
-      <TooltipButton
-        className={
-          compact ? "pl-icon-button pl-history-regenerate" : "pl-icon-button"
-        }
+      <ControlButton
+        variant="icon"
+        data-part={compact ? "history-regenerate" : undefined}
         tooltip="Régénérer avec les paramètres actuels"
         aria-label={`Régénérer ${title} avec les paramètres actuels`}
         onClick={() => {
@@ -110,10 +109,10 @@ export default function ScheduleRegenerate({
           setResponse("");
         }}
       >
-        <RefreshCw size={18} />
-      </TooltipButton>
+        <RefreshIcon size={iconSize.md} />
+      </ControlButton>
       {open && (
-        <PlannerDialog
+        <PlanifierDialog
           title="Régénérer mon programme"
           onClose={() => {
             if (!busy) setOpen(false);
@@ -180,10 +179,12 @@ export default function ScheduleRegenerate({
             </div>
           )}
           {error && (
-            <div role="alert" className="pl-warning">
+            <PlannerProblem>
               {error}
-              <button
-                className="pl-text-button"
+              <ControlButton
+                variant="quiet"
+                size="row"
+                icon={<RefreshIcon size={iconSize.md} />}
                 disabled={busy}
                 onClick={() => {
                   setPreview(null);
@@ -192,20 +193,30 @@ export default function ScheduleRegenerate({
                 }}
               >
                 Préparer un nouvel aperçu
-              </button>
-            </div>
+              </ControlButton>
+            </PlannerProblem>
           )}
-          <footer className="pl-dialog-actions">
-            <button
-              className="pl-secondary"
+          <DialogActions>
+            <ControlButton
+              variant="secondary"
+              size="row"
+              icon={<CancelIcon size={iconSize.md} />}
               disabled={busy}
               onClick={() => setOpen(false)}
             >
               Annuler
-            </button>
+            </ControlButton>
             {!preview?.unchanged && (
-              <button
-                className="pl-primary"
+              <ControlButton
+                variant="primary"
+                size="row"
+                icon={
+                  preview?.ready ? (
+                    <ConfirmIcon size={iconSize.md} />
+                  ) : (
+                    <RevealIcon size={iconSize.md} />
+                  )
+                }
                 disabled={
                   busy ||
                   !ready ||
@@ -220,10 +231,10 @@ export default function ScheduleRegenerate({
                     : preview?.prompt
                       ? "Valider ce lot"
                       : "Préparer l’aperçu"}
-              </button>
+              </ControlButton>
             )}
-          </footer>
-        </PlannerDialog>
+          </DialogActions>
+        </PlanifierDialog>
       )}
     </>
   ));

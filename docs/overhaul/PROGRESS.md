@@ -7163,6 +7163,92 @@ Branch `claude/overhaul-12.21-liquid-glass`, cut from `6d7c7309`. Version not ch
 - New in Réglages, Apparence: « Verre qui courbe le fond », to turn the bending off. Saved with the appearance, kept in backups, shown from the first paint.
 - The row of marks now bends as one surface, the tutor's mark included.
 
+### 12.13 Planifier, « Le parcours » (2026-11-08, version left for the manager, review gate)
+
+In plain words: the Planifier now leads with the path to the target level. The two levels sit at either end, with the share of practice validated between them and one bar per week under them. Each week's bar fills with the colours of the competences actually practised. Below are the week, the competences, the next step and the day's session, all on glass over the flag wash. Every feature it had is still there.
+
+**How it got here.** Three samples at `/design/planifier` (`37cb89cd`): A « La séance », B « Le parcours », C « La semaine ». The user picked B and said "i dont like the graident frenchncolours in s1 s2 s3", so the manager asked for solid fills. Then the user, directly: "instead of black it can be diviided based on the competencities activity colour that student did", and after seeing it live, "make the colour distrubution cleaner, maybe lets not show colours if student dindt practice it looks like a mess". The sample route is gone.
+
+**What changed.**
+- `ScheduleView.tsx` rewritten, with the new `ScheduleView.module.css`. One glass panel leads: kicker, the programme's title (the page's `h1`), the utilities in one capsule (régénérer, adapter, historique, nouveau, supprimer), A2 … % … B1, the week bars, the four numbers in a quiet row, then the start date, the streak and the target date. Clicking a week bar opens that week.
+- Week bars: the validated width is split into solid blocks, one per competence, in its `skill-appearance` colour. `weekBlocks` (`src/lib/schedule/week-blocks.ts`) keeps them clean: the same order every week, only competences making up at least 15 % of the week's validated time, at most three. Nothing validated means no colour. No gradient anywhere on the path.
+- Views as `Chip` pills: Aujourd'hui, Semaine, Mois, À rattraper (with its count), plus « Toutes les activités » as a round icon button. Below them, two columns. One side has the week (each day a row with its competence marks, its state, and its time by competence as a thin bar whose segments open that day), « Vos compétences » and « Prochaine étape ». The other has the session, the month or the catch-up list. The full list stays full width. At 1024 and below the session comes first.
+- Kept: regenerate, adapt with preview, history (resume, regenerate, delete), new programme, delete with the shared confirmation, notices and warnings, the « Réessayer » retry, background preparation of today's practice, notes, validating the day, the footnote. Word hover stays in the session (`ScheduleDayDetail`, `ActivityCards`).
+- Shared set: six icons named in `icons.ts` (`PreviousIcon`, `NextIcon`, `AllActivitiesIcon`, `StreakIcon`, `RestDayIcon`, `MilestoneIcon`). No new animation: the day changes with `motion-step-forward`, and bars and segments grow with the shared slow-reveal timing, turned off under reduced motion.
+- The panels inside the page (`ScheduleDayDetail`, `ScheduleCalendar`, `ScheduleCatchUp`, `ScheduleActivityList`) take `material-panel`. `workspace.css` loses the rules for the removed header, metrics, tabs, strip, chart and side column, and no longer paints over `material-panel`.
+- `ScheduleRegenerate.tsx` and `ScheduleDayDetail.tsx` moved onto `ControlButton` and `icons.ts`.
+- About 80 rules in `globals.css` still paint the old `pl-*` class names, so the new parts use `data-part` hooks instead. `planner.spec.ts` selectors follow.
+
+**Found while building.**
+- Planifier's old class names (`pl-week-strip`, `pl-chart-*`, `pl-metrics`, `pl-skills`, `pl-milestone`) are still styled in `globals.css` and pulled the new layout apart. The new markup doesn't use them.
+- The live copy's `/schedule` answered 500 after the sync: a server render failing with « Element type is invalid ». A clean server rendered it, and restarting 3100 fixed it (a stale server bundle, confirmed by the manager). `planifier.spec` now checks the server's own answer, since the client recovers and a browser check alone misses it.
+- `scheduled-activities:35` clicked « Masquer la barre latérale » at desktop width. Since 12.20 that button exists only for a phone's drawer (`Navbar.tsx:338`). The spec now reaches compact through its saved setting, as `sidebar-refresh` does.
+
+**Tests.**
+- `tests/browser/planifier.spec.ts` (new, 13): text contrast at 4.5 or more on real pixels (`measureTextContrast`, scope `.planner`, a tall window so every panel is measured), light and dark at 1440 and 390, plus `--aura-sky`, `--aura-rose` and `--aura-peach` forced behind everything in both themes. `/schedule`'s server answer is 200 with no undefined component. The path leads, no gradient on any piece, the listening block takes `--skill-listening`, the week states, opening week 3, and ticking an activity moves its bar. No sideways scroll and every control reachable at 1440, 1024, 768 and 390 in both themes.
+- `tests/week-blocks.test.ts` (new, 4): nothing validated draws nothing, small parts are left out, at most three in a fixed order, unknown competences get no colour.
+- `planner.spec.ts`: selectors moved to `data-part`. `scheduled-activities.spec.ts:35`: compact from its setting.
+
+**Deliberate breaks, both caught, restored from commits (`bb45e911`, `9d37563a`); logs in `fp-work\12.13-data`.** (1) `MilestoneIcon` exported as `undefined`: the server logs « Element type is invalid » and every `planifier.spec` test fails. (2) A flag gradient on the week blocks: the path test fails on its no-gradient check.
+
+**Results.** Typecheck 0 errors (besides a stale generated route type in `.next-e2e` for the removed sample). `check:design` 0 violations; `ScheduleView.tsx`, `ScheduleView.module.css`, `ScheduleRegenerate.tsx`, `week-blocks.ts` and `workspace.css` at zero. `check-green` 0. `npm test` on the final code: 2,983 tests, 2,982 passed, 0 failed, 1 known TODO (`week-blocks` included). Browser, retries off, 1 worker (the config's): `planner`, `schedule-overhaul`, `scheduled-activities`, `planner-resume`, `planner-writing-handoff`, `planner-creation-recovery`, `planifier`, `sidebar`, `shelf`, `home-contrast`, `dashboard`, `confirmation-dialog`: 195 passed, 2 failed, 2 skipped. Both failures were fixed and passed when run again: `planner:349` (the « Pratique cumulée » line, restored) and `scheduled-activities:35`. Later runs: `planifier` + `planner` 23 passed; `planifier` + `scheduled-activities` 51 passed, 1 failed (below).
+
+**Open, not this chunk.** `scheduled-activities:1208` fails on a cold first run and passes warm (1 failure in 4 repeats). Traced: the activity is fetched again about 700 ms after the first load (three more `/api/scheduled-activities` requests). That re-renders the question while the pointer rests on a word, so the hover tooltip is cleared and never returns. The fix belongs in the activity loader (fetch once) or the spec (hover after loading settles).
+
+**For 14.0, lightly touched here.** `ScheduleCalendar.tsx` (a raw day button, direct Lucide), `ScheduleCatchUp.tsx` and its module, `ScheduleActivityList.tsx` and its module, `ScheduleSetup.tsx` (9 raw buttons), `PlannerPrimitives.tsx` (dialog close and weekday picker), `ActivityBoard.tsx`, `GenerationProgress.tsx`, and the old `pl-*` Planifier rules in `globals.css`.
+
+**Not verified.** I didn't look at it live: the manager syncs it into 3100. No video of the bars and segments growing. Firefox, Safari and a screen reader weren't tried. The setup wizard was only placed on the wash, not restyled.
+
+**Changelog bullets.**
+- Planifier redesigned: the path to your target level leads, with both levels, the share of practice validated and one bar per week, on glass over the flag colours.
+- Each week's bar fills with the colours of the competences you actually practised, always in the same order, with small parts left out so it stays clean.
+- The week shows each day with its competences and its time by competence, beside your session, with « Vos compétences » and « Prochaine étape » under it.
+- Views are pills (Aujourd'hui, Semaine, Mois, À rattraper with its count), and the programme's tools sit in one capsule.
+
+### 12.13 remake, stages 0 to 2 done, 3 to 5 left (2026-11-08, handover for after the reset)
+
+The user tried the first build live and asked for a full remake: "alot of old elements ... i want full remake upto new standards", then "one type scale, one card style, one choice style and one button style" (manager's rule from the user's shots) and "make sure they are proper sizes etc and what we used in design language". Home's « Aujourd'hui » card is the feel the user likes, not a part to embed: the Planifier shares only the low-level pieces (the row, the tick, SkillMark, the minutes). No merge until the whole remake is done and accepted live.
+
+**The binding rule for every stage.** Text only through the five roles in `src/components/ui/Type.module.css` (page title, panel title, body, label, meta; no uppercase eyebrows). One glass panel (`Surface material="panel"`), with rows and dividers inside, never cards in cards. Choices only through `Tabs`, `Chip` or `ChoiceCards`. Buttons only through `ControlButton` kinds and `ControlGroup`, at the shared size steps. No native date inputs or selects. Motion from the shared set only. `tests/browser/design-conformance.ts` checks all of it (below).
+
+**Done.**
+- Stage 0 (`0f95f703`): home's card back exactly as it was; `tests/browser/planifier-audit.spec.ts` captures every state light and dark (set `FRENCHPREP_PLANIFIER_AUDIT_DIR`). The audit, with shots and notes per stage, is in `E:\Generation\fp-work\12.13-data\audit\` (`NOTES.md`).
+- Stage 1 (`3dc62789`): the day panel designed fresh (`ScheduleDayDetail`), the week list as rows, « Semaine » as its own view (`ScheduleWeek`), the type roles, `TextArea` in the shared set, `expandNext` on `ActivityBoard` so the Planifier's rows stay plain (home unchanged).
+- Stage 2 (this commit and the one before it):
+  - The user's notes on stage 1. The week rows have their bars back, inside the row's own button so selected and hover include them. Each bar is an empty track that fills in the competence's colour as activities are done (user: "the bars can be empty till it is filled/done"). A day's minutes now add up its own activities (« Dim 8 · 4/4 · 0 min » was a stored total of 0).
+  - « Fil du jour » is now the reason for the day, at the top of the panel: the topic as a panel title, the situation, the words of the day as word chips (Badge with word hover and cards), the grammar point, and « Étape suivante » as a button that opens that activity's popup.
+  - Validating the day is a labelled primary button. The finish moment is TickBloom on the count, the meta line changing and `swellWash`, never a clipped corner animation.
+  - The activity popup is the new shared `ActivityDetail` (home opens it too): one meta line, the mission as the lead, the method as a plain numbered list, « À la fin de l'activité » as a quiet row, « Marquer comme fait » and a labelled « Commencer ».
+  - The view switcher is the shared `Tabs` on the shared frost (Aujourd'hui, Semaine, Mois, « À rattraper · n »). « Toutes les activités » is a round `ControlButton` beside it, because five tabs don't fit 390 px. Delete takes a new `danger` kind for icon buttons.
+  - The page no longer carries the old `.planner` class: an old `globals.css` block under it set every `h2` to 23 px, muted every `p` and drew a 3 px green focus ring (the "heavy ring" the user saw). Only the setup wizard keeps that class until stage 5.
+  - « Vos compétences » is one row per competence, its bar in the competence's colour (`ProgressBar` gained a `colour` token). « Prochaine étape » is a row at its foot instead of a card. The path card keeps two numbers, the dates and what's left to plan, the streak only when above 0, and the pace warning and the CECR note as quiet lines; the separate warning strip and the page footnote are gone.
+  - Adapter's hours are `Chip`s (the `VisualSelect` with an icon per hour is gone).
+- `tests/browser/design-conformance.ts`: `expectConformance(page, scope, states)` opens each state (tab or dialog), then fails with the full list if a button-like element isn't a shared control or isn't at a shared size step, text is off the type scale, a native date input or select shows, a glass panel sits in another, or text is uppercase. `planifier.spec` runs it on Aujourd'hui, Semaine and the Adapter, Historique, Régénérer, activity and note dialogs, light and dark. Any later screen's spec calls it with its own route and states.
+
+**Left, with the audit's notes (shots in `12.13-data\audit\`, 04, 05, 06, 12).**
+- **Stage 3, Mois and À rattraper** (`ScheduleCalendar`, `ScheduleCatchUp`, already on shared parts but not redesigned). Mois: tiles crammed with up to three marks and « 210 min » each; needs a calm month (a quiet fill or dot per day, the selected day's panel beside it) and a shared month grid if a second screen needs one. À rattraper (user's shot): the header block (kicker, icon and title, a « 37 h 52 » pill, the description), « 68 activités » repeated, wrapping chips with counts, « 30 min ou moins » on its own row, bordered row cards each with a date line, a three-line title, a sub-line, minutes, a chevron and a round tick. Needs one panel, one filter control (Tabs or one Chip row), one count line, divided rows using the shared row.
+- **Stage 4, Toutes les activités** (`ScheduleActivityList`): uppercase eyebrow, native mm/dd/yyyy date inputs, split « Compétence | Toutes » filter pills, a table with uppercase headers and sort arrows, square pencil tiles in « Étape », status pills, an inner scrollbar, a bare X. Needs new shared pieces with zero counts: a date range picker, a data table (sort, row actions) and a filter group. **Whole row (user, 2026-11-08):** "I can only click an activity if I click the text box, instead of clicking the entire row when I hover." Hover and click must cover the row and open the activity's popup, as the day rows do (`data-whole-row`), with the action buttons (calendar, tick, reset) as their own controls on top and every row reachable by keyboard; the « Étape » icons in squares and the square action tiles go too. Add a whole-row rule to `design-conformance` then: a row whose hover fill covers the row must open the same thing from any point of it (data tables included).
+- **Stage 5, Nouveau programme** (`ScheduleSetup`, 9 raw buttons, the `.planner` class): three step cards (« ÉTAPE 01 », numbered squares, arrows), white option cards with a grey selected fill, level pills with ticks (A1 to C1), competence pills, uppercase eyebrows (« ÉTAPE 1 SUR 3 », « VOTRE PARCOURS EN DIRECT »), the side summary's label/value rows and its grey « Programme planifié » box with a bar, the footnote, « Continuer ». Use ChoiceCards, Tabs or a stepper in the shared set, the type roles, one panel.
+- After stage 5: drop the old Planifier rules from `workspace.css` and the `.planner` block in `globals.css`; run `design-conformance` on every state (Mois, À rattraper, the list, the wizard, the delete confirmation); contrast at 1440, 1024, 768, 390 light and dark; the deliberate breaks; and a short video of the moments (row tick, day validated, week change).
+
+**Results, stage 2.** Typecheck 0, `check:design` 0. Browser, retries off, workers 1: `planifier` (contrast at 1440 and 390 light and dark, the conformance check on 7 states and dialogs light and dark), `planner`, `schedule-overhaul`, `dashboard`, `home-contrast`, `scheduled-activities`: 106 passed, then each of the 6 failures traced and fixed (the tabs' unselected ink at 4.23 on the wash, now full ink in the shared segmented `Tabs`; the conformance popup opened on a rest day; the « Pratique cumulée » line; the popup's width and icon, which the redesign changed) and passed when run again. `scheduled-activities:35` passes. **Break, caught:** a raw `<button>` in the day panel, and `design-conformance` named it in all 7 states; restored from the commit. Shots: `12.13-data\stage2-after\`.
+
+**Same round, the user's next notes (2026-11-08).**
+- Week rows: the hover and selected fill sits inside its dividers. The Planifier's activity rows (`data-whole-row`, from `ActivityBoard` with `expandNext` off) are one target from the tick to the minutes, with a rounded fill, and open the popup; home's rows are unchanged.
+- « Semaine » keeps the week list: picking a day there scrolls to its heading and highlights it.
+- Today is a small « Aujourd’hui » `Badge` beside the day's name in the week list and the Semaine headings, not an underline. **Stage 3: use the same badge in the Mois grid.**
+- Dark mode in « Toutes les activités »: the inner box in the search field and the grey box behind every title came from legacy rules. The list's module now owns those backgrounds (`!important`, as `Tabs` does for the same family) until stage 4 replaces them with shared parts.
+- `design-conformance` has a new rule, « painted inner box »: a field's input or a table cell's content drawn in a fill of its own, unless it carries its own border, which makes it the field itself. Before the fix, `planifier.spec`'s list check found 114 of these in dark.
+- **Still painted, for stage 4** (the same check on the whole list): the status pills (« Validée », « Planifiée »), the « Voir la séance du … » date buttons, the « Pratique » step buttons, the native date inputs, and the competence icon tiles.
+
+**Legacy rules for 14.2a's `globals.css` cleanup**, traced on the Planifier in the browser:
+- `globals.css:33059` and nearby: `html[data-theme="dark"] main .page button:not(.primary):not(.danger):not(.active)`, `… main .page input`, `select` and `textarea`, which paint `--paper` on every raw control under `.page`. At (0,5,3) they beat a module's own rule.
+- `globals.css:33069`: `html[data-theme="dark"] main .page button.active`, `button[aria-pressed="true"]` and `.button.primary`, which paint `--green-strong` and white on any pressed button.
+- `globals.css:33014`: `html[data-theme="dark"] main .page p`, `label`, `h1`–`h4`, `strong`, `b` (ink), and `small`, `time`, `[class*="muted"]` (muted).
+- `globals.css:4788`: `html[data-theme="dark"] .panel`, `.card`, `.sidebar`, `.topbar`, `input`, `select`, `textarea` and more, which paint `--paper`.
+- `globals.css:36928` onwards: the `.planner` block (`h2` at 23 px, `p` muted, a 3 px green focus ring on buttons, inputs and links), now used only by the setup wizard until stage 5.
+
+**Known, not fixed.** The four tabs have no keyboard stop while the whole list is open (no tab selected). `scheduled-activities:1208` (cold-run hover, traced in the section above). The old `PlannerDialog` is kept for on-demand and scheduled activities, the listening player and card updates, which rely on its legacy body rules; 14.0 moves them to `PlanifierDialog`.
 ### Dark grey boxes removed (2026-11-08, branch `claude/overhaul-dark-boxes`)
 
 The user: "that dark mode grey box rule needs to be removed from the app from every screen, it's an old rule and a hardcoded one". The generic rules are removed (below); the screen-scoped ones are listed for 14.2a.
@@ -7197,7 +7283,7 @@ The other ~125 are screen-scoped (`.essentials-*`, `.revision-*`, `.lesson-libra
 
 No screen needed a replacement style: the base rules already leave raw controls transparent, and the dark shots show no light boxes appearing. `check:design` colour literals are lowered in the baseline.
 
-**Proof.** `tests/browser/dark-boxes.spec.ts` opens 15 routes (/, /schedule, /vocabulary, /grammar, /flashcards, /lessons, /easy-news, /daily-french, /listening, /reading, /writing, /speaking, /text-analysis, /progress, /settings) in dark at 1440 and 390. On each it runs `design-conformance`'s « painted inner box » check (copied from the 12.13 branch, identical file) and fails on any field's input or table cell's content drawn in a fill of its own. Before: 14 pass, /grammar fails (« Rechercher mes leçons » in `rgb(32, 33, 40)`, from `:4788`). After: 15 of 15 pass. Shots: `E:\Generationp-work\dark-boxes-dataefore\` and `fter\`, with `findings.txt` in each.
+**Proof.** `tests/browser/dark-boxes.spec.ts` opens 15 routes (/, /schedule, /vocabulary, /grammar, /flashcards, /lessons, /easy-news, /daily-french, /listening, /reading, /writing, /speaking, /text-analysis, /progress, /settings) in dark at 1440 and 390. On each it runs `design-conformance`'s « painted inner box » check (copied from the 12.13 branch, identical file) and fails on any field's input or table cell's content drawn in a fill of its own. Before: 14 pass, /grammar fails (« Rechercher mes leçons » in `rgb(32, 33, 40)`, from `:4788`). After: 15 of 15 pass. Shots: `E:\Generation\fp-work\dark-boxes-dataefore\` and `fter\`, with `findings.txt` in each.
 
 **Break, caught.** `html[data-theme="dark"] input` put back: the /grammar test fails, naming the search field in light and phone widths; restored from the commit.
 
@@ -7206,3 +7292,54 @@ No screen needed a replacement style: the base rules already leave raw controls 
 **Not verified.** Routes with an empty test database show few fields or tables, so the check covers what each route renders empty; the user's real data will show more. Firefox and Safari.
 
 **Left for 14.2a.** The other ~125 screen-scoped dark rules in `dark-rules.txt`, most with `!important` and 32 with colour literals; the colour-only `main .page p`/`label`/`small` rules at `:33014`; the `.planner` block at `:36928`, which the 12.13 wizard still uses until stage 5. After this merges, the 12.13 branch drops its dark overrides in `DayRow.module.css` and `ScheduleActivityList.module.css`.
+
+### 12.13 remake, stages 3 to 5 and the close (2026-11-08, version left for the manager, review gate)
+
+The user: "finish the rest for 12.13". After the dark-boxes merge (`737eccbe`, into this branch as `6b497ee4`), the 12.13 dark `!important` overrides in `DayRow.module.css` and `ScheduleActivityList.module.css` are gone (`5f5f2437`).
+
+**Stage 3, Mois and « À rattraper »** (`303f5b83`, `cb36b2ed`).
+- Mois (`ScheduleCalendar`): a quiet grid with no tiles. Each day is its date (rest days muted), a tick when validated, the « Aujourd’hui » badge for today (a ring around the date on a phone, where a cell is too narrow) and the day's competence bar. That bar is now the shared `DayBar`, used by the week rows too. Selected is a quiet fill.
+- « À rattraper » (`ScheduleCatchUp`): one panel with a label, a title and one meta line; one row of `Chip`s (Toutes, each competence with its mark, « 30 min ou moins ») with no counts; one count line; then each missed day as a heading with its rows. The rows are the shared whole-row `DayRow`: the tick validates the activity on its original day, and the row opens the popup.
+
+**Stage 4, « Toutes les activités »** (`0407809e`, `278214f6`, `416befdf`). Four new shared pieces, all at zero in `check:design`:
+- `ui/DataTable`: sortable headers, rows with dividers, the whole row as the target (pointer and keyboard), actions as their own controls, sideways scroll only.
+- `ui/DateRangePicker`: a pill and a month popover, with no native inputs and a `single` mode.
+- `ui/FilterGroup`: one pill per filter, its options in a popover, or icons with tooltips for stages.
+- `ui/SearchField`: the field owns its input's surface.
+
+The list is one panel: label, title and count line, one filter row, then the table, with SkillMark, the stage label, a status `Badge` and the day and tick in a `ControlGroup`. The uppercase eyebrow, native date inputs, split pills, square tiles, inner scroll and bare X are gone.
+
+**Stage 5, the wizard** (`e382bd8b`, `7f58a1fb`, `eb994391`).
+- `ScheduleSetup` uses the steps as `Tabs` (later steps closed), one panel for the step and one for the live summary, `ChoiceCards` for the goal, levels, exam, focus and planning mode, `Chip`s for the hours, `DateRangePicker` (single) for the end date, a `ProgressBar` for what's planned, the type roles, and labelled `ControlButton`s.
+- `ChoiceCards` itself was moved onto tokens and the type roles, with no green, so every screen that uses it changes with it: the exams, reading and premium-voice settings.
+- `src/app/schedule/workspace.css` is removed, along with every `.planner` selector in `globals.css`. Nothing uses the class any more.
+- The first pass at that removal also dropped `globals.css`'s `@import` lines and the first `:root` block. The dark contrast test caught it: buttons fell back to the browser's grey. The file was restored and only the `.planner` rules removed (`eb994391`).
+
+**Found while building.**
+- CSS modules reject bare element selectors (`td`, `th`). One such rule turned every route into a compile error until the rules were scoped to the table.
+- Panels that are one-column grids sized their implicit column to the widest content (the table, the wizard's preview rows). They now use `minmax(0, 1fr)`.
+- A visually hidden caption, absolutely positioned inside the table, escaped the table's sideways scroll and widened the page to 776 px at 390. The table's wrapper is now positioned.
+- A shared row with no tick (a preview) put its title in the content-sized column. Rows without a tick now get two columns.
+- The conformance check had a blind spot: its fixture had nothing missed, so « À rattraper » showed only its empty state. It now leaves one past day undone.
+- A `ChoiceCards` choice card is tall by design and is exempt from the size steps, like rows; compact choices are checked. Marks, badges and shared controls (in their pressed state) are exempt from « painted inner box ».
+
+**Deliberate breaks, each caught and restored from its commit.** Stage 3: a native `select` in the catch-up filters (caught after the fixture fix above). Stage 4: a native date input in the list (« native input »). Stage 5: `text-transform: uppercase` on the wizard's head (« uppercase »).
+
+**The conformance check now covers**, light and dark: Aujourd’hui, Semaine, Mois, « À rattraper » with entries, « Toutes les activités », the wizard's three steps, and the Adapter, Historique, Régénérer, activity and note dialogs.
+
+**Results, final.** Typecheck 0 errors. `check:design` 0 violations, 10 counts lowered in the baseline. `check-green` 0. `npm test`: 2,983 tests, 2,982 passed, 0 failed, 1 known TODO. Browser, retries off, 1 worker: `planifier`, `planner`, `schedule-overhaul`, `scheduled-activities`, `planner-resume`, `planner-writing-handoff`, `planner-creation-recovery`, `dark-boxes`, `dashboard`, `home-contrast`, `sidebar`, `shelf`, `on-demand-layout`, `confirmation-dialog`, `planifier-audit`: 225 passed, 2 skipped (existing skips), 1 failed. The failure is `scheduled-activities:1208`, the cold-run hover test traced in the 12.13 section above (the activity is fetched again while the pointer rests on a word). It belongs to the activity loader, not this chunk. Shots of every state, light and dark: `12.13-data\final\`.
+
+**For 14.0 and 14.2a.**
+- The legacy `PlannerDialog` and its `PlannerDialog.module.css` stay for on-demand and scheduled activities, the listening player and card updates. So do about 360 bare `pl-*` rules in `globals.css` that may serve them.
+- `ActivityBoard` keeps its tile mode for those screens.
+- About 125 screen-scoped dark rules (`dark-boxes-data\dark-rules.txt`).
+- `VisualSelect` and `VisualOptions` are no longer used by the Planifier.
+
+**Not verified.** I didn't look at it live: the manager syncs it into 3100. No video of the moments. Firefox, Safari, a screen reader. With the AI provider set to manual, the wizard's review step shows its manual exchange through the existing `ManualExchange`, which isn't restyled.
+
+**Changelog bullets** (learner-visible):
+- Planifier redesigned: your path to the target level leads, with one bar per week coloured by the competences you practised, and every part of the page in the same calm style in light and dark.
+- Your day reads as one card: the day's thread (topic, situation, words of the day you can hover, grammar point, next step), the activities as simple rows you can tick, and « Valider la journée ».
+- « Semaine » shows the whole week day by day, Mois is a calm month with today marked, and « À rattraper » groups missed activities by day with simple filters.
+- « Toutes les activités » has a new table: click anywhere on a row to open the activity, pick dates in a calendar, and filter by competence, stage, level or status.
+- Creating a programme is a clearer three-step wizard with a live summary of your path.
