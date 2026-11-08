@@ -7162,3 +7162,27 @@ Branch `claude/overhaul-12.21-liquid-glass`, cut from `6d7c7309`. Version not ch
 - Glass never bends over text: while reading text is behind the circle, the row or the badge, it shows plain blur and the bright rim instead, at every row position and while scrolling.
 - New in Réglages, Apparence: « Verre qui courbe le fond », to turn the bending off. Saved with the appearance, kept in backups, shown from the first paint.
 - The row of marks now bends as one surface, the tutor's mark included.
+
+### Dark grey boxes removed: trace and plan, removal not done yet (2026-11-08, branch `claude/overhaul-dark-boxes`)
+
+The user: "that dark mode grey box rule needs to be removed from the app from every screen, it's an old rule and a hardcoded one". This commit is the trace only; usage before the 10 Nov reset can't cover removing them and re-shooting every route.
+
+**The trace.** `scripts/list-dark-paint-rules.py src/app/globals.css` lists every dark-mode rule that paints a fill (`background`, `background-color`, `background-image`, `box-shadow`) on generic elements (`p`, `b`, `small`, `span`, `input`, `button`, `td`, `th`, `tr`, `select`, `textarea`, `label`, `strong`, `li`, `article`, `section`, `div`) or on classes ending in `-item`, `-card` or `-panel`. On `80a76f79` it finds **131 rules with 294 such selectors; 32 rules hold colour literals and most use `!important`**. The full list is in `E:\Generation\fp-work\dark-boxes-data\dark-rules.txt`.
+
+**The ones that reach every screen**, first to remove:
+- `globals.css:33058`: `html[data-theme="dark"] main .page button:not(.primary):not(.danger):not(.active)`, `… main .page input`, `select`, `textarea`, which paint `--paper` at (0,5,3) on any raw control under `.page`. This is the grey box in fields and behind titles.
+- `globals.css:33069`: `… main .page button.active`, `button[aria-pressed="true"]`, `.button.primary`, which paint `--green-strong` with `#fff` text on any pressed button.
+- `globals.css:33014`: `… main .page p`, `label`, `h1`–`h4`, `strong`, `b`, `small`, `time`, `[class*="muted"]` (colour only, which explains « use a span »).
+- `globals.css:4788`: `html[data-theme="dark"] .panel`, `.card`, `.sidebar`, `.topbar`, `input`, `select`, `textarea` and more, which paint `--paper`.
+- `globals.css:33076`: `… main button.primary:hover` and the like, with `!important` and `#fff`.
+
+The other ~125 are screen-scoped (`.essentials-*`, `.revision-*`, `.lesson-library-*`, `.lexical-*`, `.quiz-*`, `.dictionary-collection-*`, `.home-review-*`, `.speaking-hero-*`): each goes with its screen's own token-based style when that screen is rebuilt, or here screen by screen.
+
+**Plan for the removal (next session).**
+1. Shoot every main route in dark at 1440 and 390 before (`dark-boxes-data\before\`).
+2. Remove the five generic rules above, outright.
+3. Shoot again and compare. Where a screen relied on one, give it a token style in its own file.
+4. Run a new spec calling `design-conformance`'s « painted inner box » check (on the 12.13 branch until it merges) on every route, light and dark. Then run the contrast specs in dark, typecheck, `check:design --update` (the colour count must drop), `check-green`, `npm test`, and the touched routes' browser specs with retries off.
+5. Break: put `:33058` back and show the new spec catches it.
+6. Then remove the screen-scoped rules screen by screen, or leave them listed for 14.2a.
+7. After it merges, drop the 12.13 branch's dark overrides in `DayRow.module.css`, `Tabs.module.css` (already there before 12.13) and `ScheduleActivityList.module.css`.
