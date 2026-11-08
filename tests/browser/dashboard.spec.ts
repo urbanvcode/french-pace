@@ -779,7 +779,14 @@ test.describe("home readability", () => {
     const [leadBox, thumbBox] = [(await lead.boundingBox())!, (await pictures.nth(1).boundingBox())!];
     expect(Math.abs(leadBox.width / leadBox.height - 16 / 9)).toBeLessThan(0.05);
     expect(Math.abs(thumbBox.width - thumbBox.height)).toBeLessThan(1);
-    expect(leadBox.width).toBeGreaterThan(thumbBox.width * 3);
+    expect(leadBox.width).toBeGreaterThan(thumbBox.width * 2);
+    // Cards keep their own height: the panels beside À la une aren't stretched to match it.
+    const side = page.getByRole("region", { name: "Mots à revoir" });
+    const panelHeight = (await side.boundingBox())!.height;
+    const content = await side.evaluate((el) =>
+      [...el.children].reduce((sum, child) => sum + child.getBoundingClientRect().height, 0),
+    );
+    expect(panelHeight - content).toBeLessThan(120);
   });
 
   for (const width of [1440, 1024, 768, 390])

@@ -141,10 +141,12 @@ for (const theme of ["light", "dark"])
       report(`${theme} tint ${skill}`, await measure(page));
     });
 
-// A word chip's edge against the panel it sits on, from real pixels: at least 3:1 (non-text), over
-// the vocabulary tint, in light and dark. The chip's own fill is just inside its edge.
+// A word chip against the panel it sits on, from real pixels, over the vocabulary tint, light and dark.
+// The user found a 3:1 outline too strong (8 Nov), so the chip is found by a soft fill a step from the
+// panel, with a hairline: its fill must differ from the panel, without becoming a dark pill. Its text
+// is held to 4.5 by the tests above.
 for (const theme of ["light", "dark"])
-  test(`a word chip's edge stands out from the tinted panel: ${theme}`, async ({ page }) => {
+  test(`a word chip's fill is a quiet step from the tinted panel: ${theme}`, async ({ page }) => {
     await open(page, theme, 1440, 900);
     const chip = page.getByRole("region", { name: "Mots à revoir" }).locator('[class*="Badge-module__word"]').first();
     await expect(chip).toBeVisible();
@@ -169,12 +171,13 @@ for (const theme of ["light", "dark"])
           return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         };
         const y = box.y + box.height / 2;
-        const edge = lum(box.x + 0.5, y);
+        const edge = lum(box.x + 6, box.y + 3);
         const panel = lum(box.x - 4, y);
         const [hi, lo] = edge > panel ? [edge, panel] : [panel, edge];
         return (hi + 0.05) / (lo + 0.05);
       },
       { shot, box },
     );
-    expect(ratio, `edge against panel, ${theme}`).toBeGreaterThanOrEqual(3);
+    expect(ratio, `fill against panel, ${theme}`).toBeGreaterThanOrEqual(1.08);
+    expect(ratio, `fill against panel, ${theme}: not a dark pill`).toBeLessThan(1.6);
   });

@@ -36,9 +36,11 @@
   background: var(--state-warn-soft);
   color: var(--state-warn-ink);
 }
+/* A word chip: a soft raised fill with a hairline edge, as quiet as the app's other chips. It is
+ * found by its fill, not by an outline. */
 .word {
   border: 1px solid var(--chip-edge);
-  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+  background: var(--chip-fill);
   color: var(--ink);
   font-size: var(--type-sm);
 }

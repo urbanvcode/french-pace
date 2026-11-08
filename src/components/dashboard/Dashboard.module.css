@@ -255,15 +255,16 @@
 }
 
 /* Everything else: smaller, below the two that matter. */
+/* Each card is its own height: none is stretched into empty space by its neighbour. */
 .lower {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: stretch;
+  align-items: start;
   gap: var(--space-4);
 }
 .side {
   display: grid;
-  grid-auto-rows: minmax(auto, 1fr);
+  align-content: start;
   gap: var(--space-4);
   min-width: 0;
 }
@@ -319,9 +320,6 @@
 }
 .reviewText strong + span {
   color: var(--ink-muted);
-}
-.review > :last-child {
-  margin-top: auto;
 }
 .dueWords {
   display: grid;
@@ -447,15 +445,17 @@
   box-shadow: inset 0 0 0 2px var(--action);
 }
 /* À la une: the first story leads with its picture above it; the others have a small one beside. */
-.leadStory {
-  grid-template-columns: minmax(0, 1fr);
-}
+.leadStory,
 .story {
   grid-template-columns: var(--news-thumb-size) minmax(0, 1fr);
   grid-template-rows: auto auto;
   column-gap: var(--space-3);
   align-items: center;
 }
+.leadStory {
+  grid-template-columns: var(--news-lead-width) minmax(0, 1fr);
+}
+.leadStory .picture,
 .story .picture {
   grid-row: 1 / span 2;
 }
@@ -470,7 +470,6 @@
 }
 .pictureLead {
   aspect-ratio: 16 / 9;
-  margin-bottom: var(--space-2);
   border-radius: var(--r-md);
 }
 .picture img {
@@ -590,6 +589,12 @@
 @media (max-width: 600px) {
   .panel.panel {
     padding: var(--space-5);
+  }
+  .leadStory {
+    grid-template-columns: var(--news-thumb-size) minmax(0, 1fr);
+  }
+  .pictureLead {
+    aspect-ratio: 1;
   }
   .panel.nudge,
   .panel.resume,

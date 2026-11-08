@@ -220,8 +220,11 @@
   --row-mark-size: 28px;
   /* A small news picture beside its headline (home's À la une). */
   --news-thumb-size: 64px;
-  /* A word chip's edge: at least 3:1 against the panel, light and dark (Badge tone="word"). */
-  --chip-edge: color-mix(in srgb, var(--ink) 48%, transparent);
+  /* A word chip (Badge tone="word"): a soft fill a step from the panel, and a hairline edge. */
+  --chip-fill: color-mix(in srgb, var(--ink) 7%, transparent);
+  --chip-edge: color-mix(in srgb, var(--ink) 12%, transparent);
+  /* The lead news picture beside its headline (home's À la une). */
+  --news-lead-width: 168px;
 
   /* Brand (components/ui/Brand.tsx). Heights of the logo and of the square mark and loader.
      The SVGs in public/brand keep their own colours; these are only sizes and timing.
