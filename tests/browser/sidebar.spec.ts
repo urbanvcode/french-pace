@@ -9,7 +9,7 @@ import { measureTextContrast } from "./text-contrast";
  */
 const dir = process.env.FRENCHPREP_SIDEBAR_SHOTS_DIR;
 const desk = { width: 1440, height: 900 };
-const screens = ["/", "/easy-news", "/tutor", "/daily-french", "/vocabulary", "/grammar", "/text-analysis", "/listening", "/reading", "/writing", "/speaking", "/lessons", "/flashcards", "/schedule", "/settings"];
+const screens = ["/", "/easy-news", "/tutor", "/daily-french", "/vocabulary", "/grammar", "/text-analysis", "/listening", "/reading", "/writing", "/speaking", "/lessons", "/flashcards", "/schedule", "/progress", "/settings"];
 
 const prepare = (page: Page, { compact = false, side = "left", theme = "light" } = {}) =>
   page.addInitScript(
@@ -66,7 +66,7 @@ test.describe("the compact menu", () => {
     const dropped = await page.locator("[data-menu-drop]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     const listed = await page.locator("#app-sidebar nav [data-menu-row]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     expect(dropped.sort()).toEqual(listed.sort());
-    expect(dropped.length).toBe(14);
+    expect(dropped.length).toBe(15);
   });
 
   test("by keyboard: the circle, then each icon with its name, with nothing reachable while shut", async ({ page }) => {
@@ -105,6 +105,43 @@ test.describe("the compact menu", () => {
     await page.setViewportSize(desk);
     const circle = await page.locator("[data-menu-circle]").evaluate((button) => getComputedStyle(button).backgroundColor);
     expect(circle).toBeTruthy();
+  });
+});
+
+test.describe("« Mes progrès » in the menu (12.14)", () => {
+  for (const theme of ["light", "dark"])
+    test(`full, ${theme}: under « Votre espace » after Planifier, it goes there and shows it's the current page`, async ({ page }) => {
+      await page.setViewportSize(desk);
+      await prepare(page, { theme });
+      await page.goto("/");
+      const menu = page.locator("#app-sidebar");
+      const names = await menu.locator("[data-menu-row]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-menu-row")));
+      expect(names.indexOf("/progress")).toBe(names.indexOf("/schedule") + 1);
+      const entry = menu.getByRole("link", { name: "Mes progrès", exact: true });
+      await expect(entry).toBeVisible();
+      await entry.click();
+      await expect(page).toHaveURL(/\/progress$/);
+      await expect(menu.locator('[data-menu-row="/progress"]')).toHaveAttribute("aria-current", "page");
+      // The page starts after the full menu, in dark too (12.14 traced a full-page capture artefact).
+      const edge = (await menu.boundingBox())!;
+      const title = (await page.getByRole("heading", { level: 1, name: "Mes progrès" }).boundingBox())!;
+      expect(title.x).toBeGreaterThan(edge.x + edge.width);
+    });
+  test("compact: its icon says its name, goes there and shows it's the current page", async ({ page }) => {
+    await page.setViewportSize(desk);
+    await prepare(page, { compact: true });
+    await page.goto("/grammar");
+    const circle = page.locator("[data-menu-circle]");
+    await circle.click();
+    const entry = page.locator('[data-menu-drop="/progress"]');
+    await expect(entry).toBeVisible();
+    await entry.hover();
+    await expect(entry.locator(".compact-name")).toHaveText("Mes progrès");
+    await expect(entry.locator(".compact-name")).toHaveCSS("opacity", "1");
+    await entry.click();
+    await expect(page).toHaveURL(/\/progress$/);
+    await circle.click();
+    await expect(page.locator('[data-menu-drop="/progress"]')).toHaveAttribute("aria-current", "page");
   });
 });
 

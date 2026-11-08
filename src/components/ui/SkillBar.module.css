@@ -1,0 +1,21 @@
+/* A total divided by competence: one quiet track, each competence's share in its colour. */
+.bar {
+  display: flex;
+  width: 100%;
+  height: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+}
+.fill {
+  display: flex;
+  width: calc(var(--bar-share) * 100%);
+  transform-origin: left center;
+}
+.segment {
+  flex-basis: 0;
+  background: var(--segment-colour);
+}
+.other {
+  background: var(--ink-faint);
+}

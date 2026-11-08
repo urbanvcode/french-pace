@@ -119,6 +119,15 @@ test("the server renders /schedule itself, without a component left undefined", 
   expect(html).toContain(TITLE);
 });
 
+test("the path card leads to « Mes progrès » (12.14)", async ({ page }) => {
+  await open(page, "light", 1440);
+  const link = page.getByRole("region", { name: "Mon parcours" }).getByRole("link", { name: "Mes progrès", exact: true });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/\/progress$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Mes progrès" })).toBeVisible();
+});
+
 test("the path leads, its weeks are solid, and a week can be opened", async ({ page }) => {
   await open(page, "light", 1440);
   const journey = page.getByRole("region", { name: "Mon parcours" });

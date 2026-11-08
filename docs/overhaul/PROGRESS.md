@@ -7343,3 +7343,29 @@ The list is one panel: label, title and count line, one filter row, then the tab
 - « Semaine » shows the whole week day by day, Mois is a calm month with today marked, and « À rattraper » groups missed activities by day with simple filters.
 - « Toutes les activités » has a new table: click anywhere on a row to open the activity, pick dates in a calendar, and filter by competence, stage, level or status.
 - Creating a programme is a clearer three-step wizard with a live summary of your path.
+
+### 12.14 Mes progrès (2026-11-08, version left for the manager, review gate)
+
+**Found first.** `/progress` had no page: it was `redirect("/")`, so home's « Mes progrès » link led back home. « Mes progrès » was only home's folded strip (total sessions, six totals, the 3 latest sessions). Audit and shots: `E:\Generation\fp-work\12.14-data\audit\` (`NOTES.md`).
+
+**Samples** (`71ae77d1`): A, competences lead; B, the weekly rhythm leads. The user picked **A**. The sample route is removed.
+
+**What changed** (`c0cf8af6`, `89c65e99`, `2248cbf3`, `dd7a72fa`, and this commit).
+- `/progress` is a real page (`src/components/progress/ProgressPage.tsx`) over the flag wash. « Vos compétences » leads: one row per competence (SkillMark, sessions in the last 8 weeks, a bar in its colour, the programme's validated and planned minutes when it plans that competence); each row is a whole-row link to the competence, with the hover fill inset from the dividers. Beside it: « Au total » (the streak when above 0, then the six totals, the two that link are whole rows) and « Dernières séances » (home's 5 latest, each opening its place). Empty states for both. Only the five type roles, one panel each, rows with dividers, `ControlLink` for « Planifier ».
+- `src/lib/progress-summary.ts` reads it all on the server: home's totals and recent, finished sessions of the last 8 weeks by day and competence (revisions → vocabulary or grammar, grammar exercise sets → grammar, writing, speaking, quizzes by their lesson's skill, Planifier activities by their skill; guided conversations have no competence), the streak, the active programme's minutes by competence.
+- New shared `ui/SkillBar` (a count divided by competence, token colours, `motion-grow`), zero counts.
+- Ways in: « Mes progrès » in the menu under « Votre espace » after Planifier (full and compact, `ChartIcon`, current-page state, name on hover in compact); a quiet « Mes progrès » link at the foot of the Planifier's path card; home's link now reaches the page.
+
+**Dark sidebar overlap (manager's question), traced.** Not a dark rule and not the page's gutter: on a live page the full menu ends at x 284 and the page starts at 296 or later, light and dark, on / and /progress. The overlap only appears in Playwright full-page captures (`fullPage: true`), in light too: the capture widens the viewport and the shell lays out again mid-capture. Guarded now on the real layout: the sidebar spec (full menu, light and dark 1440) and `progress.spec` check that the title starts after the menu.
+
+**Results.** Typecheck 0 errors. `check:design` 0 violations. `check-green` 0. `npm test`: 2,983 tests, 2,982 passed, 0 failed, 1 known TODO. Browser, retries off, 1 worker (config): `progress`, `sidebar`, `planifier`, `dashboard`, `home-contrast`, `dark-boxes`: 151 passed, 1 failed, then fixed and passed. The failure: the sidebar spec counted 14 compact places; « Mes progrès » makes 15, as intended. Earlier in `progress.spec`, one locator matched both the menu's and the panel's « Planifier »; it is now scoped to the panel. `progress.spec` covers: the server render (200, no redirect), order and contents, a whole-row click at the row's far corner, keyboard reach of all 13 rows, the empty state, `expectConformance` at rest and with a row hovered (light and dark), hover fill and readability in dark, contrast ≥ 4.5 at 1440 and 390 light and dark and with `--aura-sky`, `--aura-rose`, `--aura-peach` forced at full strength, and 1440, 1024, 768, 390 (no sideways scroll, the title clears the compact circle, no link under the row).
+
+**Break, caught.** `text-transform: uppercase` on the competences panel's label: `design-conformance` named « dernières semaines » in both states, light and dark (2 failed); restored from the commit.
+
+**Not verified.** I didn't see it live; the manager syncs 3100. Firefox, Safari, a screen reader. No video (the only motion is `motion-enter` and the bars' `motion-grow`). Session counts by competence depend on how each kind is mapped above; guided conversations count in totals but in no competence. Shots: `12.14-data\final\` (full-page dark shots show the capture artefact above).
+
+**Changelog bullets** (learner-visible):
+- New « Mes progrès » page: your six competences side by side, with the sessions you finished in the last 8 weeks and, with a programme, the minutes you validated in each.
+- Click a competence on « Mes progrès » to open it; your totals, streak and latest sessions sit beside them.
+- « Mes progrès » is now in the menu under « Votre espace », and the Planifier's path card links to it.
+- Home's « Mes progrès » link now opens the page instead of reloading home.

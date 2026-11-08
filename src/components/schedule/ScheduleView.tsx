@@ -24,13 +24,14 @@ import {
   RestDayIcon,
   RevealIcon,
   StreakIcon,
+  ChartIcon,
   WarningIcon,
   TodayIcon,
   iconSize,
 } from "@/components/ui/icons";
 import { patch, post } from "@/components/ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import Badge from "@/components/ui/Badge";
 import Chip from "@/components/ui/Chip";
 import Tabs from "@/components/ui/Tabs";
@@ -662,10 +663,15 @@ export default function ScheduleView({
             </span>
           </p>
         )}
-        <p className={t.meta}>
-          Les minutes validées sont celles des activités cochées, pas un temps chronométré, et la
-          progression n’est pas une certification CECR.
-        </p>
+        <div className={s.journeyLink}>
+          <p className={t.meta}>
+            Les minutes validées sont celles des activités cochées, pas un temps chronométré, et la
+            progression n’est pas une certification CECR.
+          </p>
+          <ControlLink href="/progress" variant="quiet" size="row" icon={<ChartIcon size={iconSize.md} />}>
+            Mes progrès
+          </ControlLink>
+        </div>
       </Surface>
       {notice && (
         <p className={s.notice} data-part="notice" role="status">
