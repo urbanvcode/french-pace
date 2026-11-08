@@ -1,33 +1,45 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import ControlButton from "@/components/ui/ControlButton";
+import MomentMark from "@/components/ui/MomentMark";
+import Surface from "@/components/ui/Surface";
+import TextArea from "@/components/ui/TextArea";
 import {
+  CancelIcon,
   CorrectIcon,
-  RestDayIcon,
+  EditIcon,
   RestartIcon,
   SaveIcon,
-  ThreadIcon,
   iconSize,
 } from "@/components/ui/icons";
-import Badge from "@/components/ui/Badge";
-import ControlButton from "@/components/ui/ControlButton";
-import TextArea from "@/components/ui/TextArea";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { swellWash } from "@/lib/page-wash";
 import {
   activitiesFor,
   dailyGoal,
-  formatDate,
   formatMinutes,
   localDate,
   readJson,
   type Activity,
 } from "@/lib/schedule/planner";
-import { swellWash } from "@/lib/page-wash";
-import DayPlan from "./DayPlan";
-import { skillIdOf } from "@/lib/schedule/week-blocks";
-import s from "./ScheduleDayDetail.module.css";
+import { ActivityCards, DialogActions, PlanifierDialog, PlannerProblem } from "./PlannerPrimitives";
 import type { ScheduleDayData } from "./ScheduleView";
+import t from "@/components/ui/Type.module.css";
+import s from "./ScheduleDayDetail.module.css";
 
+export const longDate = (key: string) =>
+  new Date(`${key}T12:00:00`).toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+/**
+ * The Planifier's day (12.13): one glass panel in home's spirit. The date leads, one quiet line says
+ * the theme, the time and the day's goal, then the day's rows (the shared row: round tick with
+ * TickBloom, title that opens the activity's popup, competence mark and minutes), then the day's
+ * thread and its note as rows with dividers. Validating the day is one round button by the count.
+ */
 export default function ScheduleDayDetail({
   day,
   nextDay,
@@ -43,38 +55,17 @@ export default function ScheduleDayDetail({
   onDay: () => void;
   onNotes: (text: string) => Promise<void>;
 }) {
-  const [notes, setNotes] = useState(
-    readJson<{ text?: string }>(day.notesJson, {}).text || "",
-  );
-  const [status, setStatus] = useState<
-    "saved" | "unsaved" | "saving" | "error"
-  >("saved");
+  const saved = readJson<{ text?: string }>(day.notesJson, {}).text || "";
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [draft, setDraft] = useState(saved);
+  const [noteState, setNoteState] = useState<"idle" | "saving" | "error">("idle");
   const activities = activitiesFor(day);
   const goal = dailyGoal(day);
-  const nextSource = goal.next?.brief?.sourceActivityIds
-    .map((id) => activities.find((a) => a.id === id))
-    .find(Boolean);
   const checked = activities.filter((a) => a.checked).length;
-  const sessionMinutes = activities.reduce(
-    (sum, activity) => sum + activity.minutes,
-    0,
-  );
-  const validatedActivityMinutes = activities
-    .filter((activity) => activity.checked)
-    .reduce((sum, activity) => sum + activity.minutes, 0);
-  async function save() {
-    setStatus("saving");
-    try {
-      await onNotes(notes);
-      setStatus("saved");
-    } catch {
-      setStatus("error");
-    }
-  }
-  const percent = goal.required
-    ? Math.min(100, Math.round((goal.done / goal.required) * 100))
-    : 0;
-  // A day just finished plays the « results » moment over its badge, as on home.
+  const minutes = activities.reduce((sum, a) => sum + a.minutes, 0);
+  const left = activities.filter((a) => !a.checked).reduce((sum, a) => sum + a.minutes, 0);
+  const isToday = day.dateKey === localDate();
+  // A day just validated plays the « results » moment once, as home does.
   const [finishes, setFinishes] = useState(0);
   const wasCompleted = useRef(day.completed);
   useEffect(() => {
@@ -84,221 +75,195 @@ export default function ScheduleDayDetail({
     }
     wasCompleted.current = day.completed;
   }, [day.completed]);
-  const remaining = sessionMinutes - validatedActivityMinutes;
+
+  async function saveNote() {
+    setNoteState("saving");
+    try {
+      await onNotes(draft);
+      setNoteState("idle");
+      setNoteOpen(false);
+    } catch {
+      setNoteState("error");
+    }
+  }
+
+  const summary = day.isRestDay
+    ? "Repos"
+    : [
+        day.completed
+          ? "Journée validée"
+          : left
+            ? `${formatMinutes(left)} restantes`
+            : "Toutes les activités sont faites",
+        goal.required
+          ? goal.met
+            ? "objectif du jour atteint"
+            : `objectif du jour ${goal.done}/${goal.required}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+
   return (
-    <DayPlan
-      label="Séance"
-      kicker={day.dateKey === localDate() ? "Aujourd’hui" : "Votre séance"}
-      heading={formatDate(day.dateKey)}
-      theme={day.themeLabel ? <InteractiveText text={day.themeLabel} /> : undefined}
-      aside={
-        <Badge>
-          {day.isRestDay ? (
-            <>
-              <RestDayIcon size={iconSize.sm} aria-hidden="true" /> Repos
-            </>
-          ) : day.completed ? (
-            <>
-              <CorrectIcon size={iconSize.sm} aria-hidden="true" /> Terminée
-            </>
-          ) : (
-            formatMinutes(day.totalMinutes)
-          )}
-        </Badge>
-      }
+    <Surface
+      as="section"
+      material="panel"
+      padding="none"
       className={s.panel}
-      busy={pending}
-      finishes={finishes}
-      scheduleId={day.scheduleId}
-      activities={activities}
-      pending={pending}
-      onToggle={onActivity}
-      before={
-        <div className={s.before}>
-          {goal.mission && (
-            <section className={s.thread} aria-label="Fil du jour">
-              <div className={s.threadHead}>
-                <ThreadIcon size={iconSize.md} aria-hidden="true" />
-                <span className={s.kicker}>Fil du jour</span>
-              </div>
-              <strong className={s.threadTopic}>{goal.mission.topic}</strong>
-              <span className={s.muted}>{goal.mission.situation}</span>
-              {(goal.words.length > 0 || goal.structure) && (
-                <dl className={s.threadParts}>
-                  {goal.words.length > 0 && (
-                    <div>
-                      <dt>Mots du jour</dt>
-                      <dd className={s.pills}>
-                        {goal.words.map((word) => (
-                          <Badge key={word}>
-                            <InteractiveText text={word} />
-                          </Badge>
-                        ))}
-                      </dd>
-                    </div>
-                  )}
-                  {goal.structure && (
-                    <div>
-                      <dt>Structure</dt>
-                      <dd className={s.pills}>
-                        <Badge>
-                          <InteractiveText text={goal.structure} />
-                        </Badge>
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              )}
-            </section>
-          )}
-          <div className={s.goal} role="status">
-            <span
-              className={s.ring}
-              style={{ "--ring": percent } as CSSProperties}
-              aria-hidden="true"
-            />
-            {goal.met ? (
-              <span>
-                <strong>Objectif du jour atteint.</strong>{" "}
-                {goal.next
-                  ? "Les étapes restantes consolident ce que vous avez fait."
-                  : "Toutes les étapes sont faites."}
-              </span>
-            ) : (
-              <span>
-                <strong>
-                  Objectif du jour : {goal.done} / {goal.required}
-                </strong>
-                {goal.next && (
-                  <>
-                    {" "}
-                    · Étape suivante : {goal.next.title}
-                    {nextSource && <> · reprend <em>{nextSource.title}</em></>}
-                  </>
-                )}
-              </span>
+      data-part="session"
+      aria-label="Séance"
+      aria-busy={pending}
+    >
+      <header className={s.head}>
+        <div className={s.titles}>
+          <span className={t.label}>{isToday ? "Aujourd’hui" : "Votre séance"}</span>
+          <h2 className={`${t.panelTitle} ${s.date}`}>{longDate(day.dateKey)}</h2>
+          <p className={t.meta} role="status">
+            {day.themeLabel && (
+              <>
+                <InteractiveText text={day.themeLabel} />
+                {" · "}
+              </>
             )}
-          </div>
-          <div className={s.progress}>
-            <span className={s.muted}>
-              {checked} / {activities.length} activités validées · le temps de chaque activité
-            </span>
-            <div
-              className={s.byActivity}
-              data-part="activity-time"
-              role="progressbar"
-              aria-label="Activités validées"
-              aria-valuemin={0}
-              aria-valuemax={sessionMinutes}
-              aria-valuenow={validatedActivityMinutes}
-              aria-valuetext={`${validatedActivityMinutes} minutes validées sur ${sessionMinutes} minutes prévues`}
-            >
-              {activities.map((activity) => {
-                const id = skillIdOf(activity.skill);
-                return (
-                  <span
-                    key={activity.id}
-                    data-checked={activity.checked || undefined}
-                    style={
-                      {
-                        "--activity-colour": id ? `var(--skill-${id})` : "var(--action-tone)",
-                        flexGrow: activity.minutes,
-                      } as CSSProperties
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
+            {!day.isRestDay && `${formatMinutes(minutes)} · `}
+            {summary}
+          </p>
         </div>
-      }
-      empty={
-        <div className={s.rest}>
-          <RestDayIcon size={iconSize.xl} aria-hidden="true" />
-          <h3 className={s.restTitle}>
-            {day.isRestDay ? "Une pause fait partie du programme." : "Aucune activité ce jour-là."}
-          </h3>
-          <span className={s.muted}>
-            {day.isRestDay
-              ? "Profitez de votre journée. Aucune activité à valider."
-              : "Adaptez votre programme pour organiser la suite."}
-          </span>
-          {nextDay && (
-            <span className={s.muted}>
-              Prochaine séance : <strong>{formatDate(nextDay.dateKey)}</strong> ·{" "}
-              {formatMinutes(nextDay.totalMinutes)}
+        {!day.isRestDay && activities.length > 0 && (
+          <div className={s.tools}>
+            <span className={`${t.label} ${s.count}`} aria-label={`${checked} activités validées sur ${activities.length}`}>
+              {checked}/{activities.length}
+              <MomentMark name="results" trigger={finishes} size="lg" />
             </span>
+            <ControlButton
+              variant="icon"
+              tooltip={day.completed ? "Rouvrir la journée" : "Valider la journée"}
+              aria-label={day.completed ? "Rouvrir la journée" : "Valider la journée"}
+              aria-pressed={day.completed}
+              disabled={pending}
+              onClick={onDay}
+            >
+              {day.completed ? <RestartIcon size={iconSize.md} /> : <CorrectIcon size={iconSize.md} />}
+            </ControlButton>
+          </div>
+        )}
+      </header>
+
+      {day.isRestDay || activities.length === 0 ? (
+        <div className={s.row}>
+          <p className={t.body}>
+            {day.isRestDay
+              ? "Une pause fait partie du programme. Rien à valider aujourd’hui."
+              : "Aucune activité ce jour-là."}
+          </p>
+          {nextDay && (
+            <p className={t.meta}>
+              Prochaine séance : {longDate(nextDay.dateKey)} · {formatMinutes(nextDay.totalMinutes)}
+            </p>
           )}
         </div>
-      }
-      after={
-        <TextArea
-          className={s.notes}
-          id={`notes-${day.id}`}
-          label="Notes personnelles"
-          rows={3}
-          value={notes}
-          disabled={status === "saving"}
-          onChange={(e) => {
-            setNotes(e.target.value);
-            setStatus("unsaved");
-          }}
-          onBlur={() => {
-            if (status === "unsaved") void save();
-          }}
-          placeholder="Une expression à retenir, un point à revoir…"
-          status={
-            <>
-              {status === "saving"
-                ? "Enregistrement…"
-                : status === "unsaved"
-                  ? "Modifications non enregistrées"
-                  : status === "error"
-                    ? "Échec de l’enregistrement. Votre texte est conservé."
-                    : "Notes enregistrées"}
-              {(status === "error" || status === "unsaved") && (
-                <ControlButton
-                  variant="quiet"
-                  size="row"
-                  icon={<SaveIcon size={iconSize.md} />}
-                  onClick={() => void save()}
-                >
-                  Enregistrer à nouveau
-                </ControlButton>
+      ) : (
+        <div className={s.rows}>
+          <ActivityCards
+            scheduleId={day.scheduleId}
+            compact
+            dashboard
+            showOverview={false}
+            expandNext={false}
+            activities={activities}
+            pending={pending}
+            onToggle={onActivity}
+          />
+        </div>
+      )}
+
+      {goal.mission && (
+        <section className={s.row} aria-label="Fil du jour">
+          <span className={t.label}>Fil du jour</span>
+          <p className={t.body}>{goal.mission.topic}</p>
+          {goal.mission.situation && <p className={t.meta}>{goal.mission.situation}</p>}
+          {(goal.words.length > 0 || goal.structure) && (
+            <p className={t.meta}>
+              {goal.words.length > 0 && (
+                <>
+                  Mots : <InteractiveText text={goal.words.join(", ")} />
+                </>
               )}
-            </>
-          }
-        />
-      }
-      footText={
-        day.isRestDay || activities.length === 0
-          ? "Les pauses ne sont pas comptées comme du temps d’étude."
-          : day.completed
-            ? "Journée validée."
-            : remaining > 0
-              ? `Encore ${formatMinutes(remaining)}`
-              : "Toutes les activités sont validées."
-      }
-      footAction={
-        !day.isRestDay &&
-        activities.length > 0 && (
-          <ControlButton
-            variant={day.completed ? "secondary" : "primary"}
-            size="row"
-            icon={
-              day.completed ? (
-                <RestartIcon size={iconSize.md} />
-              ) : (
-                <CorrectIcon size={iconSize.md} />
-              )
-            }
-            disabled={pending}
-            onClick={onDay}
-          >
-            {day.completed ? "Rouvrir la journée" : "Valider la journée"}
-          </ControlButton>
-        )
-      }
-    />
+              {goal.words.length > 0 && goal.structure && " · "}
+              {goal.structure && (
+                <>
+                  Structure : <InteractiveText text={goal.structure} />
+                </>
+              )}
+            </p>
+          )}
+          {!goal.met && goal.next && (
+            <p className={t.meta}>Étape suivante : {goal.next.title}</p>
+          )}
+        </section>
+      )}
+
+      <div className={`${s.row} ${s.noteRow}`}>
+        <div className={s.titles}>
+          <span className={t.label}>Note</span>
+          <p className={saved ? t.body : t.meta}>{saved || "Aucune note pour ce jour."}</p>
+        </div>
+        <ControlButton
+          variant="icon"
+          tooltip={saved ? "Modifier la note" : "Ajouter une note"}
+          aria-label={saved ? "Modifier la note" : "Ajouter une note"}
+          onClick={() => {
+            setDraft(saved);
+            setNoteState("idle");
+            setNoteOpen(true);
+          }}
+        >
+          <EditIcon size={iconSize.md} />
+        </ControlButton>
+      </div>
+
+      {noteOpen && (
+        <PlanifierDialog
+          title="Note du jour"
+          onClose={() => {
+            if (noteState !== "saving") setNoteOpen(false);
+          }}
+        >
+          <TextArea
+            label="Une expression à retenir, un point à revoir"
+            rows={4}
+            autoFocus
+            value={draft}
+            disabled={noteState === "saving"}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          {noteState === "error" && (
+            <PlannerProblem>
+              <span>Échec de l’enregistrement. Votre texte est conservé.</span>
+            </PlannerProblem>
+          )}
+          <DialogActions>
+            <ControlButton
+              variant="secondary"
+              size="row"
+              icon={<CancelIcon size={iconSize.md} />}
+              disabled={noteState === "saving"}
+              onClick={() => setNoteOpen(false)}
+            >
+              Annuler
+            </ControlButton>
+            <ControlButton
+              variant="primary"
+              size="row"
+              icon={<SaveIcon size={iconSize.md} />}
+              disabled={noteState === "saving"}
+              onClick={() => void saveNote()}
+            >
+              {noteState === "saving" ? "Enregistrement…" : "Enregistrer"}
+            </ControlButton>
+          </DialogActions>
+        </PlanifierDialog>
+      )}
+    </Surface>
   );
 }

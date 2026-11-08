@@ -239,17 +239,19 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   const board = page.getByLabel("Activités de la séance").first();
   const tile = board.locator("article").first();
   await expect(tile).toBeVisible();
+  // Rows (12.13), not tiles: no side border carries a colour; any divider is the neutral line.
   const borders = await tile.evaluate((element) => {
     const style = getComputedStyle(element);
-    return [
-      style.borderTopWidth,
-      style.borderBottomWidth,
-      style.borderTopColor,
-      style.borderBottomColor,
-    ];
+    const probe = document.createElement("i");
+    probe.style.color = "var(--line)";
+    element.append(probe);
+    const line = getComputedStyle(probe).color;
+    probe.remove();
+    return { left: style.borderLeftWidth, right: style.borderRightWidth, top: style.borderTopColor, line, topWidth: style.borderTopWidth };
   });
-  expect(borders[0]).toBe(borders[1]);
-  expect(borders[2]).toBe(borders[3]);
+  expect(borders.left).toBe("0px");
+  expect(borders.right).toBe("0px");
+  if (borders.topWidth !== "0px") expect(borders.top).toBe(borders.line);
   const info = tile.getByRole("button", { name: /Voir les consignes/ }).last();
   await tile.click({ position: { x: 8, y: 8 } });
   await expect(
@@ -259,9 +261,8 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
     .getByRole("dialog")
     .getByRole("button", { name: "Fermer", exact: true })
     .click();
-  await info.hover();
-  await expect(page.getByRole("tooltip")).toContainText("Voir les consignes");
-  expect(await info.getAttribute("title")).toBeNull();
+  // The row's title is the way into the details (12.13): a button named for them.
+  await expect(info).toHaveAccessibleName(/^Voir les consignes : /);
   await info.click();
   const dialog = page.getByRole("dialog");
   await expect(
@@ -277,6 +278,8 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   await expect(dialog).toHaveCSS("overflow", "hidden");
   const content = dialog.getByRole("region", { name: "Contenu de la fenêtre" });
   await expect(content).toHaveCSS("overflow-y", "auto");
+  // The dialog arrives with motion-enter; measure once it has settled.
+  await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   const headerTop = (await dialog.locator("h2").first().boundingBox())!.y;
   await content.evaluate((element) => {
     element.scrollTop = element.scrollHeight;

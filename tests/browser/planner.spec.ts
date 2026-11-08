@@ -209,9 +209,6 @@ test("specific assignments open the matching activity and new skill progress sta
     await expect(matrix.locator("progress")).toHaveCount(6);
     for (const progress of await matrix.locator("progress").all())
       await expect(progress).toHaveAttribute("value", "0");
-    await expect(page.locator("[data-part=chart-caption]").first()).toContainText(
-      "Gris : temps prévu",
-    );
     // One connected day: its thread is shown and every step has its own card.
     await expect(page.getByLabel("Fil du jour")).toContainText(
       blocks[0].brief!.mission!.topic,
@@ -222,20 +219,12 @@ test("specific assignments open the matching activity and new skill progress sta
     ).toHaveCount(blocks.length);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 1000 });
-      const stacksFit = await page
-        .locator("[data-part=day-time]")
-        .evaluateAll((stacks) =>
-          stacks.every((stack) => {
-            const bounds = stack.getBoundingClientRect();
-            return [...stack.children].every((child) => {
-              const rect = child.getBoundingClientRect();
-              return (
-                rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
-              );
-            });
-          }),
+      const rowsFit = await page
+        .locator("[data-part=week-day]")
+        .evaluateAll((rows) =>
+          rows.every((row) => row.scrollWidth <= row.clientWidth + 1),
         );
-      expect(stacksFit).toBe(true);
+      expect(rowsFit).toBe(true);
       // The sidebar animates its margin when crossing the mobile breakpoint.
   await expect
     .poll(() =>
@@ -255,7 +244,7 @@ test("specific assignments open the matching activity and new skill progress sta
     const output = blocks.find((b) => b.brief?.dayRole === "output")!;
     const outputCard = page.locator(`#task-${output.id}`);
     await outputCard
-      .getByRole("button", { name: "Ouvrir l’activité", exact: true })
+      .getByRole("button", { name: /^Ouvrir l’activité : / })
       .click();
     await expect(page).toHaveURL(
       (url) =>
@@ -422,11 +411,9 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto("/schedule");
-  const timeSegments = page.locator("[data-part=activity-time] > span");
-  await expect(timeSegments).toHaveCount(3);
-  const longestSegment = (await timeSegments.nth(0).boundingBox())!;
-  const shorterSegment = (await timeSegments.nth(1).boundingBox())!;
-  expect(longestSegment.width / shorterSegment.width).toBeCloseTo(2, 1);
+  await expect(
+    page.getByRole("region", { name: "Séance" }).getByLabel("Activités de la séance").locator("article"),
+  ).toHaveCount(3);
   await expect(
     page.getByRole("button", { name: "Aujourd’hui", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -472,10 +459,9 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     .click();
   await expect(check).toBeEnabled();
   await page.getByRole("button", { name: "Semaine", exact: true }).click();
-  await expect(page.locator("[data-part=week] [data-part=week-day]")).toHaveCount(7);
-  await expect(
-    page.locator("[data-part=week] [data-part=day-skills]").first(),
-  ).toBeVisible();
+  // « Semaine » is its own view: the whole week, a heading and rows per day.
+  await expect(page.locator("[data-part=week-agenda] [data-part=agenda-day]")).toHaveCount(7);
+  await expect(page.locator("[data-part=week]")).toHaveCount(0);
   await page.screenshot({
     path: "test-results/planner-week-skill-colors.png",
     fullPage: true,
@@ -490,11 +476,11 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Aujourd’hui", exact: true }).click();
-  const skillSegments = page.locator("[data-part=segment]");
-  await expect(skillSegments).not.toHaveCount(0);
-  await expect(skillSegments.first()).toHaveAttribute("title", /prévu/);
-  await skillSegments.first().click();
-  await expect(skillSegments.first()).toHaveAttribute("aria-pressed", "true");
+  const weekRows = page.locator("[data-part=week] [data-part=week-day]");
+  await expect(weekRows).toHaveCount(7);
+  await expect(page.locator("[data-part=week] [data-part=day-skills]").first()).toBeVisible();
+  await weekRows.first().click();
+  await expect(weekRows.first()).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({
     path: "test-results/planner-desktop-light.png",
     fullPage: true,

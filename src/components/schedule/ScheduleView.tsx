@@ -57,6 +57,8 @@ import ScheduleSetup from "./ScheduleSetup";
 import ScheduleCalendar from "./ScheduleCalendar";
 import ScheduleDayDetail from "./ScheduleDayDetail";
 import ScheduleCatchUp from "./ScheduleCatchUp";
+import ScheduleWeek, { weekRange } from "./ScheduleWeek";
+import t from "@/components/ui/Type.module.css";
 import { DialogActions, PlanifierDialog, PlannerProblem, WeekdayPicker, skills } from "./PlannerPrimitives";
 import s from "./ScheduleView.module.css";
 
@@ -741,6 +743,7 @@ export default function ScheduleView({
       ) : (
         <div className={s.columns}>
           <div className={s.side}>
+            {view !== "week" && (
             <Surface
               as="section"
               material="panel"
@@ -750,7 +753,10 @@ export default function ScheduleView({
               aria-label={`Semaine ${week}`}
             >
               <header className={s.panelHead}>
-                <h2 className={s.panelTitle}>Semaine {week}</h2>
+                <div className={s.titles}>
+                  <span className={t.label}>Semaine {week}</span>
+                  <h2 className={t.panelTitle}>{weekRange(weekDays)}</h2>
+                </div>
                 <ControlGroup aria-label="Semaines">
                   <ControlButton
                     variant="icon"
@@ -772,35 +778,34 @@ export default function ScheduleView({
                   </ControlButton>
                 </ControlGroup>
               </header>
-              <ul
-                key={week}
-                className={`${s.days} motion-settle`} data-part="week"
-                aria-label="Répartition quotidienne des compétences. Sélectionnez un jour ou un segment pour afficher sa séance."
-              >
+              <ul key={week} className={`${s.days} motion-settle`} data-part="week">
                 {weekDays.map((d) => {
-                  const activities = activitiesFor(d);
-                  const daySkills = [...new Set(activities.map((a) => a.skill))];
-                  const skillNames = daySkills
-                    .map((key) => skills[key]?.label || key)
-                    .join(", ");
+                  const list = activitiesFor(d);
+                  const daySkills = [...new Set(list.map((a) => a.skill))];
+                  const skillNames = daySkills.map((key) => skills[key]?.label || key).join(", ");
                   const name = WEEKDAYS[weekday(d.dateKey) - 1];
                   return (
-                    <li
-                      key={d.id}
-                      className={s.day}
-                      data-part="week-row"
-                      data-past={d.dateKey < today || undefined}
-                      data-selected={d.dateKey === day?.dateKey || undefined}
-                    >
+                    <li key={d.id} className={s.day} data-part="week-row" data-selected={d.dateKey === day?.dateKey || undefined}>
                       <SurfaceButton
-                        className={s.dayButton} data-part="week-day"
+                        className={s.dayButton}
+                        data-part="week-day"
                         aria-label={`${name} ${Number(d.dateKey.slice(-2))}, ${d.isRestDay ? "repos" : d.completed ? "terminée" : formatMinutes(d.totalMinutes)}${skillNames ? ` · ${skillNames}` : ""}`}
                         aria-pressed={d.dateKey === day?.dateKey}
                         aria-current={d.dateKey === today ? "date" : undefined}
-                        onClick={() => selectDate(d.dateKey)}
+                        onClick={() => {
+                          selectDate(d.dateKey);
+                          if (view !== "month") setView("today");
+                        }}
                       >
-                        <span className={s.dayName}>
-                          {name} <strong>{Number(d.dateKey.slice(-2))}</strong>
+                        <span className={s.dayText}>
+                          <span className={`${t.body} ${s.dayName}`}>
+                            {name} {Number(d.dateKey.slice(-2))}
+                          </span>
+                          <span className={t.meta}>
+                            {d.isRestDay
+                              ? "Repos"
+                              : `${list.filter((a) => a.checked).length}/${list.length} · ${formatMinutes(d.totalMinutes)}`}
+                          </span>
                         </span>
                         <span className={s.dayMarks} data-part="day-skills" aria-hidden="true">
                           {daySkills.slice(0, 4).map((key) => {
@@ -809,67 +814,18 @@ export default function ScheduleView({
                           })}
                         </span>
                         <span className={s.dayState}>
-                          {d.completed ? (
-                            <CorrectIcon size={iconSize.sm} />
-                          ) : d.isRestDay ? (
-                            <RestDayIcon size={iconSize.sm} />
-                          ) : (
-                            formatMinutes(d.totalMinutes)
-                          )}
+                          {d.completed && <CorrectIcon size={iconSize.sm} aria-hidden="true" />}
                         </span>
                       </SurfaceButton>
-                      {daySkills.length > 0 && (
-                        <span
-                          className={s.stack} data-part="day-time"
-                          style={{ "--day-share": d.totalMinutes / maxDailyMinutes } as CSSProperties}
-                        >
-                          {daySkills.map((key) => {
-                            const skill = skills[key] || { label: "Pratique" };
-                            const minutes = activities
-                              .filter((a) => a.skill === key)
-                              .reduce((sum, a) => sum + a.minutes, 0);
-                            const validated = d.completed
-                              ? minutes
-                              : activities
-                                  .filter((a) => a.skill === key && a.checked)
-                                  .reduce((sum, a) => sum + a.minutes, 0);
-                            const id = skillIdOf(key);
-                            return (
-                              <SurfaceButton
-                                key={key}
-                                className={s.segment} data-part="segment"
-                                style={
-                                  {
-                                    "--segment-colour": id ? `var(--skill-${id})` : "var(--action-tone)",
-                                    "--validated-share": minutes ? validated / minutes : 0,
-                                    flexGrow: minutes,
-                                  } as CSSProperties
-                                }
-                                title={`${skill.label} · ${formatMinutes(minutes)} prévus · ${formatMinutes(validated)} validés`}
-                                aria-label={`${name}, ${skill.label} : ${formatMinutes(minutes)} prévus, ${formatMinutes(validated)} validés. Afficher cette journée.`}
-                                aria-pressed={selectedDate === d.dateKey}
-                                onClick={() => {
-                                  selectDate(d.dateKey);
-                                  if (view !== "month") setView("today");
-                                }}
-                              />
-                            );
-                          })}
-                        </span>
-                      )}
                     </li>
                   );
                 })}
               </ul>
-              <p className={s.caption} data-part="chart-caption">
-                Gris : temps prévu. Couleur : activités validées. Une nouvelle
-                séance commence à zéro.
-              </p>
-              <p className={s.caption}>
-                {formatMinutes(weeklyDone)} validées cette semaine
-                {weeklySkills.length ? ` · ${weeklySkills.length} compétences` : ""}
+              <p className={`${t.meta} ${s.weekFoot}`}>
+                {formatMinutes(weeklyDone)} validées sur {formatMinutes(weeklyTotal)} cette semaine
               </p>
             </Surface>
+            )}
             <Surface
               as="section"
               material="panel"
@@ -971,14 +927,29 @@ export default function ScheduleView({
                 onSelectDate={selectDate}
               />
             )}
-            {view === "today" && day?.dateKey !== today && (
+            {view === "today" && today > schedule.endDate && (
               <p className={s.notice} data-part="notice">
-                {today > schedule.endDate
-                  ? "Votre calendrier est terminé. Adaptez le plan pour reprendre les activités restantes."
-                  : `Pas de séance aujourd’hui. Voici votre prochaine séance disponible : ${day ? formatDate(day.dateKey) : ""}.`}
+                Votre calendrier est terminé. Adaptez le plan pour reprendre les activités restantes.
               </p>
             )}
-            {view !== "catchup" &&
+            {view === "week" && (
+              <ScheduleWeek
+                week={week}
+                weekDays={weekDays}
+                weekNumbers={weekNumbers}
+                today={today}
+                pending={pending}
+                onShiftWeek={(offset) => showWeek(week + offset)}
+                onOpenDay={(dateKey) => {
+                  selectDate(dateKey);
+                  setView("today");
+                }}
+                onToggle={(dateKey, a) =>
+                  void complete({ activityId: a.id, checked: !a.checked }, dateKey)
+                }
+              />
+            )}
+            {(view === "today" || view === "month") &&
               (day ? (
                 <div className={`motion-step-forward ${s.session}`} key={day.id}>
                   <ScheduleDayDetail

@@ -279,56 +279,52 @@
   margin-top: var(--space-3);
 }
 
-/* The week: one line per day, its time by competence under it. */
-.days {
+/* The week: one row per day with dividers; selected is a quiet fill, never a ring. */
+.titles {
   display: grid;
-  gap: 2px;
-  margin: var(--space-3) 0 0;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.days {
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
-/* A day's row is one surface: the day and its time bar inside it, so selected, hover and today
- * never cover the bar. */
 .day {
-  display: grid;
-  gap: var(--space-1);
-  padding: 0 0 var(--space-2);
-  border-radius: var(--r-md);
-  transition: background var(--motion-fast) var(--motion-ease);
-}
-.day:hover {
-  background: var(--surface-soft);
-}
-.day[data-selected] {
-  background: var(--surface-raised);
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    var(--shadow-sm);
+  border-top: 1px solid var(--line);
 }
 .dayButton {
   display: grid;
-  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto 1.25rem;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  padding: var(--space-2) var(--space-3) 0;
+  padding: var(--space-3) var(--space-2);
   border-radius: var(--r-md);
-  font-size: var(--type-sm);
+  text-align: start;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.dayButton:hover {
+  background: var(--surface-soft);
+}
+.dayButton[aria-pressed="true"] {
+  background: var(--surface-raised);
 }
 .dayButton:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
+.dayText {
+  display: grid;
+  min-width: 0;
+}
 .dayName {
-  color: var(--ink-muted);
+  font-weight: 600;
 }
-.dayName strong {
-  color: var(--ink);
-}
-.dayButton[aria-current="date"] .dayName strong {
+.dayButton[aria-current="date"] .dayName {
   text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 .dayMarks {
   display: flex;
@@ -336,41 +332,12 @@
 }
 .dayState {
   display: inline-flex;
-  align-items: center;
+  justify-content: flex-end;
   color: var(--ink-muted);
 }
-.stack {
-  display: flex;
-  gap: 2px;
-  width: calc(var(--day-share) * (100% - 2 * var(--space-3)));
-  height: 6px;
-  margin: 0 var(--space-3);
-}
-.segment {
-  position: relative;
-  flex-basis: 0;
-  min-width: 4px;
-  height: 100%;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--surface-strong);
-}
-/* The validated share in the competence's colour; the rest stays grey. */
-.segment::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--segment-colour);
-  transform: scaleX(var(--validated-share));
-  transform-origin: left center;
-  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
-}
-.segment:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
-}
-.segment[aria-pressed="true"] {
-  box-shadow: 0 0 0 1px var(--line-strong);
+.weekFoot {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 
 .skills {
@@ -465,8 +432,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .weekFill,
-  .segment::after,
-  .day {
+  .dayButton {
     transition: none;
   }
 }

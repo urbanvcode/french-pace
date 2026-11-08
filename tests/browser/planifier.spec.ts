@@ -151,7 +151,7 @@ test("the path leads, its weeks are solid, and a week can be opened", async ({ p
   await expect(weeks.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(weeks.nth(2)).toHaveAttribute("data-state", "future");
   await weeks.nth(2).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Semaine 3" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Semaine 3", exact: true })).toBeVisible();
   await expect(weeks.nth(2)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("[data-part=week] [data-part=week-day]")).toHaveCount(7);
   // Ticking an activity of week 3 moves its segment and the validated total.
@@ -162,29 +162,30 @@ test("the path leads, its weeks are solid, and a week can be opened", async ({ p
 });
 
 for (const theme of ["light", "dark"])
-  test(`a selected day keeps its time bar whole and on top: ${theme}`, async ({ page }) => {
-    // The user's screenshot, 2026-11-08: the selected row's ring was drawn over the bar beneath it.
+  test(`a selected day is a whole, readable row: ${theme}`, async ({ page }) => {
+    // The user's screenshot, 2026-11-08: the selected row's ring covered part of the row.
     await open(page, theme, 1440);
     const rows = page.locator("[data-part=week-row]");
-    const studyRow = rows.filter({ has: page.locator("[data-part=day-time]") }).first();
+    const studyRow = rows.filter({ has: page.locator("[data-part=day-skills] *") }).first();
     await studyRow.locator("[data-part=week-day]").click();
     await expect(studyRow).toHaveAttribute("data-selected", "true");
     for (const state of ["selected", "hovered"]) {
       if (state === "hovered") await studyRow.hover();
       const result = await studyRow.evaluate((row) => {
-        const bar = row.querySelector("[data-part=day-time]") as HTMLElement;
+        const button = row.querySelector("[data-part=week-day]") as HTMLElement;
         const r = row.getBoundingClientRect();
-        const b = bar.getBoundingClientRect();
-        const inside = b.top >= r.top && b.bottom <= r.bottom && b.left >= r.left && b.right <= r.right;
-        // Every segment is what the pointer would hit at its centre: nothing covers it.
-        const onTop = [...bar.children].every((segment) => {
-          const s = segment.getBoundingClientRect();
-          return segment.contains(document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2));
+        const parts = [...button.querySelectorAll("[data-part=day-skills] > *, span")];
+        // Everything in the row is inside it and is what the pointer would hit at its centre.
+        const whole = parts.every((part) => {
+          const p = part.getBoundingClientRect();
+          if (!p.width || !p.height) return true;
+          const inside = p.top >= r.top - 0.5 && p.bottom <= r.bottom + 0.5 && p.left >= r.left - 0.5 && p.right <= r.right + 0.5;
+          return inside && button.contains(document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2));
         });
-        return { inside, onTop, height: b.height };
+        return { whole, ring: getComputedStyle(button).boxShadow };
       });
-      expect(result, state).toEqual({ inside: true, onTop: true, height: result.height });
-      expect(result.height, state).toBeGreaterThan(3);
+      expect(result.whole, state).toBe(true);
+      expect(result.ring, `${state}: no ring`).toBe("none");
     }
   });
 

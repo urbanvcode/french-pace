@@ -43,6 +43,8 @@ export type ActivityBoardProps = {
   onDetailClose?: () => void;
   dashboard?: boolean;
   showOverview?: boolean;
+  /** Home opens the next activity larger with « Commencer »; the Planifier keeps every row plain. */
+  expandNext?: boolean;
 };
 
 export default function ActivityBoard({
@@ -56,6 +58,7 @@ export default function ActivityBoard({
   onDetailClose,
   dashboard = false,
   showOverview = true,
+  expandNext = true,
 }: ActivityBoardProps) {
   const router = useRouter();
   const progress = usePlannerProgress(preview ? undefined : scheduleId);
@@ -231,7 +234,7 @@ export default function ActivityBoard({
                       : `${s.tile} ${a.checked ? s.done : ""}`
                   }
                   data-done={dashboard && a.checked ? "" : undefined}
-                  data-next={dashboard && index === 0 && !a.checked ? "" : undefined}
+                  data-next={dashboard && expandNext && index === 0 && !a.checked ? "" : undefined}
                   style={{ "--activity-color": skill.color } as CSSProperties}
                 >
                   {dashboard ? (
@@ -239,7 +242,7 @@ export default function ActivityBoard({
                       activity={a}
                       heading={copy.heading}
                       skillLabel={skill.label}
-                      next={index === 0 && !a.checked}
+                      next={expandNext && index === 0 && !a.checked}
                       launch={launchState(a)}
                       pending={pending}
                       onDetails={() => setSelected(a.id)}
