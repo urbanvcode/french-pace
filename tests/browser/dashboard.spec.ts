@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { localDate } from "../../src/lib/schedule/planner";
 import { card } from "../fixtures/vocabulary-card";
+import { expectConformance } from "./design-conformance";
 
 async function installDashboardPlan() {
   const dateKey = localDate(new Date());
@@ -629,3 +630,130 @@ test.describe("home schedule", () => {
   });
 });
 
+
+// The readability pass (8 Nov): icon headings in colour, one lead per panel, vocabulary tints, and a
+// small lift on rows that open something. Reusable pieces: Surface `tint`, SectionHeading, RowMark,
+// motion-lift.
+test.describe("home readability", () => {
+  test.beforeEach(async () => {
+    await installDashboardPlan();
+    await seedEdition(localDate(new Date()), "lecture");
+  });
+  test.afterEach(async () => {
+    await db.newsEdition.deleteMany({});
+    await db.newsStory.deleteMany({});
+  });
+
+  for (const theme of ["light", "dark"])
+    test(`home keeps to the design language: ${theme}`, async ({ page }) => {
+      await page.addInitScript((theme) => {
+        localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+      }, theme);
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expectConformance(page, [".home-dashboard"], [
+        { name: "home" },
+        {
+          name: "Mes progrès open",
+          open: (page) => page.locator(".home-dashboard summary").click(),
+        },
+      ]);
+    });
+
+  test("each panel's heading has an icon in colour, and vocabulary panels carry a faint tint", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const home = page.locator(".home-dashboard");
+    for (const name of ["Le mot du jour", "Programme du jour", "À la une", "Mots à revoir"]) {
+      const icon = home.getByRole("region", { name }).locator("[data-tone] svg").first();
+      await expect(icon, name).toBeVisible();
+      const [iconColour, ink] = await icon.evaluate((el) => [
+        getComputedStyle(el).color,
+        getComputedStyle(el.closest("[data-tone]")!).color,
+      ]);
+      expect(iconColour, `${name}: the icon has its own colour`).not.toBe(ink);
+    }
+    const background = (name: string) =>
+      home.getByRole("region", { name }).evaluate((el) => getComputedStyle(el).backgroundColor);
+    for (const name of ["Le mot du jour", "Mots à revoir"])
+      await expect(home.getByRole("region", { name })).toHaveAttribute("data-tint", "vocabulary");
+    expect(await background("Mots à revoir")).not.toBe(await background("À la une"));
+    await expect(home.getByRole("region", { name: "À la une" })).not.toHaveAttribute("data-tint", /./);
+  });
+
+  test("a headline is the row's lead, its source quieter beneath, two lines at most", async ({ page }) => {
+    await page.goto("/");
+    const row = page.getByRole("region", { name: "À la une" }).locator("li").first();
+    const link = row.getByRole("link", { name: "Titre lecture" });
+    const source = row.locator("small");
+    await expect(source).toContainText("Source test");
+    const [linkBox, sourceBox] = [(await link.boundingBox())!, (await source.boundingBox())!];
+    expect(sourceBox.y).toBeGreaterThanOrEqual(linkBox.y + linkBox.height - 1);
+    const [a, b] = await Promise.all(
+      [link, source].map((el) =>
+        el.evaluate((node) => {
+          const s = getComputedStyle(node);
+          return { size: parseFloat(s.fontSize), colour: s.color, clamp: s.webkitLineClamp };
+        }),
+      ),
+    );
+    expect(a.clamp).toBe("2");
+    expect(b.size).toBeLessThan(a.size);
+    expect(b.colour).not.toBe(a.colour);
+  });
+
+  for (const width of [1440, 1024, 768, 390])
+    test(`no sideways scroll at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await expect(page.locator(".home-dashboard")).toBeVisible();
+      await page.waitForTimeout(600);
+      const [scroll, client] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ]);
+      expect(scroll).toBeLessThanOrEqual(client);
+    });
+
+  test("in dark, a row rises a little on hover and stays readable; with reduced motion it stays put", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: "dark", accent: "green" }));
+    });
+    await page.goto("/");
+    const row = page.getByRole("region", { name: "À la une" }).locator("li").first();
+    await expect(row).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(await row.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+    await row.hover();
+    await expect.poll(() => row.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBeLessThan(0);
+    const [ink, back] = await row.getByRole("link").evaluate((el) => [
+      getComputedStyle(el).color,
+      getComputedStyle(el.closest("li")!).backgroundColor,
+    ]);
+    expect(ink).not.toBe(back);
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await row.hover();
+    await page.waitForTimeout(300);
+    expect(await row.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  });
+
+  test("the new pieces arrive in order and nothing of them moves while idle", async ({ page }) => {
+    await page.goto("/");
+    const home = page.locator(".home-dashboard");
+    const order = await home
+      .locator(":scope > .motion-enter, :scope > * > .motion-enter, :scope > * > * > .motion-enter")
+      .evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--motion-order") || 0)));
+    expect(order.length).toBeGreaterThan(4);
+    await page.waitForTimeout(2000);
+    const running = await home.evaluate((root) =>
+      [...root.querySelectorAll("[data-tint], [data-tone], .motion-lift, .motion-enter")]
+        .flatMap((el) => el.getAnimations())
+        .filter((a) => a.playState === "running").length,
+    );
+    expect(running).toBe(0);
+  });
+});

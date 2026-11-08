@@ -123,3 +123,20 @@ for (const theme of ["light", "dark"]) {
       report(`${theme} ${aura}`, await measure(page));
     });
 }
+
+// The readability pass: every panel tinted with each competence in turn, over the wash's strongest
+// colour, so a tint on any screen keeps text readable.
+for (const theme of ["light", "dark"])
+  for (const skill of ["listening", "speaking", "reading", "writing", "grammar", "vocabulary"])
+    test(`text on panels tinted ${skill}, with the wash at its strongest: ${theme}`, async ({ page }) => {
+      await open(page, theme, 1440, 900);
+      await page.evaluate((skill) => {
+        for (const panel of document.querySelectorAll(".home-dashboard .material-panel"))
+          panel.setAttribute("data-tint", skill);
+      }, skill);
+      await page.addStyleTag({
+        content: `.page-wash i { display: none !important; } .page-wash { background: color-mix(in srgb, var(--aura-rose) calc(var(--wash-share) * 100%), var(--surface-page)) !important; }`,
+      });
+      await page.waitForTimeout(150);
+      report(`${theme} tint ${skill}`, await measure(page));
+    });
