@@ -10,6 +10,7 @@ import {
   ContinueIcon,
   CorrectIcon,
   EditIcon,
+  RuleIcon,
   ThreadIcon,
   RestartIcon,
   SaveIcon,
@@ -153,15 +154,20 @@ export default function ScheduleDayDetail({
       </header>
 
       {goal.mission && (
-        <section className={s.thread} aria-label="Fil du jour">
+        <section className={`${s.thread} motion-enter`} aria-label="Fil du jour">
           <span className={`${t.label} ${s.threadLabel}`}>
             <ThreadIcon size={iconSize.sm} aria-hidden="true" /> Fil du jour
+            {day.themeLabel && (
+              <span className={s.threadTheme}>
+                · <InteractiveText text={day.themeLabel} />
+              </span>
+            )}
           </span>
-          <h3 className={`${t.panelTitle} ${s.threadTopic}`}>
+          <h3 className={`${t.pageTitle} ${s.threadTopic}`}>
             <InteractiveText text={goal.mission.topic} />
           </h3>
           {goal.mission.situation && (
-            <p className={t.body}>
+            <p className={s.scenario}>
               <InteractiveText text={goal.mission.situation} />
             </p>
           )}
@@ -171,7 +177,7 @@ export default function ScheduleDayDetail({
               <ul className={s.words}>
                 {goal.words.map((word) => (
                   <li key={word}>
-                    <Badge>
+                    <Badge size="large">
                       <InteractiveText text={word} contextText={goal.mission?.situation} />
                     </Badge>
                   </li>
@@ -180,11 +186,14 @@ export default function ScheduleDayDetail({
             </div>
           )}
           {goal.structure && (
-            <div className={s.threadPart}>
-              <span className={t.label}>Point de grammaire</span>
-              <p className={t.body}>
-                <InteractiveText text={goal.structure} />
-              </p>
+            <div className={s.grammar}>
+              <RuleIcon size={iconSize.md} aria-hidden="true" />
+              <span className={s.threadPart}>
+                <span className={t.label}>Point de grammaire</span>
+                <span className={`${t.body} ${s.grammarName}`}>
+                  <InteractiveText text={goal.structure} />
+                </span>
+              </span>
             </div>
           )}
           {!goal.met && goal.next && (

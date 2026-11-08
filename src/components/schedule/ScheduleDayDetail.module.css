@@ -49,20 +49,47 @@
   gap: var(--space-3);
   padding-bottom: 0;
 }
-/* « Fil du jour »: the reason for the day, between the header and the rows. */
+/* « Fil du jour » (12.13b): the day's anchor. The topic leads, the situation reads as the scenario
+ * with a thin flag mark, the words have presence, the grammar point is named. */
 .thread {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   padding: var(--space-5) 0;
   border-top: 1px solid var(--line);
 }
 .threadLabel {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
+.threadTheme {
+  font-weight: 400;
+}
+.threadTopic {
+  margin: 0;
+}
 .threadTopic::first-letter {
   text-transform: uppercase;
+}
+.scenario {
+  position: relative;
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--type-lg);
+  line-height: 1.55;
+  color: var(--ink);
+}
+/* A thin mark in the flag colours, beside the text: not a border on a card. */
+.scenario::before {
+  content: "";
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  width: 3px;
+  border-radius: var(--r-pill);
+  background: var(--flag-1);
 }
 .threadPart {
   display: grid;
@@ -71,10 +98,19 @@
 .words {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.grammar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+}
+.grammarName {
+  font-weight: 600;
 }
 .threadNext {
   justify-self: start;

@@ -36,3 +36,9 @@
   background: var(--state-warn-soft);
   color: var(--state-warn-ink);
 }
+/* A label with presence (12.13b): the words of the day. */
+.large {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--type-base);
+  font-weight: 500;
+}
