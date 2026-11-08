@@ -1,4 +1,4 @@
-/* The accent colours as small swatches in their chips; the colours are tokens. */
+/* The accent colours as small swatches in their chips: the nearest existing token for each, so no new colour. */
 .swatch {
   width: var(--icon-sm, 14px);
   height: var(--icon-sm, 14px);
@@ -6,14 +6,14 @@
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .swatch[data-accent-swatch="green"] {
-  background: var(--accent-swatch-forest);
+  background: var(--action-tone);
 }
 .swatch[data-accent-swatch="blue"] {
-  background: var(--accent-swatch-ocean);
+  background: var(--skill-listening);
 }
 .swatch[data-accent-swatch="violet"] {
-  background: var(--accent-swatch-plum);
+  background: var(--skill-grammar);
 }
 .swatch[data-accent-swatch="terracotta"] {
-  background: var(--accent-swatch-terracotta);
+  background: var(--skill-writing);
 }

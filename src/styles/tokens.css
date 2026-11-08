@@ -35,11 +35,6 @@
   --action-hover: #45454c;
   --on-action: #fff;
   --action-tone: #484850;
-  /* Réglages' accent swatches (12.10): the four accents' own colours, light. */
-  --accent-swatch-forest: #484850;
-  --accent-swatch-ocean: #276b9a;
-  --accent-swatch-plum: #6956a8;
-  --accent-swatch-terracotta: #a84f35;
   --action-deep: #29292e;
 
   /* States. Green only ever means a correct answer. */
@@ -267,10 +262,6 @@ html[data-theme="dark"] {
   --action-hover: #fff;
   --on-action: #242426;
   --action-tone: #c8c8d0;
-  --accent-swatch-forest: #c8c8d0;
-  --accent-swatch-ocean: #79b9e5;
-  --accent-swatch-plum: #b2a1ed;
-  --accent-swatch-terracotta: #f09b7e;
   --action-deep: #3b3b44;
 
   --state-correct: #70cea5;
