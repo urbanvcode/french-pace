@@ -7,7 +7,7 @@ import {
 } from "@/lib/writing/suggestion-types";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
-import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
+import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
 import Toggle from "@/components/ui/Toggle";
 import {
   RestartIcon,
@@ -42,6 +42,7 @@ export default function WritingSuggestionsSettings() {
         disabled={!preferences.ready}
         onChange={(event) => preferences.setGlobal(event.target.checked)}
       />
+      <SettingRows label={en ? "Suggestion types by default" : "Types de suggestions par défaut"}>
       {suggestionTypes.map((type) => (
         <Toggle
           key={type}
@@ -53,6 +54,7 @@ export default function WritingSuggestionsSettings() {
           onChange={(event) => preferences.setType(type, event.target.checked)}
         />
       ))}
+      </SettingRows>
       {!Object.values(preferences.globalTypes).some(Boolean) && (
         <SettingNote role="status">
           {en

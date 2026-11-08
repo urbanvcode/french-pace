@@ -119,11 +119,11 @@ export function SettingRow({
  * Rows with dividers outside a SettingsPanel (the queue's own panel), or a group of rows inside one
  * that a shared component renders as a block. Inside a panel, it adds no padding of its own.
  */
-export function SettingRows({ children, ...data }: { children: ReactNode } & {
+export function SettingRows({ children, label, ...data }: { children: ReactNode; label?: string } & {
   [key: `data-${string}`]: string | boolean | undefined;
 }) {
   return (
-    <div className={s.group} {...data}>
+    <div className={s.group} role={label ? "group" : undefined} aria-label={label} {...data}>
       {children}
     </div>
   );

@@ -293,7 +293,8 @@ test("archive: a conversation leaves the list, waits under Archivées, and comes
 test("Réglages: the counts come from the database, and the reset says what it clears", async ({ page }) => {
   await seedHistory();
   await page.goto("/settings?tab=data");
-  await page.getByRole("tab", { name: /Tuteur IA/u }).click();
+  // 12.10: the rubrics are the shared Chip, a pressed button.
+  await page.getByRole("group", { name: "Rubriques de l’application" }).getByRole("button", { name: /Tuteur IA/u }).click();
   const stats = page.getByRole("region", { name: "Statistiques de la rubrique" });
   await expect(stats).toContainText("conversations");
   await expect(stats).toContainText("notes");
@@ -397,7 +398,8 @@ test.describe("screenshots", () => {
         await shot(`image-${tag}`);
         await page.unrouteAll({ behavior: "ignoreErrors" });
         await go("/settings?tab=data", theme, "default", null);
-        await page.getByRole("tab", { name: /Tuteur IA/u }).click();
+        // 12.10: the rubrics are the shared Chip, a pressed button.
+  await page.getByRole("group", { name: "Rubriques de l’application" }).getByRole("button", { name: /Tuteur IA/u }).click();
         await page.getByRole("region", { name: "Statistiques de la rubrique" }).scrollIntoViewIfNeeded();
         await shot(`reset-${tag}`);
         for (const textSize of ["default", "large", "largest"]) {

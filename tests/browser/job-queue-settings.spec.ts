@@ -162,7 +162,8 @@ test("an option track hugs its options, and the panel's own tabs share its width
   const width = (name: string) =>
     section.getByRole("tablist", { name, exact: true }).evaluate((bar) => {
       const last = bar.lastElementChild!.getBoundingClientRect();
-      return { bar: bar.getBoundingClientRect().right, last: last.right, parent: bar.parentElement!.getBoundingClientRect().width, own: bar.getBoundingClientRect().width };
+      // 12.10: in a settings row the control cell itself hugs the track, so compare with the row.
+      return { bar: bar.getBoundingClientRect().right, last: last.right, parent: bar.closest("[data-queue-settings] > *")!.getBoundingClientRect().width, own: bar.getBoundingClientRect().width };
     });
   for (const name of ["Afficher la file", "Effacer les travaux terminés"]) {
     const seen = await width(name);

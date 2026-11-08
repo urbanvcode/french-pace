@@ -19,3 +19,15 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.note {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.help {
+  color: var(--ink-muted);
+}
+.result {
+  color: var(--ink);
+}

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import ChoiceCards from "./ui/ChoiceCards";
 import ControlButton from "./ui/ControlButton";
-import SettingsPanel, { SettingNote, SettingRow } from "./ui/SettingsPanel";
+import SettingsPanel, { SettingRow } from "./ui/SettingsPanel";
 import {
   ConnectionIcon,
   DisclosureIcon,
@@ -195,16 +195,19 @@ export default function AIProviderSettings() {
           </>
         }
       />
-      <SettingNote>
-        <span role="status" aria-live="polite">
+      <div className={s.note}>
+        <span className={s.help}>
+          {en ? "Testing sends a short AI request using this connection." : "Le test envoie une courte requête IA avec cette connexion."}
+        </span>
+        <span role="status" aria-live="polite" className={s.result}>
           {error ||
             (result?.ok
               ? en ? "Connection confirmed." : "Connexion confirmée."
               : result?.error
                 ? `${en ? "Connection test failed" : "Échec du test de connexion"} : ${result.error}`
-                : en ? "Testing sends a short AI request using this connection." : "Le test envoie une courte requête IA avec cette connexion.")}
+                : "")}
         </span>
-      </SettingNote>
+      </div>
       {changing && (
         <SettingRow stack data-ai-options>
           <div id="ai-connection-options" className={s.options} role="group" aria-label={en ? "AI connection" : "Connexion IA"}>
@@ -226,11 +229,13 @@ export default function AIProviderSettings() {
         </SettingRow>
       )}
       <SettingRow
-        label={en ? "Saved on the server" : "Enregistré sur le serveur"}
+        label={ready && !error ? (en ? "Saved on the server" : "Enregistré sur le serveur") : "Diagnostic"}
         meta={
-          en
-            ? "Jobs already created keep their original connection."
-            : "Les tâches déjà créées gardent leur connexion d’origine."
+          ready && !error
+            ? en
+              ? "Jobs already created keep their original connection."
+              : "Les tâches déjà créées gardent leur connexion d’origine."
+            : undefined
         }
         control={
           <ControlButton
