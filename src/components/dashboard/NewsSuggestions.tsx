@@ -1,6 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { GoIcon, NewsIcon, RefreshIcon, WarningIcon, iconSize } from "@/components/ui/icons";
@@ -92,8 +91,7 @@ export default function NewsSuggestions({
           {news.stories.map((story, index) => (
             <li
               key={story.id}
-              className={`${s.row} ${index === 0 ? s.leadStory : s.story} motion-lift motion-enter`}
-              style={{ "--motion-order": 9 + index } as CSSProperties}
+              className={`${s.row} ${index === 0 ? s.leadStory : s.story} motion-lift`}
             >
               <NewsPicture src={story.imageUrl} alt={story.title} lead={index === 0} />
               <Link className={s.rowLink} href={`/easy-news/${encodeURIComponent(story.id)}`}>
@@ -141,10 +139,16 @@ export default function NewsSuggestions({
  * neutral mark when there is none or it fails. */
 function NewsPicture({ src, alt, lead }: { src: string | null; alt: string; lead: boolean }) {
   const [failed, setFailed] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
+  // A picture that failed before the page took over never fires onError, so look once on arrival.
+  useEffect(() => {
+    const img = image.current;
+    if (img?.complete && img.naturalWidth === 0) setFailed(true);
+  }, [src]);
   return (
     <span className={`${s.picture} ${lead ? s.pictureLead : ""}`} data-news-picture>
       {src && !failed ? (
-        <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        <img ref={image} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
       ) : (
         <NewsIcon size={lead ? iconSize.xl : iconSize.md} aria-hidden="true" />
       )}

@@ -148,7 +148,7 @@ for (const theme of ["light", "dark"])
 for (const theme of ["light", "dark"])
   test(`a word chip's fill is a quiet step from the tinted panel: ${theme}`, async ({ page }) => {
     await open(page, theme, 1440, 900);
-    const chip = page.getByRole("region", { name: "Mots à revoir" }).locator('[class*="Badge-module__word"]').first();
+    const chip = page.getByRole("region", { name: "Mots à revoir" }).locator('button[aria-label^="Ouvrir la fiche"] > span').first();
     await expect(chip).toBeVisible();
     const box = (await chip.boundingBox())!;
     const shot = (await page.screenshot({ animations: "disabled" })).toString("base64");
