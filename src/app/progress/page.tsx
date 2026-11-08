@@ -1,5 +1,8 @@
-import { redirect } from "next/navigation";
+import ProgressPage from "@/components/progress/ProgressPage";
+import { getProgressSummary } from "@/lib/progress-summary";
 
-export default function ProgressPage() {
-  redirect("/");
+export const dynamic = "force-dynamic";
+
+export default async function Progress() {
+  return <ProgressPage data={await getProgressSummary()} />;
 }

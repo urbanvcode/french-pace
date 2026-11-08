@@ -4,8 +4,7 @@ import { seedProgress } from "./progress-fixture";
 
 /**
  * Review evidence for « Mes progrès » (12.14). Runs only when FRENCHPREP_PROGRESS_SHOTS_DIR is set:
- * the old state (home's folded « Mes progrès », and /progress, which sends you back home) and the
- * two direction samples, light and dark, at 1440 and 390.
+ * home's folded « Mes progrès » and the /progress page, light and dark, at 1440 and 390.
  */
 const dir = process.env.FRENCHPREP_PROGRESS_SHOTS_DIR;
 test.skip(!dir, "Set FRENCHPREP_PROGRESS_SHOTS_DIR to capture « Mes progrès ».");
@@ -22,14 +21,7 @@ for (const theme of ["light", "dark"] as const)
       await page.locator("summary", { hasText: "Mes progrès" }).click();
       await page.waitForTimeout(700);
       await shot("old-home-fold");
-      await page.goto("/progress");
-      await page.waitForURL((url) => url.pathname === "/");
-      await shot("old-progress-route");
-      for (const direction of ["a", "b"]) {
-        await page.goto(`/design/progress?direction=${direction}`);
-        await page.waitForTimeout(900);
-        await shot(`sample-${direction}`);
-        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
-        console.log(`sample ${direction} ${theme} ${width}: scrollWidth ${wide}`);
-      }
+          await page.goto("/progress");
+      await page.waitForTimeout(900);
+      await shot("progress");
     });

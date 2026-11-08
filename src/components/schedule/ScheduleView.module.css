@@ -178,6 +178,17 @@
   font-size: var(--type-xs);
   color: var(--ink-muted);
 }
+/* The CECR note and the way to « Mes progrès » (12.14), at the path card's foot. */
+.journeyLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.journeyLink > p {
+  flex: 1 1 18rem;
+}
 .journeyFoot {
   display: flex;
   flex-wrap: wrap;

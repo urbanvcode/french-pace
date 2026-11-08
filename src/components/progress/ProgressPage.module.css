@@ -1,4 +1,4 @@
-/* « Mes progrès » direction samples (12.14). Tokens only, so light and dark come from one rule set. */
+/* « Mes progrès » (12.14, direction A). Tokens only, so light and dark come from one rule set. */
 .page {
   position: relative;
   display: grid;
@@ -7,15 +7,6 @@
   max-width: 1160px;
   margin: 0 auto;
   padding-bottom: var(--space-7);
-  color: var(--ink);
-}
-.notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.notice a {
   color: var(--ink);
 }
 .head {
@@ -31,15 +22,9 @@
   padding: var(--space-5);
   border-radius: var(--r-xl);
 }
-.gridA {
+.grid {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-}
-.gridB {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   align-items: start;
   gap: var(--space-4);
 }
@@ -71,8 +56,7 @@
 /* A row: whole-row target, its hover a rounded fill inset from the dividers. */
 .skillRow,
 .rowCompact,
-.recentRow,
-.weekRow {
+.recentRow {
   display: grid;
   align-items: center;
   gap: var(--space-1) var(--space-3);
@@ -104,34 +88,11 @@ a.recentRow:hover {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
-.weekRow {
-  grid-template-columns: minmax(8rem, auto) auto minmax(0, 1fr) minmax(5.5rem, auto);
-}
-.weekRow .barPlace {
-  grid-column: auto;
-}
-.count {
-  text-align: right;
-}
 .name {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-.dots {
-  display: inline-flex;
-  gap: var(--space-1);
-}
-.dot,
-.dotOn {
-  width: var(--space-2);
-  height: var(--space-2);
-  border-radius: var(--r-pill);
-  background: var(--surface-strong);
-}
-.dotOn {
-  background: var(--ink-muted);
 }
 .streak {
   display: inline-flex;
@@ -150,24 +111,13 @@ a.recentRow:hover {
 }
 
 @media (max-width: 860px) {
-  .gridA,
-  .gridB {
+  .grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 560px) {
   .panel.panel {
     padding: var(--space-4);
-  }
-  .weekRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .weekRow .barPlace {
-    grid-column: 1 / -1;
-  }
-  .weekRow .count {
-    grid-row: 1;
-    grid-column: 2;
   }
 }
 @media (prefers-reduced-motion: reduce) {
