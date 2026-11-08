@@ -60,6 +60,7 @@ import ScheduleCalendar from "./ScheduleCalendar";
 import ScheduleDayDetail from "./ScheduleDayDetail";
 import ScheduleCatchUp from "./ScheduleCatchUp";
 import ScheduleWeek, { weekRange } from "./ScheduleWeek";
+import DayBar from "./DayBar";
 import t from "@/components/ui/Type.module.css";
 import { DialogActions, PlanifierDialog, PlannerProblem, WeekdayPicker, skills } from "./PlannerPrimitives";
 import s from "./ScheduleView.module.css";
@@ -803,32 +804,8 @@ export default function ScheduleView({
                           {d.completed && <CorrectIcon size={iconSize.sm} aria-hidden="true" />}
                         </span>
                         {dayMinutes > 0 && (
-                          <span
-                            className={s.dayBar}
-                            data-part="day-time"
-                            aria-hidden="true"
-                            style={{ "--day-share": dayMinutes / maxMinutes } as CSSProperties}
-                          >
-                            {daySkills.map((key) => {
-                              const planned = list.filter((a) => a.skill === key).reduce((sum, a) => sum + a.minutes, 0);
-                              const done = d.completed
-                                ? planned
-                                : list.filter((a) => a.skill === key && a.checked).reduce((sum, a) => sum + a.minutes, 0);
-                              const id = skillIdOf(key);
-                              return (
-                                <span
-                                  key={key}
-                                  className={s.daySegment}
-                                  style={
-                                    {
-                                      flexGrow: planned,
-                                      "--segment-colour": id ? `var(--skill-${id})` : "var(--action-tone)",
-                                      "--validated-share": planned ? done / planned : 0,
-                                    } as CSSProperties
-                                  }
-                                />
-                              );
-                            })}
+                          <span className={s.dayBarPlace}>
+                            <DayBar day={d} share={dayMinutes / maxMinutes} />
                           </span>
                         )}
                       </SurfaceButton>

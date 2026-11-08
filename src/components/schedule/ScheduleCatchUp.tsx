@@ -1,30 +1,22 @@
 "use client";
 import { useState } from "react";
-import Badge from "@/components/ui/Badge";
 import Chip from "@/components/ui/Chip";
-import ControlButton from "@/components/ui/ControlButton";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
-import SurfaceButton from "@/components/ui/SurfaceButton";
-import {
-  CorrectIcon,
-  DisclosureIcon,
-  DurationIcon,
-  RestDayIcon,
-  RestartIcon,
-  iconSize,
-} from "@/components/ui/icons";
-import {
-  formatDate,
-  formatMinutes,
-  type Activity,
-} from "@/lib/schedule/planner";
+import { CorrectIcon, DurationIcon, iconSize } from "@/components/ui/icons";
+import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { skillIdOf } from "@/lib/schedule/week-blocks";
 import { ActivityCards, skills } from "./PlannerPrimitives";
+import { longDate } from "./ScheduleDayDetail";
 import type { ScheduleDayData } from "./ScheduleView";
+import t from "@/components/ui/Type.module.css";
 import s from "./ScheduleCatchUp.module.css";
 
-/** « À rattraper » (12.13): past activities left undone, filtered by competence or by length. */
+/**
+ * « À rattraper » (12.13): past activities left undone, in one panel. One row of filters, one count
+ * line, then each day as a heading with its rows (the shared row: the tick validates it on its
+ * original day, the whole row opens the activity's popup), as in « Semaine ».
+ */
 export default function ScheduleCatchUp({
   entries,
   pending,
@@ -36,14 +28,20 @@ export default function ScheduleCatchUp({
 }) {
   const [skillFilter, setSkillFilter] = useState("all");
   const [shortOnly, setShortOnly] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
   const visible = entries.filter(
     ({ activity }) =>
       (skillFilter === "all" || activity.skill === skillFilter) &&
       (!shortOnly || activity.minutes <= 30),
   );
   const total = entries.reduce((sum, { activity }) => sum + activity.minutes, 0);
+  const shown = visible.reduce((sum, { activity }) => sum + activity.minutes, 0);
   const availableSkills = [...new Set(entries.map(({ activity }) => activity.skill))];
+  const groups: { day: ScheduleDayData; activities: Activity[] }[] = [];
+  for (const { day, activity } of visible) {
+    const group = groups.find((g) => g.day.dateKey === day.dateKey);
+    if (group) group.activities.push(activity);
+    else groups.push({ day, activities: [activity] });
+  }
   return (
     <Surface
       as="section"
@@ -55,34 +53,19 @@ export default function ScheduleCatchUp({
       aria-busy={pending}
     >
       <header className={s.head}>
-        <div>
-          <span className={s.kicker}>À votre rythme</span>
-          <h2 className={s.title}>
-            <RestartIcon size={iconSize.lg} aria-hidden="true" /> À rattraper
-          </h2>
-          <span className={s.muted}>
-            Les activités des jours passés, à reprendre quand vous avez un moment.
-          </span>
-        </div>
-        <Badge>{formatMinutes(total)}</Badge>
+        <span className={t.label}>À votre rythme</span>
+        <h2 className={t.panelTitle}>À rattraper</h2>
+        <p className={t.meta}>
+          {entries.length
+            ? `${entries.length} activité${entries.length > 1 ? "s" : ""} des jours passés · ${formatMinutes(total)}, à reprendre quand vous avez un moment.`
+            : "Rien à rattraper."}
+        </p>
       </header>
-      <div className={s.overview}>
-        <strong>
-          {entries.length} activité{entries.length > 1 ? "s" : ""}
-        </strong>
-        <span className={s.muted}>
-          <RestDayIcon size={iconSize.sm} aria-hidden="true" /> Idéal pour une journée libre
-        </span>
-      </div>
       {entries.length > 0 ? (
         <>
           <div className={s.filters}>
             <div className={s.chips} role="group" aria-label="Compétence">
-              <Chip
-                selected={skillFilter === "all"}
-                count={entries.length}
-                onClick={() => setSkillFilter("all")}
-              >
+              <Chip selected={skillFilter === "all"} onClick={() => setSkillFilter("all")}>
                 Toutes
               </Chip>
               {availableSkills.map((key) => {
@@ -92,7 +75,6 @@ export default function ScheduleCatchUp({
                     key={key}
                     selected={skillFilter === key}
                     icon={id ? <SkillMark skill={id} size="sm" /> : undefined}
-                    count={entries.filter(({ activity }) => activity.skill === key).length}
                     onClick={() => setSkillFilter(key)}
                   >
                     {skills[key]?.label || key}
@@ -108,83 +90,38 @@ export default function ScheduleCatchUp({
               30 min ou moins
             </Chip>
           </div>
-          <span className={s.muted} role="status">
-            {visible.length} activité{visible.length > 1 ? "s" : ""} ·{" "}
-            {formatMinutes(visible.reduce((sum, { activity }) => sum + activity.minutes, 0))}
-          </span>
-          <ul className={s.list}>
-            {visible.map(({ day, activity }) => {
-              const key = `${day.dateKey}-${activity.id}`;
-              const id = skillIdOf(activity.skill);
-              const open = expanded === key;
-              return (
-                <li className={s.item} key={key} data-open={open || undefined}>
-                  <div className={s.row}>
-                    <SurfaceButton
-                      className={s.expand}
-                      aria-expanded={open}
-                      aria-controls={`catchup-${key}`}
-                      onClick={() => setExpanded(open ? null : key)}
-                    >
-                      {id && <SkillMark skill={id} size="md" />}
-                      <span className={s.copy}>
-                        <span className={s.meta}>
-                          {formatDate(day.dateKey)} · {skills[activity.skill]?.label || "Pratique"}
-                        </span>
-                        <strong>{activity.title}</strong>
-                        <span className={s.meta}>
-                          {activity.focusItems?.slice(0, 3).join(" · ") || day.themeLabel}
-                        </span>
-                      </span>
-                      <span className={s.meta}>{formatMinutes(activity.minutes)}</span>
-                      <DisclosureIcon
-                        size={iconSize.md}
-                        aria-hidden="true"
-                        className={s.disclosure}
-                      />
-                    </SurfaceButton>
-                    <ControlButton
-                      variant="icon"
-                      disabled={pending}
-                      aria-label={`Valider : ${activity.title} du ${formatDate(day.dateKey)}`}
-                      tooltip="Valider après votre pratique"
-                      onClick={() => onComplete(day.dateKey, activity)}
-                    >
-                      <CorrectIcon size={iconSize.md} />
-                    </ControlButton>
-                  </div>
-                  {open && (
-                    <div id={`catchup-${key}`} className={`${s.detail} motion-unfold`}>
-                      <ActivityCards
-                        scheduleId={day.scheduleId}
-                        activities={[activity]}
-                        pending={pending}
-                        onToggle={() => onComplete(day.dateKey, activity)}
-                      />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <p className={t.meta} role="status">
+            {visible.length} activité{visible.length > 1 ? "s" : ""} · {formatMinutes(shown)}
+          </p>
+          {groups.map(({ day, activities }, index) => (
+            <section key={day.dateKey} className={`${s.day} motion-enter`} style={{ "--motion-order": index } as React.CSSProperties} aria-label={longDate(day.dateKey)}>
+              <span className={`${t.body} ${s.dayName}`}>{longDate(day.dateKey)}</span>
+              <ActivityCards
+                scheduleId={day.scheduleId}
+                compact
+                dashboard
+                showOverview={false}
+                expandNext={false}
+                activities={activities}
+                pending={pending}
+                onToggle={(activity) => onComplete(day.dateKey, activity)}
+              />
+            </section>
+          ))}
           {!visible.length && (
-            <span className={s.muted}>
-              Aucune activité avec ces filtres. Essayez une autre compétence ou durée.
-            </span>
+            <p className={t.meta}>Aucune activité avec ces filtres. Essayez une autre compétence ou durée.</p>
           )}
-          <span className={s.muted}>
-            Validez après votre pratique : l’activité disparaît de cette liste et sa séance
-            d’origine est mise à jour.
-          </span>
+          <p className={t.meta}>
+            Validez après votre pratique : l’activité quitte cette liste et sa séance d’origine est mise à jour.
+          </p>
         </>
       ) : (
         <div className={s.empty}>
           <CorrectIcon size={iconSize.xl} aria-hidden="true" />
-          <h3 className={s.emptyTitle}>Vous êtes à jour.</h3>
-          <span className={s.muted}>
-            Aucune activité passée à rattraper. Les activités non validées apparaîtront ici dès
-            le lendemain.
-          </span>
+          <p className={t.body}>Vous êtes à jour.</p>
+          <p className={t.meta}>
+            Les activités non validées apparaissent ici dès le lendemain.
+          </p>
         </div>
       )}
     </Surface>

@@ -1,4 +1,4 @@
-/* « À rattraper » (12.13). Tokens only. */
+/* « À rattraper » (12.13): one panel, one filter row, days as headings with divided rows. */
 .panel.panel {
   display: grid;
   gap: var(--space-4);
@@ -8,47 +8,13 @@
   color: var(--ink);
 }
 .head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.kicker {
-  display: block;
-  font-size: var(--type-sm);
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-.title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-1) 0 var(--space-1);
-  font-size: var(--type-2xl);
-  font-weight: 600;
-  color: inherit;
-}
-.muted {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
   gap: var(--space-1);
-  font-size: var(--type-sm);
-  line-height: 1.5;
-  color: var(--ink-muted);
-}
-.overview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
 }
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 .chips {
@@ -56,68 +22,17 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.list {
+.day {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
-.item {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface-card);
-}
-.item[data-open] {
-  border-color: var(--line-strong);
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-right: var(--space-2);
-}
-.expand {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-3);
-  border-radius: var(--r-lg);
-  text-align: start;
-}
-.expand:hover {
-  background: var(--surface-soft);
-}
-.expand:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: -2px;
-}
-.copy {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
-.copy strong {
-  font-size: var(--type-base);
+.dayName {
   font-weight: 600;
 }
-.meta {
-  font-size: var(--type-xs);
-  color: var(--ink-muted);
-}
-.disclosure {
-  flex-shrink: 0;
-  color: var(--ink-muted);
-  transition: transform var(--motion-fast) var(--motion-ease);
-}
-.expand[aria-expanded="true"] .disclosure {
-  transform: rotate(180deg);
-}
-.detail {
-  padding: 0 var(--space-3) var(--space-3);
+.dayName::first-letter {
+  text-transform: uppercase;
 }
 .empty {
   display: grid;
@@ -127,19 +42,8 @@
   text-align: center;
   color: var(--ink-muted);
 }
-.emptyTitle {
-  margin: 0;
-  font-size: var(--type-lg);
-  font-weight: 600;
-  color: var(--ink);
-}
 @media (max-width: 680px) {
   .panel.panel {
     padding: var(--space-5);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .disclosure {
-    transition: none;
   }
 }

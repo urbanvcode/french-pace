@@ -334,29 +334,8 @@
   justify-content: flex-end;
   color: var(--ink-muted);
 }
-/* The day's time by competence: one empty track that fills, in each competence's colour, as
- * its activities are done (user, 2026-11-08). Inside the button, so it is always whole. */
-.dayBar {
+.dayBarPlace {
   grid-column: 1 / -1;
-  display: flex;
-  width: calc(var(--day-share) * 100%);
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--surface-strong);
-}
-.daySegment {
-  position: relative;
-  flex-basis: 0;
-}
-.daySegment::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--segment-colour);
-  transform: scaleX(var(--validated-share));
-  transform-origin: left center;
-  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
 }
 .weekFoot {
   padding-top: var(--space-3);
@@ -474,7 +453,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .weekFill,
-  .daySegment::after,
   .dayButton {
     transition: none;
   }

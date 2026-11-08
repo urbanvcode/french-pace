@@ -1,15 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import SkillMark from "@/components/ui/SkillMark";
+import Badge from "@/components/ui/Badge";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import {
   CorrectIcon,
-  MilestoneIcon,
   NextIcon,
   PreviousIcon,
-  RestDayIcon,
   iconSize,
 } from "@/components/ui/icons";
 import {
@@ -20,12 +18,16 @@ import {
   WEEKDAYS,
   localDate,
 } from "@/lib/schedule/planner";
-import { skillIdOf } from "@/lib/schedule/week-blocks";
 import type { ScheduleDayData } from "./ScheduleView";
 import { skills } from "./PlannerPrimitives";
+import DayBar from "./DayBar";
 import s from "./ScheduleCalendar.module.css";
+import t from "@/components/ui/Type.module.css";
 
-/** The Planifier's month (12.13): one glass panel, a day per cell, its competences as marks. */
+/**
+ * The Planifier's month (12.13): one glass panel, a quiet grid. Each day is its date, a tick when
+ * validated, « Aujourd'hui » for today, and the same competence bar as the week rows.
+ */
 export default function ScheduleCalendar({
   days,
   selectedDate,
@@ -41,6 +43,10 @@ export default function ScheduleCalendar({
   const first = `${month}-01`;
   const gridStart = addDays(first, 1 - weekday(first));
   const map = new Map(days.map((d) => [d.dateKey, d]));
+  const maxMinutes = Math.max(
+    1,
+    ...days.map((d) => activitiesFor(d).reduce((sum, a) => sum + a.minutes, 0)),
+  );
   function move(offset: number) {
     const d = new Date(`${first}T12:00:00`);
     d.setMonth(d.getMonth() + offset);
@@ -56,7 +62,7 @@ export default function ScheduleCalendar({
       aria-label="Mois"
     >
       <header className={s.head}>
-        <h2 className={s.title}>
+        <h2 className={`${t.panelTitle} ${s.title}`}>
           {new Date(`${first}T12:00:00`).toLocaleDateString("fr-FR", {
             month: "long",
             year: "numeric",
@@ -97,48 +103,34 @@ export default function ScheduleCalendar({
           const skillNames = daySkills
             .map((skill) => skills[skill]?.label || skill)
             .join(", ");
+          const total = dayActivities.reduce((sum, activity) => sum + activity.minutes, 0);
           return (
             <SurfaceButton
               key={key}
               className={s.day}
               disabled={!day}
               data-outside={key.slice(0, 7) !== month || undefined}
-              data-past={key < today || undefined}
               data-rest={day?.isRestDay || undefined}
               aria-pressed={selectedDate === key}
               aria-current={key === today ? "date" : undefined}
-              aria-label={`${key}${day ? `${day.isRestDay ? ", repos" : day.completed ? ", terminée" : dailyGoal(day).met ? ", objectif du jour atteint" : `, ${day.totalMinutes} minutes`}${skillNames ? ` · ${skillNames}` : ""}` : ", aucune séance"}`}
+              aria-label={`${key}${day ? `${day.isRestDay ? ", repos" : day.completed ? ", terminée" : dailyGoal(day).met ? ", objectif du jour atteint" : `, ${total} minutes`}${skillNames ? ` · ${skillNames}` : ""}` : ", aucune séance"}`}
               onClick={() => onSelectDate(key)}
             >
-              <strong className={s.number}>{Number(key.slice(-2))}</strong>
-              {daySkills.length > 0 && (
-                <span className={s.marks} data-part="month-skills" aria-hidden="true">
-                  {daySkills.slice(0, 3).map((skill) => {
-                    const id = skillIdOf(skill);
-                    return id ? <SkillMark key={skill} skill={id} size="sm" /> : null;
-                  })}
+              <span className={s.top}>
+                <strong className={s.number}>{Number(key.slice(-2))}</strong>
+                {day?.completed && <CorrectIcon size={iconSize.sm} aria-hidden="true" />}
+              </span>
+              {key === today && (
+                <span className={s.today}>
+                  <Badge>Aujourd’hui</Badge>
                 </span>
               )}
-              <span className={s.state}>
-                {day?.completed ? (
-                  <CorrectIcon size={iconSize.sm} />
-                ) : day && !day.isRestDay && dailyGoal(day).met ? (
-                  <MilestoneIcon size={iconSize.sm} />
-                ) : day?.isRestDay ? (
-                  <RestDayIcon size={iconSize.sm} />
-                ) : day ? (
-                  `${day.totalMinutes} min`
-                ) : (
-                  ""
-                )}
-              </span>
+              {day && total > 0 && <DayBar day={day} share={Math.min(1, total / maxMinutes)} />}
             </SurfaceButton>
           );
         })}
       </div>
-      <span className={s.note}>
-        Sélectionnez une date pour afficher ses activités ci-dessous.
-      </span>
+      <p className={t.meta}>Sélectionnez une date pour afficher sa séance.</p>
     </Surface>
   );
 }

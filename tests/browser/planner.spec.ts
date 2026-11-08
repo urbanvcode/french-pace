@@ -79,12 +79,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
       .getByRole("group", { name: "Compétence", exact: true })
       .getByRole("button", { name: /Grammaire/ })
       .click();
-    await page
-      .getByRole("button", {
-        name: /Grammaire structurée : cause et conséquence/,
-      })
-      .first()
-      .click();
+    // Each row is the shared one (12.13): its title opens the details, the tick validates it.
     await expect(
       page
         .getByRole("button", { name: /^Voir les consignes : Grammaire structurée/ })
@@ -108,7 +103,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
       fullPage: true,
     });
     await page
-      .getByRole("button", { name: /^Valider : Grammaire structurée/ })
+      .getByRole("button", { name: /^Terminer : Grammaire structurée/ })
       .click();
     await expect(
       page.getByRole("tab", { name: "À rattraper · 1", exact: true }),
@@ -469,7 +464,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   await page.getByRole("tab", { name: "Mois", exact: true }).click();
   await expect(page.locator("[data-part=calendar]")).toBeVisible();
   await expect(
-    page.locator("[data-part=month-grid] [data-part=month-skills]").first(),
+    page.locator("[data-part=month-grid] [data-part=day-time]").first(),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/planner-month-skill-colors.png",
