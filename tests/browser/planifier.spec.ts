@@ -192,6 +192,16 @@ for (const theme of ["light", "dark"])
 
 for (const theme of ["light", "dark"])
   test(`the design language holds on the views remade so far: ${theme}`, async ({ page }) => {
+    // One past day left undone, so « À rattraper » shows its filters and rows, not its empty state
+    // (a select slipped into those filters went unseen before, 12.13 stage 3's break).
+    const past = await db.scheduleDay.findFirstOrThrow({ where: { schedule: { title: TITLE }, dateKey: monday } });
+    await db.scheduleDay.update({
+      where: { id: past.id },
+      data: {
+        completed: false,
+        activitiesJson: JSON.stringify(JSON.parse(past.activitiesJson).map((a: { checked?: boolean }) => ({ ...a, checked: false }))),
+      },
+    });
     // Stages 1 and 2: the day, the week, Semaine and every dialog they open. Stages 3 to 5 add Mois,
     // À rattraper, the whole list and the wizard here.
     await open(page, theme, 1440);
