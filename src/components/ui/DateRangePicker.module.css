@@ -62,3 +62,7 @@
   font-size: var(--type-sm);
   color: var(--ink-muted);
 }
+.day:disabled {
+  color: var(--ink-faint);
+  opacity: 0.5;
+}

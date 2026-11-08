@@ -441,7 +441,7 @@ export default function ScheduleView({
   );
   if (!schedule || setup)
     return formatQuotedNodes((
-      <div className={`planner ${s.page}`}>
+      <div className={s.page} data-part="planifier">
         <PageWash />
         <div className={s.setupActions}>
           {pastSchedules.length > 0 && (

@@ -1,0 +1,113 @@
+/* The new programme's wizard (12.13): steps as Tabs, one panel for the step, one for the summary. */
+.wizard {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--ink);
+}
+.head {
+  display: grid;
+  gap: var(--space-1);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.panel.panel,
+.summary.summary {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+}
+.summary.summary {
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.titles,
+.field,
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+.section {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.phases {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.phases li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.route {
+  margin: 0;
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.facts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.coverage {
+  display: grid;
+  gap: var(--space-2);
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.footActions {
+  display: flex;
+  gap: var(--space-2);
+}
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .levels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel.panel {
+    padding: var(--space-5);
+  }
+}

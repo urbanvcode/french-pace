@@ -21,11 +21,17 @@ export default function DateRangePicker({
   to,
   onChange,
   label = "Dates",
+  single = false,
+  min,
 }: {
   from: string;
   to: string;
   onChange: (from: string, to: string) => void;
   label?: string;
+  /** One date, not a range: `from` is the date, `to` stays empty. */
+  single?: boolean;
+  /** The first date that can be picked. */
+  min?: string;
 }) {
   const [month, setMonth] = useState((from || localDate()).slice(0, 7));
   const first = `${month}-01`;
@@ -37,12 +43,16 @@ export default function DateRangePicker({
     setMonth(localDate(d).slice(0, 7));
   }
   function pick(key: string) {
-    if (!from || to) onChange(key, "");
+    if (single) onChange(key, "");
+    else if (!from || to) onChange(key, "");
     else if (key < from) onChange(key, "");
     else onChange(from, key);
   }
-  const summary =
-    from && to
+  const summary = single
+    ? from
+      ? formatDate(from)
+      : "Choisir une date"
+    : from && to
       ? `${formatDate(from)} → ${formatDate(to)}`
       : from
         ? `Depuis le ${formatDate(from)}`
@@ -83,7 +93,8 @@ export default function DateRangePicker({
           ))}
           {Array.from({ length: 42 }, (_, i) => {
             const key = addDays(start, i);
-            const inRange = !!from && !!to && key >= from && key <= to;
+            const inRange = !single && !!from && !!to && key >= from && key <= to;
+            const blocked = !!min && key < min;
             const edge = key === from || key === to;
             return (
               <SurfaceButton
@@ -96,6 +107,7 @@ export default function DateRangePicker({
                 data-edge={edge || undefined}
                 data-range={inRange || undefined}
                 data-outside={key.slice(0, 7) !== month || undefined}
+                disabled={blocked}
                 onClick={() => pick(key)}
               >
                 {Number(key.slice(-2))}
@@ -104,8 +116,10 @@ export default function DateRangePicker({
           })}
         </div>
         <div className={s.foot}>
-          <span className={s.hint}>{from && !to ? "Choisissez la date de fin." : "Choisissez la date de début."}</span>
-          {(from || to) && (
+          <span className={s.hint}>
+            {single ? "Choisissez une date." : from && !to ? "Choisissez la date de fin." : "Choisissez la date de début."}
+          </span>
+          {!single && (from || to) && (
             <ControlButton
               variant="quiet"
               size="row"

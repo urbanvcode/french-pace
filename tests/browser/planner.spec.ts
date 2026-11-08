@@ -2,7 +2,7 @@ import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 import { studentActivityCopy } from "../../src/lib/schedule/student-copy";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
-import { addDays, localDate, type Activity } from "../../src/lib/schedule/planner";
+import { addDays, formatDate, localDate, type Activity } from "../../src/lib/schedule/planner";
 import { generateRoadmapHeuristic } from "../../src/lib/ai/schedule-prompt";
 import { sustainableActivities } from "../../src/lib/schedule/daily-blocks";
 
@@ -569,10 +569,11 @@ test("history opens centered and wizard stages read as individual step cards", a
   if (!(await newPlan.isVisible()))
     await page.locator(".pl-menu summary").click();
   await newPlan.click();
-  const cards = page.locator(".pl-step-card");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.first()).toHaveCSS("border-radius", "15px");
-  await expect(cards.first()).toHaveCSS("min-height", "94px");
+  // The steps are the shared Tabs (12.13): three, the later ones closed until reached.
+  const steps = page.getByRole("tablist", { name: "Étapes du programme" }).getByRole("tab");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.first()).toHaveAttribute("aria-selected", "true");
+  await expect(steps.nth(2)).toBeDisabled();
 });
 
 test("wizard keeps choices, previews only in review, handles overload and manual generation", async ({
@@ -594,17 +595,21 @@ test("wizard keeps choices, previews only in review, handles overload and manual
     await page.locator(".pl-menu summary").click();
   await newPlan.click();
   await page
-    .getByRole("radiogroup", { name: "Mon objectif", exact: true })
-    .locator('[data-choice-value="B2"]')
+    .getByRole("group", { name: "Mon objectif", exact: true })
+    .getByRole("button", { name: "B2", exact: true })
     .click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   expect(requests).toBe(0);
   await page
     .getByRole("button", { name: "Je choisis ma date de fin", exact: false })
     .click();
-  await page
-    .getByLabel("Date de fin souhaitée", { exact: true })
-    .fill(addDays(today, 7));
+  // The end date comes from the shared date picker (12.13), not a native input.
+  await page.getByRole("button", { name: /^Date de fin souhaitée/ }).click();
+  const target = page.getByRole("gridcell", { name: formatDate(addDays(today, 7)), exact: true });
+  for (let i = 0; i < 6 && !(await target.isVisible()); i++)
+    await page.getByRole("button", { name: "Mois précédent", exact: true }).last().click();
+  await target.first().click();
+  await page.keyboard.press("Escape");
   await expect(page.locator("[data-part=problem]")).toContainText(
     "optimisée à 3h30",
   );
@@ -620,9 +625,9 @@ test("wizard keeps choices, previews only in review, handles overload and manual
   await page.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(
     page
-      .getByRole("radiogroup", { name: "Mon objectif", exact: true })
-      .getByRole("radio", { name: "B2", exact: true }),
-  ).toHaveAttribute("aria-checked", "true");
+      .getByRole("group", { name: "Mon objectif", exact: true })
+      .getByRole("button", { name: "B2", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.screenshot({
     path: "test-results/planner-wizard-routine.png",

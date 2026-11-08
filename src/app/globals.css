@@ -1,14 +1,4 @@
-@import "tailwindcss";
-@import "@fontsource-variable/inter/wght.css";
-:root {
-  /* Frosted glass shared by the « Épuré » reading aids. */
-  --glass-fill: color-mix(in srgb, var(--paper) 62%, transparent);
-  --glass-blur: blur(40px) saturate(1.9);
-  --glass-border: color-mix(in srgb, var(--line) 70%, transparent);
-  --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.14), 0 3px 10px rgba(0, 0, 0, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-}
+
 * {
   box-sizing: border-box;
 }
@@ -36888,59 +36878,16 @@ html:not([data-theme="dark"]) .grammar-explorer .grammar-inline-lesson-options {
 }
 
 /* Planifier: shared dashboard and guided setup, isolated from legacy schedule styles. */
-.planner {
-  --pl-surface: var(--paper);
-  --pl-accent: var(--green);
-  color: var(--ink);
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 12px 0 32px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.planner * {
-  box-sizing: border-box;
-}
-.planner button,
-.planner input,
-.planner select,
-.planner textarea {
-  font: inherit;
-}
-.planner button {
-  cursor: pointer;
-}
-.planner button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.planner button:focus-visible,
-.planner a:focus-visible,
-.planner summary:focus-visible,
-.planner input:focus-visible,
-.planner select:focus-visible,
-.planner textarea:focus-visible {
-  outline: 3px solid var(--green);
-  outline-offset: 3px;
-}
-.planner h1,
-.planner h2,
-.planner h3,
-.planner p {
-  margin-top: 0;
-}
-.planner h2 {
-  font-size: 23px;
-  line-height: 1.25;
-  letter-spacing: -0.5px;
-}
-.planner h3 {
-  font-size: 17px;
-  letter-spacing: -0.2px;
-}
-.planner p {
-  color: var(--muted);
-}
+
+
+
+
+
+
+
+
+
+
 .pl-kicker {
   display: block;
   font-size: 10px;
@@ -37132,26 +37079,9 @@ html:not([data-theme="dark"]) .grammar-explorer .grammar-inline-lesson-options {
   padding-top: 5px;
   line-height: 1.7;
 }
-.planner progress {
-  display: block;
-  appearance: none;
-  width: 100%;
-  height: 5px;
-  border: 0;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--line);
-  accent-color: var(--green);
-  margin-top: 12px;
-}
-.planner progress::-webkit-progress-bar {
-  background: var(--line);
-  border-radius: 10px;
-}
-.planner progress::-webkit-progress-value {
-  background: var(--green);
-  border-radius: 10px;
-}
+
+
+
 .pl-view-heading {
   display: flex;
   justify-content: space-between;
@@ -38181,9 +38111,7 @@ html:not([data-theme="dark"]) .grammar-explorer .grammar-inline-lesson-options {
   }
 }
 @media (max-width: 540px) {
-  .planner {
-    padding-top: 4px;
-  }
+  
   .pl-page-header {
     flex-direction: column;
     gap: 16px;
@@ -38335,9 +38263,7 @@ html:not([data-theme="dark"]) .grammar-explorer .grammar-inline-lesson-options {
   align-self: stretch;
   min-width: 0;
 }
-html[data-theme="dark"] .planner .pl-primary {
-  color: #262626;
-}
+
 @media (max-width: 850px) {
   .pl-summary-column {
     align-self: start;
@@ -38734,15 +38660,9 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
   outline: 0;
   box-shadow: inset 0 0 0 2px var(--green);
 }
-.planner progress {
-  accent-color: var(--progress-color, var(--green));
-}
-.planner progress::-webkit-progress-value {
-  background: var(--progress-color, var(--green));
-}
-.planner progress::-moz-progress-bar {
-  background: var(--progress-color, var(--green));
-}
+
+
+
 .pl-activity.is-done {
   border-color: color-mix(in srgb, var(--skill) 35%, var(--line));
   background: color-mix(in srgb, var(--skill) 9%, var(--paper));
