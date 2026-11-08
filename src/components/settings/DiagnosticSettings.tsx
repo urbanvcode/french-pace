@@ -101,9 +101,7 @@ export default function DiagnosticSettings() {
         title="Reconnaissance vocale"
         meta="Ces détails servent à comprendre un problème. Les écrans d’apprentissage n’en ont pas besoin."
       >
-        <SettingRow stack>
-          <SpeechHardwareStatus />
-        </SettingRow>
+        <SpeechHardwareStatus />
         <SettingRow
           label={deviceLabel}
           meta={`GPU utilise CUDA pour les modèles locaux. Modèle actif : ${model?.name ?? asr.model}, à changer dans Audio et voix.`}

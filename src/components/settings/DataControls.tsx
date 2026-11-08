@@ -1,43 +1,39 @@
 "use client";
 
-import {
-  Archive,
-  CalendarDays,
-  History,
-  Newspaper,
-  BookOpen,
-  Languages,
-  SpellCheck,
-  MessageCircle,
-  Headphones,
-  PenLine,
-  Mic,
-  GraduationCap,
-  BotMessageSquare,
-  Settings2,
-  FileText,
-} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
 import Dialog from "@/components/ui/Dialog";
 import FilePicker from "@/components/ui/FilePicker";
 import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
-import Tabs from "@/components/ui/Tabs";
+import Chip, { ChipRow } from "@/components/ui/Chip";
 import TextField from "@/components/ui/TextField";
 import {
+  ArchiveIcon,
   CancelIcon,
+  ConversationIcon,
   DataIcon,
   DeleteIcon,
   DownloadIcon,
+  EditIcon,
+  HistoryIcon,
+  LearningIcon,
+  LessonIcon,
+  ListenIcon,
+  NewsIcon,
+  NoteIcon,
+  PlannerIcon,
+  RecordIcon,
   RefreshIcon,
   RestartIcon,
+  RuleIcon,
   SaveIcon,
+  SettingsIcon,
+  TranslateIcon,
   UploadIcon,
   iconSize,
 } from "@/components/ui/icons";
 import stats from "./DataSectionStats.module.css";
-import { skillColors } from "@/lib/skill-appearance";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 import { localResetMatches, resetGroups } from "@/lib/data-reset-catalog";
 import styles from "./DataControls.module.css";
@@ -46,23 +42,23 @@ import type { DataStatistics } from "@/lib/data-statistics";
 
 const sectionAppearance: Record<
   string,
-  { icon: typeof Archive; color: string }
+  { icon: typeof ArchiveIcon }
 > = {
-  "text-analysis": { icon: FileText, color: "var(--green)" },
-  lessons: { icon: BookOpen, color: "var(--green)" },
-  vocabulary: { icon: Languages, color: skillColors.vocabulary },
-  grammar: { icon: SpellCheck, color: skillColors.grammar },
-  daily: { icon: MessageCircle, color: skillColors["daily-french"] },
-  reading: { icon: BookOpen, color: skillColors.reading },
-  listening: { icon: Headphones, color: skillColors.listening },
-  writing: { icon: PenLine, color: skillColors.writing },
-  speaking: { icon: Mic, color: skillColors.speaking },
-  exams: { icon: GraduationCap, color: "var(--green)" },
-  revision: { icon: History, color: "var(--green)" },
-  planner: { icon: CalendarDays, color: "var(--green)" },
-  news: { icon: Newspaper, color: "var(--green)" },
-  tutor: { icon: BotMessageSquare, color: "var(--green)" },
-  preferences: { icon: Settings2, color: "var(--green)" },
+  "text-analysis": { icon: NoteIcon },
+  lessons: { icon: LessonIcon },
+  vocabulary: { icon: TranslateIcon },
+  grammar: { icon: RuleIcon },
+  daily: { icon: ConversationIcon },
+  reading: { icon: LessonIcon },
+  listening: { icon: ListenIcon },
+  writing: { icon: EditIcon },
+  speaking: { icon: RecordIcon },
+  exams: { icon: LearningIcon },
+  revision: { icon: HistoryIcon },
+  planner: { icon: PlannerIcon },
+  news: { icon: NewsIcon },
+  tutor: { icon: ConversationIcon },
+  preferences: { icon: SettingsIcon },
 };
 
 type Counts = {
@@ -122,7 +118,7 @@ const labels: Record<
     en: string;
     descriptionFr: string;
     descriptionEn: string;
-    icon: typeof Archive;
+    icon: typeof ArchiveIcon;
     counts: (c: Counts) => number;
   }
 > = {
@@ -133,7 +129,7 @@ const labels: Record<
       "Leçons, mots, séries, grammaire, conversations, exercices essentiels et fichiers audio associés. Les résultats liés à ces contenus seront aussi supprimés.",
     descriptionEn:
       "Lessons, vocabulary, packs, grammar, conversations, Essentials progress, and uploaded audio. Results tied to this content are removed too.",
-    icon: Archive,
+    icon: ArchiveIcon,
     counts: (c) =>
       c.lessons +
       c.sentences +
@@ -162,7 +158,7 @@ const labels: Record<
       "Séances de révision et réponses, quiz, tentatives Daily French, conversations libres enregistrées sur cet appareil, travaux écrits et oraux évalués, journaux de révision.",
     descriptionEn:
       "Revision sessions and answers, quizzes, Daily French attempts, saved free conversation history on this device, writing and speaking evaluations, and review logs.",
-    icon: History,
+    icon: HistoryIcon,
     counts: (c) =>
       c.revisionSessions +
       c.revisionAnswers +
@@ -179,7 +175,7 @@ const labels: Record<
       "Programmes, activités planifiées, coches de progression et séries d’étude.",
     descriptionEn:
       "Schedules, planned activities, completion marks, and study streaks.",
-    icon: CalendarDays,
+    icon: PlannerIcon,
     counts: (c) => c.plans + c.planDays + c.streaks,
   },
   "easy-news": {
@@ -189,7 +185,7 @@ const labels: Record<
       "Éditions, articles, résumés du jour, analyses, fiches de vocabulaire et progression des actualités.",
     descriptionEn:
       "Editions, articles, daily summaries, analyses, vocabulary packs, and news progress.",
-    icon: Newspaper,
+    icon: NewsIcon,
     counts: (c) =>
       c.newsEditions +
       c.newsStories +
@@ -580,20 +576,23 @@ export default function DataControls() {
             : "Les données liées partent avec leur contenu ; le reste ne change pas."
         }
       >
-        <div className={styles.tabs}>
-          <Tabs
-            label={en ? "App sections" : "Rubriques de l’application"}
-            idPrefix="data"
-            value={selectedGroup}
-            onChange={setSelectedGroup}
-            items={resetGroups.map((item) => {
-              const Icon = sectionAppearance[item.id].icon;
-              return { id: item.id, label: en ? item.en : item.fr, icon: <Icon size={iconSize.md} aria-hidden="true" /> };
-            })}
-          />
-        </div>
+        <ChipRow label={en ? "App sections" : "Rubriques de l’application"} className={styles.tabs}>
+          {resetGroups.map((item) => {
+            const Icon = sectionAppearance[item.id].icon;
+            return (
+              <Chip
+                key={item.id}
+                selected={selectedGroup === item.id}
+                onClick={() => setSelectedGroup(item.id)}
+                icon={<Icon size={iconSize.md} aria-hidden="true" />}
+              >
+                {en ? item.en : item.fr}
+              </Chip>
+            );
+          })}
+        </ChipRow>
         <SettingRows>
-          <div role="tabpanel" id={`data-panel-${group.id}`} aria-labelledby={`data-tab-${group.id}`} className={styles.section}>
+          <div role="region" aria-label={en ? group.en : group.fr} className={styles.section}>
             <SettingRow
               label={en ? group.en : group.fr}
               meta={en ? "Choose exactly what to clear." : "Choisissez précisément ce que vous souhaitez effacer."}
