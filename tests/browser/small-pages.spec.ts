@@ -79,10 +79,24 @@ for (const theme of ["light", "dark"]) {
       },
       { name: "no results", open: typed("zzzzqqq") },
       {
-        name: "create",
+        name: "create a word",
         open: async (p) => palette(p).getByRole("option").first().click(),
         close: async (p) => palette(p).getByRole("button", { name: "Résultats" }).click(),
       },
+      // Each creation with its own rows: level, competence, length, number of words.
+      ...([
+        ["grammar: conditionnel", "Créer une leçon de grammaire"],
+        ["activité: au marché", "Préparer une activité"],
+        ["série: jardinage", "Créer une série de mots"],
+      ] as const).map(([query, option]) => ({
+        name: `create: ${option}`,
+        open: async (p: Page) => {
+          await typed(query)!(p);
+          await palette(p).getByRole("option").filter({ hasText: option }).click();
+          await expect(palette(p).getByRole("group", { name: "Niveau", exact: true })).toBeVisible();
+        },
+        close: async (p: Page) => palette(p).getByRole("button", { name: "Résultats" }).click(),
+      })),
     ]);
     report(await inDialog(page), 5);
     await palette(page).getByRole("combobox").fill("voyage");
