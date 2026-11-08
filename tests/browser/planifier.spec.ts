@@ -217,6 +217,16 @@ for (const theme of ["light", "dark"])
       { name: "Mois", open: async (p) => p.getByRole("tab", { name: "Mois", exact: true }).click() },
       { name: "À rattraper", open: async (p) => p.getByRole("tab", { name: /^À rattraper/ }).click() },
       { name: "Toutes les activités", open: async (p) => p.getByRole("button", { name: "Toutes les activités", exact: true }).click() },
+      {
+        name: "Nouveau programme, step 1",
+        open: async (p) => p.getByRole("button", { name: "Nouveau programme", exact: true }).click(),
+      },
+      { name: "Nouveau programme, step 2", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
+      {
+        name: "Nouveau programme, step 3",
+        open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click(),
+        close: async (p) => p.getByRole("button", { name: "Retour à mon programme", exact: true }).click(),
+      },
       { name: "Aujourd’hui again", open: async (p) => p.getByRole("tab", { name: "Aujourd’hui", exact: true }).click() },
       {
         name: "Adapter mon plan",
