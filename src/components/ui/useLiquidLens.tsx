@@ -7,7 +7,6 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { lensMapUrl, readingTextUnder, refractionSupported } from "@/lib/liquid-glass-map";
 
@@ -43,10 +42,9 @@ const bendAllowed = () => document.documentElement.dataset.liquidBend !== "off";
  * True while reading text lies behind the piece. Checked again on scrolling, resizing, the page
  * changing under it and the row moving to another side, at most once a frame.
  */
-function useTextBehind(node: RefObject<HTMLElement | null>, watch: boolean, within?: string) {
+function useTextBehind(element: HTMLElement | null, watch: boolean, within?: string) {
   const [behind, setBehind] = useState(false);
   useEffect(() => {
-    const element = node.current;
     if (!watch || !element) {
       setBehind(false);
       return;
@@ -76,27 +74,27 @@ function useTextBehind(node: RefObject<HTMLElement | null>, watch: boolean, with
       removeEventListener("scroll", soon, { capture: true });
       removeEventListener("resize", soon);
     };
-  }, [node, watch, within]);
+  }, [element, watch, within]);
   return behind;
 }
 
 /**
  * The bending of real liquid glass, for any element: LiquidGlass uses it, and so do pieces that must
- * keep their own element, such as the row's buttons. Spread `attrs` on the element, put `defs` inside
- * it and add .material-refract while `refract` is true.
+ * keep their own element, such as the row's buttons. Pass `ref` to the element, spread `attrs` on it,
+ * put `defs` inside it and add .material-refract while `refract` is true. The ref follows the element
+ * itself, so a piece a portal moves and remounts is still the one measured.
  */
 export function useLiquidLens(
-  element: RefObject<HTMLElement | null>,
   { mode = "auto", bend = 26, band = 20, overReading = false, guardReading = false, guardWithin }: LensOptions = {},
 ) {
   const id = `liquid-${useId().replace(/\W/g, "")}`;
   const [lens, setLens] = useState<Lens | null>(null);
+  const [node, ref] = useState<HTMLElement | null>(null);
   const bendOn = useSyncExternalStore(subscribeBend, bendAllowed, () => false);
-  const textBehind = useTextBehind(element, guardReading && bendOn && !overReading, guardWithin);
+  const textBehind = useTextBehind(node, guardReading && bendOn && !overReading, guardWithin);
   const still = !bendOn || overReading || textBehind;
 
   useEffect(() => {
-    const node = element.current;
     if (!node || mode === "fallback" || still || !refractionSupported()) {
       setLens(null);
       return;
@@ -126,7 +124,7 @@ export function useLiquidLens(
       observer.disconnect();
       lessGlass.removeEventListener("change", measure);
     };
-  }, [element, mode, band, still]);
+  }, [node, mode, band, still]);
 
   const attrs = {
     "data-liquid": lens ? "refract" : "fallback",
@@ -164,5 +162,5 @@ export function useLiquidLens(
       </filter>
     </svg>
   );
-  return { refract: !!lens, attrs, style, defs };
+  return { ref, refract: !!lens, attrs, style, defs };
 }

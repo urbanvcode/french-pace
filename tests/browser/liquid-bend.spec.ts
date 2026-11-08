@@ -136,18 +136,13 @@ for (const side of ["left", "center", "right"])
     await page.goto("/");
     const row = page.locator("[data-shelf-capsule] [data-shelf-surface]");
     await expect(row).toBeVisible();
-    await expect(row).toHaveAttribute("data-liquid", "refract");
-    // The row's pieces bend as one surface, and the bend is really drawn on its layer.
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const shown = [...document.querySelectorAll<HTMLElement>("[data-shelf] [data-shelf-surface]")].filter((el) => el.offsetWidth);
-          return shown.length > 1 && shown.every((el) => el.dataset.liquid === "refract");
-        }),
-      )
-      .toBe(true);
-    expect(await row.evaluate((el) => getComputedStyle(el, "::before").backdropFilter)).toContain("url(");
     await addReading(page);
+    // An empty stretch at the very end, so the row has nothing to read behind it there.
+    await page.evaluate(() => {
+      const space = document.createElement("div");
+      space.style.height = "100vh";
+      (document.querySelector("main") ?? document.body).append(space);
+    });
     const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     expect(height).toBeGreaterThan(400);
     let heldSeen = false;
@@ -159,9 +154,19 @@ for (const side of ["left", "center", "right"])
     }
     // The text really passed under the row, and the row held its bending while it did.
     expect(heldSeen).toBe(true);
-    await page.evaluate(() => document.querySelector("[data-reading-fixture]")?.remove());
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(row).toHaveAttribute("data-liquid", "refract");
+    expect(await bendingOverText(page)).toEqual([]);
+    // The row's pieces bend as one surface, and the bend is really drawn on its layer.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const shown = [...document.querySelectorAll<HTMLElement>("[data-shelf] [data-shelf-surface]")].filter((el) => el.offsetWidth);
+          return shown.length > 1 && shown.every((el) => el.dataset.liquid === "refract");
+        }),
+      )
+      .toBe(true);
+    expect(await row.evaluate((el) => getComputedStyle(el, "::before").backdropFilter)).toContain("url(");
   });
 
 for (const theme of ["light", "dark"])

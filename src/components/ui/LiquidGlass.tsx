@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type HTMLAttributes } from "react";
+import type { HTMLAttributes } from "react";
 import { useLiquidLens, type LensOptions } from "./useLiquidLens";
 
 /**
@@ -32,13 +32,12 @@ export default function LiquidGlass({
     /** The piece has a text label, not only icons: the centre gets more fill behind the words. */
     carriesText?: boolean;
   }) {
-  const element = useRef<HTMLDivElement>(null);
-  const lens = useLiquidLens(element, { mode, bend, band, overReading, guardReading, guardWithin });
+  const lens = useLiquidLens({ mode, bend, band, overReading, guardReading, guardWithin });
   return (
     <div
       {...props}
       {...lens.attrs}
-      ref={element}
+      ref={lens.ref}
       className={`material-liquid ${lens.refract ? "material-refract" : ""} ${carriesText ? "material-refract-text" : ""} ${className}`}
       style={lens.style ? { ...style, ...lens.style } : style}
     >

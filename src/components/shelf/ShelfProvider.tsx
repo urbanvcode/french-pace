@@ -59,8 +59,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
   const [look, setLook] = useState<MarkLookName>("lottie");
   const shelf = useRef<HTMLDivElement | null>(null);
   // Real liquid glass with the rest of the row (12.21): the row bends or holds as one surface.
-  const capsule = useRef<HTMLDivElement | null>(null);
-  const capsuleLens = useLiquidLens(capsule, { guardReading: true, guardWithin: "[data-shelf]" });
+  const capsuleLens = useLiquidLens({ guardReading: true, guardWithin: "[data-shelf]" });
 
   useEffect(() => {
     setLook(readMarkLook());
@@ -114,7 +113,7 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
           >
             <div ref={slot.tools} className={s.slot} data-slot="tools" />
             <ControlGroup
-              ref={capsule}
+              ref={capsuleLens.ref}
               aria-label="Travaux et lecture"
               data-shelf-surface
               {...capsuleLens.attrs}

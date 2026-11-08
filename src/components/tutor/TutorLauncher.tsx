@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { TutorMark } from "@/components/ui/ActivityMarks";
 import ControlButton from "@/components/ui/ControlButton";
@@ -66,8 +66,16 @@ const TutorLauncher = forwardRef<
   const title = usePageTitle();
   const toggle = () => (open ? onClose() : openTutor());
   // Real liquid glass with the rest of the row (12.21): the row bends or holds as one surface.
-  const button = useRef<HTMLButtonElement | null>(null);
-  const lens = useLiquidLens(button, { guardReading: true, guardWithin: "[data-shelf]" });
+  const lens = useLiquidLens({ guardReading: true, guardWithin: "[data-shelf]" });
+  const setLensNode = lens.ref;
+  const buttonRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      setLensNode(node);
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref, setLensNode],
+  );
   const wake = {
     onPointerEnter: again,
     onFocus: again,
@@ -76,11 +84,7 @@ const TutorLauncher = forwardRef<
     <ShelfPiece slot="tutor">
       <div className={s.launcher} data-tutor-launcher data-floating-piece>
         <ControlButton
-          ref={(node) => {
-            button.current = node;
-            if (typeof ref === "function") ref(node);
-            else if (ref) ref.current = node;
-          }}
+          ref={buttonRef}
           {...lens.attrs}
           style={lens.style}
           className={lens.refract ? "material-refract" : undefined}
