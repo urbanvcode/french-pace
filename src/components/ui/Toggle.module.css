@@ -79,3 +79,23 @@
 :global(html[data-theme="dark"]) .input:checked + .track::after {
   background: var(--on-action);
 }
+/* A settings row (12.10): the name and its line on the left, the switch at the end, the whole row clickable. */
+.row {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: var(--space-5);
+  width: 100%;
+}
+.row .text {
+  gap: 2px;
+}
+.row .label {
+  font-size: var(--type-base);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.row .hint {
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}

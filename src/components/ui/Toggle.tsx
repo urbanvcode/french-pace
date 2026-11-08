@@ -10,14 +10,17 @@ import s from "./Toggle.module.css";
 export default function Toggle({
   label,
   hint,
+  layout = "inline",
   className = "",
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "role"> & {
   label: ReactNode;
   hint?: ReactNode;
+  /** "row": a settings row, its text first and the switch at the end, across the whole width. */
+  layout?: "inline" | "row";
 }) {
   return (
-    <label className={`${s.toggle} ${className}`}>
+    <label className={`${s.toggle} ${layout === "row" ? s.row : ""} ${className}`}>
       <input {...props} type="checkbox" role="switch" className={s.input} />
       <span className={s.track} aria-hidden="true" />
       <span className={s.text}>

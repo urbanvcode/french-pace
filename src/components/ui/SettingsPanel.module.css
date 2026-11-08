@@ -1,0 +1,90 @@
+/* Réglages' sections (12.10): one panel, rows with dividers, the control on the right. */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 var(--space-5) var(--space-2);
+}
+.rows > * {
+  margin: 0;
+  padding-block: var(--space-4);
+}
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+.stack {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.label {
+  font-weight: 600;
+}
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stack .control {
+  justify-content: flex-start;
+}
+.body {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.note {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 560px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .control {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 520px) {
+  .head {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+  .rows {
+    padding: 0 var(--space-4) var(--space-1);
+  }
+}
