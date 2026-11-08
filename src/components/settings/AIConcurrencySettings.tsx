@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useSettingsLanguage } from "./useSettingsLanguage";
+import SettingsPanel, { SettingNote } from "@/components/ui/SettingsPanel";
+import Slider from "@/components/ui/Slider";
 
 export default function AIConcurrencySettings() {
   const en = useSettingsLanguage() === "en";
@@ -47,33 +49,31 @@ export default function AIConcurrencySettings() {
       setBusy(false);
     }
   }
+  const label = en ? "Maximum simultaneous requests" : "Requêtes simultanées au plus";
   return (
-    <section className="panel stack">
-      <h2>{en ? "Simultaneous AI requests" : "Requêtes IA simultanées"}</h2>
-      <label className="stack">
-        <span>
-          {en
-            ? "Maximum simultaneous requests"
-            : "Nombre maximal de requêtes simultanées"}
-        </span>
-        <input
-          type="number"
-          min={1}
-          step={1}
-          value={value}
-          disabled={!ready || busy}
-          onChange={(event) => setValue(Number(event.target.value))}
-          onBlur={() => { if (Number.isSafeInteger(value) && value >= 1) void save(value); else setError(en ? "Enter a positive whole number." : "Saisissez un entier positif."); }}
-          onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
-        />
-      </label>
-      <p className="small muted">
-        {en
-          ? "Default: 3. Extra requests wait in the queue. Lowering the limit lets active requests finish before starting more."
-          : "Par défaut : 3. Les demandes supplémentaires restent en attente. Réduire la limite laisse les requêtes en cours se terminer avant d’en démarrer d’autres."}
-      </p>
-      {busy && <p role="status">{en ? "Saving…" : "Enregistrement…"}</p>}
-      {error && <p role="alert">{error}</p>}
-    </section>
+    <SettingsPanel
+      title={en ? "Simultaneous AI requests" : "Requêtes IA simultanées"}
+      meta={
+        en
+          ? "Default: 3. Extra requests wait in the queue. Lowering the limit lets active requests finish before more start."
+          : "Par défaut : 3. Les demandes supplémentaires attendent dans la file. Réduire la limite laisse les requêtes en cours se terminer avant d’en démarrer d’autres."
+      }
+    >
+      <Slider
+        label={label}
+        min={1}
+        max={Math.max(10, value)}
+        step={1}
+        value={value}
+        disabled={!ready || busy}
+        valueLabel={String(value)}
+        startLabel="1"
+        endLabel={String(Math.max(10, value))}
+        onChange={setValue}
+        onCommit={(next) => void save(next)}
+      />
+      {busy && <SettingNote role="status">{en ? "Saving…" : "Enregistrement…"}</SettingNote>}
+      {error && <SettingNote role="alert">{error}</SettingNote>}
+    </SettingsPanel>
   );
 }

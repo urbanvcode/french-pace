@@ -1,8 +1,22 @@
 "use client";
 
 import { PREMIUM_VOICE } from "@/lib/audio/config";
-import { CheckCircle2, Eye, EyeOff, KeyRound, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import Badge from "@/components/ui/Badge";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ControlButton from "@/components/ui/ControlButton";
+import Dialog from "@/components/ui/Dialog";
+import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
+import TextField from "@/components/ui/TextField";
+import {
+  CancelIcon,
+  ConcealIcon,
+  DeleteIcon,
+  KeyIcon,
+  RevealIcon,
+  SaveIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 
 const providers = [
@@ -14,22 +28,29 @@ const providers = [
 ] as const;
 type Status = Record<string, { configured: boolean; modelConfigured: boolean }>;
 
+/** Réglages, IA: the protected API keys. Only their state is ever shown, never their value. */
 export default function APIKeyVault() {
-  const language = useSettingsLanguage();
-  const en = language === "en";
+  const en = useSettingsLanguage() === "en";
   const [status, setStatus] = useState<Status>({});
   const [active, setActive] = useState<string | null>(null);
   const [key, setKey] = useState("");
   const [model, setModel] = useState("");
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState("");
+  const { confirm, confirmDialog } = useConfirmDialog();
   const refresh = () =>
     fetch("/api/settings/keys", { cache: "no-store" })
       .then((response) => response.json())
-      .then(setStatus);
+      .then(setStatus)
+      .catch(() => {});
   useEffect(() => {
     void refresh();
   }, []);
+  function close() {
+    setActive(null);
+    setKey("");
+    setVisible(false);
+  }
   async function save() {
     if (!active) return;
     try {
@@ -47,9 +68,7 @@ export default function APIKeyVault() {
         return;
       }
       const result = await response.json();
-      setKey("");
-      setActive(null);
-      setVisible(false);
+      close();
       setMessage(
         !result.restartRequired
           ? en
@@ -68,7 +87,16 @@ export default function APIKeyVault() {
       );
     }
   }
-  async function remove(id: string) {
+  async function remove(id: string, name: string) {
+    const yes = await confirm({
+      title: en ? `Remove ${name}?` : `Supprimer ${name} ?`,
+      message: en
+        ? "The key is removed from this computer. You can add it again later."
+        : "La clé est retirée de cet ordinateur. Vous pourrez l’ajouter de nouveau.",
+      confirmLabel: en ? "Remove" : "Supprimer",
+      destructive: true,
+    });
+    if (!yes) return;
     try {
       const response = await fetch("/api/settings/keys", {
         method: "DELETE",
@@ -79,150 +107,120 @@ export default function APIKeyVault() {
       setMessage(
         id === "elevenlabs"
           ? en ? "Connection removed. Saved recordings are kept." : "Connexion supprimée. Les enregistrements sont conservés."
-          : en
-          ? "Connection removed. Restart FrenchPrep."
-          : "Connexion supprimée. Redémarrez FrenchPrep.",
+          : en ? "Connection removed. Restart FrenchPrep." : "Connexion supprimée. Redémarrez FrenchPrep.",
       );
       await refresh();
     } catch {
-      setMessage(
-        en
-          ? "The connection could not be removed."
-          : "La connexion n’a pas pu être supprimée.",
-      );
+      setMessage(en ? "The connection could not be removed." : "La connexion n’a pas pu être supprimée.");
     }
   }
+  const current = providers.find((provider) => provider.id === active);
   return (
-    <section className="panel api-vault">
-      <div>
-        <span className="eyebrow">
-          {en ? "API KEYS · OPTIONAL" : "CLÉS API · FACULTATIF"}
-        </span>
-        <h2>{en ? "Protected API connections" : "Connexions API protégées"}</h2>
-        <p className="muted">
-          {en
-            ? "Keys are stored in the local configuration file. FrenchPrep shows only their status, never their value."
-            : "Les clés sont enregistrées dans le fichier local de configuration. FrenchPrep affiche uniquement leur état, jamais leur valeur."}
-        </p>
-      </div>
-      <div className="api-provider-list">
-        {providers.map((provider) => (
-          <div key={provider.id} className="api-provider-row">
-            <span className="api-provider-icon">
-              <KeyRound size={17} />
-            </span>
-            <div>
-              <b>{provider.name}</b>
-              <small>
-                {status[provider.id]?.configured
-                  ? en
-                    ? "Key configured · value hidden"
-                    : "Clé configurée · valeur masquée"
-                  : en
-                    ? "Not configured"
-                    : "Non configuré"}
-              </small>
-            </div>
-            {status[provider.id]?.configured ? (
-              <>
-                <span className="connected-label">
-                  <CheckCircle2 size={14} /> {en ? "Connected" : "Connecté"}
-                </span>
-                <button
-                  className="icon-button"
-                  aria-label={`${en ? "Remove" : "Supprimer"} ${provider.name}`}
-                  onClick={() => remove(provider.id)}
+    <SettingsPanel
+      title={en ? "Protected API connections" : "Connexions API protégées"}
+      meta={
+        en
+          ? "Optional. Keys are stored in the local configuration file. FrenchPrep shows only their status, never their value."
+          : "Facultatif. Les clés sont enregistrées dans le fichier local de configuration. FrenchPrep affiche uniquement leur état, jamais leur valeur."
+      }
+    >
+      {providers.map((provider) => {
+        const configured = status[provider.id]?.configured;
+        return (
+          <SettingRow
+            key={provider.id}
+            label={provider.name}
+            meta={
+              configured
+                ? en ? "Key configured · value hidden" : "Clé configurée · valeur masquée"
+                : en ? "Not configured" : "Non configuré"
+            }
+            control={
+              configured ? (
+                <>
+                  <Badge>{en ? "Connected" : "Connecté"}</Badge>
+                  <ControlButton
+                    variant="icon"
+                    danger
+                    tooltip={`${en ? "Remove" : "Supprimer"} ${provider.name}`}
+                    onClick={() => void remove(provider.id, provider.name)}
+                  >
+                    <DeleteIcon size={iconSize.md} />
+                  </ControlButton>
+                </>
+              ) : (
+                <ControlButton
+                  size="row"
+                  variant="secondary"
+                  icon={<KeyIcon size={iconSize.md} />}
+                  aria-label={`${en ? "Configure" : "Configurer"} ${provider.name}`}
+                  onClick={() => {
+                    setActive(provider.id);
+                    setModel(provider.model);
+                    setMessage("");
+                  }}
                 >
-                  <Trash2 size={15} />
-                </button>
-              </>
-            ) : (
-              <button
-                className="button small"
-                onClick={() => {
-                  setActive(provider.id);
-                  setModel(provider.model);
-                  setMessage("");
-                }}
-              >
-                {en ? "Configure" : "Configurer"}
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-      {message && <p className="notice">{message}</p>}
-      {active && (
-        <div className="modal-backdrop">
-          <div className="customize-modal">
-            <span className="eyebrow">
-              {en ? "API CONNECTION" : "CONNEXION API"}
-            </span>
-            <h2>
-              {providers.find((provider) => provider.id === active)?.name}
-            </h2>
-            <label className="field">
-              {en ? "API key" : "Clé API"}
-              <div className="secret-input">
-                <input
-                  type={visible ? "text" : "password"}
-                  value={key}
-                  autoComplete="off"
-                  onChange={(event) => setKey(event.target.value)}
-                  placeholder="••••••••••••••••"
-                  autoFocus
-                />
-                <button
-                  onClick={() => setVisible((value) => !value)}
-                  aria-label={
-                    visible
-                      ? en
-                        ? "Hide"
-                        : "Masquer"
-                      : en
-                        ? "Show"
-                        : "Afficher"
-                  }
-                >
-                  {visible ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </label>
-            {active !== "elevenlabs" && (
-              <label className="field">
-                {en ? "Model" : "Modèle"}
-                <input
-                  value={model}
-                  onChange={(event) => setModel(event.target.value)}
-                />
-              </label>
-            )}
-            <p className="small muted">
-              {en
-                ? "The key will never be returned to the browser after it is saved."
-                : "La clé ne sera jamais renvoyée au navigateur après cet enregistrement."}
-            </p>
-            <div className="row between">
-              <button
-                className="button"
-                onClick={() => {
-                  setActive(null);
-                  setKey("");
-                }}
-              >
-                {en ? "Cancel" : "Annuler"}
-              </button>
-              <button
-                className="button primary"
-                disabled={key.length < 8}
-                onClick={save}
-              >
-                {en ? "Save connection" : "Enregistrer la connexion"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
+                  {en ? "Configure" : "Configurer"}
+                </ControlButton>
+              )
+            }
+          />
+        );
+      })}
+      {message && <SettingNote role="status">{message}</SettingNote>}
+      <Dialog
+        open={Boolean(active)}
+        onClose={close}
+        title={current?.name ?? ""}
+        description={
+          en
+            ? "The key will never be returned to the browser after it is saved."
+            : "La clé ne sera jamais renvoyée au navigateur après cet enregistrement."
+        }
+        icon={<KeyIcon size={iconSize.lg} />}
+        actions={
+          <>
+            <ControlButton size="comfortable" variant="secondary" icon={<CancelIcon size={iconSize.md} />} onClick={close}>
+              {en ? "Cancel" : "Annuler"}
+            </ControlButton>
+            <ControlButton
+              size="comfortable"
+              variant="primary"
+              icon={<SaveIcon size={iconSize.md} />}
+              disabled={key.length < 8}
+              onClick={() => void save()}
+            >
+              {en ? "Save connection" : "Enregistrer la connexion"}
+            </ControlButton>
+          </>
+        }
+      >
+        <TextField
+          label={en ? "API key" : "Clé API"}
+          type={visible ? "text" : "password"}
+          value={key}
+          autoComplete="off"
+          onChange={(event) => setKey(event.target.value)}
+          placeholder="••••••••••••••••"
+          autoFocus
+          end={
+            <ControlButton
+              variant="icon"
+              tooltip={visible ? (en ? "Hide" : "Masquer") : en ? "Show" : "Afficher"}
+              onClick={(event) => {
+                event.preventDefault();
+                setVisible((value) => !value);
+              }}
+            >
+              {visible ? <ConcealIcon size={iconSize.md} /> : <RevealIcon size={iconSize.md} />}
+            </ControlButton>
+          }
+        />
+        {active !== "elevenlabs" && (
+          <TextField label={en ? "Model" : "Modèle"} value={model} onChange={(event) => setModel(event.target.value)} />
+        )}
+      </Dialog>
+      {confirmDialog}
+    </SettingsPanel>
   );
 }

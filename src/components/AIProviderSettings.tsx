@@ -1,20 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
+import ChoiceCards from "./ui/ChoiceCards";
+import ControlButton from "./ui/ControlButton";
+import SettingsPanel, { SettingNote, SettingRow } from "./ui/SettingsPanel";
 import {
-  Bot,
-  Sparkles,
-  KeyRound,
-  Network,
-  Check,
-  Save,
-  Terminal,
-  CircleCheck,
-  CircleDashed,
-  PlugZap,
-  Settings2,
-  RefreshCw,
-} from "lucide-react";
-import ControlButton, { ControlGroup } from "./ui/ControlButton";
+  ConnectionIcon,
+  DisclosureIcon,
+  KeyIcon,
+  OptionsIcon,
+  RefreshIcon,
+  iconSize,
+} from "./ui/icons";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { useSettingsLanguage } from "./settings/useSettingsLanguage";
 import s from "./AIProviderSettings.module.css";
@@ -25,14 +21,14 @@ const accounts = [
     name: "Compte ChatGPT",
     english: "ChatGPT account",
     detail: "Codex CLI",
-    icon: Bot,
+    icon: ConnectionIcon,
   },
   {
     id: "gemini-cli",
     name: "Compte Google",
     english: "Google account",
     detail: "Gemini CLI",
-    icon: Sparkles,
+    icon: ConnectionIcon,
   },
 ];
 const apis = [
@@ -41,28 +37,28 @@ const apis = [
     name: "Gemini",
     english: "Gemini",
     detail: "Google API",
-    icon: Sparkles,
+    icon: ConnectionIcon,
   },
   {
     id: "anthropic",
     name: "Claude",
     english: "Claude",
     detail: "Anthropic API",
-    icon: Bot,
+    icon: ConnectionIcon,
   },
   {
     id: "openai",
     name: "OpenAI",
     english: "OpenAI",
     detail: "OpenAI API",
-    icon: KeyRound,
+    icon: KeyIcon,
   },
   {
     id: "openrouter",
     name: "OpenRouter",
     english: "OpenRouter",
     detail: "OpenRouter API",
-    icon: Network,
+    icon: KeyIcon,
   },
 ];
 export default function AIProviderSettings() {
@@ -115,205 +111,149 @@ export default function AIProviderSettings() {
       setTesting(false);
     }
   }
-  function card(item: (typeof accounts)[number]) {
-    const selected = ready && provider === item.id;
-    const configured = items?.find((value) => value.id === item.id)?.configured;
-    const Icon = item.icon;
-    return (
-      <ControlButton
-        key={item.id}
-        type="button"
-        disabled={!ready || testing}
-        className={`${s.card} ${selected ? s.selected : ""}`}
-        aria-pressed={selected}
-        aria-label={`${en ? item.english : item.name} · ${item.detail}`}
-        onClick={() => {
-          setProvider(item.id);
-          setTestResult(null);
-        }}
-      >
-        <span className={s.icon}>
-          <Icon size={23} />
-        </span>
-        <span className={s.cardText}>
-          <strong>{en ? item.english : item.name}</strong>
-          <small>{item.detail}</small>
-        </span>
-        <span className={s.selection}>
-          {selected ? <Check size={15} /> : null}
-        </span>
-        <span className={s.status}>
-          {configured ? <CircleCheck size={13} /> : <CircleDashed size={13} />}
-          {!items
-            ? en
-              ? "Checking availability…"
-              : "Vérification…"
-            : configured
-              ? en
-                ? "Available"
-                : "Disponible"
-              : en
-                ? "Setup required"
-                : "À configurer"}
-        </span>
-      </ControlButton>
-    );
-  }
+  const [showDiagnostic, setShowDiagnostic] = useState(false);
+  const choice = (list: typeof accounts) =>
+    list.map((item) => {
+      const configured = items?.find((value) => value.id === item.id)?.configured;
+      const state = !items
+        ? en ? "Checking…" : "Vérification…"
+        : configured
+          ? en ? "Available" : "Disponible"
+          : en ? "Setup required" : "À configurer";
+      return {
+        value: item.id,
+        label: en ? item.english : item.name,
+        detail: `${item.detail} · ${state}`,
+        name: `${en ? item.english : item.name} · ${item.detail}`,
+      };
+    });
+  const pick = (id: string) => {
+    setProvider(id);
+    setTestResult(null);
+  };
   return (
-    <section
-      className={`panel ${s.panel}`}
-      aria-label={en ? "Current AI connection" : "Connexion IA actuelle"}
+    <SettingsPanel
+      title={en ? "Current AI connection" : "Connexion IA actuelle"}
+      meta={
+        en
+          ? "The account or API used for new lessons and practice, on all your browsers."
+          : "Le compte ou l’API utilisé pour vos nouvelles leçons et activités, dans tous vos navigateurs."
+      }
     >
-      <header className={s.header}>
-        <span className="eyebrow">{en ? "AI CONNECTION" : "CONNEXION IA"}</span>
-        <h2>{en ? "Current AI connection" : "Connexion IA actuelle"}</h2>
-        <p>
-          {en
-            ? "The account or API used for new lessons and practice, on all your browsers."
-            : "Le compte ou l’API utilisé pour vos nouvelles leçons et activités, dans tous vos navigateurs."}
-        </p>
-      </header>
-      <div className={s.current}>
-        <strong data-testid="current-ai-connection">
-          {ready && current
-            ? en
-              ? current.english
-              : current.name
-            : error
-              ? en
-                ? "Connection unavailable"
-                : "Connexion indisponible"
-              : en
-                ? "Loading…"
-                : "Chargement…"}
-        </strong>
-        <span>
-          {ready
-            ? result?.ok
-              ? ""
-              : status?.configured
-                ? en
-                  ? "Configured · not yet tested"
-                  : "Configurée · pas encore testée"
-                : en
-                  ? "Setup required"
-                  : "À configurer"
-            : ""}
-        </span>
-        {ready && (
-          <p>
-            {provider.endsWith("-cli")
-              ? en
-                ? "Uses the account signed in on this computer."
-                : "Utilise le compte connecté sur cet ordinateur."
-              : en
-                ? "Uses your API key; usage may be billed by the provider."
-                : "Utilise votre clé API ; l’utilisation peut être facturée par le fournisseur."}
-          </p>
-        )}
-      </div>
-      <ControlGroup
-        className={s.actions}
-        aria-label={en ? "Connection actions" : "Actions de connexion"}
-      >
-        {!ready && error && (
-          <ControlButton variant="primary" onClick={() => void retry()}>
-            <RefreshCw size={16} />
-            {en ? "Retry" : "Réessayer"}
-          </ControlButton>
-        )}
-        <ControlButton
-          variant="primary"
-          disabled={!ready || testing}
-          onClick={() => void testConnection()}
-        >
-          <PlugZap size={16} />
-          {testing
-            ? en
-              ? "Testing…"
-              : "Test en cours…"
-            : en
-              ? "Test connection"
-              : "Tester la connexion"}
-        </ControlButton>
-        <ControlButton
-          disabled={!ready || testing}
-          aria-expanded={changing}
-          aria-controls="ai-connection-options"
-          onClick={() => setChanging(!changing)}
-        >
-          <Settings2 size={16} />
-          {en ? "Change" : "Changer"}
-        </ControlButton>
-      </ControlGroup>
-      <p className={s.notice}>
-        {en
-          ? "Testing sends a short AI request using this connection."
-          : "Le test envoie une courte requête IA avec cette connexion."}
-      </p>
-      <div role="status" aria-live="polite" className={s.result}>
-        {error ||
-          (result?.ok
-            ? en
-              ? "Connection confirmed."
-              : "Connexion confirmée."
-            : result?.error
-              ? `${en ? "Connection test failed" : "Échec du test de connexion"} : ${result.error}`
-              : "")}
-      </div>
-      <details className={s.diagnostic}>
-        <summary>Diagnostic</summary>
-        <dl>
-          <dt>{en ? "Connection" : "Connexion"}</dt>
-          <dd>{ready ? provider : "—"}</dd>
-          <dt>{en ? "Model" : "Modèle"}</dt>
-          <dd>{result?.model || status?.model || "—"}</dd>
-          <dt>{en ? "Test duration" : "Durée du test"}</dt>
-          <dd>
-            {result?.timingMs == null
-              ? "—"
-              : `${(result.timingMs / 1000).toFixed(1)} s`}
-          </dd>
-        </dl>
-      </details>
-      {changing && (
-        <div id="ai-connection-options">
-          <div
-            role="group"
-            aria-label={en ? "AI connection" : "Connexion IA"}
-            className={s.options}
-          >
-            <div className={s.group}>
-              <div className={s.groupTitle}>
-                <Terminal size={16} />
-                <h3>{en ? "Your accounts" : "Vos comptes"}</h3>
-                <small>{en ? "No API key" : "Sans clé API"}</small>
-              </div>
-              <div className={s.accounts}>
-                {accounts.map((item) => card(item))}
-              </div>
-            </div>
-            <div className={s.group}>
-              <div className={s.groupTitle}>
-                <KeyRound size={16} />
-                <h3>{en ? "API connections" : "Connexions API"}</h3>
-                <small>{en ? "Personal API key" : "Clé personnelle"}</small>
-              </div>
-              <div className={s.apis}>{apis.map((item) => card(item))}</div>
-            </div>
-          </div>
-        </div>
-      )}
-      {ready && !error && (
-        <footer className={s.footer}>
-          <Save size={15} />
-          <span>
-            {en
-              ? "Saved on the server. Jobs already created keep their original connection."
-              : "Enregistré sur le serveur. Les tâches déjà créées gardent leur connexion d’origine."}
+      <SettingRow
+        label={
+          <span data-testid="current-ai-connection">
+            {ready && current
+              ? en ? current.english : current.name
+              : error
+                ? en ? "Connection unavailable" : "Connexion indisponible"
+                : en ? "Loading…" : "Chargement…"}
           </span>
-        </footer>
+        }
+        meta={[
+          ready && !result?.ok
+            ? status?.configured
+              ? en ? "Configured · not yet tested" : "Configurée · pas encore testée"
+              : en ? "Setup required" : "À configurer"
+            : "",
+          ready
+            ? provider.endsWith("-cli")
+              ? en ? "Uses the account signed in on this computer." : "Utilise le compte connecté sur cet ordinateur."
+              : en ? "Uses your API key; usage may be billed by the provider." : "Utilise votre clé API ; l’utilisation peut être facturée par le fournisseur."
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        control={
+          <>
+            {!ready && error && (
+              <ControlButton size="row" variant="secondary" icon={<RefreshIcon size={iconSize.md} />} onClick={() => void retry()}>
+                {en ? "Retry" : "Réessayer"}
+              </ControlButton>
+            )}
+            <ControlButton
+              size="row"
+              variant="primary"
+              icon={<ConnectionIcon size={iconSize.md} />}
+              disabled={!ready || testing}
+              onClick={() => void testConnection()}
+            >
+              {testing ? (en ? "Testing…" : "Test en cours…") : en ? "Test connection" : "Tester la connexion"}
+            </ControlButton>
+            <ControlButton
+              size="row"
+              variant="secondary"
+              icon={<OptionsIcon size={iconSize.md} />}
+              disabled={!ready || testing}
+              aria-expanded={changing}
+              aria-controls="ai-connection-options"
+              onClick={() => setChanging(!changing)}
+            >
+              {en ? "Change" : "Changer"}
+            </ControlButton>
+          </>
+        }
+      />
+      <SettingNote>
+        <span role="status" aria-live="polite">
+          {error ||
+            (result?.ok
+              ? en ? "Connection confirmed." : "Connexion confirmée."
+              : result?.error
+                ? `${en ? "Connection test failed" : "Échec du test de connexion"} : ${result.error}`
+                : en ? "Testing sends a short AI request using this connection." : "Le test envoie une courte requête IA avec cette connexion.")}
+        </span>
+      </SettingNote>
+      {changing && (
+        <SettingRow stack data-ai-options>
+          <div id="ai-connection-options" className={s.options} role="group" aria-label={en ? "AI connection" : "Connexion IA"}>
+            <ChoiceCards
+              label={en ? "Your accounts · no API key" : "Vos comptes · sans clé API"}
+              value={ready ? provider : ""}
+              disabled={!ready || testing}
+              onChange={pick}
+              options={choice(accounts)}
+            />
+            <ChoiceCards
+              label={en ? "API connections · personal key" : "Connexions API · clé personnelle"}
+              value={ready ? provider : ""}
+              disabled={!ready || testing}
+              onChange={pick}
+              options={choice(apis)}
+            />
+          </div>
+        </SettingRow>
       )}
-    </section>
+      <SettingRow
+        label={en ? "Saved on the server" : "Enregistré sur le serveur"}
+        meta={
+          en
+            ? "Jobs already created keep their original connection."
+            : "Les tâches déjà créées gardent leur connexion d’origine."
+        }
+        control={
+          <ControlButton
+            size="row"
+            variant="quiet"
+            icon={<DisclosureIcon size={iconSize.md} />}
+            aria-expanded={showDiagnostic}
+            onClick={() => setShowDiagnostic(!showDiagnostic)}
+          >
+            Diagnostic
+          </ControlButton>
+        }
+      >
+        {showDiagnostic && (
+          <dl className={s.diagnostic}>
+            <dt>{en ? "Connection" : "Connexion"}</dt>
+            <dd>{ready ? provider : "—"}</dd>
+            <dt>{en ? "Model" : "Modèle"}</dt>
+            <dd>{result?.model || status?.model || "—"}</dd>
+            <dt>{en ? "Test duration" : "Durée du test"}</dt>
+            <dd>{result?.timingMs == null ? "—" : `${(result.timingMs / 1000).toFixed(1)} s`}</dd>
+          </dl>
+        )}
+      </SettingRow>
+    </SettingsPanel>
   );
 }
