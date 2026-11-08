@@ -72,7 +72,8 @@ const bendingOverText = (page: Page) =>
         const parent = node.parentElement;
         if (!node.textContent?.trim() || !parent || piece.contains(parent)) continue;
         if (parent.closest("[data-floating-piece], script, style, [hidden]")) continue;
-        if (getComputedStyle(parent).visibility === "hidden") continue;
+        // Text in a closed fold still has boxes, but isn't painted.
+        if (!parent.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })) continue;
         range.selectNodeContents(node);
         for (const b of range.getClientRects())
           if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
