@@ -10,6 +10,7 @@ import {
   ContinueIcon,
   CorrectIcon,
   EditIcon,
+  RuleIcon,
   ThreadIcon,
   RestartIcon,
   SaveIcon,
@@ -68,6 +69,12 @@ export default function ScheduleDayDetail({
   const minutes = activities.reduce((sum, a) => sum + a.minutes, 0);
   const left = activities.filter((a) => !a.checked).reduce((sum, a) => sum + a.minutes, 0);
   const isToday = day.dateKey === localDate();
+  const skillDone = (skill: string) => {
+    const of = activities.filter((a) => a.skill === skill);
+    return of.length > 0 && of.every((a) => a.checked);
+  };
+  const wordsDone = day.completed || skillDone("vocabulary");
+  const grammarDone = day.completed || skillDone("grammar");
   // A day just validated plays the « results » moment once, as home does.
   const [finishes, setFinishes] = useState(0);
   const wasCompleted = useRef(day.completed);
@@ -153,57 +160,94 @@ export default function ScheduleDayDetail({
       </header>
 
       {goal.mission && (
-        <section className={s.thread} aria-label="Fil du jour">
+        <section className={`${s.thread} motion-enter`} aria-label="Fil du jour">
           <span className={`${t.label} ${s.threadLabel}`}>
             <ThreadIcon size={iconSize.sm} aria-hidden="true" /> Fil du jour
+            {day.themeLabel && (
+              <span className={s.threadTheme}>
+                · <InteractiveText text={day.themeLabel} />
+              </span>
+            )}
           </span>
-          <h3 className={`${t.panelTitle} ${s.threadTopic}`}>
+          <h3 className={`${t.pageTitle} ${s.threadTopic}`}>
             <InteractiveText text={goal.mission.topic} />
           </h3>
           {goal.mission.situation && (
-            <p className={t.body}>
+            <p className={s.scenario}>
               <InteractiveText text={goal.mission.situation} />
             </p>
           )}
-          {goal.words.length > 0 && (
-            <div className={s.threadPart}>
-              <span className={t.label}>Mots du jour</span>
-              <ul className={s.words}>
-                {goal.words.map((word) => (
-                  <li key={word}>
-                    <Badge>
-                      <InteractiveText text={word} contextText={goal.mission?.situation} />
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {goal.structure && (
-            <div className={s.threadPart}>
-              <span className={t.label}>Point de grammaire</span>
-              <p className={t.body}>
-                <InteractiveText text={goal.structure} />
-              </p>
-            </div>
-          )}
-          {!goal.met && goal.next && (
-            <ControlButton
-              variant="secondary"
-              size="row"
-              className={s.threadNext}
-              icon={<ContinueIcon size={iconSize.md} />}
-              onClick={() => {
-                // Opens that activity's popup, where « Commencer » starts it.
-                document
-                  .getElementById(`task-${goal.next!.id}`)
-                  ?.querySelector<HTMLElement>('[aria-label^="Voir les consignes"]')
-                  ?.click();
-              }}
-            >
-              Étape suivante : {goal.next.title}
-            </ControlButton>
-          )}
+          <ol className={s.agenda} aria-label="Au programme aujourd’hui">
+            {goal.words.length > 0 && (
+              <li className={s.step} data-done={wordsDone || undefined}>
+                <span className={s.stepMark} aria-hidden="true">
+                  {wordsDone ? <CorrectIcon size={iconSize.sm} /> : 1}
+                </span>
+                <div className={s.stepBody}>
+                  <span className={`${t.body} ${s.stepTitle}`}>
+                    Mots du jour{wordsDone && <span className={t.meta}> · faits</span>}
+                  </span>
+                  <ul className={s.words}>
+                    {goal.words.map((word) => (
+                      <li key={word}>
+                        <Badge size="large">
+                          <InteractiveText text={word} contextText={goal.mission?.situation} />
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            )}
+            {goal.structure && (
+              <li className={s.step} data-done={grammarDone || undefined}>
+                <span className={s.stepMark} aria-hidden="true">
+                  {grammarDone ? <CorrectIcon size={iconSize.sm} /> : goal.words.length > 0 ? 2 : 1}
+                </span>
+                <div className={s.stepBody}>
+                  <span className={`${t.body} ${s.stepTitle}`}>
+                    Point de grammaire{grammarDone && <span className={t.meta}> · fait</span>}
+                  </span>
+                  <span className={s.grammar}>
+                    <RuleIcon size={iconSize.md} aria-hidden="true" />
+                    <span className={s.grammarName}>
+                      <InteractiveText text={goal.structure} />
+                    </span>
+                  </span>
+                </div>
+              </li>
+            )}
+            <li className={s.step} data-done={goal.met || undefined}>
+              <span className={s.stepMark} aria-hidden="true">
+                {goal.met ? (
+                  <CorrectIcon size={iconSize.sm} />
+                ) : (
+                  (goal.words.length > 0 ? 1 : 0) + (goal.structure ? 1 : 0) + 1
+                )}
+              </span>
+              <div className={s.stepBody}>
+                {!goal.met && goal.next ? (
+                  <ControlButton
+                    variant="secondary"
+                    size="row"
+                    className={s.threadNext}
+                    icon={<ContinueIcon size={iconSize.md} />}
+                    onClick={() => {
+                      // Opens that activity's popup, where « Commencer » starts it.
+                      document
+                        .getElementById(`task-${goal.next!.id}`)
+                        ?.querySelector<HTMLElement>('[aria-label^="Voir les consignes"]')
+                        ?.click();
+                    }}
+                  >
+                    Étape suivante : {goal.next.title}
+                  </ControlButton>
+                ) : (
+                  <span className={`${t.body} ${s.stepTitle}`}>Objectif du jour atteint</span>
+                )}
+              </div>
+            </li>
+          </ol>
         </section>
       )}
 
