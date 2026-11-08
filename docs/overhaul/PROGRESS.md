@@ -7249,3 +7249,46 @@ The user tried the first build live and asked for a full remake: "alot of old el
 - `globals.css:36928` onwards: the `.planner` block (`h2` at 23 px, `p` muted, a 3 px green focus ring on buttons, inputs and links), now used only by the setup wizard until stage 5.
 
 **Known, not fixed.** The four tabs have no keyboard stop while the whole list is open (no tab selected). `scheduled-activities:1208` (cold-run hover, traced in the section above). The old `PlannerDialog` is kept for on-demand and scheduled activities, the listening player and card updates, which rely on its legacy body rules; 14.0 moves them to `PlanifierDialog`.
+### Dark grey boxes removed (2026-11-08, branch `claude/overhaul-dark-boxes`)
+
+The user: "that dark mode grey box rule needs to be removed from the app from every screen, it's an old rule and a hardcoded one". The generic rules are removed (below); the screen-scoped ones are listed for 14.2a.
+
+**The trace.** `scripts/list-dark-paint-rules.py src/app/globals.css` lists every dark-mode rule that paints a fill (`background`, `background-color`, `background-image`, `box-shadow`) on generic elements (`p`, `b`, `small`, `span`, `input`, `button`, `td`, `th`, `tr`, `select`, `textarea`, `label`, `strong`, `li`, `article`, `section`, `div`) or on classes ending in `-item`, `-card` or `-panel`. On `80a76f79` it finds **131 rules with 294 such selectors; 32 rules hold colour literals and most use `!important`**. The full list is in `E:\Generation\fp-work\dark-boxes-data\dark-rules.txt`.
+
+**The ones that reach every screen**, first to remove:
+- `globals.css:33058`: `html[data-theme="dark"] main .page button:not(.primary):not(.danger):not(.active)`, `… main .page input`, `select`, `textarea`, which paint `--paper` at (0,5,3) on any raw control under `.page`. This is the grey box in fields and behind titles.
+- `globals.css:33069`: `… main .page button.active`, `button[aria-pressed="true"]`, `.button.primary`, which paint `--green-strong` with `#fff` text on any pressed button.
+- `globals.css:33014`: `… main .page p`, `label`, `h1`–`h4`, `strong`, `b`, `small`, `time`, `[class*="muted"]` (colour only, which explains « use a span »).
+- `globals.css:4788`: `html[data-theme="dark"] .panel`, `.card`, `.sidebar`, `.topbar`, `input`, `select`, `textarea` and more, which paint `--paper`.
+- `globals.css:33076`: `… main button.primary:hover` and the like, with `!important` and `#fff`.
+- `globals.css:34347` to `:34357`: `html[data-theme="dark"] main :is(button, a.button, [role="button"]):hover:not(.primary):not(.active):not([aria-pressed="true"])`, which paints `--soft-strong` and a green border with `!important` at (0,6,3) on any hovered button. This is the box the user still saw on the Planifier's row titles at `071eaea9`; 12.13 beats it in `DayRow.module.css` until it is removed.
+
+The other ~125 are screen-scoped (`.essentials-*`, `.revision-*`, `.lesson-library-*`, `.lexical-*`, `.quiz-*`, `.dictionary-collection-*`, `.home-review-*`, `.speaking-hero-*`): each goes with its screen's own token-based style when that screen is rebuilt, or here screen by screen.
+
+**Plan for the removal (next session).**
+1. Shoot every main route in dark at 1440 and 390 before (`dark-boxes-data\before\`).
+2. Remove the five generic rules above, outright.
+3. Shoot again and compare. Where a screen relied on one, give it a token style in its own file.
+4. Run a new spec calling `design-conformance`'s « painted inner box » check (on the 12.13 branch until it merges) on every route, light and dark. Then run the contrast specs in dark, typecheck, `check:design --update` (the colour count must drop), `check-green`, `npm test`, and the touched routes' browser specs with retries off.
+5. Break: put `:33058` back and show the new spec catches it.
+6. Then remove the screen-scoped rules screen by screen, or leave them listed for 14.2a.
+7. After it merges, drop the 12.13 branch's dark overrides in `DayRow.module.css`, `Tabs.module.css` (already there before 12.13) and `ScheduleActivityList.module.css`.
+
+**Removed** (the user asked for removal, not overrides). Every one of these painted a fill on raw elements in dark:
+- `html[data-theme="dark"] input`, `select`, `textarea` from the `:4788` list. The list's `.panel`, `.card`, `.sidebar`, `.topbar` and settings selectors stay; they paint with a token and go with their screens.
+- `:33058`, the whole `main .page button:not(.primary):not(.danger):not(.active)`, `input`, `select`, `textarea` block, which painted `--paper` at (0,5,3).
+- `:33069`, `main .page button.active`, `button[aria-pressed="true"]` and `.button.primary`, which painted `--green-strong` with a `#fff` literal.
+- `:33076`, `main button.primary:hover`, `.button.primary:hover`, `button[aria-pressed="true"]:hover` and `button.active:hover`, which painted `--green-strong !important` with `#fff`.
+- `:34357`, `main :is(button, a.button, [role="button"]):hover:not(…)`, which painted `--soft-strong !important` and a green border on any hovered button.
+
+No screen needed a replacement style: the base rules already leave raw controls transparent, and the dark shots show no light boxes appearing. `check:design` colour literals are lowered in the baseline.
+
+**Proof.** `tests/browser/dark-boxes.spec.ts` opens 15 routes (/, /schedule, /vocabulary, /grammar, /flashcards, /lessons, /easy-news, /daily-french, /listening, /reading, /writing, /speaking, /text-analysis, /progress, /settings) in dark at 1440 and 390. On each it runs `design-conformance`'s « painted inner box » check (copied from the 12.13 branch, identical file) and fails on any field's input or table cell's content drawn in a fill of its own. Before: 14 pass, /grammar fails (« Rechercher mes leçons » in `rgb(32, 33, 40)`, from `:4788`). After: 15 of 15 pass. Shots: `E:\Generationp-work\dark-boxes-dataefore\` and `fter\`, with `findings.txt` in each.
+
+**Break, caught.** `html[data-theme="dark"] input` put back: the /grammar test fails, naming the search field in light and phone widths; restored from the commit.
+
+**Results.** Typecheck 0 errors. `check:design` 0 violations, baseline lowered. `check-green` 0. `npm test`: 2,979 tests, 2,978 passed, 0 failed, 1 known TODO. Browser, retries off, workers 1: `dark-boxes`, `dashboard`, `home-contrast` (light and dark, with the wash forced), `sidebar`, `shelf`, `confirmation-dialog`: 138 passed, 1 skipped (an existing skip), 0 failed.
+
+**Not verified.** Routes with an empty test database show few fields or tables, so the check covers what each route renders empty; the user's real data will show more. Firefox and Safari.
+
+**Left for 14.2a.** The other ~125 screen-scoped dark rules in `dark-rules.txt`, most with `!important` and 32 with colour literals; the colour-only `main .page p`/`label`/`small` rules at `:33014`; the `.planner` block at `:36928`, which the 12.13 wizard still uses until stage 5. After this merges, the 12.13 branch drops its dark overrides in `DayRow.module.css` and `ScheduleActivityList.module.css`.
