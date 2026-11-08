@@ -235,7 +235,7 @@ export default function ScheduleActivityList({
   ];
   return (
     <section
-      className={`pl-panel ${s.panel}`}
+      className={`pl-panel material-panel ${s.panel}`}
       aria-label="Toutes les activités"
     >
       <header className={s.heading}>

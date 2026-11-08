@@ -472,7 +472,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     .click();
   await expect(check).toBeEnabled();
   await page.getByRole("button", { name: "Semaine", exact: true }).click();
-  await expect(page.locator(".pl-week-strip button")).toHaveCount(7);
+  await expect(page.locator(".pl-week-strip .pl-week-day")).toHaveCount(7);
   await expect(
     page.locator(".pl-week-strip .pl-day-skills").first(),
   ).toBeVisible();

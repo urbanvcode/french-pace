@@ -1,0 +1,158 @@
+import fs from "node:fs";
+import path from "node:path";
+import { test, expect, type Page } from "./fixtures";
+import { db } from "../../src/lib/db";
+import { addDays, localDate, weekday } from "../../src/lib/schedule/planner";
+import { measureTextContrast as measure, type Reading } from "./text-contrast";
+
+/**
+ * The Planifier as built in 12.13 (« Le parcours »): the path leads, one solid segment per week,
+ * glass over the flag wash. Text contrast is measured from real pixels, as on home, with the page as
+ * it is and with the wash's strongest colours forced behind everything.
+ *
+ * FRENCHPREP_PLANIFIER_SHOTS_DIR=<dir> also writes shots at every width and theme.
+ */
+const TITLE = "Planifier 12.13 fixture";
+const today = localDate();
+const monday = addDays(today, 1 - weekday(today) - 7);
+const shots = process.env.FRENCHPREP_PLANIFIER_SHOTS_DIR;
+
+async function seed() {
+  await db.studySchedule.deleteMany({ where: { title: TITLE } });
+  const days = Array.from({ length: 21 }, (_, index) => {
+    const dateKey = addDays(monday, index);
+    const rest = weekday(dateKey) > 5;
+    const past = dateKey < today;
+    const activities = rest
+      ? []
+      : (["listening", "grammar", "reading"] as const).map((skill, n) => ({
+          id: `pl-${index}-${n}`,
+          skill,
+          title: ["Écouter un bulletin météo", "Le passé composé avec être", "Lire une annonce"][n],
+          minutes: [20, 15, 20][n],
+          cefrLevel: "A2",
+          guidance: "Une consigne.",
+          checked: past,
+        }));
+    return {
+      dateKey,
+      weekNumber: Math.floor(index / 7) + 1,
+      dayLabel: "Séance",
+      totalMinutes: activities.reduce((sum, a) => sum + a.minutes, 0),
+      activitiesJson: JSON.stringify(activities),
+      themeLabel: rest ? null : "Le logement",
+      isRestDay: rest,
+      completed: past && !rest,
+    };
+  });
+  await db.studySchedule.create({
+    data: {
+      title: TITLE,
+      track: "learning",
+      currentLevel: "A2",
+      targetLevel: "B1",
+      planMode: "pace",
+      hoursPerDay: 1,
+      startDate: monday,
+      endDate: addDays(monday, 20),
+      profileJson: "{}",
+      summaryJson: "{}",
+      active: true,
+      days: { create: days },
+    },
+  });
+}
+
+async function open(page: Page, theme: string, width: number, height = 900) {
+  await page.setViewportSize({ width, height });
+  await page.addInitScript((theme) => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+  }, theme);
+  await page.goto("/schedule");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  await expect(page.getByRole("region", { name: "Mon parcours" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({ content: "[data-tutor-launcher] { display: none !important; }" });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1600);
+}
+
+function report(readings: Reading[]) {
+  expect(readings.length, "text was found to measure").toBeGreaterThan(20);
+  const failing = readings.filter((reading) => reading.ratio < reading.needs);
+  expect(failing, "text below its minimum").toEqual([]);
+}
+
+test.beforeEach(seed);
+test.afterAll(async () => {
+  await db.studySchedule.deleteMany({ where: { title: TITLE } });
+});
+
+for (const theme of ["light", "dark"]) {
+  for (const width of [1440, 390])
+    test(`contrast as it is: ${theme} ${width}`, async ({ page }) => {
+      await open(page, theme, width);
+      report(await measure(page));
+    });
+  for (const aura of ["--aura-sky", "--aura-rose", "--aura-peach"])
+    test(`contrast with ${aura} behind everything: ${theme}`, async ({ page }) => {
+      await open(page, theme, 1440);
+      await page.addStyleTag({
+        content: `.page-wash i { display: none !important; } .page-wash { background: color-mix(in srgb, var(${aura}) calc(var(--wash-share) * 100%), var(--surface-page)) !important; }`,
+      });
+      await page.waitForTimeout(300);
+      report(await measure(page));
+    });
+}
+
+test("the path leads, its weeks are solid, and a week can be opened", async ({ page }) => {
+  await open(page, "light", 1440);
+  const journey = page.getByRole("region", { name: "Mon parcours" });
+  // The path comes first on the page, above the week and the session.
+  const order = await page.evaluate(() => {
+    const regions = [...document.querySelectorAll("section[aria-label]")].map((el) => el.getAttribute("aria-label"));
+    return regions.slice(0, 2);
+  });
+  expect(order[0]).toBe("Mon parcours");
+  await expect(journey.getByRole("img", { name: /Parcours A2 vers B1/ })).toBeVisible();
+  const weeks = journey.getByRole("group", { name: "Semaines du programme" }).getByRole("button");
+  await expect(weeks).toHaveCount(3);
+  // No gradient on any piece of the path (user, 2026-11-08): one solid colour each.
+  const paints = await journey.locator("[class*=weekFill]").evaluateAll((fills) =>
+    fills.map((fill) => getComputedStyle(fill).backgroundImage),
+  );
+  expect(paints).toEqual(["none", "none", "none"]);
+  await expect(weeks.nth(0)).toHaveAttribute("data-state", "done");
+  await expect(weeks.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(weeks.nth(2)).toHaveAttribute("data-state", "future");
+  await weeks.nth(2).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Semaine 3" })).toBeVisible();
+  await expect(weeks.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".pl-week-strip .pl-week-day")).toHaveCount(7);
+  // Ticking an activity of week 3 moves its segment and the validated total.
+  const before = await weeks.nth(2).getAttribute("aria-label");
+  await page.getByRole("button", { name: /^Terminer : / }).first().click();
+  await expect(weeks.nth(2)).not.toHaveAttribute("aria-label", before || "");
+  await expect(page.locator(".pl-metrics article").first()).not.toContainText(/^Pratique validée0 min/);
+});
+
+test("every width and theme: no sideways scroll, every feature reachable", async ({ page }) => {
+  test.setTimeout(180_000);
+  if (shots) fs.mkdirSync(shots, { recursive: true });
+  for (const theme of ["light", "dark"])
+    for (const width of [1440, 1024, 768, 390]) {
+      await open(page, theme, width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${theme} ${width}`).toBe(true);
+      for (const name of ["Adapter mon plan", "Historique", "Nouveau programme", "Supprimer le programme", "Toutes les activités"])
+        await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+      for (const name of ["Aujourd’hui", "Semaine", "Mois"])
+        await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^À rattraper/ })).toBeVisible();
+      if (shots) {
+        const height = await page.evaluate(() => document.documentElement.scrollHeight);
+        await page.addStyleTag({ content: `.page-wash { position: absolute !important; height: ${height}px !important; }` });
+        await page.screenshot({ path: path.join(shots, `schedule-${theme}-${width}.png`), fullPage: true, animations: "disabled" });
+      }
+    }
+});

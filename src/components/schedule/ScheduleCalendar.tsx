@@ -39,7 +39,7 @@ export default function ScheduleCalendar({
     setMonth(localDate(d).slice(0, 7));
   }
   return (
-    <section className="pl-panel pl-calendar">
+    <section className="pl-panel material-panel pl-calendar">
       <header>
         <h2>
           {new Date(`${first}T12:00:00`).toLocaleDateString("fr-FR", {

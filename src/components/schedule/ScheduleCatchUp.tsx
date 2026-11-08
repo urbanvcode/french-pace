@@ -43,7 +43,7 @@ export default function ScheduleCatchUp({
     ...new Set(entries.map(({ activity }) => activity.skill)),
   ];
   return (
-    <section className={`pl-panel ${styles.panel}`} aria-busy={pending}>
+    <section className={`pl-panel material-panel ${styles.panel}`} aria-busy={pending}>
       <header className={styles.header}>
         <div>
           <span className="pl-kicker">À VOTRE RYTHME</span>

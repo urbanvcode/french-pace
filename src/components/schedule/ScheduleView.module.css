@@ -1,0 +1,462 @@
+/* The Planifier (12.13, « Le parcours »). Every value is a token, so changing the tokens changes this
+ * page. Glass over the flag wash; motion only when something changes. */
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+  color: var(--ink);
+}
+.setupActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.setupActions:empty {
+  display: none;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.caption {
+  display: block;
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* ── The path: it leads ── */
+.journey.journey {
+  /* Above the panels below it, which are their own layers, so a tooltip opens over them. */
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+}
+.journeyTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.title {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+.tools {
+  flex-shrink: 0;
+}
+.levels {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+}
+.levelFrom,
+.levelTo {
+  font-size: var(--type-7xl);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.levelFrom {
+  color: var(--ink-muted);
+}
+.levelPercent {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.levelPercent strong {
+  font-size: var(--type-3xl);
+  font-weight: 600;
+}
+.levelPercent span {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+
+/* One segment per week: solid, calm fills from tokens, no gradient (user, 2026-11-08). */
+.weeks {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+}
+.week {
+  display: grid;
+  flex: 1 0 2.5rem;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--r-sm);
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.week:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.weekTrack {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.weekFill {
+  display: block;
+  height: 100%;
+  transform: scaleX(var(--share));
+  transform-origin: left center;
+  background: var(--action-tone);
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.week[data-state="current"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.week[data-state="current"] .weekTrack {
+  border-color: var(--action-tone);
+}
+.week[data-state="current"] .weekFill {
+  opacity: 0.6;
+}
+.week[data-state="future"] .weekFill {
+  opacity: 0;
+}
+.weekName {
+  text-align: start;
+}
+
+/* The four numbers, quiet, in one row. */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.metrics article {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.metricName {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.metricValue {
+  display: grid;
+  gap: 2px;
+}
+.metricValue strong {
+  font-size: var(--type-xl);
+  font-weight: 600;
+}
+.metricValue span {
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.journeyFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Notices and problems sit on the glass too. */
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  font-size: var(--type-sm);
+  color: var(--ink);
+}
+.notice summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.noticeBody {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+}
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--state-incorrect-soft);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+}
+
+/* The views */
+.views {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.viewChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ── Below the path: the week and competences beside the session ── */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.side,
+.main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.session {
+  min-width: 0;
+}
+.panel.panel {
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.panelTitle {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+  color: inherit;
+}
+.nextLink {
+  margin-top: var(--space-3);
+}
+
+/* The week: one line per day, its time by competence under it. */
+.days {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.day {
+  display: grid;
+  gap: 2px;
+  padding-bottom: var(--space-2);
+}
+.dayButton {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  font-size: var(--type-sm);
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.dayButton[aria-pressed="true"] {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+}
+.dayButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.dayName {
+  color: var(--ink-muted);
+}
+.dayName strong {
+  color: var(--ink);
+}
+.dayButton[aria-current="date"] .dayName strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.dayMarks {
+  display: flex;
+  gap: var(--space-1);
+}
+.dayState {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-muted);
+}
+.stack {
+  display: flex;
+  gap: 2px;
+  width: calc(var(--day-share) * (100% - 2 * var(--space-3)));
+  height: 6px;
+  margin: 0 var(--space-3);
+}
+.segment {
+  position: relative;
+  flex-basis: 0;
+  min-width: 4px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+}
+/* The validated share in the competence's colour; the rest stays grey. */
+.segment::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--segment-colour);
+  transform: scaleX(var(--validated-share));
+  transform-origin: left center;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.segment:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.segment[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.skills {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.skills li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-sm);
+}
+.skillName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.skillValue small {
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.skillBar {
+  grid-column: 1 / -1;
+}
+
+.footnote {
+  margin: 0;
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+
+/* History */
+.historyItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.historyMeta {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.historyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.historyActive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 1024px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main {
+    order: -1;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .journey.journey {
+    padding: var(--space-5);
+  }
+  .levelFrom,
+  .levelTo {
+    font-size: var(--type-5xl);
+  }
+  .levelPercent strong {
+    font-size: var(--type-xl);
+  }
+  .views {
+    align-items: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weekFill,
+  .segment::after,
+  .dayButton {
+    transition: none;
+  }
+}

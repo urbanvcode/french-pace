@@ -4,7 +4,8 @@ import {
   Compass,
   Leaf,
 } from "lucide-react";
-import { CorrectIcon } from "@/components/ui/icons";
+import { CorrectIcon, SaveIcon, iconSize } from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
 import type { CSSProperties } from "react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -64,7 +65,7 @@ export default function ScheduleDayDetail({
     }
   }
   return (
-    <section className="pl-panel pl-session" aria-busy={pending}>
+    <section className="pl-panel material-panel pl-session" aria-busy={pending}>
       <div className="pl-session-header">
         <div>
           <span className="pl-kicker">
@@ -265,9 +266,14 @@ export default function ScheduleDayDetail({
                 ? "Échec de l’enregistrement. Votre texte est conservé."
                 : "Notes enregistrées"}
           {(status === "error" || status === "unsaved") && (
-            <button className="pl-text-button" onClick={() => void save()}>
+            <ControlButton
+              variant="quiet"
+              size="row"
+              icon={<SaveIcon size={iconSize.md} />}
+              onClick={() => void save()}
+            >
               Enregistrer à nouveau
-            </button>
+            </ControlButton>
           )}
         </div>
       </div>
