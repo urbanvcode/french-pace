@@ -18,7 +18,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-th {
+.table th {
   padding: 0 var(--space-2) var(--space-2);
   border-bottom: 1px solid var(--line);
   font-weight: 600;
@@ -52,7 +52,7 @@ th[aria-sort="descending"] .sort {
   font-size: var(--type-sm);
   color: var(--ink-muted);
 }
-td {
+.table td {
   padding: var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
