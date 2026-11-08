@@ -86,7 +86,7 @@ test("the competences lead, each row opens its competence, and the totals and se
   await expect(skills.filter({ hasText: "Expression orale" })).not.toContainText("Programme");
   await expect(page.locator("[data-part=streak]")).toHaveText(/Série : 3 jours · record 9 jours/);
   await expect(page.locator("[data-part=recent] a")).toHaveCount(5);
-  await expect(page.getByRole("link", { name: "Planifier" })).toHaveAttribute("href", "/schedule");
+  await expect(page.getByRole("region", { name: "Vos compétences" }).getByRole("link", { name: "Planifier" })).toHaveAttribute("href", "/schedule");
   // Whole row: a click on the far right of the row, away from its text, opens the competence.
   const row = skills.filter({ hasText: "Vocabulaire" });
   const box = (await row.boundingBox())!;
