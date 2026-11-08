@@ -7292,3 +7292,54 @@ No screen needed a replacement style: the base rules already leave raw controls 
 **Not verified.** Routes with an empty test database show few fields or tables, so the check covers what each route renders empty; the user's real data will show more. Firefox and Safari.
 
 **Left for 14.2a.** The other ~125 screen-scoped dark rules in `dark-rules.txt`, most with `!important` and 32 with colour literals; the colour-only `main .page p`/`label`/`small` rules at `:33014`; the `.planner` block at `:36928`, which the 12.13 wizard still uses until stage 5. After this merges, the 12.13 branch drops its dark overrides in `DayRow.module.css` and `ScheduleActivityList.module.css`.
+
+### 12.13 remake, stages 3 to 5 and the close (2026-11-08, version left for the manager, review gate)
+
+The user: "finish the rest for 12.13". After the dark-boxes merge (`737eccbe`, into this branch as `6b497ee4`), the 12.13 dark `!important` overrides in `DayRow.module.css` and `ScheduleActivityList.module.css` are gone (`5f5f2437`).
+
+**Stage 3, Mois and « À rattraper »** (`303f5b83`, `cb36b2ed`).
+- Mois (`ScheduleCalendar`): a quiet grid with no tiles. Each day is its date (rest days muted), a tick when validated, the « Aujourd’hui » badge for today (a ring around the date on a phone, where a cell is too narrow) and the day's competence bar. That bar is now the shared `DayBar`, used by the week rows too. Selected is a quiet fill.
+- « À rattraper » (`ScheduleCatchUp`): one panel with a label, a title and one meta line; one row of `Chip`s (Toutes, each competence with its mark, « 30 min ou moins ») with no counts; one count line; then each missed day as a heading with its rows. The rows are the shared whole-row `DayRow`: the tick validates the activity on its original day, and the row opens the popup.
+
+**Stage 4, « Toutes les activités »** (`0407809e`, `278214f6`, `416befdf`). Four new shared pieces, all at zero in `check:design`:
+- `ui/DataTable`: sortable headers, rows with dividers, the whole row as the target (pointer and keyboard), actions as their own controls, sideways scroll only.
+- `ui/DateRangePicker`: a pill and a month popover, with no native inputs and a `single` mode.
+- `ui/FilterGroup`: one pill per filter, its options in a popover, or icons with tooltips for stages.
+- `ui/SearchField`: the field owns its input's surface.
+
+The list is one panel: label, title and count line, one filter row, then the table, with SkillMark, the stage label, a status `Badge` and the day and tick in a `ControlGroup`. The uppercase eyebrow, native date inputs, split pills, square tiles, inner scroll and bare X are gone.
+
+**Stage 5, the wizard** (`e382bd8b`, `7f58a1fb`, `eb994391`).
+- `ScheduleSetup` uses the steps as `Tabs` (later steps closed), one panel for the step and one for the live summary, `ChoiceCards` for the goal, levels, exam, focus and planning mode, `Chip`s for the hours, `DateRangePicker` (single) for the end date, a `ProgressBar` for what's planned, the type roles, and labelled `ControlButton`s.
+- `ChoiceCards` itself was moved onto tokens and the type roles, with no green, so every screen that uses it changes with it: the exams, reading and premium-voice settings.
+- `src/app/schedule/workspace.css` is removed, along with every `.planner` selector in `globals.css`. Nothing uses the class any more.
+- The first pass at that removal also dropped `globals.css`'s `@import` lines and the first `:root` block. The dark contrast test caught it: buttons fell back to the browser's grey. The file was restored and only the `.planner` rules removed (`eb994391`).
+
+**Found while building.**
+- CSS modules reject bare element selectors (`td`, `th`). One such rule turned every route into a compile error until the rules were scoped to the table.
+- Panels that are one-column grids sized their implicit column to the widest content (the table, the wizard's preview rows). They now use `minmax(0, 1fr)`.
+- A visually hidden caption, absolutely positioned inside the table, escaped the table's sideways scroll and widened the page to 776 px at 390. The table's wrapper is now positioned.
+- A shared row with no tick (a preview) put its title in the content-sized column. Rows without a tick now get two columns.
+- The conformance check had a blind spot: its fixture had nothing missed, so « À rattraper » showed only its empty state. It now leaves one past day undone.
+- A `ChoiceCards` choice card is tall by design and is exempt from the size steps, like rows; compact choices are checked. Marks, badges and shared controls (in their pressed state) are exempt from « painted inner box ».
+
+**Deliberate breaks, each caught and restored from its commit.** Stage 3: a native `select` in the catch-up filters (caught after the fixture fix above). Stage 4: a native date input in the list (« native input »). Stage 5: `text-transform: uppercase` on the wizard's head (« uppercase »).
+
+**The conformance check now covers**, light and dark: Aujourd’hui, Semaine, Mois, « À rattraper » with entries, « Toutes les activités », the wizard's three steps, and the Adapter, Historique, Régénérer, activity and note dialogs.
+
+**Results, final.** Typecheck 0 errors. `check:design` 0 violations, 10 counts lowered in the baseline. `check-green` 0. `npm test`: 2,983 tests, 2,982 passed, 0 failed, 1 known TODO. Browser, retries off, 1 worker: `planifier`, `planner`, `schedule-overhaul`, `scheduled-activities`, `planner-resume`, `planner-writing-handoff`, `planner-creation-recovery`, `dark-boxes`, `dashboard`, `home-contrast`, `sidebar`, `shelf`, `on-demand-layout`, `confirmation-dialog`, `planifier-audit`: 225 passed, 2 skipped (existing skips), 1 failed. The failure is `scheduled-activities:1208`, the cold-run hover test traced in the 12.13 section above (the activity is fetched again while the pointer rests on a word). It belongs to the activity loader, not this chunk. Shots of every state, light and dark: `12.13-datainal\`.
+
+**For 14.0 and 14.2a.**
+- The legacy `PlannerDialog` and its `PlannerDialog.module.css` stay for on-demand and scheduled activities, the listening player and card updates. So do about 360 bare `pl-*` rules in `globals.css` that may serve them.
+- `ActivityBoard` keeps its tile mode for those screens.
+- About 125 screen-scoped dark rules (`dark-boxes-data\dark-rules.txt`).
+- `VisualSelect` and `VisualOptions` are no longer used by the Planifier.
+
+**Not verified.** I didn't look at it live: the manager syncs it into 3100. No video of the moments. Firefox, Safari, a screen reader. With the AI provider set to manual, the wizard's review step shows its manual exchange through the existing `ManualExchange`, which isn't restyled.
+
+**Changelog bullets** (learner-visible):
+- Planifier redesigned: your path to the target level leads, with one bar per week coloured by the competences you practised, and every part of the page in the same calm style in light and dark.
+- Your day reads as one card: the day's thread (topic, situation, words of the day you can hover, grammar point, next step), the activities as simple rows you can tick, and « Valider la journée ».
+- « Semaine » shows the whole week day by day, Mois is a calm month with today marked, and « À rattraper » groups missed activities by day with simple filters.
+- « Toutes les activités » has a new table: click anywhere on a row to open the activity, pick dates in a calendar, and filter by competence, stage, level or status.
+- Creating a programme is a clearer three-step wizard with a live summary of your path.
