@@ -24,14 +24,24 @@
   background: color-mix(in srgb, var(--tone) var(--panel-tint-share), transparent);
   color: var(--tone);
 }
-[data-tone="listening"] { --tone: var(--skill-listening); }
-[data-tone="speaking"] { --tone: var(--skill-speaking); }
-[data-tone="reading"] { --tone: var(--skill-reading); }
-[data-tone="writing"] { --tone: var(--skill-writing); }
-[data-tone="grammar"] { --tone: var(--skill-grammar); }
-[data-tone="vocabulary"] { --tone: var(--skill-vocabulary); }
+.heading[data-tone="listening"],
+.rowMark[data-tone="listening"] { --tone: var(--skill-listening); }
+.heading[data-tone="speaking"],
+.rowMark[data-tone="speaking"] { --tone: var(--skill-speaking); }
+.heading[data-tone="reading"],
+.rowMark[data-tone="reading"] { --tone: var(--skill-reading); }
+.heading[data-tone="writing"],
+.rowMark[data-tone="writing"] { --tone: var(--skill-writing); }
+.heading[data-tone="grammar"],
+.rowMark[data-tone="grammar"] { --tone: var(--skill-grammar); }
+.heading[data-tone="vocabulary"],
+.rowMark[data-tone="vocabulary"] { --tone: var(--skill-vocabulary); }
 /* Flag white would vanish on a light page, so headings use the flag's two strong colours. */
-[data-tone="flag-1"] { --tone: var(--flag-1); }
-[data-tone="flag-3"] { --tone: var(--flag-3); }
-:global(html[data-theme="dark"]) [data-tone="flag-1"] { --tone: var(--flag-1-bright); }
-:global(html[data-theme="dark"]) [data-tone="flag-3"] { --tone: var(--flag-3-bright); }
+.heading[data-tone="flag-1"],
+.rowMark[data-tone="flag-1"] { --tone: var(--flag-1); }
+.heading[data-tone="flag-3"],
+.rowMark[data-tone="flag-3"] { --tone: var(--flag-3); }
+:global(html[data-theme="dark"]) .heading[data-tone="flag-1"],
+:global(html[data-theme="dark"]) .rowMark[data-tone="flag-1"] { --tone: var(--flag-1-bright); }
+:global(html[data-theme="dark"]) .heading[data-tone="flag-3"],
+:global(html[data-theme="dark"]) .rowMark[data-tone="flag-3"] { --tone: var(--flag-3-bright); }
