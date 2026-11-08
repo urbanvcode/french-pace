@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+15 — 2026-11-08 · Development
+
+- New « Mes progrès » page: your six competences side by side, with the sessions you finished in the last 8 weeks and, with a programme, the minutes you validated in each.
+- Click a competence on « Mes progrès » to open it; your totals, streak and latest sessions sit beside them.
+- « Mes progrès » is now in the menu under « Votre espace », and the Planifier's path card links to it.
+- Home's « Mes progrès » link now opens the page instead of reloading home.
+
 ## 1.7.15+14 — 2026-11-08 · Development
 
 - Planifier redesigned: your path to the target level leads, with one bar per week coloured by the competences you practised, and every part of the page in the same calm style in light and dark.
