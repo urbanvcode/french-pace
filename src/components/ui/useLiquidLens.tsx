@@ -40,7 +40,8 @@ const bendAllowed = () => document.documentElement.dataset.liquidBend !== "off";
 
 /**
  * True while reading text lies behind the piece. Checked again on scrolling, resizing, the page
- * changing under it and the row moving to another side, at most once a frame.
+ * changing under it, an animation or transition ending (a card sliding in under it) and the row moving
+ * to another side, at most once a frame, and once a second whatever happens, as a backstop.
  */
 function useTextBehind(element: HTMLElement | null, watch: boolean, within?: string) {
   const [behind, setBehind] = useState(false);
@@ -66,8 +67,13 @@ function useTextBehind(element: HTMLElement | null, watch: boolean, within?: str
     size.observe(element);
     addEventListener("scroll", soon, { capture: true, passive: true });
     addEventListener("resize", soon);
+    const settled = ["animationend", "transitionend", "load"] as const;
+    for (const name of settled) document.addEventListener(name, soon, true);
+    const backstop = setInterval(soon, 1000);
     return () => {
       cancelAnimationFrame(frame);
+      clearInterval(backstop);
+      for (const name of settled) document.removeEventListener(name, soon, true);
       page.disconnect();
       root.disconnect();
       size.disconnect();

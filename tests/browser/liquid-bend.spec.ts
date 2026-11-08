@@ -76,7 +76,7 @@ const bendingOverText = (page: Page) =>
         range.selectNodeContents(node);
         for (const b of range.getClientRects())
           if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
-            found.push(`${piece.className.toString().slice(0, 30)} over “${node.textContent.trim().slice(0, 20)}”`);
+            found.push(`${[...piece.attributes].map((a) => a.name).filter((n) => n.startsWith("data-")).join(" ")} [${Math.round(a.top)}–${Math.round(a.bottom)}] over [${Math.round(b.top)}–${Math.round(b.bottom)}] “${node.textContent.trim().slice(0, 20)}”`);
       }
     }
     return found;
@@ -132,10 +132,15 @@ test("bending off is there before the first paint, survives a reload and leaves 
 for (const side of ["left", "center", "right"])
   test(`row on the ${side}: never bends over reading text, scrolling or still`, async ({ page }) => {
     await page.setViewportSize(desk);
+    // With today's schedule, as the badge tests have it: the page is the same whatever runs beside it.
+    await seedToday();
     await prepare(page, { shelfSide: side });
     await page.goto("/");
     const row = page.locator("[data-shelf-capsule] [data-shelf-surface]");
     await expect(row).toBeVisible();
+    // Home's cards slide in as it opens: once they've settled, nothing under the row may be bent.
+    await page.waitForTimeout(1200);
+    expect(await bendingOverText(page), "after the page settled").toEqual([]);
     await addReading(page);
     // An empty stretch at the very end, so the row has nothing to read behind it there.
     await page.evaluate(() => {
