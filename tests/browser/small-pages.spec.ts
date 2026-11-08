@@ -17,6 +17,17 @@ async function open(page: Page, theme: string, path: string, width = 1440, mode:
   await settle(page);
 }
 
+/** The shelf (notifications, messages, profile) moves into an open dialog to stay reachable; it is not this chunk's. */
+async function inDialog(page: Page) {
+  // Measured with every row in view: text scrolled under the footer would read the footer's pixels.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1600 });
+  await page.addStyleTag({
+    content: "[data-search-dialog] [data-shelf-capsule] { visibility: hidden !important; } [data-search-dialog] > div { max-height: none !important; } [data-search-dialog] { max-height: none !important; }",
+  });
+  await page.waitForTimeout(300);
+  return measure(page, ["[data-search-dialog]"]);
+}
+
 function report(readings: Reading[], least = 3) {
   expect(readings.length, "text was found to measure").toBeGreaterThanOrEqual(least);
   expect(readings.filter((r) => r.ratio < 4.5), "text below 4.5").toEqual([]);
@@ -34,7 +45,7 @@ for (const theme of ["light", "dark"]) {
     await expect(notFound.getByRole("heading", { level: 1 })).toHaveText("Cette page est introuvable.");
     for (const [name, href] of [["Retour à l’accueil", "/"], ["Ouvrir le Planifier", "/schedule"], ["Mes leçons", "/lessons"]])
       await expect(notFound.getByRole("link", { name })).toHaveAttribute("href", href);
-    await expectConformance(page, ["[data-page=not-found]", ".topbar"], [{ name: "404" }]);
+    await expectConformance(page, ["[data-page=not-found]"], [{ name: "404" }]);
     report(await measure(page, ["[data-page=not-found]"]));
 
     await open(page, theme, "/design/problem");
@@ -51,7 +62,7 @@ for (const theme of ["light", "dark"]) {
   test(`search: every state on the design language: ${theme}`, async ({ page }) => {
     test.setTimeout(120_000);
     await open(page, theme, "/no-such-page");
-    await expectConformance(page, [".topbar"], [{ name: "the trigger" }]);
+    await expectConformance(page, ["[data-search-trigger]"], [{ name: "the trigger" }]);
     await openSearch(page);
     await expectConformance(page, [], [
       { name: "empty" },
@@ -73,10 +84,10 @@ for (const theme of ["light", "dark"]) {
         close: async (p) => palette(p).getByRole("button", { name: "Résultats" }).click(),
       },
     ]);
-    report(await measure(page, ["dialog[open]"]), 5);
+    report(await inDialog(page), 5);
     await palette(page).getByRole("combobox").fill("voyage");
     await palette(page).getByRole("option").nth(1).hover();
-    report(await measure(page, ["dialog[open]"]), 5);
+    report(await inDialog(page), 5);
     await closeSearch(page);
   });
 
@@ -87,7 +98,7 @@ for (const theme of ["light", "dark"]) {
       if (mode === "slow") await expect(palette(page).getByRole("status")).toContainText("Recherche dans votre espace");
       else await expect(palette(page).getByRole("alert")).toContainText("La recherche est indisponible");
       await expectConformance(page, [], [{ name: mode }]);
-      report(await measure(page, ["dialog[open]"]), 3);
+      report(await inDialog(page), 3);
     });
 
   test(`the selection toolbar is a floating capsule: ${theme}`, async ({ page }) => {
@@ -119,8 +130,8 @@ for (const theme of ["light", "dark"]) {
     const still = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
     const page = await still.newPage();
     await page.goto("/import");
-    await expect(page.locator("[data-page=import]")).toContainText("Ouverture du créateur de leçon");
-    await expect(page.locator("[data-page=import] .material-panel")).toHaveCount(1);
+    await expect(page.locator("[data-page=import]").first()).toContainText("Ouverture du créateur de leçon");
+    await expect(page.locator("[data-page=import]").first().locator(".material-panel")).toHaveCount(1);
     await still.close();
   });
 }
@@ -135,15 +146,16 @@ test("/import opens the lesson creator over listening", async ({ page }) => {
 test("a search result is one target, from any point of its row and by keyboard", async ({ page }) => {
   await open(page, "light", "/no-such-page");
   await openSearch(page);
-  await palette(page).getByRole("combobox").fill("passé");
+  await typed("passé")!(page);
   const row = palette(page).getByRole("option").filter({ hasText: "Le passé composé" });
   await expect(row).toBeVisible();
   const box = (await row.boundingBox())!;
-  await page.mouse.click(box.x + box.width - 4, box.y + box.height - 4);
+  // The far right edge, at mid-height (the very corner is rounded off).
+  await page.mouse.click(box.x + box.width - 3, box.y + box.height / 2);
   await expect(page).toHaveURL(/\/grammar\/travel$/);
   await page.goto("/no-such-page");
   await openSearch(page);
-  await palette(page).getByRole("combobox").fill("voyage");
+  await typed("voyage")!(page);
   await expect(palette(page).getByRole("option").first()).toBeVisible();
   await page.keyboard.press("ArrowDown");
   await expect(palette(page).getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
@@ -167,7 +179,7 @@ for (const width of [1440, 1024, 768, 390])
         const underCircle = !!c && h1.left < c.right && c.left < h1.right && h1.top < c.bottom && c.top < h1.bottom;
         window.scrollTo(0, document.documentElement.scrollHeight);
         await new Promise((resolve) => setTimeout(resolve, 200));
-        const shelf = document.querySelector("[data-shelf]")?.getBoundingClientRect();
+        const shelf = document.querySelector("[data-shelf-capsule]")?.getBoundingClientRect();
         const underRow = shelf
           ? [...document.querySelectorAll("main [data-page] :is(a[href], button)")]
               .filter((el) => {

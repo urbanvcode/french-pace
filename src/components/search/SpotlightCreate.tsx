@@ -93,7 +93,7 @@ export default function SpotlightCreate({
     if (item.create === "word") {
       const button = (
         event.currentTarget as HTMLFormElement
-      ).querySelector<HTMLButtonElement>(".word-collection-action");
+      ).querySelector<HTMLButtonElement>("[data-word-save]");
       if (button && !button.disabled) button.click();
       return;
     }
@@ -342,6 +342,7 @@ export default function SpotlightCreate({
                 context=""
                 disabled={!topic.trim()}
                 keepOpen
+                control
                 pending={pending}
                 retryJobId={
                   job && ["failed", "stopped"].includes(job.status)

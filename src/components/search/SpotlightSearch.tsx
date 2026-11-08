@@ -225,6 +225,7 @@ export default function SpotlightSearch() {
   return (
     <>
       {prefs.spotlight.showTrigger && (
+        <div className={s.triggerSlot} data-search-trigger>
         <ControlButton
           size="row"
           className={s.trigger}
@@ -238,10 +239,12 @@ export default function SpotlightSearch() {
           <span className={s.triggerWord}>Rechercher partout</span>
           {label && <kbd className={s.kbd}>{label}</kbd>}
         </ControlButton>
+        </div>
       )}
       {createPortal(
         <dialog
           ref={dialog}
+          data-search-dialog
           className={`material-dialog motion-enter ${s.dialog}`}
           aria-labelledby={`${id}-title`}
           onCancel={(event) => {
