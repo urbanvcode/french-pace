@@ -685,6 +685,40 @@ test.describe("home readability", () => {
     await expect(home.getByRole("region", { name: "À la une" })).not.toHaveAttribute("data-tint", /./);
   });
 
+  test("the review panel leads with its count, shows the words waiting longest, and each opens its card", async ({
+    page,
+  }) => {
+    await db.vocabularyItem.deleteMany({ where: { normalizedKey: "home-read-due" } });
+    await db.vocabularyItem.create({
+      data: {
+        french: "l’échéance",
+        english: "deadline",
+        partOfSpeech: "nom",
+        saved: true,
+        normalizedKey: "home-read-due",
+        nextReviewDate: new Date("2000-01-01T00:00:00Z"),
+        detailsJson: JSON.stringify(card("l’échéance", "nom")),
+      },
+    });
+    try {
+      await page.goto("/");
+      const panel = page.getByRole("region", { name: "Mots à revoir" });
+      const count = panel.locator("strong");
+      const size = await count.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      const rest = await panel.locator("strong + span").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      expect(size).toBeGreaterThan(rest * 1.8);
+      const chips = panel.getByRole("button", { name: /^Ouvrir la fiche : / });
+      expect(await chips.count()).toBeGreaterThan(0);
+      expect(await chips.count()).toBeLessThanOrEqual(4);
+      await expect(chips.first()).toHaveAccessibleName("Ouvrir la fiche : l’échéance");
+      await expect(panel.getByRole("link", { name: "Réviser mes mots" })).toBeVisible();
+      await chips.first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    } finally {
+      await db.vocabularyItem.deleteMany({ where: { normalizedKey: "home-read-due" } });
+    }
+  });
+
   test("a headline is the row's lead, its source quieter beneath, two lines at most", async ({ page }) => {
     await page.goto("/");
     const row = page.getByRole("region", { name: "À la une" }).locator("li").first();

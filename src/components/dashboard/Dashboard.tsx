@@ -18,6 +18,7 @@ import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import TodayPlanCard from "./TodayPlanCard";
 import DailyWordSpotlight from "./DailyWordSpotlight";
 import NewsSuggestions from "./NewsSuggestions";
+import DueWords from "./DueWords";
 import CreationMenu from "./CreationMenu";
 import s from "./Dashboard.module.css";
 
@@ -79,7 +80,7 @@ export default function Dashboard({
             material="panel"
             padding="none"
             tint="vocabulary"
-            className={`${s.panel} ${s.nudge} ${s.review} motion-enter`}
+            className={`${s.panel} ${s.review} motion-enter`}
             style={{ "--motion-order": 9 } as CSSProperties}
             aria-label="Mots à revoir"
           >
@@ -96,6 +97,7 @@ export default function Dashboard({
                 <p>Votre vocabulaire vous attend</p>
               )}
             </div>
+            {data.dueWords > 0 && <DueWords words={discoveries.dueWords} />}
             <ControlLink
               href={data.dueWords ? "/flashcards?mode=vocabulary" : "/vocabulary"}
               size="row"
