@@ -683,7 +683,6 @@ export default function ScheduleView({
       )}
       <div className={s.views}>
         <Tabs<View>
-          className="material-frost"
           label="Vue du programme"
           value={view === "activities" ? ("" as View) : view}
           onChange={selectView}
@@ -845,7 +844,7 @@ export default function ScheduleView({
               style={{ "--motion-order": 2 } as CSSProperties}
               aria-label="Vos compétences"
             >
-              <span className={t.label}>Programme complet</span>
+              <span className={t.label}>Pratique cumulée · programme complet</span>
               <h2 className={t.panelTitle}>Vos compétences</h2>
               <p className={t.meta} data-part="skill-summary">
                 {done === 0

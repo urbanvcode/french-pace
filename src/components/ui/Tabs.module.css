@@ -64,6 +64,10 @@
   padding: 5px 15px;
   border-radius: var(--r-pill);
 }
+/* Full ink in a segmented bar: it often sits on a page's colour wash (12.13, measured at 4.23). */
+.segmented .tab {
+  color: var(--ink);
+}
 .segmented .tab[aria-selected="true"] {
   background: var(--surface-card);
   color: var(--ink);
@@ -78,6 +82,9 @@
   color: var(--ink) !important;
 }
 :global(html[data-theme="dark"]) .tab[aria-selected="true"] {
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .segmented .tab {
   color: var(--ink) !important;
 }
 :global(html[data-theme="dark"]) .segmented .tab[aria-selected="true"] {

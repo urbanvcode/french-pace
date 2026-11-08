@@ -206,7 +206,8 @@ test("whole programme list sorts, searches, opens details and saves the correct 
   await rows.first().locator("td").nth(1).getByRole("button").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCSS("width", "860px");
+  // The activity popup is the shared one (12.13), at the Dialog's wide size.
+  await expect(page.getByRole("dialog")).toHaveCSS("width", "720px");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Fermer", exact: true })
@@ -271,7 +272,8 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   await expect(
     dialog.getByRole("heading", { name: "La méthode" }),
   ).toBeVisible();
-  await expect(dialog.locator("[data-part=dialog-icon] svg")).toHaveCount(1);
+  // One meta line carries the competence mark (12.13), no icon tile above the title.
+  await expect(dialog.locator("[data-part=activity-detail] > p").first().locator("svg").first()).toBeVisible();
   expect((await dialog.locator("h2").first().innerText()).length).toBeLessThan(
     120,
   );

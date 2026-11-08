@@ -241,6 +241,9 @@ for (const theme of ["light", "dark"])
       {
         name: "An activity’s popup",
         open: async (p) => {
+          // Today can be a rest day: open a study day first.
+          await p.getByRole("button", { name: "Semaine suivante", exact: true }).first().click();
+          await p.locator("[data-part=week-day]").first().click();
           await p.getByRole("button", { name: /^Voir les consignes/ }).first().click();
           await expect(p.locator("dialog:modal")).toBeVisible();
         },
@@ -252,7 +255,7 @@ for (const theme of ["light", "dark"])
       {
         name: "Note du jour",
         open: async (p) => {
-          await p.getByRole("button", { name: /^(Ajouter|Modifier) la note$/ }).click();
+          await p.getByRole("button", { name: /^(Ajouter une|Modifier la) note$/ }).click();
           await expect(p.locator("dialog:modal")).toBeVisible();
         },
         close: async (p) => {
