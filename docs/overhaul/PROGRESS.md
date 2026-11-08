@@ -7162,3 +7162,45 @@ Branch `claude/overhaul-12.21-liquid-glass`, cut from `6d7c7309`. Version not ch
 - Glass never bends over text: while reading text is behind the circle, the row or the badge, it shows plain blur and the bright rim instead, at every row position and while scrolling.
 - New in Réglages, Apparence: « Verre qui courbe le fond », to turn the bending off. Saved with the appearance, kept in backups, shown from the first paint.
 - The row of marks now bends as one surface, the tutor's mark included.
+
+### 12.13 Planifier, « Le parcours » (2026-11-08, version left for the manager, review gate)
+
+In plain words: the Planifier now leads with the path to the target level. The two levels sit at either end, with the share of practice validated between them and one bar per week under them. Each week's bar fills with the colours of the competences actually practised. Below are the week, the competences, the next step and the day's session, all on glass over the flag wash. Every feature it had is still there.
+
+**How it got here.** Three samples at `/design/planifier` (`37cb89cd`): A « La séance », B « Le parcours », C « La semaine ». The user picked B and said "i dont like the graident frenchncolours in s1 s2 s3", so the manager asked for solid fills. Then the user, directly: "instead of black it can be diviided based on the competencities activity colour that student did", and after seeing it live, "make the colour distrubution cleaner, maybe lets not show colours if student dindt practice it looks like a mess". The sample route is gone.
+
+**What changed.**
+- `ScheduleView.tsx` rewritten, with the new `ScheduleView.module.css`. One glass panel leads: kicker, the programme's title (the page's `h1`), the utilities in one capsule (régénérer, adapter, historique, nouveau, supprimer), A2 … % … B1, the week bars, the four numbers in a quiet row, then the start date, the streak and the target date. Clicking a week bar opens that week.
+- Week bars: the validated width is split into solid blocks, one per competence, in its `skill-appearance` colour. `weekBlocks` (`src/lib/schedule/week-blocks.ts`) keeps them clean: the same order every week, only competences making up at least 15 % of the week's validated time, at most three. Nothing validated means no colour. No gradient anywhere on the path.
+- Views as `Chip` pills: Aujourd'hui, Semaine, Mois, À rattraper (with its count), plus « Toutes les activités » as a round icon button. Below them, two columns. One side has the week (each day a row with its competence marks, its state, and its time by competence as a thin bar whose segments open that day), « Vos compétences » and « Prochaine étape ». The other has the session, the month or the catch-up list. The full list stays full width. At 1024 and below the session comes first.
+- Kept: regenerate, adapt with preview, history (resume, regenerate, delete), new programme, delete with the shared confirmation, notices and warnings, the « Réessayer » retry, background preparation of today's practice, notes, validating the day, the footnote. Word hover stays in the session (`ScheduleDayDetail`, `ActivityCards`).
+- Shared set: six icons named in `icons.ts` (`PreviousIcon`, `NextIcon`, `AllActivitiesIcon`, `StreakIcon`, `RestDayIcon`, `MilestoneIcon`). No new animation: the day changes with `motion-step-forward`, and bars and segments grow with the shared slow-reveal timing, turned off under reduced motion.
+- The panels inside the page (`ScheduleDayDetail`, `ScheduleCalendar`, `ScheduleCatchUp`, `ScheduleActivityList`) take `material-panel`. `workspace.css` loses the rules for the removed header, metrics, tabs, strip, chart and side column, and no longer paints over `material-panel`.
+- `ScheduleRegenerate.tsx` and `ScheduleDayDetail.tsx` moved onto `ControlButton` and `icons.ts`.
+- About 80 rules in `globals.css` still paint the old `pl-*` class names, so the new parts use `data-part` hooks instead. `planner.spec.ts` selectors follow.
+
+**Found while building.**
+- Planifier's old class names (`pl-week-strip`, `pl-chart-*`, `pl-metrics`, `pl-skills`, `pl-milestone`) are still styled in `globals.css` and pulled the new layout apart. The new markup doesn't use them.
+- The live copy's `/schedule` answered 500 after the sync: a server render failing with « Element type is invalid ». A clean server rendered it, and restarting 3100 fixed it (a stale server bundle, confirmed by the manager). `planifier.spec` now checks the server's own answer, since the client recovers and a browser check alone misses it.
+- `scheduled-activities:35` clicked « Masquer la barre latérale » at desktop width. Since 12.20 that button exists only for a phone's drawer (`Navbar.tsx:338`). The spec now reaches compact through its saved setting, as `sidebar-refresh` does.
+
+**Tests.**
+- `tests/browser/planifier.spec.ts` (new, 13): text contrast at 4.5 or more on real pixels (`measureTextContrast`, scope `.planner`, a tall window so every panel is measured), light and dark at 1440 and 390, plus `--aura-sky`, `--aura-rose` and `--aura-peach` forced behind everything in both themes. `/schedule`'s server answer is 200 with no undefined component. The path leads, no gradient on any piece, the listening block takes `--skill-listening`, the week states, opening week 3, and ticking an activity moves its bar. No sideways scroll and every control reachable at 1440, 1024, 768 and 390 in both themes.
+- `tests/week-blocks.test.ts` (new, 4): nothing validated draws nothing, small parts are left out, at most three in a fixed order, unknown competences get no colour.
+- `planner.spec.ts`: selectors moved to `data-part`. `scheduled-activities.spec.ts:35`: compact from its setting.
+
+**Deliberate breaks, both caught, restored from commits (`bb45e911`, `9d37563a`); logs in `fp-work\12.13-data`.** (1) `MilestoneIcon` exported as `undefined`: the server logs « Element type is invalid » and every `planifier.spec` test fails. (2) A flag gradient on the week blocks: the path test fails on its no-gradient check.
+
+**Results.** Typecheck 0 errors (besides a stale generated route type in `.next-e2e` for the removed sample). `check:design` 0 violations; `ScheduleView.tsx`, `ScheduleView.module.css`, `ScheduleRegenerate.tsx`, `week-blocks.ts` and `workspace.css` at zero. `check-green` 0. `npm test` on the final code: 2,983 tests, 2,982 passed, 0 failed, 1 known TODO (`week-blocks` included). Browser, retries off, 1 worker (the config's): `planner`, `schedule-overhaul`, `scheduled-activities`, `planner-resume`, `planner-writing-handoff`, `planner-creation-recovery`, `planifier`, `sidebar`, `shelf`, `home-contrast`, `dashboard`, `confirmation-dialog`: 195 passed, 2 failed, 2 skipped. Both failures were fixed and passed when run again: `planner:349` (the « Pratique cumulée » line, restored) and `scheduled-activities:35`. Later runs: `planifier` + `planner` 23 passed; `planifier` + `scheduled-activities` 51 passed, 1 failed (below).
+
+**Open, not this chunk.** `scheduled-activities:1208` fails on a cold first run and passes warm (1 failure in 4 repeats). Traced: the activity is fetched again about 700 ms after the first load (three more `/api/scheduled-activities` requests). That re-renders the question while the pointer rests on a word, so the hover tooltip is cleared and never returns. The fix belongs in the activity loader (fetch once) or the spec (hover after loading settles).
+
+**For 14.0, lightly touched here.** `ScheduleCalendar.tsx` (a raw day button, direct Lucide), `ScheduleCatchUp.tsx` and its module, `ScheduleActivityList.tsx` and its module, `ScheduleSetup.tsx` (9 raw buttons), `PlannerPrimitives.tsx` (dialog close and weekday picker), `ActivityBoard.tsx`, `GenerationProgress.tsx`, and the old `pl-*` Planifier rules in `globals.css`.
+
+**Not verified.** I didn't look at it live: the manager syncs it into 3100. No video of the bars and segments growing. Firefox, Safari and a screen reader weren't tried. The setup wizard was only placed on the wash, not restyled.
+
+**Changelog bullets.**
+- Planifier redesigned: the path to your target level leads, with both levels, the share of practice validated and one bar per week, on glass over the flag colours.
+- Each week's bar fills with the colours of the competences you actually practised, always in the same order, with small parts left out so it stays clean.
+- The week shows each day with its competences and its time by competence, beside your session, with « Vos compétences » and « Prochaine étape » under it.
+- Views are pills (Aujourd'hui, Semaine, Mois, À rattraper with its count), and the programme's tools sit in one capsule.
