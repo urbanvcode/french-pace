@@ -3,7 +3,6 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ScheduleRegenerate from "./ScheduleRegenerate";
 import ScheduleActivityList from "./ScheduleActivityList";
-import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -25,6 +24,7 @@ import {
   RestDayIcon,
   RevealIcon,
   StreakIcon,
+  WarningIcon,
   TodayIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -32,6 +32,7 @@ import { patch, post } from "@/components/ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Chip from "@/components/ui/Chip";
+import Tabs from "@/components/ui/Tabs";
 import PageWash from "@/components/ui/PageWash";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -420,6 +421,7 @@ export default function ScheduleView({
               />
               <ControlButton
                 variant="icon"
+                danger
                 tooltip="Supprimer ce programme"
                                 disabled={pending}
                 aria-label={`Supprimer ${item.title}`}
@@ -478,7 +480,7 @@ export default function ScheduleView({
   const lastStudy = studyDays.at(-1)?.dateKey || schedule.endDate;
   const unplanned = Math.max(0, benchmark * 60 - planned);
   return formatQuotedNodes((
-    <div className={`planner ${s.page}`}>
+    <div className={s.page} data-part="planifier">
       <PageWash />
       <Surface
         as="section"
@@ -537,6 +539,7 @@ export default function ScheduleView({
             </ControlButton>
             <ControlButton
               variant="icon"
+              danger
               tooltip="Supprimer le programme"
               aria-label="Supprimer le programme"
               disabled={pending}
@@ -632,36 +635,34 @@ export default function ScheduleView({
               <span>volume de référence : {benchmark} h</span>
             </span>
           </div>
-          <div>
-            <span className={s.metricName}>Semaine {week}</span>
-            <span className={s.metricValue}>
-              <strong>
-                {weeklyTotal ? Math.round((weeklyDone / weeklyTotal) * 100) : 0} %
-              </strong>
-              <span>
-                {formatMinutes(weeklyDone)} / {formatMinutes(weeklyTotal)} validées
-              </span>
-            </span>
-          </div>
-          <div>
-            <span className={s.metricName}>Dernière séance prévue</span>
-            <span className={s.metricValue}>
-              <strong>{formatDate(lastStudy)}</strong>
-              <span>
-                {Math.round(unplanned / 60) > 0
-                  ? `${formatMinutes(unplanned)} restent à programmer`
-                  : "Le volume du parcours est planifié"}
-              </span>
-            </span>
-          </div>
         </div>
-        <p className={s.journeyFoot}>
-          <span>{formatDate(schedule.startDate)}</span>
-          <span className={s.streak}>
-            <StreakIcon size={iconSize.sm} aria-hidden="true" />
-            {streakState.currentStreak} jours de régularité
+        <p className={`${t.meta} ${s.journeyFoot}`}>
+          <span>
+            {formatDate(schedule.startDate)} → {formatDate(schedule.endDate)}
+            {Math.round(unplanned / 60) > 0
+              ? ` · ${formatMinutes(unplanned)} restent à programmer`
+              : ` · dernière séance le ${formatDate(lastStudy)}`}
           </span>
-          <span>Objectif : {formatDate(schedule.endDate)}</span>
+          {streakState.currentStreak > 0 && (
+            <span className={s.streak}>
+              <StreakIcon size={iconSize.sm} aria-hidden="true" />
+              {streakState.currentStreak} jour{streakState.currentStreak > 1 ? "s" : ""} de régularité
+            </span>
+          )}
+        </p>
+        {(summary.warning || Number(summary.uncoveredMinutes) > 0) && (
+          <p className={`${t.meta} ${s.warning}`} data-part="warning">
+            <WarningIcon size={iconSize.sm} aria-hidden="true" />
+            <span>
+              {summary.warning
+                ? `Rythme intensif : activités plafonnées à 3 h 30. ${summary.warning}`
+                : `${formatMinutes(Number(summary.uncoveredMinutes))} du parcours restent à programmer après la date cible.`}
+            </span>
+          </p>
+        )}
+        <p className={t.meta}>
+          Les minutes validées sont celles des activités cochées, pas un temps chronométré, et la
+          progression n’est pas une certification CECR.
         </p>
       </Surface>
       {notice && (
@@ -670,18 +671,6 @@ export default function ScheduleView({
         </p>
       )}
       {!modal && errors}
-      {summary.warning && (
-        <details className={s.notice} data-part="warning">
-          <summary>Rythme intensif · activités plafonnées à 3 h 30</summary>
-          <span className={s.noticeBody}>{summary.warning}</span>
-        </details>
-      )}
-      {Number(summary.uncoveredMinutes) > 0 && (
-        <p className={s.notice} data-part="warning">
-          {formatMinutes(Number(summary.uncoveredMinutes))} du parcours restent
-          à programmer après la date cible.
-        </p>
-      )}
       {finished && (
         <div className={s.notice} data-part="notice">
           <strong>Toutes vos séances sont validées.</strong>
@@ -692,31 +681,19 @@ export default function ScheduleView({
           </span>
         </div>
       )}
-      <nav className={s.views} aria-label="Vue du programme">
-        <div className={s.viewChips}>
-          <Chip
-            icon={<TodayIcon size={iconSize.sm} />}
-            selected={view === "today"}
-            onClick={() => selectView("today")}
-          >
-            Aujourd’hui
-          </Chip>
-          <Chip selected={view === "week"} onClick={() => selectView("week")}>
-            Semaine
-          </Chip>
-          <Chip selected={view === "month"} onClick={() => selectView("month")}>
-            Mois
-          </Chip>
-          <Chip
-            icon={<HistoryIcon size={iconSize.sm} />}
-            selected={view === "catchup"}
-            count={missed.length}
-            aria-label={`À rattraper · ${missed.length}`}
-            onClick={() => selectView("catchup")}
-          >
-            À rattraper
-          </Chip>
-        </div>
+      <div className={s.views}>
+        <Tabs<View>
+          className="material-frost"
+          label="Vue du programme"
+          value={view === "activities" ? ("" as View) : view}
+          onChange={selectView}
+          items={[
+            { id: "today", label: "Aujourd’hui" },
+            { id: "week", label: "Semaine" },
+            { id: "month", label: "Mois" },
+            { id: "catchup", label: `À rattraper · ${missed.length}` },
+          ]}
+        />
         <ControlButton
           variant="icon"
           size="row"
@@ -727,7 +704,7 @@ export default function ScheduleView({
         >
           <AllActivitiesIcon size={iconSize.md} />
         </ControlButton>
-      </nav>
+      </div>
       {view === "activities" ? (
         <ScheduleActivityList
           days={days}
@@ -782,6 +759,11 @@ export default function ScheduleView({
                 {weekDays.map((d) => {
                   const list = activitiesFor(d);
                   const daySkills = [...new Set(list.map((a) => a.skill))];
+                  const dayMinutes = list.reduce((sum, a) => sum + a.minutes, 0);
+                  const maxMinutes = Math.max(
+                    1,
+                    ...weekDays.map((w) => activitiesFor(w).reduce((sum, a) => sum + a.minutes, 0)),
+                  );
                   const skillNames = daySkills.map((key) => skills[key]?.label || key).join(", ");
                   const name = WEEKDAYS[weekday(d.dateKey) - 1];
                   return (
@@ -789,7 +771,7 @@ export default function ScheduleView({
                       <SurfaceButton
                         className={s.dayButton}
                         data-part="week-day"
-                        aria-label={`${name} ${Number(d.dateKey.slice(-2))}, ${d.isRestDay ? "repos" : d.completed ? "terminée" : formatMinutes(d.totalMinutes)}${skillNames ? ` · ${skillNames}` : ""}`}
+                        aria-label={`${name} ${Number(d.dateKey.slice(-2))}, ${d.isRestDay ? "repos" : d.completed ? "terminée" : formatMinutes(dayMinutes)}${skillNames ? ` · ${skillNames}` : ""}`}
                         aria-pressed={d.dateKey === day?.dateKey}
                         aria-current={d.dateKey === today ? "date" : undefined}
                         onClick={() => {
@@ -804,7 +786,7 @@ export default function ScheduleView({
                           <span className={t.meta}>
                             {d.isRestDay
                               ? "Repos"
-                              : `${list.filter((a) => a.checked).length}/${list.length} · ${formatMinutes(d.totalMinutes)}`}
+                              : `${list.filter((a) => a.checked).length}/${list.length} · ${formatMinutes(dayMinutes)}`}
                           </span>
                         </span>
                         <span className={s.dayMarks} data-part="day-skills" aria-hidden="true">
@@ -816,6 +798,35 @@ export default function ScheduleView({
                         <span className={s.dayState}>
                           {d.completed && <CorrectIcon size={iconSize.sm} aria-hidden="true" />}
                         </span>
+                        {dayMinutes > 0 && (
+                          <span
+                            className={s.dayBar}
+                            data-part="day-time"
+                            aria-hidden="true"
+                            style={{ "--day-share": dayMinutes / maxMinutes } as CSSProperties}
+                          >
+                            {daySkills.map((key) => {
+                              const planned = list.filter((a) => a.skill === key).reduce((sum, a) => sum + a.minutes, 0);
+                              const done = d.completed
+                                ? planned
+                                : list.filter((a) => a.skill === key && a.checked).reduce((sum, a) => sum + a.minutes, 0);
+                              const id = skillIdOf(key);
+                              return (
+                                <span
+                                  key={key}
+                                  className={s.daySegment}
+                                  style={
+                                    {
+                                      flexGrow: planned,
+                                      "--segment-colour": id ? `var(--skill-${id})` : "var(--action-tone)",
+                                      "--validated-share": planned ? done / planned : 0,
+                                    } as CSSProperties
+                                  }
+                                />
+                              );
+                            })}
+                          </span>
+                        )}
                       </SurfaceButton>
                     </li>
                   );
@@ -834,12 +845,12 @@ export default function ScheduleView({
               style={{ "--motion-order": 2 } as CSSProperties}
               aria-label="Vos compétences"
             >
-              <h2 className={s.panelTitle}>Vos compétences</h2>
-              <span className={s.caption}>Pratique cumulée · programme complet</span>
-              <p className={s.caption} data-part="skill-summary">
+              <span className={t.label}>Programme complet</span>
+              <h2 className={t.panelTitle}>Vos compétences</h2>
+              <p className={t.meta} data-part="skill-summary">
                 {done === 0
-                  ? "Vos activités validées feront progresser ces barres."
-                  : `${formatMinutes(done)} validées sur ${formatMinutes(planned)} planifiées dans ce programme.`}
+                  ? "Pratique cumulée : vos activités validées rempliront ces barres."
+                  : `Pratique cumulée : ${formatMinutes(done)} validées sur ${formatMinutes(planned)} planifiées dans ce programme.`}
               </p>
               <ul className={s.skills} data-part="skills">
                 {Object.entries(skillMinutes).map(([key, value]) => {
@@ -847,17 +858,19 @@ export default function ScheduleView({
                   const label = skills[key]?.label || "Pratique";
                   return (
                     <li key={key}>
-                      <span className={s.skillName}>
+                      <span className={`${t.body} ${s.skillName}`}>
                         {id && <SkillMark skill={id} size="sm" />}
                         {label}
                       </span>
-                      <span className={s.skillValue}>
-                        {formatMinutes(value.completed)}{" "}
-                        <small>/ {formatMinutes(value.planned)}</small>
+                      <span className={t.meta}>
+                        {value.planned
+                          ? `${formatMinutes(value.completed)} sur ${formatMinutes(value.planned)}`
+                          : "pas prévue"}
                       </span>
                       <ProgressBar
                         value={value.completed}
                         max={Math.max(1, value.planned)}
+                        colour={id ? `var(--skill-${id})` : undefined}
                         label={`${label} : ${value.completed} minutes validées sur ${value.planned} prévues`}
                         className={s.skillBar}
                       />
@@ -865,49 +878,29 @@ export default function ScheduleView({
                   );
                 })}
               </ul>
-              <p className={s.caption} data-part="chart-caption">
-                Les barres suivent le temps de pratique validé, pas un niveau de
-                maîtrise. Elles restent cumulatives quand vous changez de
-                semaine.
-              </p>
-            </Surface>
-            <Surface
-              as="section"
-              material="panel"
-              padding="none"
-              className={`${s.panel} motion-enter`}
-              style={{ "--motion-order": 3 } as CSSProperties}
-              aria-label="Prochaine étape"
-            >
-              <span className={s.kicker}>
-                <MilestoneIcon size={iconSize.sm} aria-hidden="true" /> Prochaine étape
-              </span>
-              <h2 className={s.panelTitle}>
-                {milestone
-                  ? `Semaine ${milestone.week}`
-                  : nextDay
-                    ? formatDate(nextDay.dateKey)
-                    : "Consolider vos acquis"}
-              </h2>
-              <span className={s.caption}>
-                {milestone?.label ||
-                  nextDay?.themeLabel ||
-                  "Reprenez vos notes et identifiez les compétences à approfondir."}
-              </span>
-              {nextDay && (
-                <ControlButton
-                  variant="quiet"
-                  size="row"
-                  className={s.nextLink}
-                  icon={<ContinueIcon size={iconSize.md} />}
-                  onClick={() => {
-                    selectDate(nextDay.dateKey);
-                    setView("week");
-                  }}
-                >
-                  Voir la prochaine séance
-                </ControlButton>
-              )}
+              <div className={s.nextRow} aria-label="Prochaine étape" role="group">
+                <span className={t.label}>Prochaine étape</span>
+                <p className={t.body}>
+                  {milestone
+                    ? `Semaine ${milestone.week} · ${milestone.label}`
+                    : nextDay
+                      ? `${formatDate(nextDay.dateKey)}${nextDay.themeLabel ? ` · ${nextDay.themeLabel}` : ""}`
+                      : "Reprenez vos notes et les compétences à approfondir."}
+                </p>
+                {nextDay && (
+                  <ControlButton
+                    variant="secondary"
+                    size="row"
+                    icon={<ContinueIcon size={iconSize.md} />}
+                    onClick={() => {
+                      selectDate(nextDay.dateKey);
+                      setView("today");
+                    }}
+                  >
+                    Voir la prochaine séance
+                  </ControlButton>
+                )}
+              </div>
             </Surface>
           </div>
           <div className={`${s.main} motion-step-forward`} key={view}>
@@ -982,11 +975,6 @@ export default function ScheduleView({
           </div>
         </div>
       )}
-      <p className={s.footnote}>
-        Les minutes validées correspondent aux activités cochées, pas à une
-        mesure chronométrée. La progression ne constitue pas une certification
-        CECR.
-      </p>
       {historyDialog}
       {modal === "adjust" && (
         <PlanifierDialog
@@ -995,27 +983,28 @@ export default function ScheduleView({
             if (!pending) setModal(null);
           }}
         >
-          <p>
+          <p className={t.meta}>
             Les activités non terminées, y compris celles manquées, sont
             réparties à partir d’aujourd’hui. Les activités validées et vos
             notes restent conservées.
           </p>
-          <label className={s.field}>
-            Temps par jour d’étude
-            <VisualSelect
-              aria-label="Temps par jour d’étude"
-              value={hours}
-              disabled={pending}
-              onChange={(e) => setHours(Number(e.target.value))}
-            >
+          <div className={s.field}>
+            <span className={t.label} id="adjust-hours">Temps par jour d’étude</span>
+            <div className={s.choices} role="group" aria-label="Temps par jour d’étude">
               {[0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((h) => (
-                <option value={h} key={h}>
+                <Chip
+                  key={h}
+                  data-choice-value={String(h)}
+                  selected={hours === h}
+                  disabled={pending}
+                  onClick={() => setHours(h)}
+                >
                   {formatMinutes(h * 60)}
-                </option>
+                </Chip>
               ))}
-            </VisualSelect>
-          </label>
-          <h3>Mes jours d’étude</h3>
+            </div>
+          </div>
+          <span className={t.label}>Mes jours d’étude</span>
           <WeekdayPicker
             value={weekdays}
             onChange={(d) => {

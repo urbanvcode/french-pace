@@ -24,6 +24,8 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         icon?: never;
         /** Charcoal, for the one main action of a small area, such as sending. */
         emphasis?: boolean;
+        /** The danger kind for an icon-only control, such as delete: red on hover and focus. */
+        danger?: boolean;
       }
     | {
         /**
@@ -40,6 +42,7 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         icon: ReactNode;
         tooltip?: string;
         emphasis?: never;
+        danger?: never;
       }
     | {
         /** Screens not yet moved. 9.1c moves them to the size above, which requires an icon. */
@@ -48,6 +51,7 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         icon?: ReactNode;
         tooltip?: string;
         emphasis?: never;
+        danger?: never;
       }
   );
 
@@ -57,8 +61,9 @@ function controlClass(
   size: "default" | "comfortable" | "row",
   emphasis: boolean,
   className: string,
+  danger = false,
 ) {
-  return `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${size === "row" ? s.row : ""} ${emphasis ? s.iconPrimary : ""} ${className}`;
+  return `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${size === "row" ? s.row : ""} ${emphasis ? s.iconPrimary : ""} ${danger ? s.iconDanger : ""} ${className}`;
 }
 
 /** Shared Activities/Planner control language for the app redesign. */
@@ -68,6 +73,7 @@ export default function ControlButton({
   size = "default",
   icon,
   emphasis = false,
+  danger = false,
   className = "",
   ref,
   children,
@@ -79,7 +85,7 @@ export default function ControlButton({
     type: props.type || ("button" as const),
     "aria-label":
       props["aria-label"] || (variant === "icon" ? tooltip : undefined),
-    className: controlClass(variant, size, emphasis, className),
+    className: controlClass(variant, size, emphasis, className, danger),
   };
   return tooltip ? (
     <TooltipButton tooltip={tooltip} {...controlProps}>

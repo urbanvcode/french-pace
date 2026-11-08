@@ -101,14 +101,14 @@ for (const theme of ["light", "dark"])
     await page.locator("[data-part=week-day]").first().click();
     await shot(page, `${theme}-02-week-study-day`);
     for (const [view, name] of [["Semaine", "03-semaine"], ["Mois", "04-mois"]] as const) {
-      await page.getByRole("button", { name: view, exact: true }).click();
+      await page.getByRole("tab", { name: view, exact: true }).click();
       await shot(page, `${theme}-${name}`);
     }
-    await page.getByRole("button", { name: /^À rattraper/ }).click();
+    await page.getByRole("tab", { name: /^À rattraper/ }).click();
     await shot(page, `${theme}-05-rattraper`);
     await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
     await shot(page, `${theme}-06-toutes`);
-    await page.getByRole("button", { name: "Aujourd’hui", exact: true }).click();
+    await page.getByRole("tab", { name: "Aujourd’hui", exact: true }).click();
     // Dialogs from the path card.
     for (const [label, name] of [
       [/^Régénérer .* avec les paramètres actuels$/, "07-regenerer"],

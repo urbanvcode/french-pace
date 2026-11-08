@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
-import MomentMark from "@/components/ui/MomentMark";
+import Badge from "@/components/ui/Badge";
+import TickBloom from "@/components/ui/TickBloom";
 import Surface from "@/components/ui/Surface";
 import TextArea from "@/components/ui/TextArea";
 import {
   CancelIcon,
+  ContinueIcon,
   CorrectIcon,
   EditIcon,
+  ThreadIcon,
   RestartIcon,
   SaveIcon,
   iconSize,
@@ -133,21 +136,76 @@ export default function ScheduleDayDetail({
           <div className={s.tools}>
             <span className={`${t.label} ${s.count}`} aria-label={`${checked} activités validées sur ${activities.length}`}>
               {checked}/{activities.length}
-              <MomentMark name="results" trigger={finishes} size="lg" />
+              <TickBloom trigger={finishes} />
             </span>
             <ControlButton
-              variant="icon"
-              tooltip={day.completed ? "Rouvrir la journée" : "Valider la journée"}
-              aria-label={day.completed ? "Rouvrir la journée" : "Valider la journée"}
+              variant={day.completed ? "secondary" : "primary"}
+              size="row"
+              icon={day.completed ? <RestartIcon size={iconSize.md} /> : <CorrectIcon size={iconSize.md} />}
               aria-pressed={day.completed}
               disabled={pending}
               onClick={onDay}
             >
-              {day.completed ? <RestartIcon size={iconSize.md} /> : <CorrectIcon size={iconSize.md} />}
+              {day.completed ? "Rouvrir la journée" : "Valider la journée"}
             </ControlButton>
           </div>
         )}
       </header>
+
+      {goal.mission && (
+        <section className={s.thread} aria-label="Fil du jour">
+          <span className={`${t.label} ${s.threadLabel}`}>
+            <ThreadIcon size={iconSize.sm} aria-hidden="true" /> Fil du jour
+          </span>
+          <h3 className={`${t.panelTitle} ${s.threadTopic}`}>
+            <InteractiveText text={goal.mission.topic} />
+          </h3>
+          {goal.mission.situation && (
+            <p className={t.body}>
+              <InteractiveText text={goal.mission.situation} />
+            </p>
+          )}
+          {goal.words.length > 0 && (
+            <div className={s.threadPart}>
+              <span className={t.label}>Mots du jour</span>
+              <ul className={s.words}>
+                {goal.words.map((word) => (
+                  <li key={word}>
+                    <Badge>
+                      <InteractiveText text={word} contextText={goal.mission?.situation} />
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {goal.structure && (
+            <div className={s.threadPart}>
+              <span className={t.label}>Point de grammaire</span>
+              <p className={t.body}>
+                <InteractiveText text={goal.structure} />
+              </p>
+            </div>
+          )}
+          {!goal.met && goal.next && (
+            <ControlButton
+              variant="secondary"
+              size="row"
+              className={s.threadNext}
+              icon={<ContinueIcon size={iconSize.md} />}
+              onClick={() => {
+                // Opens that activity's popup, where « Commencer » starts it.
+                document
+                  .getElementById(`task-${goal.next!.id}`)
+                  ?.querySelector<HTMLElement>('[aria-label^="Voir les consignes"]')
+                  ?.click();
+              }}
+            >
+              Étape suivante : {goal.next.title}
+            </ControlButton>
+          )}
+        </section>
+      )}
 
       {day.isRestDay || activities.length === 0 ? (
         <div className={s.row}>
@@ -177,31 +235,6 @@ export default function ScheduleDayDetail({
         </div>
       )}
 
-      {goal.mission && (
-        <section className={s.row} aria-label="Fil du jour">
-          <span className={t.label}>Fil du jour</span>
-          <p className={t.body}>{goal.mission.topic}</p>
-          {goal.mission.situation && <p className={t.meta}>{goal.mission.situation}</p>}
-          {(goal.words.length > 0 || goal.structure) && (
-            <p className={t.meta}>
-              {goal.words.length > 0 && (
-                <>
-                  Mots : <InteractiveText text={goal.words.join(", ")} />
-                </>
-              )}
-              {goal.words.length > 0 && goal.structure && " · "}
-              {goal.structure && (
-                <>
-                  Structure : <InteractiveText text={goal.structure} />
-                </>
-              )}
-            </p>
-          )}
-          {!goal.met && goal.next && (
-            <p className={t.meta}>Étape suivante : {goal.next.title}</p>
-          )}
-        </section>
-      )}
 
       <div className={`${s.row} ${s.noteRow}`}>
         <div className={s.titles}>

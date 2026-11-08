@@ -54,18 +54,24 @@ export function ProgressBar({
   value,
   max,
   label,
+  colour,
   className = "",
 }: {
   value: number;
   max: number;
   label: string;
+  /** A colour token for the fill, such as a competence's (var(--skill-listening)). */
+  colour?: string;
   className?: string;
 }) {
   return (
     <span className={`${s.bar} ${className}`}>
       <span
         className={s.barFill}
-        style={{ transform: `scaleX(${max > 0 ? Math.min(1, value / max) : 0})` }}
+        style={{
+          transform: `scaleX(${max > 0 ? Math.min(1, value / max) : 0})`,
+          ...(colour ? ({ "--bar-fill": colour } as React.CSSProperties) : {}),
+        }}
       />
       <progress max={max} value={value} aria-label={label} />
     </span>

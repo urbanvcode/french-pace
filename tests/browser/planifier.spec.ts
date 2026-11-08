@@ -4,6 +4,7 @@ import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { addDays, localDate, weekday } from "../../src/lib/schedule/planner";
 import { measureTextContrast as measure, type Reading } from "./text-contrast";
+import { expectConformance } from "./design-conformance";
 
 /**
  * The Planifier as built in 12.13 (« Le parcours »): the path leads, one solid segment per week,
@@ -15,7 +16,7 @@ import { measureTextContrast as measure, type Reading } from "./text-contrast";
 const TITLE = "Planifier 12.13 fixture";
 const today = localDate();
 const monday = addDays(today, 1 - weekday(today) - 7);
-const SCOPE = [".planner", ".topbar", ".footer"];
+const SCOPE = ["[data-part=planifier]", ".topbar", ".footer"];
 const shots = process.env.FRENCHPREP_PLANIFIER_SHOTS_DIR;
 
 async function seed() {
@@ -189,6 +190,79 @@ for (const theme of ["light", "dark"])
     }
   });
 
+for (const theme of ["light", "dark"])
+  test(`the design language holds on the views remade so far: ${theme}`, async ({ page }) => {
+    // Stages 1 and 2: the day, the week, Semaine and every dialog they open. Stages 3 to 5 add Mois,
+    // À rattraper, the whole list and the wizard here.
+    await open(page, theme, 1440);
+    await expectConformance(page, ["[data-part=planifier]"], [
+      {
+        name: "Aujourd’hui, a study day",
+        open: async (p) => {
+          await p.getByRole("button", { name: "Semaine suivante", exact: true }).first().click();
+          await p.locator("[data-part=week-day]").first().click();
+        },
+      },
+      { name: "Semaine", open: async (p) => p.getByRole("tab", { name: "Semaine", exact: true }).click() },
+      { name: "Aujourd’hui again", open: async (p) => p.getByRole("tab", { name: "Aujourd’hui", exact: true }).click() },
+      {
+        name: "Adapter mon plan",
+        open: async (p) => {
+          await p.getByRole("button", { name: "Adapter mon plan", exact: true }).click();
+          await expect(p.locator("dialog:modal")).toBeVisible();
+        },
+        close: async (p) => {
+          await p.keyboard.press("Escape");
+          await expect(p.locator("dialog:modal")).toHaveCount(0);
+        },
+      },
+      {
+        name: "Historique",
+        open: async (p) => {
+          await p.getByRole("button", { name: "Historique", exact: true }).click();
+          await expect(p.locator("dialog:modal")).toBeVisible();
+        },
+        close: async (p) => {
+          await p.keyboard.press("Escape");
+          await expect(p.locator("dialog:modal")).toHaveCount(0);
+        },
+      },
+      {
+        name: "Régénérer",
+        open: async (p) => {
+          await p.getByRole("button", { name: /^Régénérer .* avec les paramètres actuels$/ }).first().click();
+          await expect(p.locator("dialog:modal")).toBeVisible();
+        },
+        close: async (p) => {
+          await p.keyboard.press("Escape");
+          await expect(p.locator("dialog:modal")).toHaveCount(0);
+        },
+      },
+      {
+        name: "An activity’s popup",
+        open: async (p) => {
+          await p.getByRole("button", { name: /^Voir les consignes/ }).first().click();
+          await expect(p.locator("dialog:modal")).toBeVisible();
+        },
+        close: async (p) => {
+          await p.keyboard.press("Escape");
+          await expect(p.locator("dialog:modal")).toHaveCount(0);
+        },
+      },
+      {
+        name: "Note du jour",
+        open: async (p) => {
+          await p.getByRole("button", { name: /^(Ajouter|Modifier) la note$/ }).click();
+          await expect(p.locator("dialog:modal")).toBeVisible();
+        },
+        close: async (p) => {
+          await p.keyboard.press("Escape");
+          await expect(p.locator("dialog:modal")).toHaveCount(0);
+        },
+      },
+    ]);
+  });
+
 test("every width and theme: no sideways scroll, every feature reachable", async ({ page }) => {
   test.setTimeout(180_000);
   if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -199,8 +273,8 @@ test("every width and theme: no sideways scroll, every feature reachable", async
       for (const name of ["Adapter mon plan", "Historique", "Nouveau programme", "Supprimer le programme", "Toutes les activités"])
         await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
       for (const name of ["Aujourd’hui", "Semaine", "Mois"])
-        await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: /^À rattraper/ })).toBeVisible();
+        await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+      await expect(page.getByRole("tab", { name: /^À rattraper/ })).toBeVisible();
       if (shots) {
         const height = await page.evaluate(() => document.documentElement.scrollHeight);
         await page.addStyleTag({ content: `.page-wash { position: absolute !important; height: ${height}px !important; }` });

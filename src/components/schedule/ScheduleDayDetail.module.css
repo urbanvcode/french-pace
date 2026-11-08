@@ -8,6 +8,7 @@
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
@@ -46,6 +47,36 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding-bottom: 0;
+}
+/* « Fil du jour »: the reason for the day, between the header and the rows. */
+.thread {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--line);
+}
+.threadLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.threadTopic::first-letter {
+  text-transform: uppercase;
+}
+.threadPart {
+  display: grid;
+  gap: var(--space-2);
+}
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.threadNext {
+  justify-self: start;
 }
 @media (max-width: 680px) {
   .panel.panel {
