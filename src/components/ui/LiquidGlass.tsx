@@ -5,12 +5,63 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type HTMLAttributes,
+  type RefObject,
 } from "react";
-import { lensMapUrl, refractionSupported } from "@/lib/liquid-glass-map";
+import { lensMapUrl, readingTextUnder, refractionSupported } from "@/lib/liquid-glass-map";
 
 type Lens = { width: number; height: number; url: string };
+
+/** Réglages, Apparence can turn bending off for the whole app (lib/frost.ts, set before first paint). */
+function subscribeBend(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-liquid-bend"] });
+  return () => observer.disconnect();
+}
+const bendAllowed = () => document.documentElement.dataset.liquidBend !== "off";
+
+/**
+ * True while reading text lies behind the piece. Checked again on scrolling, resizing, the page
+ * changing under it and the row moving to another side, at most once a frame.
+ */
+function useTextBehind(node: RefObject<HTMLDivElement | null>, watch: boolean) {
+  const [behind, setBehind] = useState(false);
+  useEffect(() => {
+    const element = node.current;
+    if (!watch || !element) {
+      setBehind(false);
+      return;
+    }
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      setBehind(readingTextUnder(element));
+    };
+    const soon = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    const page = new MutationObserver(soon);
+    page.observe(document.body, { childList: true, subtree: true, characterData: true });
+    const root = new MutationObserver(soon);
+    root.observe(document.documentElement, { attributes: true });
+    const size = new ResizeObserver(soon);
+    size.observe(element);
+    addEventListener("scroll", soon, { capture: true, passive: true });
+    addEventListener("resize", soon);
+    return () => {
+      cancelAnimationFrame(frame);
+      page.disconnect();
+      root.disconnect();
+      size.disconnect();
+      removeEventListener("scroll", soon, { capture: true });
+      removeEventListener("resize", soon);
+    };
+  }, [node, watch]);
+  return behind;
+}
 
 /**
  * Level 2 material: a clear centre, a background that really bends along the edges and corners,
@@ -20,7 +71,9 @@ type Lens = { width: number; height: number; url: string };
  *
  * Bending must never sit over reading text, only over page edges, images and colour (the user's
  * rule, 2026-11-05). A piece that can float over text, such as a selection toolbar or an audio
- * pill, passes overReading and keeps blur and rim. No large bending panels on real screens.
+ * pill, passes overReading and keeps blur and rim. One that floats over the page and may or may not
+ * have text behind it, such as the menu's circle or the row of marks, passes guardReading: it bends
+ * only while no reading text is under it. No large bending panels on real screens.
  */
 export default function LiquidGlass({
   mode = "auto",
@@ -28,6 +81,7 @@ export default function LiquidGlass({
   band = 20,
   carriesText = false,
   overReading = false,
+  guardReading = false,
   className = "",
   style,
   children,
@@ -43,14 +97,19 @@ export default function LiquidGlass({
   carriesText?: boolean;
   /** The piece can float over reading text, so it mustn't bend what's behind it. */
   overReading?: boolean;
+  /** The piece floats over the page: bend only while no reading text is behind it. */
+  guardReading?: boolean;
 }) {
   const element = useRef<HTMLDivElement>(null);
   const id = `liquid-${useId().replace(/\W/g, "")}`;
   const [lens, setLens] = useState<Lens | null>(null);
+  const bendOn = useSyncExternalStore(subscribeBend, bendAllowed, () => false);
+  const textBehind = useTextBehind(element, guardReading && bendOn && !overReading);
+  const still = !bendOn || overReading || textBehind;
 
   useEffect(() => {
     const node = element.current;
-    if (!node || mode === "fallback" || overReading || !refractionSupported()) {
+    if (!node || mode === "fallback" || still || !refractionSupported()) {
       setLens(null);
       return;
     }
@@ -81,13 +140,14 @@ export default function LiquidGlass({
       observer.disconnect();
       lessGlass.removeEventListener("change", measure);
     };
-  }, [mode, band, overReading]);
+  }, [mode, band, still]);
 
   return (
     <div
       {...props}
       ref={element}
       data-liquid={lens ? "refract" : "fallback"}
+      data-liquid-held={textBehind ? "text" : !bendOn ? "setting" : undefined}
       className={`material-liquid ${lens ? "material-refract" : ""} ${carriesText ? "material-refract-text" : ""} ${className}`}
       style={
         lens

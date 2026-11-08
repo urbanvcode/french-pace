@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { PlanIcon, TodayIcon, WarningIcon, iconSize } from "@/components/ui/icons";
+import LiquidGlass from "@/components/ui/LiquidGlass";
 import MomentMark from "@/components/ui/MomentMark";
 import { ProgressBar } from "@/components/ui/Progress";
 import Surface from "@/components/ui/Surface";
@@ -96,10 +97,10 @@ export default function TodayPlanCard({
       <div className={s.scheduleHead}>
         <span className={s.kicker}>Aujourd’hui</span>
         {plan.activities.length > 0 && (
-          <span className={s.count} aria-hidden="true">
+          <LiquidGlass guardReading carriesText className={s.count} aria-hidden="true" data-home-badge>
             {checkedCount}/{plan.activities.length}
             <MomentMark name="results" trigger={finishes} size="lg" />
-          </span>
+          </LiquidGlass>
         )}
       </div>
       {plan.activities.length > 0 ? (

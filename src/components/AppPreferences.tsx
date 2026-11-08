@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { DEFAULT_LEARNING_PREFERENCES, LEARNING_PREFERENCES_KEY } from "@/components/settings/LearningPreferences";
 import {
   applyFrost,
+  applyLiquidBend,
   applyPageGlass,
   applyWashStrength,
   normalizeFrost,
@@ -20,6 +21,7 @@ function applyAppearance() {
     document.documentElement.style.colorScheme=dark?"dark":"light";
     applyFrost(normalizeFrost(value.frost));
     applyPageGlass(value.pageGlass !== false);
+    applyLiquidBend(value.liquidBend !== false);
     applyWashStrength(normalizeWashStrength(value.washStrength));
     applyShelfSide(normalizeShelfSide(value.shelfSide));
   } catch { document.documentElement.dataset.theme="light"; document.documentElement.dataset.accent="green"; }

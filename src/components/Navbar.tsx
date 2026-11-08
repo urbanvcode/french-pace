@@ -11,6 +11,7 @@ import {
   MessageCircleMore,
 } from "lucide-react";
 import Brand from "@/components/ui/Brand";
+import LiquidGlass from "@/components/ui/LiquidGlass";
 import ControlButton from "@/components/ui/ControlButton";
 import { AnalyseIcon, CloseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
@@ -193,19 +194,21 @@ function CompactMenu({ path, active }: { path: string; active: boolean }) {
   }, [open]);
   return (
     <aside ref={host} className="compact-menu" data-open={open || undefined} aria-label="Navigation principale" inert={!active}>
-      <ControlButton
-        variant="icon"
-        size="row"
-        className="compact-circle"
-        tooltip={open ? "Fermer le menu" : "Ouvrir le menu"}
-        aria-expanded={open}
-        data-menu-circle
-        onClick={() => setOpen((now) => !now)}
-      >
-        <span key={String(open)} className="compact-face motion-mark">
-          {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="initial" size="md" />}
-        </span>
-      </ControlButton>
+      <LiquidGlass guardReading className="compact-glass" data-menu-glass>
+        <ControlButton
+          variant="icon"
+          size="row"
+          className="compact-circle"
+          tooltip={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={open}
+          data-menu-circle
+          onClick={() => setOpen((now) => !now)}
+        >
+          <span key={String(open)} className="compact-face motion-mark">
+            {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="initial" size="md" />}
+          </span>
+        </ControlButton>
+      </LiquidGlass>
       <nav className="compact-drop" aria-label="Parcourir FrenchPrep" inert={!open}>
         {everything.map((item, index) => {
           const Glyph = item.icon;

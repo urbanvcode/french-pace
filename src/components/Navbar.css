@@ -180,10 +180,14 @@ html[data-sidebar-hidden="true"] .app-menu {
 html[data-sidebar-hidden="true"] .compact-menu {
   display: grid;
 }
+/* The circle is real liquid glass (12.21): the glass carries the shadow and rim, the button stays clear. */
+.compact-menu .compact-glass {
+  border-radius: var(--r-pill);
+}
 .compact-menu .compact-circle {
-  background: var(--surface-card);
+  background: transparent;
+  border-color: transparent;
   color: var(--ink);
-  box-shadow: var(--shadow-capsule);
 }
 .compact-face {
   display: grid;

@@ -14,9 +14,11 @@ import Toggle from "@/components/ui/Toggle";
 import {
   FROST_DEFAULT,
   readFrost,
+  readLiquidBend,
   readPageGlass,
   readWashStrength,
   saveFrost,
+  saveLiquidBend,
   savePageGlass,
   saveWashStrength,
   WASH_STRENGTH_DEFAULT,
@@ -35,10 +37,12 @@ function subscribeLessGlass(onChange: () => void) {
 export default function FrostSetting({ en }: { en: boolean }) {
   const [frost, setFrost] = useState(FROST_DEFAULT);
   const [pageGlass, setPageGlass] = useState(true);
+  const [liquidBend, setLiquidBend] = useState(true);
   const [washStrength, setWashStrength] = useState(WASH_STRENGTH_DEFAULT);
   useEffect(() => {
     setFrost(readFrost());
     setPageGlass(readPageGlass());
+    setLiquidBend(readLiquidBend());
     setWashStrength(readWashStrength());
   }, []);
   const lessGlass = useSyncExternalStore(
@@ -145,6 +149,22 @@ export default function FrostSetting({ en }: { en: boolean }) {
         startLabel={en ? "None" : "Aucun"}
         endLabel={en ? "Full" : "Plein"}
         valueLabel={`${Math.round(washStrength * 100)} %`}
+      />
+      <Toggle
+        className={s.pageGlass}
+        checked={liquidBend}
+        disabled={lessGlass}
+        onChange={(event) => {
+          setLiquidBend(event.target.checked);
+          saveLiquidBend(event.target.checked);
+        }}
+        data-liquid-bend-setting
+        label={en ? "Glass that bends the background" : "Verre qui courbe le fond"}
+        hint={
+          en
+            ? "The menu’s circle, the row of marks and home’s badges bend the page along their edges, never over text. Off: blur and the bright rim only."
+            : "Le cercle du menu, la rangée de repères et les pastilles de l’accueil courbent la page sur leurs bords, jamais sur du texte. Désactivé : seulement le flou et le reflet."
+        }
       />
     </section>
   );
