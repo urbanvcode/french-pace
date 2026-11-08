@@ -215,7 +215,44 @@
   text-decoration: underline;
 }
 
-/* The schedule card is DayPlan (src/components/schedule/DayPlan.module.css), shared with the Planifier. */
+/* The schedule. Its rows are DayRow, from ActivityBoard. */
+.schedule {
+  display: flex;
+  flex-direction: column;
+}
+.scheduleHead {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* Home's small badge, in real liquid glass (12.21): it floats on the schedule's glass, never on text. */
+.count {
+  position: relative;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.progress {
+  margin-top: var(--space-3);
+}
+.scheduleFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.scheduleFoot > span {
+  white-space: nowrap;
+}
 
 /* Everything else: smaller, below the two that matter. */
 .lower {
