@@ -108,6 +108,16 @@ for (const theme of ["light", "dark"]) {
     });
 }
 
+test("the server renders /schedule itself, without a component left undefined", async ({ page }) => {
+  // The client can recover from a failed server render, so a browser check alone misses it.
+  const response = await page.request.get("/schedule");
+  const html = await response.text();
+  expect(response.status()).toBe(200);
+  expect(html).not.toContain("Element type is invalid");
+  expect(html).toContain("Mon parcours");
+  expect(html).toContain(TITLE);
+});
+
 test("the path leads, its weeks are solid, and a week can be opened", async ({ page }) => {
   await open(page, "light", 1440);
   const journey = page.getByRole("region", { name: "Mon parcours" });
@@ -120,11 +130,23 @@ test("the path leads, its weeks are solid, and a week can be opened", async ({ p
   await expect(journey.getByRole("img", { name: /Parcours A2 vers B1/ })).toBeVisible();
   const weeks = journey.getByRole("group", { name: "Semaines du programme" }).getByRole("button");
   await expect(weeks).toHaveCount(3);
-  // No gradient on any piece of the path (user, 2026-11-08): one solid colour each.
-  const paints = await journey.locator("[class*=weekFill]").evaluateAll((fills) =>
-    fills.map((fill) => getComputedStyle(fill).backgroundImage),
+  // No gradient on any piece of the path (user, 2026-11-08), and the validated time of a week is
+  // divided by competence, each block in its competence's colour (user, same day).
+  const firstWeek = journey.locator("[data-part=week-fill]").first().locator("[data-skill]");
+  await expect(firstWeek).toHaveCount(3);
+  const blocks = await journey.locator("[data-part=week-fill], [data-part=week-fill] > *").evaluateAll((els) =>
+    els.map((el) => ({ image: getComputedStyle(el).backgroundImage, skill: el.getAttribute("data-skill"), colour: getComputedStyle(el).backgroundColor })),
   );
-  expect(paints).toEqual(["none", "none", "none"]);
+  expect(blocks.every((block) => block.image === "none")).toBe(true);
+  const listening = await page.evaluate(() => {
+    const probe = document.createElement("i");
+    probe.style.background = "var(--skill-listening)";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  });
+  expect(blocks.find((block) => block.skill === "listening")?.colour).toBe(listening);
   await expect(weeks.nth(0)).toHaveAttribute("data-state", "done");
   await expect(weeks.nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(weeks.nth(2)).toHaveAttribute("data-state", "future");

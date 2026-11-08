@@ -565,6 +565,12 @@ export default function ScheduleView({
             const weekPlanned = inWeek.reduce((sum, d) => sum + d.totalMinutes, 0);
             const weekDone = inWeek.reduce((sum, d) => sum + validatedMinutes(d), 0);
             const share = weekPlanned ? weekDone / weekPlanned : 0;
+            // The validated time, divided by competence (user, 2026-11-08): one solid block each.
+            const bySkill = new Map<string, number>();
+            for (const d of inWeek)
+              for (const a of activitiesFor(d))
+                if (d.completed || a.checked)
+                  bySkill.set(a.skill, (bySkill.get(a.skill) || 0) + a.minutes);
             const state =
               number === week
                 ? "current"
@@ -585,8 +591,26 @@ export default function ScheduleView({
                 <span className={s.weekTrack}>
                   <span
                     className={s.weekFill}
+                    data-part="week-fill"
                     style={{ "--share": Math.min(1, share) } as CSSProperties}
-                  />
+                  >
+                    {[...bySkill].map(([key, minutes]) => {
+                      const id = skillIdOf(key);
+                      return (
+                        <span
+                          key={key}
+                          className={s.weekSkill}
+                          data-skill={id || undefined}
+                          style={
+                            {
+                              "--skill-share": minutes,
+                              "--segment-colour": id ? `var(--skill-${id})` : "var(--action-tone)",
+                            } as CSSProperties
+                          }
+                        />
+                      );
+                    })}
+                  </span>
                 </span>
                 <span className={s.weekName}>S{number}</span>
               </SurfaceButton>
@@ -848,6 +872,7 @@ export default function ScheduleView({
               aria-label="Vos compétences"
             >
               <h2 className={s.panelTitle}>Vos compétences</h2>
+              <span className={s.caption}>Pratique cumulée · programme complet</span>
               <p className={s.caption} data-part="skill-summary">
                 {done === 0
                   ? "Vos activités validées feront progresser ces barres."

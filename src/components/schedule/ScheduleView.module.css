@@ -95,7 +95,7 @@
   color: var(--ink-muted);
 }
 
-/* One segment per week: solid, calm fills from tokens, no gradient (user, 2026-11-08). */
+/* One segment per week, its validated time divided by competence in solid blocks; no gradient (user, 2026-11-08). */
 .weeks {
   display: flex;
   gap: var(--space-1);
@@ -126,25 +126,24 @@
   background: var(--surface-soft);
 }
 .weekFill {
-  display: block;
+  display: flex;
+  gap: 1px;
+  width: calc(var(--share) * 100%);
   height: 100%;
-  transform: scaleX(var(--share));
-  transform-origin: left center;
-  background: var(--action-tone);
-  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+  transition: width var(--motion-slow-reveal) var(--motion-ease-out);
+}
+/* One solid block per competence, as wide as the time validated in it. */
+.weekSkill {
+  flex: var(--skill-share) 1 0;
+  min-width: 2px;
+  background: var(--segment-colour);
 }
 .week[data-state="current"] {
   color: var(--ink);
   font-weight: 600;
 }
 .week[data-state="current"] .weekTrack {
-  border-color: var(--action-tone);
-}
-.week[data-state="current"] .weekFill {
-  opacity: 0.6;
-}
-.week[data-state="future"] .weekFill {
-  opacity: 0;
+  border-color: var(--ink-muted);
 }
 .weekName {
   text-align: start;
