@@ -539,6 +539,12 @@ html[data-theme] [data-shelf][data-form="icons"] [data-shelf-surface]::before {
   -webkit-backdrop-filter: blur(calc(6px + 34px * clamp(0, var(--frost), 1)));
   backdrop-filter: blur(calc(6px + 34px * clamp(0, var(--frost), 1)));
 }
+/* Real liquid glass (12.21): the row's layer bends the page along its edges, with almost no blur, while
+ * no reading text is behind the row (useLiquidLens). Still on the layer, so panels opened inside stay free. */
+html[data-theme] [data-shelf][data-form="icons"] [data-shelf-surface].material-refract::before {
+  -webkit-backdrop-filter: var(--liquid-filter) blur(calc(1.4px * clamp(0, var(--frost), 1))) saturate(1.2);
+  backdrop-filter: var(--liquid-filter) blur(calc(1.4px * clamp(0, var(--frost), 1))) saturate(1.2);
+}
 html[data-theme] [data-shelf][data-form="icons"] [data-shelf-surface]::after {
   content: none;
 }

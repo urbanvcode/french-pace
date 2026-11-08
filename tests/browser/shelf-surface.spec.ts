@@ -46,7 +46,9 @@ for (const theme of ["light", "dark"])
       pieces.map((piece) => {
         const own = getComputedStyle(piece);
         const layer = getComputedStyle(piece, "::before");
-        return [own.backgroundColor, own.borderTopColor, own.borderTopWidth, own.boxShadow, layer.backgroundColor, layer.backdropFilter].join(" | ");
+        // Each piece has its own lens (12.21), so only its id may differ.
+        const lens = layer.backdropFilter.replace(/url\([^)]*\)/g, "url(lens)");
+        return [own.backgroundColor, own.borderTopColor, own.borderTopWidth, own.boxShadow, layer.backgroundColor, lens].join(" | ");
       }),
     );
     expect(looks).toHaveLength(3);

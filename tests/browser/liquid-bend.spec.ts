@@ -134,9 +134,19 @@ for (const side of ["left", "center", "right"])
     await page.setViewportSize(desk);
     await prepare(page, { shelfSide: side });
     await page.goto("/");
-    const row = page.locator("[data-shelf-surface]");
+    const row = page.locator("[data-shelf-capsule] [data-shelf-surface]");
     await expect(row).toBeVisible();
     await expect(row).toHaveAttribute("data-liquid", "refract");
+    // The row's pieces bend as one surface, and the bend is really drawn on its layer.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const shown = [...document.querySelectorAll<HTMLElement>("[data-shelf] [data-shelf-surface]")].filter((el) => el.offsetWidth);
+          return shown.length > 1 && shown.every((el) => el.dataset.liquid === "refract");
+        }),
+      )
+      .toBe(true);
+    expect(await row.evaluate((el) => getComputedStyle(el, "::before").backdropFilter)).toContain("url(");
     await addReading(page);
     const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     expect(height).toBeGreaterThan(400);
