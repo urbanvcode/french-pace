@@ -1,6 +1,7 @@
 "use client";
 import type { CSSProperties } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import Badge from "@/components/ui/Badge";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { CorrectIcon, NextIcon, PreviousIcon, iconSize } from "@/components/ui/icons";
@@ -32,6 +33,7 @@ export default function ScheduleWeek({
   weekNumbers,
   today,
   pending,
+  selectedDate,
   onShiftWeek,
   onOpenDay,
   onToggle,
@@ -41,6 +43,8 @@ export default function ScheduleWeek({
   weekNumbers: number[];
   today: string;
   pending: boolean;
+  /** The day picked in the week list: its heading is highlighted. */
+  selectedDate?: string;
   onShiftWeek: (offset: number) => void;
   onOpenDay: (dateKey: string) => void;
   onToggle: (dateKey: string, activity: Activity) => void;
@@ -91,8 +95,10 @@ export default function ScheduleWeek({
               key={d.id}
               className={`${s.day} motion-enter`}
               style={{ "--motion-order": index } as CSSProperties}
+              id={`agenda-${d.dateKey}`}
               data-part="agenda-day"
               data-today={d.dateKey === today || undefined}
+              data-selected={d.dateKey === selectedDate || undefined}
               aria-label={longDate(d.dateKey)}
             >
               <SurfaceButton
@@ -102,6 +108,7 @@ export default function ScheduleWeek({
                 onClick={() => onOpenDay(d.dateKey)}
               >
                 <span className={`${t.body} ${s.dayName}`}>{longDate(d.dateKey)}</span>
+                {d.dateKey === today && <Badge>Aujourd’hui</Badge>}
                 <span className={t.meta}>
                   {d.isRestDay
                     ? "Repos"

@@ -31,6 +31,7 @@ import {
 import { patch, post } from "@/components/ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import Badge from "@/components/ui/Badge";
 import Chip from "@/components/ui/Chip";
 import Tabs from "@/components/ui/Tabs";
 import PageWash from "@/components/ui/PageWash";
@@ -719,7 +720,6 @@ export default function ScheduleView({
       ) : (
         <div className={s.columns}>
           <div className={s.side}>
-            {view !== "week" && (
             <Surface
               as="section"
               material="panel"
@@ -775,12 +775,17 @@ export default function ScheduleView({
                         aria-current={d.dateKey === today ? "date" : undefined}
                         onClick={() => {
                           selectDate(d.dateKey);
-                          if (view !== "month") setView("today");
+                          if (view === "week")
+                            document
+                              .getElementById(`agenda-${d.dateKey}`)
+                              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          else if (view !== "month") setView("today");
                         }}
                       >
                         <span className={s.dayText}>
                           <span className={`${t.body} ${s.dayName}`}>
                             {name} {Number(d.dateKey.slice(-2))}
+                            {d.dateKey === today && <Badge>Aujourd’hui</Badge>}
                           </span>
                           <span className={t.meta}>
                             {d.isRestDay
@@ -835,7 +840,6 @@ export default function ScheduleView({
                 {formatMinutes(weeklyDone)} validées sur {formatMinutes(weeklyTotal)} cette semaine
               </p>
             </Surface>
-            )}
             <Surface
               as="section"
               material="panel"
@@ -931,6 +935,7 @@ export default function ScheduleView({
                 weekNumbers={weekNumbers}
                 today={today}
                 pending={pending}
+                selectedDate={day?.dateKey}
                 onShiftWeek={(offset) => showWeek(week + offset)}
                 onOpenDay={(dateKey) => {
                   selectDate(dateKey);

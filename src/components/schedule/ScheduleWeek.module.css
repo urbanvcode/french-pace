@@ -47,10 +47,11 @@
 .dayName::first-letter {
   text-transform: uppercase;
 }
-.day[data-today] .dayName {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+.day {
+  scroll-margin-top: var(--space-6);
+}
+.day[data-selected] .dayHead {
+  background: var(--surface-raised);
 }
 @media (max-width: 680px) {
   .panel.panel {

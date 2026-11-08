@@ -4,7 +4,7 @@ import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { addDays, localDate, weekday } from "../../src/lib/schedule/planner";
 import { measureTextContrast as measure, type Reading } from "./text-contrast";
-import { expectConformance } from "./design-conformance";
+import { expectConformance, readPaintedBoxes } from "./design-conformance";
 
 /**
  * The Planifier as built in 12.13 (« Le parcours »): the path leads, one solid segment per week,
@@ -295,6 +295,32 @@ for (const theme of ["light", "dark"])
     // A click anywhere on the row, away from the title, opens the activity's popup.
     await row.click({ position: { x: 200, y: 10 } });
     await expect(page.locator("dialog:modal")).toBeVisible();
+  });
+
+for (const theme of ["light", "dark"])
+  test(`the full list paints no box inside its search field or cells: ${theme}`, async ({ page }) => {
+    // User, 2026-11-08, dark: an inner box in the search field and grey boxes behind every title.
+    await open(page, theme, 1440);
+    await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+    await expect(page.locator("input[type=search]")).toBeVisible();
+    // The search field and the titles, as reported. The status pills, date buttons and native date
+    // inputs in the same table are stage 4's (PROGRESS, 12.13 remake).
+    expect(await readPaintedBoxes(page, ["label[class*=search]", "td[class*=activity]"])).toEqual([]);
+  });
+
+for (const theme of ["light", "dark"])
+  test(`Semaine keeps the week list, and a day there scrolls to its heading: ${theme}`, async ({ page }) => {
+    await open(page, theme, 1440);
+    await page.getByRole("tab", { name: "Semaine", exact: true }).click();
+    const rows = page.locator("[data-part=week] [data-part=week-day]");
+    await expect(rows).toHaveCount(7);
+    await rows.nth(4).click();
+    const heading = page.locator("[data-part=agenda-day][data-selected]");
+    await expect(heading).toHaveCount(1);
+    await expect(heading).toBeInViewport();
+    await expect(page.getByRole("tab", { name: "Semaine", exact: true })).toHaveAttribute("aria-selected", "true");
+    // Today is marked with a badge, not an underline.
+    await expect(page.locator("[data-part=week] [aria-current=date]").getByText("Aujourd’hui")).toBeVisible();
   });
 
 test("every width and theme: no sideways scroll, every feature reachable", async ({ page }) => {

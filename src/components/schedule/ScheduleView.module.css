@@ -319,10 +319,11 @@
 .dayName {
   font-weight: 600;
 }
-.dayButton[aria-current="date"] .dayName {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+.dayName {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 .dayMarks {
   display: flex;

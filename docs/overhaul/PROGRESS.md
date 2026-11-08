@@ -7233,4 +7233,19 @@ The user tried the first build live and asked for a full remake: "alot of old el
 
 **Results, stage 2.** Typecheck 0, `check:design` 0. Browser, retries off, workers 1: `planifier` (contrast at 1440 and 390 light and dark, the conformance check on 7 states and dialogs light and dark), `planner`, `schedule-overhaul`, `dashboard`, `home-contrast`, `scheduled-activities`: 106 passed, then each of the 6 failures traced and fixed (the tabs' unselected ink at 4.23 on the wash, now full ink in the shared segmented `Tabs`; the conformance popup opened on a rest day; the « Pratique cumulée » line; the popup's width and icon, which the redesign changed) and passed when run again. `scheduled-activities:35` passes. **Break, caught:** a raw `<button>` in the day panel, and `design-conformance` named it in all 7 states; restored from the commit. Shots: `12.13-data\stage2-after\`.
 
+**Same round, the user's next notes (2026-11-08).**
+- Week rows: the hover and selected fill sits inside its dividers. The Planifier's activity rows (`data-whole-row`, from `ActivityBoard` with `expandNext` off) are one target from the tick to the minutes, with a rounded fill, and open the popup; home's rows are unchanged.
+- « Semaine » keeps the week list: picking a day there scrolls to its heading and highlights it.
+- Today is a small « Aujourd’hui » `Badge` beside the day's name in the week list and the Semaine headings, not an underline. **Stage 3: use the same badge in the Mois grid.**
+- Dark mode in « Toutes les activités »: the inner box in the search field and the grey box behind every title came from legacy rules. The list's module now owns those backgrounds (`!important`, as `Tabs` does for the same family) until stage 4 replaces them with shared parts.
+- `design-conformance` has a new rule, « painted inner box »: a field's input or a table cell's content drawn in a fill of its own, unless it carries its own border, which makes it the field itself. Before the fix, `planifier.spec`'s list check found 114 of these in dark.
+- **Still painted, for stage 4** (the same check on the whole list): the status pills (« Validée », « Planifiée »), the « Voir la séance du … » date buttons, the « Pratique » step buttons, the native date inputs, and the competence icon tiles.
+
+**Legacy rules for 14.2a's `globals.css` cleanup**, traced on the Planifier in the browser:
+- `globals.css:33059` and nearby: `html[data-theme="dark"] main .page button:not(.primary):not(.danger):not(.active)`, `… main .page input`, `select` and `textarea`, which paint `--paper` on every raw control under `.page`. At (0,5,3) they beat a module's own rule.
+- `globals.css:33069`: `html[data-theme="dark"] main .page button.active`, `button[aria-pressed="true"]` and `.button.primary`, which paint `--green-strong` and white on any pressed button.
+- `globals.css:33014`: `html[data-theme="dark"] main .page p`, `label`, `h1`–`h4`, `strong`, `b` (ink), and `small`, `time`, `[class*="muted"]` (muted).
+- `globals.css:4788`: `html[data-theme="dark"] .panel`, `.card`, `.sidebar`, `.topbar`, `input`, `select`, `textarea` and more, which paint `--paper`.
+- `globals.css:36928` onwards: the `.planner` block (`h2` at 23 px, `p` muted, a 3 px green focus ring on buttons, inputs and links), now used only by the setup wizard until stage 5.
+
 **Known, not fixed.** The four tabs have no keyboard stop while the whole list is open (no tab selected). `scheduled-activities:1208` (cold-run hover, traced in the section above). The old `PlannerDialog` is kept for on-demand and scheduled activities, the listening player and card updates, which rely on its legacy body rules; 14.0 moves them to `PlanifierDialog`.

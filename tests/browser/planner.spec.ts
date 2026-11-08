@@ -461,7 +461,7 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   await page.getByRole("tab", { name: "Semaine", exact: true }).click();
   // « Semaine » is its own view: the whole week, a heading and rows per day.
   await expect(page.locator("[data-part=week-agenda] [data-part=agenda-day]")).toHaveCount(7);
-  await expect(page.locator("[data-part=week]")).toHaveCount(0);
+  await expect(page.locator("[data-part=week]")).toHaveCount(1);
   await page.screenshot({
     path: "test-results/planner-week-skill-colors.png",
     fullPage: true,

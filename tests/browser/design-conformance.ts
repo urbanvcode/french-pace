@@ -9,7 +9,8 @@ import { expect, type Page } from "./fixtures";
  *  - text uses only the token type scale;
  *  - no native date inputs or selects;
  *  - no glass panel inside another one (rows and dividers inside a card, not cards in cards);
- *  - no uppercase eyebrows.
+ *  - no uppercase eyebrows;
+ *  - no painted inner box: a field's input or a table cell's content drawn in a fill of its own.
  */
 export type ConformanceState = {
   name: string;
@@ -99,11 +100,39 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
             found.push({ rule: "uppercase", what: `« ${node.textContent.trim().slice(0, 30)} »` });
         }
       }
+      // A painted inner box: a text field's input, or a control or label in a table cell, drawn in a
+      // fill of its own inside its field or row (12.13: legacy dark rules painted these).
+      const painted = (el: Element) => {
+        const bg = getComputedStyle(el).backgroundColor;
+        return !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(bg) ? bg : "";
+      };
+      for (const rootEl of roots)
+        for (const el of rootEl.querySelectorAll(
+          "input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, td button, td a, td span, td strong",
+        )) {
+          if (!visible(el)) continue;
+          const own = painted(el);
+          if (!own) continue;
+          // An element with its own visible border is the field itself, not a box inside one.
+          const style = getComputedStyle(el);
+          if (parseFloat(style.borderTopWidth) > 0 && !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(style.borderTopColor)) continue;
+          let holder = el.parentElement;
+          while (holder && !painted(holder) && holder !== rootEl) holder = holder.parentElement;
+          const outer = holder ? painted(holder) : "";
+          // A field painted like the field around it is one surface, not a box inside it.
+          if (own !== outer && el.closest("label, [class*=search], [class*=field], td"))
+            found.push({ rule: "painted inner box", what: `${name(el)} in ${own}` });
+        }
       // One finding per rule and element is enough to act on.
       return [...new Map(found.map((f) => [`${f.rule}|${f.what}`, f])).values()];
     },
     { scope, shared: SHARED.source },
   );
+}
+
+/** Only the « painted inner box » findings, for a screen not yet remade as a whole. */
+export async function readPaintedBoxes(page: Page, scope: string[]) {
+  return (await readConformance(page, scope)).filter((v) => v.rule === "painted inner box");
 }
 
 /** Runs every state and fails with the full list, so one run shows everything left to fix. */
