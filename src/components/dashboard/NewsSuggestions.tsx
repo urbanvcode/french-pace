@@ -4,6 +4,7 @@ import Link from "next/link";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { GoIcon, NewsIcon, RefreshIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { LoadingRow } from "@/components/ui/Progress";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import s from "./Dashboard.module.css";
@@ -64,9 +65,11 @@ export default function NewsSuggestions({
       aria-label="À la une"
     >
       <div className={s.newsHead}>
-        <span className={s.kicker}>
-          À la une
-          {older && !loading && <small> · {older}</small>}
+        <span className={s.headWithNote}>
+          <SectionHeading as="span" icon={NewsIcon} tone="flag-3">
+            À la une
+          </SectionHeading>
+          {older && !loading && <small className={s.headNote}>{older}</small>}
         </span>
         <ControlLink
           href="/easy-news"
@@ -86,10 +89,12 @@ export default function NewsSuggestions({
       {news ? (
         <ul className={s.headlines}>
           {news.stories.map((story) => (
-            <li key={story.id}>
-              <Link href={`/easy-news/${encodeURIComponent(story.id)}`}>{story.title}</Link>
+            <li key={story.id} className={`${s.row} motion-lift`}>
+              <Link className={s.rowLink} href={`/easy-news/${encodeURIComponent(story.id)}`}>
+                {story.title}
+              </Link>
               <small>
-                {story.sourceName} · {story.category}
+                {[story.sourceName, story.category].filter(Boolean).join(" · ")}
               </small>
             </li>
           ))}

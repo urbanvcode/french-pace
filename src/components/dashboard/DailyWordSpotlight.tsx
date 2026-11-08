@@ -12,6 +12,7 @@ import {
   WordIcon,
   iconSize,
 } from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import type { CollectionWord } from "@/components/vocabulary/WordCard";
@@ -58,10 +59,13 @@ export default function DailyWordSpotlight({
       as="section"
       material="panel"
       padding="none"
+      tint="vocabulary"
       className={`${s.panel} ${s.word} motion-enter`}
       aria-label="Le mot du jour"
     >
-      <span className={s.kicker}>Le mot du jour</span>
+      <SectionHeading as="span" icon={WordIcon} tone="vocabulary">
+        Le mot du jour
+      </SectionHeading>
       {featured ? (
         <>
           <div
