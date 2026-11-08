@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.15+13 — 2026-11-08 · Development
+
+- Dark mode no longer paints grey boxes inside search fields, inputs, lists and buttons: the old app-wide dark rules that caused them are removed, not overridden.
+- Pressed and hovered buttons in dark mode no longer turn green or grey from an old rule; they keep their own look from the shared components.
+- New check across 15 screens in dark mode, on desktop and phone, fails if a field or table cell paints a box of its own.
+
 ## 1.7.15+12 — 2026-11-08 · Development
 
 - Real liquid glass, where the page shows through bent along the edges, on the compact menu's circle, the row of marks at the foot of the window and home's schedule badge. Panels stay frosted.
