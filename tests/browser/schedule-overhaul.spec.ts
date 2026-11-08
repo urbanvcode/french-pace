@@ -205,13 +205,12 @@ test("whole programme list sorts, searches, opens details and saves the correct 
   await expect(rows).toHaveCount(1);
   await rows.first().locator("td").nth(1).getByRole("button").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  // The filter's popover may still be fading out: the activity's popup is the modal one.
+  const popup = page.locator("dialog:modal");
+  await expect(popup).toBeVisible();
   // The activity popup is the shared one (12.13), at the Dialog's wide size.
-  await expect(page.getByRole("dialog")).toHaveCSS("width", "720px");
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Fermer", exact: true })
-    .click();
+  await expect(popup).toHaveCSS("width", "720px");
+  await popup.getByRole("button", { name: "Fermer", exact: true }).click();
   await rows
     .first()
     .getByRole("button", { name: /Décocher/ })

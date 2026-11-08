@@ -1,4 +1,14 @@
-
+@import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+:root {
+  /* Frosted glass shared by the « Épuré » reading aids. */
+  --glass-fill: color-mix(in srgb, var(--paper) 62%, transparent);
+  --glass-blur: blur(40px) saturate(1.9);
+  --glass-border: color-mix(in srgb, var(--line) 70%, transparent);
+  --glass-shadow: 0 22px 54px rgba(0, 0, 0, 0.14), 0 3px 10px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
 * {
   box-sizing: border-box;
 }
