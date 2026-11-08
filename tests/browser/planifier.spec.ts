@@ -35,6 +35,21 @@ async function seed() {
           cefrLevel: "A2",
           guidance: "Une consigne.",
           checked: past,
+          // The day's thread, so « Fil du jour » is checked too (12.13b).
+          brief: {
+            version: "brief-v1",
+            threadId: `thread-${index}`,
+            dayRole: (["input", "grammar", "output"] as const)[n],
+            theme: "Le logement",
+            mission:
+              n === 0
+                ? { topic: "Trouver un logement", situation: "Vous visitez un appartement et posez vos questions au propriétaire." }
+                : undefined,
+            targets: { words: ["un loyer", "les charges", "un bail"], grammarTitle: "Les questions avec est-ce que" },
+            operation: "discover",
+            sourceActivityIds: [],
+            successEvidence: "Trois questions posées.",
+          },
         }));
     return {
       dateKey,

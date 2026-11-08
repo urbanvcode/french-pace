@@ -91,9 +91,46 @@
   border-radius: var(--r-pill);
   background: var(--flag-1);
 }
-.threadPart {
+/* Today's agenda (user, 2026-11-08: "it's like today's agenda: words and then grammar"): numbered
+ * steps, each a row with a quiet mark that becomes a tick when its activity is done. */
+.agenda {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.stepMark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.step[data-done] .stepMark {
+  border-color: var(--surface-strong);
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+.stepBody {
   display: grid;
   gap: var(--space-2);
+  min-width: 0;
+  padding-top: 2px;
+}
+.stepTitle {
+  font-weight: 600;
 }
 .words {
   display: flex;
@@ -104,13 +141,14 @@
   list-style: none;
 }
 .grammar {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  color: var(--ink);
 }
 .grammarName {
-  font-weight: 600;
+  font-weight: 500;
 }
 .threadNext {
   justify-self: start;
