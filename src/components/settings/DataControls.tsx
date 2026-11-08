@@ -3,14 +3,8 @@
 import {
   Archive,
   CalendarDays,
-  Check,
-  Download,
   History,
   Newspaper,
-  RotateCcw,
-  ShieldCheck,
-  Trash2,
-  Upload,
   BookOpen,
   Languages,
   SpellCheck,
@@ -21,21 +15,26 @@ import {
   GraduationCap,
   BotMessageSquare,
   Settings2,
-  List,
-  Layers,
-  TrendingUp,
   FileText,
-  StickyNote,
-  ClipboardCheck,
-  AudioLines,
 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ControlButton from "@/components/ui/ControlButton";
+import Dialog from "@/components/ui/Dialog";
+import FilePicker from "@/components/ui/FilePicker";
+import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
+import Tabs from "@/components/ui/Tabs";
+import TextField from "@/components/ui/TextField";
 import {
-  ChangeEvent,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+  CancelIcon,
+  DeleteIcon,
+  DownloadIcon,
+  RefreshIcon,
+  RestartIcon,
+  UploadIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import stats from "./DataSectionStats.module.css";
 import { skillColors } from "@/lib/skill-appearance";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 import { localResetMatches, resetGroups } from "@/lib/data-reset-catalog";
@@ -62,30 +61,6 @@ const sectionAppearance: Record<
   news: { icon: Newspaper, color: "var(--green)" },
   tutor: { icon: BotMessageSquare, color: "var(--green)" },
   preferences: { icon: Settings2, color: "var(--green)" },
-};
-const actionIcons: Record<string, typeof Archive> = {
-  "lesson-notes": StickyNote,
-  "vocabulary-progress": TrendingUp,
-  "vocabulary-lists": List,
-  "vocabulary-packs": Layers,
-  essentials: GraduationCap,
-  "exercise-studio": ClipboardCheck,
-  "grammar-exercises": ClipboardCheck,
-  "grammar-progress": History,
-  "daily-attempts": History,
-  "reading-history": History,
-  "listening-history": History,
-  "writing-drafts": FileText,
-  "writing-results": ClipboardCheck,
-  "speaking-results": ClipboardCheck,
-  "speaking-local": MessageCircle,
-  "exam-attempts": ClipboardCheck,
-  "review-logs": List,
-  "planner-progress": TrendingUp,
-  "planner-notes": StickyNote,
-  "news-analysis": FileText,
-  "news-progress": TrendingUp,
-  audio: AudioLines,
 };
 
 type Counts = {
@@ -228,7 +203,7 @@ const labels: Record<
       "Efface tous les contenus, historiques, plans, actualités et préférences locales. Les connexions IA restent configurées.",
     descriptionEn:
       "Erase all learning content, history, plans, Easy News, and local preferences. AI credentials stay configured.",
-    icon: Trash2,
+    icon: DeleteIcon,
     counts: (c) =>
       c.lessons +
       c.sentences +
@@ -269,7 +244,7 @@ for (const group of resetGroups) {
     en: group.en,
     descriptionFr: group.actions.map((action) => action[3]).join(" "),
     descriptionEn: group.actions.map((action) => action[4]).join(" "),
-    icon: RotateCcw,
+    icon: RestartIcon,
     counts: () => 0,
   };
   for (const [id, fr, en, descriptionFr, descriptionEn] of group.actions) {
@@ -278,7 +253,7 @@ for (const group of resetGroups) {
       en,
       descriptionFr,
       descriptionEn,
-      icon: RotateCcw,
+      icon: RestartIcon,
       counts: () => 0,
     };
   }
@@ -288,16 +263,13 @@ export default function DataControls() {
   const language = useSettingsLanguage();
   const en = language === "en";
   const [counts, setCounts] = useState<Counts | null>(null);
-  const [scope, setScope] = useState<Scope | null>(null);
+  const [resetAll, setResetAll] = useState(false);
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [confirmation, setConfirmation] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<string>(resetGroups[0].id);
   const group = resetGroups.find((item) => item.id === selectedGroup)!;
-  const appearance = sectionAppearance[group.id];
-  const SectionIcon = appearance.icon;
-  const [restoreFile, setRestoreFile] = useState<ArchiveFile | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   async function refresh() {
     try {
       const response = await fetch("/api/data", { cache: "no-store" });
@@ -351,10 +323,7 @@ export default function DataControls() {
       setBusy(false);
     }
   }
-  async function chooseRestore(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+  async function chooseRestore(file: File): Promise<ArchiveFile | null> {
     setMessage("");
     try {
       if (file.size > 130 * 1024 * 1024)
@@ -376,15 +345,15 @@ export default function DataControls() {
             ? "Choose a supported FrenchPrep portable backup."
             : "Choisissez une sauvegarde portable FrenchPrep prise en charge.",
         );
-      setRestoreFile(parsed as ArchiveFile);
+      return parsed as ArchiveFile;
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Invalid backup archive.",
       );
+      return null;
     }
   }
-  async function restore() {
-    if (!restoreFile) return;
+  async function restore(restoreFile: ArchiveFile) {
     setBusy(true);
     setMessage("");
     try {
@@ -399,7 +368,6 @@ export default function DataControls() {
       for (const [key, value] of Object.entries(result.preferences || {}))
         if (preferenceKeys.includes(key) && typeof value === "string")
           localStorage.setItem(key, value);
-      setRestoreFile(null);
       window.location.reload();
     } catch {
       setMessage(
@@ -411,8 +379,7 @@ export default function DataControls() {
       setBusy(false);
     }
   }
-  async function reset() {
-    if (!scope) return;
+  async function reset(scope: Scope) {
     setBusy(true);
     setMessage("");
     try {
@@ -452,7 +419,6 @@ export default function DataControls() {
           ? "The selected category was cleared."
           : "La catégorie sélectionnée a été effacée.",
       );
-      setScope(null);
       setConfirmation("");
       await refresh();
       if (localScopes.includes("preferences") || scope === "all")
@@ -471,187 +437,171 @@ export default function DataControls() {
     n < 1024 * 1024
       ? `${Math.round(n / 1024)} KB`
       : `${(n / 1024 / 1024).toFixed(1)} MB`;
+  async function askScope(next: Scope) {
+    const yes = await confirm({
+      title: en ? `Clear ${labels[next].en.toLowerCase()}?` : `Effacer ${labels[next].fr.toLowerCase()} ?`,
+      message: en ? labels[next].descriptionEn : labels[next].descriptionFr,
+      confirmLabel: en ? "Confirm deletion" : "Confirmer la suppression",
+      cancelLabel: en ? "Cancel" : "Annuler",
+      destructive: true,
+    });
+    if (yes) await reset(next);
+  }
+  async function askRestore(file: File | null) {
+    if (!file) return;
+    const parsed = await chooseRestore(file);
+    if (!parsed) return;
+    const yes = await confirm({
+      title: en ? "Replace current data?" : "Remplacer les données actuelles ?",
+      message: en
+        ? "This replaces all learning records and uploaded audio with the contents of this archive. This cannot be undone."
+        : "Cette action remplace toutes les données d’apprentissage et tous les fichiers audio par le contenu de cette sauvegarde. Elle est irréversible.",
+      confirmLabel: en ? "Replace data" : "Remplacer les données",
+      cancelLabel: en ? "Cancel" : "Annuler",
+      destructive: true,
+    });
+    if (yes) await restore(parsed);
+  }
+  const word = en ? "RESET" : "EFFACER";
+  const closeAll = () => {
+    setResetAll(false);
+    setConfirmation("");
+  };
+  const total = (n: number, fr: string, english: string) => ({
+    key: fr,
+    value: n.toLocaleString(en ? "en-US" : "fr-FR"),
+    label: en ? english : fr,
+  });
+  const summary = counts
+    ? [
+        total(counts.lessons, "leçons", "lessons"),
+        total(counts.words, "mots", "words"),
+        total(counts.grammar, "notions de grammaire", "grammar topics"),
+        total(counts.revisionSessions, "séances de révision", "revision sessions"),
+        total(counts.conversationAttempts, "tentatives Daily French", "Daily French attempts"),
+        total(counts.writingAnswers + counts.speakingAnswers, "résultats écrits et oraux", "writing and speaking results"),
+        total(counts.plans, "plans", "plans"),
+        {
+          ...total(counts.audioFiles, "fichiers audio", "audio files"),
+          label: `${en ? "audio files" : "fichiers audio"}${counts.audioFiles > 0 ? ` · ${formatBytes(counts.audioBytes)}` : ""}`,
+        },
+      ]
+    : [];
   return (
-    <div className="settings-content stack">
-      <section className="panel settings-intro">
-        <span className="eyebrow">{en ? "YOUR DATA" : "VOS DONNÉES"}</span>
-        <h2>
-          {en
-            ? "Backups and data controls"
-            : "Sauvegardes et gestion des données"}
-        </h2>
-        <p>
-          {en
-            ? "Create a portable copy, restore a previous copy, or clear one area at a time."
-            : "Créez une copie portable, restaurez une sauvegarde ou effacez une catégorie à la fois."}
-        </p>
-      </section>
-      <section className="panel settings-option-section">
-        <div className="settings-data-heading">
-          <div>
-            <h3>{en ? "Portable backup" : "Sauvegarde portable"}</h3>
-            <p className="small muted">
-              {en
-                ? "Includes every learning and planning record, uploaded audio, and non-secret preferences. API keys and sign-in credentials are excluded."
-                : "Inclut toutes les données d’apprentissage et de planification, les fichiers audio importés et les préférences non secrètes. Les clés API et identifiants de connexion sont exclus."}
-            </p>
-          </div>
-          <ShieldCheck size={25} />
-        </div>
-        <div className="row gap-sm settings-backup-actions">
-          <button
-            className="button primary"
-            onClick={() => void backup()}
-            disabled={busy}
-          >
-            <Download size={16} />
-            {en ? "Download backup" : "Télécharger la sauvegarde"}
-          </button>
-          <button
-            className="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={busy}
-          >
-            <Upload size={16} />
-            {en ? "Restore backup" : "Restaurer une sauvegarde"}
-          </button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".frenchprep,application/json"
-            hidden
-            onChange={(e) => void chooseRestore(e)}
-          />
-        </div>
-        <p className="small muted">
-          {en
-            ? "Restore accepts FrenchPrep portable backups, versions 1 to 6. Older raw .db files are not supported."
-            : "La restauration accepte les sauvegardes portables FrenchPrep, versions 1 à 6. Les anciens fichiers .db bruts ne sont pas pris en charge."}
-        </p>
-      </section>
-      {counts && (
-        <section className="panel settings-option-section">
-          <h3>{en ? "What is stored here" : "Données enregistrées ici"}</h3>
-          <p className="small muted">
-            {en
-              ? "Live saved-record counts. Revision excludes exam sets, drafts and attempts. Audio includes imported files only."
-              : "Comptages des données enregistrées. La révision exclut les séries, brouillons et tentatives d’examen. L’audio compte uniquement les fichiers importés."}
-          </p>
-          <button
-            className={styles.reset}
+    <>
+      <SettingsPanel
+        title={en ? "Portable backup" : "Sauvegarde portable"}
+        meta={
+          en
+            ? "Every learning and planning record, uploaded audio and non-secret preferences. API keys and sign-in credentials are left out."
+            : "Toutes les données d’apprentissage et de planification, les fichiers audio importés et les préférences non secrètes. Les clés API et identifiants de connexion sont exclus."
+        }
+      >
+        <SettingRow
+          label={en ? "Download a backup" : "Télécharger une sauvegarde"}
+          meta={en ? "A .frenchprep file you can keep anywhere." : "Un fichier .frenchprep à garder où vous voulez."}
+          control={
+            <ControlButton
+              size="row"
+              variant="primary"
+              icon={<DownloadIcon size={iconSize.md} />}
+              onClick={() => void backup()}
+              disabled={busy}
+            >
+              {en ? "Download backup" : "Télécharger la sauvegarde"}
+            </ControlButton>
+          }
+        />
+        <SettingRow
+          label={en ? "Restore a backup" : "Restaurer une sauvegarde"}
+          meta={
+            en
+              ? "FrenchPrep portable backups, versions 1 to 6. Older raw .db files are not supported."
+              : "Sauvegardes portables FrenchPrep, versions 1 à 6. Les anciens fichiers .db bruts ne sont pas pris en charge."
+          }
+          control={
+            <FilePicker
+              file={null}
+              onFile={(file) => void askRestore(file)}
+              accept=".frenchprep,application/json"
+              label={en ? "Restore backup" : "Restaurer une sauvegarde"}
+              inputLabel={en ? "Backup file" : "Fichier de sauvegarde"}
+              icon={<UploadIcon size={iconSize.md} />}
+              size="row"
+              disabled={busy}
+            />
+          }
+        />
+        {message && <SettingNote role="status">{message}</SettingNote>}
+      </SettingsPanel>
+      <SettingsPanel
+        title={en ? "What is stored here" : "Données enregistrées ici"}
+        meta={
+          en
+            ? "Live counts. Revision leaves out exam sets, drafts and attempts. Audio counts imported files only."
+            : "Comptages en direct. La révision exclut les séries, brouillons et tentatives d’examen. L’audio compte uniquement les fichiers importés."
+        }
+        actions={
+          <ControlButton
+            variant="icon"
+            tooltip={en ? "Refresh statistics" : "Actualiser les statistiques"}
             disabled={busy}
             onClick={() => void refresh()}
           >
-            <RotateCcw size={14} />
-            {en ? "Refresh statistics" : "Actualiser les statistiques"}
-          </button>
-          <div className="settings-data-count-grid">
-            <span>
-              <b>{counts.lessons}</b>
-              {en ? "lessons" : "leçons"}
-            </span>
-            <span>
-              <b>{counts.words}</b>
-              {en ? "words" : "mots"}
-            </span>
-            <span>
-              <b>{counts.grammar}</b>
-              {en ? "grammar topics" : "notions de grammaire"}
-            </span>
-            <span>
-              <b>{counts.revisionSessions}</b>
-              {en ? "revision sessions" : "séances de révision"}
-            </span>
-            <span>
-              <b>{counts.conversationAttempts}</b>
-              {en ? "Daily French attempts" : "tentatives Daily French"}
-            </span>
-            <span>
-              <b>{counts.writingAnswers + counts.speakingAnswers}</b>
-              {en ? "writing/speaking results" : "résultats écrits/oraux"}
-            </span>
-            <span>
-              <b>{counts.plans}</b>
-              {en ? "plans" : "plans"}
-            </span>
-            <span>
-              <b>{counts.audioFiles}</b>
-              {en ? "audio files" : "fichiers audio"}
-              {counts.audioFiles > 0 && (
-                <small>{formatBytes(counts.audioBytes)}</small>
-              )}
-            </span>
-          </div>
-        </section>
-      )}
-      <section className="panel settings-option-section">
-        <h3>{en ? "Reset by app section" : "Réinitialiser par rubrique"}</h3>
-        <p className="small muted">
-          {en
-            ? "Linked records are removed with the content they depend on. Other categories remain untouched."
-            : "Les données liées sont supprimées avec le contenu dont elles dépendent. Les autres catégories restent intactes."}
-        </p>
-        <div className={styles.workspace}>
-          <div
-            className={styles.tabs}
-            role="tablist"
-            aria-label={en ? "App sections" : "Rubriques de l’application"}
-          >
-            {resetGroups.map((item) => {
-              const Icon = sectionAppearance[item.id].icon;
-              return (
-                <button
-                  key={item.id}
-                  role="tab"
-                  id={`data-tab-${item.id}`}
-                  aria-selected={selectedGroup === item.id}
-                  aria-controls={`data-panel-${item.id}`}
-                  onClick={() => setSelectedGroup(item.id)}
-                  style={
-                    {
-                      "--section-color": sectionAppearance[item.id].color,
-                    } as CSSProperties
-                  }
-                >
-                  <Icon size={16} aria-hidden="true" />
-                  {en ? item.en : item.fr}
-                </button>
-              );
-            })}
-          </div>
-          <div
-            className={styles.section}
-            role="tabpanel"
-            id={`data-panel-${group.id}`}
-            aria-labelledby={`data-tab-${group.id}`}
-            style={{ "--section-color": appearance.color } as CSSProperties}
-          >
-            <header className={styles.sectionHeader}>
-              <div>
-                <span className="eyebrow">
-                  {en ? "SELECTED SECTION" : "RUBRIQUE SÉLECTIONNÉE"}
-                </span>
-                <h3 className={styles.sectionTitle}>
-                  <span className={styles.headingIcon}>
-                    <SectionIcon size={21} aria-hidden="true" />
-                  </span>
-                  {en ? group.en : group.fr}
-                </h3>
-                <p className="small muted">
-                  {en
-                    ? "Choose exactly what to clear."
-                    : "Choisissez précisément ce que vous souhaitez effacer."}
-                </p>
+            <RefreshIcon size={iconSize.md} />
+          </ControlButton>
+        }
+      >
+        {counts ? (
+          <dl className={stats.metrics}>
+            {summary.map((item) => (
+              <div className={stats.metric} key={item.key}>
+                <dt className={stats.value}>{item.value}</dt>
+                <dd className={stats.label}>{item.label}</dd>
               </div>
-              <button
-                className={styles.sectionReset}
-                disabled={busy}
-                onClick={() => setScope(`section:${group.id}`)}
-              >
-                <RotateCcw size={15} />
-                {en ? "Reset section" : "Réinitialiser la rubrique"}
-              </button>
-            </header>
+            ))}
+          </dl>
+        ) : (
+          <SettingNote role="status">{en ? "Loading statistics…" : "Chargement des statistiques…"}</SettingNote>
+        )}
+      </SettingsPanel>
+      <SettingsPanel
+        title={en ? "Reset by app section" : "Réinitialiser par rubrique"}
+        meta={
+          en
+            ? "Linked records go with the content they depend on. Other sections stay as they are."
+            : "Les données liées partent avec le contenu dont elles dépendent. Les autres rubriques restent intactes."
+        }
+      >
+        <div className={styles.tabs}>
+          <Tabs
+            label={en ? "App sections" : "Rubriques de l’application"}
+            idPrefix="data"
+            value={selectedGroup}
+            onChange={setSelectedGroup}
+            items={resetGroups.map((item) => {
+              const Icon = sectionAppearance[item.id].icon;
+              return { id: item.id, label: en ? item.en : item.fr, icon: <Icon size={iconSize.md} aria-hidden="true" /> };
+            })}
+          />
+        </div>
+        <SettingRows>
+          <div role="tabpanel" id={`data-panel-${group.id}`} aria-labelledby={`data-tab-${group.id}`} className={styles.section}>
+            <SettingRow
+              label={en ? group.en : group.fr}
+              meta={en ? "Choose exactly what to clear." : "Choisissez précisément ce que vous souhaitez effacer."}
+              control={
+                <ControlButton
+                  size="row"
+                  variant="danger"
+                  icon={<RestartIcon size={iconSize.md} />}
+                  disabled={busy}
+                  onClick={() => void askScope(`section:${group.id}`)}
+                >
+                  {en ? "Reset section" : "Réinitialiser la rubrique"}
+                </ControlButton>
+              }
+            />
             {counts ? (
               <DataSectionStats
                 section={group.id}
@@ -661,150 +611,86 @@ export default function DataControls() {
                 audioFiles={counts.audioFiles}
               />
             ) : (
-              <p className="small muted">
-                {en ? "Loading statistics…" : "Chargement des statistiques…"}
-              </p>
+              <SettingNote role="status">{en ? "Loading statistics…" : "Chargement des statistiques…"}</SettingNote>
             )}
-            <div className={styles.actions}>
-              {group.actions.map(
-                ([id, fr, english, descriptionFr, descriptionEn]) => {
-                  const ActionIcon = actionIcons[id] || SectionIcon;
-                  return (
-                    <article key={id} className={styles.action}>
-                      <div className={styles.actionContent}>
-                        <span className={styles.actionIcon}>
-                          <ActionIcon size={19} aria-hidden="true" />
-                        </span>
-                        <div>
-                          <h4>{en ? english : fr}</h4>
-                          <p>{en ? descriptionEn : descriptionFr}</p>
-                        </div>
-                      </div>
-                      <button
-                        className={styles.reset}
-                        disabled={busy}
-                        onClick={() => setScope(id)}
-                        aria-label={`${en ? "Reset" : "Réinitialiser"} : ${en ? english : fr}`}
-                      >
-                        <RotateCcw size={14} />
-                        <span>{en ? "Reset" : "Réinitialiser"}</span>
-                      </button>
-                    </article>
-                  );
-                },
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-      <section className="settings-reset-all">
-        <div>
-          <b>{en ? labels.all.en : labels.all.fr}</b>
-          <small>
-            {en ? labels.all.descriptionEn : labels.all.descriptionFr}
-          </small>
-        </div>
-        <button className="button danger" onClick={() => setScope("all")}>
-          <Trash2 size={16} />
-          {en ? "Reset everything" : "Tout réinitialiser"}
-        </button>
-      </section>
-      {message && (
-        <p className="notice" role="status">
-          {message}
-        </p>
-      )}
-      {(scope || restoreFile) && (
-        <div className="modal-backdrop">
-          <div
-            className="customize-modal settings-confirm-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              en ? "Confirm data reset" : "Confirmer la réinitialisation"
-            }
-          >
-            <span className="eyebrow">
-              {restoreFile
-                ? en
-                  ? "RESTORE BACKUP"
-                  : "RESTAURER UNE SAUVEGARDE"
-                : en
-                  ? "CONFIRM"
-                  : "CONFIRMATION"}
-            </span>
-            <h2>
-              {restoreFile
-                ? en
-                  ? "Replace current data?"
-                  : "Remplacer les données actuelles ?"
-                : scope === "all"
-                  ? en
-                    ? "Reset FrenchPrep completely?"
-                    : "Tout réinitialiser ?"
-                  : en
-                    ? `Clear ${labels[scope!].en.toLowerCase()}?`
-                    : `Effacer ${labels[scope!].fr.toLowerCase()} ?`}
-            </h2>
-            <p className="muted">
-              {restoreFile
-                ? en
-                  ? "This replaces all learning records and uploaded audio with the contents of this archive. This cannot be undone."
-                  : "Cette action remplace toutes les données d’apprentissage et tous les fichiers audio par le contenu de cette sauvegarde. Elle est irréversible."
-                : scope === "all"
-                  ? en
-                    ? "All learning data, history, plans, uploaded audio, and local preferences will be removed. AI credentials are preserved."
-                    : "Toutes les données d’apprentissage, l’historique, les plans, les fichiers audio et les préférences locales seront supprimés. Les connexions IA seront conservées."
-                  : en
-                    ? labels[scope!].descriptionEn
-                    : labels[scope!].descriptionFr}
-            </p>
-            {scope === "all" && (
-              <label className="field">
-                {en ? "Type RESET to continue" : "Tapez EFFACER pour continuer"}
-                <input
-                  value={confirmation}
-                  onChange={(event) => setConfirmation(event.target.value)}
-                  autoFocus
-                />
-              </label>
-            )}
-            <div className="row between settings-confirm-actions">
-              <button
-                className="button"
-                onClick={() => {
-                  setScope(null);
-                  setRestoreFile(null);
-                  setConfirmation("");
-                }}
-              >
-                {en ? "Cancel" : "Annuler"}
-              </button>
-              <button
-                className={`button ${restoreFile ? "primary" : "danger"}`}
-                disabled={
-                  busy ||
-                  (scope === "all" &&
-                    confirmation !== (en ? "RESET" : "EFFACER"))
+            {group.actions.map(([id, fr, english, descriptionFr, descriptionEn]) => (
+              <SettingRow
+                key={id}
+                label={en ? english : fr}
+                meta={en ? descriptionEn : descriptionFr}
+                control={
+                  <ControlButton
+                    size="row"
+                    variant="secondary"
+                    icon={<RestartIcon size={iconSize.md} />}
+                    disabled={busy}
+                    onClick={() => void askScope(id)}
+                    aria-label={`${en ? "Reset" : "Réinitialiser"} : ${en ? english : fr}`}
+                  >
+                    {en ? "Reset" : "Réinitialiser"}
+                  </ControlButton>
                 }
-                onClick={() => void (restoreFile ? restore() : reset())}
-              >
-                {restoreFile ? (
-                  <>
-                    <Check size={16} />
-                    {en ? "Replace data" : "Remplacer les données"}
-                  </>
-                ) : (
-                  <>
-                    <Trash2 size={16} />
-                    {en ? "Confirm deletion" : "Confirmer la suppression"}
-                  </>
-                )}
-              </button>
-            </div>
+              />
+            ))}
           </div>
-        </div>
-      )}
-    </div>
+        </SettingRows>
+      </SettingsPanel>
+      <SettingsPanel title={en ? labels.all.en : labels.all.fr} meta={en ? labels.all.descriptionEn : labels.all.descriptionFr}>
+        <SettingRow
+          label={en ? "Start again from nothing" : "Repartir de zéro"}
+          meta={en ? "AI connections are kept." : "Les connexions IA sont conservées."}
+          control={
+            <ControlButton
+              size="row"
+              variant="danger"
+              icon={<DeleteIcon size={iconSize.md} />}
+              onClick={() => setResetAll(true)}
+            >
+              {en ? "Reset everything" : "Tout réinitialiser"}
+            </ControlButton>
+          }
+        />
+      </SettingsPanel>
+      <Dialog
+        open={resetAll}
+        onClose={closeAll}
+        role="alertdialog"
+        size="small"
+        icon={<DeleteIcon size={iconSize.lg} />}
+        title={en ? "Reset FrenchPrep completely?" : "Tout réinitialiser ?"}
+        description={
+          en
+            ? "All learning data, history, plans, uploaded audio and local preferences will be removed. AI credentials are kept."
+            : "Toutes les données d’apprentissage, l’historique, les plans, les fichiers audio et les préférences locales seront supprimés. Les connexions IA seront conservées."
+        }
+        actions={
+          <>
+            <ControlButton size="comfortable" variant="secondary" icon={<CancelIcon size={iconSize.md} />} onClick={closeAll}>
+              {en ? "Cancel" : "Annuler"}
+            </ControlButton>
+            <ControlButton
+              size="comfortable"
+              variant="danger"
+              icon={<DeleteIcon size={iconSize.md} />}
+              disabled={busy || confirmation !== word}
+              onClick={() => {
+                closeAll();
+                void reset("all");
+              }}
+            >
+              {en ? "Confirm deletion" : "Confirmer la suppression"}
+            </ControlButton>
+          </>
+        }
+      >
+        <TextField
+          label={en ? "Type RESET to continue" : "Tapez EFFACER pour continuer"}
+          value={confirmation}
+          onChange={(event) => setConfirmation(event.target.value)}
+          autoFocus
+        />
+      </Dialog>
+      {confirmDialog}
+    </>
   );
 }
