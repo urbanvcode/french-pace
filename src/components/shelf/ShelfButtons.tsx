@@ -142,7 +142,7 @@ export default function ShelfButtons() {
     <>
       <ShelfPiece slot="tools">
         <div ref={capsule} className={s.host} data-floating-piece data-shelf-capsule>
-        <LiquidGlass overReading className={s.capsule} data-shelf-surface>
+        <LiquidGlass guardReading guardWithin="[data-shelf]" className={s.capsule} data-shelf-surface>
           <ControlGroup bare aria-label="Notifications, messages et profil" className={s.row}>
             <ShelfButton
               kind="bell"

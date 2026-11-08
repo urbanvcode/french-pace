@@ -7128,3 +7128,37 @@ In plain words: the sample is gone and this is the real menu. On a computer it i
 **An accident to know about.** Deleting build folders and the spare worktree emptied `node-lefff` in this worktree's `node_modules`, likely through links in the build folder (not proved). `npm ci` repaired it, and the results below come after that repair. The results above were run before the damage.
 
 **Results on `e0151e7b`.** Browser, retries off: `sidebar`, `sidebar-refresh`, `shelf`, `shelf-buttons`, `floating-layer`, `design-tutor`, `job-details`, `sound-player`: 209 passed, 0 failed, 13 skipped. Two more breaks caught: the menu never closing itself, the tutor's page under the strip.
+
+### 12.21 Real liquid glass, in chosen places (2026-11-08)
+
+Branch `claude/overhaul-12.21-liquid-glass`, cut from `6d7c7309`. Version not changed; that's the manager's call.
+
+**What changed.**
+- **Where it bends.** The compact menu's corner circle (`[data-menu-glass]`), the whole bottom row of marks (the marks' capsule, the job and sound capsule, and the tutor's mark, which bend or hold as one surface), and home's small badge, the schedule's « 1/2 » count (`[data-home-badge]`). Panels, menus and dialogs stay frost.
+- **The full sidebar's edge: not done, it stays frost.** It's a large panel full of text, and the 5 Nov rule says no large bending panels. Trying it properly needs a live look, which this chunk didn't have budget for. It's for the user to judge live if they still want it.
+- **Never over reading text.** `useLiquidLens` (new, `src/components/ui/useLiquidLens.tsx`) holds the lens; `LiquidGlass` is now built on it, so the row's buttons can use it without a wrapper. With `guardReading`, a piece bends only while no reading text is behind it (`readingTextUnder` in `lib/liquid-glass-map.ts`: points no more than 8 px apart over the box, the elements under each one, their own text lines against the box). The row checks its whole box (`guardWithin="[data-shelf]"`). It checks again on scrolling, resizing, the page changing, the row moving side, an animation or transition ending, images loading, and once a second as a backstop. While text is behind it, a piece keeps blur and the rim (`data-liquid-held="text"`).
+- **Where the row draws it.** The row's surface draws its frost on `::before` and keeps `backdrop-filter: none` on the piece, so panels opened inside stay free. The bend now goes on that same layer (`materials.css`). Before this, a lens on the row's capsule could never have shown.
+- **The setting.** Réglages, Apparence, Verre: « Verre qui courbe le fond », the shared `Toggle`, on by default. Off leaves blur and the rim, as non-Chromium browsers show it. Saved as `liquidBend` in `frenchprep:appearance` and allowed in the backup's appearance schema. `PAGE_GLASS_SCRIPT` sets `data-liquid-bend="off"` before the first paint, `AppPreferences` applies it with the rest, and the lens watches the attribute live. It's turned off (disabled) when the device asks for less transparency.
+- Circle and badge: tokens only (`--r-pill`, `--space-*`). No new animation. No icons added.
+
+**Found while building.**
+- **A lens that followed the wrong node.** The tutor's mark is moved into the row by a portal, which remounts its button. A lens kept on a ref object went on measuring the old, detached node. The hook now follows the element itself through a callback ref.
+- **Sampling too sparse.** The first grid was 5 × 3 points, about 22 px apart down the row's 46 px. One line of text could fit between two rows of points. Now no more than 8 px.
+- **Cards sliding in.** Home's fold slides up as the page opens. The first check ran before it settled, and nothing checked again, so the row bent over « Mes progrès ». That's why it now re-checks when animations end, with the backstop.
+
+**Tests.**
+- `tests/liquid-bend.test.ts` (unit): the pre-paint script sets `off` only for a saved `false`, and leaves it alone for nothing saved, `true` or broken JSON. Boxes that only touch don't overlap. Sample points cover every edge and are never more than 8 px apart.
+- `tests/browser/liquid-bend.spec.ts`: bending off before the first paint (static files blocked), all pieces held by the setting, blur and rim still there, then turned on in Réglages, which survives a reload and bends again. For the row at left, centre and right: home with today's schedule plus 40 paragraphs of reading text and an empty end, scrolled in 9 steps. At every step no bending piece touches a line of visible text. That's checked by walking every text node, a different method from the component's own point sampling, and skipping text in closed folds. The row is seen holding while text passes, and at the empty end every row piece bends, with the bend drawn on its layer. The badge's contrast is measured with `measureTextContrast`, light and dark, at 4.5 or more.
+- `shelf-surface.spec.ts`: the « one surface » comparison ignores only the lens id, which differs per piece.
+
+**Deliberate breaks, both caught, restored from `7a07c74a` (copies in `fp-work\12.21-data`).** (1) The pre-paint script without `liquidBend`: the unit test and the pre-paint browser test fail. (2) `readingTextUnder` blind to text: all three row tests fail.
+
+**Results, on the code as committed.** Typecheck 0 errors. `check:design` 0 violations, `check-green` 0. `npm test`: 2,979 tests, 2,978 passed, 0 failed, 1 known TODO. Browser, retries off: `liquid-bend`, `shelf-surface`, `sidebar`, `shelf`, `shelf-buttons`, `home-contrast`: 130 passed, 6 failed, 2 skipped. All 6 failures were in `shelf-buttons`, from my own run: I passed `--workers=4`, but the config uses 1 because the fixture clears every generation job before each test, so the files wiped each other's jobs. Re-run at the configured single worker, `shelf-buttons` with `liquid-bend`: 35 passed, 0 failed, 1 skipped. `next build` wasn't run.
+
+**Not verified.** Not looked at live: the manager syncs it into 3100, and the user judges how the bend looks there. Firefox and Safari (they get the fallback by design). Screens other than home for the row's guard, though the guard doesn't depend on the screen. Text drawn in a canvas or an image is not "reading text" to the guard. A one-second gap can remain only if the page changes with no DOM change, scroll, resize or animation event. The cost of the guard on slow machines wasn't measured: about 170 points per check for the row, at most once a frame while scrolling. The rest of the browser suite.
+
+**Changelog bullets.**
+- Real liquid glass, where the page shows through bent along the edges, on the compact menu's circle, the row of marks at the foot of the window and home's schedule badge. Panels stay frosted.
+- Glass never bends over text: while reading text is behind the circle, the row or the badge, it shows plain blur and the bright rim instead, at every row position and while scrolling.
+- New in Réglages, Apparence: « Verre qui courbe le fond », to turn the bending off. Saved with the appearance, kept in backups, shown from the first paint.
+- The row of marks now bends as one surface, the tutor's mark included.

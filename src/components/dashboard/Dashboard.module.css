@@ -227,8 +227,11 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* Home's small badge, in real liquid glass (12.21): it floats on the schedule's glass, never on text. */
 .count {
   position: relative;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
   font-size: var(--type-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;

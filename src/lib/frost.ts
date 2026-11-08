@@ -104,5 +104,30 @@ export function saveWashStrength(strength: number) {
   }
 }
 
-/** Runs before the first paint, so neither white cards nor a softer wash ever flash the full one. */
-export const PAGE_GLASS_SCRIPT = `try{var a=JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}"),r=document.documentElement;if(a.pageGlass===false)r.dataset.pageGlass="off";if(typeof a.washStrength==="number"&&a.washStrength>=0&&a.washStrength<=1)r.style.setProperty("--wash-strength",String(a.washStrength))}catch(e){}`;
+/**
+ * « Verre qui courbe le fond »: real liquid glass bends the page along its edges in a few small
+ * places (the menu's circle, the row of marks, home's badges). Off, those pieces keep blur and the
+ * bright rim, as every browser but Chromium already shows them. On by default.
+ */
+export function readLiquidBend(): boolean {
+  return readAppearance().liquidBend !== false;
+}
+
+export function applyLiquidBend(on: boolean) {
+  document.documentElement.dataset.liquidBend = on ? "on" : "off";
+}
+
+export function saveLiquidBend(on: boolean) {
+  applyLiquidBend(on);
+  try {
+    localStorage.setItem(
+      APPEARANCE_KEY,
+      JSON.stringify({ ...readAppearance(), liquidBend: on }),
+    );
+  } catch {
+    // Private windows can refuse storage; the choice still applies for this page.
+  }
+}
+
+/** Runs before the first paint, so neither white cards, a softer wash nor bending switched off ever flash the default. */
+export const PAGE_GLASS_SCRIPT = `try{var a=JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}"),r=document.documentElement;if(a.pageGlass===false)r.dataset.pageGlass="off";if(a.liquidBend===false)r.dataset.liquidBend="off";if(typeof a.washStrength==="number"&&a.washStrength>=0&&a.washStrength<=1)r.style.setProperty("--wash-strength",String(a.washStrength))}catch(e){}`;

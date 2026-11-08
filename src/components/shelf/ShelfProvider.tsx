@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { MarkLook } from "@/components/ui/ActivityMarks";
 import { ControlGroup } from "@/components/ui/ControlButton";
 import FloatingLayer from "@/components/ui/FloatingLayer";
+import { useLiquidLens } from "@/components/ui/useLiquidLens";
 import { readMarkLook, subscribeMarkLook, type MarkLookName } from "@/lib/mark-look";
 import s from "./Shelf.module.css";
 
@@ -57,6 +58,8 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
   const [slots, setSlots] = useState<Shelf["slots"]>({});
   const [look, setLook] = useState<MarkLookName>("lottie");
   const shelf = useRef<HTMLDivElement | null>(null);
+  // Real liquid glass with the rest of the row (12.21): the row bends or holds as one surface.
+  const capsuleLens = useLiquidLens({ guardReading: true, guardWithin: "[data-shelf]" });
 
   useEffect(() => {
     setLook(readMarkLook());
@@ -110,10 +113,14 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
           >
             <div ref={slot.tools} className={s.slot} data-slot="tools" />
             <ControlGroup
+              ref={capsuleLens.ref}
               aria-label="Travaux et lecture"
               data-shelf-surface
-              className={s.capsule}
+              {...capsuleLens.attrs}
+              style={capsuleLens.style}
+              className={`${s.capsule} ${capsuleLens.refract ? "material-refract" : ""}`}
             >
+              {capsuleLens.defs}
               <div ref={slot.sound} className={s.slot} data-slot="sound" />
               <div ref={slot.job} className={s.slot} data-slot="job" />
             </ControlGroup>

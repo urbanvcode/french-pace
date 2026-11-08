@@ -101,6 +101,7 @@ export function ControlGroup({
 }: HTMLAttributes<HTMLDivElement> & {
   /** Paint no capsule of its own, for a group that sits on a material such as LiquidGlass. */
   bare?: boolean;
+  ref?: Ref<HTMLDivElement>;
 }) {
   return (
     <div

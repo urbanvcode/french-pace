@@ -95,3 +95,57 @@ export function refractionSupported() {
   ).userAgentData;
   return !!data?.brands?.some((item) => item.brand === "Chromium");
 }
+
+type Box = { left: number; top: number; right: number; bottom: number };
+
+/** Whether two boxes share any area. Touching edges don't count. */
+export function boxesOverlap(a: Box, b: Box) {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** The widest gap between sample points: anything this tall or wide, such as one line of small text, is hit. */
+export const SAMPLE_STEP = 8;
+
+/** Sample points over a box: a grid from edge to edge, never more than SAMPLE_STEP apart. */
+export function samplePoints(box: Box, step = SAMPLE_STEP) {
+  const points: [number, number][] = [];
+  const inset = 1;
+  const width = box.right - box.left - 2 * inset;
+  const height = box.bottom - box.top - 2 * inset;
+  const columns = Math.max(2, Math.ceil(width / step) + 1);
+  const rows = Math.max(2, Math.ceil(height / step) + 1);
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      points.push([box.left + inset + (width * column) / (columns - 1), box.top + inset + (height * row) / (rows - 1)]);
+    }
+  }
+  return points;
+}
+
+/**
+ * Whether any reading text lies behind a floating piece: a non-empty text node of something under
+ * it, not the piece itself, its ancestors' own words or another floating piece, whose lines touch
+ * the piece's box. Bending stops while this is true (the user's rule, 2026-11-05).
+ */
+export function readingTextUnder(node: Element) {
+  const box = node.getBoundingClientRect();
+  if (!box.width || !box.height) return false;
+  const seen = new Set<Element>();
+  const range = document.createRange();
+  for (const [x, y] of samplePoints(box)) {
+    for (const under of document.elementsFromPoint(x, y)) {
+      if (seen.has(under)) continue;
+      seen.add(under);
+      if (node.contains(under) || under.contains(node)) continue;
+      if (under.closest("[data-floating-piece], .material-lens-defs")) continue;
+      for (const child of under.childNodes) {
+        if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue;
+        range.selectNodeContents(child);
+        for (const line of range.getClientRects()) {
+          if (boxesOverlap(line, box)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
