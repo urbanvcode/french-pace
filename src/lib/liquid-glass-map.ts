@@ -103,15 +103,20 @@ export function boxesOverlap(a: Box, b: Box) {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
-/** Sample points over a box: a grid with its corners and edges, so a line of text can't slip between. */
-export function samplePoints(box: Box, columns = 5, rows = 3) {
+/** The widest gap between sample points: anything this tall or wide, such as one line of small text, is hit. */
+export const SAMPLE_STEP = 8;
+
+/** Sample points over a box: a grid from edge to edge, never more than SAMPLE_STEP apart. */
+export function samplePoints(box: Box, step = SAMPLE_STEP) {
   const points: [number, number][] = [];
   const inset = 1;
+  const width = box.right - box.left - 2 * inset;
+  const height = box.bottom - box.top - 2 * inset;
+  const columns = Math.max(2, Math.ceil(width / step) + 1);
+  const rows = Math.max(2, Math.ceil(height / step) + 1);
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
-      const x = box.left + inset + ((box.right - box.left - 2 * inset) * column) / (columns - 1);
-      const y = box.top + inset + ((box.bottom - box.top - 2 * inset) * row) / (rows - 1);
-      points.push([x, y]);
+      points.push([box.left + inset + (width * column) / (columns - 1), box.top + inset + (height * row) / (rows - 1)]);
     }
   }
   return points;

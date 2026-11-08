@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import vm from "node:vm";
 import { PAGE_GLASS_SCRIPT } from "../src/lib/frost";
-import { boxesOverlap, samplePoints } from "../src/lib/liquid-glass-map";
+import { boxesOverlap, SAMPLE_STEP, samplePoints } from "../src/lib/liquid-glass-map";
 
 /** Runs the pre-paint script against a stored appearance and returns what it set on <html>. */
 function prePaint(stored: string | null) {
@@ -33,13 +33,16 @@ test("boxes that only touch don't overlap", () => {
   assert.ok(!boxesOverlap(a, { left: 0, top: 10, right: 10, bottom: 20 }));
 });
 
-test("sample points cover the corners and leave no gap a line of text could pass through", () => {
-  const box = { left: 100, top: 700, right: 244, bottom: 744 };
+test("sample points cover the edges and leave no gap a line of text could pass through", () => {
+  const box = { left: 12, top: 842, right: 192, bottom: 888 };
   const points = samplePoints(box);
-  assert.equal(points.length, 15);
   for (const [x, y] of points) assert.ok(x > box.left && x < box.right && y > box.top && y < box.bottom);
-  const ys = [...new Set(points.map(([, y]) => y))].sort((a, b) => a - b);
-  // A line of body text is at least 14 pixels tall, so rows closer than that catch it.
-  for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] < 22);
-  assert.ok(ys[0] - box.top <= 1 && box.bottom - ys[ys.length - 1] <= 1);
+  for (const axis of [0, 1] as const) {
+    const values = [...new Set(points.map((point) => point[axis]))].sort((a, b) => a - b);
+    // The row of marks is 46 pixels tall: a gap of 22, as first built, let a whole line slip through.
+    for (let i = 1; i < values.length; i++) assert.ok(values[i] - values[i - 1] <= SAMPLE_STEP);
+    const [start, end] = axis ? [box.top, box.bottom] : [box.left, box.right];
+    assert.ok(values[0] - start <= 1 && end - values[values.length - 1] <= 1);
+  }
+  assert.ok(SAMPLE_STEP <= 10);
 });
