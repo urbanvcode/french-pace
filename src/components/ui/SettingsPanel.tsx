@@ -86,6 +86,20 @@ export function SettingRow({
   );
 }
 
+/**
+ * Rows with dividers outside a SettingsPanel (the queue's own panel), or a group of rows inside one
+ * that a shared component renders as a block. Inside a panel, it adds no padding of its own.
+ */
+export function SettingRows({ children, ...data }: { children: ReactNode } & {
+  [key: `data-${string}`]: string | boolean | undefined;
+}) {
+  return (
+    <div className={s.group} {...data}>
+      {children}
+    </div>
+  );
+}
+
 /** A quiet line inside a panel, as a row of its own: a status, an error, a footnote. */
 export function SettingNote({
   children,

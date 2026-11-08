@@ -14,6 +14,7 @@ import {
   type QueueShow,
 } from "@/lib/job-queue-settings";
 import type { JobSnapshot } from "@/lib/job-list";
+import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
 import MarkLookSetting from "@/components/settings/MarkLookSetting";
 import s from "./QueueSettings.module.css";
 
@@ -36,64 +37,61 @@ export default function QueueSettings({
       .catch((cause: Error) => setError(cause.message));
   };
   return (
-    <div className={s.settings} data-queue-settings>
-      <div className={s.setting}>
-        <span className={s.label}>Afficher la file</span>
-        <Tabs
-          label="Afficher la file"
-          value={choices.show}
-          onChange={(show: QueueShow) => change({ show })}
-          items={[
-            { id: "always", label: "Toujours" },
-            { id: "job", label: "Pendant un travail" },
-            { id: "hidden", label: "Masquée" },
-          ]}
-        />
-        <span className={s.hint}>
-          Masquée, elle revient seulement si un travail échoue. Vous la rallumez
-          dans Réglages, sous Apparence.
-        </span>
-      </div>
-      <div className={s.setting}>
-        <span className={s.label}>Effacer les travaux terminés</span>
-        <Tabs
-          label="Effacer les travaux terminés"
-          value={choices.cleanup}
-          onChange={(cleanup: QueueCleanup) => change({ cleanup })}
-          items={[
-            { id: "1h", label: "Après 1 h" },
-            { id: "1d", label: "1 jour" },
-            { id: "7d", label: "7 jours" },
-            { id: "never", label: "Jamais" },
-          ]}
-        />
-        <span className={s.hint}>
-          Seule la ligne s’efface : vos résultats restent dans l’app. Un échec
-          reste jusqu’à ce que vous le retiriez.
-        </span>
-      </div>
+    <SettingRows data-queue-settings>
+      <SettingRow
+        label="Afficher la file"
+        meta="Masquée, elle revient seulement si un travail échoue. Vous la rallumez dans Réglages, sous Apparence."
+        control={
+          <Tabs
+            label="Afficher la file"
+            value={choices.show}
+            onChange={(show: QueueShow) => change({ show })}
+            items={[
+              { id: "always", label: "Toujours" },
+              { id: "job", label: "Pendant un travail" },
+              { id: "hidden", label: "Masquée" },
+            ]}
+          />
+        }
+      />
+      <SettingRow
+        label="Effacer les travaux terminés"
+        meta="Seule la ligne s’efface : vos résultats restent dans l’app. Un échec reste jusqu’à ce que vous le retiriez."
+        control={
+          <Tabs
+            label="Effacer les travaux terminés"
+            value={choices.cleanup}
+            onChange={(cleanup: QueueCleanup) => change({ cleanup })}
+            items={[
+              { id: "1h", label: "Après 1 h" },
+              { id: "1d", label: "1 jour" },
+              { id: "7d", label: "7 jours" },
+              { id: "never", label: "Jamais" },
+            ]}
+          />
+        }
+      />
       <MarkLookSetting />
       <Toggle
+        layout="row"
         label="Refermer quand tout est terminé"
         checked={choices.autoClose}
         onChange={(event) => change({ autoClose: event.currentTarget.checked })}
       />
       <Toggle
+        layout="row"
         label="Petite notification quand c’est prêt"
         checked={choices.notice}
         onChange={(event) => change({ notice: event.currentTarget.checked })}
       />
       <Toggle
+        layout="row"
         label="L’indiquer dans le titre de l’onglet"
         hint="« ✓ Prêt », utile quand vous êtes sur un autre onglet."
         checked={choices.tabTitle}
         onChange={(event) => change({ tabTitle: event.currentTarget.checked })}
       />
-      {error && (
-        <p role="alert" className={s.error}>
-          {error}
-        </p>
-      )}
+      {error && <SettingNote role="alert">{error}</SettingNote>}
       {linkToSettings && (
         <div className={s.foot}>
           <ControlLink
@@ -105,7 +103,7 @@ export default function QueueSettings({
           </ControlLink>
         </div>
       )}
-    </div>
+    </SettingRows>
   );
 }
 
@@ -130,15 +128,15 @@ export function QueueSettingsSection() {
     };
   }, []);
   return (
-    <section
-      className={`panel settings-option-section ${s.section}`}
+    <SettingsPanel
+      title="File des générations"
+      meta="Les leçons, activités et mots préparés par l’IA, et leur file en bas de l’écran."
       data-queue-settings-section={ready || undefined}
     >
-      <h3>File des générations</h3>
       <QueueSettings
         choices={choices}
         onSnapshot={(next) => setChoices(readQueueChoices(next.settings))}
       />
-    </section>
+    </SettingsPanel>
   );
 }

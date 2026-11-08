@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
 import { readMarkLook, saveMarkLook, subscribeMarkLook, type MarkLookName } from "@/lib/mark-look";
-import s from "./MarkLookSetting.module.css";
 
 const TITLE = "Animations de la file, du son et du tuteur";
 
@@ -19,24 +19,24 @@ export default function MarkLookSetting() {
     return subscribeMarkLook(setLook);
   }, []);
   return (
-    <div className={s.setting} data-mark-look-setting>
-      <span className={s.label}>{TITLE}</span>
-      <Tabs
-        label={TITLE}
-        value={look}
-        onChange={(next: MarkLookName) => {
-          setLook(next);
-          saveMarkLook(next);
-        }}
-        items={[
-          { id: "lottie", label: "Colorées" },
-          { id: "drawn", label: "Anneau et barres" },
-        ]}
-      />
-      <span className={s.hint}>
-        Sur cet appareil. Les deux restent immobiles quand rien ne se passe, et s’arrêtent si vous
-        réduisez les animations.
-      </span>
-    </div>
+    <SettingRow
+      data-mark-look-setting
+      label={TITLE}
+      meta="Sur cet appareil. Les deux restent immobiles quand rien ne se passe, et s’arrêtent si vous réduisez les animations."
+      control={
+        <Tabs
+          label={TITLE}
+          value={look}
+          onChange={(next: MarkLookName) => {
+            setLook(next);
+            saveMarkLook(next);
+          }}
+          items={[
+            { id: "lottie", label: "Colorées" },
+            { id: "drawn", label: "Anneau et barres" },
+          ]}
+        />
+      }
+    />
   );
 }

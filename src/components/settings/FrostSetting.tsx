@@ -7,7 +7,9 @@ import {
   HintIcon,
   ListenIcon,
   RestartIcon,
+  iconSize,
 } from "@/components/ui/icons";
+import SettingsPanel, { SettingNote } from "@/components/ui/SettingsPanel";
 import LiquidGlass from "@/components/ui/LiquidGlass";
 import Slider from "@/components/ui/Slider";
 import Toggle from "@/components/ui/Toggle";
@@ -55,53 +57,53 @@ export default function FrostSetting({ en }: { en: boolean }) {
     saveFrost(next);
   };
   return (
-    <section className="panel settings-option-section" data-frost-setting>
-      <div className={s.heading}>
-        <div>
-          <h3>{en ? "Glass" : "Verre"}</h3>
-          <p className="small muted">
-            {en
-              ? "How frosted floating panels and menus look. Text stays readable at every setting."
-              : "L’aspect dépoli des panneaux et des menus flottants. Le texte reste lisible à chaque réglage."}
-          </p>
-        </div>
-        {frost !== FROST_DEFAULT && !lessGlass && (
+    <SettingsPanel
+      title={en ? "Glass and colour" : "Verre et couleur"}
+      meta={
+        en
+          ? "How frosted panels and menus look. Text stays readable at every setting."
+          : "L’aspect dépoli des panneaux et des menus. Le texte reste lisible à chaque réglage."
+      }
+      actions={
+        frost !== FROST_DEFAULT && !lessGlass ? (
           <ControlButton
             variant="icon"
             tooltip={en ? "Back to the default" : "Revenir au réglage par défaut"}
             onClick={() => change(FROST_DEFAULT)}
           >
-            <RestartIcon size={16} />
+            <RestartIcon size={iconSize.md} />
           </ControlButton>
-        )}
-      </div>
+        ) : undefined
+      }
+      data-frost-setting
+    >
       <div className={s.scene} aria-hidden="true">
         <div className={s.backdrop}>
           <span className={s.band} data-skill="listening" />
           <span className={s.band} data-skill="speaking" />
           <span className={s.band} data-skill="writing" />
           <span className={s.block} />
-          <p className={s.copy}>
+          <span className={s.copy}>
             La mairie teste depuis septembre une bibliothèque sans horaires : les
             habitants y entrent avec leur carte, empruntent seuls et laissent un
             mot s’ils ne trouvent pas un livre. Six mois plus tard, la
             fréquentation a doublé, surtout le soir.
-          </p>
+          </span>
         </div>
         <div className={`material-frost ${s.panel}`}>
-          <b>{en ? "Frosted panel" : "Panneau dépoli"}</b>
+          <span className={s.panelTitle}>{en ? "Frosted panel" : "Panneau dépoli"}</span>
           <span>{en ? "Menus, dialogs and sidebars" : "Menus, dialogues et barres latérales"}</span>
         </div>
         <LiquidGlass className={s.capsule}>
           <ControlGroup bare>
             <ControlButton variant="icon" tooltip={en ? "Listen" : "Écouter"} tabIndex={-1}>
-              <ListenIcon size={16} />
+              <ListenIcon size={iconSize.md} />
             </ControlButton>
             <ControlButton variant="icon" tooltip={en ? "Hint" : "Indice"} tabIndex={-1}>
-              <HintIcon size={16} />
+              <HintIcon size={iconSize.md} />
             </ControlButton>
             <ControlButton variant="icon" tooltip={en ? "Copy" : "Copier"} tabIndex={-1}>
-              <CopyIcon size={16} />
+              <CopyIcon size={iconSize.md} />
             </ControlButton>
           </ControlGroup>
         </LiquidGlass>
@@ -117,14 +119,14 @@ export default function FrostSetting({ en }: { en: boolean }) {
         valueLabel={`${Math.round(frost * 100)} %`}
       />
       {lessGlass && (
-        <p className="small muted">
+        <SettingNote>
           {en
             ? "Your device asks for less transparency, so glass stays solid."
             : "Votre appareil demande moins de transparence : le verre reste opaque."}
-        </p>
+        </SettingNote>
       )}
       <Toggle
-        className={s.pageGlass}
+        layout="row"
         checked={pageGlass}
         onChange={(event) => {
           setPageGlass(event.target.checked);
@@ -138,7 +140,7 @@ export default function FrostSetting({ en }: { en: boolean }) {
         }
       />
       <Slider
-        className={`${s.slider} ${s.washSlider}`}
+        className={s.slider}
         label={en ? "Colour wash" : "Voile de couleur"}
         value={washStrength}
         onChange={(next) => {
@@ -151,7 +153,7 @@ export default function FrostSetting({ en }: { en: boolean }) {
         valueLabel={`${Math.round(washStrength * 100)} %`}
       />
       <Toggle
-        className={s.pageGlass}
+        layout="row"
         checked={liquidBend}
         disabled={lessGlass}
         onChange={(event) => {
@@ -166,6 +168,6 @@ export default function FrostSetting({ en }: { en: boolean }) {
             : "Le cercle du menu, la rangée de repères et les pastilles de l’accueil courbent la page sur leurs bords, jamais sur du texte. Désactivé : seulement le flou et le reflet."
         }
       />
-    </section>
+    </SettingsPanel>
   );
 }

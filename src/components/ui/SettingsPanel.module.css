@@ -33,6 +33,21 @@
 .rows > * + * {
   border-top: 1px solid var(--line);
 }
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.rows > .group {
+  padding-block: 0;
+}
+.group > * {
+  margin: 0;
+  padding-block: var(--space-4);
+}
+.group > * + * {
+  border-top: 1px solid var(--line);
+}
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
