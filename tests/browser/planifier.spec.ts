@@ -286,6 +286,8 @@ for (const theme of ["light", "dark"])
     const row = session.locator("article").first();
     // Hover the title itself (the user's case): legacy rules paint a button while it's hovered.
     await row.locator('[aria-label^="Voir les consignes"]').hover();
+    // The fill arrives with a short transition: read it once it has finished.
+    await row.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     const fill = await row.evaluate((el) => {
       const own = getComputedStyle(el).backgroundColor;
       const clear = /^(rgba\(\d+, \d+, \d+, 0\)|none|transparent)$/;

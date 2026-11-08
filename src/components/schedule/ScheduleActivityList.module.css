@@ -334,10 +334,3 @@
   }
 }
 
-/* Legacy dark rules in globals.css paint every raw input and button under « main .page »
- * (12.13, traced): the field and the titles keep their own transparent background. Stage 4
- * replaces both with shared parts. */
-:global(html[data-theme="dark"]) .search div input,
-:global(html[data-theme="dark"]) .activity button {
-  background: none !important;
-}
