@@ -75,6 +75,11 @@ test.describe("a full library", () => {
             close: (p) => p.keyboard.press("Escape"),
           },
           {
+            name: "the format filter open",
+            open: (p) => library(p).getByRole("button", { name: "Filtrer : Format" }).click(),
+            close: (p) => p.keyboard.press("Escape"),
+          },
+          {
             name: "a search with no result",
             open: (p) => library(p).getByLabel("Rechercher dans la bibliothèque").fill("zzzz"),
             close: (p) => library(p).getByRole("button", { name: "Effacer les filtres" }).click(),
@@ -188,7 +193,7 @@ test.describe("a full library", () => {
     await expect(library(page).getByRole("link", { name: /changer de métier/ }).getByText(/^\d+\/10/)).toBeVisible();
   });
 
-  test("search (with its synonyms), every filter, sort, clear and the count work as before", async ({ page }) => {
+  test("search (with its synonyms), every filter (« Étendue » now inside Format), sort, clear and the count work as before", async ({ page }) => {
     await open(page, "/writing");
     await library(page).getByRole("tab", { name: /Tout/ }).click();
     const search = library(page).getByLabel("Rechercher dans la bibliothèque");
@@ -213,7 +218,7 @@ test.describe("a full library", () => {
 
     await open(page, "/listening");
     await library(page).getByRole("tab", { name: /Tout/ }).click();
-    await pick(page, "Étendue", "Séries et extraits");
+    await pick(page, "Format", "Séries et extraits");
     expect(await rowTitles(page)).toEqual(["TEF Canada · série d’entraînement"]);
     await library(page).getByRole("button", { name: "Effacer les filtres" }).click();
     await pick(page, "Tri", "A–Z");
@@ -221,6 +226,28 @@ test.describe("a full library", () => {
     expect(sorted).toEqual([...sorted].sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base", numeric: true })));
     await pick(page, "Tri", "Plus anciens");
     expect((await rowTitles(page))[0]).not.toBe(sorted[0]);
+  });
+
+  test("each filter's pill says what it filters with its own icon, never the generic glyph", async ({ page }) => {
+    for (const skill of skills) {
+      await open(page, skill.path);
+      const pills = library(page).getByRole("button", { name: /^Filtrer : / });
+      expect(await pills.count(), skill.id).toBeGreaterThanOrEqual(3);
+      const icons = await pills.evaluateAll((els) => els.map((el) => [...(el.querySelector("svg")?.classList ?? [])].join(" ")));
+      for (const icon of icons) {
+        expect(icon, skill.id).toMatch(/lucide-/);
+        expect(icon, skill.id).not.toContain("lucide-list-filter");
+      }
+    }
+  });
+
+  test("the « j » of « Bonjour » keeps its dot at the emblem's own size, desktop and phone", async ({ page }) => {
+    for (const width of [1440, 390]) {
+      await open(page, "/writing", "light", width);
+      const dot = await page.locator('svg[data-skill="writing"] circle.motion-mark').boundingBox();
+      expect(dot, `${width}`).not.toBeNull();
+      expect(dot!.width, `${width}`).toBeGreaterThanOrEqual(4);
+    }
   });
 
   test("a stopped preparation says so and can be resumed; a partly ready lesson too; an empty one stays hidden", async ({ page }) => {

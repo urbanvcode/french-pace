@@ -17,8 +17,13 @@ import {
   LibraryIcon,
   PartialIcon,
   RestartIcon,
+  ExamIcon,
+  FormatIcon,
+  LevelIcon,
   SortAscendingIcon,
+  SortDescendingIcon,
   SortIcon,
+  TaskIcon,
   WarningIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -317,31 +322,40 @@ function LibraryControls({
         className={s.search}
       />
       {options.exams.length > 1 && (
-        <FilterGroup label="Examen" value={query.exam} onChange={(exam) => set({ exam, task: "" })}
+        <FilterGroup label="Examen" icon={<ExamIcon size={iconSize.md} />} value={query.exam} onChange={(exam) => set({ exam, task: "" })}
           options={options.exams.map((value) => ({ value, label: value }))} />
       )}
       {options.levels.length > 1 && (
-        <FilterGroup label="Niveau" value={query.level} onChange={(level) => set({ level })}
+        <FilterGroup label="Niveau" icon={<LevelIcon size={iconSize.md} />} value={query.level} onChange={(level) => set({ level })}
           options={options.levels.map((value) => ({ value, label: value }))} />
       )}
       {skill === "writing" && options.tasks.length > 1 && (
-        <FilterGroup label="Tâche" value={query.task} allLabel="Toutes" onChange={(task) => set({ task })}
+        <FilterGroup label="Tâche" icon={<TaskIcon size={iconSize.md} />} value={query.task} allLabel="Toutes" onChange={(task) => set({ task })}
           options={options.tasks.map((value) => ({ value, label: value }))} />
       )}
       {options.hasExams && (
-        <FilterGroup label="Format" value={query.format} onChange={(format) => set({ format: format as LibraryQuery["format"] })}
+        // One filter for what kind of thing it is, the old « Étendue » included: an exam set is
+        // either a complete exam or a series. The options carry the rows' own kind marks.
+        <FilterGroup
+          label="Format"
+          icon={<FormatIcon size={iconSize.md} />}
+          value={query.format === "exam" && query.scope ? `exam:${query.scope}` : query.format}
+          onChange={(value) => {
+            const [format, scope = ""] = value.split(":");
+            set({ format: format as LibraryQuery["format"], scope: scope as LibraryQuery["scope"] });
+          }}
           options={[
-            // The same marks the rows carry, so a kind looks the same in the filter and the list.
-            { value: "lesson", label: "Leçons et exercices", icon: <KindIcon skill={skill} size={iconSize.md} aria-hidden="true" /> },
+            { value: "lesson", label: skill === "writing" ? "Exercices" : "Leçons", icon: <KindIcon skill={skill} size={iconSize.md} aria-hidden="true" /> },
             { value: "exam", label: "Format examen", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
-          ]} />
-      )}
-      {options.hasExams && (
-        <FilterGroup label="Étendue" value={query.scope} allLabel="Toutes" onChange={(scope) => set({ scope: scope as LibraryQuery["scope"] })}
-          options={[{ value: "full", label: "Examen complet" }, { value: "series", label: "Séries et extraits" }]} />
+            { value: "exam:full", label: "Examen complet", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
+            { value: "exam:series", label: "Séries et extraits", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
+          ]}
+        />
       )}
       <FilterGroup
         label="Tri"
+        // The pill shows the order in use: newest first unless another is chosen.
+        icon={<SortDescendingIcon size={iconSize.md} />}
         allLabel="Plus récents"
         value={query.sort === "newest" ? "" : query.sort}
         onChange={(sort) => set({ sort: (sort || "newest") as LibraryQuery["sort"] })}
