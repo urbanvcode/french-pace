@@ -457,7 +457,7 @@ test("French learning labels open a single formatted lesson and all filter text 
   await page.getByRole("button", { name: "Fermer les actions du mot" }).click();
   await page
     .getByRole("button", { name: "Surligner : Connecteurs", exact: true })
-    .click({ position: { x: 80, y: 18 } });
+    .click();
   await expect(
     page.getByRole("button", { name: "car", exact: true }),
   ).toBeVisible();
