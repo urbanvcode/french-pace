@@ -22,7 +22,8 @@ const TEXT =
 async function openCreator(page: Page, skill: "reading" | "listening" = "reading") {
   await page.goto(`/${skill}`);
   await expect(async () => {
-    await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
+    // 12.2: each landing names its create button for its skill.
+    await page.getByRole("button", { name: skill === "listening" ? "Créer une séance" : "Créer une lecture", exact: true }).first().click();
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
 }
