@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import Badge from "@/components/ui/Badge";
-import Chip, { ChipRow } from "@/components/ui/Chip";
+import Chip from "@/components/ui/Chip";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import FilterGroup from "@/components/ui/FilterGroup";
 import {
@@ -11,7 +11,6 @@ import {
   AiIcon,
   CloseIcon,
   ContinueIcon,
-  CorrectIcon,
   DisclosureIcon,
   EditIcon,
   LaterIcon,
@@ -21,8 +20,10 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import PageWash from "@/components/ui/PageWash";
+import ProgressRing from "@/components/ui/ProgressRing";
 import SearchField from "@/components/ui/SearchField";
 import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
+import SkillEmblem from "@/components/ui/SkillEmblem";
 import SkillMark from "@/components/ui/SkillMark";
 import { skillIcons } from "@/components/ui/skill-icons";
 import Surface from "@/components/ui/Surface";
@@ -33,14 +34,13 @@ import {
   emptyQuery,
   filterLibrary,
   isActive,
-  levelRank,
   libraryOptions,
   resumeList,
-  statusLabel,
   type LibraryQuery,
 } from "@/lib/landing-library";
-import type { LandingData, LandingItem, LandingSkill, LandingStatus } from "@/lib/server/skill-landing";
-import { directionNotes, landingCopy } from "./content";
+import type { LandingData, LandingItem, LandingSkill } from "@/lib/server/skill-landing";
+import { useGlide } from "@/lib/use-glide";
+import { landingCopy, sampleNotes } from "./content";
 import s from "./landings.module.css";
 
 const short = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
@@ -52,41 +52,168 @@ function create(skill: LandingSkill) {
   window.dispatchEvent(new CustomEvent("frenchprep:create-lesson", { detail: { skill } }));
 }
 
-/** The status at the end of a row; nothing for « à faire », which is the quiet default. */
-function StatusBadge({ item }: { item: LandingItem }) {
-  if (item.status === "new") return null;
-  const icon = {
-    done: <CorrectIcon size={iconSize.xs} />,
-    started: <EditIcon size={iconSize.xs} />,
-    preparing: <LaterIcon size={iconSize.xs} />,
-    partial: <PartialIcon size={iconSize.xs} />,
-  }[item.status];
+/** The mark that says what sort of thing a row is: an exam set, a writing exercise, a lesson. */
+function kindIcon(item: LandingItem, skill: LandingSkill) {
+  if (item.format === "exam") return ActivityListIcon;
+  return skill === "writing" ? EditIcon : skillIcons[skill];
+}
+
+/** Where an item stands, in words: « À faire », « 7/10 », « Brouillon · 12 sur 60 mots ». */
+function standing(item: LandingItem) {
+  if (item.status === "started") return `Brouillon · ${item.ring ? `${item.ring.value} sur ${item.ring.max} mots` : "en cours"}`;
+  if (item.status === "done") return item.progress ?? "Faite";
+  if (item.status === "preparing") return "En préparation";
+  if (item.status === "partial") return "Prête en partie";
+  return "À faire";
+}
+
+function Standing({ item, skill }: { item: LandingItem; skill: LandingSkill }) {
+  const words = standing(item);
+  if (item.status === "preparing" || item.status === "partial")
+    return (
+      <Badge icon={item.status === "preparing" ? <LaterIcon size={iconSize.xs} /> : <PartialIcon size={iconSize.xs} />}>
+        {words}
+      </Badge>
+    );
   return (
-    <Badge icon={icon} tone={item.status === "started" ? "word" : "neutral"}>
-      {item.status === "done" && item.progress ? item.progress : statusLabel[item.status]}
-    </Badge>
+    <span className={s.standing}>
+      <ProgressRing value={item.ring?.value} max={item.ring?.max} tone={skill} />
+      <span className={`${t.meta} ${item.status === "started" ? s.draft : ""}`}>{words}</span>
+    </span>
   );
 }
 
-function Row({ item, skill, showLevel = true }: { item: LandingItem; skill: LandingSkill; showLevel?: boolean }) {
-  const meta = [item.detail, item.exam, showLevel ? item.level : undefined, short.format(new Date(item.createdAt))]
-    .filter(Boolean)
-    .join(" · ");
+function Row({ item, skill, index }: { item: LandingItem; skill: LandingSkill; index: number }) {
+  const meta = [item.detail, item.exam, item.level, short.format(new Date(item.createdAt))].filter(Boolean).join(" · ");
   return (
-    <li>
-      <SurfaceButton href={item.href} className={s.row} data-whole-row>
-        <RowMark icon={item.format === "exam" ? ActivityListIcon : skillIcons[skill]} tone={skill} />
+    <li id={`row-${item.id}`} className="motion-enter" style={order(Math.min(index, 8))}>
+      <SurfaceButton href={item.href} className={`${s.row} motion-lift`} data-whole-row>
+        <RowMark icon={kindIcon(item, skill)} tone={skill} />
         <span className={s.rowText}>
           <span className={`${t.body} ${s.name}`}>{item.title}</span>
           <span className={`${t.meta} ${s.clamp}`}>{meta}</span>
         </span>
-        <StatusBadge item={item} />
+        <Standing item={item} skill={skill} />
       </SurfaceButton>
     </li>
   );
 }
 
-/** Search, filters and sort: shared controls only, one row that wraps. */
+/** The hero: the competence, then the next thing with its one button, and the emblem beside. */
+function Hero({ skill, items }: { skill: LandingSkill; items: LandingItem[] }) {
+  const copy = landingCopy[skill];
+  const [replay, setReplay] = useState(0);
+  const last = useRef(0);
+  const again = () => {
+    if (Date.now() - last.current < 1600) return;
+    last.current = Date.now();
+    setReplay((n) => n + 1);
+  };
+  const lead = resumeList(items, 1)[0];
+  const done = items.filter((item) => item.status === "done").length;
+  const preparing = items.filter((item) => item.status === "preparing").length;
+  const exams = items.filter((item) => item.format === "exam").length;
+  const summary = items.length
+    ? [
+        count(items.length - exams, copy.unit),
+        exams ? count(exams, ["épreuve", "épreuves"]) : "",
+        done ? `${done} faite${done === 1 ? "" : "s"}` : "",
+        preparing ? `${preparing} en préparation` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "Votre bibliothèque est vide";
+  const createButton = (primary: boolean) => (
+    <ControlButton
+      variant={primary ? "primary" : "secondary"}
+      size="comfortable"
+      icon={<AiIcon size={iconSize.md} />}
+      onClick={() => create(skill)}
+      onMouseEnter={primary ? again : undefined}
+      onFocus={primary ? again : undefined}
+    >
+      {copy.create}
+    </ControlButton>
+  );
+  return (
+    <Surface as="section" material="panel" padding="none" tint={skill} className={`${s.hero} motion-enter`} style={order(0)} aria-label={copy.title}>
+      <div className={s.heroText}>
+        <span className={s.titleRow}>
+          <SkillMark skill={skill} size="lg" />
+          <span className={s.titles}>
+            <h1 className={t.pageTitle}>{copy.title}</h1>
+            <span className={t.meta}>{summary}</span>
+          </span>
+        </span>
+        <div className={s.next} aria-label="Ensuite" role="group">
+          <span className={t.label}>
+            {lead ? (lead.status === "started" ? "Reprendre où vous en étiez" : "Ensuite") : items.length ? "Tout est fait" : "Pour commencer"}
+          </span>
+          {lead ? (
+            <>
+              <h2 className={t.panelTitle}>{lead.title}</h2>
+              <span className={s.nextMeta}>
+                <Standing item={lead} skill={skill} />
+                <span className={t.meta}>{[lead.detail, lead.exam, lead.level].filter(Boolean).join(" · ")}</span>
+              </span>
+              <span className={s.actions}>
+                <ControlLink
+                  href={lead.href}
+                  variant="primary"
+                  size="comfortable"
+                  icon={<ContinueIcon size={iconSize.md} />}
+                  onMouseEnter={again}
+                  onFocus={again}
+                >
+                  {lead.status === "started" ? "Continuer" : "Commencer"}
+                </ControlLink>
+                {createButton(false)}
+              </span>
+            </>
+          ) : (
+            <>
+              <h2 className={t.panelTitle}>{items.length ? "Rien n’attend : à vous de choisir" : copy.first}</h2>
+              <p className={`${t.meta} ${s.helper}`}>{items.length ? copy.allDone : copy.empty}</p>
+              <span className={s.actions}>{createButton(true)}</span>
+            </>
+          )}
+        </div>
+      </div>
+      <div className={s.heroMark}>
+        <SkillEmblem skill={skill} replay={replay} />
+      </div>
+    </Surface>
+  );
+}
+
+function Starts({ skill }: { skill: LandingSkill }) {
+  return (
+    <section className={s.starts} aria-label="Commencer autre chose">
+      <SectionHeading icon={AddIcon} tone={skill} className={s.onWash}>
+        Commencer autre chose
+      </SectionHeading>
+      <div className={s.tiles}>
+        {landingCopy[skill].starts.map((start, index) => (
+          <Surface
+            key={start.name}
+            as={SurfaceButton}
+            material="panel"
+            padding="none"
+            className={`${s.tile} motion-enter motion-lift`}
+            style={order(index + 1)}
+            onClick={() => create(skill)}
+            data-whole-row
+          >
+            <RowMark icon={start.icon} tone={skill} size="lg" />
+            <span className={`${t.body} ${s.name}`}>{start.name}</span>
+            <span className={t.meta}>{start.meta}</span>
+          </Surface>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function LibraryControls({
   items,
   skill,
@@ -144,265 +271,93 @@ function LibraryControls({
   );
 }
 
-function Starts({ skill, compact = false }: { skill: LandingSkill; compact?: boolean }) {
-  return (
-    <ul className={s.rows}>
-      {landingCopy[skill].starts.map((start) => (
-        <li key={start.name}>
-          <SurfaceButton className={`${s.row} ${s.start}`} onClick={() => create(skill)} data-whole-row>
-            <RowMark icon={start.icon} tone={skill} />
-            <span className={s.rowText}>
-              <span className={`${t.body} ${s.name}`}>{start.name}</span>
-              {!compact && <span className={t.meta}>{start.meta}</span>}
-            </span>
-            <AddIcon size={iconSize.md} aria-hidden="true" className={s.trail} />
-          </SurfaceButton>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** A count that settles when it changes. */
+const Count = ({ n }: { n: number }) => (
+  <span key={n} className="motion-settle">
+    {n}
+  </span>
+);
 
-function Head({ skill, items, action }: { skill: LandingSkill; items: LandingItem[]; action?: ReactNode }) {
-  const copy = landingCopy[skill];
-  const exams = items.filter((item) => item.format === "exam").length;
-  const own = items.length - exams;
-  return (
-    <header className={`${s.head} motion-fade-in`}>
-      <span className={s.titleRow}>
-        <SkillMark skill={skill} size="lg" />
-        <h1 className={t.pageTitle}>{copy.title}</h1>
-      </span>
-      <p className={t.meta}>
-        {items.length
-          ? [count(own, copy.unit), exams ? count(exams, ["épreuve", "épreuves"]) : ""].filter(Boolean).join(" · ")
-          : "Rien pour l’instant"}
-      </p>
-      <div className={s.headActions}>
-        {action}
-        <ControlButton variant="primary" size="row" icon={<AiIcon size={iconSize.md} />} onClick={() => create(skill)}>
-          {copy.create}
-        </ControlButton>
-      </div>
-    </header>
-  );
-}
-
-/** A · Reprendre d'abord: the next thing leads, then new ways in, then the library by status. */
-function DirectionA({ skill, items }: { skill: LandingSkill; items: LandingItem[] }) {
+function Library({ skill, items }: { skill: LandingSkill; items: LandingItem[] }) {
   const [query, setQuery] = useState(emptyQuery);
-  const [tab, setTab] = useState<"todo" | "done" | "all">("todo");
+  // Open on what's left to do; with nothing left, on everything rather than an empty tab.
+  const [tab, setTab] = useState<"todo" | "done" | "all">(() =>
+    items.some((item) => item.status !== "done") ? "todo" : "all",
+  );
   const [all, setAll] = useState(false);
-  const next = resumeList(items, 3);
-  const [lead, ...more] = next;
+  const list = useRef<HTMLUListElement>(null);
   const filtered = filterLibrary(items, query);
   const todo = filtered.filter((item) => item.status !== "done");
   const done = filtered.filter((item) => item.status === "done");
-  const list = tab === "todo" ? todo : tab === "done" ? done : filtered;
-  const shown = all || isActive(query) ? list : list.slice(0, 6);
+  const chosen = tab === "todo" ? todo : tab === "done" ? done : filtered;
+  const shown = all || isActive(query) ? chosen : chosen.slice(0, 6);
+  useGlide(list, "li[id]", shown.map((item) => item.id).join());
+  if (!items.length) return null;
   return (
-    <>
-      <Head skill={skill} items={items} />
-      <div className={s.gridA}>
-        <Surface as="section" material="panel" padding="none" tint={skill} className={`${s.panel} motion-enter`} style={order(1)} aria-label="Reprendre">
-          <SectionHeading icon={ContinueIcon} tone={skill}>
-            {lead?.status === "started" ? "Reprendre" : "Ensuite"}
-          </SectionHeading>
-          {lead ? (
-            <>
-              <div className={s.lead}>
-                <span className={t.label}>{[lead.detail, lead.exam, lead.level].filter(Boolean).join(" · ")}</span>
-                <h2 className={t.panelTitle}>{lead.title}</h2>
-                <span className={t.meta}>
-                  {lead.status === "started" ? lead.progress : `${statusLabel[lead.status]} · ajoutée le ${short.format(new Date(lead.createdAt))}`}
-                </span>
-                <span>
-                  <ControlLink href={lead.href} variant="primary" size="comfortable" icon={<ContinueIcon size={iconSize.md} />}>
-                    {lead.status === "started" ? "Continuer" : "Commencer"}
-                  </ControlLink>
-                </span>
-              </div>
-              {more.length > 0 && <ul className={s.rows}>{more.map((item) => <Row key={item.id} item={item} skill={skill} />)}</ul>}
-            </>
-          ) : (
-            <div className={s.lead}>
-              <h2 className={t.panelTitle}>{items.length ? "Tout est fait" : "Votre première séance"}</h2>
-              <p className={t.meta}>{items.length ? "Rien n’attend : commencez quelque chose de nouveau." : landingCopy[skill].empty}</p>
-            </div>
-          )}
-        </Surface>
-        <Surface as="section" material="panel" padding="none" className={`${s.panel} motion-enter`} style={order(2)} aria-label="Commencer autre chose">
-          <SectionHeading icon={AddIcon} tone={skill}>Commencer autre chose</SectionHeading>
-          <Starts skill={skill} />
-        </Surface>
+    <Surface as="section" material="panel" padding="none" className={`${s.panel} motion-enter`} style={order(4)} aria-label="Bibliothèque">
+      <div className={s.libraryHead}>
+        <SectionHeading icon={LibraryIcon} tone={skill}>Bibliothèque</SectionHeading>
+        <Tabs
+          label="Afficher"
+          value={tab}
+          onChange={(value) => {
+            setTab(value);
+            setAll(false);
+          }}
+          items={[
+            { id: "todo", label: <>À faire · <Count n={todo.length} /></> },
+            { id: "done", label: <>Faites · <Count n={done.length} /></> },
+            { id: "all", label: <>Tout · <Count n={filtered.length} /></> },
+          ]}
+        />
       </div>
-      {items.length > 0 && (
-        <Surface as="section" material="panel" padding="none" className={`${s.panel} motion-enter`} style={order(3)} aria-label="Bibliothèque">
-          <div className={s.libraryHead}>
-            <SectionHeading icon={LibraryIcon} tone={skill}>Bibliothèque</SectionHeading>
-            <Tabs
-              label="Afficher"
-              value={tab}
-              onChange={(value) => { setTab(value); setAll(false); }}
-              items={[
-                { id: "todo", label: `À faire · ${todo.length}` },
-                { id: "done", label: `Faites · ${done.length}` },
-                { id: "all", label: `Tout · ${filtered.length}` },
-              ]}
-            />
-          </div>
-          <LibraryControls items={items} skill={skill} query={query} setQuery={setQuery} />
-          {shown.length ? (
-            <ul className={s.rows}>{shown.map((item) => <Row key={item.id} item={item} skill={skill} />)}</ul>
-          ) : (
-            <p className={`${t.meta} ${s.none}`}>Rien ne correspond. Changez la recherche ou effacez les filtres.</p>
-          )}
-          {!all && !isActive(query) && list.length > 6 && (
-            <span>
-              <ControlButton variant="secondary" size="row" icon={<DisclosureIcon size={iconSize.md} />} onClick={() => setAll(true)}>
-                Tout afficher ({list.length})
-              </ControlButton>
-            </span>
-          )}
-        </Surface>
+      <LibraryControls items={items} skill={skill} query={query} setQuery={setQuery} />
+      {shown.length ? (
+        <ul className={s.rows} ref={list}>
+          {shown.map((item, index) => (
+            <Row key={item.id} item={item} skill={skill} index={index} />
+          ))}
+        </ul>
+      ) : (
+        <p className={`${t.meta} ${s.none}`}>
+          {tab === "done" && !isActive(query) ? "Rien de fait pour l’instant : vos séances terminées viendront ici." : "Rien ne correspond. Changez la recherche ou effacez les filtres."}
+        </p>
       )}
-    </>
-  );
-}
-
-const NO_EXAM = "Sans format";
-
-/** B · Par examen: the library leads, on shelves by exam then level; where you stand sits beside. */
-function DirectionB({ skill, items }: { skill: LandingSkill; items: LandingItem[] }) {
-  const [query, setQuery] = useState(emptyQuery);
-  const [shelf, setShelf] = useState("all");
-  const [status, setStatus] = useState<"" | LandingStatus>("");
-  const resume = resumeList(items, 1)[0];
-  const shelves = useMemo(() => {
-    const names = [...new Set(items.map((item) => item.exam || NO_EXAM))];
-    return names.sort((a, b) => Number(a === NO_EXAM) - Number(b === NO_EXAM) || a.localeCompare(b));
-  }, [items]);
-  const onShelf = filterLibrary(items, query).filter(
-    (item) => (shelf === "all" || (item.exam || NO_EXAM) === shelf) && (!status || item.status === status),
-  );
-  const byLevel = [...new Set(onShelf.map((item) => item.level))]
-    .sort((a, b) => levelRank(a) - levelRank(b) || a.localeCompare(b))
-    .map((level) => ({ level, rows: onShelf.filter((item) => item.level === level) }));
-  const tally = (wanted: LandingStatus) => items.filter((item) => item.status === wanted).length;
-  return (
-    <>
-      <Head
-        skill={skill}
-        items={items}
-        action={
-          resume && (
-            <ControlLink href={resume.href} variant="secondary" size="row" icon={<ContinueIcon size={iconSize.md} />}
-              aria-label={`${resume.status === "started" ? "Reprendre" : "Commencer le suivant"} : ${resume.title}`}>
-              {resume.status === "started" ? "Reprendre" : "Commencer le suivant"}
-            </ControlLink>
-          )
-        }
-      />
-      <div className={s.gridB}>
-        <Surface as="section" material="panel" padding="none" className={`${s.panel} motion-enter`} style={order(1)} aria-label="Bibliothèque">
-          <SectionHeading icon={LibraryIcon} tone={skill}>Bibliothèque</SectionHeading>
-          {items.length ? (
-            <>
-              <Tabs
-                label="Rayon"
-                value={shelf}
-                onChange={setShelf}
-                items={[{ id: "all", label: "Tout" }, ...shelves.map((name) => ({ id: name, label: name }))]}
-                className={s.shelves}
-              />
-              <LibraryControls items={items} skill={skill} query={query} setQuery={setQuery} />
-              {byLevel.length ? (
-                byLevel.map((group) => (
-                  <div key={group.level} className={s.group}>
-                    <h3 className={t.label}>
-                      {group.level} · {count(group.rows.length, landingCopy[skill].unit)}
-                    </h3>
-                    <ul className={s.rows}>
-                      {group.rows.map((item) => <Row key={item.id} item={item} skill={skill} showLevel={false} />)}
-                    </ul>
-                  </div>
-                ))
-              ) : (
-                <p className={`${t.meta} ${s.none}`}>Rien sur ce rayon avec ces choix.</p>
-              )}
-            </>
-          ) : (
-            <div className={s.lead}>
-              <h2 className={t.panelTitle}>Votre bibliothèque est vide</h2>
-              <p className={t.meta}>{landingCopy[skill].empty}</p>
-            </div>
-          )}
-        </Surface>
-        <div className={s.side}>
-          {items.length > 0 && (
-            <Surface as="section" material="panel" padding="none" tint={skill} className={`${s.panel} motion-enter`} style={order(2)} aria-label="Où vous en êtes">
-              <SectionHeading icon={ContinueIcon} tone={skill}>Où vous en êtes</SectionHeading>
-              <ChipRow label="Filtrer par état">
-                {(["started", "new", "done"] as const).map((value) => (
-                  <Chip key={value} selected={status === value} count={tally(value)} onClick={() => setStatus(status === value ? "" : value)}>
-                    {statusLabel[value]}
-                  </Chip>
-                ))}
-              </ChipRow>
-              {resume && (
-                <>
-                  <span className={t.label}>{resume.status === "started" ? "Vous en étiez là" : "Le suivant"}</span>
-                  <ul className={s.rows}>
-                    <Row item={resume} skill={skill} />
-                  </ul>
-                </>
-              )}
-            </Surface>
-          )}
-          <Surface as="section" material="panel" padding="none" className={`${s.panel} motion-enter`} style={order(3)} aria-label="Commencer">
-            <SectionHeading icon={AddIcon} tone={skill}>Commencer</SectionHeading>
-            <Starts skill={skill} compact />
-          </Surface>
-        </div>
-      </div>
-    </>
+      {!all && !isActive(query) && chosen.length > 6 && (
+        <span>
+          <ControlButton variant="secondary" size="row" icon={<DisclosureIcon size={iconSize.md} />} onClick={() => setAll(true)}>
+            Tout afficher ({chosen.length})
+          </ControlButton>
+        </span>
+      )}
+    </Surface>
   );
 }
 
 export default function LandingsSample({ data }: { data: LandingData[] }) {
-  const [direction, setDirection] = useState<"a" | "b">("a");
   const [skill, setSkill] = useState<LandingSkill>("listening");
   const [empty, setEmpty] = useState(false);
   const items = empty ? [] : (data.find((entry) => entry.skill === skill)?.items ?? []);
-  const notes = directionNotes[direction];
   return (
-    <div className={s.page} data-page="landings-sample" data-direction={direction} data-skill={skill}>
+    <div className={s.page} data-page="landings-sample" data-skill={skill}>
       <PageWash skill={skill} />
       <Surface as="section" material="panel" padding="none" className={s.sampleBar} aria-label="Échantillon">
-        <span className={t.label}>
-          Échantillon {direction.toUpperCase()} · {notes.name}
-        </span>
-        <p className={t.meta}>
-          Échantillon, pas l’app. Réel : vos séances, épreuves et exercices, leurs liens, leur état (quiz fait, brouillon,
-          corrections), la recherche, les filtres et le créateur. Pas encore : l’état d’une génération en direct, et
-          les vraies pages restent les anciennes.
-        </p>
+        <span className={t.label}>Échantillon A · Reprendre d’abord, version enrichie</span>
+        <p className={t.meta}>{sampleNotes.real}</p>
         <div className={s.sampleControls}>
-          <Tabs label="Direction" value={direction} onChange={setDirection}
-            items={[{ id: "a", label: "A · Reprendre d’abord" }, { id: "b", label: "B · Par examen" }]} />
           <Tabs label="Compétence" value={skill} onChange={setSkill}
             items={(["listening", "reading", "writing"] as const).map((id) => ({ id, label: skillName[id] }))} />
           <Chip selected={empty} onClick={() => setEmpty(!empty)}>Bibliothèque vide</Chip>
         </div>
       </Surface>
-      {direction === "a" ? (
-        <DirectionA key={`a-${skill}-${empty}`} skill={skill} items={items} />
-      ) : (
-        <DirectionB key={`b-${skill}-${empty}`} skill={skill} items={items} />
-      )}
+      <div key={`${skill}-${empty}`} className={s.screen}>
+        <Hero skill={skill} items={items} />
+        <Starts skill={skill} />
+        <Library skill={skill} items={items} />
+      </div>
       <Surface as="section" material="panel" padding="none" className={s.panel} aria-label="L’idée">
-        <h2 className={t.panelTitle}>L’idée de {direction.toUpperCase()}</h2>
-        {notes.lines.map((line) => (
+        <h2 className={t.panelTitle}>L’idée</h2>
+        {sampleNotes.lines.map((line) => (
           <p key={line} className={t.body}>{line}</p>
         ))}
       </Surface>

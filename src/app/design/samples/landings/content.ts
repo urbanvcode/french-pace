@@ -17,6 +17,8 @@ export const landingCopy: Record<
     create: string;
     unit: [string, string];
     empty: string;
+    first: string;
+    allDone: string;
     starts: Array<{ icon: LucideIcon; name: string; meta: string }>;
   }
 > = {
@@ -25,6 +27,8 @@ export const landingCopy: Record<
     create: "Créer une séance",
     unit: ["séance", "séances"],
     empty: "Importez un lien RFI ou YouTube, ou un fichier audio : la transcription et le quiz se préparent pour vous.",
+    first: "Votre première séance d’écoute",
+    allDone: "Toutes vos séances sont faites. Une nouvelle source vous attend juste dessous.",
     starts: [
       { icon: LinkIcon, name: "Un lien RFI ou YouTube", meta: "Transcription, quiz et correction" },
       { icon: AudioFileIcon, name: "Un fichier audio", meta: "MP3, WAV ou M4A" },
@@ -36,6 +40,8 @@ export const landingCopy: Record<
     create: "Créer une lecture",
     unit: ["texte", "textes"],
     empty: "Créez une lecture approfondie, une série au format examen, ou importez un article français.",
+    first: "Votre premier texte",
+    allDone: "Tous vos textes sont lus. Un nouveau texte vous attend juste dessous.",
     starts: [
       { icon: LessonIcon, name: "Une lecture approfondie", meta: "Un texte long, paragraphe par paragraphe" },
       { icon: ActivityListIcon, name: "Un format examen", meta: "Des documents variés et des tâches ciblées" },
@@ -47,6 +53,8 @@ export const landingCopy: Record<
     create: "Créer un exercice",
     unit: ["exercice", "exercices"],
     empty: "Créez une consigne TCF, TEF ou générale : votre brouillon et vos corrections seront gardés ici.",
+    first: "Votre premier exercice",
+    allDone: "Tous vos exercices sont corrigés. Une nouvelle consigne vous attend juste dessous.",
     starts: [
       { icon: EditIcon, name: "Une tâche TCF Canada", meta: "Tâches 1, 2 et 3" },
       { icon: EditIcon, name: "Une section TEF Canada", meta: "Sections A et B" },
@@ -55,21 +63,12 @@ export const landingCopy: Record<
   },
 };
 
-export const directionNotes = {
-  a: {
-    name: "Reprendre d’abord",
-    lines: [
-      "La page s’ouvre sur ce qui vous attend : un brouillon en cours, sinon la séance la plus récente pas encore faite, avec un seul bouton.",
-      "À côté, les façons de commencer autre chose. La bibliothèque vient ensuite, rangée par où vous en êtes : à faire, en cours, faites.",
-      "Compromis : très direct au quotidien. Quand la bibliothèque grandit, retrouver une épreuve précise passe par la recherche et les filtres.",
-    ],
-  },
-  b: {
-    name: "Par examen",
-    lines: [
-      "La bibliothèque mène, rangée comme vos examens : TCF Canada, TEF Canada, français général, puis par niveau.",
-      "Reprendre reste à un clic dans l’en-tête, et un panneau à côté dit où vous en êtes et filtre d’un geste.",
-      "Compromis : idéal pour préparer une épreuve précise et pour une grande bibliothèque. Moins guidé quand on veut juste continuer, et avec peu de contenu les rayons paraissent vides.",
-    ],
-  },
-} as const;
+export const sampleNotes = {
+  real:
+    "Échantillon, pas l’app. Réel : vos séances, épreuves et exercices, leurs liens, où vous en êtes (quiz fait et sa note, brouillon et ses mots, corrections), la recherche, les filtres et le créateur. Pas encore : une génération en cours ou échouée sur la page (elle reste dans la barre des générations), et les vraies pages restent les anciennes.",
+  lines: [
+    "En haut, la compétence et la prochaine chose à faire, avec un seul bouton : votre brouillon s’il y en a un, sinon la séance la plus récente pas encore faite. Son dessin, une onde, des lignes de texte ou un trait de plume, se trace à l’arrivée et quand vous visez le bouton.",
+    "Dessous, trois façons de commencer autre chose, propres à la compétence. Puis la bibliothèque : à faire, faites ou tout, chaque ligne avec son anneau (la note du quiz, les mots du brouillon, la note de la dernière correction).",
+    "Rien ne bouge au repos. Avec le style simple des animations, le dessin passe à l’encre de la page ; avec moins d’animations, tout est déjà en place.",
+  ],
+};

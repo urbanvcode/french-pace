@@ -1,13 +1,19 @@
-/* Chunk 12.2 samples. Tokens only, so light and dark come from one rule set. */
+/* Chunk 12.2 sample, A enriched. Tokens only, so light and dark come from one rule set. */
 .page {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-5);
   max-width: 1160px;
   margin: 0 auto;
   padding-bottom: var(--space-7);
   color: var(--ink);
+}
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
 }
 .panel.panel,
 .sampleBar.sampleBar {
@@ -31,60 +37,89 @@
   margin-top: var(--space-1);
 }
 
-.head {
+/* The hero: the competence and the next thing on the left, its emblem on the right. */
+.hero.hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-1) var(--space-4);
-  margin-top: var(--space-2);
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-6) var(--space-7);
+  border-radius: var(--r-xl);
+}
+.heroText {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
 }
 .titleRow {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
 }
-.head > p {
-  grid-column: 1;
-}
-.headActions {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
+.titles {
+  display: grid;
   min-width: 0;
 }
-
-.gridA {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-}
-.gridB {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-}
-.side {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.lead {
+.next {
   display: grid;
   justify-items: start;
   gap: var(--space-2);
-  padding: var(--space-2) 0 var(--space-1);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
 }
-.lead > span:last-child {
+.nextMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.helper {
+  max-width: 52ch;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: var(--space-2);
 }
+.heroMark {
+  display: grid;
+  place-items: center;
+  padding-right: var(--space-2);
+}
 
+/* Ways to start: three tiles, each its own panel and the whole tile the target. */
+.starts {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.onWash {
+  padding-left: var(--space-2);
+  color: var(--ink);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.tile.tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: start;
+}
+.tile > :first-child {
+  margin-bottom: var(--space-3);
+}
+
+/* The library. */
 .libraryHead {
   display: flex;
   flex-wrap: wrap;
@@ -101,15 +136,6 @@
 .search {
   flex: 1 1 260px;
   min-width: 0;
-}
-.shelves {
-  max-width: 100%;
-  overflow-x: auto;
-}
-.group {
-  display: grid;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
 }
 .none {
   padding: var(--space-3) var(--space-2);
@@ -142,15 +168,15 @@
   gap: var(--space-3);
   width: 100%;
   margin: var(--space-1) 0;
-  padding: var(--space-2);
+  padding: var(--space-3) var(--space-2);
   border-radius: var(--r-md);
-  transition: background var(--motion-fast) var(--motion-ease);
 }
 .row:hover {
   background: var(--surface-soft);
 }
 .rowText {
   display: grid;
+  gap: var(--space-1);
   min-width: 0;
 }
 .name {
@@ -162,39 +188,52 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.trail {
-  color: var(--ink-muted);
+.standing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.draft {
+  color: var(--ink);
+  font-weight: 500;
 }
 
 @media (max-width: 900px) {
-  .gridA,
-  .gridB {
+  .tiles {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .tile.tile {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .tile > :first-child {
+    grid-row: span 2;
+    margin-bottom: 0;
   }
 }
-@media (max-width: 640px) {
-  .head {
+@media (max-width: 760px) {
+  .hero.hero {
     grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-5);
   }
-  .headActions {
-    grid-column: 1;
-    grid-row: auto;
-    justify-content: flex-start;
+  .heroMark {
+    grid-row: 1;
+    justify-items: start;
+    --emblem-width: 160px;
   }
+}
+@media (max-width: 560px) {
   .panel.panel {
     padding: var(--space-4);
   }
-  /* The status drops under the text, so the title keeps the row's width. */
-  .row:not(.start) {
+  /* The standing drops under the text, so the title keeps the row's width. */
+  .row {
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
   }
-  .row:not(.start) > :nth-child(3) {
+  .row > :nth-child(3) {
     grid-column: 2;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .row {
-    transition: none;
   }
 }

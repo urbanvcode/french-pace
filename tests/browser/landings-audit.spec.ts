@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, type Page } from "./fixtures";
-import { openLanding, seedLandings } from "./landings-fixture";
+import { clearLandings, openLanding, seedLandings } from "./landings-fixture";
 
 /**
  * Review evidence for the skill landings (12.2): every reachable state of the listening, reading
@@ -14,6 +14,9 @@ const dir = process.env.FRENCHPREP_LANDINGS_AUDIT_DIR;
 test.skip(!dir, "Set FRENCHPREP_LANDINGS_AUDIT_DIR to capture the landings' states.");
 
 const skills = ["listening", "reading", "writing"] as const;
+test.afterAll(async () => {
+  await clearLandings();
+});
 const shot = (page: Page, name: string, fullPage = true) =>
   page.screenshot({ path: path.join(dir!, `${name}.png`), fullPage });
 

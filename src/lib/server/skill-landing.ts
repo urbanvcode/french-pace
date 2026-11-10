@@ -29,6 +29,8 @@ export type LandingItem = {
   status: LandingStatus;
   /** What was done, such as « 7/10 » or « 2 corrections ». */
   progress?: string;
+  /** How far along, for a ring: a quiz score, a draft's words, the last correction's mark. */
+  ring?: { value: number; max: number };
   createdAt: string;
   /** When the learner last did something with it, for « Reprendre ». */
   touchedAt: string;
@@ -80,6 +82,7 @@ async function examItems(skill: LandingSkill): Promise<LandingItem[]> {
     level: item.level,
     detail: item.summary,
     status: item.activityCount ? "done" : "new",
+    ring: item.activityCount ? { value: 1, max: 1 } : undefined,
     progress: item.activityCount ? item.activity.split(" · ").slice(0, 2).join(" · ") : undefined,
     createdAt: item.date,
     touchedAt: item.date,
@@ -116,6 +119,7 @@ async function lessonItems(skill: "listening" | "reading", exclude: Set<string>)
       detail: [lessonKind(skill, lesson.sourceType), minutes(lesson.durationSeconds)].filter(Boolean).join(" · "),
       status,
       progress: last ? `${last.score}/${last.total}${mine.length > 1 ? ` · ${mine.length} fois` : ""}` : undefined,
+      ring: last ? { value: last.score, max: last.total } : undefined,
       createdAt: iso(lesson.createdAt),
       touchedAt: iso(last?.createdAt ?? lesson.createdAt),
       searchText: `${lesson.sourceType} ${exam ?? ""}`,
@@ -129,7 +133,10 @@ async function writingItems(): Promise<LandingItem[]> {
     orderBy: { createdAt: "desc" },
     include: {
       draft: { select: { text: true, updatedAt: true } },
-      submissions: { select: { submittedAt: true }, orderBy: { submittedAt: "desc" } },
+      submissions: {
+        select: { submittedAt: true, scoreGrammar: true, scoreVocabulary: true, scoreCoherence: true },
+        orderBy: { submittedAt: "desc" },
+      },
     },
   });
   return prompts.map((prompt) => {
@@ -140,6 +147,8 @@ async function writingItems(): Promise<LandingItem[]> {
     const status: LandingStatus = drafting ? "started" : prompt.submissions.length ? "done" : "new";
     const words = `${prompt.minWords ?? prompt.suggestedWords}${prompt.maxWords ? `–${prompt.maxWords}` : "+"} mots`;
     const task = writingTask(prompt.promptType);
+    const latest = prompt.submissions[0];
+    const target = prompt.minWords ?? prompt.suggestedWords;
     return {
       id: prompt.id,
       title: prompt.title,
@@ -155,6 +164,11 @@ async function writingItems(): Promise<LandingItem[]> {
         ? `Brouillon de ${draftWords} mot${draftWords === 1 ? "" : "s"}`
         : prompt.submissions.length
           ? `${prompt.submissions.length} correction${prompt.submissions.length === 1 ? "" : "s"}`
+          : undefined,
+      ring: drafting
+        ? { value: draftWords, max: target }
+        : latest
+          ? { value: Math.round((latest.scoreGrammar + latest.scoreVocabulary + latest.scoreCoherence) / 3), max: 100 }
           : undefined,
       createdAt: iso(prompt.createdAt),
       touchedAt: iso(

@@ -1,0 +1,49 @@
+/* SkillEmblem: tokens only. The colourful look takes the competence's colour, the plain look the
+ * page's ink, so the « Animations » setting changes it with no code on the page. */
+.emblem {
+  display: block;
+  width: var(--emblem-width);
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  --emblem-colour: var(--ink-muted);
+}
+.emblem[data-look="colour"][data-skill="listening"] { --emblem-colour: var(--skill-listening); }
+.emblem[data-look="colour"][data-skill="reading"] { --emblem-colour: var(--skill-reading); }
+.emblem[data-look="colour"][data-skill="writing"] { --emblem-colour: var(--skill-writing); }
+
+.part {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.strong {
+  fill: var(--emblem-colour);
+}
+.quiet {
+  fill: color-mix(in srgb, var(--emblem-colour) var(--emblem-quiet-share), transparent);
+}
+.highlight {
+  fill: color-mix(in srgb, var(--emblem-colour) calc(var(--emblem-quiet-share) / 2), transparent);
+  transform-origin: left center;
+}
+/* The page's lines grow from the left, as they are read. */
+.emblem[data-skill="reading"] .part {
+  transform-origin: left center;
+}
+.rule {
+  stroke: color-mix(in srgb, var(--emblem-colour) var(--emblem-quiet-share), transparent);
+  stroke-width: 1.5;
+}
+.stroke {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.strongStroke {
+  stroke: var(--emblem-colour);
+  stroke-width: 5;
+}
+.quietStroke {
+  stroke: color-mix(in srgb, var(--emblem-colour) var(--emblem-quiet-share), transparent);
+  stroke-width: 3;
+}
