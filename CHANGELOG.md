@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+6 — 2026-11-10 · Development
+
+- Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
+- A text that doesn't answer the question gets a low mark and says so, and still tells you what level your French shows.
+- Fewer corrections of things that weren't wrong: a comma choice is only a suggestion, and a form French accepts is left alone.
+- Exam writing results keep the same five criteria and now hold corrections for each task; a mixed result shows a wider range.
+- Your recurring writing mistakes now appear in Analyser and Mes tendances.
+
 ## 1.7.16+5 — 2026-11-10 · Development
 
 - **12.10b, the audio lab's studio controls** (manager, 2026-11-08): the scenario tiles, engine rows, sample rows, star ratings and their raw buttons, the native checkbox and textarea in « Ce que vous entendez », the ElevenLabs panel and voice browser. This chunk gave the lab the wash, no eyebrows or uppercase, token type sizes and panel material only. Audit notes and shots: `12.10-data\audit\*-audio-lab.png`. Baseline still counts AudioLab, ElevenLabsLab, ElevenVoiceBrowser and ElevenVoicePreview.

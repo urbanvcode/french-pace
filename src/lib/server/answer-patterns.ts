@@ -13,9 +13,9 @@ const PARALLEL = 4;
 
 type Candidate = { source: AnalysisSource; id: string; at: number };
 
-async function candidates(since: Date | null): Promise<Candidate[]> {
+async function candidates(since: Date | null): Promise<{ list: Candidate[]; writingTexts: number }> {
   const after = since ? { gte: since } : undefined;
-  const [activities, sessions, exams, listening, quizzes] = await Promise.all([
+  const [activities, sessions, exams, listening, quizzes, writing] = await Promise.all([
     db.scheduledActivityAttempt.findMany({
       where: { status: "completed", format: { notIn: ["writing", "speaking"] }, feedbackJson: { not: "" }, completedAt: after },
       select: { id: true, completedAt: true },
@@ -46,15 +46,32 @@ async function candidates(since: Date | null): Promise<Candidate[]> {
       orderBy: { createdAt: "desc" },
       take: MAX_ATTEMPTS + 1,
     }),
+    // M.2: writing judged by the one judgement. Older results have no categories and stay out.
+    db.writingSubmission.findMany({
+      where: { feedbackJson: { contains: '"judgementVersion"' }, submittedAt: after },
+      select: { id: true, submittedAt: true, userText: true },
+      orderBy: { submittedAt: "desc" },
+      take: MAX_ATTEMPTS + 1,
+    }),
   ]);
+  // The same text marked again counts once: its newest marking.
+  const seenTexts = new Set<string>();
+  const texts = writing.filter((row) => {
+    const key = row.userText.trim().replace(/\s+/gu, " ");
+    if (seenTexts.has(key)) return false;
+    seenTexts.add(key);
+    return true;
+  });
   const time = (date: Date | null) => date?.getTime() ?? 0;
-  return [
+  const list = [
     ...activities.map((row) => ({ source: "activity" as const, id: row.id, at: time(row.completedAt) })),
     ...sessions.map((row) => ({ source: "practice" as const, id: row.id, at: time(row.completedAt) })),
     ...exams.map((row) => ({ source: "reading_exam" as const, id: row.id, at: time(row.completedAt) })),
     ...listening.map((row) => ({ source: "competency_exam" as const, id: row.id, at: time(row.completedAt) })),
     ...quizzes.map((row) => ({ source: "quiz" as const, id: row.id, at: time(row.createdAt) })),
+    ...texts.map((row) => ({ source: "writing" as const, id: row.id, at: time(row.submittedAt) })),
   ].sort((a, b) => b.at - a.at);
+  return { list, writingTexts: texts.length };
 }
 
 async function openAll(list: Candidate[]) {
@@ -86,8 +103,15 @@ export type PatternsReply = Patterns & {
 export async function loadPatterns(filter: PatternFilter = {}, limit = MAX_ATTEMPTS): Promise<PatternsReply> {
   const now = filter.now ?? new Date();
   const since = filter.days ? new Date(now.getTime() - filter.days * 86_400_000) : null;
-  const found = await candidates(since);
+  const { list: found, writingTexts } = await candidates(since);
   const list = found.slice(0, limit);
   const opened = await openAll(list);
-  return { ...buildPatterns(opened, { ...filter, now }), truncated: found.length > limit };
+  // A written exam that opened is a text set too; one with no mistake doesn't open, so it isn't counted.
+  const writtenExams = opened.filter(
+    (attempt) => attempt.source === "competency_exam" && attempt.questions.some((q) => q.target?.id.startsWith("writing:")),
+  ).length;
+  return {
+    ...buildPatterns(opened, { ...filter, now, writingTexts: writingTexts + writtenExams }),
+    truncated: found.length > limit,
+  };
 }
