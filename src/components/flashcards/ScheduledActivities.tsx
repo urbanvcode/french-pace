@@ -68,8 +68,6 @@ import t from "@/components/ui/Type.module.css";
 import Surface from "@/components/ui/Surface";
 import Dialog from "@/components/ui/Dialog";
 import ActivityShellHead from "./ActivityShellHead";
-import { SpeakingHeadDetail } from "./speaking/SpeakingHeadDetail";
-import { useReviewLook } from "@/lib/review-look";
 import ActivityHistory from "./ActivityHistory";
 import aidStyles from "@/components/writing/WritingAssistance.module.css";
 
@@ -142,7 +140,6 @@ export default function ScheduledActivities({
     autoStarted = useRef(false),
     requestId = useRef("");
   const [expandedBriefId, setExpandedBriefId] = useState<string | null>(null);
-  const look = useReviewLook();
   const currentActivity = detail?.task?.activity || attempt?.activity;
   const quizFormat =
     attempt?.exercise?.format === "interactive" || attempt?.exercise?.format === "reading" || attempt?.exercise?.format === "listening";
@@ -684,16 +681,8 @@ export default function ScheduledActivities({
           busy={busy}
           ready={ready}
           saveStatus={saveStatus}
-          look={look}
           brief={brief}
-          detail={exercise?.format === "speaking" ? <SpeakingHeadDetail exercise={exercise} level={a.cefrLevel} /> : undefined}
         />
-        {/* Look a: the brief opens as its own glass panel under the head; b and c open it inside the head. */}
-        {look === "a" && !attempt?.writingPrompt && !showQuizResults && (
-          <Surface material="panel" padding="none" id={`activity-brief-${a.id}`} className={`${s.introBrief} motion-unfold`} hidden={expandedBriefId !== a.id}>
-            {brief}
-          </Surface>
-        )}
       </div>
       {attempt?.status === "failed" && !attempt.exercise && !busy && (
         <Surface material="panel" padding="none" className={s.notice} role="alert" data-preparation-failed>

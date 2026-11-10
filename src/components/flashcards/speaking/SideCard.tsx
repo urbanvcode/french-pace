@@ -18,7 +18,6 @@ import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Surface from "@/components/ui/Surface";
 import { skillIcons } from "@/components/ui/skill-icons";
-import TooltipButton from "@/components/ui/TooltipButton";
 import QuotedText from "@/components/ui/QuotedText";
 import ConversationText, {
   ConversationContext,
@@ -26,7 +25,6 @@ import ConversationText, {
 } from "@/components/daily-french/ConversationText";
 import type { PublicSpeakingExercise } from "@/lib/schedule/speaking-content";
 import type { SpeakingNotes } from "@/lib/speaking-notes";
-import type { ReviewLook } from "@/lib/review-look";
 import type { ReactNode } from "react";
 import s from "./Speaking.module.css";
 
@@ -110,7 +108,6 @@ export function AddWord({
 }
 
 export default function SideCard({
-  look = "a",
   persona,
   intro,
   exercise,
@@ -124,11 +121,9 @@ export default function SideCard({
   notesError,
   onAnalyse,
 }: {
-  /** TEMPORARY (12.6 review): a restyle, b rethink (one panel), c redesign (one panel, sections). */
-  look?: ReviewLook;
-  /** b and c: the person in the scene, at the top of this one panel. */
+  /** The person in the scene, at the top of this one panel. */
   persona?: ReactNode;
-  /** c: the task line and mission, above the sections. */
+  /** The task line and mission, above the sections. */
   intro?: ReactNode;
   exercise: PublicSpeakingExercise;
   tab: SideTab;
@@ -161,7 +156,7 @@ export default function SideCard({
   const body = (
         <div
           id="oral-tab-panel"
-          role={look === "c" ? "region" : "tabpanel"}
+          role="region"
           aria-labelledby={`oral-tab-${tab}`}
           className={s.tabPanel}
         >
@@ -359,9 +354,10 @@ export default function SideCard({
           )}
         </div>
   );
-  if (look === "c")
-    return (
-      <Surface material="panel" padding="none" className={`${s.railCard} ${s.tabbedCard}`} data-look="c">
+  // The rail (12.6, the user's pick « C »): one panel with the person, the task and mission, then
+  // four named sections that open one at a time.
+  return (
+      <Surface material="panel" padding="none" className={`${s.railCard} ${s.tabbedCard}`}>
         {persona}
         {intro && <div className={s.railIntro}>{intro}</div>}
         <div className={s.sections}>
@@ -387,27 +383,5 @@ export default function SideCard({
         </div>
       </Surface>
     );
-  return (
-    <Surface material="panel" padding="none" className={`${s.railCard} ${s.tabbedCard}`} data-look={look}>
-      {persona}
-      <div className={s.cardTabs} role="tablist" aria-label="Repères">
-        {tabs.map(({ id, label, Icon }) => (
-          <TooltipButton
-            key={id}
-            role="tab"
-            tooltip={label}
-            aria-label={label}
-            id={`oral-tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls="oral-tab-panel"
-            className={`${s.cardTab} ${s[`tab_${id}`]}`}
-            onClick={() => onTab(id)}
-          >
-            <Icon size={17} aria-hidden="true" />
-          </TooltipButton>
-        ))}
-      </div>
-      {body}
-    </Surface>
-  );
+
 }

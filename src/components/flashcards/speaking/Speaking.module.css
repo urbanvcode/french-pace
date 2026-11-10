@@ -25,46 +25,6 @@
   gap: 24px;
   flex-wrap: wrap;
 }
-.heading {
-  min-width: 0;
-  max-width: 760px;
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.chips > svg {
-  color: var(--oral-accent);
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  padding: 3px 10px;
-  font-size: var(--type-xxs);
-  color: var(--ink);
-  background: var(--paper);
-}
-.heading h2 {
-  margin: 0;
-  font-size: clamp(26px, 3.4vw, 36px);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
-}
-.heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-sm);
-  line-height: 1.7;
-}
 
 /* Stepper */
 .steps {
@@ -1005,30 +965,6 @@
   gap: 0;
   overflow: hidden;
 }
-.cardTabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border-bottom: 1px solid var(--line);
-}
-.cardTab {
-  display: grid;
-  place-items: center;
-  min-height: 48px;
-  margin-bottom: -1px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-  transition: color var(--motion-base), border-color var(--motion-base);
-}
-.cardTab + .cardTab {
-  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--line) 70%, transparent) !important;
-}
-.cardTab:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -4px;
-}
 .tab_mission {
   --tab: var(--ink);
 }
@@ -1042,19 +978,6 @@
   --tab: var(--word-mark);
 }
 /* Doubled classes outrank the legacy dark :hover rule on every button. */
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab,
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab:hover {
-  background: transparent !important;
-  color: var(--muted) !important;
-}
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab:hover {
-  color: var(--tab) !important;
-}
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab[aria-selected="true"] {
-  color: var(--tab) !important;
-  border-bottom-color: var(--tab) !important;
-  background: color-mix(in srgb, var(--tab) 5%, transparent) !important;
-}
 .tabPanel {
   display: grid;
   gap: 10px;
@@ -1244,53 +1167,6 @@
 }
 .railCard h3 > svg {
   color: var(--muted);
-}
-.persona {
-  overflow: hidden;
-  padding: 0;
-  gap: 0;
-}
-.personaStage {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  height: 132px;
-  background: color-mix(in srgb, var(--oral-accent) var(--tint-share), var(--paper));
-}
-.personaStage > svg {
-  width: 104px;
-  height: 120px;
-}
-.personaSolo {
-  place-items: center;
-  color: var(--oral-accent);
-}
-.personaSolo > svg {
-  width: 46px;
-  height: 46px;
-  stroke-width: 1.4;
-}
-.personaLabel {
-  position: absolute;
-  top: 14px;
-  left: 18px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.personaText {
-  display: grid;
-  gap: 4px;
-  padding: 16px 20px 18px;
-}
-.personaText strong {
-  font-size: var(--type-xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.personaText span {
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.5;
 }
 .facts {
   display: grid;
@@ -1482,65 +1358,28 @@
   color: var(--ink-muted);
 }
 
-/* ---- TEMPORARY (12.6 review): three versions of the top row and the rail ---- */
+/* ---- The scene rail and the stage bar (12.6, the user's pick « C ») ---- */
 
-/* a, restyle: the persona on the panel itself, its portrait in a soft circle of the competence. */
-.persona[data-look="a"] {
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-5) var(--space-5) var(--space-4);
-  text-align: center;
+/* The stages as one bar across the page, sharing its width. */
+.top .steps {
+  justify-items: start;
+  width: 100%;
 }
-.persona[data-look="a"] .personaLabel {
-  position: static;
-  justify-self: start;
+.top .stepsHint {
+  text-align: left;
 }
-.personaHalo {
-  display: grid;
-  place-items: end center;
-  width: 112px;
-  height: 112px;
-  overflow: hidden;
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--oral-accent) 12%, var(--surface-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oral-accent) 22%, transparent);
+.stepper.stepper {
+  width: 100%;
 }
-.personaHalo > svg {
-  width: 92px;
-  height: 104px;
+.stepper > li {
+  flex: 1 1 0;
 }
-.persona[data-look="a"] .personaText {
-  padding: 0;
-}
-/* a and b: the four kinds as one segmented capsule inside the panel, not a table header. */
-.tabbedCard[data-look] .cardTabs {
-  gap: var(--space-1);
-  margin: var(--space-4) var(--space-4) 0;
-  padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface-soft);
-}
-.oral.oral .tabbedCard[data-look] .cardTabs > button.cardTab.cardTab {
-  min-height: var(--control-capsule-icon);
-  margin: 0;
-  border: 0 !important;
-  border-radius: var(--r-pill);
-  box-shadow: none !important;
-}
-.oral.oral .tabbedCard[data-look] .cardTabs > button.cardTab.cardTab[aria-selected="true"] {
-  background: var(--surface-card) !important;
-  color: var(--tab) !important;
-  box-shadow: var(--shadow-1) !important;
-}
-.tabbedCard[data-look] .tabPanel {
-  padding: var(--space-3) var(--space-5) var(--space-5);
-}
-.tabbedCard[data-look] .facts {
-  gap: var(--space-4);
+.stepper button {
+  justify-content: center;
+  width: 100%;
 }
 
-/* b and c: the person in the scene as the rail panel's first row. */
+/* The person in the scene: the rail panel's first row. */
 .personaRow {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1557,8 +1396,9 @@
   overflow: hidden;
   border-radius: var(--r-circle);
   background: color-mix(in srgb, var(--oral-accent) 12%, var(--surface-card));
+  color: var(--oral-accent);
 }
-.personaSmall.personaSolo {
+.personaSolo {
   place-items: center;
 }
 .personaRowText {
@@ -1575,29 +1415,7 @@
   color: var(--ink);
 }
 
-/* b: the stepper alone under the head, on the left. */
-.top[data-look="b"] .steps,
-.top[data-look="c"] .steps {
-  justify-items: start;
-  width: 100%;
-}
-.top[data-look="b"] .stepsHint,
-.top[data-look="c"] .stepsHint {
-  text-align: left;
-}
-/* c: the stepper is a bar across the page, its four stages sharing the width. */
-.top[data-look="c"] .stepper.stepper {
-  width: 100%;
-}
-.top[data-look="c"] .stepper > li {
-  flex: 1 1 0;
-}
-.top[data-look="c"] .stepper button {
-  justify-content: center;
-  width: 100%;
-}
-
-/* c: the rail is one panel of sections that open one at a time. */
+/* The task line and mission, then four sections that open one at a time. */
 .railIntro {
   display: grid;
   gap: var(--space-2);
@@ -1616,8 +1434,19 @@
 .section .tabPanel {
   padding: 0 var(--space-5) var(--space-5);
 }
-.section .panelHead {
+.section .facts {
+  gap: var(--space-4);
+}
+/* The section's name is on its toggle; the head row stays only for « Refaire l'analyse ». */
+.section .panelHead h3 {
   display: none;
+}
+.section .panelHead:not(:has(button)) {
+  display: none;
+}
+.section .panelHead {
+  justify-content: flex-end;
+  min-height: 0;
 }
 .sectionToggle.sectionToggle {
   display: flex;
