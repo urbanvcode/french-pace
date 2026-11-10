@@ -10,6 +10,7 @@ import {
   PauseIcon,
   PlayIcon,
   RestartIcon,
+  iconSize,
 } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -137,10 +138,11 @@ export default function ExamStage({
             <div className={s.row}>
               <ControlButton
                 variant="primary"
+                size="row"
+                icon={running ? <PauseIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
                 disabled={phase === "done"}
                 onClick={() => setRunning(!running)}
               >
-                {running ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
                 {running
                   ? "Pause"
                   : left < total
@@ -151,6 +153,7 @@ export default function ExamStage({
               </ControlButton>
               <ControlButton
                 variant="icon"
+                size="row"
                 tooltip="Remettre le minuteur à zéro"
                 onClick={reset}
               >

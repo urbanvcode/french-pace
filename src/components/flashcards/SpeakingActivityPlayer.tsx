@@ -598,7 +598,7 @@ export default function SpeakingActivityPlayer({
                         index + 1
                       )}
                     </span>
-                    {step.label}
+                    <span className={s.stepLabel}>{step.label}</span>
                   </SurfaceButton>
                 </li>
               );

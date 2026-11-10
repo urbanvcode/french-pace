@@ -600,10 +600,8 @@
   align-items: center;
   gap: 10px;
 }
+/* The play button keeps the capsule's icon size, so the bar's capsules share one height (12.6). */
 .oral.oral .repeatBar .playButton.playButton {
-  width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
   border-color: color-mix(in srgb, var(--skill-speaking) 30%, transparent) !important;
   background: var(--action) !important;
   color: var(--skill-speaking) !important;
@@ -1091,9 +1089,6 @@
   grid-column: 1 / -1;
 }
 .oral.oral .wordRow > .addWord.addWord {
-  width: 26px !important;
-  height: 26px !important;
-  min-height: 26px !important;
   margin-top: 1px;
   border: 1px solid var(--line) !important;
   background: var(--paper) !important;
@@ -1216,11 +1211,6 @@
 }
 .phraseText [role="group"] {
   padding: 0 !important;
-}
-.phraseText [role="group"] > button {
-  width: 26px !important;
-  height: 26px !important;
-  min-height: 26px !important;
 }
 /* The translation reads as English, never as the usage note below it. */
 .phraseText [id$="-translation"] {
@@ -1377,6 +1367,25 @@
 .stepper button {
   justify-content: center;
   width: 100%;
+}
+
+/* A phone can't hold four labelled stages: the others keep their number, the current one its name;
+ * the names stay for screen readers. */
+@media (max-width: 560px) {
+  .stepper button:not([aria-current="step"]) .stepLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .stepper > li {
+    flex: 0 0 auto;
+  }
+  .stepper > li:has([aria-current="step"]) {
+    flex: 1 1 auto;
+  }
 }
 
 /* The person in the scene: the rail panel's first row. */

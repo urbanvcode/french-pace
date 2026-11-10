@@ -77,6 +77,7 @@ export function AddWord({
   return (
     <ControlButton
       variant="icon"
+      size="inline"
       className={s.addWord}
       tooltip={
         state === "done"
