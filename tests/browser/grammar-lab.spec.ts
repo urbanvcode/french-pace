@@ -270,7 +270,8 @@ test("separate concept highlights, exact formulas and optional checks survive re
   ).toHaveValue("préparions");
   await expect(page.getByRole("status")).toContainText("C’est juste");
   await page
-    .getByRole("button", { name: "Fiche complète", exact: true })
+    // The reading modes are the shared mode switch (tabs) since 12.11.
+    .getByRole("tab", { name: /^Fiche complète/ })
     .click();
   await expect(
     page.getByRole("heading", { level: 2, name: "Observer en contexte" }),
