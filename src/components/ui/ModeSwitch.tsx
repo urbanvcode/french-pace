@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { SkillId } from "@/lib/skill-appearance";
+import SurfaceButton from "./SurfaceButton";
 import { iconSize } from "./icons";
 import s from "./ModeSwitch.module.css";
 
@@ -82,9 +83,8 @@ export default function ModeSwitch<T extends string>({
         const Icon = item.icon;
         const chosen = item.id === value;
         return (
-          <button
+          <SurfaceButton
             key={item.id}
-            type="button"
             role="tab"
             data-mode={item.id}
             aria-selected={chosen}
@@ -99,7 +99,7 @@ export default function ModeSwitch<T extends string>({
               <span className={s.name}>{item.label}</span>
               {item.meta && !compact && <span className={s.meta}>{item.meta}</span>}
             </span>
-          </button>
+          </SurfaceButton>
         );
       })}
     </div>
