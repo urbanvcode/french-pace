@@ -388,6 +388,10 @@ function main(root, mode) {
       say(`| ${marker} | ${sample.length} | ${pct(both.length, sample.length)} | ${pct(either.length, sample.length)} | ${both.length / Math.max(1, sample.length) <= 0.15 ? "Pass" : "**Miss**"} |`);
     }
     say();
+    say("**Sampled corrections ruled wrong by either judge**\n");
+    for (const entry of learnerSample.filter((row) => verdicts.get(signature(row))?.some(isWrong)))
+      say(`- ${entry.marker} ${entry.id} read ${entry.read}: « ${entry.item.original} » → « ${entry.item.corrected} »: ${verdicts.get(signature(entry)).join(" / ")}`);
+    say();
     say("**Clean flags, as ruled**\n");
     const flagList = new Map();
     for (const entry of falseCandidates.filter((row) => !row.unjudgeable)) {
