@@ -657,7 +657,7 @@ export default function ReadingExamPlayer({
   );
   if (!session)
     return (
-      <div className={s.screen}>
+      <div className={s.screen} data-reading-series>
         {head}
         <Surface
           as="section"
@@ -729,7 +729,7 @@ export default function ReadingExamPlayer({
     );
 
   return (
-    <div className={s.screen}>
+    <div className={s.screen} data-reading-series>
       {head}
       <section className={`lesson-quiz ${s.player}`}>
         <Surface
@@ -834,7 +834,7 @@ export default function ReadingExamPlayer({
               marks={`${result.score}/${result.total}`}
               unanswered={result.unanswered}
             />
-            <div className={s.trainingGrid}>
+            <div className={s.trainingGrid} data-reading-results>
               {Object.entries(result.breakdown).map(([type, value], i) => (
                 <SurfaceButton
                   className={`${s.trainingCard} motion-enter`}
@@ -871,7 +871,7 @@ export default function ReadingExamPlayer({
                 </SurfaceButton>
               ))}
             </div>
-            <Surface material="panel" padding="none" className={s.resultActions}>
+            <Surface material="panel" padding="none" className={s.resultActions} data-reading-results>
               <ChoiceCards
                 compact
                 label="Mode de la prochaine tentative"
