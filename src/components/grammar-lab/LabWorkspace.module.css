@@ -503,8 +503,9 @@
   .askCreate {
     flex: 1 1 100%;
   }
-  /* Six levels share a phone's width without scrolling. */
-  .askLevel.askLevel [role="tab"][role="tab"] {
+  /* The levels share a phone's width without scrolling, in the question and the catalogue. */
+  .askLevel.askLevel [role="tab"][role="tab"],
+  .tools.tools [role="tab"][role="tab"] {
     padding-inline: var(--space-2);
   }
   .askCreate .create.create {

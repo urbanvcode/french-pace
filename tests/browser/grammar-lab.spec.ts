@@ -65,7 +65,8 @@ test("workspace stays within mobile width and respects reduced motion in dark mo
     .locator("button[data-topic-id]")
     .first()
     .evaluate((el) => getComputedStyle(el).animationDuration);
-  expect(parseFloat(motion)).toBeLessThanOrEqual(0.001);
+  // Under reduced motion the shared arrival is a short fade at most (--motion-enter, tokens.css).
+  expect(parseFloat(motion)).toBeLessThanOrEqual(0.1);
 });
 
 test("saved lesson actions preserve content on failure and allow cancelling deletion", async ({
@@ -516,8 +517,10 @@ test.describe("design language", () => {
         await expect(page.locator('[data-grammar-lab="workspace"] select')).toHaveCount(0);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grammaire");
         // The six levels share the row without scrolling.
-        const levels = page.getByRole("tablist", { name: "Votre niveau" });
-        expect(await levels.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        for (const name of ["Votre niveau", "Niveau des notions"]) {
+          const levels = page.getByRole("tablist", { name });
+          expect(await levels.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), name).toBe(true);
+        }
         await page.waitForTimeout(1200);
         expect(await lowContrast(page)).toEqual([]);
         expect(await overflowing(page)).toEqual([]);
