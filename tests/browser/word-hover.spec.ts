@@ -211,7 +211,10 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
       "while returning",
     );
     await expect(hover.locator(".word-hover-lemma")).toHaveText("← rentrer");
-    await expect(hover).toHaveCSS("animation-name", "wordHoverOpen");
+    // H.1: the wrapper never animates (a fading wrapper let the text behind show through the
+    // frost); the surface arrives with the shared motion-pop, solid.
+    await expect(hover).toHaveCSS("animation-name", "none");
+    await expect(hover.locator(".interactive-word-hover-box")).toHaveCSS("animation-name", "motion-pop");
     await expect(hover).toHaveCSS("opacity", "1");
     await expect(hover.locator(".word-hover-note")).toContainText(
       "En + participe présent",
