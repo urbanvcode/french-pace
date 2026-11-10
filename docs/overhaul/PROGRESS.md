@@ -8060,3 +8060,50 @@ New items per kind: verbs by tense 8, adjectives 8, adverbs 6, pronoun and deter
 - Names such as « Lula » or « RN » are labelled as proper nouns instead of showing nothing.
 - Adjectives after « être » or « rester », and before a noun (« la dernière attaque »), are labelled as adjectives; « a été remis » is a past participle, and « Prenez… » an imperative.
 - « bien », « tout », « même », « personne » and « devant » show what they do in the sentence (adverb, determiner, pronoun…).
+
+### H.1: the word popup's first frames (user's report, 10 Nov 2026)
+
+**What the user saw** (« une garantie » in the activity popup, `ActivityDetail`): for a moment the page's text read through the popup's lower part, as if the popup were under a layer, then it settled. The arrival also felt busy.
+
+**Cause.** The popup was always in the top layer, above the dialog; stacking wasn't the fault. Its arrival animation (`wordHoverOpen`, or `wordHoverFocusOpen` in the focus style, 340 ms with an overshoot) ran on the wrapper `.interactive-word-hover-tooltip`, fading its opacity from 0. The frosted surface is a child of that wrapper. In Chromium an ancestor with opacity below 1 becomes the child's backdrop root, so for the whole arrival the blur had nothing behind it to blur. On top of that, the focus style's fill was the legacy `--glass-fill`, 62% light (72% dark), under the design language's 70% minimum for text. So the page's text showed through sharp until the animation ended, and the blur then switched on all at once (16.png, then 17.png). Each row of the popup also faded in on its own stagger, and the loading skeleton shimmered in a loop.
+
+**Measured** (`tests/browser/word-hover-arrival.spec.ts`). The popup's animations are frozen at 0, 50, 100 and 200 ms after it appears, over the activity's reading text. « Bleed » is the largest change (out of 255) in the popup's pixels between the page text shown and hidden, so 0 means nothing behind can be read.
+
+| | Fading ancestor | Fill | Bleed at 0 / 50 / 100 / 200 ms |
+|---|---|---|---|
+| Before, focus style (the user's), light | yes | 0.62 | 190 / 101 / 79 / 72 |
+| Before, focus, dark | yes | 0.72 | 183 / 83 / 58 / 51 |
+| Before, classic, light / dark | yes | 1 | 190 / 39 / 7 / 0; 183 / 37 / 8 / 0 |
+| After, focus and classic, light | no | 0.90 | 1–3 at every frame |
+| After, focus and classic, dark | no | 1 | 0 at every frame |
+
+In every case and frame the popup was in the top layer and on top of the dialog.
+
+**Fix, at the source.**
+- **A shared surface:** `.material-popover` in `materials.css`. It's frost with its own fill minimum (`--material-popover-fill-min`, 90% light, 92% dark), so the fill alone hides the text behind from the first frame and the blur only adds to it. Both popup styles use it; the arrow takes the same fill.
+- **A shared arrival:** `motion-pop` in `motion.css`. The surface rises solid, half of `--motion-shift`, from the word's side (`--pop-direction`), over `--motion-base` (160 ms) with `--motion-ease-out`. It never fades its surface, since a fading surface lets the text behind read through in proportion. Only its content fades in (`motion-fade-in`).
+- **The wrapper** no longer animates. The per-row stagger and the looping shimmer are gone (the skeleton is still), and so are the old keyframes.
+- **Word to word:**
+  - Leaving a word starts a 120 ms close delay, so crossing a gap doesn't blink.
+  - The next word cancels it, opens in 60 ms instead of 180, and the same popup glides there (a `left`/`top` transition on `--motion-base`) while its content cross-fades, keyed by word.
+- **Reduced motion:** `--motion-base` and `--motion-shift` are 0 there, so there is no rise, glide or fade.
+
+**Contrast** of the popup's text over the busy page, measured from pixels, in both styles and themes: 7.5 to 13.8, against 4.5 needed.
+
+**Tests.** `word-hover-arrival.spec.ts`, 7 tests:
+- the first frames, contrast in both styles and themes;
+- one arrival animation, which is `motion-pop` within 120–160 ms, the content's `motion-fade-in`, and a surface at opacity 1;
+- nothing looping;
+- the same popup gliding to the next word with no new arrival, and staying through a 40 ms gap, then closing;
+- reduced motion with no movement;
+- the dictionary dialog's popup in the top layer and solid at once.
+
+All 7 pass on the fix. On the old code (`b77fd890`'s CSS and component), the four first-frame tests, the arrival test and the dictionary-dialog test fail (the reduced-motion test passes on both), which is the break. `word-hover.spec.ts` expected the old `wordHoverOpen` on the wrapper: it now expects none there and `motion-pop` on the surface.
+
+**Results.** Typecheck 0; `check:design` 0, its baseline lowered by 2, hard-coded values removed; `check-green` 0; `npm test` 3,066 tests, 3,065 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off: `word-hover-arrival`, `word-hover-sentence`, `word-hover`, `selection-help`, `selection-toolbar-layout`, `word-popup`, `word-options`, `word-options-unsaved`, `word-form-analysis`, `word-menu-layout`, `text-analysis`, `easy-news-studio`, `word-add-feedback`, `schedule-overhaul`, `design-conformance`: 48 passed, 2 failed, 1 skipped. One failure was `word-hover:115` with its old assertion, fixed and re-run 5 of 5. The other is `selection-help:36`, older than H.1, cause above.
+
+**Not verified.** Firefox and Safari: the backdrop-root rule is Chromium's, and in other browsers the fill alone carries it. A real slow machine. Dark is solid rather than frost: the legacy dark rules paint anything named `-popover` with `--paper`, which is solid.
+
+**Changelog bullets:**
+- The word popup no longer lets the text behind it show through as it appears: it is solid from its first frame and rises gently into place.
+- Moving from word to word, the popup glides to the next word instead of disappearing and coming back, and it doesn't blink when the pointer crosses a gap.
