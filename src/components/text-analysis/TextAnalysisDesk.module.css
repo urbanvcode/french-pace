@@ -1,0 +1,202 @@
+/* Analyse de texte (12.17), « Le bureau », the user's pick: the head on the flag wash, the modes
+ * as tabs; in a reading, the text leads on a glass panel, an upright rail of highlight kinds sits
+ * beside it, and the paragraph's explanation is a panel next to the text that can be closed.
+ * Tokens only. The explanation's inner pieces keep TextAnalysisWorkspace.module.css. */
+.page.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-1) var(--space-7);
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0 var(--space-5);
+}
+.headCopy {
+  min-width: 0;
+}
+.headLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.headLabel svg {
+  color: var(--aura-indigo);
+}
+.head h1 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.headTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.languageRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-4);
+}
+
+/* The desk. */
+.desk {
+  --kind-all: var(--aura-indigo);
+  --kind-vocabulary: var(--tone-indigo);
+  --kind-grammar: var(--tone-violet);
+  --kind-connectors: var(--tone-sand);
+  --kind-expressions: var(--tone-orchid);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.deskOpen {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 26rem);
+}
+.passage.passage {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 0;
+  border-radius: var(--r-xl);
+}
+.hint {
+  margin: 0 0 var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.rail {
+  position: sticky;
+  top: var(--space-5);
+  /* Above the panel, which can pass under it when it drops below the text on a narrower screen. */
+  z-index: 2;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-capsule);
+}
+.railButton {
+  --kind: var(--ink-muted);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--control-row-h);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: transparent;
+  color: var(--kind);
+  cursor: pointer;
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.railButton[data-kind="all"] { --kind: var(--kind-all); }
+.railButton[data-kind="vocabulary"] { --kind: var(--kind-vocabulary); }
+.railButton[data-kind="grammar"] { --kind: var(--kind-grammar); }
+.railButton[data-kind="connectors"] { --kind: var(--kind-connectors); }
+.railButton[data-kind="expressions"] { --kind: var(--kind-expressions); }
+.railButton:hover {
+  background: var(--surface-soft);
+}
+.railButton[aria-pressed="true"],
+.railButton[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--kind) 16%, var(--surface-card));
+}
+.railButton:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.railCount {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: var(--space-4);
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.panel.panel {
+  position: sticky;
+  top: var(--space-5);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--r-xl);
+}
+.panelClose {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 1;
+}
+
+@media (max-width: 1100px) {
+  .deskOpen {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .deskOpen .panel {
+    position: static;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .head h1 {
+    font-size: var(--type-3xl);
+  }
+  .desk,
+  .deskOpen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    position: sticky;
+    top: auto;
+    bottom: var(--space-4);
+    z-index: 2;
+    grid-auto-flow: column;
+    justify-self: center;
+  }
+  .passage.passage {
+    padding: var(--space-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .railButton {
+    transition: none;
+  }
+}
+
+/* Focus rings are inset (the old workspace rule pushed them outward). */
+.page.page [role="tab"]:focus-visible,
+.page.page .railButton:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The rail is a shared capsule; its buttons are ControlButton icons, the chosen one tinted. */
+.rail.rail {
+  display: grid;
+  gap: var(--space-1);
+}
+.railButton {
+  --control-tint: var(--kind);
+}

@@ -116,15 +116,15 @@ test("text studio shares drafts, history controls, pagination and deletion acros
   await expect(reading).toBeEnabled();
   await reading.fill(readingDraft);
   await page
-    .getByRole("button", { name: "Passer ce texte à l’écriture" })
+    .getByRole("button", { name: "Passer à l’écriture" })
     .click();
   await expect(writing).toHaveValue(readingDraft);
   await writing.fill("Un brouillon personnel à conserver.");
   await page
-    .getByRole("button", { name: "Comprendre un texte", exact: true })
+    .getByRole("tab", { name: "Comprendre un texte", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Passer ce texte à l’écriture" })
+    .getByRole("button", { name: "Passer à l’écriture" })
     .click();
   await expect(page.getByRole("alertdialog")).toContainText(
     "Remplacer le brouillon d’écriture",
@@ -149,7 +149,7 @@ test("text studio shares drafts, history controls, pagination and deletion acros
   ).toBeVisible();
   await library.getByRole("button", { name: "Page précédente" }).click();
   await library
-    .getByRole("button", { name: "Compréhension", exact: true })
+    .getByRole("tab", { name: "Compréhension", exact: true })
     .click();
   await expect(library.getByText("1 texte", { exact: true })).toBeVisible();
   await library
@@ -166,10 +166,10 @@ test("text studio shares drafts, history controls, pagination and deletion acros
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("button", { name: "Confirmer", exact: true }).click();
   await expect(reading).toBeVisible();
-  await historyButton.click();
+  // 12.17: the history stays open after a delete, so tidying goes on in place.
   library = page.getByRole("dialog", { name: "Historique des textes" });
-  await library.getByRole("button", { name: "Écriture", exact: true }).click();
-  await library.getByRole("textbox").fill("musée 21");
+  await library.getByRole("tab", { name: "Écriture", exact: true }).click();
+  await library.getByRole("searchbox").fill("musée 21");
   await expect(library.getByText("1 texte", { exact: true })).toBeVisible();
   await page.screenshot({
     path: "test-results/text-studio-history-desktop.png",
@@ -221,8 +221,9 @@ test("text studio shares drafts, history controls, pagination and deletion acros
     fullPage: true,
   });
   await historyButton.click();
-  await library.getByRole("button", { name: "Écriture", exact: true }).click();
-  await library.getByRole("textbox").fill("musée 21");
+  await library.getByRole("tab", { name: "Écriture", exact: true }).click();
+  await library.getByRole("searchbox").fill("musée 21");
+  await expect(library.getByText("1 texte", { exact: true })).toBeVisible();
   await library.getByRole("button", { name: "Supprimer cet écrit" }).click();
   await page.getByRole("button", { name: "Confirmer", exact: true }).click();
   await expect(

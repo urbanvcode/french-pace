@@ -1,20 +1,27 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookPlus, MessageCircle, Quote } from "lucide-react";
 import {
   AiIcon,
   BackIcon,
   ConstructionIcon,
-  CorrectIcon,
+  ConversationIcon,
+  ExpressionIcon,
   FlagIcon,
   HintIcon,
   LinkIcon,
   LoadingIcon,
   RestartIcon,
+  SaveWordIcon,
+  SavedWordIcon,
   WordIcon,
+  iconSize,
 } from "@/components/ui/icons";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
+import Tabs from "@/components/ui/Tabs";
+import Badge from "@/components/ui/Badge";
+import SoundBars from "@/components/ui/SoundBars";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ControlButton, {
   ControlGroup,
@@ -33,7 +40,6 @@ import ConversationText, {
 } from "./ConversationText";
 import ConversationQuiz, { type ConversationAttempt } from "./ConversationQuiz";
 import { categoryStyle, sceneIcon } from "./scenes";
-import s from "./DailyFrench.module.css";
 import c from "./ConversationScene.module.css";
 
 type Conversation = {
@@ -265,7 +271,7 @@ export default function DailyFrenchConversation({
       : activeNote?.type === "connector"
         ? LinkIcon
         : activeNote?.type === "expression"
-          ? Quote
+          ? ExpressionIcon
           : WordIcon;
   const speaking =
     playback.audio?.playing && playback.audio.speaker === person?.name;
@@ -280,16 +286,10 @@ export default function DailyFrenchConversation({
       }}
     >
       {formatQuotedNodes(
-        <div
-          className={`${s.studio} ${c.scene}`}
-          style={categoryStyle(conversation.category)}
-        >
+        <div className={c.scene} style={categoryStyle(conversation.category)} data-screen="daily-french">
+          <PageWash />
           <nav className={c.nav} aria-label="Navigation de la scène">
-            <ControlLink
-              href="/daily-french#historique"
-              size="row"
-              icon={<BackIcon size={14} />}
-            >
+            <ControlLink href="/daily-french#historique" size="row" icon={<BackIcon size={iconSize.sm} />}>
               Toutes les conversations
             </ControlLink>
             <ControlGroup aria-label="Réglages de la conversation">
@@ -299,7 +299,7 @@ export default function DailyFrenchConversation({
                 disabled={busy}
                 onClick={() => void startFresh()}
               >
-                <RestartIcon size={17} />
+                <RestartIcon size={iconSize.md} />
               </ControlButton>
               <ControlButton
                 variant="icon"
@@ -307,15 +307,18 @@ export default function DailyFrenchConversation({
                 disabled={busy}
                 onClick={() => void makeNewVersion()}
               >
-                <AiIcon size={17} />
+                <AiIcon size={iconSize.md} />
               </ControlButton>
             </ControlGroup>
           </nav>
-          <header className={c.sceneHeader}>
+          <header className={`${c.sceneHeader} motion-enter`}>
             <div className={c.sceneCategory}>
-              <SceneGlyph size={16} />
-              <span>Daily French / {conversation.category}</span>
-              <span className={c.level}>{conversation.level}</span>
+              <span className={c.sceneMark}>
+                <SceneGlyph size={iconSize.md} aria-hidden="true" />
+              </span>
+              <span className={c.sceneKind}>{conversation.category}</span>
+              <Badge>{conversation.level}</Badge>
+              <span className={c.version}>Version {conversation.version}</span>
             </div>
             <ConversationText
               text={conversation.titleFrench}
@@ -332,7 +335,7 @@ export default function DailyFrenchConversation({
             />
           </header>
           {showNewVersion && manualPrompt && (
-            <div className={s.manual}>
+            <Surface material="panel" padding="none" className={c.manual}>
               <ManualExchange
                 prompt={manualPrompt}
                 response={manualResponse}
@@ -341,40 +344,44 @@ export default function DailyFrenchConversation({
               />
               <ControlButton
                 variant="primary"
+                size="row"
+                icon={<AiIcon size={iconSize.md} />}
                 disabled={busy || !manualResponse.trim()}
                 onClick={() => void makeNewVersion(manualResponse)}
               >
-                <AiIcon size={15} /> Créer cette variante
+                Créer cette variante
               </ControlButton>
-            </div>
+            </Surface>
           )}
           <ErrorMessage message={error} />
           <div className={c.workspace}>
-            <main className={c.chat} aria-label="Conversation en cours">
+            <Surface
+              as="main"
+              material="panel"
+              padding="none"
+              className={`${c.chat} motion-enter`}
+              aria-label="Conversation en cours"
+            >
               <header className={c.chatHeader}>
                 <span>
-                  <MessageCircle size={17} />{" "}
-                  {attempt?.completed
-                    ? "Votre conversation"
-                    : "En conversation"}
+                  <ConversationIcon size={iconSize.md} aria-hidden="true" />
+                  {attempt?.completed ? "Votre conversation" : "En conversation"}
                 </span>
+                <span className={c.chatWith}>avec {person.name}</span>
               </header>
               {!attempt ? (
                 <div className={c.welcome}>
                   <div className={c.welcomePortrait}>
-                    <ListeningAvatar
-                      seed={person.seed}
-                      gender={person.gender}
-                      emotion="calm"
-                    />
+                    <ListeningAvatar seed={person.seed} gender={person.gender} emotion="calm" />
                   </div>
-                  <span className={c.eyebrow}>{person.name} vous attend</span>
+                  <span className={c.welcomeLead}>{person.name} vous attend</span>
                   <h2>Une rencontre. À vous de jouer.</h2>
                   <ConversationText
                     text={conversation.content.turns[0].partnerFrench}
                     english={conversation.content.turns[0].partnerEnglish}
                     label="première réplique"
                     speaker={person.name}
+                    className={c.welcomeLine}
                   />
                   <ControlButton
                     variant="primary"
@@ -382,9 +389,9 @@ export default function DailyFrenchConversation({
                     disabled={busy}
                     icon={
                       busy ? (
-                        <LoadingIcon size={16} className="motion-turn" />
+                        <LoadingIcon size={iconSize.md} className="motion-turn" />
                       ) : (
-                        <MessageCircle size={16} />
+                        <ConversationIcon size={iconSize.md} />
                       )
                     }
                     onClick={() => void startFresh()}
@@ -393,14 +400,13 @@ export default function DailyFrenchConversation({
                   </ControlButton>
                 </div>
               ) : (
+                <div className={c.quizBody}>
                 <ConversationQuiz
                   key={attempt.id}
                   conversation={conversation}
                   attempt={attempt}
                   people={people}
-                  speakingName={
-                    playback.audio?.playing ? playback.audio.speaker : undefined
-                  }
+                  speakingName={playback.audio?.playing ? playback.audio.speaker : undefined}
                   typing={typing}
                   selectedCoach={selectedCoach}
                   answers={answers}
@@ -411,32 +417,34 @@ export default function DailyFrenchConversation({
                   onView={setView}
                   onAnswers={setAnswers}
                   onFinished={() => {
-                    setAttempt((current) =>
-                      current ? { ...current, completed: true } : current,
-                    );
+                    setAttempt((current) => (current ? { ...current, completed: true } : current));
                     router.refresh();
                   }}
                   restart={
                     <ControlButton
                       size="row"
                       disabled={busy}
-                      icon={<RestartIcon size={16} />}
+                      icon={<RestartIcon size={iconSize.md} />}
                       onClick={() => void startFresh()}
                     >
                       Recommencer la conversation
                     </ControlButton>
                   }
                 />
+                </div>
               )}
-            </main>
+            </Surface>
             <aside className={c.sidebar}>
-              <section
-                className={c.persona}
+              <Surface
+                as="section"
+                material="panel"
+                padding="none"
+                tint="own"
+                className={`${c.persona} motion-enter`}
                 aria-label={`Personnage : ${person.name}`}
               >
                 <div className={c.personaBackdrop}>
-                  <SceneGlyph size={140} strokeWidth={0.7} />
-                  <span className={c.stageLabel}>Dans la scène</span>
+                  <SceneGlyph className={c.motif} aria-hidden="true" />
                   <div className={c.portrait}>
                     <ListeningAvatar
                       seed={person.seed}
@@ -445,14 +453,11 @@ export default function DailyFrenchConversation({
                       emotion={turnEmotion({ text: turn?.partnerFrench ?? "" })}
                     />
                   </div>
-                  <span
-                    className={`${c.presence} ${speaking ? c.speaking : ""}`}
-                  >
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </span>
+                  {speaking && (
+                    <span className={`${c.presence} motion-fade-in`}>
+                      <SoundBars />
+                    </span>
+                  )}
                 </div>
                 <div className={c.personaIdentity}>
                   <h2>{person.name}</h2>
@@ -474,61 +479,65 @@ export default function DailyFrenchConversation({
                             : "Prêt à commencer"}
                   </span>
                 </div>
-              </section>
-              <section className={c.mission} aria-label="Votre défi">
-                <span className={c.eyebrow}>
-                  <FlagIcon size={13} /> Votre défi
-                </span>
-                <ConversationText
-                  text={conversation.objectiveFrench}
-                  label="objectif"
-                  controls={false}
-                />
-              </section>
-              <section className={c.coach} aria-label="Le coach de la scène">
-                <header>
-                  <HintIcon size={17} />
-                  <h2>Un coup de pouce</h2>
-                </header>
+              </Surface>
+              <Surface
+                as="section"
+                material="panel"
+                padding="none"
+                className={`${c.mission} motion-enter`}
+                aria-label="Votre défi"
+              >
+                <h2 className={c.panelHead}>
+                  <FlagIcon size={iconSize.md} aria-hidden="true" /> Votre défi
+                </h2>
+                <ConversationText text={conversation.objectiveFrench} label="objectif" controls={false} />
+              </Surface>
+              <Surface
+                as="section"
+                material="panel"
+                padding="none"
+                className={`${c.coach} motion-enter`}
+                aria-label="Le coach de la scène"
+              >
+                <h2 className={c.panelHead}>
+                  <HintIcon size={iconSize.md} aria-hidden="true" /> Un coup de pouce
+                </h2>
                 {attempt && !attempt.completed && turn && activeNote ? (
                   <>
-                    <div
-                      className={c.coachTabs}
-                      role="group"
-                      aria-label="Notions de cette réplique"
-                    >
-                      {turn.coach.map((note, noteIndex) => (
-                        <ControlButton
-                          key={`${note.type}-${note.target}`}
-                          aria-pressed={selectedCoach === noteIndex}
-                          onClick={() => {
-                            setSelectedCoach(noteIndex);
-                            setSavedWordId(null);
-                          }}
-                        >
-                          {note.type === "word"
-                            ? "Mot"
-                            : note.type === "expression"
-                              ? "Expression"
-                              : note.type === "connector"
-                                ? "Connecteur"
-                                : "Grammaire"}
-                        </ControlButton>
-                      ))}
-                    </div>
-                    <div
-                      className={c.coachNote}
-                      key={`${index}-${selectedCoach}`}
-                    >
-                      <span className={c.noteCategory}>
-                        <NoteGlyph size={14} /> À retenir
-                      </span>
-                      <ConversationText
-                        text={activeNote.title}
-                        label="notion du coach"
-                        controls={false}
-                        heading="h3"
+                    {turn.coach.length > 1 && (
+                      <Tabs
+                        label="Notions de cette réplique"
+                        fill
+                        value={String(Math.min(selectedCoach, turn.coach.length - 1))}
+                        onChange={(next) => {
+                          setSelectedCoach(Number(next));
+                          setSavedWordId(null);
+                        }}
+                        items={turn.coach.map((note, noteIndex) => ({
+                          id: String(noteIndex),
+                          label:
+                            note.type === "word"
+                              ? "Mot"
+                              : note.type === "expression"
+                                ? "Expression"
+                                : note.type === "connector"
+                                  ? "Connecteur"
+                                  : "Grammaire",
+                        }))}
                       />
+                    )}
+                    <div className={`${c.coachNote} motion-step-forward`} key={`${index}-${selectedCoach}`}>
+                      <span className={c.noteCategory}>
+                        <NoteGlyph size={iconSize.sm} aria-hidden="true" />
+                        {activeNote.type === "word"
+                          ? "Un mot à retenir"
+                          : activeNote.type === "expression"
+                            ? "Une expression à retenir"
+                            : activeNote.type === "connector"
+                              ? "Un connecteur à retenir"
+                              : "Un point de grammaire"}
+                      </span>
+                      <ConversationText text={activeNote.title} label="notion du coach" controls={false} heading="h3" />
                       <ConversationText
                         text={activeNote.target}
                         english={activeNote.english}
@@ -537,10 +546,9 @@ export default function DailyFrenchConversation({
                         className={c.coachTarget}
                       />
                       {activeNote.simplifiedPronunciation && (
-                        <p className={c.pronunciation}>
-                          Prononciation{" "}
-                          <b>{activeNote.simplifiedPronunciation}</b>
-                        </p>
+                        <span className={c.pronunciation}>
+                          Prononciation <strong>{activeNote.simplifiedPronunciation}</strong>
+                        </span>
                       )}
                       <ConversationText
                         text={activeNote.explanationFrench}
@@ -549,28 +557,25 @@ export default function DailyFrenchConversation({
                         controls={false}
                       />
                       {activeNote.definitionFrench && (
-                        <ConversationText
-                          text={activeNote.definitionFrench}
-                          label="définition"
-                          controls={false}
-                        />
+                        <ConversationText text={activeNote.definitionFrench} label="définition" controls={false} />
                       )}
                       {["word", "expression"].includes(activeNote.type) && (
                         <div className={c.saveWord}>
                           {savedWordId ? (
-                            <Link
-                              className={s.pillLink}
+                            <ControlLink
                               href={`/vocabulary?mode=dictionary&open=${encodeURIComponent(savedWordId)}`}
+                              icon={<SavedWordIcon size={iconSize.md} />}
                             >
-                              <CorrectIcon size={14} /> Enregistré · voir la
-                              fiche
-                            </Link>
+                              Enregistré · voir la fiche
+                            </ControlLink>
                           ) : (
                             <ControlButton
+                              size="row"
                               disabled={busy}
+                              icon={<SaveWordIcon size={iconSize.md} />}
                               onClick={() => void addToVocabulary()}
                             >
-                              <BookPlus size={14} /> Ajouter au vocabulaire
+                              Ajouter au vocabulaire
                             </ControlButton>
                           )}
                         </div>
@@ -584,16 +589,14 @@ export default function DailyFrenchConversation({
                       : "Survolez les mots pour les explorer. Les repères du coach suivront votre échange."}
                   </p>
                 )}
-              </section>
+              </Surface>
             </aside>
           </div>
           <footer className={c.foot}>
-            <Link className={s.pillLink} href="/daily-french#historique">
-              <BackIcon size={14} /> Enregistrer et quitter
-            </Link>
-            <span>
-              Version {conversation.version} · Reprenez à votre rythme.
-            </span>
+            <ControlLink href="/daily-french#historique" icon={<BackIcon size={iconSize.sm} />}>
+              Enregistrer et quitter
+            </ControlLink>
+            <span>Reprenez à votre rythme.</span>
           </footer>
         </div>,
       )}
