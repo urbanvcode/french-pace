@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+5 — 2026-11-11 · Development
+
+- The generation queue's tabs (En cours, Historique, Réglages) fit on a small phone without scroll arrows.
+- On a phone, Analyse de texte's two modes read « Comprendre » and « Écrire », and the page no longer scrolls sideways.
+- In Actualités, the résumé du jour window opens centred in the screen.
+
 ## 1.7.17+4 — 2026-11-11 · Development
 
 - Daily French has a new look on the flag colours: situation cards in their colour, a calmer « Une situation à essayer ? », and « Vos conversations » cards that show where you are, with one round button to go on.

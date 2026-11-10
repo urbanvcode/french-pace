@@ -16,8 +16,23 @@ export function shelfCovers(page: Page, selector: string, { dock = false } = {})
         const box = control.getBoundingClientRect();
         return box.width > 0 && box.height > 0;
       });
+      // What can be seen of a control: a tab scrolled out of view inside its own bar (12.10's Tabs
+      // scroll) is clipped by that bar, so only the part inside every clipping ancestor counts.
+      const seenBox = (control: Element) => {
+        const r = control.getBoundingClientRect();
+        let [left, right, top, bottom] = [r.left, r.right, r.top, r.bottom];
+        for (let el = control.parentElement; el && el !== document.body; el = el.parentElement) {
+          const style = getComputedStyle(el);
+          if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+          const c = el.getBoundingClientRect();
+          if (style.overflowX !== "visible") [left, right] = [Math.max(left, c.left), Math.min(right, c.right)];
+          if (style.overflowY !== "visible") [top, bottom] = [Math.max(top, c.top), Math.min(bottom, c.bottom)];
+        }
+        return { left, right, top, bottom };
+      };
       for (const control of controls) {
-        const b = control.getBoundingClientRect();
+        const b = seenBox(control);
+        if (b.right <= b.left || b.bottom <= b.top) continue;
         for (const piece of pieces) {
           if (piece.contains(control)) continue;
           const a = piece.getBoundingClientRect();

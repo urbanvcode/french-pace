@@ -138,9 +138,11 @@ test("the header button can be hidden independently without disabling search", a
   await expect(
     page.getByRole("button", { name: "Recherche universelle", exact: true }),
   ).toHaveCount(0);
+  // 12.10 (9b35200b): the shortcut is chosen from Tabs, no longer a native select.
   await page
-    .getByRole("combobox", { name: "Raccourci de recherche" })
-    .selectOption("none");
+    .getByRole("tablist", { name: "Raccourci de recherche" })
+    .getByRole("tab", { name: "Aucun", exact: true })
+    .click();
   await expect(visibleToggle).toBeChecked();
   await expect(visibleToggle).toBeDisabled();
   await expect(
@@ -448,11 +450,13 @@ test("experimental toggle and shortcut changes persist and take effect immediate
     name: "Recherche universelle",
     exact: true,
   });
-  const shortcut = page.getByRole("combobox", {
+  // 12.10 (9b35200b): the shortcut is chosen from Tabs, no longer a native select.
+  const shortcut = page.getByRole("tablist", {
     name: "Raccourci de recherche",
   });
+  const shortcutTab = (name: string) => shortcut.getByRole("tab", { name, exact: true });
   await expect(toggle).toBeChecked();
-  await shortcut.selectOption("mod+shift+k");
+  await shortcutTab("Ctrl / ⌘ + Maj + K").click();
   await page.keyboard.press("Control+k");
   await expect(palette(page)).not.toBeVisible();
   await page.keyboard.press("Control+Shift+k");
@@ -467,8 +471,8 @@ test("experimental toggle and shortcut changes persist and take effect immediate
   await page.reload();
   await expect(toggle).not.toBeChecked();
   await toggle.click();
-  await expect(shortcut).toHaveValue("mod+shift+k");
-  await shortcut.selectOption("none");
+  await expect(shortcutTab("Ctrl / ⌘ + Maj + K")).toHaveAttribute("aria-selected", "true");
+  await shortcutTab("Aucun").click();
   await page.keyboard.press("Control+Shift+k");
   await expect(palette(page)).not.toBeVisible();
   await page
