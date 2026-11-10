@@ -1,0 +1,203 @@
+/* The tutor's next steps and its question's answers, as options the learner picks. Tokens only. */
+
+/* What each step asks for: one tone per intent, on its small round mark. */
+.steps [data-intent="example"] { --step-tone: var(--skill-listening); }
+.steps [data-intent="quiz"] { --step-tone: var(--skill-grammar); }
+.steps [data-intent="explain"] { --step-tone: var(--tone-sand); }
+.steps [data-intent="simpler"] { --step-tone: var(--tone-teal); }
+.steps [data-intent="deeper"] { --step-tone: var(--tone-indigo); }
+.steps [data-intent="practice"] { --step-tone: var(--skill-writing); }
+.steps [data-intent="word"] { --step-tone: var(--skill-vocabulary); }
+.steps [data-intent="plan"] { --step-tone: var(--flag-1); }
+.steps [data-intent="other"] { --step-tone: var(--ink-muted); }
+
+/* Steps */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.steps[data-layout="cards"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.stepMark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--step-tone) var(--tint-share), var(--surface-card));
+  color: var(--step-tone);
+}
+.stepPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--control-row-h);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.35;
+  box-shadow: var(--shadow-control);
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    transform var(--motion-base);
+}
+.stepCard {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    transform var(--motion-base);
+}
+.stepPill:hover:not([aria-disabled="true"]),
+.stepCard:hover:not([aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--step-tone) 40%, var(--line));
+  background: var(--surface-raised);
+  transform: translateY(calc(-1 * var(--motion-lift)));
+}
+.stepCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.stepKind {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.3;
+}
+.stepText {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.actionStep {
+  display: inline-flex;
+}
+.steps[data-layout="cards"] .actionStep {
+  align-items: center;
+}
+
+/* Choices: the answers to the tutor's own question, exam-like tiles. */
+.choices {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  --glide-radius: var(--r-md);
+}
+.choices[data-layout="grid"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--control-row-h);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.4;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    color var(--motion-base),
+    transform var(--motion-base);
+}
+.choice:hover:not([aria-disabled="true"]) {
+  background: var(--surface-raised);
+  border-color: var(--line-strong);
+  transform: translateY(calc(-1 * var(--motion-lift)));
+}
+.letter {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.choiceText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.choice[aria-disabled="true"] {
+  cursor: default;
+}
+.choice[aria-pressed="true"] .letter {
+  background: var(--ink);
+  color: var(--surface-card);
+}
+/* The ones not taken recede to quiet ink; the card itself stays whole. */
+.choice[data-receded] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-muted);
+}
+.choice[data-receded] .choiceText {
+  color: var(--ink-muted);
+}
+
+/* A legacy dark rule paints every plain button: these keep their own surfaces. */
+:global(html[data-theme="dark"]) .stepPill,
+:global(html[data-theme="dark"]) .stepCard,
+:global(html[data-theme="dark"]) .choice {
+  border-color: var(--line) !important;
+  background: var(--surface-card) !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .stepPill:hover:not([aria-disabled="true"]),
+:global(html[data-theme="dark"]) .stepCard:hover:not([aria-disabled="true"]),
+:global(html[data-theme="dark"]) .choice:hover:not([aria-disabled="true"]) {
+  background: var(--surface-raised) !important;
+}
+:global(html[data-theme="dark"]) .choice[data-receded] {
+  border-color: transparent !important;
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepPill,
+  .stepCard,
+  .choice {
+    transition: none;
+  }
+  .stepPill:hover,
+  .stepCard:hover,
+  .choice:hover {
+    transform: none !important;
+  }
+}
+:global(html[data-reduced-motion="true"]) .stepPill:hover,
+:global(html[data-reduced-motion="true"]) .stepCard:hover,
+:global(html[data-reduced-motion="true"]) .choice:hover {
+  transform: none !important;
+}

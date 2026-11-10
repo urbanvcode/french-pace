@@ -4,6 +4,12 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  TextQuote,
+  MessageCircleQuestion,
+  Lightbulb,
+  Feather,
+  Microscope,
+  PenLine,
   Minus,
   Snail,
   Rabbit,
@@ -384,3 +390,10 @@ export const LoopEndIcon = FlagTriangleRight;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
+/* The tutor's next steps (tutor redesign, 11 Nov): what each tap asks for. */
+export const AskExampleIcon = TextQuote;
+export const AskQuizIcon = MessageCircleQuestion;
+export const AskExplainIcon = Lightbulb;
+export const AskSimplerIcon = Feather;
+export const AskDeeperIcon = Microscope;
+export const AskPracticeIcon = PenLine;

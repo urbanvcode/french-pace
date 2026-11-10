@@ -2,6 +2,7 @@
 
 import { forwardRef, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import ControlButton from "@/components/ui/ControlButton";
+import Surface from "@/components/ui/Surface";
 import { ImageIcon, SendIcon, iconSize } from "@/components/ui/icons";
 import s from "./TutorPage.module.css";
 
@@ -18,8 +19,11 @@ const Composer = forwardRef<
     attached: ReactNode;
     /** Given only on a connection that accepts pictures: the control, paste and drop all need it. */
     onImage?: (file: File) => void;
+    placeholder?: string;
+    /** Inside a panel that is already glass: no glass of its own. */
+    flat?: boolean;
   }
->(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage }, ref) {
+>(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage, placeholder, flat = false }, ref) {
   const picker = useRef<HTMLInputElement>(null);
   const canSend = !disabled && !sending && !waitingForConnection && !!value.trim();
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -40,11 +44,15 @@ const Composer = forwardRef<
     onImage(file);
   }
   return (
-    <form
+    <Surface
+      as="form"
+      material={flat ? "sunken" : "panel"}
+      padding="none"
       className={s.composer}
+      data-flat={flat || undefined}
       data-composer
       onDragOver={onImage ? (event) => event.preventDefault() : undefined}
-      onDrop={onImage ? onDrop : undefined}
+      onDrop={onImage ? (onDrop as never) : undefined}
       onSubmit={(event) => {
         event.preventDefault();
         if (canSend) onSend(value);
@@ -83,7 +91,7 @@ const Composer = forwardRef<
           rows={Math.min(6, value.split("\n").length)}
           className={s.input}
           aria-label="Votre message au tuteur"
-          placeholder={disabled ? "Le tuteur a besoin d’une connexion" : "Écrivez au tuteur…"}
+          placeholder={disabled ? "Le tuteur a besoin d’une connexion" : (placeholder ?? "Écrivez au tuteur…")}
           disabled={disabled}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -94,7 +102,7 @@ const Composer = forwardRef<
           <SendIcon size={iconSize.md} />
         </ControlButton>
       </div>
-    </form>
+    </Surface>
   );
 });
 export default Composer;

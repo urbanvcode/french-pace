@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import FloatingLayer from "@/components/ui/FloatingLayer";
+import Surface from "@/components/ui/Surface";
+import { SKILLS } from "@/lib/tutor/parts";
+import type { SkillId } from "@/lib/skill-appearance";
 import type { ContextPack } from "@/lib/tutor/context";
 import { contextTitle, fitContext, OPEN_TUTOR_EVENT, type OpenTutorRequest } from "@/lib/tutor/open";
 import TutorLauncher from "./TutorLauncher";
@@ -20,6 +23,12 @@ function currentScreen(pathname: string): ContextPack | null {
   return fitContext({ kind: "screen", title: contextTitle("Écran", title), text: page.innerText, href: pathname });
 }
 
+/** The open screen's competence, from its wash: the mini tutor takes its colour. None on mixed screens. */
+function screenSkill(): SkillId | undefined {
+  const skill = document.querySelector<HTMLElement>(".page-wash[data-skill]")?.dataset.skill;
+  return SKILLS.find((item) => item === skill);
+}
+
 /**
  * The mini form: a panel docked to the edge, with the page moved aside so the lesson stays readable.
  * Also where `openTutor` calls arrive, on every page. On the full page they go straight into it.
@@ -31,6 +40,7 @@ export default function TutorDock() {
   const router = useRouter();
   const onFullPage = FULL_PAGES.includes(pathname);
   const launcher = useRef<HTMLButtonElement>(null);
+  const [skill, setSkill] = useState<SkillId | undefined>();
   const reopenFocus = useRef(false);
 
   const open = useCallback(
@@ -57,6 +67,14 @@ export default function TutorDock() {
     return () => clearTimeout(timer);
   }, [pathname, dockOpen, seesScreen, onFullPage, setPack]);
 
+  // The screen draws its wash after it opens, so the colour is read once it has.
+  useEffect(() => {
+    if (!dockOpen) return;
+    setSkill(screenSkill());
+    const timer = setTimeout(() => setSkill(screenSkill()), 400);
+    return () => clearTimeout(timer);
+  }, [dockOpen, pathname]);
+
   // Expanded: the page holds the conversation now.
   useEffect(() => {
     if (onFullPage) setDockOpen(false);
@@ -79,8 +97,12 @@ export default function TutorDock() {
     <>
     <TutorLauncher ref={launcher} open={dockOpen} onClose={close} />
     {dockOpen && <FloatingLayer>
-      <aside
-        className={`${s.panel} material-surface motion-enter`}
+      <Surface
+        as="aside"
+        material="panel"
+        padding="none"
+        tint={skill}
+        className={`${s.panel} motion-enter`}
         aria-label="Tuteur"
         data-tutor-dock
         data-floating-piece
@@ -101,7 +123,7 @@ export default function TutorDock() {
             router.push("/tutor");
           }}
         />
-      </aside>
+      </Surface>
     </FloatingLayer>}
     </>
   );

@@ -1,17 +1,21 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { MoreIcon, iconSize } from "@/components/ui/icons";
 import QuotedText from "@/components/ui/QuotedText";
 import SkillMark from "@/components/ui/SkillMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import type { TutorLook } from "@/lib/tutor/look";
 import type { TutorStarter } from "@/lib/tutor/starters";
 import s from "./TutorPage.module.css";
 
 export function EmptyState({
+  look = "restyle",
   starters,
   disabled,
   onStarter,
 }: {
+  look?: TutorLook;
   starters: readonly TutorStarter[];
   disabled: boolean;
   onStarter: (text: string) => void;

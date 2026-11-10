@@ -422,7 +422,10 @@ export function ReplyParts({
   return (
     <div className={s.parts} data-reply-parts>
       {parts.map((part, index) => (
-        <PartView key={`${part.kind}-${index}`} part={part} onAction={onAction} />
+        // Parts arrive in turn, once, when the reply does.
+        <div key={`${part.kind}-${index}`} className={`${s.partSlot} motion-enter`} style={{ "--motion-order": index } as CSSProperties}>
+          <PartView part={part} onAction={onAction} />
+        </div>
       ))}
     </div>
   );

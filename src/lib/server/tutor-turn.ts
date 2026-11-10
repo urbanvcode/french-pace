@@ -7,6 +7,7 @@ import { buildTutorPrompt, FORM_LIMITS } from "@/lib/tutor/prompt";
 import { checkReplyQuizzes, withinLimit, type QuizCallPurpose } from "@/lib/tutor/quiz-check";
 import { askForReply } from "@/lib/tutor/reply";
 import { tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
+import { nextFor } from "@/lib/tutor/suggestions";
 import { readTutorSnapshot } from "./tutor-snapshot";
 import { conversationExists, findSavedTurn, recentTurns, saveTurn } from "./tutor-store";
 import { clearTurnStage, setTurnStage } from "./tutor-turn-stage";
@@ -88,7 +89,7 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     targets,
     hasImage: !!input.image,
   });
-  const { parts: asked, stats } = await askForReply(prompt, (text) => {
+  const { parts: asked, raw, stats } = await askForReply(prompt, (text) => {
     const left = REPLY_LIMIT_MS - (Date.now() - started);
     return withinLimit(left, stop, (limit) => call(text, input, "reply", limit));
   }, {
@@ -105,11 +106,15 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     { stop, onStage: (stage) => setTurnStage(input.turnId, stage) },
   );
   if (stop?.aborted) throw new TutorError("stopped");
+  // Read after the quiz check, which may have dropped a quiz the steps would point at. No extra call.
+  const linkTargets = Object.fromEntries(targets.map((target) => [target.ref, target.href]));
+  const next = nextFor(raw, parts, sections, { targets: linkTargets, learnerText: input.text });
   const turn = await saveTurn({
     conversationId: input.conversationId,
     turnId: input.turnId,
     text: input.text,
     parts,
+    next,
     attached: attachedLabels(input.context, sections),
     hadImage: !!input.image,
   });

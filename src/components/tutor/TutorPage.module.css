@@ -1,4 +1,7 @@
-/* The tutor page, direction A · Le fil: one conversation column, the writing area below it. */
+/* The tutor, full page and mini, over a colour wash with glass panels. Two looks for the 11 Nov
+ * review, by [data-look] on .surface: "restyle" keeps one conversation column in one glass panel;
+ * "rethink" makes each turn its own panel and gathers the learner's turn (options and writing) in
+ * one « À vous » panel. The switch and the look the user doesn't pick go once they choose. */
 
 /* The page is the conversation, so it takes the height the app's usual page padding and footer use. */
 :global(.page):has(.root) {
@@ -59,33 +62,84 @@
   align-items: center;
   gap: var(--space-2);
 }
+.stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.surface[data-look="restyle"] .stage {
+  width: calc(100% - 2 * var(--space-5));
+  max-width: 860px;
+  margin: 0 auto var(--space-3);
+  overflow: hidden;
+}
 .scroller {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-2) var(--space-5) var(--space-5);
+  padding: var(--space-5) var(--space-5) var(--space-5);
 }
 .thread {
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
   max-width: 720px;
   margin: 0 auto;
+}
+.surface[data-look="rethink"] .thread {
+  gap: var(--space-4);
+  max-width: 760px;
+}
+/* Rethink: one turn, one panel. The question heads it; the answer follows; the options it offered
+ * stay with it once taken. */
+.turn {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
 }
 .turnPiece {
   display: grid;
   min-width: 0;
 }
+.turnPiece {
+  gap: var(--space-3);
+}
 .me {
   justify-self: end;
   max-width: min(78%, 560px);
-  padding: 9px 15px;
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--r-lg);
-  background: var(--surface-strong);
+  background: var(--surface-soft);
   color: var(--ink);
   font-size: var(--type-base);
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+.surface[data-look="rethink"] .me {
+  justify-self: stretch;
+  max-width: none;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* The reply on its way: the tutor's mark, where the answer will be. */
+.replyWait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.waitMark {
+  display: inline-block;
+  width: var(--space-7);
+  height: var(--space-7);
 }
 .reply {
   display: grid;
@@ -136,7 +190,7 @@
 .first {
   display: grid;
   align-content: center;
-  gap: 18px;
+  gap: var(--space-4);
   min-height: 100%;
   max-width: 560px;
   margin: 0 auto;
@@ -149,11 +203,41 @@
   letter-spacing: -0.5px;
   line-height: 1.2;
 }
+.firstLead {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
 .starters {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.starters[data-layout="cards"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--space-3);
+}
+.starters[data-layout="cards"] .starter {
+  align-items: flex-start;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    transform var(--motion-base);
+}
+.starters[data-layout="cards"] .starter:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+  transform: translateY(calc(-1 * var(--motion-lift)));
+}
+.surface[data-look="rethink"] .first {
+  max-width: 640px;
 }
 .starter {
   display: flex;
@@ -217,10 +301,24 @@
   gap: var(--space-2);
   min-width: 0;
   padding: 10px 10px 10px 14px;
-  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-1);
+}
+.composer[data-flat] {
+  border-radius: var(--r-md);
+}
+/* Rethink: « À vous », the learner's turn in one panel: the options first, then the writing area. */
+.yourTurn {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.yourTurnOptions {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-1) 0;
+}
+.surface[data-look="rethink"] .dock {
+  max-width: 808px;
 }
 .composerRow {
   display: flex;
@@ -307,8 +405,8 @@
 .aside {
   flex: 0 0 300px;
   min-height: 0;
+  margin: var(--space-2) 0 var(--space-4) var(--space-4);
   padding: var(--space-3) var(--space-4) var(--space-4);
-  border-right: 1px solid var(--line);
 }
 .history {
   display: grid;
@@ -505,7 +603,7 @@
   }
   .aside {
     flex: 1;
-    border: 0;
+    margin: var(--space-2) var(--space-3) var(--space-3);
   }
   .surface[data-history-open] .main {
     display: none;
@@ -514,7 +612,14 @@
     padding: var(--space-1) var(--space-4) var(--space-2);
   }
   .scroller {
-    padding: var(--space-2) var(--space-4) 20px;
+    padding: var(--space-4) var(--space-4) 20px;
+  }
+  .surface[data-look="restyle"] .stage {
+    width: calc(100% - 2 * var(--space-3));
+    margin-bottom: var(--space-2);
+  }
+  .turn {
+    padding: var(--space-4);
   }
   .dock {
     padding: 0 var(--space-3) var(--space-3);
@@ -562,10 +667,22 @@
 .panel .head {
   min-height: 64px;
   padding: var(--space-2) var(--space-3) var(--space-2) 18px;
-  border-bottom: 1px solid var(--line);
 }
 .panel .scroller {
   padding: var(--space-4);
+}
+.panel .surface[data-look="restyle"] .stage {
+  width: calc(100% - 2 * var(--space-3));
+  margin-bottom: var(--space-2);
+}
+.panel .surface[data-look="rethink"] .scroller {
+  padding: var(--space-3);
+}
+.panel .turn {
+  padding: var(--space-4);
+}
+.panel .surface[data-look="rethink"] .me {
+  font-size: var(--type-base);
 }
 .panel .dock {
   max-width: none;

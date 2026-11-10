@@ -4,6 +4,7 @@ import { contextPackSchema, SNAPSHOT_KEYS, type TutorAttachment } from "./contex
 import type { TutorErrorBody } from "./errors";
 import type { TutorPart } from "./parts";
 import { CEFR_LEVELS } from "./prompt";
+import type { NextPart } from "./suggestions";
 
 /** A request with `version: 2` gets typed parts and is saved on the server. It is the only kind the route takes. */
 export const TUTOR_CONTRACT_VERSION = 2;
@@ -32,6 +33,8 @@ export type StoredMessage = {
   role: "learner" | "tutor";
   text: string;
   parts: TutorPart[];
+  /** What the learner can do next: written with a tutor reply, absent on older ones. */
+  next?: NextPart | null;
   attached: TutorAttachment[];
   hadImage: boolean;
   createdAt: string;
