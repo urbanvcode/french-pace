@@ -56,7 +56,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
   try {
     await page.goto("/schedule");
     await page
-      .getByRole("tab", { name: "À rattraper · 2", exact: true })
+      .getByRole("button", { name: "À rattraper · 2", exact: true })
       .click();
     await expect(
       page.getByText("Lecture déjà validée", { exact: true }),
@@ -106,7 +106,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
       .getByRole("button", { name: /^Terminer : Grammaire structurée/ })
       .click();
     await expect(
-      page.getByRole("tab", { name: "À rattraper · 1", exact: true }),
+      page.getByRole("button", { name: "À rattraper · 1", exact: true }),
     ).toBeVisible({ timeout: 15000 });
     const saved = await db.scheduleDay.findUniqueOrThrow({
       where: { id: past.id },
@@ -454,8 +454,8 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
     .click();
   await expect(check).toBeEnabled();
   await page.getByRole("tab", { name: "Semaine", exact: true }).click();
-  // « Semaine » is its own view: the whole week, a heading and rows per day.
-  await expect(page.locator("[data-part=week-agenda] [data-part=agenda-day]")).toHaveCount(7);
+  // « Semaine » (12.13c): the week's seven tiles above the day, as in the study app.
+  await expect(page.locator("[data-part=week-strip] [data-part=week-day]")).toHaveCount(7);
   await expect(page.locator("[data-part=week]")).toHaveCount(1);
   await page.screenshot({
     path: "test-results/planner-week-skill-colors.png",
@@ -464,13 +464,13 @@ test("dashboard completion, failed saves, navigation, themes and mobile layout",
   await page.getByRole("tab", { name: "Mois", exact: true }).click();
   await expect(page.locator("[data-part=calendar]")).toBeVisible();
   await expect(
-    page.locator("[data-part=month-grid] [data-part=day-time]").first(),
-  ).toBeVisible();
+    page.locator("[data-part=month-grid] [data-part=month-day]"),
+  ).toHaveCount(42);
   await page.screenshot({
     path: "test-results/planner-month-skill-colors.png",
     fullPage: true,
   });
-  await page.getByRole("tab", { name: "Aujourd’hui", exact: true }).click();
+  await page.getByRole("tab", { name: "Semaine", exact: true }).click();
   const weekRows = page.locator("[data-part=week] [data-part=week-day]");
   await expect(weekRows).toHaveCount(7);
   await expect(page.locator("[data-part=week] [data-part=day-skills]").first()).toBeVisible();

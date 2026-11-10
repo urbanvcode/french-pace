@@ -119,6 +119,11 @@
   outline: 2px solid var(--ink-muted);
   outline-offset: 2px;
 }
+/* The Planifier's variant (12.13c): as tall as its content, two to a row. */
+.card[data-variant="planifier"] {
+  min-height: 0;
+  padding: var(--space-4);
+}
 /* The Planifier's variant (12.13c): its number in the day before the name, as its grid always had. */
 .numbered {
   display: flex;

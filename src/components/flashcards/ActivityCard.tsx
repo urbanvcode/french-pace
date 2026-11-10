@@ -147,7 +147,8 @@ export default function ActivityCard({
         ? `Validée le ${when(task.checkedAt)}`
         : "";
   const Motif = skillIcons[skill];
-  const Stage = a.learningStage ? stageIcons[a.learningStage] : PlayIcon;
+  // An unknown or missing stage (old data) falls back to the plain practice mark.
+  const Stage = (a.learningStage && stageIcons[a.learningStage]) || PlayIcon;
   const Icon = badge.icon;
   const ActionIcon = action.icon;
   const toggleLabel = a.checked ? "Marquer comme non terminée" : "Marquer comme terminée";
@@ -239,7 +240,7 @@ export default function ActivityCard({
           </span>
           <span className={s.markItem}>
             <Stage size={iconSize.sm} aria-hidden="true" />
-            {a.learningStage ? stageLabels[a.learningStage] : "Pratique"}
+            {(a.learningStage && stageLabels[a.learningStage]) || "Pratique"}
           </span>
         </span>
         <span className={s.actions}>

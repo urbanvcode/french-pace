@@ -49,6 +49,7 @@ Competences: listening blue, speaking purple, reading teal, writing orange, gram
 | Choices and tabs | `Tabs` (hugs its options; `fill` shares the width), `Chip`, `ChoiceCards` | `src/components/ui/` |
 | Popups | `Dialog`, `ConfirmDialog`, `Popover`, `Tooltip` | `src/components/ui/` |
 | Values | `Toggle`, `Slider`, `ProgressBar`, `Badge` | `src/components/ui/` |
+| An activity as a card | `ActivityCard` (12.15), with `planifier` for the Planifier's numbered day grid | `src/components/flashcards/ActivityCard.tsx` |
 | Icons | Names from `icons.ts`, never Lucide directly. `Sparkles` means AI, and only AI | `src/components/ui/icons.ts` |
 | Competence label, icon, colour | `SkillMark`, `skill-appearance` | `src/components/ui/`, `src/lib/` |
 | Scrollbars | Nothing: one app-wide scrollbar. Don't style your own | `src/styles/scrollbars.css` |
@@ -112,7 +113,8 @@ Built in chunks 9.1a to 9.1c, before Stage 12. One way to do each thing, so the 
 | Need | Use |
 |---|---|
 | Things arriving | `motion-enter` with `--motion-order`, `motion-fade-in`, `motion-step-forward`, `motion-settle` |
-| Marks and growth | `motion-mark`, `motion-grow`, `motion-unfold`, `motion-level` |
+| Marks and growth | `motion-mark`, `motion-grow`, `motion-rise` (a column from its foot), `motion-draw` (a ring draws itself), `motion-unfold`, `motion-level`; `ProgressBar arrive` grows a bar once |
+| The selected item in a group moves | `SelectionGlide`: one outline glides from the old choice to the new (`src/components/ui/SelectionGlide.tsx`) |
 | Work marked done | `TickBloom`: two rings in flag colours, once |
 | A right answer | `LottieMark name="correct"`, the green Éclosion. **Right answers only** |
 | A moment finished | `MomentMark`, any Lottie from `animations.ts`, played once and removed. `results` (Éclat) when a day is done |

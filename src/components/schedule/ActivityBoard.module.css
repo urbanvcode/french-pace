@@ -440,8 +440,10 @@
 }
 
 /* The Planifier's day grid (12.13c): 12.15's cards; the done ones after a quiet divider. */
-.cards {
+/* Two cards a row in the day panel, as the study app had; one on a phone. */
+.cards.cards {
   min-width: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
 }
 .cardPlace {
   display: grid;
