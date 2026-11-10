@@ -21,6 +21,8 @@ async function setup(
   await page.route("**/api/audio-lab/elevenlabs", (route) =>
     route.fulfill({ json: { configured: false } }),
   );
+  // Written for the full player: open the docked bar (12.3) unfolded, as the learner can leave it.
+  await page.addInitScript(() => localStorage.setItem("frenchprep:listening:dock-open", "1"));
   await page.route("**/api/listening-ambience", (route) =>
     route.fulfill({ json: {} }),
   );

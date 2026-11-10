@@ -449,3 +449,201 @@
 .desk :global(.transcript .interactive-word) {
   white-space: nowrap;
 }
+
+/* ---- Listening (12.3, "keep layout, restyle"): the player, the text's head, the sentence tools and
+ * the strategy card. Same places and order as before; tokens only. ---- */
+.player.player {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.player audio {
+  display: none;
+}
+.playerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.playerPrompt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.playerPrompt > svg {
+  color: var(--desk-accent);
+}
+.playerOptions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Karaoké on: a soft fill of the competence, as a chosen chip. Off where the source has no timing. */
+.karaoke.karaoke[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--desk-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--desk-accent) 14%, var(--surface-card));
+  color: var(--desk-accent);
+}
+.karaoke.karaoke[aria-disabled="true"] {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+.speed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.speedLabel {
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.speedTabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.speed :global([role="tab"][aria-selected="true"]) {
+  color: var(--desk-accent);
+}
+.playerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.timing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+.video.video {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+}
+
+/* The text panel's head while listening: the title and the show-text control, one row. */
+.listenHead {
+  display: grid;
+  gap: var(--space-2);
+}
+.listenHead[data-open] {
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.listenHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* A sentence's start time and its repeat, small and quiet beside the number. */
+.sentencePlay {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sentenceTime.sentenceTime {
+  min-height: var(--space-6);
+  height: var(--space-6);
+  padding: 0 var(--space-2);
+  gap: var(--space-1);
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+.sentenceTime.sentenceTime:hover {
+  background: color-mix(in srgb, var(--desk-accent) 12%, transparent);
+  color: var(--desk-accent);
+}
+.sentenceLoop.sentenceLoop {
+  width: var(--space-6);
+  height: var(--space-6);
+  min-height: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+}
+.sentenceLoop.sentenceLoop:hover,
+.sentenceLoop.sentenceLoop[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--desk-accent) 12%, transparent);
+  color: var(--desk-accent);
+}
+
+/* Before the text is shown, the side holds the listening strategy. */
+.strategy.strategy {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.strategyKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.strategy h3 {
+  margin: 0;
+}
+.strategySteps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.strategySteps li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--space-3);
+}
+.strategyNumber {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--desk-accent) 14%, var(--surface-card));
+  color: var(--desk-accent);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .player.player,
+  .strategy.strategy {
+    padding: var(--space-4);
+  }
+  /* On a phone the speeds take the panel's width, under Karaoké. */
+  .playerOptions,
+  .speed {
+    width: 100%;
+  }
+  .speedLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

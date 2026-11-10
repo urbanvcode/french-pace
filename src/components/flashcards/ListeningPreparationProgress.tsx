@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useState, type CSSProperties } from "react";
-import { Cpu } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ProgressBar } from "@/components/ui/Progress";
 import { describeAudioEngine, recordDiagnostic } from "@/lib/diagnostic-log";
 import type { ListeningAudioProgress } from "@/lib/listening-audio";
 import { listeningPreparationLabel, listeningPreparationPercent } from "@/lib/listening-audio-progress";
-import { skillColors } from "@/lib/skill-appearance";
 import s from "./ActivityListeningPlayer.module.css";
 
+/** The audio being prepared: what it's doing, its share on the shared bar, and the details. */
 export default function ListeningPreparationProgress({ progress }: { progress: ListeningAudioProgress }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -20,21 +20,26 @@ export default function ListeningPreparationProgress({ progress }: { progress: L
     recordDiagnostic("Préparation audio", describeAudioEngine(progress));
   }, [progress.engine, progress.device, progress.deviceName]);
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
-  return <section className={s.preparation} aria-label="Préparation audio" style={{ "--listen": skillColors.listening } as CSSProperties}>
-    <div className={s.preparationHeading}>
-      <strong>{listeningPreparationLabel(progress)}</strong>
-      <span>{listeningPreparationPercent(progress)} %</span>
-    </div>
-    <progress aria-label="Progression de la préparation audio" max={100} value={listeningPreparationPercent(progress)} />
-    <div className={s.preparationDetails} aria-live="polite">
-      <span>{progress.completed} / {progress.total} passages prêts</span>
-      {progress.speakerName && <span>Voix de {progress.speakerName}</span>}
-      {progress.cachedTurns > 0 && <span>{progress.cachedTurns} en mémoire</span>}
-      <span>{clock} écoulées</span>
-    </div>
-    <div className={s.preparationDevice}>
-      <Cpu size={15} />
-      <span>{progress.engine ? "Voix en préparation" : "Vérification des voix et de la mémoire"}</span>
-    </div>
-  </section>;
+  const percent = listeningPreparationPercent(progress);
+  return (
+    <section className={`${s.preparation} motion-fade-in`} aria-label="Préparation audio">
+      <div className={s.preparationHeading}>
+        <span>{listeningPreparationLabel(progress)}</span>
+        <span>{percent} %</span>
+      </div>
+      <ProgressBar
+        value={percent}
+        max={100}
+        label="Progression de la préparation audio"
+        colour="var(--skill-listening)"
+      />
+      <div className={s.preparationDetails} aria-live="polite">
+        <span>{progress.completed} / {progress.total} passages prêts</span>
+        {progress.speakerName && <span>Voix de {progress.speakerName}</span>}
+        {progress.cachedTurns > 0 && <span>{progress.cachedTurns} en mémoire</span>}
+        <span>{clock} écoulées</span>
+        <span>{progress.engine ? "Voix en préparation" : "Vérification des voix et de la mémoire"}</span>
+      </div>
+    </section>
+  );
 }
