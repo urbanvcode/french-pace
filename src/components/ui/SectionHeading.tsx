@@ -33,10 +33,19 @@ export default function SectionHeading({
 }
 
 /** A small mark leading a row that is a type of thing (a news source, a resumable activity). */
-export function RowMark({ icon: Icon, tone }: { icon: LucideIcon; tone: SkillId | "flag-1" | "flag-3" }) {
+export function RowMark({
+  icon: Icon,
+  tone,
+  size = "md",
+}: {
+  icon: LucideIcon;
+  tone: SkillId | "flag-1" | "flag-3";
+  /** "lg" for a tile that is a way in, such as the ways to start something on a skill landing. */
+  size?: "md" | "lg";
+}) {
   return (
-    <span className={s.rowMark} data-tone={tone} aria-hidden="true">
-      <Icon size={iconSize.sm} />
+    <span className={`${s.rowMark} ${size === "lg" ? s.rowMarkLarge : ""}`} data-tone={tone} aria-hidden="true">
+      <Icon size={size === "lg" ? iconSize.lg : iconSize.sm} />
     </span>
   );
 }

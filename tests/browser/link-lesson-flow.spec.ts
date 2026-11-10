@@ -22,7 +22,8 @@ const TEXT =
 async function openCreator(page: Page, skill: "reading" | "listening" = "reading") {
   await page.goto(`/${skill}`);
   await expect(async () => {
-    await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
+    // 12.2: each landing names its create button for its skill.
+    await page.getByRole("button", { name: skill === "listening" ? "Créer une séance" : "Créer une lecture", exact: true }).first().click();
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
 }
@@ -112,9 +113,18 @@ test("one action opens the lesson at once, with its text and the rest filling in
   expect(Date.now() - started).toBeLessThan(8000);
   const id = lessonIdFromUrl(page.url());
   ids.push(id);
-  await expect(page.getByTestId("lesson-build")).toBeVisible();
+  // The page shows the build as it is when it renders. With FRENCHPREP_LESSON_BUILD_HOLD_MS (see the
+  // header) it is still filling in. Without it, under FRENCHPREP_BLOCK_AI every part fails within
+  // about 1 to 2.5 s, often before a cold page has rendered and polled once (1.5 s): then the honest
+  // state is the stopped parts with their retry. Either way the lesson opened at once with its text.
+  const filling = page.getByTestId("lesson-build");
+  const stopped = page.locator("[data-partial-state]");
+  await expect(filling.or(stopped)).toBeVisible();
   await expect(page.getByText("MAKE THIS LESSON YOURS")).toHaveCount(0);
-  await expect(page.getByText(/Le reste de la leçon se prépare|Votre leçon se prépare/)).toBeVisible();
+  if (process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS) {
+    await expect(filling).toBeVisible();
+    await expect(page.getByText(/Le reste de la leçon se prépare|Votre leçon se prépare/)).toBeVisible();
+  }
 });
 
 test("a link that can't be read opens an empty lesson with a French sentence, and pasting the text finishes it", async ({ page }) => {

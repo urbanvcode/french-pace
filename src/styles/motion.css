@@ -417,6 +417,48 @@ html[data-reduced-motion="true"] .motion-lift:focus-within {
   animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger) * 3);
 }
 
+/* A skill landing's emblem (SkillEmblem, 12.2), played once on arrival and again when the hero's
+ * main action is hovered. Bars rise from their middle, a line draws itself, a ring fills. In SVG,
+ * give the part `transform-box: fill-box` so it moves around its own centre. */
+@keyframes motion-rise {
+  from {
+    transform: scaleY(var(--motion-rise-from));
+  }
+}
+.motion-rise {
+  animation: motion-rise var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+@keyframes motion-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+.motion-draw {
+  stroke-dasharray: 100;
+  animation: motion-draw calc(var(--motion-slow-reveal) * 2) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+/* The pen's dot leads a drawn line: give it the line's path as offset-path. Same length as motion-draw. */
+@keyframes motion-pen {
+  from {
+    offset-distance: 0%;
+  }
+}
+.motion-pen {
+  animation: motion-pen calc(var(--motion-slow-reveal) * 2) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+/* ProgressRing: the fill runs round once. */
+@keyframes motion-ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+.motion-ring {
+  animation: motion-ring var(--motion-slow-reveal) var(--motion-ease-out) both;
+}
+
 /* The page's one big moment: the wash behind it swells once and settles (swellWash). */
 @keyframes motion-wash-swell {
   50% {
@@ -454,10 +496,18 @@ html[data-reduced-motion="true"] [data-mark] * {
   .motion-letter,
   .motion-letter-lit,
   .motion-bloom,
+  .motion-rise,
+  .motion-draw,
+  .motion-pen,
+  .motion-ring,
   .motion-wash-swell i {
     animation: none;
   }
 }
+html[data-reduced-motion="true"] .motion-rise,
+html[data-reduced-motion="true"] .motion-draw,
+html[data-reduced-motion="true"] .motion-pen,
+html[data-reduced-motion="true"] .motion-ring,
 html[data-reduced-motion="true"] .motion-bloom,
 html[data-reduced-motion="true"] .motion-letter,
 html[data-reduced-motion="true"] .motion-letter-lit,
