@@ -1710,8 +1710,8 @@ export default function DailyWords({
                             <span className={d.seriesTitle} title={name} data-series-title>{main}</span>
                             {!!shown.length && (
                               <span className={d.seriesWords} lang="fr">
-                                {shown.map((word) => (
-                                  <span key={word} className={d.wordPill}>{word}</span>
+                                {shown.map((word, index) => (
+                                  <span key={`${index}-${word}`} className={d.wordPill}>{word}</span>
                                 ))}
                                 {more > 0 && <span className={`${t.meta} ${d.muted} ${d.morePills}`}>+{more}</span>}
                               </span>

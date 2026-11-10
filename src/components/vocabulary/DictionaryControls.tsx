@@ -222,7 +222,7 @@ export default function DictionaryControls({
                   selected={chosen(shown.key).includes(option.value)}
                   icon={
                     shown.key === "level" ? (
-                      <span className={s.level} aria-hidden="true">{option.value}</span>
+                      <span className={s.level}>{option.value}</span>
                     ) : Icon ? (
                       <Icon size={iconSize.sm} aria-hidden="true" />
                     ) : undefined

@@ -51,7 +51,6 @@ export default function VocabularyProgressDialog({
     <Dialog
       open
       onClose={onClose}
-      closeButton
       className={s.dialog}
       icon={
         <span className={s.mark} aria-hidden="true">
