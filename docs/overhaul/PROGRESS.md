@@ -8170,3 +8170,53 @@ The user asked whether hover can tell a direct object (COD) from an indirect one
   - right: the function named alone;
   - partly: named among others (« complément indirect ou forme tonique », « COD ou COI »), a bare « complément » for a COD or COI, or only « pronom »;
   - wrong: not a pronoun.
+
+**Results: object pronouns** (right / partly / wrong / none; hover in the learner state, no model call). « Before H.1 » is part 1's code, « part 4 » the code before this part.
+
+| Kind | Items | Before H.1 | After part 4 | After part 5 |
+|---|---:|---|---|---|
+| « y » | 4 | 4/0/0/0 | 4/0/0/0 | 4/0/0/0 |
+| « en » | 4 | 2/2/0/0 | 4/0/0/0 | 4/0/0/0 |
+| « lui / leur » | 7 | 1/6/0/0 | 2/5/0/0 | **7/0/0/0** |
+| « me, te, se, nous, vous » | 14 | 3/11/0/0 | 3/11/0/0 | **14/0/0/0** |
+| « le, la, les » after a noun subject | 3 | 0/3/0/0 | 0/0/3/0 | 0/0/3/0 |
+| Articles after a noun | 3 | 0/3/0/0 | 3/0/0/0 | 3/0/0/0 |
+| **All 35** | 35 | **10/25/0/0** | **16/16/3/0** | **32/0/3/0** |
+| **Held out, 11 real sentences** | 11 | 4/7/0/0 | 6/5/0/0 | **11/0/0/0** |
+
+Before H.1, almost every label was « partly »: one label offered all the uses (« complément indirect ou forme tonique », « sujet ou complément », « complément, parfois réfléchi »). Now the sentence picks one.
+
+**No regression.**
+- The 227 grammar-label items stay at 219 right; articles 14/14, determiners 6/6, pronouns 13/13.
+- Part 4's held-out set stays at 34 of 36.
+- Meaning on the 123: learner state right 48 → 49; no item worse.
+- The 26 tense items are unchanged.
+
+**What was added** (`src/lib/french-local-grammar.ts`, written by me; hover stays local, and the AI stays behind « Vérifier le sens »):
+- **« y »:** an adverbial pronoun, with the line « Y = à + une chose, ou un lieu ». « il y a » stays the expression.
+- **« en »:** the pronoun now carries « En = de + … : une quantité, un complément en « de », ou le lieu d'où l'on vient ».
+- **« lui »:**
+  - stressed after a preposition, after « c'est », before « aussi / même / seul », or standing alone (« Lui, il… »);
+  - otherwise a COI before a verb, with the line « Lui = à + une personne ».
+- **« leur »:** a COI after a subject, a clitic or « cela », or before an auxiliary; otherwise the possessive, as before.
+- **« me, te, se, nous, vous »** and the elided forms:
+  - reflexive when the subject is the same person (« je me lave », « nous nous levons »), and « se » always;
+  - « nous / vous » are the subject at a clause start, after a conjunction, or before a verb that agrees (« -ons », « -ez », « sommes, êtes, dites, faites »), and stressed after a preposition;
+  - otherwise COD or COI from the verb, found past other clitics and an auxiliary (« il m'a téléphoné »). Two lists of stems I wrote: 47 for verbs built with « à » + a person (parler, téléphoner, répondre, plaire, demander, dire, donner, écrire, envoyer, montrer, expliquer, offrir, prêter, raconter, ressembler, obéir, appartenir, manquer, sourire, mentir, permettre, promettre, proposer…), and 58 for verbs taking a direct object (regarder, attendre, inviter, voir, aimer, appeler, aider, écouter, connaître, rencontrer…).
+  - An unknown verb gets « pronom personnel · COD ou COI selon le verbe », with « COI si l'on dit « verbe à quelqu'un » ».
+- **A short line under the label** in the same popup element (the note line): what the pronoun stands for, or how to tell COD from COI.
+
+**Left, as allowed: « le, la, les » after a noun subject** (« Le chat le voit », « Le professeur la corrige », « Mes parents les connaissent »). The browser has no lexicon to see that the next word is a verb, and any rule from word endings costs the article cases (« les parents » and « les connaissent » end alike). One safe case is in: a name inside the sentence, not after a preposition or before a number (« Hier, Marie le voit » is a pronoun, « à Paris le 14 » an article). But a name opening its sentence looks like any capitalised first word, so the 3 items stay wrong. Since part 4 they read « article » where they used to read « article ou pronom »: a confident miss instead of an open label. The fix needs the server's lexicon on these words.
+
+**Also fixed.** The word popup glided while its own content grew, so the meaning line was measured mid-move (`word-hover.spec.ts:115`). It now glides only to a new word.
+
+**Tests.**
+- `tests/h1-local-grammar.test.ts`: a 9th test with every rule above.
+- `word-hover-sentence.spec.ts`: the popup shows « complément d'objet indirect (COI) » and « Lui = à + une personne » for « Il lui parle ».
+- Broken on purpose, each caught: the COI list off, the COD list off, stressed « lui » off, subject « nous » off, the name rule off, the note line not passed to the popup.
+
+**Checks.** On `55121984`: typecheck 0; `check:design` 0; `check-green` 0; `npm test` 3,073 tests, 3,072 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off, 15 specs: 48 passed, 2 failed (`selection-help:36`, older than H.1; `word-hover:115`, the glide above), 1 skipped. After the glide fix: `word-hover`, `word-hover-arrival` and `word-hover-sentence`, 14 of 14; `FRENCHPREP_BLOCK_AI=1 npm run build` again on the glide fix (`ae1e9450`): exit 0.
+
+**Merged** the overhaul tip `a54ca56e` first (`6d384d37`). The design baseline was taken from the tip and recomputed.
+
+**Changelog bullet:** The word popup now says what a pronoun does in its sentence: direct or indirect object (« il me parle » is COI, « elle me regarde » COD), reflexive, stressed (« avec lui ») or subject, with one line on what « y », « en », « lui » or « leur » stands for.
