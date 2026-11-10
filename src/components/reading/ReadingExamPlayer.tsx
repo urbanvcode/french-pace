@@ -302,6 +302,10 @@ export default function ReadingExamPlayer({
   const finishing = useRef(false);
   const offset = useRef(0);
   const { confirm, confirmDialog } = useConfirmDialog();
+  // Counts hand-ins in this visit, so the bilan's « results » moment plays once after finishing and
+  // never when a finished attempt is reopened. ExamResults takes it as `moment` (the quiz-results
+  // session's change, joined at the merge).
+  const [handIns, setHandIns] = useState(0);
   const storageKey = `reading-exam-attempt:${lessonId}`;
   useEffect(() => {
     try {
@@ -510,6 +514,7 @@ export default function ReadingExamPlayer({
         }),
       );
       setConfirmFinish(false);
+      setHandIns((n) => n + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de terminer.");
     } finally {
@@ -717,6 +722,7 @@ export default function ReadingExamPlayer({
         <AttemptHistory
           reference={lessonId}
           family="reading"
+          skill="reading"
           onCurrentDeleted={clearAttempt}
         />
       </div>
@@ -820,6 +826,7 @@ export default function ReadingExamPlayer({
         {result && (
           <div className={`${s.resultSection} motion-enter`}>
             <ExamResults
+              {...{ moment: handIns }}
               elapsedSeconds={session.meta.completedDurationSeconds}
               exam={exam.config.exam}
               skill="reading"
@@ -1200,6 +1207,7 @@ export default function ReadingExamPlayer({
           <AttemptHistory
             reference={lessonId}
             family="reading"
+          skill="reading"
             currentId={session.sessionId}
             refreshKey={`${session.sessionId}:completed`}
             onCurrentDeleted={clearAttempt}
