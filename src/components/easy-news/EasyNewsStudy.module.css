@@ -120,8 +120,9 @@
 /* The desk: the text alone, the rail, and one panel when a tool is open. */
 .desk {
   display: grid;
-  grid-template-columns: minmax(0, 46rem) auto;
-  justify-content: center;
+  /* The user (12.17): the text column was too narrow; it takes the banner's width beside the rail. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-content: stretch;
   align-items: start;
   gap: var(--space-3);
 }
@@ -154,7 +155,7 @@
   color: var(--news-category-ink);
 }
 .reading {
-  padding: var(--space-5) var(--space-6) var(--space-3);
+  padding: var(--space-5) var(--space-7) var(--space-3);
   font-size: var(--type-lg);
   line-height: 1.85;
 }
