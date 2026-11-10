@@ -1,43 +1,50 @@
+/* A word card or series being prepared (12.9): a quiet line, a bar in the vocabulary colour. Tokens only. */
 .panel {
   display: grid;
-  gap: 9px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 14px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .heading {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
+}
+.heading > svg {
+  color: var(--skill-vocabulary);
 }
 .heading strong {
   flex: 1;
+  font-weight: 600;
 }
 .heading span {
   font-variant-numeric: tabular-nums;
 }
 .panel small {
-  color: var(--muted);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   line-height: 1.5;
 }
 .track {
   position: relative;
   overflow: hidden;
-  height: 7px;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--vocab-progress, #a38acb) 12%, transparent);
+  height: var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 14%, transparent);
 }
 .track i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #9785d2 0%, #b18bc9 50%, #d398b3 100%);
-  transition: width 0.3s ease;
+  background: var(--skill-vocabulary);
+  transition: width var(--motion-slow, 0.3s) var(--motion-ease);
 }
+/* While work is under way (never while idle), a soft light runs along the bar. */
 .indeterminate i {
   position: absolute;
   width: 35%;
@@ -49,12 +56,8 @@
   inset: 0 auto 0 0;
   width: 35%;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--vocab-progress, #a38acb) 28%, transparent);
+  background: color-mix(in srgb, var(--surface-card) 45%, transparent);
   animation: progress 1.5s ease-in-out infinite;
-}
-.spinner {
-  flex-shrink: 0;
-  animation: spin 0.9s linear infinite;
 }
 @keyframes progress {
   from {
@@ -64,13 +67,7 @@
     transform: translateX(310%);
   }
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .spinner,
   .indeterminate i,
   .track[data-busy="true"]::after {
     animation: none;
@@ -83,16 +80,47 @@
   }
 }
 
-.embedded { padding: 0; border: 0; background: transparent; gap: 14px; }
-.embedded .heading { font-size: 12px; color: var(--muted); }
-.embedded .heading strong { font-weight: 450; }
-.embedded .heading > span { color: var(--ink); font-weight: 600; }
-.embedded .track { height: 5px; background: color-mix(in srgb, var(--muted) 10%, var(--paper)); }
-.embedded .track i { background: linear-gradient(90deg, #9785d2 0%, #b18bc9 50%, #d398b3 100%); }
-.embedded .track[data-busy="true"]::after { display: none; }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; padding: 18px 0; border-block: 1px solid var(--line); }
-.stats > div { display: grid; gap: 5px; text-align: center; }
-.stats > div + div { border-left: 1px solid var(--line); }
-.stats strong { color: var(--ink); font-size: 23px; font-weight: 550; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
-.stats strong small { font-size: 12px; font-weight: 400; }
-.stats span { color: var(--muted); font-size: 10px; }
+.embedded {
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.embedded .heading {
+  color: var(--ink-muted);
+}
+.embedded .heading > span {
+  color: var(--ink);
+  font-weight: 600;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--line);
+}
+.stats > div {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+.stats > div + div {
+  border-left: 1px solid var(--line);
+}
+.stats strong {
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.stats strong small {
+  font-size: var(--type-xs);
+  font-weight: 400;
+}
+.stats span {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}

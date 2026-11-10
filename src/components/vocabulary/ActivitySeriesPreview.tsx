@@ -1,19 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import Badge from "@/components/ui/Badge";
+import ControlButton from "@/components/ui/ControlButton";
+import { RowMark } from "@/components/ui/SectionHeading";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import t from "@/components/ui/Type.module.css";
 import {
-  BookOpen,
-  CheckCircle2,
-  CircleAlert,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Languages,
-  LockKeyhole,
-  RotateCcw,
-} from "lucide-react";
+  AiIcon,
+  ClearChoiceIcon,
+  CollapseIcon,
+  DisclosureIcon,
+  LockedIcon,
+  SaveWordIcon,
+  SelectedIcon,
+  ThemeIcon,
+  WarningIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import GenerationSparkles from "@/components/GenerationSparkles";
-import TooltipButton from "@/components/ui/TooltipButton";
 import { type WordDetails } from "@/lib/vocabulary";
 import { lexicalMatches } from "@/lib/lexical-match";
 import InteractiveText from "./InteractiveText";
@@ -60,64 +65,46 @@ export default function ActivitySeriesPreview({
   const allSelected = selected.length === words.length;
 
   return (
-    <section
-      className={s.preview}
-      aria-label={activity ? "Fiches de l’activité" : "Fiches proposées"}
-    >
+    <section className={s.preview} aria-label={activity ? "Fiches de l’activité" : "Fiches proposées"}>
       <header className={s.header}>
-        <div className={s.hero} aria-hidden="true">
-          {busy ? (
-            <GenerationSparkles variant="task" />
-          ) : missing.length ? (
-            <CircleAlert size={25} />
-          ) : (
-            <CheckCircle2 size={25} />
-          )}
-        </div>
-        <span className={s.eyebrow}>VOTRE SÉRIE, À VOTRE MESURE</span>
-        <div className={s.theme}>
-          <Languages size={15} />
-          <span>{theme}</span>
-        </div>
-        <h3>
-          {missing.length
-            ? "Votre série reste à compléter"
-            : activity
-              ? "Vos fiches sont prêtes"
-              : "Choisissez vos fiches"}
-        </h3>
-        <p>
-          {missing.length
-            ? "Vérifiez les mots manquants avant d’ouvrir votre série."
-            : activity
-              ? "Les mots de l’activité restent inclus. Choisissez vos ajouts."
-              : "Gardez les mots utiles, puis ouvrez votre série."}
-        </p>
+        <span className={s.mark} aria-hidden="true">
+          {busy ? <GenerationSparkles variant="task" /> : <RowMark icon={missing.length ? WarningIcon : SelectedIcon} tone="vocabulary" size="lg" />}
+        </span>
+        <span className={s.stack}>
+          <span className={`${t.meta} ${s.muted} ${s.theme}`}>
+            <ThemeIcon size={iconSize.sm} aria-hidden="true" /> {theme || "Sujet au choix de l’IA"}
+          </span>
+          <h3 className={t.panelTitle}>
+            {missing.length ? "Votre série reste à compléter" : activity ? "Vos fiches sont prêtes" : "Choisissez vos fiches"}
+          </h3>
+          <span className={`${t.meta} ${s.muted}`}>
+            {missing.length
+              ? "Vérifiez les mots manquants avant d’ouvrir votre série."
+              : activity
+                ? "Les mots de l’activité restent inclus. Choisissez vos ajouts."
+                : "Gardez les mots utiles, puis ouvrez votre série."}
+          </span>
+        </span>
       </header>
       {missing.length > 0 && (
-        <div className={s.missing} role="status">
-          <CircleAlert size={16} />
-          <span>À compléter : {missing.join(", ")}</span>
-        </div>
+        <p className={`${t.meta} ${s.missing}`} role="status">
+          <WarningIcon size={iconSize.sm} aria-hidden="true" /> À compléter : {missing.join(", ")}
+        </p>
       )}
       <div className={s.toolbar}>
-        <span aria-live="polite">
+        <span className={`${t.meta} ${s.muted}`} aria-live="polite">
           {selected.length} / {words.length} mots sélectionnés
         </span>
         {hasOptional && (
-          <button
-            type="button"
+          <ControlButton
+            variant="quiet"
+            size="row"
+            icon={allSelected ? <ClearChoiceIcon size={iconSize.md} /> : <SelectedIcon size={iconSize.md} />}
             disabled={busy}
-            onClick={() =>
-              onSelect(allSelected ? fixed : words.map((word) => word.french))
-            }
+            onClick={() => onSelect(allSelected ? fixed : words.map((word) => word.french))}
           >
-            {allSelected
-              ? activity
-                ? "Retirer les ajouts"
-                : "Tout retirer"
-              : "Tout garder"}
-          </button>
+            {allSelected ? (activity ? "Retirer les ajouts" : "Tout retirer") : "Tout garder"}
+          </ControlButton>
         )}
       </div>
       <ul className={s.list} aria-label="Mots proposés">
@@ -126,73 +113,54 @@ export default function ActivitySeriesPreview({
           const included = selected.includes(word.french);
           const open = expanded === word.french;
           return (
-            <li
-              key={word.french}
-              data-selected={included}
-              style={{ animationDelay: `${Math.min(index, 7) * 25}ms` }}
-            >
+            <li key={word.french} data-selected={included} className="motion-enter" style={{ "--motion-order": Math.min(index, 8) } as CSSProperties}>
               <div className={s.row}>
-                <button
-                  type="button"
+                <SurfaceButton
                   className={s.choose}
                   aria-pressed={included}
                   aria-label={`${word.french}${locked ? " · mot de l’activité" : ""}`}
                   disabled={busy || locked}
-                  onClick={() =>
-                    onSelect(
-                      included
-                        ? selected.filter((value) => value !== word.french)
-                        : [...selected, word.french],
-                    )
-                  }
+                  onClick={() => onSelect(included ? selected.filter((value) => value !== word.french) : [...selected, word.french])}
                 >
-                  <span className={s.selection} aria-hidden="true">
-                    {locked ? (
-                      <LockKeyhole size={13} />
-                    ) : included ? (
-                      <Check size={14} />
-                    ) : null}
-                  </span>
+                  {locked ? (
+                    <LockedIcon size={iconSize.md} aria-hidden="true" className={s.tick} />
+                  ) : included ? (
+                    <SelectedIcon size={iconSize.md} aria-hidden="true" className={s.tick} />
+                  ) : (
+                    <span className={s.circle} aria-hidden="true" />
+                  )}
                   <span className={s.copy}>
                     <span className={s.word}>
-                      <strong lang="fr">{word.french}</strong>
-                      <small>{word.cefrLevel}</small>
-                      {locked && <small className={s.required}>Activité</small>}
+                      <span lang="fr" className={s.french}>{word.french}</span>
+                      <Badge>{word.cefrLevel}</Badge>
+                      {locked && <Badge tone="word">Activité</Badge>}
                     </span>
-                    <span className={s.meaning}>{word.english}</span>
+                    <span lang="en" className={`${t.meta} ${s.muted}`}>{word.english}</span>
                   </span>
-                </button>
-                <TooltipButton
-                  className={s.detailsButton}
-                  tooltip={
-                    open ? "Masquer les détails" : "Définition et exemple"
-                  }
+                </SurfaceButton>
+                <ControlButton
+                  variant="icon"
+                  size="row"
+                  tooltip={open ? "Masquer les détails" : "Définition et exemple"}
                   aria-label={`${open ? "Masquer" : "Voir"} les détails : ${word.french}`}
                   aria-expanded={open}
                   onClick={() => setExpanded(open ? null : word.french)}
                 >
-                  {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                </TooltipButton>
+                  {open ? <CollapseIcon size={iconSize.md} /> : <DisclosureIcon size={iconSize.md} />}
+                </ControlButton>
               </div>
               {open && (
-                <div className={s.details}>
-                  <span>{word.partOfSpeech}</span>
-                  <p>
+                <div className={`${s.details} motion-unfold`}>
+                  <span className={`${t.meta} ${s.muted}`}>{word.partOfSpeech}</span>
+                  <p className={t.body}>
                     <InteractiveText text={word.definitionFrench} />
                   </p>
                   {word.examples[0] && (
-                    <p className={s.example}>
+                    <p className={`${t.body} ${s.example}`}>
                       <InteractiveText
                         text={word.examples[0].french}
                         targetWord={word.french}
-                        targetWordForms={[
-                          ...(word.inflections || []).map(
-                            (entry) => entry.form,
-                          ),
-                          ...(word.conjugations || []).flatMap((table) =>
-                            table.forms.map((form) => form.form),
-                          ),
-                        ]}
+                        targetWordForms={[...(word.inflections || []).map((entry) => entry.form), ...(word.conjugations || []).flatMap((table) => table.forms.map((form) => form.form))]}
                         clickToOpen={false}
                       />
                     </p>
@@ -204,31 +172,21 @@ export default function ActivitySeriesPreview({
         })}
       </ul>
       <footer className={s.footer}>
-        <p>Les fiches existantes sont réutilisées.</p>
-        <div className={s.actions}>
-          <TooltipButton
-            className={s.regenerate}
-            tooltip="Générer une autre proposition"
-            aria-label="Générer une autre proposition"
-            disabled={busy}
-            onClick={onGenerate}
-          >
-            <RotateCcw size={16} />
-          </TooltipButton>
-          <button
-            type="button"
-            className={s.save}
+        <p className={`${t.meta} ${s.muted}`}>Les fiches existantes sont réutilisées.</p>
+        <span className={s.actions}>
+          <ControlButton variant="icon" size="row" tooltip="Générer une autre proposition" disabled={busy} onClick={onGenerate}>
+            <AiIcon size={iconSize.md} />
+          </ControlButton>
+          <ControlButton
+            variant="primary"
+            size="comfortable"
+            icon={busy ? <GenerationSparkles variant="task" /> : <SaveWordIcon size={iconSize.md} />}
             disabled={busy || !selected.length}
             onClick={onSave}
           >
-            {busy ? (
-              <GenerationSparkles variant="task" />
-            ) : (
-              <BookOpen size={16} />
-            )}
             {busy ? "Enregistrement…" : "Enregistrer et ouvrir"}
-          </button>
-        </div>
+          </ControlButton>
+        </span>
       </footer>
     </section>
   );

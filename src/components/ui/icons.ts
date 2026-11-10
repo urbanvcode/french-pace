@@ -443,6 +443,7 @@ import {
   MapPin as VocabPreposition,
   Pointer as VocabDeterminer,
   Ellipsis as VocabOther,
+  LockKeyhole as VocabLocked,
   type LucideIcon as VocabLucideIcon,
 } from "lucide-react";
 /** « Dictionnaire & Répertoire »: the saved words and the frequent words. */
@@ -468,6 +469,8 @@ export const FrequencyIcon = VocabFrequency;
 /** Cards laid out as a grid, beside ListIcon's list. */
 export const GridViewIcon = VocabGrid;
 export const RandomIcon = VocabShuffle;
+/** Something kept that cannot be removed here, such as an activity's own words in its series. */
+export const LockedIcon = VocabLocked;
 /** A word's learning status: to learn, learning, learned, to review. */
 export const learningStatusIcons: Record<string, VocabLucideIcon> = {
   to_learn: VocabBookmark,
