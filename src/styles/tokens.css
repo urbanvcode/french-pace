@@ -207,10 +207,24 @@
   --mark-swing: 14deg;
   --mark-swing-big: 20deg;
   --motion-shift: 8px;
+  /* How far a clickable card or row rises on hover (.motion-lift). */
+  --motion-lift: 2px;
   --motion-zoom: 0.98;
   --motion-swell: 1.012;
   --motion-mark-from: 0.7;
   --motion-grow-from: 0;
+
+  /* A panel that belongs to one competence takes a faint tint of its colour (Surface tint). */
+  --panel-tint-share: 7%;
+  /* The small round mark that leads a typed row (SectionHeading's RowMark). */
+  --row-mark-size: 28px;
+  /* A small news picture beside its headline (home's À la une). */
+  --news-thumb-size: 64px;
+  /* A word chip (Badge tone="word"): a soft fill a step from the panel, and a hairline edge. */
+  --chip-fill: color-mix(in srgb, var(--ink) 7%, transparent);
+  --chip-edge: color-mix(in srgb, var(--ink) 12%, transparent);
+  /* The lead news picture beside its headline (home's À la une). */
+  --news-lead-width: 168px;
 
   /* Brand (components/ui/Brand.tsx). Heights of the logo and of the square mark and loader.
      The SVGs in public/brand keep their own colours; these are only sizes and timing.
@@ -245,6 +259,7 @@
 }
 
 html[data-theme="dark"] {
+  --panel-tint-share: 9%;
   --surface-page: #19191d;
   --surface-card: #25252b;
   --surface-soft: #303037;

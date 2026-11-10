@@ -40,9 +40,32 @@
 .paused {
   background: var(--surface-strong);
 }
+/* Finished: a light glass circle, the tick in the flag colours (12.18, the user's choice). */
 .done {
-  background: var(--action);
-  color: var(--on-action);
+  position: relative;
+  background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--material-rim-bright),
+    0 0 0 1px var(--material-edge);
+  color: var(--ink);
+}
+.flagTick {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.flagA {
+  stop-color: var(--flag-1);
+}
+.flagB {
+  stop-color: var(--flag-3);
+}
+:global(html[data-theme="dark"]) .flagA {
+  stop-color: var(--flag-1-bright);
+}
+:global(html[data-theme="dark"]) .flagB {
+  stop-color: var(--flag-3-bright);
 }
 /* Goutte paints the whole mark itself, so it has no disc of its own. Its art sits well inside its
  * frame, so the frame is enlarged and clipped to give it room to read, unchanged. */

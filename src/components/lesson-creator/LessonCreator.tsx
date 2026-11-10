@@ -8,7 +8,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  FileAudio,
   FileText,
   Globe2,
   Headphones,
@@ -42,6 +41,7 @@ import {
   taskLabels,
 } from "@/lib/reading-exam";
 import CreationSummary, { type SummaryChoice } from "./CreationSummary";
+import FilePicker from "@/components/ui/FilePicker";
 import SourceField, { sourceFieldReady } from "./SourceField";
 import { classifySourceInput } from "@/lib/ingestion/classify-source";
 import { lessonDepthKey } from "@/lib/lesson-build-view";
@@ -2176,22 +2176,17 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                 )}
                 {!oneField && source === "upload" && (
                   <>
-                    <label className={`audio-drop ${file ? "ready" : ""}`}>
-                      <FileAudio size={25} />
-                      <span>
-                        <b>{file?.name || "Choisir un fichier audio"}</b>
-                        <small>
-                          {file
-                            ? `${(file.size / 1024 / 1024).toFixed(1)} Mo`
-                            : "MP3, WAV ou M4A · 25 Mo maximum"}
-                        </small>
-                      </span>
-                      <input
-                        type="file"
+                    <div className="field">
+                      <FilePicker
+                        file={file}
+                        onFile={setFile}
                         accept=".mp3,.wav,.m4a"
-                        onChange={(e) => setFile(e.target.files?.[0] || null)}
+                        label="Choisir un fichier audio"
+                        changeLabel="Changer de fichier"
+                        inputLabel="Fichier audio"
                       />
-                    </label>
+                      <small>MP3, WAV ou M4A · 25 Mo maximum</small>
+                    </div>
                     <label className="field">
                       Transcription <em>facultative</em>
                       <textarea

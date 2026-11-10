@@ -111,6 +111,30 @@ html[data-theme="dark"] :where(.material-panel) > * {
   --paper: var(--surface-card);
 }
 
+/* A panel that belongs to one competence: a faint tint of its colour over the glass (Surface's
+ * `tint`). The colour is the competence's token, the amount --panel-tint-share. In dark the legacy
+ * rules paint --paper, so it carries the tint there too. With the glass off it tints the white card. */
+.material-panel[data-tint] {
+  --panel-glass: color-mix(
+    in srgb,
+    var(--panel-tint) var(--panel-tint-share),
+    color-mix(in srgb, var(--surface-card) var(--material-fill), transparent)
+  );
+  background: var(--panel-glass);
+}
+html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel[data-tint] {
+  --paper: var(--panel-glass);
+}
+html[data-page-glass="off"] .material-panel[data-tint] {
+  background: color-mix(in srgb, var(--panel-tint) var(--panel-tint-share), var(--surface-card));
+}
+[data-tint="listening"] { --panel-tint: var(--skill-listening); }
+[data-tint="speaking"] { --panel-tint: var(--skill-speaking); }
+[data-tint="reading"] { --panel-tint: var(--skill-reading); }
+[data-tint="writing"] { --panel-tint: var(--skill-writing); }
+[data-tint="grammar"] { --panel-tint: var(--skill-grammar); }
+[data-tint="vocabulary"] { --panel-tint: var(--skill-vocabulary); }
+
 /* What the glass has to show: a still, soft wash of colour behind the whole page, from PageWash.
  * --wash-a, -b and -c are a screen's identity; left unset, it is the flag wash through --aura-*.
  * Nothing here moves while idle. */

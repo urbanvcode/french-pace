@@ -3,18 +3,22 @@ import Link from "next/link";
 import { ControlLink } from "@/components/ui/ControlButton";
 import {
   ChartIcon,
+  ConversationIcon,
   MoreIcon,
   RestartIcon,
   RevisionIcon,
+  WordIcon,
   iconSize,
 } from "@/components/ui/icons";
 import PageWash from "@/components/ui/PageWash";
+import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import TodayPlanCard from "./TodayPlanCard";
 import DailyWordSpotlight from "./DailyWordSpotlight";
 import NewsSuggestions from "./NewsSuggestions";
+import DueWords from "./DueWords";
 import CreationMenu from "./CreationMenu";
 import s from "./Dashboard.module.css";
 
@@ -66,23 +70,34 @@ export default function Dashboard({
         <TodayPlanCard initialPlan={data.plan} />
       </div>
 
-      <div className={`${s.lower} motion-enter`} style={{ "--motion-order": 8 } as CSSProperties}>
-        <NewsSuggestions initialNews={discoveries.news} dateKey={discoveries.dateKey} />
+      <div className={s.lower}>
+        <div className={`${s.lowerMain} motion-enter`} style={{ "--motion-order": 8 } as CSSProperties}>
+          <NewsSuggestions initialNews={discoveries.news} dateKey={discoveries.dateKey} />
+        </div>
         <div className={s.side}>
           <Surface
             as="section"
             material="panel"
             padding="none"
-            className={`${s.panel} ${s.nudge}`}
+            tint="vocabulary"
+            className={`${s.panel} ${s.review} motion-enter`}
+            style={{ "--motion-order": 9 } as CSSProperties}
             aria-label="Mots à revoir"
           >
-            {data.dueWords ? (
-              <p>
-                <strong>{data.dueWords}</strong> {data.dueWords === 1 ? "mot à revoir" : "mots à revoir"}
-              </p>
-            ) : (
-              <p>Votre vocabulaire vous attend</p>
-            )}
+            <div className={s.reviewText}>
+              <SectionHeading as="span" icon={WordIcon} tone="vocabulary">
+                Vocabulaire
+              </SectionHeading>
+              {data.dueWords ? (
+                <p>
+                  <strong>{data.dueWords}</strong>{" "}
+                  <span>{data.dueWords === 1 ? "mot à revoir" : "mots à revoir"}</span>
+                </p>
+              ) : (
+                <p>Votre vocabulaire vous attend</p>
+              )}
+            </div>
+            {data.dueWords > 0 && <DueWords words={discoveries.dueWords} />}
             <ControlLink
               href={data.dueWords ? "/flashcards?mode=vocabulary" : "/vocabulary"}
               size="row"
@@ -97,13 +112,21 @@ export default function Dashboard({
               as="section"
               material="panel"
               padding="none"
-              className={`${s.panel} ${s.resume}`}
+              className={`${s.panel} ${s.resume} motion-enter`}
+              style={{ "--motion-order": 10 } as CSSProperties}
               aria-label="Séances à reprendre"
             >
+              <SectionHeading as="span" icon={RestartIcon} tone="flag-1">
+                Reprendre
+              </SectionHeading>
               {data.resumable.map((item) => (
-                <div key={`${item.kind}-${item.id}`} className={s.nudge}>
+                <div key={`${item.kind}-${item.id}`} className={`${s.nudge} ${s.resumeRow}`}>
+                  <RowMark
+                    icon={item.kind === "revision" ? RevisionIcon : ConversationIcon}
+                    tone={item.kind === "revision" ? "vocabulary" : "flag-1"}
+                  />
                   <p>
-                    {item.title}
+                    <span>{item.title}</span>
                     <small>{item.description}</small>
                   </p>
                   <ControlLink
@@ -126,13 +149,15 @@ export default function Dashboard({
         material="panel"
         padding="none"
         className={`${s.panel} ${s.foldPanel} motion-enter`}
-        style={{ "--motion-order": 10 } as CSSProperties}
+        style={{ "--motion-order": 11 } as CSSProperties}
         aria-label="Statistiques d’apprentissage"
       >
         <details className={s.fold}>
           <summary>
             <MoreIcon size={iconSize.md} />
-            <span className={s.kicker}>Mes progrès</span>
+            <SectionHeading as="span" icon={ChartIcon} tone="flag-1">
+              Mes progrès
+            </SectionHeading>
             <small>{data.completedTotal} séances terminées au total</small>
           </summary>
           <div className={`${s.foldBody} motion-enter`}>
@@ -162,8 +187,10 @@ export default function Dashboard({
             {data.recent.length ? (
               <ul className={s.recent}>
                 {data.recent.slice(0, 3).map((item) => (
-                  <li key={item.id}>
-                    <Link href={item.href}>{item.title}</Link>
+                  <li key={item.id} className={`${s.row} motion-lift`}>
+                    <Link className={s.rowLink} href={item.href}>
+                      {item.title}
+                    </Link>
                     <small>
                       {item.label} · <time dateTime={item.occurredAt}>{formatActivityDate(item.occurredAt)}</time>
                     </small>

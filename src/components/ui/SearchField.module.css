@@ -30,6 +30,10 @@
   font: inherit;
   font-size: var(--type-base);
 }
+/* The field's own clear control, where it has one, is the shared one: no browser cross. */
+.field .input::-webkit-search-cancel-button {
+  appearance: none;
+}
 .field .input::placeholder {
   color: var(--ink-muted);
 }

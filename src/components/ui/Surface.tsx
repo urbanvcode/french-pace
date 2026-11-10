@@ -1,4 +1,5 @@
 import type { ElementType, HTMLAttributes, ReactNode, Ref } from "react";
+import type { SkillId } from "@/lib/skill-appearance";
 import s from "./Surface.module.css";
 
 type SurfaceProps = HTMLAttributes<HTMLElement> & {
@@ -12,6 +13,8 @@ type SurfaceProps = HTMLAttributes<HTMLElement> & {
   padding?: "none" | "compact" | "regular" | "roomy";
   /** Adds the hover response of a clickable card. The caller provides the link or button. */
   interactive?: boolean;
+  /** A panel that belongs to one competence: a faint tint of its colour over the glass. */
+  tint?: SkillId;
   ref?: Ref<HTMLElement>;
 };
 
@@ -21,6 +24,7 @@ export default function Surface({
   material = "surface",
   padding = "regular",
   interactive = false,
+  tint,
   className = "",
   ...props
 }: SurfaceProps) {
@@ -29,6 +33,7 @@ export default function Surface({
   return (
     <Tag
       {...props}
+      data-tint={tint}
       className={`${s.base} ${paint} ${s[padding]} ${interactive ? s.interactive : ""} ${className}`}
     />
   );
