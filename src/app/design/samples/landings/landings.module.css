@@ -1,0 +1,200 @@
+/* Chunk 12.2 samples. Tokens only, so light and dark come from one rule set. */
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+  color: var(--ink);
+}
+.panel.panel,
+.sampleBar.sampleBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.sampleBar.sampleBar {
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+}
+.sampleControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-2);
+}
+.titleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.head > p {
+  grid-column: 1;
+}
+.headActions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gridA {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+.gridB {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+.side {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.lead {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-1);
+}
+.lead > span:last-child {
+  margin-top: var(--space-2);
+}
+
+.libraryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.search {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.shelves {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.group {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.none {
+  padding: var(--space-3) var(--space-2);
+}
+
+/* Rows: dividers between, the whole row is the target, its hover a fill inset from the lines. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rows > li {
+  position: relative;
+  min-width: 0;
+}
+.rows > li + li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--line);
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin: var(--space-1) 0;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.row:hover {
+  background: var(--surface-soft);
+}
+.rowText {
+  display: grid;
+  min-width: 0;
+}
+.name {
+  font-weight: 500;
+}
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.trail {
+  color: var(--ink-muted);
+}
+
+@media (max-width: 900px) {
+  .gridA,
+  .gridB {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .headActions {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start;
+  }
+  .panel.panel {
+    padding: var(--space-4);
+  }
+  /* The status drops under the text, so the title keeps the row's width. */
+  .row:not(.start) {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+  }
+  .row:not(.start) > :nth-child(3) {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}
