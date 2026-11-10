@@ -72,7 +72,7 @@ const choiceItem = (stem: string, options: string[]) => ({
   prompt: { text: stem },
   options,
   correctIndex: 0,
-  rationale: { whyCorrect: "Lina n’apparaît que dans l’explication, qui n’est pas lue.", perOption: options.map((answer) => ({ answer, why: "x" })), evidence: [{ quote: "un vélo neuf", turnIndex: 0 }] },
+  rationale: { whyCorrect: "L’explication cite Lina, qui n’est pas lue.", perOption: options.map((answer) => ({ answer, why: "x" })), evidence: [{ quote: "un vélo neuf", turnIndex: 0 }] },
   targets: { skill: "details" },
 });
 const classifyItem = (labels: string[]) => ({
@@ -96,6 +96,13 @@ test("the part's check: the two cases of 6.5f are refused per question", () => {
   assert.deepEqual(found.map((defect) => [defect.code, defect.questionId]), [["name_not_in_document", "q2"], ["sorting_as_order", "q7"]]);
   assert.match(found[0].message, /« Lina »/u);
   assert.match(found[1].message, /remise en ordre/u);
+});
+
+test("the part's check: a name only in an option, or only in a category, is refused too", () => {
+  const inOption = questionTextDefects([choiceItem("Qui aide à acheter le vélo ?", ["La mairie.", "Le voisin de Lina.", "La banque.", "Personne."])], doc);
+  assert.deepEqual(inOption.map((defect) => defect.code), ["name_not_in_document"]);
+  const inCategory = questionTextDefects([classifyItem(["Ce que dit Nadia", "Ce que dit Lina"])], doc);
+  assert.deepEqual(inCategory.map((defect) => defect.code), ["name_not_in_document"]);
 });
 
 test("the part's check: clean questions pass, explanations aren't read", () => {
