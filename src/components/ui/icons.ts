@@ -4,6 +4,8 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  CopyPlus,
+  ListRestart,
   FileCheck2,
   CalendarClock,
   CalendarX2,
@@ -220,6 +222,9 @@ export const PlaceIcon = Compass;
 export const ReportIcon = FileCheck2;
 export const CatchUpIcon = CalendarX2;
 export const UpcomingIcon = CalendarClock;
+/** Do the same exercise again, and start an activity over from nothing. */
+export const RepeatExerciseIcon = CopyPlus;
+export const StartOverIcon = ListRestart;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

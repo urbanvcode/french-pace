@@ -216,8 +216,8 @@ test("a pick grades at once, shows the key only then, and the score stored is th
   expect(row.questionCount).toBe(2);
   expect(new URL(page.url()).searchParams.get("session")).toBe(session.id);
   // The history counts it.
-  await page.getByRole("button", { name: /Historique/ }).click();
-  await expect(page.getByRole("button", { name: /Historique/ })).toContainText("1");
+  await page.getByRole("tab", { name: /Historique/ }).click();
+  await expect(page.getByRole("tab", { name: /Historique/ })).toContainText("1");
 });
 
 test("a word's stored grade still follows the answer when the session ends", async ({ page }) => {

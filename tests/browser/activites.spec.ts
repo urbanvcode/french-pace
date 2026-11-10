@@ -9,6 +9,8 @@ import { expectConformance } from "./design-conformance";
  * activity and its popups.
  */
 const GRID = "[data-activity-grid]";
+const LIST = '[aria-label="Activités planifiées"]';
+const SCOPE = [LIST, "[data-activites-head]"];
 test.afterAll(clearActivities);
 
 async function open(page: Page, theme: "light" | "dark" = "light", width = 1440) {
@@ -124,11 +126,32 @@ test("the name keeps word hover", async ({ page }) => {
 for (const theme of ["light", "dark"] as const) {
   test(`the cards hold the design language: ${theme}`, async ({ page }) => {
     await open(page, theme);
-    await expectConformance(page, [GRID, "[data-head-stats]"], [
+    await expectConformance(page, SCOPE, [
       { name: "today" },
       { name: "a card hovered", open: async (p) => p.locator(`${GRID} article`).first().hover() },
       { name: "all", open: async (p) => p.getByRole("button", { name: "Toutes les activités", exact: true }).click() },
       { name: "validated", open: async (p) => p.getByRole("button", { name: "Validées", exact: true }).click() },
+      { name: "detailed filters", open: async (p) => p.getByRole("button", { name: "Filtres détaillés" }).click() },
+      {
+        name: "a filter's options",
+        open: async (p) => p.getByRole("button", { name: "Filtrer : Statut" }).click(),
+        close: async (p) => p.keyboard.press("Escape"),
+      },
+      {
+        name: "the date picker",
+        open: async (p) => p.getByRole("button", { name: /^Dates : / }).click(),
+        close: async (p) => p.keyboard.press("Escape"),
+      },
+      { name: "searched", open: async (p) => p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement") },
+      { name: "nothing found", open: async (p) => p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("zzzz") },
+      {
+        name: "table",
+        open: async (p) => {
+          await p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("");
+          await p.getByRole("button", { name: "Vue liste" }).click();
+        },
+      },
+      { name: "table, a row hovered", open: async (p) => p.locator("[data-activity-table] tbody tr").nth(1).hover() },
     ]);
   });
   for (const width of [1440, 390])
@@ -186,3 +209,150 @@ test("nothing moves while idle, apart from the card being prepared", async ({ pa
   );
   expect(running.filter((state) => state !== "generating")).toEqual([]);
 });
+
+test("the filters are shared controls in one glass panel, with no native input", async ({ page }) => {
+  await open(page);
+  const list = page.locator(LIST);
+  await expect(list.getByRole("button", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-pressed", "true");
+  await list.getByRole("button", { name: "À venir", exact: true }).click();
+  await expect(list.getByRole("button", { name: "À venir", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(list.getByRole("status")).toContainText("36 / 75 activités");
+  await list.getByRole("button", { name: "Grammaire", exact: true }).click();
+  await expect(list.getByText("À venir · Grammaire")).toBeVisible();
+  await list.getByRole("button", { name: "Filtres détaillés" }).click();
+  await expect(list.locator("input[type=date], select")).toHaveCount(0);
+  await list.getByRole("button", { name: "Filtrer : Niveau" }).click();
+  await page.getByRole("radio", { name: "B2", exact: true }).click();
+  await expect(list.getByRole("button", { name: "Filtrer : Niveau" })).toContainText("B2");
+  // A date range from the picker: two clicks, the first day and the last.
+  await list.getByRole("button", { name: /^Dates : / }).click();
+  const days = page.getByRole("grid").getByRole("gridcell");
+  await days.nth(10).click();
+  await days.nth(20).click();
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("button", { name: /^Dates : / })).not.toHaveText(/Toutes/);
+  await list.getByRole("button", { name: "Réinitialiser les filtres" }).first().click();
+  await expect(list.getByRole("button", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-pressed", "true");
+  await list.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement");
+  await list.getByRole("button", { name: "Effacer la recherche" }).click();
+  await expect(list.getByRole("searchbox", { name: "Rechercher une activité" })).toHaveValue("");
+});
+
+test("the table sorts every page, its rows open, and the choice of view is kept", async ({ page }) => {
+  await open(page);
+  const list = page.locator(LIST);
+  await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+  await list.getByRole("button", { name: "Vue liste" }).click();
+  const table = page.locator("[data-activity-table]");
+  await expect(table.locator("tbody tr")).toHaveCount(25);
+  await table.getByRole("button", { name: "Durée", exact: true }).click();
+  await table.getByRole("button", { name: "Durée", exact: true }).click();
+  // Longest first across all 75, not only the first page's.
+  await expect(table.locator("tbody tr").first()).toContainText("25 min");
+  await list.getByRole("button", { name: "Page suivante" }).click();
+  await expect(list.getByText("26–50 sur 75 activités")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Vue liste" })).toHaveAttribute("aria-pressed", "true");
+  const row = page.locator("[data-activity-table] tbody tr").first();
+  const box = (await row.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.55, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/flashcards\?tab=activities&schedule=.*&activity=/);
+});
+
+test("with no programme, the empty state says so and offers the ways in", async ({ page }) => {
+  await seedActivities("none");
+  await prepare(page, "light");
+  await page.goto("/flashcards");
+  const list = page.locator(LIST);
+  await expect(list.getByRole("heading", { name: "Aucune activité pour l’instant" })).toBeVisible();
+  await expect(list.getByText("Essayez un autre filtre")).toHaveCount(0);
+  await expect(list.getByRole("link", { name: "Ouvrir le Planifier" })).toHaveAttribute("href", "/schedule");
+  await expectConformance(page, SCOPE, [{ name: "no programme" }]);
+});
+
+test("a filter that finds nothing offers to reset", async ({ page }) => {
+  await open(page);
+  const list = page.locator(LIST);
+  await list.getByRole("searchbox", { name: "Rechercher une activité" }).fill("zzzz");
+  await expect(list.getByRole("heading", { name: "Aucune activité dans cette sélection" })).toBeVisible();
+  await list.getByRole("button", { name: "Réinitialiser les filtres" }).last().click();
+  await expect(page.locator(GRID)).toBeVisible();
+});
+
+test("creating an activity opens the creator from the main button", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Créer une activité pour aujourd’hui" }).click();
+  await expect(page.getByRole("dialog", { name: /Une activité pour aujourd’hui/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Créer une activité pour aujourd’hui" }).click();
+  await expect(page.getByRole("dialog", { name: /Une activité pour aujourd’hui/ })).toBeVisible();
+});
+
+test("the filter panel and table fit every width with no sideways page scroll", async ({ page }) => {
+  for (const width of [1440, 1024, 768, 390]) {
+    await open(page, "light", width);
+    await page.getByRole("button", { name: "Filtres détaillés" }).click();
+    await page.getByRole("button", { name: "Vue liste" }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `width ${width}`).toBe(true);
+    await page.getByRole("button", { name: "Vue cartes" }).click();
+  }
+});
+
+test("list view is a real list: compact rows, never a card, the state drawn small", async ({ page }) => {
+  await open(page);
+  const list = page.locator(LIST);
+  await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+  await list.getByRole("button", { name: "Vue liste" }).click();
+  const table = page.locator("[data-activity-table]");
+  await expect(table.locator("tbody tr")).toHaveCount(25);
+  await expect(page.locator(`${GRID}, [data-activity-table] article`)).toHaveCount(0);
+  const heights = await table.locator("tbody tr").evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...heights), "row height").toBeLessThanOrEqual(76);
+  // Every row: its ring, its name, its state, one main action.
+  for (const row of await table.locator("tbody tr").all()) {
+    await expect(row.getByRole("button", { name: /^Marquer comme (non )?terminée : / })).toHaveCount(1);
+    await expect(row.getByRole("button", { name: /^(Reprendre|Ouvrir) l’activité : / })).toHaveCount(1);
+  }
+  // States from the fixture, drawn as small marks.
+  await list.getByRole("button", { name: "Activités d’aujourd’hui" }).click();
+  for (const [state, text] of [["progress", "En cours"], ["generating", "En préparation"], ["failed", "Préparation interrompue"]])
+    await expect(table.locator(`tbody tr[data-state="${state}"]`).first()).toContainText(text);
+  // The report waits in a capsule until the row is hovered.
+  const withReport = table.locator("tbody tr").filter({ has: page.getByRole("button", { name: /^Voir le dernier bilan/ }) }).first();
+  const capsule = withReport.getByRole("button", { name: /^Voir le dernier bilan/ }).locator("..");
+  await page.mouse.move(0, 0);
+  expect(await capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0);
+  await withReport.hover();
+  await expect.poll(() => capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+  // Validating from a row saves and blooms.
+  await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+  const target = table.locator('tbody tr[data-state="planned"]').first();
+  const ring = target.getByRole("button", { name: /^Marquer comme terminée : / });
+  const name = (await ring.getAttribute("aria-label"))!.replace("Marquer comme terminée : ", "");
+  await ring.click();
+  await expect(table.getByRole("button", { name: `Marquer comme non terminée : ${name}` }).first()).toHaveAttribute("aria-pressed", "true");
+});
+
+for (const view of ["Vue cartes", "Vue liste"])
+  test(`a competence filter shows only that competence: ${view}`, async ({ page }) => {
+    await open(page);
+    const list = page.locator(LIST);
+    await list.getByRole("button", { name: view }).click();
+    await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+    await list.getByRole("button", { name: "Écoute", exact: true }).click();
+    await expect(list.getByText("Toutes les activités · Écoute")).toBeVisible();
+    const skillsShown =
+      view === "Vue cartes"
+        ? await page.locator(`${GRID} article`).evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.skill))
+        : await page.locator("[data-activity-table] tbody tr [data-skill]").evaluateAll((marks) => marks.map((mark) => (mark as HTMLElement).dataset.skill));
+    expect(skillsShown.length).toBeGreaterThan(0);
+    expect(new Set(skillsShown)).toEqual(new Set(["listening"]));
+    // And again after paging and changing the range, so no row is left from before.
+    await list.getByRole("button", { name: "Validées", exact: true }).click();
+    const after =
+      view === "Vue cartes"
+        ? await page.locator(`${GRID} article`).evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.skill))
+        : await page.locator("[data-activity-table] tbody tr [data-skill]").evaluateAll((marks) => marks.map((mark) => (mark as HTMLElement).dataset.skill));
+    expect(new Set(after)).toEqual(new Set(["listening"]));
+  });

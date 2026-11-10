@@ -1,0 +1,30 @@
+/* The validate ring (TickRing). An empty ring until done; a tick always there would read as done. */
+.place {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.ring svg {
+  opacity: 0;
+  transition: opacity var(--motion-base);
+}
+.ring:hover svg,
+.ring:focus-visible svg {
+  opacity: 0.5;
+}
+.place[data-checked] .ring {
+  background: var(--surface-strong);
+}
+.place[data-checked] .ring svg {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ring svg {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring svg {
+    transition: none;
+  }
+}

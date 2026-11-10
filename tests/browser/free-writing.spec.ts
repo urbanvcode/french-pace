@@ -145,26 +145,27 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
 test("activities open first and revision contains its own history", async ({
   page,
 }) => {
+  // 12.15: the two views and Révision's two parts are the shared Tabs.
   await page.goto("/flashcards");
   await expect(
     page.getByRole("heading", { name: "Activités & révision", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Activités du jour", exact: true }),
-  ).toHaveClass(/active/);
+    page.getByRole("tab", { name: "Activités du jour", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(
-    page.getByRole("navigation", { name: "Séances de révision" }),
+    page.getByRole("tablist", { name: "Séances de révision" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Révision", exact: true }).click();
+  await page.getByRole("tab", { name: "Révision", exact: true }).click();
   await expect(
-    page.getByRole("navigation", { name: "Séances de révision" }),
+    page.getByRole("tablist", { name: "Séances de révision" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: /Historique/ })
+    .getByRole("tab", { name: /Historique/ })
     .filter({ visible: true })
     .first()
     .click();
   await expect(
-    page.getByRole("button", { name: "Révision", exact: true }),
-  ).toHaveClass(/active/);
+    page.getByRole("tab", { name: "Révision", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
 });

@@ -597,8 +597,9 @@ test("collection resumes the saved attempt and toggles completion from cards and
   await collection
     .getByRole("button", { name: "Toutes les activités", exact: true })
     .click();
+  // 12.15: a card's one action is « Reprendre » (the list keeps « Reprendre l’activité »).
   await expect(
-    collection.getByRole("button", { name: /^Reprendre l’activité :/ }),
+    collection.getByRole("button", { name: /^Reprendre : / }),
   ).toBeVisible();
   await collection
     .getByRole("button", { name: /^Marquer comme terminée :/ })
@@ -1080,15 +1081,13 @@ test("activity collection scales through cards and sortable lists with shared fi
   await expect(
     collection.getByRole("heading", { name: "Mission 12", exact: true }),
   ).toBeVisible();
-  await collection
-    .getByRole("button", { name: "Grammaire", exact: true })
-    .hover();
-  await expect(
-    page.getByRole("tooltip", { name: "Grammaire", exact: true }),
-  ).toBeVisible();
+  // 12.15: competences are labelled Chips now, so the name is on the pill itself, not in a tooltip.
   await collection
     .getByRole("button", { name: "Grammaire", exact: true })
     .click();
+  await expect(
+    collection.getByRole("button", { name: "Grammaire", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
     collection.getByText("1–12 sur 30 activités", { exact: true }),
   ).toBeVisible();
@@ -1099,11 +1098,12 @@ test("activity collection scales through cards and sortable lists with shared fi
   await expect(
     collection.getByText("1–25 sur 30 activités", { exact: true }),
   ).toBeVisible();
+  // 12.15: the shared DataTable's sort buttons are named by their column.
   await collection
-    .getByRole("button", { name: "Trier par durée", exact: true })
+    .getByRole("button", { name: "Durée", exact: true })
     .click();
   await collection
-    .getByRole("button", { name: "Trier par durée", exact: true })
+    .getByRole("button", { name: "Durée", exact: true })
     .click();
   await expect(collection.locator("tbody tr").first()).toContainText(
     "Mission 58",
@@ -1119,15 +1119,19 @@ test("activity collection scales through cards and sortable lists with shared fi
   await collection
     .getByRole("button", { name: "Filtres détaillés", exact: true })
     .click();
-  await expect(collection.getByText("Du", { exact: true })).toBeVisible();
-  await expect(collection.getByRole("radio")).toHaveCount(0);
-  const dateField = collection.getByLabel("Du", { exact: true });
-  expect((await dateField.boundingBox())!.height).toBeLessThanOrEqual(44);
-  await collection.locator('summary[aria-label="Étape"]').click();
-  await collection
+  // 12.15: the dates are the shared DateRangePicker (no native date input), the stage the shared
+  // FilterGroup, whose options open in a popover and close on a choice.
+  const dates = collection.getByRole("button", { name: /^Dates : / });
+  await expect(dates).toBeVisible();
+  // The shared row height (46 px), as every control in this row.
+  expect((await dates.boundingBox())!.height).toBeLessThanOrEqual(48);
+  await expect(collection.locator('input[type="date"]')).toHaveCount(0);
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await collection.getByRole("button", { name: "Filtrer : Étape" }).click();
+  await page
     .getByRole("radio", { name: "Rappel espacé", exact: true })
     .click();
-  await expect(collection.getByRole("radio")).toHaveCount(0);
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(collection.locator("tbody tr")).toHaveCount(20);
   await page.reload();
   await expect(

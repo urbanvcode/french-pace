@@ -31,6 +31,10 @@ export default function DataTable<T>({
   actions,
   empty,
   initialSort,
+  sortState,
+  onSort,
+  rowId,
+  rowData,
 }: {
   label: string;
   caption: string;
@@ -43,10 +47,19 @@ export default function DataTable<T>({
   actions?: (row: T) => ReactNode;
   empty: ReactNode;
   initialSort?: { column: string; descending: boolean };
+  /** A paged list sorts all its rows itself: it passes the sort it applied and hears the next. */
+  sortState?: { column: string; descending: boolean };
+  onSort?: (next: { column: string; descending: boolean }) => void;
+  /** An id on each row, so a list can glide its rows when they re-order (useGlide). */
+  rowId?: (row: T) => string;
+  /** data-* attributes on a row, for its state. */
+  rowData?: (row: T) => Record<string, string | undefined>;
 }) {
-  const [sort, setSort] = useState(initialSort || { column: columns[0].id, descending: false });
+  const [own, setOwn] = useState(initialSort || { column: columns[0].id, descending: false });
+  const sort = sortState ?? own;
+  const setSort = onSort ?? setOwn;
   const column = columns.find((c) => c.id === sort.column);
-  const sorted = column?.sort
+  const sorted = column?.sort && !onSort
     ? [...rows].sort((a, b) => {
         const x = column.sort!(a);
         const y = column.sort!(b);
@@ -108,6 +121,8 @@ export default function DataTable<T>({
           {sorted.map((row) => (
             <tr
               key={rowKey(row)}
+              id={rowId?.(row)}
+              {...rowData?.(row)}
               className={onOpen ? s.openable : ""}
               tabIndex={onOpen ? 0 : undefined}
               aria-label={onOpen ? rowLabel(row) : undefined}

@@ -26,7 +26,7 @@ function shooter(page: Page, theme: string, width: number) {
 
 async function openList(page: Page) {
   await page.goto("/flashcards");
-  await expect(page.getByRole("heading", { name: "Vos activités" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Activités planifiées" })).toBeVisible();
 }
 
 for (const theme of ["light", "dark"] as const)
@@ -44,11 +44,11 @@ for (const theme of ["light", "dark"] as const)
       }
       await page.getByRole("button", { name: "Vue liste" }).click();
       await shot("06-all-table");
-      await page.getByRole("button", { name: "Trier par activité" }).click();
+      await page.getByRole("button", { name: "Activité", exact: true }).click();
       await shot("07-table-sorted-title", false);
       await page.getByRole("button", { name: "Filtres détaillés" }).click();
       await shot("08-advanced-filters", false);
-      const select = page.getByRole("button", { name: /Étape/ }).first();
+      const select = page.getByRole("button", { name: "Filtrer : Statut" }).first();
       if (await select.isVisible().catch(() => false)) {
         await select.click();
         await shot("09-advanced-select-open", false);
@@ -58,9 +58,9 @@ for (const theme of ["light", "dark"] as const)
       await shot("10-skill-grammar-table");
       await page.getByRole("button", { name: "Vue cartes" }).click();
       await shot("11-skill-grammar-cards");
-      await page.getByRole("searchbox", { name: "Rechercher une activité" }).fill("zzzz");
+      await page.getByRole("searchbox", { name: "Rechercher une activité" }).first().fill("zzzz");
       await shot("12-search-no-result");
-      await page.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement");
+      await page.getByRole("searchbox", { name: "Rechercher une activité" }).first().fill("logement");
       await shot("13-search-logement");
       await page.getByRole("button", { name: "Réinitialiser les filtres" }).first().click();
       // A card's hover and its icon tooltips.
@@ -101,10 +101,10 @@ for (const theme of ["light", "dark"] as const)
       await shot("21-none");
       await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
       await shot("22-none-all");
-      await page.getByRole("button", { name: "Révision", exact: true }).click();
+      await page.getByRole("tab", { name: "Révision", exact: true }).click();
       await page.waitForTimeout(800);
       await shot("23-revision-setup");
-      await page.getByRole("button", { name: /Historique/ }).click();
+      await page.getByRole("tab", { name: /Historique/ }).click();
       await page.waitForTimeout(600);
       await shot("24-revision-history");
     });

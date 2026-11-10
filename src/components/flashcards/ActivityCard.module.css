@@ -100,26 +100,9 @@
   color: var(--ink);
 }
 .tickPlace {
-  position: relative;
   display: inline-flex;
   margin-left: auto;
 }
-/* An empty ring until done, as on home and the Planifier; a tick that's always there would read as done. */
-.tick svg {
-  opacity: 0;
-  transition: opacity var(--motion-base);
-}
-.tick:hover svg,
-.tick:focus-visible svg {
-  opacity: 0.5;
-}
-.card[data-state="done"] .tick {
-  background: var(--surface-strong);
-}
-.card[data-state="done"] .tick svg {
-  opacity: 1;
-}
-
 .name {
   overflow-wrap: anywhere;
 }
@@ -212,8 +195,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .motif,
-  .more,
-  .tick svg {
+  .more {
     transition: none;
   }
   .card:hover .motif,

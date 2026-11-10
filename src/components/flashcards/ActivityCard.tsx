@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Badge from "@/components/ui/Badge";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
-import TickBloom from "@/components/ui/TickBloom";
+import TickRing from "@/components/ui/TickRing";
 import t from "@/components/ui/Type.module.css";
 import {
   AddIcon,
@@ -65,7 +65,8 @@ export function cardState(task: ActivityTask, today: string): CardState {
   return task.dateKey < today ? "overdue" : task.dateKey === today ? "today" : "planned";
 }
 
-const stateBadge = {
+/** Each state's small mark, shared by the card and the list's rows. */
+export const stateMarks = {
   done: { label: "Validée", icon: CorrectIcon, tone: "neutral" },
   failed: { label: "Préparation interrompue", icon: WarningIcon, tone: "warn" },
   generating: { label: "En préparation", icon: LoadingIcon, tone: "neutral" },
@@ -106,7 +107,7 @@ export default function ActivityCard({
   const skill = (a.skill in skills ? a.skill : "reading") as SkillId;
   const copy = studentActivityCopy(a);
   const state = cardState(task, today);
-  const badge = stateBadge[state];
+  const badge = stateMarks[state];
   const href = scheduledActivityLink(a, task.scheduleId) || "/flashcards?tab=activities";
   const open = task.resumeAttemptId ? `${href}&attempt=${encodeURIComponent(task.resumeAttemptId)}` : href;
   const summary = copy.objective || (a.guidance !== copy.heading && a.guidance !== copy.context ? a.guidance : "");
@@ -126,13 +127,6 @@ export default function ActivityCard({
       : task.checkedAt
         ? `Validée le ${when(task.checkedAt)}`
         : "";
-  // The tick blooms when the card becomes done, after a save that worked.
-  const [blooms, setBlooms] = useState(0);
-  const wasChecked = useRef(!!a.checked);
-  useEffect(() => {
-    if (a.checked && !wasChecked.current) setBlooms((count) => count + 1);
-    wasChecked.current = !!a.checked;
-  }, [a.checked]);
   const Motif = skillIcons[skill];
   const Stage = a.learningStage ? stageIcons[a.learningStage] : PlayIcon;
   const Icon = badge.icon;
@@ -166,18 +160,13 @@ export default function ActivityCard({
           <span className={t.meta}>{a.cefrLevel || "Français général"}</span>
         </span>
         <span className={s.tickPlace}>
-          <ControlButton
-            variant="icon"
-            className={s.tick}
+          <TickRing
+            checked={!!a.checked}
             tooltip={toggleLabel}
-            aria-label={`${toggleLabel} : ${copy.heading}`}
-            aria-pressed={!!a.checked}
+            label={`${toggleLabel} : ${copy.heading}`}
             disabled={pending}
-            onClick={onToggle}
-          >
-            <CorrectIcon size={iconSize.md} className={a.checked ? "motion-mark" : ""} />
-          </ControlButton>
-          <TickBloom trigger={blooms} />
+            onToggle={onToggle}
+          />
         </span>
       </div>
       <h3 className={`${t.panelTitle} ${s.name}`}>

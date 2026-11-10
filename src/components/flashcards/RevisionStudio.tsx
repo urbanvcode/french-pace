@@ -655,7 +655,7 @@ export default function RevisionStudio({
   return formatQuotedNodes(
     <div className="revision-studio practice-workspace">
       <PageWash />
-      <header className={h.head}>
+      <header className={h.head} data-activites-head>
         <div className={h.headText}>
           <h1 className={t.pageTitle}>Activités & révision</h1>
           <p className={`${t.meta} ${h.onWash}`}>Un peu de pratique. Des acquis qui restent.</p>
