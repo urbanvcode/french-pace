@@ -4,6 +4,17 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  GraduationCap,
+  ClipboardCheck,
+  Shapes,
+  FileBadge,
+  Signpost,
+  CalendarRange,
+  CopyPlus,
+  ListRestart,
+  FileCheck2,
+  CalendarClock,
+  CalendarX2,
   AudioLines,
   ArrowDown,
   AppWindow,
@@ -213,6 +224,16 @@ export const AllCategoriesIcon = LayoutGrid;
 export const ActivityListIcon = ListChecks;
 export const ListIcon = List;
 export const PlaceIcon = Compass;
+
+/* What a filter is about, on its pill (FilterGroup, 12.15). FilterIcon is only for « all filters »;
+ * a sort shows SortIcon. */
+export const LevelIcon = GraduationCap;
+export const TaskIcon = ClipboardCheck;
+export const FormatIcon = Shapes;
+export const ExamIcon = FileBadge;
+export const StatusIcon = CircleDot;
+export const StageIcon = Signpost;
+export const DateIcon = CalendarRange;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
