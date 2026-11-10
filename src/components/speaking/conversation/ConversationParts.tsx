@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
+import Surface from "@/components/ui/Surface";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Badge from "@/components/ui/Badge";
 import Dialog from "@/components/ui/Dialog";
@@ -489,8 +490,9 @@ export function Suggestions({ c }: C) {
   );
 }
 
-/** Your turn: suggestions, the message, the microphone and send. */
-export function Composer({ c }: C) {
+/** The foot of the room: an error if there is one, and the suggestions. */
+export function RoomFoot({ c }: C) {
+  if (!c.errorMessage && !c.activeSuggestions.length) return null;
   return (
     <div className={s.composer}>
       {c.errorMessage && (
@@ -500,59 +502,69 @@ export function Composer({ c }: C) {
         </p>
       )}
       <Suggestions c={c} />
-      <form
-        className={s.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (c.textInput.trim() && !c.isAiThinking) c.processTurn(c.textInput, 0);
-        }}
-      >
-        <TextField
-          className={s.message}
-          label={<span className={s.srOnly}>Votre message en français</span>}
-          value={c.textInput}
-          onFocus={() => {
-            if (c.isPlayingAudioId || c.activeAudioProgress) c.stopActiveAudioAndKaraoke();
-          }}
-          onChange={(event) => {
-            if (c.isPlayingAudioId || c.activeAudioProgress) c.stopActiveAudioAndKaraoke();
-            c.setTextInput(event.target.value);
-          }}
-          placeholder="Parlez au micro ou écrivez en français…"
-          disabled={c.isAiThinking}
-        />
-        <VoiceRecorder
-          compact
-          detailsOpen={c.showVoiceDock}
-          onDetailsOpenChange={c.setShowVoiceDock}
-          detailsExtra={
-            <Toggle
-              label="Envoi automatique"
-              hint="Sinon, relisez votre transcription avant l’envoi."
-              checked={c.autoSendVoice}
-              onChange={(event) => c.setAutoSendVoice(event.target.checked)}
-            />
-          }
-          onTranscriptionProgress={c.setTextInput}
-          onTranscriptionComplete={(text, sec) => {
-            c.stopActiveAudioAndKaraoke();
-            if (c.autoSendVoice) c.processTurn(text, sec);
-            else c.setTextInput(text);
-          }}
-          language="fr-FR"
-          maxDurationSec={c.guidedLesson ? 3600 : 180}
-        />
-        <ControlButton
-          type="submit"
-          variant="primary"
-          size="row"
-          icon={<SendIcon size={iconSize.md} />}
-          disabled={!c.textInput.trim() || c.isAiThinking}
-        >
-          Envoyer
-        </ControlButton>
-      </form>
     </div>
+  );
+}
+
+/** Your turn, as one floating glass capsule under the room: the message, the microphone, send. */
+export function MessageBar({ c }: C) {
+  return (
+    <Surface
+      as="form"
+      material="panel"
+      padding="none"
+      className={s.bar}
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        if (c.textInput.trim() && !c.isAiThinking) c.processTurn(c.textInput, 0);
+      }}
+    >
+      <TextField
+        bare
+        className={s.message}
+        label={<span className={s.srOnly}>Votre message en français</span>}
+        value={c.textInput}
+        onFocus={() => {
+          if (c.isPlayingAudioId || c.activeAudioProgress) c.stopActiveAudioAndKaraoke();
+        }}
+        onChange={(event) => {
+          if (c.isPlayingAudioId || c.activeAudioProgress) c.stopActiveAudioAndKaraoke();
+          c.setTextInput(event.target.value);
+        }}
+        placeholder="Parlez au micro ou écrivez en français…"
+        disabled={c.isAiThinking}
+      />
+      <VoiceRecorder
+        compact
+        detailsOpen={c.showVoiceDock}
+        onDetailsOpenChange={c.setShowVoiceDock}
+        detailsExtra={
+          <Toggle
+            label="Envoi automatique"
+            hint="Sinon, relisez votre transcription avant l’envoi."
+            checked={c.autoSendVoice}
+            onChange={(event) => c.setAutoSendVoice(event.target.checked)}
+          />
+        }
+        onTranscriptionProgress={c.setTextInput}
+        onTranscriptionComplete={(text, sec) => {
+          c.stopActiveAudioAndKaraoke();
+          if (c.autoSendVoice) c.processTurn(text, sec);
+          else c.setTextInput(text);
+        }}
+        language="fr-FR"
+        maxDurationSec={c.guidedLesson ? 3600 : 180}
+      />
+      <ControlButton
+        type="submit"
+        variant="primary"
+        size="row"
+        icon={<SendIcon size={iconSize.md} />}
+        disabled={!c.textInput.trim() || c.isAiThinking}
+      >
+        Envoyer
+      </ControlButton>
+    </Surface>
   );
 }
 

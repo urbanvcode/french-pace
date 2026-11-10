@@ -368,6 +368,22 @@
   color: var(--state-incorrect-ink);
   font-size: var(--type-sm);
 }
+/* Your turn: one floating glass capsule under the room, apart from it. */
+.roomStack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.bar.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: var(--control-capsule-pad);
+  padding-left: var(--space-2);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-capsule);
+}
 .form {
   display: flex;
   align-items: center;

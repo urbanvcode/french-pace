@@ -16,10 +16,11 @@ import {
 import RailSections from "./RailSections";
 import {
   CoachRefresh,
-  Composer,
   HistoryList,
+  MessageBar,
   NewConversationDialog,
   PartnerHead,
+  RoomFoot,
   RoomTools,
   SessionSettings,
   Timeline,
@@ -56,17 +57,20 @@ export default function FreeFlowConversation(props: ConversationProps) {
   );
 }
 
-/** The room: the partner and tools above, the exchange, your turn below. */
+/** The room (the partner and tools, the exchange, the suggestions), then your turn floating below. */
 function Room({ c, tools }: { c: Conversation; tools?: ReactNode }) {
   return (
-    <Surface as="section" material="panel" padding="none" className={s.room}>
-      <header className={s.roomHead}>
-        <PartnerHead c={c} />
-        <RoomTools c={c} extra={tools} />
-      </header>
-      <Timeline c={c} />
-      <Composer c={c} />
-    </Surface>
+    <div className={s.roomStack}>
+      <Surface as="section" material="panel" padding="none" className={s.room}>
+        <header className={s.roomHead}>
+          <PartnerHead c={c} />
+          <RoomTools c={c} extra={tools} />
+        </header>
+        <Timeline c={c} />
+        <RoomFoot c={c} />
+      </Surface>
+      <MessageBar c={c} />
+    </div>
   );
 }
 
