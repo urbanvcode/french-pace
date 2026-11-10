@@ -1,0 +1,613 @@
+/*
+ * The writing workshop (12.5): the same places and order as before, on the design language.
+ * Orange wash, frosted panels, the shared controls and type roles. Tokens only, so light and dark
+ * come from one rule set.
+ */
+.workshop {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+  color: var(--ink);
+  /* The workshop's actions take the competence's colour, never charcoal (12.15's creator). */
+  --workshop-colour: var(--skill-writing);
+}
+.workshop * {
+  box-sizing: border-box;
+}
+.embedded {
+  gap: var(--space-4);
+  padding-bottom: 0;
+}
+
+/* Head: back, the competence's mark beside the title, the facts as quiet marks. */
+.head {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.back {
+  margin-left: calc(var(--space-2) * -1);
+}
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.titles {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.facts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.facts svg {
+  color: var(--workshop-colour);
+}
+.factLink {
+  border-radius: var(--r-pill);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.factLink:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+/* The two views and the save state, one row. */
+.modeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.problem {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--state-warn-ink);
+}
+.problem svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.problemRow,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.recoveryText {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 260px;
+}
+
+/* The editor beside the task panel; one column below 1100. */
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.42fr);
+  grid-template-areas: "write guide";
+  align-items: start;
+  gap: var(--space-5);
+}
+.workbench > :not(.writing) {
+  grid-area: guide;
+}
+.writing {
+  grid-area: write;
+}
+.single {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "write";
+}
+.evaluationOnly {
+  display: grid;
+}
+
+/* « Votre réponse » */
+.writing {
+  display: grid;
+  min-width: 0;
+}
+.writingHead {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+}
+.previous {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 var(--space-5) var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--workshop-colour) 9%, var(--surface-card));
+}
+.previous > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+.previous > span svg {
+  flex-shrink: 0;
+  color: var(--workshop-colour);
+}
+.editorLabel {
+  display: block;
+  padding: 0 var(--space-5);
+}
+.editor {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-lg);
+  line-height: 1.8;
+  resize: vertical;
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base);
+}
+.editor::placeholder {
+  color: var(--ink-muted);
+}
+.editor:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+.editor:focus-visible {
+  outline: none;
+  border-color: var(--workshop-colour);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--workshop-colour) 22%, transparent);
+}
+.editor:disabled {
+  color: var(--ink-muted);
+  cursor: progress;
+}
+.accents {
+  padding: var(--space-3) var(--space-5) 0;
+}
+
+/* Length: the count, the save state and one bar in the competence's colour. */
+.length {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) 0;
+}
+.lengthLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.count strong {
+  font-variant-numeric: tabular-nums;
+}
+.count[data-out] strong {
+  color: var(--state-warn-ink);
+}
+.lengthBar {
+  width: 100%;
+}
+
+/* Folds: connectors, earlier drafts, a new evaluation. Each row says what it holds. */
+.folds {
+  display: grid;
+  margin: var(--space-3) var(--space-5) 0;
+}
+.fold {
+  border-bottom: 1px solid var(--line);
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-sm);
+  list-style: none;
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary > svg:first-child {
+  flex-shrink: 0;
+  color: var(--workshop-colour);
+}
+.fold summary:hover .foldArrow {
+  color: var(--ink);
+}
+.fold summary:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+}
+.foldCount {
+  min-width: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.foldArrow {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform var(--motion-base);
+}
+.fold[open] .foldArrow {
+  transform: rotate(180deg);
+}
+.foldBody {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-4);
+}
+.connectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.connectors li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--workshop-colour) 10%, var(--surface-card));
+  color: var(--ink);
+}
+.snapshots {
+  list-style: none;
+  justify-items: stretch;
+}
+.snapshot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The main action: a soft fill of the competence, never charcoal. */
+.submit {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+.evaluate.evaluate {
+  --action: color-mix(in srgb, var(--workshop-colour) 20%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--workshop-colour) 28%, var(--surface-card));
+  --on-action: var(--ink);
+}
+.evaluate.evaluate svg {
+  color: var(--workshop-colour);
+}
+.fine {
+  max-width: 62ch;
+}
+
+/* « Mon évaluation » */
+.evaluation {
+  display: grid;
+  min-width: 0;
+}
+.evaluationBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.contextNote {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.reevaluate {
+  margin: 0 var(--space-5) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+/* « Historique de vos essais » */
+.history {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.historyHead,
+.comparisonHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.historyTitles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.historyTitles h3 {
+  margin: 0;
+  font-weight: 600;
+}
+.compareHint {
+  display: block;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+.empty svg {
+  color: var(--workshop-colour);
+}
+.empty h3 {
+  margin: 0;
+  font-weight: 600;
+}
+.attempts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attempt {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base);
+}
+.attempt:hover,
+.attempt[data-open] {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-1);
+}
+.attemptRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+.pick[aria-pressed="true"] {
+  color: var(--workshop-colour);
+}
+.pick[aria-pressed="false"] svg {
+  opacity: 0.45;
+}
+.attemptToggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-md);
+  text-align: left;
+}
+.attemptNumber {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--workshop-colour) 12%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.attemptMeta {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.attemptMeta strong {
+  font-weight: 600;
+}
+.attemptScore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.attemptScore strong {
+  font-size: var(--type-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.attemptArrow {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform var(--motion-base);
+}
+.attempt[data-open] .attemptArrow {
+  transform: rotate(180deg);
+}
+.attemptBody {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.attemptBody .previous {
+  margin: 0;
+}
+.more {
+  justify-self: center;
+}
+
+/* Comparing two attempts: local, no AI. */
+.comparison {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deltas li {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 128px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+}
+.deltas strong {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.deltas strong[data-trend="down"] {
+  color: var(--state-warn-ink);
+}
+.diffLegend {
+  display: flex;
+  gap: var(--space-3);
+}
+.diff {
+  padding: var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.diff ins,
+.diffLegend ins {
+  background: color-mix(in srgb, var(--workshop-colour) 18%, transparent);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--r-xs);
+}
+.diff del,
+.diffLegend del {
+  color: var(--state-incorrect-ink);
+  text-decoration-color: var(--state-incorrect);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1099px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "guide"
+      "write";
+  }
+  .single {
+    grid-template-areas: "write";
+  }
+  .editor {
+    min-height: 360px;
+  }
+}
+@media (max-width: 600px) {
+  .workshop {
+    gap: var(--space-4);
+  }
+  .titleRow {
+    gap: var(--space-3);
+  }
+  .writingHead,
+  .submit {
+    padding-inline: var(--space-4);
+  }
+  .previous,
+  .folds {
+    margin-inline: var(--space-4);
+  }
+  .editorLabel,
+  .accents,
+  .length {
+    padding-inline: var(--space-4);
+  }
+  .editor {
+    min-height: 300px;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--type-base);
+  }
+  .history {
+    padding: var(--space-4);
+  }
+  .attemptRow {
+    flex-wrap: wrap;
+    padding: var(--space-2);
+  }
+  .attemptScore :global([data-part="ring-meter"]) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foldArrow,
+  .attemptArrow,
+  .attempt,
+  .editor {
+    transition: none;
+  }
+}

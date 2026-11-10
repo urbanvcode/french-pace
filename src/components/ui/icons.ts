@@ -9,6 +9,7 @@ import {
   Megaphone,
   MessagesSquare,
   ListOrdered,
+  FileText,
   GitCompare,
   Brain,
   ClipboardCheck,
@@ -301,6 +302,14 @@ export const DialogueIcon = MessagesSquare;
 export const SequenceIcon = ListOrdered;
 export const CompareIcon = GitCompare;
 export const InferenceIcon = Brain;
+
+/* 12.5, the writing workshop's tool strip and evaluation: each icon says its tool. */
+/** A model answer to study, then rephrase (« Exemple »). */
+export const ModelAnswerIcon = FileText;
+/** Phrases and structures to reuse (« Formules »). */
+export const FormulaIcon = MessageSquareText;
+/** The connectors found in a text (« Connecteurs repérés »). */
+export const ConnectorIcon = Link2;
 
 /** A choice that is chosen, in a list of choices (12.15, the activity creator). */
 export const SelectedIcon = CircleCheck;
