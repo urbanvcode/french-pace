@@ -33,6 +33,19 @@ import {
 } from "./state";
 import { competencyView, readingView } from "./views";
 
+const YEAR_SECONDS = 31536000;
+/** Time fields both routes accept (13.3): why a clock pauses, and the old browser clock, read once. */
+const timeRequest = {
+  pauseReason: z.enum(["manual", "hidden"]).optional(),
+  legacyClock: z
+    .object({
+      elapsedMs: z.number().int().min(0).max(YEAR_SECONDS * 1000),
+      paused: z.boolean(),
+    })
+    .optional(),
+  activePracticeSeconds: z.number().int().min(0).max(YEAR_SECONDS).optional(),
+};
+
 export const competencyRequest = z.object({
   setId: z.string(),
   sessionId: z.string().optional(),
@@ -46,6 +59,8 @@ export const competencyRequest = z.object({
     "audio-ended",
     "interrupt",
     "finish",
+    "pause",
+    "resume",
   ]),
   mode: z.enum(["practice", "simulation"]).default("simulation"),
   fresh: z.boolean().optional(),
@@ -54,12 +69,12 @@ export const competencyRequest = z.object({
   flags: z.array(z.string()).max(40).optional(),
   index: z.number().int().nonnegative().optional(),
   target: z.number().int().nonnegative().optional(),
-  activePracticeSeconds: z.number().int().min(0).max(31536000).optional(),
+  ...timeRequest,
 });
 
 export const readingRequest = z.object({
   lessonId: z.string(),
-  action: z.enum(["start", "save", "finish", "correct"]),
+  action: z.enum(["start", "save", "finish", "correct", "pause", "resume"]),
   mode: z.enum(["practice", "simulation"]).optional(),
   sessionId: z.string().optional(),
   fresh: z.boolean().optional(),
@@ -67,7 +82,7 @@ export const readingRequest = z.object({
   flags: z.array(z.string()).max(40).optional(),
   index: z.number().int().nonnegative().optional(),
   questionId: z.string().optional(),
-  activePracticeSeconds: z.number().int().min(0).max(31536000).optional(),
+  ...timeRequest,
 });
 
 export async function runCompetencySession(
@@ -115,6 +130,9 @@ export async function runCompetencySession(
               : duration(c)) *
               1000
           : null,
+      ...(b.mode === "practice"
+        ? { timer: { activeMs: 0, runningSince: now } }
+        : {}),
       index: 0,
       ...phaseFor(c, units[0], b.mode, now),
       consumed: [],
@@ -249,6 +267,9 @@ export async function runReadingSession(
         mode === "simulation"
           ? now + publicExam("", config, units).durationSeconds * 1000
           : null,
+      ...(mode === "practice"
+        ? { timer: { activeMs: 0, runningSince: now } }
+        : {}),
       flags: [],
       index: 0,
     };

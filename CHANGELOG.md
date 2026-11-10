@@ -2,6 +2,44 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+5 — 2026-11-10 · Development
+
+- **12.10b, the audio lab's studio controls** (manager, 2026-11-08): the scenario tiles, engine rows, sample rows, star ratings and their raw buttons, the native checkbox and textarea in « Ce que vous entendez », the ElevenLabs panel and voice browser. This chunk gave the lab the wash, no eyebrows or uppercase, token type sizes and panel material only. Audit notes and shots: `12.10-data\audit\*-audio-lab.png`. Baseline still counts AudioLab, ElevenLabsLab, ElevenVoiceBrowser and ElevenVoicePreview.
+- The mic test's `VoiceRecorder` is the speaking activities' legacy recorder (20 raw buttons); it shows only after « Commencer l’essai », so the conformance state doesn't open it. For 14.0.
+- `liquid-bend:134` (row on the right, on home) fails here as on `6e4fb1db`; traced by 12.18, not this chunk.
+- Not shot for the user: the review copy is the manager's.
+- Réglages is rebuilt: each section is one calm panel with its settings as rows, the choice on the right, and every section in one row of tabs that scrolls instead of cutting a tab off.
+- Switches, sliders and choices are the app's own everywhere in Réglages; resets and restores always ask first.
+- Réglages reads fully in English when you choose English, confirmations included.
+- The audio settings are split into voice, recognition and storage, the microphone test opens only when you start it, and the queue's settings panel no longer scrolls sideways.
+
+## 1.7.16+4 — 2026-11-10 · Development
+
+- Planifier: each part of the page has a small coloured icon on its heading, and « Vos compétences » leads with the time you've validated.
+- Planifier: shorter helper text; the longer explanations are behind a small « i » you can hover or reach with the keyboard.
+- Mes progrès: your latest sessions each show a small mark in their competence's colour, and the totals' numbers stand out.
+- In an activity's details, « Votre mission », « La méthode » and « À la fin de l’activité » carry the activity's colour.
+
+## 1.7.16+3 — 2026-11-10 · Development
+
+- Home: each card's heading has a small coloured icon, headlines and sessions read as a name with a quieter detail beneath, and vocabulary cards carry a faint rose tint.
+- Home: the Vocabulaire card leads with the count and shows the words waiting longest, each opening its card.
+- Home: À la une shows the source's pictures again, and word chips are softer and easier to spot.
+
+## 1.7.16+2 — 2026-11-10 · Development
+
+- A missing page or a page that fails to load now shows a calm message in French with clear ways back: home, the Planifier, or your lessons, and « Réessayer » when something failed.
+- « Rechercher partout » is cleaner: named filters you can read at a glance, results as simple rows you can click anywhere, and creating something asks for its level, competence and length with simple choices.
+- Selecting text shows a compact floating bar (Écouter, Expliquer, Traduire, and more), with the quick translation just below it.
+- Attaching an audio file to a new lesson uses one clear button, with the chosen file shown and easy to remove.
+- The page footer is new, and a finished job's mark uses the flag colours.
+
+## 1.7.16+1 — 2026-11-10 · Development
+
+- Practice exam time is now saved with your attempt, so it carries over between browsers and after a reload, and a paused practice stays paused.
+- The exam timer has a new look, warns you quietly at 5 minutes and 1 minute left, and its pause button always says what it will do.
+- A timed simulation can't be paused, as in the real exam.
+
 ## 1.7.15+16 — 2026-11-08 · Development
 
 - « Fil du jour » reads as today's agenda: the topic and situation set the scene, then « Mots du jour », « Point de grammaire » and « Étape suivante » as numbered steps.

@@ -293,7 +293,8 @@ test("archive: a conversation leaves the list, waits under Archivées, and comes
 test("Réglages: the counts come from the database, and the reset says what it clears", async ({ page }) => {
   await seedHistory();
   await page.goto("/settings?tab=data");
-  await page.getByRole("tab", { name: /Tuteur IA/u }).click();
+  // 12.10: the rubrics are the shared Chip, a pressed button.
+  await page.getByRole("group", { name: "Rubriques de l’application" }).getByRole("button", { name: /Tuteur IA/u }).click();
   const stats = page.getByRole("region", { name: "Statistiques de la rubrique" });
   await expect(stats).toContainText("conversations");
   await expect(stats).toContainText("notes");
@@ -339,16 +340,11 @@ test("reading size: the setting has three steps, and the reply grows with each",
 test("reading size: chosen in Réglages, it reaches the whole app at once and stays", async ({ page }) => {
   await page.goto("/settings?tab=learning");
   await page.waitForLoadState("networkidle");
-  const radios = page.getByRole("radiogroup", { name: "Taille du texte" }).getByRole("radio");
-  const previews = await radios.locator("strong").evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
-  expect(previews[1]).toBeGreaterThan(previews[0]);
-  expect(previews[2]).toBeGreaterThan(previews[1]);
-  const after = await page.getByRole("radiogroup", { name: "Taille du texte" }).evaluate((el) => {
-    const next = el.nextElementSibling!.getBoundingClientRect().top;
-    return next - el.getBoundingClientRect().bottom;
-  });
-  expect(after).toBeGreaterThanOrEqual(12);
-  await page.getByRole("radio", { name: /Encore plus grand/u }).click();
+  // 12.10: text size is a row with the shared Tabs; the « Aa » preview tiles are gone, the page itself
+  // changes size at once, which the rest of this test measures.
+  const sizes = page.getByRole("tablist", { name: "Taille du texte" });
+  await expect(sizes.getByRole("tab")).toHaveCount(3);
+  await sizes.getByRole("tab", { name: /Encore plus grand/u }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text-size", "largest");
   await page.goto(PAGE);
   await expect(page.locator("html")).toHaveAttribute("data-text-size", "largest");
@@ -402,7 +398,8 @@ test.describe("screenshots", () => {
         await shot(`image-${tag}`);
         await page.unrouteAll({ behavior: "ignoreErrors" });
         await go("/settings?tab=data", theme, "default", null);
-        await page.getByRole("tab", { name: /Tuteur IA/u }).click();
+        // 12.10: the rubrics are the shared Chip, a pressed button.
+  await page.getByRole("group", { name: "Rubriques de l’application" }).getByRole("button", { name: /Tuteur IA/u }).click();
         await page.getByRole("region", { name: "Statistiques de la rubrique" }).scrollIntoViewIfNeeded();
         await shot(`reset-${tag}`);
         for (const textSize of ["default", "large", "largest"]) {

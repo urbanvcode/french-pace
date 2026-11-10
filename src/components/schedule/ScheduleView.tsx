@@ -27,8 +27,11 @@ import {
   ChartIcon,
   WarningIcon,
   TodayIcon,
+  PlannerIcon,
   iconSize,
 } from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
+import InfoTip from "@/components/ui/InfoTip";
 import { patch, post } from "@/components/ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
@@ -495,7 +498,9 @@ export default function ScheduleView({
       >
         <header className={s.journeyTop}>
           <div>
-            <span className={s.kicker}>Mon parcours · {trackLabel}</span>
+            <SectionHeading as="span" icon={PlannerIcon} tone="flag-1">
+              Mon parcours · {trackLabel}
+            </SectionHeading>
             <h1 className={s.title}>{schedule.title}</h1>
           </div>
           <ControlGroup aria-label="Programme" className={s.tools}>
@@ -664,9 +669,9 @@ export default function ScheduleView({
           </p>
         )}
         <div className={s.journeyLink}>
-          <p className={t.meta}>
-            Les minutes validées sont celles des activités cochées, pas un temps chronométré, et la
-            progression n’est pas une certification CECR.
+          <p className={`${t.meta} ${s.journeyNote}`}>
+            Minutes des activités cochées
+            <InfoTip text="Les minutes validées sont celles des activités cochées, pas un temps chronométré, et la progression n’est pas une certification CECR." />
           </p>
           <ControlLink href="/progress" variant="quiet" size="row" icon={<ChartIcon size={iconSize.md} />}>
             Mes progrès
@@ -737,7 +742,9 @@ export default function ScheduleView({
             >
               <header className={s.panelHead}>
                 <div className={s.titles}>
-                  <span className={t.label}>Semaine {week}</span>
+                  <SectionHeading as="span" icon={TodayIcon} tone="flag-1">
+                    Semaine {week}
+                  </SectionHeading>
                   <h2 className={t.panelTitle}>{weekRange(weekDays)}</h2>
                 </div>
                 <ControlGroup aria-label="Semaines">
@@ -831,13 +838,20 @@ export default function ScheduleView({
               style={{ "--motion-order": 2 } as CSSProperties}
               aria-label="Vos compétences"
             >
-              <span className={t.label}>Pratique cumulée · programme complet</span>
-              <h2 className={t.panelTitle}>Vos compétences</h2>
-              <p className={t.meta} data-part="skill-summary">
-                {done === 0
-                  ? "Pratique cumulée : vos activités validées rempliront ces barres."
-                  : `Pratique cumulée : ${formatMinutes(done)} validées sur ${formatMinutes(planned)} planifiées dans ce programme.`}
+              <SectionHeading icon={ChartIcon} tone="flag-3">
+                Vos compétences
+              </SectionHeading>
+              <p className={s.skillLead} data-part="skill-summary">
+                {done === 0 ? (
+                  <span className={t.meta}>Vos activités validées rempliront ces barres.</span>
+                ) : (
+                  <>
+                    <strong>{formatMinutes(done)} validées</strong>{" "}
+                    <span className={t.meta}>sur {formatMinutes(planned)} planifiées</span>
+                  </>
+                )}
               </p>
+              <span className={t.meta}>Pratique cumulée · programme complet</span>
               <ul className={s.skills} data-part="skills">
                 {Object.entries(skillMinutes).map(([key, value]) => {
                   const id = skillIdOf(key);
@@ -865,8 +879,10 @@ export default function ScheduleView({
                 })}
               </ul>
               <div className={s.nextRow} aria-label="Prochaine étape" role="group">
-                <span className={t.label}>Prochaine étape</span>
-                <p className={t.body}>
+                <SectionHeading as="span" icon={ContinueIcon} tone="flag-1">
+                  Prochaine étape
+                </SectionHeading>
+                <p className={`${t.body} ${s.nextName}`}>
                   {milestone
                     ? `Semaine ${milestone.week} · ${milestone.label}`
                     : nextDay

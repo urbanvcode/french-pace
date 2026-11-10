@@ -189,6 +189,11 @@
 .journeyLink > p {
   flex: 1 1 18rem;
 }
+.journeyNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 .journeyFoot {
   display: flex;
   flex-wrap: wrap;
@@ -328,7 +333,7 @@
   min-width: 0;
 }
 .dayName {
-  font-weight: 600;
+  font-weight: 500;
 }
 .dayName {
   display: inline-flex;
@@ -353,9 +358,21 @@
   border-top: 1px solid var(--line);
 }
 
+/* The panel's lead: the time validated, with the planned time quieter beside it. */
+.skillLead {
+  margin: var(--space-3) 0 0;
+}
+.skillLead strong {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.nextName {
+  font-weight: 500;
+}
 .skills {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
@@ -368,6 +385,7 @@
   font-size: var(--type-sm);
 }
 .skillName {
+  font-weight: 500;
   display: flex;
   align-items: center;
   gap: var(--space-2);

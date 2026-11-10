@@ -1,0 +1,19 @@
+/* The accent colours as small swatches in their chips: the nearest existing token for each, so no new colour. */
+.swatch {
+  width: var(--icon-sm, 14px);
+  height: var(--icon-sm, 14px);
+  border-radius: var(--r-circle);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.swatch[data-accent-swatch="green"] {
+  background: var(--action-tone);
+}
+.swatch[data-accent-swatch="blue"] {
+  background: var(--skill-listening);
+}
+.swatch[data-accent-swatch="violet"] {
+  background: var(--skill-grammar);
+}
+.swatch[data-accent-swatch="terracotta"] {
+  background: var(--skill-writing);
+}

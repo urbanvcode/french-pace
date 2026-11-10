@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import ControlButton from "./ControlButton";
+import { NextIcon, PreviousIcon, iconSize } from "./icons";
 import s from "./Tabs.module.css";
 
 export type TabItem<T extends string> = {
@@ -28,6 +30,7 @@ export default function Tabs<T extends string>({
   variant = "segmented",
   fill = false,
   className = "",
+  scrollLabels = ["Défiler vers la gauche", "Défiler vers la droite"],
 }: {
   items: TabItem<T>[];
   value: T;
@@ -38,9 +41,49 @@ export default function Tabs<T extends string>({
   /** Share the whole width, for a bar heading a narrow panel. Otherwise it hugs its options. */
   fill?: boolean;
   className?: string;
+  /** The two scroll buttons' names, shown only when the options don't fit. */
+  scrollLabels?: [string, string];
 }) {
-  const bar = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement | null>(null);
+  // The bar moves into a scroller when it overflows, so the effects follow the element itself.
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const setBar = (node: HTMLDivElement | null) => {
+    bar.current = node;
+    setElement(node);
+  };
   const enabled = items.filter((item) => !item.disabled);
+  // When the options don't fit (12.10): the row scrolls, fades at a cut edge, shows two small
+  // scroll buttons, and keeps the selected tab in view, so every option stays reachable.
+  const [cut, setCut] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = element;
+    if (!el) return;
+    const measure = () => {
+      const start = el.scrollLeft > 1;
+      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setCut((was) => (was.start === start && was.end === end ? was : { start, end }));
+    };
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
+  }, [element, items.length]);
+  useEffect(() => {
+    const el = element;
+    const tab = el?.querySelector<HTMLElement>(`[data-tab="${value}"]`);
+    if (!el || !tab || el.scrollWidth <= el.clientWidth) return;
+    const box = tab.getBoundingClientRect();
+    const frame = el.getBoundingClientRect();
+    if (box.left < frame.left) el.scrollLeft += box.left - frame.left - 8;
+    else if (box.right > frame.right) el.scrollLeft += box.right - frame.right + 8;
+  }, [value, element]);
+  const scrollBy = (direction: 1 | -1) =>
+    bar.current?.scrollBy({ left: direction * bar.current.clientWidth * 0.7, behavior: "smooth" });
+  const overflowing = cut.start || cut.end;
 
   function onKeyDown(event: KeyboardEvent) {
     const at = enabled.findIndex((item) => item.id === value);
@@ -59,13 +102,15 @@ export default function Tabs<T extends string>({
       ?.focus();
   }
 
-  return (
+  const tablist = (
     <div
-      ref={bar}
+      ref={setBar}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`${s.bar} ${s[variant]} ${fill ? s.fill : ""} ${className}`}
+      className={`${s.bar} ${s[variant]} ${fill ? s.fill : ""} ${overflowing ? "" : className}`}
+      data-cut-start={cut.start || undefined}
+      data-cut-end={cut.end || undefined}
     >
       {items.map((item) => (
         <button
@@ -89,4 +134,18 @@ export default function Tabs<T extends string>({
       ))}
     </div>
   );
+  // Fits: the bar alone, exactly as before. Cut: the bar between two scroll buttons.
+  if (!overflowing) return tablist;
+  return (
+    <div className={`${s.scroller} ${className}`}>
+      <ControlButton variant="icon" size="row" tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
+        <PreviousIcon size={iconSize.md} />
+      </ControlButton>
+      {tablist}
+      <ControlButton variant="icon" size="row" tooltip={scrollLabels[1]} disabled={!cut.end} tabIndex={-1} onClick={() => scrollBy(1)}>
+        <NextIcon size={iconSize.md} />
+      </ControlButton>
+    </div>
+  );
 }
+

@@ -44,6 +44,7 @@ import {
 } from "@/lib/audio-lab";
 import s from "./AudioLab.module.css";
 import ElevenLabsLab from "./ElevenLabsLab";
+import PageWash from "@/components/ui/PageWash";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { premiumSpend } from "@/lib/audio/premium-flow";
 import type { ElevenLabConfig } from "@/lib/audio-lab-elevenlabs";
@@ -94,7 +95,7 @@ function ListeningReview({
     <section className={s.review} aria-label="Votre évaluation à l’écoute">
       <div className={s.sectionHeading}>
         <div>
-          <span className={s.eyebrow}>VOTRE ÉCOUTE COMPTE</span>
+          <span className={s.eyebrow}>Votre écoute compte</span>
           <h2>Ce que vous entendez</h2>
         </div>
         <Headphones size={26} />
@@ -458,20 +459,17 @@ export default function AudioLab() {
   const canGenerate = profiles.some(usable);
   return (
     <div className={s.lab}>
+      <PageWash />
       <Link href="/settings?tab=audio" className={s.back}>
         <ArrowLeft size={16} />
         Audio et voix
       </Link>
       <header className={s.hero}>
-        <div className={s.heroIcon}>
-          <AudioLines size={36} />
-        </div>
         <div>
-          <span className={s.eyebrow}>ATELIER D’ÉCOUTE</span>
+          <span className={s.eyebrow}>Atelier d’écoute</span>
           <h1>Trouver des voix qui sonnent juste.</h1>
           <p>Le même français. Plusieurs moteurs. Votre écoute décide.</p>
         </div>
-        <FlaskConical className={s.heroDrawing} size={112} strokeWidth={0.8} />
       </header>
       <div className={s.notice}>
         <Headphones size={20} />
@@ -486,10 +484,10 @@ export default function AudioLab() {
         </div>
       )}
       <ElevenLabsLab scenario={scenario} onReady={markReady} />
-      <section className={s.section} aria-label="Configuration des essais">
+      <section className={`material-panel ${s.section}`} aria-label="Configuration des essais">
         <div className={s.sectionHeading}>
           <div>
-            <span className={s.eyebrow}>01 · LE TEXTE</span>
+            <span className={s.eyebrow}>Étape 1 · Le texte</span>
             <h2>Un scénario commun</h2>
           </div>
           <MessageCircle size={24} />
@@ -619,7 +617,7 @@ export default function AudioLab() {
         </div>
         <div className={s.sectionHeading}>
           <div>
-            <span className={s.eyebrow}>02 · LES MOTEURS</span>
+            <span className={s.eyebrow}>Étape 2 · Les moteurs</span>
             <h2>Choisissez vos comparaisons</h2>
           </div>
           <TooltipButton
@@ -717,12 +715,12 @@ export default function AudioLab() {
         </div>
       </section>
       <section
-        className={s.section}
+        className={`material-panel ${s.section}`}
         aria-label="Comparaison des enregistrements"
       >
         <div className={s.sectionHeading}>
           <div>
-            <span className={s.eyebrow}>03 · COMPARER</span>
+            <span className={s.eyebrow}>Étape 3 · Comparer</span>
             <h2>Vos échantillons</h2>
             <p>
               {snapshot.runs.length} enregistrement
@@ -888,7 +886,7 @@ export default function AudioLab() {
           <div className={s.listening}>
             <div className={s.sectionHeading}>
               <div>
-                <span className={s.eyebrow}>À L’ÉCOUTE</span>
+                <span className={s.eyebrow}>À l’écoute</span>
                 <h2>
                   {blind ? "Échantillon sélectionné" : selected.profile.name}
                 </h2>

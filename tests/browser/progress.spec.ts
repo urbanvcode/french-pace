@@ -161,6 +161,103 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
+// The readability pass (10 Nov): heading icons in colour, the name over a quieter meta line, a
+// session's kind as a small mark, helper text behind an info tip, rows that lift, nothing idle.
+test.describe("readability", () => {
+  for (const theme of ["light", "dark"])
+    test(`the design language holds, info tip open: ${theme}`, async ({ page }) => {
+      await open(page, theme, 1440);
+      await expectConformance(page, SCOPE, [
+        { name: "at rest" },
+        { name: "info tip open", open: async (p) => p.locator("[data-page=progress] [data-info-tip]").first().focus() },
+      ]);
+    });
+
+  for (const theme of ["light", "dark"])
+    test(`each panel's heading has an icon in colour: ${theme}`, async ({ page }) => {
+      await open(page, theme, 1440);
+      for (const name of ["Vos compétences", "Au total", "Dernières séances"]) {
+        const heading = page.getByRole("region", { name }).locator("[data-tone]").first();
+        await expect(heading.locator("svg"), name).toBeVisible();
+        const [icon, words] = await heading.evaluate((el) => [
+          getComputedStyle(el.querySelector("svg")!).color,
+          getComputedStyle(el).color,
+        ]);
+        expect(icon, `${name}: the icon has its own colour`).not.toBe(words);
+      }
+    });
+
+  test("a row's name leads, its meta sits beneath, smaller or quieter", async ({ page }) => {
+    await open(page, "light", 1440);
+    for (const row of [
+      page.locator("[data-part=recent] a").first(),
+      page.locator("[data-part=skills] a").first(),
+    ]) {
+      const [name, meta] = [row.locator("[data-part=row-name]"), row.locator("[data-part=row-meta]")];
+      const look = await Promise.all(
+        [name, meta].map((el) =>
+          el.evaluate((node) => {
+            const s = getComputedStyle(node);
+            const r = node.getBoundingClientRect();
+            return { size: parseFloat(s.fontSize), weight: Number(s.fontWeight), colour: s.color, top: r.top, bottom: r.bottom };
+          }),
+        ),
+      );
+      expect(look[0].weight).toBe(500);
+      expect(look[1].size).toBeLessThan(look[0].size);
+      expect(look[1].colour).not.toBe(look[0].colour);
+    }
+    // In « Dernières séances » the meta is below the name; each row leads with its kind's mark.
+    const recent = page.locator("[data-part=recent] a").first();
+    const [n, m] = [
+      (await recent.locator("[data-part=row-name]").boundingBox())!,
+      (await recent.locator("[data-part=row-meta]").boundingBox())!,
+    ];
+    expect(m.y).toBeGreaterThanOrEqual(n.y + n.height - 1);
+    await expect(page.locator("[data-part=recent] a [data-tone]")).toHaveCount(5);
+    // The vocabulary revision carries the vocabulary colour, the writing one the writing colour.
+    await expect(page.locator("[data-part=recent] a").filter({ hasText: "Vocabulaire" }).first().locator("[data-tone]")).toHaveAttribute("data-tone", "vocabulary");
+    await expect(page.locator("[data-part=recent] a").filter({ hasText: "Le télétravail" }).locator("[data-tone]")).toHaveAttribute("data-tone", "writing");
+  });
+
+  test("the helper text sits behind an info tip, reachable by keyboard", async ({ page }) => {
+    await open(page, "light", 1440);
+    const panel = page.getByRole("region", { name: "Vos compétences" });
+    await expect(panel.getByText("Chaque barre compte", { exact: false })).toHaveCount(0);
+    await panel.locator("[data-info-tip]").focus();
+    await expect(page.getByRole("tooltip")).toContainText("Chaque barre compte vos séances terminées");
+  });
+
+  test("a row rises a little on hover; with reduced motion it stays put", async ({ page }) => {
+    await open(page, "dark", 1440);
+    const row = page.locator("[data-part=recent] a").first();
+    expect(await row.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+    await row.hover();
+    await expect.poll(() => row.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBeLessThan(0);
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await row.hover();
+    await page.waitForTimeout(300);
+    expect(await row.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  });
+
+  test("the panels arrive in order, and nothing runs while idle", async ({ page }) => {
+    await open(page, "light", 1440);
+    const order = await page
+      .locator("[data-page=progress] section.motion-enter")
+      .evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--motion-order") || 0)));
+    expect(order).toEqual([1, 2, 3]);
+    await page.waitForTimeout(2000);
+    const running = await page.evaluate(() =>
+      document.getAnimations().filter((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
+        return a.playState === "running" && !!target?.closest("[data-page=progress]");
+      }).length,
+    );
+    expect(running).toBe(0);
+  });
+});
+
 for (const width of [1440, 1024, 768, 390])
   test(`${width}: no sideways scroll, the title clears the circle, nothing under the row`, async ({ page }) => {
     await open(page, "light", width, 900);
@@ -172,7 +269,10 @@ for (const width of [1440, 1024, 768, 390])
       const underCircle = !!c && h1.left < c.right && c.left < h1.right && h1.top < c.bottom && c.top < h1.bottom;
       window.scrollTo(0, document.documentElement.scrollHeight);
       await new Promise((resolve) => setTimeout(resolve, 200));
-      const shelf = document.querySelector("[data-shelf]")?.getBoundingClientRect();
+      // Room for the bottom row at the page's foot. On a phone the shelf is a strip along the top
+      // (12.20), and a row scrolled under it is ordinary scrolling, so only the foot row is checked.
+      const atFoot = document.documentElement.getAttribute("data-shelf-place") === "corner";
+      const shelf = atFoot ? document.querySelector("[data-shelf]")?.getBoundingClientRect() : undefined;
       const underRow = shelf
         ? [...document.querySelectorAll("[data-page=progress] a[href]")]
             .filter((el) => {

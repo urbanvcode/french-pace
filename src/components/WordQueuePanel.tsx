@@ -289,7 +289,7 @@ export default function WordQueuePanel({
             ]}
           />
           {rowsShown && tab === "now" && (
-            <div className={s.groups}>
+            <div className={`scroll-gutter ${s.groups}`}>
               {!groups.length && (
                 <p className={s.empty}>
                   Aucun travail en cours. Ce que vous lancez apparaît ici, et
@@ -317,7 +317,7 @@ export default function WordQueuePanel({
             </div>
           )}
           {rowsShown && tab === "history" && (
-            <div className={s.groups} data-queue-history>
+            <div className={`scroll-gutter ${s.groups}`} data-queue-history>
               {history.length ? (
                 <ul className={s.rows}>
                   {history.slice(0, HISTORY_SHOWN).map((job) => (
@@ -335,7 +335,7 @@ export default function WordQueuePanel({
             </div>
           )}
           {rowsShown && tab === "settings" && (
-            <div className={s.groups}>
+            <div className={`scroll-gutter ${s.groups}`}>
               <QueueSettings
                 choices={choices}
                 onSnapshot={onSnapshot}

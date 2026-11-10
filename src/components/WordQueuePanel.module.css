@@ -180,9 +180,7 @@
 .groups {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  /* Opening a group can start the bar: keep its lane, so the rows don't jump sideways. */
-  scrollbar-gutter: stable;
+  /* The scroller and its bar's own lane come from scrollbars.css (.scroll-gutter). */
 }
 .group {
   border-top: 1px solid var(--line);

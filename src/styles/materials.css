@@ -368,6 +368,7 @@ dialog[data-floating-clear]:modal,
   }
   .material-frost,
   .material-panel,
+  .material-panel[data-tint],
   .material-dialog,
   .material-liquid,
   .material-liquid.material-refract,

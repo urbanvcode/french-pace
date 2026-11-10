@@ -4,7 +4,6 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
-  GraduationCap,
   ClipboardCheck,
   Shapes,
   FileBadge,
@@ -84,6 +83,26 @@ import {
   FileAudio,
   Ellipsis,
   FlaskConical,
+  Palette,
+  GraduationCap,
+  PlugZap,
+  Database,
+  Stethoscope,
+  Download,
+  Upload,
+  KeyRound,
+  EyeOff,
+  Sun,
+  Moon,
+  Monitor,
+  HardDrive,
+  LifeBuoy,
+  Terminal,
+  Accessibility,
+  TextCursorInput,
+  Info,
+  AudioWaveform,
+  Type,
 } from "lucide-react";
 
 export {
@@ -241,6 +260,30 @@ export const ExamIcon = FileBadge;
 export const StatusIcon = CircleDot;
 export const StageIcon = Signpost;
 export const DateIcon = CalendarRange;
+
+/* Readability pass (Planifier, Mes progrès): a longer explanation kept behind a small info mark. */
+export const InfoIcon = Info;
+
+/* 12.10, Réglages: each section's mark and the settings' own actions. */
+export const AppearanceIcon = Palette;
+export const LearningIcon = GraduationCap;
+export const ConnectionIcon = PlugZap;
+export const DataIcon = Database;
+export const DiagnosticIcon = Stethoscope;
+export const DownloadIcon = Download;
+export const UploadIcon = Upload;
+export const KeyIcon = KeyRound;
+export const ConcealIcon = EyeOff;
+export const LightThemeIcon = Sun;
+export const DarkThemeIcon = Moon;
+export const SystemThemeIcon = Monitor;
+export const StorageIcon = HardDrive;
+export const GuideIcon = LifeBuoy;
+export const CommandIcon = Terminal;
+export const AccessibilityIcon = Accessibility;
+export const WritingAidIcon = TextCursorInput;
+export const VoiceIcon = AudioWaveform;
+export const TextSizeIcon = Type;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

@@ -183,6 +183,7 @@ export function Confirmation({
   cancelLabel = "Annuler",
   confirmLabel = "Confirmer",
   destructive = false,
+  choiceLabel = "Confirmer votre choix",
 }: {
   open: boolean;
   onCancel: () => void;
@@ -193,6 +194,7 @@ export function Confirmation({
   cancelLabel?: string;
   confirmLabel?: string;
   destructive?: boolean;
+  choiceLabel?: string;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
   return (
@@ -207,7 +209,7 @@ export function Confirmation({
       initialFocus={cancel}
       className={s.confirmation}
       actions={
-        <ControlGroup bare aria-label="Confirmer votre choix" className={s.choice}>
+        <ControlGroup bare aria-label={choiceLabel} className={s.choice}>
           <ControlButton
             ref={cancel}
             variant="icon"

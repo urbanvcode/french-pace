@@ -36,8 +36,9 @@ import type {
 import styles from "./ReadingExamPlayer.module.css";
 import ExamResults from "@/components/exams/ExamResults";
 import PracticeTimer, {
-  practiceElapsedSeconds,
+  legacyPracticeClock,
 } from "@/components/exams/PracticeTimer";
+import type { PauseReason } from "@/lib/exams/practice-timer";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import AttemptHistory from "@/components/exams/AttemptHistory";
 
@@ -357,6 +358,7 @@ export default function ReadingExamPlayer({
         lessonId,
         action: "start",
         sessionId: cached.sessionId,
+        legacyClock: legacyPracticeClock(cached.sessionId),
       })
         .then(async (reply) => {
           if (!active) return;
@@ -435,7 +437,7 @@ export default function ReadingExamPlayer({
           sessionId,
           action: "save",
           ...next,
-          activePracticeSeconds: practiceElapsedSeconds(sessionId),
+          legacyClock: legacyPracticeClock(sessionId),
         });
         if (reply.result) adopt(reply);
       })
@@ -444,6 +446,34 @@ export default function ReadingExamPlayer({
           `Enregistrement interrompu : ${e.message}. Vos réponses sont conservées dans ce navigateur.`,
         );
       });
+  }
+  /** Pause or resume, in turn with the saves; only the clock is taken from the reply. */
+  function clockAction(action: "pause" | "resume", reason: PauseReason) {
+    if (!session || result) return Promise.resolve();
+    const sessionId = session.sessionId;
+    const work = queue.current
+      .catch(() => {})
+      .then(async () => {
+        const reply = await post<Reply>(
+          "/api/reading/exam/session",
+          {
+            lessonId,
+            sessionId,
+            action,
+            pauseReason: reason,
+            legacyClock: legacyPracticeClock(sessionId),
+          },
+          { keepalive: action === "pause" && reason === "hidden" },
+        );
+        offset.current = reply.serverNow - Date.now();
+        setSession((current) =>
+          current?.sessionId === reply.sessionId
+            ? { ...current, meta: reply.meta, serverNow: reply.serverNow }
+            : current,
+        );
+      });
+    queue.current = work.catch(() => {});
+    return work;
   }
   async function finish() {
     if (!session || finishing.current || result) return;
@@ -458,7 +488,7 @@ export default function ReadingExamPlayer({
           sessionId: session.sessionId,
           action: "finish",
           ...snapshot.current,
-          activePracticeSeconds: practiceElapsedSeconds(session.sessionId),
+          legacyClock: legacyPracticeClock(session.sessionId),
         }),
       );
       setConfirmFinish(false);
@@ -666,8 +696,13 @@ export default function ReadingExamPlayer({
             {!result && session.meta.mode === "practice" && (
               <PracticeTimer
                 key={session.sessionId}
+                mode="practice"
                 attemptId={session.sessionId}
+                timer={session.meta.timer}
+                serverOffset={offset.current}
                 recommendedSeconds={exam.durationSeconds}
+                onPause={(reason) => clockAction("pause", reason)}
+                onResume={(reason) => clockAction("resume", reason)}
               />
             )}
             {!result && session.meta.mode === "practice" && (
@@ -689,11 +724,13 @@ export default function ReadingExamPlayer({
                 <CheckCircle2 size={16} /> Correction immédiate
               </button>
             )}
-            {!result && seconds !== null && (
-              <strong role="timer" className={styles.timer}>
-                {Math.floor(seconds / 60)}:
-                {String(seconds % 60).padStart(2, "0")}
-              </strong>
+            {!result && session.meta.mode === "simulation" && (
+              <PracticeTimer
+                mode="simulation"
+                deadlineAt={deadline}
+                totalSeconds={exam.durationSeconds}
+                serverOffset={offset.current}
+              />
             )}
             {result ? (
               <span className="badge">

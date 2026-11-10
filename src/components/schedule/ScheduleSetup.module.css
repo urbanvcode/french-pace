@@ -65,6 +65,9 @@
   padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
 }
+.phaseName {
+  font-weight: 500;
+}
 .route {
   margin: 0;
   font-size: var(--type-3xl);
