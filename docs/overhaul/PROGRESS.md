@@ -7707,3 +7707,31 @@ Réglages (`app/settings`, every tab, `AudioSettingsPanel`, the audio lab's basi
 - Switches, sliders and choices are the app's own everywhere in Réglages; resets and restores always ask first.
 - Réglages reads fully in English when you choose English, confirmations included.
 - The audio settings are split into voice, recognition and storage, the microphone test opens only when you start it, and the queue's settings panel no longer scrolls sideways.
+
+### M.2 follow-up: the wrong-corrections fix and the final re-measure (10 Nov 2026)
+
+The user chose: fix the miss, re-measure, then merge. The overhaul tip was merged in first (`44ae27ae`, then `cd7eed34` at 1.7.16+5), so the measured code is the code that merges.
+
+**The fix, `writing-judgement-v2`** (`7d049194`): punctuation is always stored as a suggestion; where usage accepts two forms the learner's stands; a more precise word is a suggestion; one fault is one correction quoting its whole word group, and a quote found twice in the text gets one repair round (on the last round it keeps its first place). Three unit tests failed before it and pass now.
+
+**Final table, run 2 on the final code** (full table with M.1 and run 1 in the report):
+
+| Target | Result | |
+|---|---:|---|
+| Same level re-marked, 90% | Practice 43 of 45 (96%) | Pass |
+| Faults caught, 90% | Practice 100%, Free 95%, Activity 100%, Exam 96% | Pass |
+| False errors on clean texts, at most 15% | 0 on every screen | Pass |
+| Wrong corrections on learner texts, at most 15% | Practice 1 of 25 (4%), Free 4%, Activity 0%, Exam 4% | Pass |
+| Within one level, 90% | 100% on every screen | Pass |
+| Same level across screens, 80% | 60 of 72 (83%); 84% with Activity | Pass |
+
+Judges for corrections M.1's panel never saw: Opus and Sonnet, blind (Fable needs the user's yes). Run 1 re-scored on them: Practice 3 of 25 (12%). Free's earlier 98 → 90% was half sample size and half a fault caught in two pieces the rule couldn't count; the whole-group rule brings it to 95%. Run 2: 178 Luna calls; 2 reads failed on the provider at the account's limit and were re-read; Activity's repairs rose to 16 in 21 reads.
+
+**Final checks on the merged source:** see the line below, filled when the run ends.
+
+**Changelog bullets** (learner words, these replace the earlier four):
+- Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
+- A text that doesn't answer the question gets a low mark and says so, and still tells you what level your French shows.
+- Fewer corrections of things that weren't wrong: a comma choice is only a suggestion, and a form French accepts is left alone.
+- Exam writing results keep the same five criteria and now hold corrections for each task; a mixed result shows a wider range.
+- Your recurring writing mistakes now appear in Analyser and Mes tendances.
