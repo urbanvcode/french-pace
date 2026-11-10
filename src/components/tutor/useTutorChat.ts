@@ -24,6 +24,7 @@ type Settings = {
   active: boolean;
   provider: string;
   level: string;
+  depth: "fast" | "normal" | "detailed";
   frenchOnly: boolean;
   exclude: readonly string[];
   context: ContextPack | null;
@@ -140,6 +141,7 @@ export function useTutorChat(settings: Settings) {
           provider: settings.provider,
           form,
           level: settings.level,
+          depth: settings.depth,
           frenchOnly: settings.frenchOnly,
           conversationId: conversationId ?? undefined,
           turnId,

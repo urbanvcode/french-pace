@@ -222,3 +222,69 @@ test("a turn whose model sends no next steps still gets them, from the fallback,
   assert.equal(reply.tutor.next?.source, "fallback");
   assert.ok((reply.tutor.next?.steps.length ?? 0) >= 2);
 });
+
+/* The new reply pieces (11 Nov): word order, matching pairs, conjugation, role-play, and the depth. */
+import { readReply, replyToText } from "../src/lib/tutor/parts";
+import { replyLimits } from "../src/lib/tutor/prompt";
+import { shuffled } from "../src/lib/tutor/shuffle";
+
+const limits = { maxParts: 8, learnerText: "Bonjour" };
+
+test("word order, matching, conjugation and a scene are read; broken ones are dropped, not the reply", () => {
+  const { parts, dropped } = readReply(
+    {
+      parts: [
+        { kind: "text", text: "On s'entraîne." },
+        { kind: "order", prompt: "Dans l'ordre.", words: ["Je", "ne", "sais", "pas"] },
+        { kind: "order", prompt: "Rien à faire.", words: ["la", "la", "la"] },
+        { kind: "match", prompt: "Associez.", pairs: [["je", "vais"], ["tu", "vas"], ["il", "va"]] },
+        { kind: "match", prompt: "Deux fois le même.", pairs: [["je", "vais"], ["je", "vas"], ["il", "va"]] },
+        { kind: "conjugation", verb: "aller", tenses: [{ tense: "présent", forms: ["je vais", "tu vas", "il va", "nous allons", "vous allez", "ils vont"] }] },
+        { kind: "conjugation", verb: "être", tenses: [{ tense: "présent", forms: ["je suis", "tu es"] }] },
+        { kind: "scene", title: "À la gare", character: "Le guichetier", line: "Bonjour, où allez-vous ?" },
+      ],
+    },
+    limits,
+  );
+  assert.deepEqual(parts.map((part) => part.kind), ["text", "order", "match", "conjugation", "scene"]);
+  assert.deepEqual(dropped.map((item) => item.kind), ["order", "match", "conjugation"]);
+  const plain = replyToText(parts);
+  assert.match(plain, /Conjugaison de aller/);
+  assert.match(plain, /Le guichetier : Bonjour/);
+});
+
+test("a scene offers the learner's lines as choices even without a question mark", () => {
+  const scene: TutorPart = { kind: "scene", title: "À la gare", character: "Le guichetier", line: "Bonjour." };
+  const next = readNext({ next: { choices: ["Un billet pour Lyon.", "Bonjour monsieur."] } }, [scene]);
+  assert.deepEqual(next?.choices, ["Un billet pour Lyon.", "Bonjour monsieur."]);
+});
+
+test("the shuffle is stable for the same words and never the right order", () => {
+  for (const words of [["a", "b"], ["Je", "ne", "sais", "pas"], ["un", "deux", "trois", "quatre", "cinq", "six"]]) {
+    const first = shuffled(words, (word) => word);
+    assert.deepEqual(shuffled(words, (word) => word), first);
+    assert.notDeepEqual(first, words.map((_, index) => index));
+    assert.deepEqual([...first].sort((a, b) => a - b), words.map((_, index) => index));
+  }
+});
+
+test("Rapide, Normal and Détaillé set the reply's room; normal is the form's own", () => {
+  assert.deepEqual(replyLimits("full"), { maxParts: 8, words: 220 });
+  assert.deepEqual(replyLimits("full", "fast"), { maxParts: 3, words: 80 });
+  assert.deepEqual(replyLimits("full", "detailed"), { maxParts: 12, words: 450 });
+  assert.ok(replyLimits("mini", "detailed").maxParts < replyLimits("full", "detailed").maxParts);
+  const fast = buildTutorPrompt({ form: "full", depth: "fast", level: "B1", frenchOnly: true, history: [], message: "Bonjour" });
+  const detailed = buildTutorPrompt({ form: "full", depth: "detailed", level: "B1", frenchOnly: true, history: [], message: "Bonjour" });
+  assert.match(fast, /Mode rapide/);
+  assert.match(detailed, /Mode détaillé/);
+  assert.match(detailed, /450 mots/);
+});
+
+test("a detailed turn may keep more parts than a normal one", async () => {
+  const many = Array.from({ length: 11 }, (_, index) => ({ kind: "text", text: `Partie ${index + 1}.` }));
+  const call = async () => JSON.stringify({ parts: many });
+  const normal = await runTutorTurn(input(), call);
+  const detailed = await runTutorTurn(input({ depth: "detailed" }), call);
+  assert.equal(normal.tutor.parts.length, 8);
+  assert.equal(detailed.tutor.parts.length, 11);
+});

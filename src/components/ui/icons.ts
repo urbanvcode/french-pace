@@ -4,6 +4,9 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  Zap,
+  AlignLeft,
+  AlignJustify,
   TextQuote,
   MessageCircleQuestion,
   Lightbulb,
@@ -410,3 +413,7 @@ export const AskExplainIcon = Lightbulb;
 export const AskSimplerIcon = Feather;
 export const AskDeeperIcon = Microscope;
 export const AskPracticeIcon = PenLine;
+/* How deep the tutor's replies go: Rapide, Normal, Détaillé. */
+export const DepthFastIcon = Zap;
+export const DepthNormalIcon = AlignLeft;
+export const DepthDetailedIcon = AlignJustify;

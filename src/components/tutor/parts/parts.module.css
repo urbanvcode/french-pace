@@ -261,3 +261,200 @@
   background: var(--surface-soft) !important;
   color: var(--ink) !important;
 }
+
+/* The word an example or a rule's sample is about, cited between « » by the tutor: highlighted in the
+ * part's own tone, never green. */
+.exampleText :global(.inline-quoted-term),
+.ruleLine dd :global(.inline-quoted-term) {
+  padding: 0 var(--space-1);
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--highlight-tone) calc(var(--tint-share) * 2), transparent);
+  color: var(--ink);
+  font-weight: 600;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.exampleText {
+  --highlight-tone: var(--skill-listening);
+}
+.ruleLine dd {
+  --highlight-tone: var(--skill-grammar);
+}
+
+/* Mini exercises: word order and matching pairs. Tiles are tap targets; green only once right. */
+.practice {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.tile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.3;
+  box-shadow: var(--shadow-control);
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    color var(--motion-base),
+    transform var(--motion-base);
+}
+.tile:hover:not([aria-disabled="true"]) {
+  border-color: var(--line-strong);
+  transform: translateY(calc(-1 * var(--motion-lift)));
+}
+.tile[aria-disabled="true"] {
+  cursor: default;
+}
+/* A word already placed leaves an empty slot in the bank: quiet, never faded as a whole. */
+.tile[data-used] {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+}
+.tile[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.tile[data-state="right"] {
+  border-color: transparent;
+  background: var(--state-correct-soft);
+  box-shadow: none;
+  color: var(--state-correct-ink);
+}
+.orderLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line-strong);
+}
+.orderLine[data-state="right"] .tilePlaced {
+  border-color: transparent;
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.orderLine[data-state="wrong"] {
+  border-bottom-color: var(--state-incorrect);
+}
+.orderHint {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.tileBank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.practiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.practiceDone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+}
+.matchGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.matchColumn {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.matchTile {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+
+/* Conjugation: the six persons under each tense, up to three side by side. */
+.conjugation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-4);
+}
+.tense {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+.tenseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.forms {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* Role-play: the character's line, with who says it. */
+.sceneLine {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.sceneWho {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+/* A legacy dark rule paints every plain button: tiles keep their own surfaces. */
+:global(html[data-theme="dark"]) .tile {
+  border-color: var(--line) !important;
+  background: var(--surface-card) !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .tile[data-used] {
+  background: transparent !important;
+  color: transparent !important;
+}
+:global(html[data-theme="dark"]) .tile[data-state="right"],
+:global(html[data-theme="dark"]) .orderLine[data-state="right"] .tilePlaced {
+  border-color: transparent !important;
+  background: var(--state-correct-soft) !important;
+  color: var(--state-correct-ink) !important;
+}
+:global(html[data-theme="dark"]) .tile[aria-pressed="true"] {
+  border-color: var(--ink) !important;
+}
+@media (max-width: 560px) {
+  .matchGrid {
+    gap: var(--space-2);
+  }
+}

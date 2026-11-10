@@ -8,6 +8,10 @@ import LottieMark from "@/components/ui/LottieMark";
 import {
   ActivityIcon,
   ContinueIcon,
+  DialogueIcon,
+  LinkIcon,
+  SequenceIcon,
+  TableIcon,
   CorrectIcon,
   EditIcon,
   ExpressionIcon,
@@ -30,6 +34,7 @@ import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
 import { runTutorAction, safeHref, type TutorActionResult } from "@/lib/tutor/actions";
 import { exerciseActions, type TutorAction, type TutorPart } from "@/lib/tutor/parts";
+import { MatchPart, OrderPart } from "./Practice";
 import { hasSentence, readableText } from "./readable-text";
 import s from "./parts.module.css";
 
@@ -53,6 +58,10 @@ const partLook = {
   tip: { icon: HintIcon, label: "Conseil", tone: "var(--tone-sand)" },
   quiz: { icon: FlagIcon, label: "Quiz", tone: "var(--skill-grammar)" },
   exercise: { icon: ActivityIcon, label: "Exercice", tone: "var(--skill-grammar)" },
+  order: { icon: SequenceIcon, label: "Remettre dans l’ordre", tone: "var(--skill-grammar)" },
+  match: { icon: LinkIcon, label: "Associer", tone: "var(--skill-vocabulary)" },
+  conjugation: { icon: TableIcon, label: "Conjugaison", tone: "var(--skill-grammar)" },
+  scene: { icon: DialogueIcon, label: "Jeu de rôle", tone: "var(--skill-speaking)" },
 } as const;
 
 /** French the learner can click: the shared word menu, with cited terms emphasised. */
@@ -377,6 +386,74 @@ function PartView({ part, onAction }: { part: TutorPart; onAction: OnTutorAction
         <div className={s.part} data-part={part.kind}>
           <PartHead kind="quiz" />
           <QuizPart part={part} />
+        </div>
+      );
+    case "order":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="order" />
+          <OrderPart part={part} />
+        </div>
+      );
+    case "match":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="match" />
+          <MatchPart part={part} />
+        </div>
+      );
+    case "conjugation":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="conjugation" />
+          <div className={s.wordRow}>
+            <strong className={s.word}>
+              <Words text={part.verb} context={part.meaning} />
+            </strong>
+            {part.meaning && <span className={s.quiet}>{part.meaning}</span>}
+          </div>
+          <div className={s.conjugation} data-tenses={part.tenses.length}>
+            {part.tenses.map((tense) => (
+              <div key={tense.tense} className={s.tense}>
+                <div className={s.tenseHead}>
+                  <span>{tense.tense}</span>
+                  <ListenButton text={tense.forms.join(", ")} what={`le ${tense.tense}`} />
+                </div>
+                <ol className={s.forms}>
+                  {tense.forms.map((form, index) => (
+                    <li key={index}>
+                      <Words text={form} context={`${part.verb}, ${tense.tense}`} />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+          {part.note && (
+            <p className={s.quiet}>
+              <Words text={part.note} />
+            </p>
+          )}
+        </div>
+      );
+    case "scene":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="scene">
+            <ListenButton text={part.line} what="la réplique" />
+          </PartHead>
+          <strong className={s.partTitle}>{part.title}</strong>
+          {part.setting && (
+            <p className={s.quiet}>
+              <Words text={part.setting} />
+            </p>
+          )}
+          <p className={s.sceneLine}>
+            <span className={s.sceneWho}>{part.character}</span>
+            <span>
+              <Words text={part.line} />
+            </span>
+          </p>
         </div>
       );
     case "exercise": {

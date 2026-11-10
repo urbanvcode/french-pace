@@ -3,7 +3,7 @@ import { generate, providers, type Provider } from "@/lib/ai/client";
 import { GENERATION_PROVIDERS } from "@/lib/generation/providers";
 import { attachedLabels, targetsFrom } from "@/lib/tutor/context";
 import { classifyTutorFailure, tutorErrorResponse, TutorError } from "@/lib/tutor/errors";
-import { buildTutorPrompt, FORM_LIMITS } from "@/lib/tutor/prompt";
+import { buildTutorPrompt, FORM_LIMITS, replyLimits } from "@/lib/tutor/prompt";
 import { checkReplyQuizzes, withinLimit, type QuizCallPurpose } from "@/lib/tutor/quiz-check";
 import { askForReply } from "@/lib/tutor/reply";
 import { tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
@@ -80,6 +80,7 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
   const targets = targetsFrom(input.context, sections);
   const prompt = buildTutorPrompt({
     form: input.form,
+    depth: input.depth,
     level: input.level,
     frenchOnly: input.frenchOnly,
     history,
@@ -93,7 +94,7 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     const left = REPLY_LIMIT_MS - (Date.now() - started);
     return withinLimit(left, stop, (limit) => call(text, input, "reply", limit));
   }, {
-    maxParts: FORM_LIMITS[input.form].maxParts,
+    maxParts: replyLimits(input.form, input.depth).maxParts,
     learnerText: input.text,
     targets: Object.fromEntries(targets.map((target) => [target.ref, target.href])),
   });

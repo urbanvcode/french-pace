@@ -20,8 +20,10 @@ const Composer = forwardRef<
     /** Given only on a connection that accepts pictures: the control, paste and drop all need it. */
     onImage?: (file: File) => void;
     placeholder?: string;
+    /** Beside the send button: how deep the reply goes. */
+    tools?: ReactNode;
   }
->(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage, placeholder }, ref) {
+>(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage, placeholder, tools }, ref) {
   const picker = useRef<HTMLInputElement>(null);
   const canSend = !disabled && !sending && !waitingForConnection && !!value.trim();
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -95,6 +97,7 @@ const Composer = forwardRef<
           onKeyDown={onKeyDown}
           onPaste={onPaste}
         />
+        {tools}
         <ControlButton variant="icon" emphasis tooltip="Envoyer" type="submit" disabled={!canSend}>
           <SendIcon size={iconSize.md} />
         </ControlButton>

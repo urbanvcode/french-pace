@@ -118,7 +118,8 @@ export function readNext(value: unknown, parts: readonly TutorPart[], limits: Ne
   }
   const hasQuiz = parts.some((part) => part.kind === "quiz");
   const choices: string[] = [];
-  if (!hasQuiz && asksTheLearner(parts))
+  // A scene always waits for the learner's line; otherwise only a question to the learner does.
+  if (!hasQuiz && (asksTheLearner(parts) || parts.some((part) => part.kind === "scene")))
     for (const entry of Array.isArray(rawChoices) ? rawChoices : []) {
       if (choices.length === NEXT_LIMITS.choices) break;
       const parsed = text(NEXT_LIMITS.choiceText).safeParse(tidyLine(entry));
@@ -163,6 +164,9 @@ export function fallbackNext(
   if (has("word")) wanted.push(STEP.example(" avec ce mot"), STEP.quiz(" sur ce mot"));
   if (has("trap")) wanted.push(STEP.quiz(" sur ce piège"));
   if (has("example") && !has("word")) wanted.push(STEP.practice);
+  if (has("order") || has("match")) wanted.push({ kind: "reply", intent: "practice", text: "Encore un exercice comme celui-ci." });
+  if (has("conjugation")) wanted.push(STEP.quiz(" sur ce verbe"), STEP.example(" avec ce verbe"));
+  if (has("scene")) wanted.push({ kind: "reply", intent: "other", text: "Changeons de scène." }, { kind: "reply", intent: "explain", text: "Sortons du jeu : un bilan." });
   wanted.push(STEP.example(), STEP.simpler, STEP.deeper);
   const plan = sections.find((section) => section.key === "plan")?.starter;
   const planStep: NextStep | null = plan ? { kind: "reply", intent: "plan", text: plan.text } : null;

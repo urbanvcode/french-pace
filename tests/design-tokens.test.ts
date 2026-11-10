@@ -264,6 +264,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
     "src/components/reading/ReadingExamPlayer.module.css",
+    // The tutor's word order and matching pairs, once right.
+    "src/components/tutor/parts/parts.module.css",
     "src/components/ui/AnswerRow.module.css",
     "src/components/ui/Badge.module.css",
     "src/styles/tokens.css",

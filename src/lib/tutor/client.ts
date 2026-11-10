@@ -11,6 +11,7 @@ export type TutorFailure = TutorErrorBody["error"];
 export type TurnRequest = {
   provider: string;
   form: "full" | "mini";
+  depth?: "fast" | "normal" | "detailed";
   level: string;
   frenchOnly: boolean;
   conversationId?: string;

@@ -202,8 +202,9 @@ test("the prompt is warmer, shorter than the old one, and shared between forms",
   const mini = buildTutorPrompt({ ...promptInput, form: "mini" });
   assert.doesNotMatch(full, /élite|IMPÉRATIVEMENT/);
   assert.match(full, /chaleureux/);
-  // The next steps written with the reply (tutor redesign, 11 Nov) add about 600 characters to 4,300.
-  assert.ok(full.length < 5000, `prompt is ${full.length}`);
+  // Tutor redesign, 11 Nov: next steps, word order, matching, conjugation, role-play and the depth
+  // rule take it from 4,300 to about 6,200 characters (about 500 tokens more per turn).
+  assert.ok(full.length < 6500, `prompt is ${full.length}`);
   assert.match(mini, /90 mots au plus/);
   assert.doesNotMatch(full, /90 mots au plus/);
   for (const shared of ["chaleureux", '"kind":"quiz"', "Jamais de réponse à écrire", "aucune part \"correction\""]) {

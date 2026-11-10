@@ -6,21 +6,25 @@ import ControlButton from "@/components/ui/ControlButton";
 import { OptionsIcon, iconSize } from "@/components/ui/icons";
 import Popover from "@/components/ui/Popover";
 import Toggle from "@/components/ui/Toggle";
-import { CEFR_LEVELS } from "@/lib/tutor/prompt";
+import { CEFR_LEVELS, TUTOR_DEPTHS, type TutorDepth } from "@/lib/tutor/prompt";
 import s from "./TutorPage.module.css";
 
 const LEVEL_KEY = "frenchprep:tutor-level";
 const FRENCH_KEY = "frenchprep:tutor-immersion";
+const DEPTH_KEY = "frenchprep:tutor-depth";
 
 /** The level and French-only choices, saved in the browser under the keys the old tutor used, so a learner keeps theirs. */
 export function useLevelSettings() {
   const [level, setLevelState] = useState("B1");
   const [frenchOnly, setFrenchOnlyState] = useState(true);
+  const [depth, setDepthState] = useState<TutorDepth>("normal");
   useEffect(() => {
     try {
       const saved = localStorage.getItem(LEVEL_KEY);
       if (saved && (CEFR_LEVELS as readonly string[]).includes(saved)) setLevelState(saved);
       setFrenchOnlyState(localStorage.getItem(FRENCH_KEY) !== "false");
+      const savedDepth = localStorage.getItem(DEPTH_KEY);
+      if (savedDepth && (TUTOR_DEPTHS as readonly string[]).includes(savedDepth)) setDepthState(savedDepth as TutorDepth);
     } catch {
       // The defaults stand.
     }
@@ -35,6 +39,11 @@ export function useLevelSettings() {
   return {
     level,
     frenchOnly,
+    depth,
+    setDepth(next: TutorDepth) {
+      setDepthState(next);
+      store(DEPTH_KEY, next);
+    },
     setLevel(next: string) {
       setLevelState(next);
       store(LEVEL_KEY, next);

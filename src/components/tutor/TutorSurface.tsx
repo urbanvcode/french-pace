@@ -12,6 +12,7 @@ import type { TutorForm } from "@/lib/tutor/prompt";
 import { composeStarters } from "@/lib/tutor/starters";
 import AttachedControl from "./AttachedControl";
 import Composer from "./Composer";
+import DepthControl from "./DepthControl";
 import { Greeting, Starters } from "./EmptyState";
 import HistoryPanel from "./HistoryPanel";
 import LevelControl from "./LevelControl";
@@ -128,6 +129,7 @@ export default function TutorSurface({
       onImage={attached.imagesAccepted ? session.attachImage : undefined}
       placeholder={liveNext?.choices.length ? "Ou écrivez votre réponse…" : undefined}
       attached={attachedControl}
+      tools={<DepthControl depth={session.depth} onDepth={session.setDepth} />}
     />
   );
 

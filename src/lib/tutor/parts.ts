@@ -53,6 +53,46 @@ const quizPart = z
     if (/(?<!\p{L})(écrivez|écris|tapez|tape|saisissez|rédigez|complétez par écrit)(?!\p{L})/iu.test(quiz.question))
       context.addIssue({ code: "custom", path: ["question"], message: "réponse à écrire interdite" });
   });
+/** Put the words back in order: the words come in the right order and the screen shuffles them. */
+const orderPart = z
+  .object({
+    kind: z.literal("order"),
+    prompt: line(200),
+    words: z.array(line(40)).min(3).max(10),
+    why: line(300).optional(),
+  })
+  .superRefine((part, context) => {
+    if (new Set(part.words.map(comparable)).size < 2)
+      context.addIssue({ code: "custom", path: ["words"], message: "rien à remettre en ordre" });
+  });
+/** Match each left item with its partner; the screen shuffles the right column. */
+const matchPart = z
+  .object({
+    kind: z.literal("match"),
+    prompt: line(200),
+    pairs: z.array(z.tuple([line(80), line(80)])).min(3).max(5),
+  })
+  .superRefine((part, context) => {
+    for (const side of [0, 1] as const)
+      if (new Set(part.pairs.map((pair) => comparable(pair[side]))).size !== part.pairs.length)
+        context.addIssue({ code: "custom", path: ["pairs"], message: "paires en double" });
+  });
+/** One verb, one to three tenses, the six persons in order. */
+const conjugationPart = z.object({
+  kind: z.literal("conjugation"),
+  verb: line(40),
+  meaning: line(120).optional(),
+  tenses: z.array(z.object({ tense: line(40), forms: z.array(line(60)).length(6) })).min(1).max(3),
+  note: line(300).optional(),
+});
+/** A role-play: the tutor speaks as a character; the learner's possible lines come as choices. */
+const scenePart = z.object({
+  kind: z.literal("scene"),
+  title: line(80),
+  setting: line(200).optional(),
+  character: line(40),
+  line: line(400),
+});
 const exercisePart = z.object({
   kind: z.literal("exercise"),
   title: line(100),
@@ -100,6 +140,10 @@ const partSchemas = {
   trap: trapPart,
   tip: tipPart,
   quiz: quizPart,
+  order: orderPart,
+  match: matchPart,
+  conjugation: conjugationPart,
+  scene: scenePart,
   exercise: exercisePart,
   actions: actionsPart,
 } as const;
@@ -114,6 +158,10 @@ export type TutorPart =
   | z.infer<typeof trapPart>
   | z.infer<typeof tipPart>
   | z.infer<typeof quizPart>
+  | z.infer<typeof orderPart>
+  | z.infer<typeof matchPart>
+  | z.infer<typeof conjugationPart>
+  | z.infer<typeof scenePart>
   | z.infer<typeof exercisePart>
   | z.infer<typeof actionsPart>;
 
@@ -303,6 +351,14 @@ export function replyToText(parts: readonly TutorPart[]) {
           return `Conseil : ${part.title}. ${part.text}`;
         case "quiz":
           return `Quiz : ${part.question}${part.sentence ? ` ${part.sentence}` : ""} (${part.options.join(" / ")}). Réponse : ${part.options[part.answer]}.`;
+        case "order":
+          return `Remettre dans l'ordre : ${part.prompt} (${part.words.join(" ")})`;
+        case "match":
+          return `Associer : ${part.prompt} (${part.pairs.map(([left, right]) => `${left} = ${right}`).join(" ; ")})`;
+        case "conjugation":
+          return `Conjugaison de ${part.verb} : ${part.tenses.map((tense) => `${tense.tense} : ${tense.forms.join(", ")}`).join(" ; ")}`;
+        case "scene":
+          return `Jeu de rôle (${part.title}). ${part.character} : ${part.line}`;
         case "exercise":
           return `Exercice proposé : ${part.title}`;
         case "actions":

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { contextPackSchema, SNAPSHOT_KEYS, type TutorAttachment } from "./context";
 import type { TutorErrorBody } from "./errors";
 import type { TutorPart } from "./parts";
-import { CEFR_LEVELS } from "./prompt";
+import { CEFR_LEVELS, TUTOR_DEPTHS } from "./prompt";
 import type { NextPart } from "./suggestions";
 
 /** A request with `version: 2` gets typed parts and is saved on the server. It is the only kind the route takes. */
@@ -15,6 +15,8 @@ export const TUTOR_TURN_OWNER = "tutor-turn";
 const fields = {
   version: z.literal(TUTOR_CONTRACT_VERSION),
   form: z.enum(["full", "mini"]).default("full"),
+  /** Rapide, Normal or Détaillé; normal when left out. */
+  depth: z.enum(TUTOR_DEPTHS).optional(),
   level: z.enum(CEFR_LEVELS).default("B1"),
   frenchOnly: z.boolean().default(true),
   conversationId: z.string().trim().min(1).max(60).optional(),
