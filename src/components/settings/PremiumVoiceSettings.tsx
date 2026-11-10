@@ -115,7 +115,7 @@ export default function PremiumVoiceSettings() {
         }
         control={
           <>
-            <ControlButton variant="icon" tooltip={en ? "Refresh credits" : "Actualiser les crédits"} disabled={loading} onClick={() => void check()}>
+            <ControlButton variant="icon" size="row" tooltip={en ? "Refresh credits" : "Actualiser les crédits"} disabled={loading} onClick={() => void check()}>
               <RefreshIcon size={iconSize.md} />
             </ControlButton>
             {!account?.configured && !loading && (
