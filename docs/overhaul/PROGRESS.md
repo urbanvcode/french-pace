@@ -8160,3 +8160,13 @@ All 7 pass on the fix. On the old code (`b77fd890`'s CSS and component), the fou
 **Changelog bullets:**
 - The word popup no longer lets the text behind it show through as it appears: it is solid from its first frame and rises gently into place.
 - Moving from word to word, the popup glides to the next word instead of disappearing and coming back, and it doesn't blink when the pointer crosses a gap.
+
+### H.1 part 5: object pronouns (written before any run on them)
+
+The user asked whether hover can tell a direct object (COD) from an indirect one (COI), and handle « en » and « y ». Hover stays local, with no model call.
+- **Labels written first:** `E:\Generation\fp-work\H.1-data\labels-pronouns.mjs` (sha256 `7283cb21…a2285d5e`). 35 items I wrote: « y » 4, « en » 4, « lui / leur » 7, « me, te, se, nous, vous » with their elided forms 14, « le, la, les » after a noun subject 3, articles after a noun 3 so their rows can't regress. Plus 11 held out, real sentences from the study app.
+- **Codes added to `h1-label-score.mjs`:** COD, COI, reflexive, stressed, adverbial (en / y), subject.
+- **Rule:**
+  - right: the function named alone;
+  - partly: named among others (« complément indirect ou forme tonique », « COD ou COI »), a bare « complément » for a COD or COI, or only « pronom »;
+  - wrong: not a pronoun.

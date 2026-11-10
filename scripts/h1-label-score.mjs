@@ -71,6 +71,26 @@ export function readLabel(shown) {
   return { parts, tense, person: person ? `${person[1]}${person[2] === "pluriel" ? "p" : "s"}` : undefined, text, several: /\bou\b/u.test(text) && parts.length > 1 };
 }
 
+// H.1 part 5: what a pronoun does. « complément » alone names an object without saying which.
+const pronounFunctions = [
+  ["pcod", /complément d'objet direct|(?:^|[^\p{L}])cod(?![\p{L}])/u],
+  ["pcoi", /complément d'objet indirect|complément indirect|(?:^|[^\p{L}])coi(?![\p{L}])/u],
+  ["pcomp", /complément(?! d'objet| indirect)/u],
+  ["prefl", /réfléchi/u],
+  ["pton", /tonique/u],
+  ["padv", /adverbial/u],
+  ["psubj", /sujet/u],
+];
+/** Judges a pronoun's function: alone and right, among others, only « pronom », or not a pronoun. */
+function judgeFunction(code, label) {
+  const found = pronounFunctions.filter(([, pattern]) => pattern.test(label.text)).map(([name]) => name);
+  if (found.length === 1 && found[0] === code) return "right";
+  if (found.includes(code)) return "partly";
+  if (found.includes("pcomp") && (code === "pcod" || code === "pcoi")) return "partly";
+  if (label.parts.includes("pron")) return "partly";
+  return "wrong";
+}
+
 const rank = { right: 3, partly: 2, wrong: 1, none: 0 };
 export function judgeLabel(expected, shown) {
   const label = readLabel(shown);
@@ -81,7 +101,9 @@ export function judgeLabel(expected, shown) {
     const [code, tense, person] = raw.replace(/^~/, "").split(":");
     let verdict = "wrong";
     const primary = label.parts[0];
-    if (code === "v") {
+    if (/^p(?:cod|coi|refl|ton|adv|subj)$/u.test(code)) {
+      verdict = judgeFunction(code, label);
+    } else if (code === "v") {
       if (label.parts.includes("v")) {
         const formRight = (!tense || tense === label.tense) && (!person || person === label.person);
         verdict = formRight && (primary === "v" || label.parts.length === 1) ? "right" : "partly";
