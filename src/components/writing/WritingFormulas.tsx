@@ -1,29 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton from "@/components/ui/ControlButton";
 import {
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Route,
-  Quote,
-  Brain,
-  Lightbulb,
-  Info,
-} from "lucide-react";
+  ConcealIcon,
+  ExpressionIcon,
+  HintIcon,
+  InfoIcon,
+  RevealIcon,
+  SequenceIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import type { AssistContent } from "@/lib/writing/assistance";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import s from "./WritingAssistance.module.css";
+import t from "@/components/ui/Type.module.css";
+import { AidFold, AidSteps } from "./AidParts";
+import a from "./WritingAids.module.css";
 
 function FormulaText({ text }: { text: string }) {
   return (
     <>
       {text.split(/(\[[^\]]+\])/g).map((part, index) =>
         part.startsWith("[") && part.endsWith("]") ? (
-          <span key={index} className={s.formulaSlot}>
+          <span key={index} className={a.slot}>
             <InteractiveText text={part} />
           </span>
         ) : (
@@ -34,6 +33,7 @@ function FormulaText({ text }: { text: string }) {
   );
 }
 
+/** « Formules »: set phrases one at a time (with a recall mode), then the text's structures. */
 export default function WritingFormulas({
   content,
 }: {
@@ -50,152 +50,111 @@ export default function WritingFormulas({
     setActive(next);
     setExamplesOpen(false);
   };
+  const recallLabel = recall
+    ? "Afficher toutes les formules"
+    : "M’entraîner de mémoire";
   return (
-    <div className={s.formulaGuide}>
-      <div className={s.flashcardToolbar}>
-        <button
-          type="button"
-          aria-label="Formule précédente"
-          disabled={active === 0}
-          onClick={() => move(active - 1)}
-        >
-          <ChevronLeft size={19} />
-        </button>
-        <span aria-live="polite">
-          {active + 1} / {content.formulas.length}
-        </span>
-        <button
-          type="button"
-          aria-label="Formule suivante"
-          disabled={active === content.formulas.length - 1}
-          onClick={() => move(active + 1)}
-        >
-          <ChevronRight size={19} />
-        </button>
-        <TooltipButton
-          type="button"
-
-          tooltip={
-            recall ? "Afficher toutes les formules" : "M’entraîner de mémoire"
-          }
-          aria-label={
-            recall ? "Afficher toutes les formules" : "M’entraîner de mémoire"
-          }
-          aria-pressed={recall}
-          onClick={() => {
-            setRecall(!recall);
-            setRevealed([]);
-          }}
-        >
-          {recall ? <Eye size={18} /> : <EyeOff size={18} />}
-        </TooltipButton>
-      </div>
-      <nav className={s.formulaIndex} aria-label="Choisir une formule">
-        {content.formulas.map((item, index) => (
-          <TooltipButton
-            key={index}
-            type="button"
-
-            tooltip={item.label}
-            aria-label={`Formule ${index + 1} : ${item.label}`}
-            aria-current={active === index ? "step" : undefined}
-            onClick={() => move(index)}
+    <div className={a.deck}>
+      <AidSteps
+        count={content.formulas.length}
+        active={active}
+        onChange={move}
+        name="Choisir une formule"
+        stepName={(index) => `Formule ${index + 1} : ${content.formulas[index]?.label}`}
+        stepTooltip={(index) => content.formulas[index]?.label || `Formule ${index + 1}`}
+        previousLabel="Formule précédente"
+        nextLabel="Formule suivante"
+        extra={
+          <ControlButton
+            variant="icon"
+            tooltip={recallLabel}
+            aria-label={recallLabel}
+            aria-pressed={recall}
+            onClick={() => {
+              setRecall(!recall);
+              setRevealed([]);
+            }}
           >
-            {index + 1}
-          </TooltipButton>
-        ))}
-      </nav>
+            {recall ? <RevealIcon size={iconSize.md} /> : <ConcealIcon size={iconSize.md} />}
+          </ControlButton>
+        }
+      />
       {card && (
         <section
           key={active}
-          className={s.formulaCard}
+          className={`${a.card} motion-step-forward`}
           aria-label={`Formule ${active + 1}`}
         >
-          <header className={s.formulaTitleRow}>
-            <span className={s.formulaSymbol}>
-              <Quote size={20} aria-hidden="true" />
+          <header className={a.formulaHead}>
+            <span className={a.formulaMark} aria-hidden="true">
+              <ExpressionIcon size={iconSize.md} />
             </span>
-            <div>
-              <span className={s.formulaEyebrow}>
-                <InteractiveText text="FORMULE À RETENIR" />
-              </span>
-              <h4>
-                <InteractiveText text={card.label} />
-              </h4>
-            </div>
+            <h3 className={`${t.body} ${a.cardTitle}`}>
+              <InteractiveText text={card.label} />
+            </h3>
           </header>
           {visible ? (
             <>
-              <blockquote lang="fr">
+              <blockquote className={`${t.body} ${a.formula} motion-fade-in`} lang="fr">
                 <FormulaText text={card.template} />
               </blockquote>
-              <div className={s.formulaDetailControl}>
-                <h5>
-                  <InteractiveText text="Utilisation et exemple" />
-                </h5>
-                <TooltipButton
-                  className={s.aidTool}
-                  tooltip="Quand l’utiliser · exemple"
-                  aria-label="Quand l’utiliser · exemple"
-                  aria-expanded={examplesOpen}
-                  onClick={() => setExamplesOpen(!examplesOpen)}
-                >
-                  <Lightbulb size={18} />
-                </TooltipButton>
-              </div>
-              {examplesOpen && (
-                <div className={s.formulaDetails}>
-                  <div className={s.formulaContext}>
-                    <strong>
-                      <InteractiveText text="Quand l’utiliser" />
-                    </strong>
-                    <p>
-                      <InteractiveText text={card.usage} />
-                    </p>
-                  </div>
-                  <div className={s.formulaExample} lang="fr">
-                    <strong>
-                      <InteractiveText text="Exemple concret" />
-                    </strong>
-                    <p>
-                      <InteractiveText text={card.example} />
-                    </p>
-                  </div>
-                  {card.caution && (
-                    <div className={s.formulaCaution}>
-                      <Info size={16} aria-hidden="true" />
-                      <div>
-                        <strong>
-                          <InteractiveText text="À garder en tête" />
-                        </strong>
-                        <p>
-                          <InteractiveText text={card.caution} />
-                        </p>
-                      </div>
-                    </div>
-                  )}
+              <AidFold
+                label="Quand l’utiliser · exemple"
+                hint="Utilisation et exemple"
+                icon={<HintIcon size={iconSize.md} />}
+                open={examplesOpen}
+                onToggle={() => setExamplesOpen(!examplesOpen)}
+              >
+                <div className={a.note}>
+                  <span className={t.label}>
+                    <InteractiveText text="Quand l’utiliser" />
+                  </span>
+                  <p className={t.body}>
+                    <InteractiveText text={card.usage} />
+                  </p>
                 </div>
-              )}
+                <div className={a.note} lang="fr">
+                  <span className={t.label}>
+                    <InteractiveText text="Exemple concret" />
+                  </span>
+                  <p className={t.body}>
+                    <InteractiveText text={card.example} />
+                  </p>
+                </div>
+                {card.caution && (
+                  <div className={a.caution}>
+                    <InfoIcon size={iconSize.md} aria-hidden="true" />
+                    <div className={a.note}>
+                      <span className={t.label}>
+                        <InteractiveText text="À garder en tête" />
+                      </span>
+                      <p className={t.body}>
+                        <InteractiveText text={card.caution} />
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </AidFold>
             </>
           ) : (
-            <>
-              <p className={s.formulaUsage}>
+            <div className={a.recall}>
+              <p className={t.body}>
                 <InteractiveText text={card.usage} />
               </p>
-              <TooltipButton
-                type="button"
+              <ControlButton
+                variant="icon"
+                size="row"
                 tooltip={`Révéler la formule ${active + 1}`}
                 aria-label={`Révéler la formule ${active + 1}`}
-                className={s.aidTool}
                 onClick={() => setRevealed([...revealed, active])}
               >
-                <Eye size={18} />
-              </TooltipButton>
-            </>
+                <RevealIcon size={iconSize.md} />
+              </ControlButton>
+            </div>
           )}
         </section>
       )}
-      <p className={s.memoryHint}>
+      <p className={t.meta}>
         <InteractiveText
           text={
             recall
@@ -204,81 +163,64 @@ export default function WritingFormulas({
           }
         />
       </p>
-      <section className={s.structureFold}>
-        <header className={s.structureHeader}>
-          <div>
-            <h3>
-              <InteractiveText text="Structures à retenir" />
-            </h3>
-            <p>
-              <InteractiveText text="Le chemin de votre texte" />
-            </p>
-          </div>
-          <TooltipButton
-            className={s.aidTool}
-            tooltip="Structures à retenir"
-            aria-label="Structures à retenir"
-            aria-expanded={structureOpen}
-            onClick={() => setStructureOpen(!structureOpen)}
-          >
-            <Route size={20} />
-          </TooltipButton>
-        </header>
-        {structureOpen &&
-          content.structures.map((recipe, index) => (
-            <section className={s.structureRecipe} key={index}>
-              <h4>
-                <InteractiveText text={recipe.title} />
-              </h4>
-              <div className={s.memoryRecipe}>
-                <Brain size={19} aria-hidden="true" />
-                <div>
-                  <span>
-                    <InteractiveText text="REPÈRE MÉMOIRE" />
+      <AidFold
+        label="Structures à retenir"
+        hint="Le chemin de votre texte"
+        icon={<SequenceIcon size={iconSize.md} />}
+        open={structureOpen}
+        onToggle={() => setStructureOpen(!structureOpen)}
+      >
+        {content.structures.map((recipe, index) => (
+          <section className={a.structure} key={index}>
+            <h4 className={`${t.body} ${a.cardTitle}`}>
+              <InteractiveText text={recipe.title} />
+            </h4>
+            <div className={a.note}>
+              <span className={t.label}>
+                <InteractiveText text="Repère mémoire" />
+              </span>
+              <p className={`${t.body} ${a.mnemonic}`}>
+                <InteractiveText text={recipe.mnemonic} />
+              </p>
+            </div>
+            <ol className={a.structureSteps}>
+              {recipe.steps.map((step, number) => (
+                <li key={number}>
+                  <span className={a.stepNumber} aria-hidden="true">
+                    {number + 1}
                   </span>
-                  <p className={s.mnemonic}>
-                    <InteractiveText text={recipe.mnemonic} />
-                  </p>
-                </div>
-              </div>
-              <ol>
-                {recipe.steps.map((step, number) => (
-                  <li key={number}>
-                    <span className={s.structureStepNumber} aria-hidden="true">
-                      {number + 1}
-                    </span>
-                    <div>
-                      {step.includes(":") && step.indexOf(":") < 65 ? (
-                        <>
-                          <strong className={s.structureStepTitle}>
-                            <InteractiveText
-                              text={step.slice(0, step.indexOf(":"))}
-                            />
-                          </strong>
-                          <p>
-                            <InteractiveText
-                              text={step.slice(step.indexOf(":") + 1).trim()}
-                            />
-                          </p>
-                        </>
-                      ) : (
-                        <p>
-                          <InteractiveText text={step} />
+                  <div className={a.note}>
+                    {step.includes(":") && step.indexOf(":") < 65 ? (
+                      <>
+                        <strong className={t.body}>
+                          <InteractiveText
+                            text={step.slice(0, step.indexOf(":"))}
+                          />
+                        </strong>
+                        <p className={t.meta}>
+                          <InteractiveText
+                            text={step.slice(step.indexOf(":") + 1).trim()}
+                          />
                         </p>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
-      </section>
-      <details className={s.formulaAbout}>
-        <summary>À propos de cette fiche</summary>
-        <p>
+                      </>
+                    ) : (
+                      <p className={t.body}>
+                        <InteractiveText text={step} />
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </AidFold>
+      <details className={a.about}>
+        <summary className={t.meta}>À propos de cette fiche</summary>
+        <p className={t.meta}>
           <InteractiveText text={content.title} />
         </p>
-        <p>
+        <p className={t.meta}>
           <InteractiveText text={content.content} />
         </p>
       </details>

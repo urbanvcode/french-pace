@@ -2,6 +2,7 @@
 
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import TextArea from "@/components/ui/TextArea";
 import VisualSelect from "@/components/ui/VisualSelect";
@@ -512,6 +513,58 @@ export default function WritingAssistance({
               <p className={t.meta}>
                 <InteractiveText text={lengthNotes.join(" ")} />
               </p>
+            )}
+            {visibleTabs.length > 1 && (
+              <section className={g.part} aria-label="Vos aides">
+                <h3 className={t.label}>Vos aides pour écrire</h3>
+                <ul className={g.tiles}>
+                  {visibleTabs
+                    .filter((key): key is AssistAction => key !== "brief")
+                    .map((key, index) => {
+                      const Icon = tabIcons[key];
+                      const saved = versions.some(
+                        (item) =>
+                          item.action === key &&
+                          (!activityMode ||
+                            item.result.activityContextVersion === ACTIVITY_AID_VERSION),
+                      );
+                      return (
+                        <li
+                          key={key}
+                          className="motion-enter"
+                          style={{ "--motion-order": index + 2 } as CSSProperties}
+                        >
+                          <SurfaceButton
+                            className={`${g.tile} motion-lift`}
+                            aria-label={`Ouvrir l’aide : ${labels[key]}`}
+                            onClick={() => selectTab(key)}
+                          >
+                            <span className={g.tileMark} aria-hidden="true">
+                              <Icon size={iconSize.md} />
+                            </span>
+                            <span className={g.tileText}>
+                              <span className={`${t.body} ${g.tileName}`}>{labels[key]}</span>
+                              <span className={t.meta}>{descriptions[key]}</span>
+                            </span>
+                            <span className={`${t.meta} ${g.tileState}`} data-saved={saved || undefined}>
+                              {saved ? (
+                                <>
+                                  <SelectedIcon size={iconSize.sm} aria-hidden="true" />
+                                  Prête
+                                </>
+                              ) : (
+                                <>
+                                  <AiIcon size={iconSize.sm} aria-hidden="true" />
+                                  À préparer
+                                </>
+                              )}
+                            </span>
+                          </SurfaceButton>
+                        </li>
+                      );
+                    })}
+                </ul>
+              </section>
             )}
             <div className={g.folds}>
               <details className={g.fold}>

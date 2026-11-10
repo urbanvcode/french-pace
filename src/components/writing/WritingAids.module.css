@@ -1,0 +1,324 @@
+/*
+ * The writing aids (12.5): Idées, Plan, Exemple, Formules and the English translation. One pattern
+ * for all four: numbered stops and a capsule to move, the item in view as one soft sheet in the
+ * competence's colour, and fold rows named by what they reveal. No uppercase eyebrows. Tokens only.
+ */
+.deck {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  --aid-colour: var(--skill-writing);
+}
+.deck p,
+.deck h3,
+.deck h4,
+.deck blockquote {
+  margin: 0;
+}
+
+/* Steps: the numbered stops, then previous · n / N · next in one capsule. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.stop {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    color var(--motion-base);
+}
+.stop:hover {
+  border-color: var(--line-strong);
+}
+.stop[aria-current="step"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--aid-colour) 22%, var(--surface-card));
+}
+.stop:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.position {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The item in view: one soft sheet in the competence's colour. */
+.card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--aid-colour) 7%, var(--surface-card));
+}
+.cardTitle {
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.note {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.quote {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  font-style: italic;
+}
+.phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.phrases > span {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+}
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* A fold row: the whole row is the button, its icon says what's inside. */
+.fold {
+  display: grid;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+}
+.foldRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--r-md);
+  text-align: left;
+}
+.foldIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--aid-colour) 14%, var(--surface-card));
+  color: var(--aid-colour);
+}
+.foldText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.foldArrow {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform var(--motion-base);
+}
+.foldRow:hover .foldArrow {
+  color: var(--ink);
+}
+.fold[data-open] .foldArrow {
+  transform: rotate(180deg);
+}
+.foldBody {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-3);
+}
+
+/* « Exemple » */
+.exampleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.exampleTitles {
+  display: grid;
+  gap: var(--space-1);
+}
+.model {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.model p {
+  line-height: 1.8;
+}
+.passage {
+  display: grid;
+  gap: var(--space-2);
+}
+.passageHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.passageHead > :global(span:nth-child(2)) {
+  flex: 1 1 auto;
+}
+.passageNumber,
+.stepNumber {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--aid-colour) 16%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.model[data-annotated] .passage + .passage {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.model[data-annotated] .note {
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--aid-colour) 8%, var(--surface-card));
+}
+
+/* « Formules » */
+.formulaHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.formulaMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  color: var(--aid-colour);
+}
+.formula {
+  padding: var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  font-size: var(--type-lg);
+  line-height: 1.6;
+}
+.slot {
+  padding: 0 var(--space-1);
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--aid-colour) 18%, transparent);
+  color: var(--ink);
+}
+.caution {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+}
+.caution > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--ink-muted);
+}
+.recall {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.structure {
+  display: grid;
+  gap: var(--space-3);
+}
+.structure + .structure {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.mnemonic {
+  font-weight: 600;
+}
+.structureSteps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.structureSteps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.about summary {
+  cursor: pointer;
+}
+.about p {
+  margin-top: var(--space-2);
+}
+
+/* The English translation, in the shared Popover. */
+.translation {
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(520px, calc(100dvh - 24px));
+  overflow: auto;
+}
+.translationHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.translationBody {
+  display: grid;
+  gap: var(--space-2);
+}
+.translationBody p,
+.translationBody ul {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop,
+  .foldArrow {
+    transition: none;
+  }
+}

@@ -8,7 +8,7 @@ import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import RingMeter from "@/components/ui/RingMeter";
-import { ProgressBar } from "@/components/ui/Progress";
+import Popover from "@/components/ui/Popover";
 import {
   AiIcon,
   BackIcon,
@@ -566,72 +566,97 @@ export default function WritingEditor({
                   }}
                 />
               </div>
-              <div className={w.length}>
-                <div className={w.lengthLine}>
-                  <span className={`${t.body} ${w.count}`} data-out={outOfRange || undefined}>
-                    <strong>{words}</strong> mots{" "}
-                    <span className={t.meta}>/ {target}</span>
-                  </span>
-                  <span className={`${t.meta} ${w.saved}`}>
-                    <SaveIcon size={iconSize.sm} aria-hidden="true" />
-                    {draft.status}
-                  </span>
-                </div>
-                <ProgressBar
-                  value={words}
-                  max={Math.max(words, goal)}
-                  label="Longueur du texte"
-                  colour={outOfRange && words > 0 ? "var(--state-warn)" : "var(--skill-writing)"}
-                  className={w.lengthBar}
-                />
-              </div>
-              <div className={w.folds}>
-                <details className={w.fold}>
-                  <summary>
-                    <ConnectorIcon size={iconSize.md} aria-hidden="true" />
-                    <span className={t.body}>Connecteurs repérés</span>
-                    <span className={w.foldCount}>{connectors.length}</span>
-                    <DisclosureIcon size={iconSize.md} className={w.foldArrow} aria-hidden="true" />
-                  </summary>
-                  <div className={`${w.foldBody} motion-unfold`}>
-                    {connectors.length ? (
-                      <ul className={w.connectors}>
-                        {connectors.map((item) => (
-                          <li key={item} className={t.meta}>{item}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <span className={t.meta}>Reliez vos idées avec des connecteurs naturels.</span>
-                    )}
-                  </div>
-                </details>
-                {draft.snapshots.length > 0 && (
-                  <details className={w.fold}>
-                    <summary>
-                      <HistoryIcon size={iconSize.md} aria-hidden="true" />
-                      <span className={t.body}>Brouillons précédents</span>
-                      <span className={w.foldCount}>{draft.snapshots.length}</span>
-                      <DisclosureIcon size={iconSize.md} className={w.foldArrow} aria-hidden="true" />
-                    </summary>
-                    <ul className={`${w.foldBody} ${w.snapshots} motion-unfold`}>
-                      {draft.snapshots.map((item, index) => (
-                        <li className={w.snapshot} key={index}>
-                          <span className={t.meta}>
-                            {date(item.createdAt)} · {wordCount(item.text)} mots
-                          </span>
-                          <ControlButton
-                            variant="quiet"
-                            size="row"
-                            icon={<RestartIcon size={iconSize.md} />}
-                            onClick={() => void useText(item.text)}
-                          >
-                            Restaurer
-                          </ControlButton>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
+              <div className={w.connectorLine} aria-live="polite">
+                <span className={`${t.meta} ${w.connectorLabel}`}>
+                  <ConnectorIcon size={iconSize.sm} aria-hidden="true" />
+                  Connecteurs repérés
+                </span>
+                {connectors.length ? (
+                  <ul className={w.connectors}>
+                    {connectors.map((item) => (
+                      <li key={item.toLowerCase()} className={`${t.meta} motion-mark`}>{item}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className={t.meta}>aucun pour l’instant · reliez vos idées avec des connecteurs naturels</span>
                 )}
+              </div>
+              <div className={w.bar}>
+                <div className={w.length} data-out={outOfRange || undefined}>
+                  <RingMeter
+                    share={goal ? words / goal : 0}
+                    tone="writing"
+                    className={w.lengthRing}
+                  >
+                    <span className={w.lengthWords}>{words}</span>
+                  </RingMeter>
+                  <span className={w.lengthText}>
+                    <span className={t.body}>
+                      <strong>{words}</strong> mots
+                    </span>
+                    <span className={t.meta}>
+                      {outOfRange && words > 0
+                        ? task.maxWords && words > task.maxWords
+                          ? `au-delà de ${target}`
+                          : `${target} attendus`
+                        : `${target} attendus`}
+                    </span>
+                  </span>
+                  <progress
+                    className={w.srOnly}
+                    aria-label="Longueur du texte"
+                    value={Math.min(words, Math.max(words, goal))}
+                    max={Math.max(words, goal)}
+                  />
+                </div>
+                <ControlGroup aria-label="Outils du brouillon" className={w.barTools}>
+                  <span className={`${t.meta} ${w.saved}`} title={draft.status}>
+                    <SaveIcon size={iconSize.sm} aria-hidden="true" />
+                    <span className={w.savedText}>{draft.status}</span>
+                  </span>
+                  {draft.snapshots.length > 0 && (
+                    <Popover
+                      label="Brouillons précédents"
+                      className={w.drafts}
+                      trigger={(props) => (
+                        <ControlButton
+                          {...props}
+                          variant="icon"
+                          tooltip={`Brouillons précédents (${draft.snapshots.length})`}
+                          aria-label={`Brouillons précédents (${draft.snapshots.length})`}
+                        >
+                          <HistoryIcon size={iconSize.md} />
+                        </ControlButton>
+                      )}
+                    >
+                      {(close) => (
+                        <>
+                          <strong className={t.label}>Brouillons précédents</strong>
+                          <ul className={w.snapshots}>
+                            {draft.snapshots.map((item, index) => (
+                              <li className={w.snapshot} key={index}>
+                                <span className={t.meta}>
+                                  {date(item.createdAt)} · {wordCount(item.text)} mots
+                                </span>
+                                <ControlButton
+                                  variant="quiet"
+                                  size="row"
+                                  icon={<RestartIcon size={iconSize.md} />}
+                                  onClick={() => {
+                                    close();
+                                    void useText(item.text);
+                                  }}
+                                >
+                                  Restaurer
+                                </ControlButton>
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                    </Popover>
+                  )}
+                </ControlGroup>
               </div>
               <footer className={w.submit}>
                 {manualPrompt && (

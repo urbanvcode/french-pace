@@ -330,3 +330,59 @@
     animation: none;
   }
 }
+
+/* « Vos aides pour écrire » (12.5 rethink): each aid as a named tile, with what it gives and
+   whether a saved version is ready, so the strip's icons are never the only way in. */
+.tiles {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+  text-align: left;
+  transition:
+    border-color var(--motion-base),
+    background var(--motion-base);
+}
+.tile:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--guide-colour) 6%, var(--surface-card));
+}
+.tileMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--guide-colour) 14%, var(--surface-card));
+  color: var(--guide-colour);
+}
+.tileText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tileName {
+  font-weight: 600;
+}
+.tileState {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+}
+.tileState[data-saved] svg {
+  color: var(--guide-colour);
+}
