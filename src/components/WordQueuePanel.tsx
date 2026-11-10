@@ -280,6 +280,7 @@ export default function WordQueuePanel({
           <Tabs
             label="Vos générations"
             fill
+            className={s.tabs}
             value={tab}
             onChange={setPicked}
             items={[

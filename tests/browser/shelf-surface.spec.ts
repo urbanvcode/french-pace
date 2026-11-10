@@ -93,19 +93,19 @@ test("the theme follows at once, both ways, and after a reload", async ({ page }
   const light = await read();
   expect(light.theme).toBe("light");
   expect(light.toggle).toBe(false);
-  // The bell's updates also mention « Mode sombre plus net » (737eccbe); the switch's own label is the exact text.
-  await page.getByText("Mode sombre", { exact: true }).click();
+  // 12.10 (dc2e8f3e): a Toggle's checkbox covers its whole label, so the switch itself is what is pressed.
+  await page.getByRole("switch", { name: "Mode sombre", exact: true }).click();
   await expect.poll(async () => (await read()).theme).toBe("dark");
   const dark = await read();
   expect(dark.toggle).toBe(true);
   expect(dark.page).not.toBe(light.page);
   expect(dark.capsule).not.toBe(light.capsule);
-  // The bell's updates also mention « Mode sombre plus net » (737eccbe); the switch's own label is the exact text.
-  await page.getByText("Mode sombre", { exact: true }).click();
+  // 12.10 (dc2e8f3e): a Toggle's checkbox covers its whole label, so the switch itself is what is pressed.
+  await page.getByRole("switch", { name: "Mode sombre", exact: true }).click();
   await expect.poll(async () => (await read()).page).toBe(light.page);
   expect((await read()).toggle).toBe(false);
-  // The bell's updates also mention « Mode sombre plus net » (737eccbe); the switch's own label is the exact text.
-  await page.getByText("Mode sombre", { exact: true }).click();
+  // 12.10 (dc2e8f3e): a Toggle's checkbox covers its whole label, so the switch itself is what is pressed.
+  await page.getByRole("switch", { name: "Mode sombre", exact: true }).click();
   await expect.poll(async () => (await read()).theme).toBe("dark");
   await page.reload();
   await expect(page.locator("[data-shelf-button=user]")).toBeVisible();
