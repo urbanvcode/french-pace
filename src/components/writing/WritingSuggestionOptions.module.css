@@ -1,36 +1,35 @@
+/*
+ * The suggestions' settings for one editor (12.5): everything about autocomplete in one popup, on
+ * the shared frost. Suggestions on or off here, what is proposed, explanations, reset, and a way to
+ * every setting. Each row is its own switch. Tokens only, so light and dark come from one rule set.
+ */
 .options {
-  --ink: #29292f;
-  --muted: #797982;
-  --paper: #fff;
-  --soft: #eeeef3;
-  --line: #29293912;
   position: fixed;
   inset: auto;
-  margin: 0;
+  display: grid;
+  gap: var(--space-4);
   box-sizing: border-box;
   width: min(380px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
+  margin: 0;
   overflow: auto;
-  padding: 20px;
-  border: 1px solid #ffffffb8;
-  border-radius: 25px;
-  background: linear-gradient(145deg, #ffffff70, #ffffff12), #f9f9fce8;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
   color: var(--ink);
-  box-shadow:
-    0 22px 70px -16px #20203036,
-    0 3px 12px #2020300c,
-    inset 0 1px 0 #fff;
-  backdrop-filter: blur(28px) saturate(1.2);
-  -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  box-shadow: var(--shadow-3);
   outline: none;
   opacity: 0;
-  transform: translateY(var(--options-entry, 8px)) scale(0.96);
+  transform: translateY(var(--options-entry, 8px)) scale(0.97);
   transform-origin: var(--options-origin, bottom right);
   transition:
-    opacity 180ms ease,
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    display 260ms allow-discrete,
-    overlay 260ms allow-discrete;
+    opacity var(--motion-fast) var(--motion-ease-out),
+    transform var(--motion-base) var(--motion-ease-out),
+    display var(--motion-base) allow-discrete,
+    overlay var(--motion-base) allow-discrete;
+}
+.options:not(:popover-open) {
+  display: none;
 }
 .options:popover-open {
   opacity: 1;
@@ -39,130 +38,112 @@
 @starting-style {
   .options:popover-open {
     opacity: 0;
-    transform: translateY(var(--options-entry, 8px)) scale(0.96);
+    transform: translateY(var(--options-entry, 8px)) scale(0.97);
   }
+}
+.options p,
+.options h2 {
+  margin: 0;
 }
 .heading {
   display: flex;
-  align-items: center;
-  gap: 11px;
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 .emblem {
-  width: 42px;
-  height: 42px;
   display: grid;
-  place-items: center;
   flex-shrink: 0;
-  border-radius: 15px;
-  color: #77708f;
-  background: #eae7f280;
-  border: 1px solid #ffffff90;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill-writing) 14%, var(--surface-card));
+  color: var(--skill-writing);
 }
-.heading > div {
-  flex: 1;
+.titles {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
   min-width: 0;
 }
-.eyebrow {
-  color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 0.06em;
-}
-.heading h2 {
-  margin: 3px 0 0;
-  font-size: 16px;
-  font-weight: 550;
-  letter-spacing: -0.035em;
-  color: var(--ink);
-  line-height: 1.4;
-}
-.heading > button {
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
-  padding: 0;
-  align-self: flex-start;
-  background: #ffffff60;
-}
-.intro {
-  margin: 15px 0 18px;
-  font-size: 11px;
-  line-height: 1.7;
-  color: var(--muted);
-}
-.optionsList {
+.group {
   display: grid;
-  gap: 7px;
+  gap: var(--space-2);
+  transition: opacity var(--motion-base);
 }
-.options .typeOption {
+.group[data-off] {
+  opacity: 0.6;
+}
+.list {
+  display: grid;
+  gap: var(--space-1);
+}
+.options .row {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) 34px;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   width: 100%;
   min-width: 0;
-  padding: 13px 11px;
-  text-align: left;
-  border-radius: 17px;
+  height: auto;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
-  background: #ffffff65;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 55%, transparent);
   color: var(--ink);
+  text-align: left;
+  white-space: normal;
   box-shadow: none;
   transition:
-    background 180ms ease,
-    border-color 180ms ease;
+    background var(--motion-fast),
+    border-color var(--motion-fast);
 }
-.options .typeOption:hover:not(:disabled) {
-  background: #fff;
+.options .row:hover:not(:disabled) {
   border-color: var(--line);
+  background: var(--surface-card);
 }
-.options .typeOption:focus-visible {
-  outline: 2px solid #8c829f;
-  outline-offset: 2px;
+.options .row:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
 }
-.copy {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  white-space: normal;
-}
-.copy b {
-  font-size: 12px;
-  line-height: 1.5;
-  font-weight: 550;
-}
-.copy small {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.6;
-  font-weight: 400;
-}
-.typeIcon {
-  width: 34px;
-  height: 34px;
+.mark {
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: var(--soft);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
   transition:
-    opacity 180ms,
-    transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    opacity var(--motion-fast),
+    transform var(--motion-base);
 }
 .word {
-  color: #7c6d9d;
-  background: #eeebf580;
+  background: color-mix(in srgb, var(--skill-vocabulary) 12%, var(--surface-card));
+  color: var(--skill-vocabulary);
 }
 .expression {
-  color: #64829b;
-  background: #eaf0f680;
+  background: color-mix(in srgb, var(--skill-writing) 12%, var(--surface-card));
+  color: var(--skill-writing);
 }
 .construction {
-  color: #a1815f;
-  background: #f4eee680;
+  background: color-mix(in srgb, var(--skill-grammar) 12%, var(--surface-card));
+  color: var(--skill-grammar);
 }
-.typeOption[aria-checked="false"] .typeIcon {
+.row[aria-checked="false"] .mark {
   opacity: 0.55;
   transform: scale(0.94);
 }
+.copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  font-weight: 600;
+}
+/* The switch in the row: off is a quiet track, on takes the competence's colour. */
 .switch {
   display: flex;
   align-items: center;
@@ -170,113 +151,59 @@
   width: 34px;
   height: 20px;
   padding: 3px;
-  border-radius: 99px;
-  background: #d8d8df;
-  transition: background 180ms ease;
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+  transition: background var(--motion-fast);
 }
 .switch > span {
   display: block;
   width: 14px;
   height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 4px #17172425;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
   transform: translateX(0);
-  transition: transform 250ms cubic-bezier(0.2, 0.85, 0.25, 1.2);
+  transition: transform var(--motion-base) var(--motion-ease-out);
 }
-.typeOption[aria-checked="true"] .switch {
-  background: #38383f;
+.row[aria-checked="true"] .switch {
+  background: var(--skill-writing);
 }
-.typeOption[aria-checked="true"] .switch > span {
+.row[aria-checked="true"] .switch > span {
   transform: translateX(14px);
 }
 .notice {
-  margin: 13px 0 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--soft);
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.7;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
 }
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 17px;
-  padding-top: 15px;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
-.footer > span {
-  color: var(--muted);
-  font-size: 9px;
-  line-height: 1.7;
-  max-width: 145px;
+.footerActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
-.footer > button {
-  min-height: 34px;
-  padding: 8px 11px;
-  font-size: 10px;
-}
-:global(html[data-theme="dark"]) .options {
-  --ink: #f1f1f5;
-  --muted: #a4a4af;
-  --paper: #29292f;
-  --soft: #36363e;
-  --line: #ffffff12;
-  background: linear-gradient(145deg, #ffffff06, #ffffff00), #27272de8;
-  border-color: #ffffff18;
-  box-shadow:
-    0 22px 70px -16px #0009,
-    inset 0 1px 0 #ffffff0b;
-}
-:global(html[data-theme="dark"]) .options .typeOption {
-  background: #ffffff03 !important;
+/* A legacy dark rule paints every button inside a page. */
+:global(html[data-theme="dark"]) .options .row {
+  background-color: color-mix(in srgb, var(--surface-card) 55%, transparent) !important;
   color: var(--ink) !important;
-  border-color: transparent !important;
 }
-:global(html[data-theme="dark"]) .options .typeOption:hover:not(:disabled) {
-  background: #ffffff08 !important;
-  border-color: var(--line) !important;
-}
-:global(html[data-theme="dark"]) .emblem {
-  background: #9b8cbe14;
-  border-color: #ffffff0b;
-  color: #b3a5cb;
-}
-:global(html[data-theme="dark"]) .typeIcon {
-  background: #ffffff06;
-}
-:global(html[data-theme="dark"]) .word {
-  color: #b3a5cb;
-}
-:global(html[data-theme="dark"]) .expression {
-  color: #92b0c8;
-}
-:global(html[data-theme="dark"]) .construction {
-  color: #c6a783;
-}
-:global(html[data-theme="dark"]) .switch {
-  background: #55555f;
-}
-:global(html[data-theme="dark"]) .typeOption[aria-checked="true"] .switch {
-  background: #d5d5dd;
-}
-:global(html[data-theme="dark"])
-  .typeOption[aria-checked="true"]
-  .switch
-  > span {
-  background: #36363d;
+:global(html[data-theme="dark"]) .options .row:hover:not(:disabled) {
+  background-color: var(--surface-card) !important;
 }
 @media (max-width: 400px) {
   .options {
-    padding: 17px;
-    border-radius: 23px;
+    padding: var(--space-4);
   }
-  .options .typeOption {
-    gap: 8px;
-    padding: 12px 9px;
+  .options .row {
+    gap: var(--space-2);
   }
 }
 @media (prefers-reduced-motion: reduce) {
