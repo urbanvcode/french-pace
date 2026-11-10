@@ -8365,3 +8365,14 @@ A design session with the user live on its own preview (`localhost:3101`, the wo
 - **Times** (3 at once, shared Luna): complete median 161 s on, 124 s off (6.5c: 126 s); first content median 68.5 s and 44.5 s. The on side's median call took 23.5 s against 18.4 s and 14.4 s, so the gap is Luna, not the code. Against BASELINE's single runs (A2 154 s, C1 331 s, nothing shown before the end): faster, especially to first content.
 - **Proposed, not started (manager's go):** code refuses sorting categories that are order words; code checks that names in stems and options are in the document; and the user's call on "order not stated" as a block, which would have stopped the other 2 but rewrote 9 of 16 clean sets in 6.5e's test.
 - **Cost:** 440 Luna calls, 0 paid; about 643k judge tokens.
+
+### 6.5f: fixes 1 and 2, built (user's choice, 10 Nov 2026, overhaul tip `1.7.16+10` merged, version left for the manager)
+
+**In plain language.** Two code checks, with no AI call, now refuse a listening question the order checks couldn't see and one that names someone the document doesn't. Replayed on the 82 fresh sets, they stop the 2 both-judge faults they were built for, and no clean set, also on 6.5c's 80. « Order not stated » stays a note, and `listening` stays on `legacy`. No changelog entry, as a learner sees nothing yet.
+
+- **`sorting_as_order`**: a sorting question with two or more categories that are only steps (« D’abord », « Ensuite », « Enfin », « Puis », « Premier temps », « Étape 2 »…). « Avant / Après » stays allowed.
+- **`name_not_in_document`**: a name inside a sentence of a stem, option, item or category that the document's turns, speakers and title don't have. Case, accents, a longer or shorter form of a long word and a spelled-out acronym all count as having it. Explanations aren't read.
+- Each costs that question's repair, like `sorting_shape` (`question-text-checks.ts`, wired in `listening-questions.ts`).
+- **Replay:** rule on 2 of 40 (`h-news-B2` q7, `03-09-1` q2 « Lina »), rule off 0 of 42, 6.5c 0 of 80. 950 names checked. The first version wrongly stopped one 6.5c set over « RIB », so acronyms were added, which means the zero is partly tuned. The other 2 both-judge faults are unmarked orders, which only the note covers.
+- **Tests:** 9 in `tests/question-text-checks.test.ts` and 2 job tests in `listening-questions.test.ts`; 12 deliberate breaks, 12 caught after one more test. `npm test`: 3,081 tests, 3,080 passed, 0 failed, 1 known TODO. `npm run typecheck`, `FRENCHPREP_BLOCK_AI=1 npm run build` and `check:design` (0 violations) all exit 0. Logs: `E:\Generation\fp-work\6.5f-data\final-*.log`.
+- **Not verified:** a live job with these checks, and what its repair writes.
