@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { db } from "../src/lib/db";
 import { analysisPrompt } from "../src/lib/ai/prompts";
-import { isJudgementReply, practiceFromReply, practicePrompt } from "../src/lib/writing/judgement";
+import { isJudgementReply, practiceFromReply, practicePrompt } from "../src/lib/writing/judgement/server";
 import { saveAnalysis } from "../src/lib/lessons";
 import { saveGeneratedWriting } from "../src/lib/server/lesson-creator-save";
 import { parseJson, evaluationSchema, wordCount } from "../src/lib/schemas";

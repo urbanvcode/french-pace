@@ -1,5 +1,6 @@
 // Chunk M.2: one writing judgement for Practice, Free, Activity and the writing exam.
-// Screens import from here only; a test keeps the folder's other files private.
+// Two entries: this one is pure and safe in the browser; `./server` adds the model call and the
+// per-screen functions. A test keeps the folder's other files private.
 export {
   judgementVersion,
   judgementVersions,
@@ -20,7 +21,6 @@ export {
 } from "./schema";
 export { judgementPrompt, judgementRepairPrompt, replySchema } from "./prompt";
 export {
-  judgeWriting,
   finalizeJudgement,
   finalizeReply,
   nclcForLevel,
@@ -29,7 +29,7 @@ export {
   cefrLevels,
   JudgementIssue,
   type Judged,
-} from "./judge";
+} from "./finalize";
 export {
   judgementHead,
   judgementHeadSchema,
@@ -53,24 +53,4 @@ export type {
   JudgementInput,
   JudgementTask,
 } from "./types";
-export {
-  isJudgementReply,
-  practiceInput,
-  practicePrompt,
-  judgePractice,
-  practiceFromReply,
-  freeInput,
-  freePrompt,
-  judgeFree,
-  freeFromReply,
-  activityInput,
-  activityPrompt,
-  judgeActivity,
-  activityFromReply,
-  examInput,
-  judgeExamTask,
-  examManualPrompt,
-  examFromManualReply,
-  type ExamUnit,
-} from "./screens";
 export { lengthStatus } from "./length";

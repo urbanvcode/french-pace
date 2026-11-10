@@ -28,7 +28,7 @@ if (!packFile || !out || !maxCalls || deadline <= Date.now()) throw new Error("-
 
 const [{ generate }, judgement, activity, { estimateExpression }, { isLimitError }, { onGenerationCall }, { codexReasoningFor }] = await Promise.all([
   import("../src/lib/ai/client"),
-  import("../src/lib/writing/judgement"),
+  import("../src/lib/writing/judgement/server"),
   import("../src/lib/writing/activity-evaluation"),
   import("../src/lib/exam-scoring"),
   import("../src/lib/generation/providers/errors"),

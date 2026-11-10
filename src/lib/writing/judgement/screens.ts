@@ -1,5 +1,7 @@
+// Server only: the per-screen calls. Import through `@/lib/writing/judgement/server`.
 // One call per screen: the judgement with that screen's input, turned into what it stores.
-import { finalizeReply, judgeWriting } from "./judge";
+import { finalizeReply } from "./finalize";
+import { judgeWriting } from "./judge";
 import { judgementPrompt } from "./prompt";
 import {
   activityResult,

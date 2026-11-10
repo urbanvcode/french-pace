@@ -21,7 +21,7 @@ import {
   practicePrompt,
   targetGap,
   type ExamUnit,
-} from "../src/lib/writing/judgement";
+} from "../src/lib/writing/judgement/server";
 import {
   readEvaluation,
   rigorousEvaluationSchema,
@@ -667,11 +667,44 @@ test("nothing outside the judgement folder reaches its inner files", () => {
         walk(path);
       } else if (
         /\.(ts|tsx)$/.test(entry.name) &&
-        /judgement\/(?!index)[a-z-]+"/.test(readFileSync(path, "utf8"))
+        /judgement\/(?!index"|server")[a-z-]+"/.test(readFileSync(path, "utf8"))
       )
         offenders.push(path);
     }
   };
   walk("src");
   assert.deepEqual(offenders, []);
+});
+
+/** Every file a module reaches through relative and `@/` imports, from source. */
+function reachable(start: string) {
+  const seen = new Set<string>();
+  const visit = (file: string) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const dir = file.slice(0, file.lastIndexOf("/"));
+    // Type-only imports vanish from the bundle, so they don't count.
+    for (const [, spec] of readFileSync(file, "utf8").matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+"([^"]+)"/gms)) {
+      const base = spec.startsWith("@/") ? `src/${spec.slice(2)}` : spec.startsWith(".") ? new URL(spec, `file:///${dir}/`).pathname.slice(1) : null;
+      if (!base) continue;
+      const found = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((candidate) => {
+        try {
+          readFileSync(candidate);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      if (found) visit(found);
+    }
+  };
+  visit(start);
+  return [...seen];
+}
+
+test("the browser-safe entry never reaches the AI queue (a writing page broke on node:async_hooks when it did)", () => {
+  for (const start of ["src/lib/writing/judgement/index.ts", "src/lib/writing/evaluation.ts", "src/components/writing/WritingEvaluation.tsx", "src/components/answer-analysis/PatternsView.tsx"]) {
+    const files = reachable(start);
+    assert.deepEqual(files.filter((file) => /lib\/ai\/(validated-json|request-queue|client)\.ts$/.test(file)), [], start);
+  }
 });

@@ -13,7 +13,7 @@ import {
   freePrompt,
   isJudgementReply,
   judgeFree,
-} from "@/lib/writing/judgement";
+} from "@/lib/writing/judgement/server";
 
 export async function GET() {
   try {

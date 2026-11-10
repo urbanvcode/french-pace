@@ -3,7 +3,7 @@
 // judgement's head added, so a new result opens where an old one did and an old one still opens.
 import { z } from "zod";
 import { cefr } from "@/lib/schemas";
-import { cefrLevels } from "./judge";
+import { cefrLevels } from "./finalize";
 import {
   judgementCriterionKeys,
   judgementCriterionLabels,

@@ -21,7 +21,7 @@ import {
   judgePractice,
   practiceFromReply,
   practicePrompt,
-} from "@/lib/writing/judgement";
+} from "@/lib/writing/judgement/server";
 import { recordLinkedSubmission } from "@/lib/server/schedule-links";
 async function queuedPOST(req: Request) {
   try {

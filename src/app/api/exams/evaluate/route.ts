@@ -16,7 +16,7 @@ import {
   isJudgementReply,
   judgeExamTask,
   type ExamUnit,
-} from "@/lib/writing/judgement";
+} from "@/lib/writing/judgement/server";
 
 /** A writing task left empty: nothing to judge, so no call is made for it. The estimate is withheld anyway. */
 function emptyTask(id: string): ExpressionEvaluation["tasks"][number] {
