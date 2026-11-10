@@ -514,3 +514,163 @@
     gap: var(--space-2);
   }
 }
+
+
+/* « En français »: what the learner said, as a French speaker would. Its own box, apart from the reply. */
+.rephrase {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--flag-1) var(--panel-tint-share), var(--surface-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--flag-1) calc(var(--tint-share) * 2), transparent);
+}
+.rephraseText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* A formula: connected blocks, each over the piece of its example. */
+.formula {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.formulaCell {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+.formulaBlock {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--skill-grammar) calc(var(--tint-share) * 1.6), var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.formulaExample {
+  padding: 0 var(--space-3);
+  color: var(--ink);
+  font-size: var(--type-md);
+}
+
+/* A plan: numbered steps on a line, each with ready phrases. */
+.outline {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.outlineStep {
+  display: grid;
+  grid-template-columns: var(--control-inline-icon) 1fr;
+  gap: var(--space-3);
+}
+.outlineNumber {
+  display: grid;
+  place-items: center;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill-writing) calc(var(--tint-share) * 1.6), var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+.outlineBody {
+  display: grid;
+  gap: 2px;
+}
+.outlineLabel {
+  color: var(--ink);
+  font-weight: 600;
+}
+.outlinePhrase {
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* Error hunt: the sentence as tiles. */
+.spotTile {
+  box-shadow: none;
+}
+.spotTile[data-state="marked"] {
+  border-color: var(--state-incorrect);
+  text-decoration: line-through;
+  text-decoration-color: var(--state-incorrect);
+}
+
+/* Registers: three columns, each with its name and a listen button. */
+.registers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-3);
+}
+.register {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--register-tone) var(--panel-tint-share), var(--surface-card));
+}
+.register[data-level="familiar"] {
+  --register-tone: var(--skill-speaking);
+}
+.register[data-level="standard"] {
+  --register-tone: var(--skill-reading);
+}
+.register[data-level="formal"] {
+  --register-tone: var(--skill-grammar);
+}
+.registerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.registerName {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.registerText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.45;
+}
+
+/* A word family: the root, then its members as rows. */
+.family {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.familyMember {
+  display: grid;
+  gap: 1px;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line);
+}
+.familyWord {
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.familyGrammar {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.familyMeaning {
+  color: var(--ink);
+  font-size: var(--type-sm);
+}

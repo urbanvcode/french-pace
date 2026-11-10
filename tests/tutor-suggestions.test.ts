@@ -316,3 +316,35 @@ test("a conjugated form shows its pronoun, its auxiliary, and in colour what cha
   assert.deepEqual(splitForm("que tu finisses", "fin"), { pronoun: "que tu", helper: "", stem: "fin", ending: "isses", irregular: false });
   assert.equal(splitForm("il/elle se lève", "lev").helper, "se");
 });
+
+test("rephrase, formula, outline, error hunt, registers, word family and dictation are read; broken ones dropped", () => {
+  const { parts, dropped } = readReply(
+    {
+      parts: [
+        { kind: "rephrase", french: "Comment conjuguer ce verbe ?" },
+        { kind: "formula", title: "L'hypothèse", blocks: ["Si", "+ imparfait", ", + conditionnel"], example: ["Si", "j'avais le temps", ", je voyagerais."] },
+        { kind: "formula", title: "Bancale", blocks: ["Si", "+ imparfait"], example: ["Si"] },
+        { kind: "outline", title: "Lettre", steps: [{ label: "Appel", phrases: ["Madame, Monsieur,"] }, { label: "Objet", phrases: ["Je vous écris au sujet de…"] }] },
+        { kind: "spot", sentence: "Nous avons regardé un film très intéressante.", wrong: "intéressante", options: ["intéressant", "intéressants"], answer: 0, why: "Film est masculin." },
+        { kind: "spot", sentence: "Une phrase juste.", wrong: "absent", options: ["a", "b"], answer: 0, why: "…" },
+        { kind: "spot", sentence: "Un film intéressante.", wrong: "intéressante", options: ["intéressante", "intéressant"], answer: 0, why: "…" },
+        { kind: "register", familiar: "T'as vu ?", standard: "Tu as vu ?", formal: "Avez-vous vu ?" },
+        { kind: "family", root: "vendre", members: [{ word: "la vente", grammar: "nom féminin" }, { word: "le vendeur", grammar: "nom masculin" }] },
+        { kind: "dictation", sentence: "Nous partirons demain matin." },
+      ],
+    },
+    { maxParts: 12, learnerText: "how to conjugate?" },
+  );
+  assert.deepEqual(parts.map((part) => part.kind), ["rephrase", "formula", "outline", "spot", "register", "family", "dictation"]);
+  assert.deepEqual(dropped.map((item) => item.kind), ["formula", "spot", "spot"]);
+  const plain = replyToText(parts);
+  assert.match(plain, /En français : Comment conjuguer ce verbe/);
+  assert.match(plain, /Si \+ \+ imparfait/);
+});
+
+test("the prompt asks for the French box for English and for « how do you say », in both language settings", () => {
+  for (const frenchOnly of [true, false]) {
+    const prompt = buildTutorPrompt({ form: "full", level: "B1", frenchOnly, history: [], message: "how do you say I miss you?" });
+    assert.match(prompt, /« Comment dit-on… », « quel est le mot pour… » ou un message dans une autre langue appelle "rephrase"/);
+  }
+});

@@ -5,6 +5,12 @@
  */
 import {
   Rocket,
+  Blocks,
+  ClipboardList,
+  ScanSearch,
+  Drama,
+  Network,
+  Ear,
   MessageSquare,
   ScrollText,
   TextQuote,
@@ -440,3 +446,11 @@ export const AskPracticeIcon = PenLine;
 export const DepthFastIcon = Rocket;
 export const DepthNormalIcon = MessageSquare;
 export const DepthDetailedIcon = ScrollText;
+/* The tutor's reply pieces (11 Nov): a sentence formula, a text's plan, an error hunt, registers, a
+ * word family, a dictation. */
+export const FormulaIcon = Blocks;
+export const OutlineIcon = ClipboardList;
+export const SpotErrorIcon = ScanSearch;
+export const RegisterIcon = Drama;
+export const WordFamilyIcon = Network;
+export const DictationIcon = Ear;

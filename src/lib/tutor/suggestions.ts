@@ -180,6 +180,11 @@ export function fallbackNext(
   if (has("example") && !has("word")) wanted.push(STEP.practice);
   if (has("order") || has("match")) wanted.push({ kind: "reply", intent: "practice", text: "Encore un exercice comme celui-ci." });
   if (has("conjugation")) wanted.push(STEP.quiz(" sur ce verbe"), STEP.example(" avec ce verbe"));
+  if (has("formula")) wanted.push(STEP.quiz(" sur cette structure"), { kind: "reply", intent: "practice", text: "Donnez-moi une phrase à construire." });
+  if (has("outline")) wanted.push({ kind: "reply", intent: "example", text: "Montrez-moi un exemple complet." }, { kind: "reply", intent: "practice", text: "Corrigez mon brouillon." });
+  if (has("spot") || has("dictation")) wanted.push({ kind: "reply", intent: "practice", text: "Encore un comme celui-ci." });
+  if (has("register") || has("family")) wanted.push(STEP.quiz(" sur ces mots"));
+  if (has("rephrase")) wanted.push({ kind: "reply", intent: "example", text: "Donnez-moi une autre façon de le dire." });
   if (has("scene")) wanted.push({ kind: "reply", intent: "other", text: "Changeons de scène." }, { kind: "reply", intent: "explain", text: "Sortons du jeu : un bilan." });
   wanted.push(STEP.example(), STEP.simpler, STEP.deeper);
   const plan = sections.find((section) => section.key === "plan")?.starter;

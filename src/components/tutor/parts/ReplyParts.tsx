@@ -9,6 +9,13 @@ import {
   ActivityIcon,
   ContinueIcon,
   DialogueIcon,
+  DictationIcon,
+  FormulaIcon,
+  OutlineIcon,
+  RegisterIcon,
+  SpotErrorIcon,
+  TranslateIcon,
+  WordFamilyIcon,
   LinkIcon,
   SequenceIcon,
   TableIcon,
@@ -35,7 +42,7 @@ import { playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
 import { runTutorAction, safeHref, type TutorActionResult } from "@/lib/tutor/actions";
 import { exerciseActions, type TutorAction, type TutorPart } from "@/lib/tutor/parts";
 import { splitForm, stemOf } from "@/lib/tutor/conjugation";
-import { MatchPart, OrderPart } from "./Practice";
+import { MatchPart, OrderPart, SpotPart } from "./Practice";
 import { hasSentence, readableText } from "./readable-text";
 import s from "./parts.module.css";
 
@@ -63,6 +70,13 @@ const partLook = {
   match: { icon: LinkIcon, label: "Associer", tone: "var(--skill-vocabulary)" },
   conjugation: { icon: TableIcon, label: "Conjugaison", tone: "var(--skill-grammar)" },
   scene: { icon: DialogueIcon, label: "Jeu de rôle", tone: "var(--skill-speaking)" },
+  rephrase: { icon: TranslateIcon, label: "En français", tone: "var(--flag-1)" },
+  formula: { icon: FormulaIcon, label: "Formule", tone: "var(--skill-grammar)" },
+  outline: { icon: OutlineIcon, label: "Plan", tone: "var(--skill-writing)" },
+  spot: { icon: SpotErrorIcon, label: "Trouver l’erreur", tone: "var(--skill-grammar)" },
+  register: { icon: RegisterIcon, label: "Registres", tone: "var(--skill-speaking)" },
+  family: { icon: WordFamilyIcon, label: "Famille de mots", tone: "var(--skill-vocabulary)" },
+  dictation: { icon: DictationIcon, label: "Dictée", tone: "var(--skill-listening)" },
 } as const;
 
 /** French the learner can click: the shared word menu, with cited terms emphasised. */
@@ -488,6 +502,169 @@ function PartView({ part, onAction }: { part: TutorPart; onAction: OnTutorAction
               <Words text={part.line} />
             </span>
           </p>
+        </div>
+      );
+    case "rephrase":
+      return (
+        <div className={`${s.part} ${s.rephrase}`} data-part={part.kind}>
+          <PartHead kind="rephrase">
+            <ListenButton text={part.french} what="la phrase en français" />
+          </PartHead>
+          <p className={s.rephraseText}>
+            <Words text={part.french} />
+          </p>
+          {part.note && (
+            <p className={s.quiet}>
+              <Words text={part.note} />
+            </p>
+          )}
+        </div>
+      );
+    case "formula":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="formula" />
+          <strong className={s.partTitle}>
+            <Words text={part.title} />
+          </strong>
+          {/* Each block over the piece of the example it stands for. */}
+          <div className={s.formula} role="list">
+            {part.blocks.map((block, index) => (
+              <div
+                key={index}
+                role="listitem"
+                className={`${s.formulaCell} motion-enter`}
+                style={{ "--motion-order": index } as CSSProperties}
+              >
+                <span className={s.formulaBlock}>{block}</span>
+                <span className={s.formulaExample}>
+                  <Words text={part.example[index]} />
+                </span>
+              </div>
+            ))}
+          </div>
+          {part.note && (
+            <p className={s.quiet}>
+              <Words text={part.note} />
+            </p>
+          )}
+        </div>
+      );
+    case "outline":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="outline" />
+          <strong className={s.partTitle}>
+            <Words text={part.title} />
+          </strong>
+          <ol className={s.outline}>
+            {part.steps.map((step, index) => (
+              <li
+                key={index}
+                className={`${s.outlineStep} motion-enter`}
+                style={{ "--motion-order": index } as CSSProperties}
+              >
+                <span className={s.outlineNumber} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <div className={s.outlineBody}>
+                  <span className={s.outlineLabel}>{step.label}</span>
+                  {step.phrases.map((phrase) => (
+                    <span key={phrase} className={s.outlinePhrase}>
+                      <Words text={phrase} />
+                    </span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    case "spot":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="spot" />
+          <SpotPart part={part} />
+        </div>
+      );
+    case "register":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="register" />
+          {part.meaning && (
+            <p className={s.quiet}>
+              <Words text={part.meaning} />
+            </p>
+          )}
+          <div className={s.registers}>
+            {(
+              [
+                ["familiar", "Familier", part.familiar],
+                ["standard", "Courant", part.standard],
+                ["formal", "Soutenu", part.formal],
+              ] as const
+            ).map(([level, name, sentence], index) => (
+              <div
+                key={level}
+                className={`${s.register} motion-enter`}
+                data-level={level}
+                style={{ "--motion-order": index } as CSSProperties}
+              >
+                <div className={s.registerHead}>
+                  <span className={s.registerName}>{name}</span>
+                  <ListenButton text={sentence} what={`la phrase ${name.toLowerCase()}`} />
+                </div>
+                <p className={s.registerText}>
+                  <Words text={sentence} />
+                </p>
+              </div>
+            ))}
+          </div>
+          {part.note && (
+            <p className={s.quiet}>
+              <Words text={part.note} />
+            </p>
+          )}
+        </div>
+      );
+    case "family":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="family" />
+          <strong className={s.word}>
+            <Words text={part.root} />
+          </strong>
+          <ul className={s.family}>
+            {part.members.map((member, index) => (
+              <li
+                key={member.word}
+                className={`${s.familyMember} motion-enter`}
+                style={{ "--motion-order": index } as CSSProperties}
+              >
+                <span className={s.familyWord}>
+                  <Words text={member.word} context={member.meaning} />
+                </span>
+                <span className={s.familyGrammar}>{member.grammar}</span>
+                {member.meaning && <span className={s.familyMeaning}>{member.meaning}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    case "dictation":
+      return (
+        <div className={s.part} data-part={part.kind}>
+          <PartHead kind="dictation">
+            <ListenButton text={part.sentence} what="la phrase" />
+          </PartHead>
+          <OrderPart
+            part={{
+              kind: "order",
+              prompt: "Écoutez la phrase, puis reconstruisez-la avec les mots.",
+              words: part.sentence.split(/\s+/u),
+              why: part.why,
+            }}
+          />
         </div>
       );
     case "exercise": {

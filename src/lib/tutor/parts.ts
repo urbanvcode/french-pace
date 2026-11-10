@@ -93,6 +93,69 @@ const scenePart = z.object({
   character: line(40),
   line: line(400),
 });
+/** The learner wrote in another language: how a French speaker would say it, in its own box. */
+const rephrasePart = z.object({ kind: z.literal("rephrase"), french: line(300), note: line(200).optional() });
+/** A sentence pattern as blocks, with an example cut the same way under it. */
+const formulaPart = z
+  .object({
+    kind: z.literal("formula"),
+    title: line(100),
+    blocks: z.array(line(60)).min(2).max(8),
+    example: z.array(line(80)).min(2).max(8),
+    note: line(300).optional(),
+  })
+  .superRefine((part, context) => {
+    if (part.example.length !== part.blocks.length)
+      context.addIssue({ code: "custom", path: ["example"], message: "exemple et blocs de longueurs différentes" });
+  });
+/** How to build a text (a letter, an essay, a message): numbered steps, each with ready phrases. */
+const outlinePart = z.object({
+  kind: z.literal("outline"),
+  title: line(120),
+  steps: z
+    .array(z.object({ label: line(80), phrases: z.array(line(160)).min(1).max(4) }))
+    .min(2)
+    .max(7),
+});
+/** Error hunt: one wrong word in a sentence; tap it, then pick its fix. */
+const spotPart = z
+  .object({
+    kind: z.literal("spot"),
+    sentence: line(240),
+    wrong: line(60),
+    options: z.array(line(60)).min(2).max(4),
+    answer: z.number().int().min(0),
+    why: line(300),
+  })
+  .superRefine((part, context) => {
+    if (part.answer >= part.options.length)
+      context.addIssue({ code: "custom", path: ["answer"], message: "aucune option à cet indice" });
+    if (!comparable(part.sentence).includes(comparable(part.wrong)))
+      context.addIssue({ code: "custom", path: ["wrong"], message: "le mot fautif n'est pas dans la phrase" });
+    if (comparable(part.options[part.answer] ?? "") === comparable(part.wrong))
+      context.addIssue({ code: "custom", path: ["options"], message: "la correction est le mot fautif" });
+  });
+/** One meaning in three registers. */
+const registerPart = z.object({
+  kind: z.literal("register"),
+  meaning: line(160).optional(),
+  familiar: line(240),
+  standard: line(240),
+  formal: line(240),
+  note: line(240).optional(),
+});
+/** A word and its family: noun, verb, adjective, adverb… */
+const familyPart = z.object({
+  kind: z.literal("family"),
+  root: line(60),
+  members: z.array(z.object({ word: line(60), grammar: line(40), meaning: line(160).optional() })).min(2).max(8),
+});
+/** Hear a sentence and rebuild it from its words: tap only. */
+const dictationPart = z.object({
+  kind: z.literal("dictation"),
+  sentence: line(200),
+  why: line(300).optional(),
+});
 const exercisePart = z.object({
   kind: z.literal("exercise"),
   title: line(100),
@@ -144,6 +207,13 @@ const partSchemas = {
   match: matchPart,
   conjugation: conjugationPart,
   scene: scenePart,
+  rephrase: rephrasePart,
+  formula: formulaPart,
+  outline: outlinePart,
+  spot: spotPart,
+  register: registerPart,
+  family: familyPart,
+  dictation: dictationPart,
   exercise: exercisePart,
   actions: actionsPart,
 } as const;
@@ -162,6 +232,13 @@ export type TutorPart =
   | z.infer<typeof matchPart>
   | z.infer<typeof conjugationPart>
   | z.infer<typeof scenePart>
+  | z.infer<typeof rephrasePart>
+  | z.infer<typeof formulaPart>
+  | z.infer<typeof outlinePart>
+  | z.infer<typeof spotPart>
+  | z.infer<typeof registerPart>
+  | z.infer<typeof familyPart>
+  | z.infer<typeof dictationPart>
   | z.infer<typeof exercisePart>
   | z.infer<typeof actionsPart>;
 
@@ -359,6 +436,20 @@ export function replyToText(parts: readonly TutorPart[]) {
           return `Conjugaison de ${part.verb} : ${part.tenses.map((tense) => `${tense.tense} : ${tense.forms.join(", ")}`).join(" ; ")}`;
         case "scene":
           return `Jeu de rôle (${part.title}). ${part.character} : ${part.line}`;
+        case "rephrase":
+          return `En français : ${part.french}`;
+        case "formula":
+          return `Formule : ${part.title}. ${part.blocks.join(" + ")}. Exemple : ${part.example.join(" ")}`;
+        case "outline":
+          return `${part.title} : ${part.steps.map((step, index) => `${index + 1}. ${step.label} (${step.phrases.join(" / ")})`).join(" ")}`;
+        case "spot":
+          return `Trouver l'erreur : ${part.sentence} (${part.wrong} → ${part.options[part.answer]})`;
+        case "register":
+          return `Registres : familier « ${part.familiar} », courant « ${part.standard} », soutenu « ${part.formal} »`;
+        case "family":
+          return `Famille de ${part.root} : ${part.members.map((member) => `${member.word} (${member.grammar})`).join(", ")}`;
+        case "dictation":
+          return `Dictée : ${part.sentence}`;
         case "exercise":
           return `Exercice proposé : ${part.title}`;
         case "actions":

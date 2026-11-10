@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
+import AnswerRow from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
 import LottieMark from "@/components/ui/LottieMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -137,6 +138,61 @@ export function MatchPart({ part }: { part: Extract<TutorPart, { kind: "match" }
         </div>
       </div>
       {done && <Done text="Toutes les paires sont justes." />}
+    </div>
+  );
+}
+
+const bare = (token: string) => comparable(token.replace(/^[«"(“]+|[.,;:!?»")”]+$/gu, ""));
+
+/** Error hunt: tap the wrong word, then pick its fix. A wrong tap shakes; the fix is checked as a quiz. */
+export function SpotPart({ part }: { part: Extract<TutorPart, { kind: "spot" }> }) {
+  const tokens = part.sentence.split(/\s+/u);
+  const wrongWords = new Set(part.wrong.split(/\s+/u).map(bare));
+  const [found, setFound] = useState(false);
+  const [miss, setMiss] = useState<{ index: number; turn: number } | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const right = picked === part.answer;
+  return (
+    <div className={s.practice} data-spot>
+      <p className={s.quizAsk}>{found ? "Choisissez la bonne forme." : "Touchez le mot qui contient une erreur."}</p>
+      <div className={s.tileBank} role="group" aria-label="La phrase">
+        {tokens.map((token, index) => {
+          const isWrong = wrongWords.has(bare(token));
+          return (
+            <SurfaceButton
+              key={`${index}-${miss?.index === index ? miss.turn : 0}`}
+              className={`${s.tile} ${s.spotTile} ${miss?.index === index ? "motion-sway" : ""}`}
+              data-state={found && isWrong ? (right ? "right" : "marked") : undefined}
+              aria-disabled={found || undefined}
+              onClick={() => {
+                if (found) return;
+                if (isWrong) setFound(true);
+                else setMiss({ index, turn: (miss?.turn ?? 0) + 1 });
+              }}
+            >
+              {found && isWrong && picked !== null && right ? part.options[part.answer] : token}
+            </SurfaceButton>
+          );
+        })}
+      </div>
+      {found && (
+        <div role="radiogroup" aria-label="Corrections" className={s.quizRows}>
+          {part.options.map((option, index) => (
+            <AnswerRow
+              key={option}
+              number={index + 1}
+              state={picked === null ? "idle" : index === part.answer ? "right" : index === picked ? "wrong" : "idle"}
+              settle={picked !== null && index === picked && right}
+              checked={index === picked}
+              aria-disabled={picked !== null || undefined}
+              onClick={() => picked === null && setPicked(index)}
+            >
+              {option}
+            </AnswerRow>
+          ))}
+        </div>
+      )}
+      {picked !== null && (right ? <Done text={part.why} /> : <p className={`${s.quizWhy} motion-fade-in`}>{part.why}</p>)}
     </div>
   );
 }
