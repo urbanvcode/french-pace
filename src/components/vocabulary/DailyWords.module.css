@@ -162,13 +162,14 @@
   display: grid;
   min-width: 0;
 }
-/* A series: its name leads, its first words as word chips, one quiet line of facts with the actions. */
+/* A series (redesigned): number, date and size on top, the name leads, its words as a quiet line;
+ * the actions wait in a capsule (hover and focus on a pointer), the round rose arrow opens it. */
 .series.series {
   display: grid;
   grid-template-rows: 1fr auto;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-3);
   border-radius: var(--r-xl);
 }
 .seriesOpen {
@@ -184,20 +185,36 @@
   outline-offset: 2px;
   border-radius: var(--r-md);
 }
+.seriesTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+.seriesMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
 .seriesTitle {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--type-base);
+  font-size: var(--type-lg);
   font-weight: 600;
-  line-height: 1.35;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.seriesWords {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
+.seriesSub {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .seriesFoot {
   display: flex;
@@ -207,17 +224,41 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
-.seriesMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
 .seriesActions {
   flex: none;
 }
-/* The list view: one row each, the name and words beside the facts and actions. */
+.round {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-row-h);
+  height: var(--control-row-h);
+  margin-left: auto;
+  border: 1px solid color-mix(in srgb, var(--skill-vocabulary) 30%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 14%, var(--surface-card));
+  color: var(--skill-vocabulary);
+  pointer-events: none;
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.series:hover .round,
+.series:focus-within .round {
+  background: color-mix(in srgb, var(--skill-vocabulary) 22%, var(--surface-card));
+  transform: translateX(var(--space-1));
+}
+@media (hover: hover) and (pointer: fine) {
+  .cards .seriesActions {
+    opacity: 0;
+    transition: opacity var(--motion-base) var(--motion-ease);
+  }
+  .cards .series:hover .seriesActions,
+  .cards .series:focus-within .seriesActions {
+    opacity: 1;
+  }
+}
+/* The list view: one row each. */
 .list .series.series {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto;
@@ -228,8 +269,12 @@
   padding-top: 0;
   border-top: 0;
 }
-.list .seriesTitle {
+.list .seriesTitle,
+.list .seriesSub {
   -webkit-line-clamp: 1;
+}
+.list .seriesTitle {
+  font-size: var(--type-base);
 }
 
 /* The page's head: what this space is and its one action. */
@@ -321,5 +366,126 @@
   .foot > button {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* The creator's window: the subject on the left, « Votre série » on the right. */
+.creator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  align-items: start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.creatorMain {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.subject input {
+  font-size: var(--type-lg);
+}
+.ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-2);
+}
+.idea.idea {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  text-align: start;
+  transition:
+    border-color var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.idea:hover {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 35%, var(--line));
+  transform: translateY(-1px);
+}
+.idea[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 45%, var(--line));
+  background: color-mix(in srgb, var(--skill-vocabulary) 10%, var(--surface-card));
+}
+.ideaText {
+  flex: 1;
+  font-size: var(--type-sm);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.summary {
+  /* On its rose tint a chosen chip needs a deeper fill to stand out. */
+  --action: color-mix(in srgb, var(--skill-vocabulary) 28%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-vocabulary) 34%, var(--surface-card));
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--skill-vocabulary) 22%, var(--line));
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--skill-vocabulary) 7%, var(--surface-card));
+}
+.summaryTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.summaryField {
+  display: grid;
+  gap: var(--space-2);
+}
+.recapList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.recapList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.recapList dt {
+  color: var(--ink-muted);
+}
+.recapList dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-align: end;
+  text-overflow: ellipsis;
+}
+.summary > button {
+  justify-content: center;
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea,
+  .round,
+  .cards .seriesActions {
+    transition: none;
+  }
+  .idea:hover,
+  .series:hover .round,
+  .series:focus-within .round {
+    transform: none;
+  }
+}
+@media (max-width: 860px) {
+  .creator {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    position: static;
   }
 }
