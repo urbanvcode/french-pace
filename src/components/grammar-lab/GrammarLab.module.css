@@ -1962,9 +1962,10 @@
     width: 100%;
     padding: 0;
   }
+  /* The steps wrap on a phone: no scroll inside the outline (12.11). */
   .outline nav {
     flex-direction: row;
-    overflow-x: auto;
+    flex-wrap: wrap;
     padding: 4px 3px 9px;
     gap: 7px;
   }
@@ -1979,7 +1980,7 @@
     border-color: var(--line);
   }
   .outline nav button[aria-current] {
-    border-color: var(--lab-blue);
+    border-color: var(--line-strong);
   }
   .prerequisites {
     margin: 10px 0 0;
@@ -2354,4 +2355,11 @@
   .modes.modes {
     width: 100%;
   }
+}
+
+/* Concept names and highlighted words read at 4.5 or more on the glass: the concept's colour, drawn
+ * toward the ink (in dark, toward the light ink). */
+.lab .conceptTag,
+.lab .highlight {
+  color: color-mix(in srgb, var(--concept) 70%, var(--ink));
 }

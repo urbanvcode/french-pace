@@ -256,9 +256,8 @@
   font-weight: 550;
 }
 .pillars small {
-  font-size: 9px;
-  opacity: 0.65;
-  letter-spacing: 0.06em;
+  font-size: var(--type-xxs);
+  color: var(--ink-muted);
 }
 .navIcon {
   display: inline-grid;
@@ -1567,7 +1566,9 @@
   .lessonStamp {
     display: none;
   }
+  /* Nine steps don't fit one row here: two rows, so none is hidden past the bar's edge. */
   .pillars {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 6px;
   }
   .pillars button {
@@ -1577,7 +1578,8 @@
     padding: 10px 3px 13px;
   }
   .pillars button > span:last-of-type {
-    font-size: 10px;
+    font-size: var(--type-xs);
+    overflow-wrap: normal;
   }
   .pillars small {
     display: none;
@@ -1652,7 +1654,7 @@
     height: 14px;
   }
   .pillars button > span:last-of-type {
-    font-size: 9px;
+    font-size: var(--type-xs);
   }
   .canvas {
     border-radius: 18px;
@@ -2556,32 +2558,9 @@
   }
 }
 
-/* Keep the complete lesson path on one row; small screens scroll within the bar. */
-.pillars {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  align-items: stretch;
-  gap: 2px;
-  overscroll-behavior-x: contain;
-}
-.pillars button {
-  flex: 1 0 auto;
-  min-width: 106px;
-  white-space: nowrap;
-}
+/* The lesson path wraps on smaller screens (5, then 4 steps a row): no scroll inside the bar (12.11). */
 .pillars button > span:last-of-type {
   display: grid;
-}
-@media (max-width: 640px) {
-  .pillars button {
-    min-width: 96px;
-    padding: 10px 8px;
-  }
-  .pillars {
-    padding: 6px;
-    gap: 2px;
-  }
 }
 
 .homeHeading {
@@ -3370,4 +3349,16 @@
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
+}
+
+/* The steps wrap where nine don't fit one row, so none hides past the bar's edge and no word breaks. */
+@media (max-width: 1120px) {
+  .pillars {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .pillars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
