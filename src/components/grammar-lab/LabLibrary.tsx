@@ -57,11 +57,16 @@ function collectConcepts(items: LabHistoryItem[]): Concept[] {
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
 }
 
-/** Studio lessons are saved as « studio:<id> » and open in the Studio's viewer, not the lab's reader. */
-const lessonHref = (id: string) =>
-  id.startsWith("studio:")
-    ? `/grammar?lesson=${encodeURIComponent(id.slice("studio:".length))}`
-    : `/grammar-lab/${id}`;
+/**
+ * Where a saved lesson opens: Studio lessons (« studio:<id> ») in the Studio's viewer, original
+ * lessons on their older page, lab lessons in the lab's reader.
+ */
+const lessonHref = (item: LabHistoryItem) =>
+  item.format === "original"
+    ? `/grammar/${encodeURIComponent(item.id)}`
+    : item.id.startsWith("studio:")
+      ? `/grammar?lesson=${encodeURIComponent(item.id.slice("studio:".length))}`
+      : `/grammar-lab/${item.id}`;
 const categoryName = (id: string) =>
   GRAMMAR_CATEGORIES.find((c) => c.id === id)?.shortTitle;
 const shortDate = (iso: string) =>
@@ -250,7 +255,7 @@ export default function LabLibrary({
                   data-history-lesson={item.id}
                   style={{ "--motion-order": Math.min(i, 8) } as CSSProperties}
                 >
-                  <SurfaceButton href={lessonHref(item.id)} className={s.rowLink}>
+                  <SurfaceButton href={lessonHref(item)} className={s.rowLink}>
                     <RowMark icon={Icon} tone="grammar" />
                     <span className={s.rowCopy}>
                       <span className={s.rowTitle}>{item.title}</span>

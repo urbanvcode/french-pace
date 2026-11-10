@@ -54,7 +54,8 @@ import s from "./StudioViewer.module.css";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import StudioEditor from "./StudioEditor";
 import StudioPractice from "./StudioPractice";
-import StudioLessonLibrary from "./StudioLessonLibrary";
+import LabWorkspace from "./LabWorkspace";
+import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import StudioProductionReview from "./StudioProductionReview";
 import StudioExamples from "./StudioExamples";
 const TEACHING_ORDER = [-1, 0, 1, 7, 2, 3, 4, 5, 6];
@@ -1331,6 +1332,28 @@ function StudioExperience({ lesson }: { lesson: StudioLesson }) {
   );
 }
 
+/** The Grammaire home: the same workspace as /grammar-lab, on the Studio (12.11). */
+function StudioHome() {
+  const [shelf, setShelf] = useState<LabHistoryItem[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/grammar-lab?view=shelf", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => active && setShelf(data.items || []))
+      .catch(() => active && setShelf([]));
+    return () => {
+      active = false;
+    };
+  }, []);
+  return shelf ? (
+    <LabWorkspace kind="studio" initialShelf={shelf} references={[]} />
+  ) : (
+    <p className={s.wordHint} role="status">
+      Chargement…
+    </p>
+  );
+}
+
 function StudioContent() {
   const requested = useSearchParams().get("lesson");
   const [lessonId, setLessonId] = useState("");
@@ -1375,37 +1398,21 @@ function StudioContent() {
       style={{ "--grammar": skillColors.grammar } as CSSProperties}
       data-grammar-studio
     >
-      <div className={s.topbar}>
-        {lessonId ? (
+      {lessonId && (
+        <div className={s.topbar}>
           <Link href="/grammar">
             <ArrowLeft size={15} />
             Toutes les leçons
           </Link>
-        ) : (
           <span>
-            <Sparkles size={15} /> Comprendre · Pratiquer · Progresser
+            <BookOpen size={14} /> Grammaire
           </span>
-        )}
-        <span>
-          <BookOpen size={14} /> Grammaire
-        </span>
-      </div>
+        </div>
+      )}
       {!lessonReady ? (
         <p className={s.wordHint}>Chargement…</p>
       ) : !lessonId ? (
-        <>
-          <header className={s.homeHeading}>
-            <div className={s.homeEmblem}>
-              <BookOpen size={30} strokeWidth={1.5} />
-            </div>
-            <h1>Votre espace grammaire.</h1>
-            <p>
-              Explorez une notion, créez une leçon ou retrouvez celles que vous
-              avez enregistrées.
-            </p>
-          </header>
-          <StudioLessonLibrary onOpen={openLesson} />
-        </>
+        <StudioHome />
       ) : loadError ? (
         <p role="alert">{loadError}</p>
       ) : lesson ? (

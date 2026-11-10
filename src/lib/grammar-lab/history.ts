@@ -7,6 +7,7 @@ import {
 } from "./catalogue";
 import {
   GRAMMAR_CATEGORIES,
+  getCategoryFromLessonType,
   inferGrammarClassification,
   normalizeTopicText,
   type GrammarCategory,
@@ -14,6 +15,11 @@ import {
 export const LAB_HISTORY_PAGE_SIZE = 8;
 export type LabHistoryItem = {
   id: string;
+  /**
+   * Where the lesson lives (12.11): a lab lesson opens in the lab's reader, a Studio lesson
+   * (« studio:<id> ») in the Studio's viewer, an original lesson on its own older page.
+   */
+  format?: "lab" | "studio" | "original";
   revisionId: string;
   title: string;
   topic: string;
@@ -115,14 +121,50 @@ function toItem(r: HistoryRow): LabHistoryItem {
     concepts: concepts.map((c) => ({ label: c.label!, description: c.description || "" })),
     summary: r.summary || "",
     minutes: r.minutes == null ? null : Number(r.minutes),
+    format: r.id.startsWith("studio:") ? "studio" : "lab",
   };
 }
-/** Every saved lesson at once (newest first), for the shelves and the index of concepts (12.11). */
+const GENERIC_TAGS = new Set(["grammaire", "a1", "a2", "b1", "b2", "c1", "c2"]);
+/**
+ * Every saved lesson at once (newest first), for « Mes leçons »'s index of concepts (12.11): lab and
+ * Studio lessons, and the original lessons, whose tags stand in for concepts.
+ */
 export async function readLabShelf(limit = 500): Promise<LabHistoryItem[]> {
-  const rows = await db.$queryRaw<HistoryRow[]>(
-    Prisma.sql`SELECT ${rowColumns} ${from} WHERE ${generated} ORDER BY l.updatedAt DESC,l.id ASC LIMIT ${limit}`,
-  );
-  return rows.map(toItem);
+  const [rows, originals] = await Promise.all([
+    db.$queryRaw<HistoryRow[]>(
+      Prisma.sql`SELECT ${rowColumns} ${from} WHERE ${generated} ORDER BY l.updatedAt DESC,l.id ASC LIMIT ${limit}`,
+    ),
+    db.grammarLesson.findMany({
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      select: { id: true, titleFrench: true, level: true, createdAt: true, tagsJson: true, lessonJson: true },
+    }),
+  ]);
+  const old = originals.map((o): LabHistoryItem => {
+    const lesson = parse<{ lessonType?: string; summaryFrench?: string; category?: string }>(o.lessonJson, {});
+    const tags = parse<unknown[]>(o.tagsJson, [])
+      .filter((t): t is string => typeof t === "string" && !GENERIC_TAGS.has(t.toLowerCase()));
+    return {
+      id: o.id,
+      revisionId: o.id,
+      title: o.titleFrench,
+      topic: o.titleFrench,
+      level: o.level,
+      category: lessonCategory([], lesson.category || null, [], o.titleFrench) === "phrases" && lesson.lessonType
+        ? getCategoryFromLessonType(lesson.lessonType)
+        : lessonCategory([], lesson.category || null, [], o.titleFrench),
+      tags,
+      concepts: tags.map((label) => ({ label, description: "" })),
+      summary: lesson.summaryFrench || "",
+      minutes: null,
+      updatedAt: o.createdAt.toISOString(),
+      number: 1,
+      format: "original",
+    };
+  });
+  return [...rows.map(toItem), ...old]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, limit);
 }
 export async function readLabHistory(
   input: LabHistoryFilter = {},
