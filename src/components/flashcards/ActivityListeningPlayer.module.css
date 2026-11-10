@@ -581,3 +581,79 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- The three takes (12.3), compared live with &listen=side|dock|lean ---- */
+
+/* Side: a compact column beside the questions. */
+.player[data-layout="side"] {
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+.player[data-layout="side"] .header {
+  flex-direction: column;
+  align-items: stretch;
+}
+.player[data-layout="side"] .tools {
+  align-self: flex-start;
+}
+.player[data-layout="side"] .stage {
+  min-height: 0;
+  padding: var(--space-3);
+}
+.player[data-layout="side"] .portrait {
+  width: 76px;
+  height: 76px;
+}
+.player[data-layout="side"] .sceneDrawing {
+  width: 96px;
+  height: 96px;
+}
+.player[data-layout="side"] .cast[data-cast-count="2"] .person {
+  transform: none;
+}
+.player[data-layout="side"] .stagePlaying .cast[data-cast-count="2"] .person:not(.speaking) {
+  transform: scale(0.96);
+}
+.player[data-layout="side"] .personName {
+  font-size: var(--type-sm);
+}
+.player[data-layout="side"] .transcript {
+  max-height: 360px;
+}
+.player[data-layout="side"] .message {
+  max-width: 100%;
+}
+.player[data-layout="side"] .messageAvatar {
+  display: none;
+}
+
+/* Dock: the head and the player as a slim bar; the scene and the rest unfold under it. */
+.player[data-layout="dock"] {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+}
+.player[data-layout="dock"] .headingText > :first-child {
+  display: none;
+}
+.player[data-layout="dock"][data-open] {
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--r-xl);
+}
+
+/* Lean: no box inside the panel; the cast stands on the panel, one row of controls under it. */
+.player[data-layout="lean"] .stage {
+  min-height: 200px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.player[data-layout="lean"] .sceneDrawing {
+  left: 0;
+}
+.player[data-layout="lean"] .transport {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}

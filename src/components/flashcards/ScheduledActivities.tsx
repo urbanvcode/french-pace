@@ -21,6 +21,7 @@ import ActivityProcessingProgress from "./ActivityProcessingProgress";
 import type { ActivityPreparation } from "@/lib/activity-preparation";
 import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
+import ListeningDesk, { useListeningLayout } from "./ListeningDesk";
 import DailyWords from "@/components/vocabulary/DailyWords";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { normalizeWord } from "@/lib/vocabulary";
@@ -111,6 +112,7 @@ export default function ScheduledActivities({
 }) {
   const { provider, ready } = useAIProvider();
   const { confirm, confirmDialog } = useConfirmDialog();
+  const listeningLayout = useListeningLayout();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]),
     [detail, setDetail] = useState<Detail | null>(null),
@@ -595,6 +597,25 @@ export default function ScheduledActivities({
       ? instructionsWithDocument(exercise.instructions)
       : null;
   const dayDocument = embedded && embedded.turns.length >= 2 ? embedded : null;
+  const quizNode = (
+    quizFormat && attempt && exercise && "questions" in exercise && (attempt.status === "evaluating" ? (
+        <div className={s.card} role="status">
+          <ActivityProcessingProgress correction />
+        </div>
+      ) : (
+        <ActivityQuiz
+          key={`${attempt.id}:${quizStart}`}
+          attempt={attempt}
+          skill={exercise.format === "listening" || exercise.format === "reading" ? exercise.format : a.skill in skillAppearance ? (a.skill as SkillId) : "vocabulary"}
+          parallelOptions={a.skill === "grammar"}
+          analysis={attempt.status === "completed"}
+          flush={quizFlush}
+          onCorrect={correctAttempt}
+          onNotice={setSaveStatus}
+          onView={setQuizView}
+        />
+      ))
+  );
   const brief = (
     <ActivityBrief
       activity={a}
@@ -809,10 +830,12 @@ export default function ScheduledActivities({
       )}
       {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}
       {exercise?.format === "listening" && attempt && (
-        <ActivityListeningPlayer key={attempt.id} storyKey={`${attempt.scheduleId}:${attempt.activityId}`} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
+        <ListeningDesk layout={listeningLayout} questions={quizNode} player={
+        <ActivityListeningPlayer layout={listeningLayout} key={attempt.id} storyKey={`${attempt.scheduleId}:${attempt.activityId}`} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
           await post(endpoint, { action: "help", attemptId: attempt.id });
           setHelp(true);
         }} />
+        } />
       )}
       {exercise?.format === "listening" && attempt && !feedback && exercise.questions.some(q => q.responseType !== "choice" && !q.task) && (
         <div className={s.card}>
@@ -915,23 +938,7 @@ export default function ScheduledActivities({
           words={a.brief?.targets.words || a.focusItems || []}
         />
       )}
-      {quizFormat && attempt && exercise && "questions" in exercise && (attempt.status === "evaluating" ? (
-        <div className={s.card} role="status">
-          <ActivityProcessingProgress correction />
-        </div>
-      ) : (
-        <ActivityQuiz
-          key={`${attempt.id}:${quizStart}`}
-          attempt={attempt}
-          skill={exercise.format === "listening" || exercise.format === "reading" ? exercise.format : a.skill in skillAppearance ? (a.skill as SkillId) : "vocabulary"}
-          parallelOptions={a.skill === "grammar"}
-          analysis={attempt.status === "completed"}
-          flush={quizFlush}
-          onCorrect={correctAttempt}
-          onNotice={setSaveStatus}
-          onView={setQuizView}
-        />
-      ))}
+      {exercise?.format !== "listening" && quizNode}
     </section>
   );
 }

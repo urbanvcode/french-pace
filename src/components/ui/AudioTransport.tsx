@@ -78,7 +78,7 @@ export default function AudioTransport({
   layout?: "row" | "centred";
   /** Draw the bar as a waveform that fills as it plays (still a slider underneath). */
   wave?: boolean;
-  /** Centred layout: controls left and right of the step buttons. */
+  /** Controls around the steps: left and right of them when centred, after the bar in a row. */
   before?: ReactNode;
   after?: ReactNode;
   className?: string;
@@ -189,6 +189,12 @@ export default function AudioTransport({
       )}
       {timeline}
       {bars}
+      {(before || after) && (
+        <div className={s.extra}>
+          {before}
+          {after}
+        </div>
+      )}
       {children && <div className={s.extra}>{children}</div>}
     </div>
   );

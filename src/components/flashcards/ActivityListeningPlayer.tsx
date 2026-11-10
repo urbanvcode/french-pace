@@ -33,6 +33,7 @@ import {
   Waves,
 } from "lucide-react";
 import {
+  CollapseIcon,
   ConfirmIcon,
   CorrectIcon,
   CurrentLineIcon,
@@ -115,6 +116,7 @@ type Preferences = {
   scene?: ListeningScene;
   ambienceLevel?: number;
 };
+export type ListeningLayout = "classic" | "side" | "dock" | "lean";
 type Phase = "preparing" | "ready" | "playing" | "paused" | "error";
 /** Speakers take the voice colours --voice-0 to --voice-3 (tokens.css), by their order. */
 const VOICE_COUNT = 4;
@@ -159,7 +161,14 @@ export default function ActivityListeningPlayer({
   presentation,
   onReveal,
   storyKey,
+  layout = "classic",
 }: {
+  /**
+   * 12.3, three takes the user compares live: "side" (a compact player column beside the questions),
+   * "dock" (a slim bar that stays at the top and unfolds), "lean" (no box inside the panel, one row of
+   * controls). "classic" is the stacked player as it was.
+   */
+  layout?: ListeningLayout;
   exercise: Omit<ListeningExercise, "questions">;
   attemptId: string;
   /** Shared by every version of an activity: a returning character keeps
@@ -216,6 +225,7 @@ export default function ActivityListeningPlayer({
     [revealed, setRevealed] = useState(false),
     [revealing, setRevealing] = useState(false);
   const [currentOnly, setCurrentOnly] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
   const [loop, setLoop] = useState<{ start: number; end: number } | null>(null);
   const loopRef = useRef(loop);
   loopRef.current = loop;
@@ -638,6 +648,8 @@ export default function ActivityListeningPlayer({
       {icon}
     </ControlButton>
   );
+  // The dock folds the scene, the focus tools and the facts away until it's unfolded.
+  const showBody = layout !== "dock" || dockOpen;
   const sceneValue = draft.scene || exercise.scene?.setting || "home";
   const sceneHasSound = !!ambienceFiles[sceneValue];
   const revealTranscript = (only: boolean) => {
@@ -666,6 +678,8 @@ export default function ActivityListeningPlayer({
       tint="listening"
       className={`${s.player} motion-fade-in`}
       aria-label="Document sonore"
+      data-layout={layout}
+      data-open={(layout === "dock" && dockOpen) || revealed || notesOpen || undefined}
     >
       <header className={s.header}>
         <div className={s.heading}>
@@ -726,6 +740,13 @@ export default function ActivityListeningPlayer({
             exercise={exercise}
             onSelect={selectAudio}
           />
+          {layout === "dock" &&
+            tool(
+              dockOpen ? "Replier le lecteur" : "Déplier le lecteur",
+              dockOpen ? <CollapseIcon size={iconSize.md} /> : <DisclosureIcon size={iconSize.md} />,
+              () => setDockOpen((open) => !open),
+              { "aria-expanded": dockOpen },
+            )}
         </ControlGroup>
       </header>
 
@@ -766,8 +787,9 @@ export default function ActivityListeningPlayer({
               }
             />
           )}
+          {showBody && (
           <div
-            className={`${s.stage} ${playing ? s.stagePlaying : ""} ${phase === "paused" ? s.stagePaused : ""}`}
+            className={`${s.stage} ${playing ? s.stagePlaying : ""} ${phase === "paused" ? s.stagePaused : ""} motion-fade-in`}
             data-scene={scene}
           >
             <SceneIcon
@@ -854,9 +876,11 @@ export default function ActivityListeningPlayer({
               )}
             </div>
           </div>
+          )}
           {preparing && <ListeningPreparationProgress progress={preparation} />}
           <AudioTransport
-            layout="centred"
+            layout={layout === "dock" || layout === "lean" ? "row" : "centred"}
+            className={s.transport}
             wave
             skill="listening"
             playing={playing}
@@ -903,7 +927,8 @@ export default function ActivityListeningPlayer({
               },
             )}
           />
-          <div className={s.focusRow}>
+          {showBody && (
+          <div className={`${s.focusRow} motion-fade-in`}>
             <ControlGroup aria-label="Écoute ciblée">
               {tool(
                 "Réécouter la réplique précédente",
@@ -958,6 +983,8 @@ export default function ActivityListeningPlayer({
               </span>
             )}
           </div>
+          )}
+          {showBody && (
           <ul className={s.audioMeta} aria-label="Ce document sonore">
             {Object.values(manifest?.voices || {}).some((id) =>
               id.startsWith("qwen-design-"),
@@ -1003,6 +1030,7 @@ export default function ActivityListeningPlayer({
               </li>
             )}
           </ul>
+          )}
           {error && (
             <p role="alert" className={s.error}>
               {error}

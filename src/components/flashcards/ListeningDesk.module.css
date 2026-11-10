@@ -1,0 +1,46 @@
+/* A listening activity's player and questions as one screen (12.3). Tokens only. */
+.desk {
+  /* The questions' chosen answer and main action take the listening colour, never charcoal. */
+  --action: var(--skill-listening);
+  --action-hover: color-mix(in srgb, var(--skill-listening) 86%, var(--ink));
+  --on-action: var(--surface-card);
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.player,
+.questions {
+  min-width: 0;
+}
+
+/* Side: a player column that stays in view beside the questions. */
+@media (min-width: 1024px) {
+  .desk[data-layout="side"] {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+  .desk[data-layout="side"] .player {
+    position: sticky;
+    top: var(--space-4);
+  }
+  /* With the transcript or notes open the column is taller than the screen: it scrolls with the page. */
+  .desk[data-layout="side"] .player:has([data-open]) {
+    position: static;
+  }
+}
+
+/* Dock: the folded player is a slim bar that stays at the top while the questions scroll. */
+.desk[data-layout="dock"] .player {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 4;
+}
+.desk[data-layout="dock"] .player:has([data-open]) {
+  position: static;
+}
+
+/* Lean: one column, the questions right under the player with no gap of their own. */
+.desk[data-layout="lean"] {
+  gap: var(--space-4);
+}
