@@ -1,4 +1,4 @@
-type Gloss = { canonical: string; label: string; english: string };
+import { aroundInContext, functionWordInContext, type Around, type Gloss } from "./french-local-grammar";
 // Built-in language help is independent of the learner's saved dictionary.
 const entries: Record<string, [string, string]> = {
   je: ["pronom sujet · 1re personne du singulier", "I"],
@@ -88,11 +88,28 @@ const entries: Record<string, [string, string]> = {
   sur: ["préposition", "on / about"],
   vers: ["préposition de direction ou de temps", "toward; around (before an approximate time)"],
   tiens: ["forme de tenir ou interjection, selon le contexte", "you hold/keep; hold!/here!/oh! (as an interjection)"],
+  car: ["conjonction de coordination · introduit une explication", "because / for"],
+  or: ["conjonction de coordination · introduit une objection ou l’étape suivante", "yet / however / now"],
 };
-export function frenchFunctionGloss(word: string, context = ""): Gloss | undefined {
+// The lexicon only lists the nouns « car » (a coach) and « or » (gold): keep them after a
+// determiner, « de » or « en ».
+const nounAfter = (canonical: string) =>
+  new RegExp(
+    `(?:^|[^\\p{L}])(?:l['’]|d['’]|(?:un|le|du|ce|cet|mon|ton|son|notre|votre|leur|en|de|au)\\s+)${canonical}(?![\\p{L}])`,
+    "iu",
+  );
+/**
+ * A function word's part of speech and gloss. `around` is the hovered occurrence's
+ * neighbours; without it, the first whole-word occurrence in `context` is used.
+ */
+export function frenchFunctionGloss(word: string, context = "", around?: Around): Gloss | undefined {
   let canonical = word.normalize("NFC").toLocaleLowerCase("fr").replace(/[’‘]/g, "'").trim();
   const aliases: Record<string, string> = { ca: "ça", "cést": "c'est", "cest": "c'est", "m'": "me", "t'": "te", "s'": "se", "n'": "ne", "j'": "je", "qu'": "que" };
   canonical = aliases[canonical] || canonical;
+  // The sentence settles what the word is doing (H.1, french-local-grammar.ts).
+  const nearby = around ?? aroundInContext(context, canonical);
+  const local = nearby && functionWordInContext(canonical, nearby);
+  if (local) return local;
   if (canonical === "l'") return { canonical: "l’", label: "forme élidée de le ou la · article ou pronom selon la phrase", english: "the / him / her / it (depends on the sentence)" };
   const entry = entries[canonical];
   if (!entry) return undefined;
@@ -110,7 +127,8 @@ export function frenchFunctionGloss(word: string, context = ""): Gloss | undefin
       english: approximateTime ? "around (an approximate time)" : "toward / in the direction of",
     };
   }
-  if (canonical === "suis" && /\bje\s+suis\b/iu.test(context))
+  if ((canonical === "car" || canonical === "or") && nounAfter(canonical).test(context)) return undefined;
+  if (canonical === "suis" &&/\bje\s+suis\b/iu.test(context))
     return { canonical: "suis", label: "être ou suivre · indicatif présent · 1re personne du singulier", english: "I am / I follow (depends on the complement)" };
   if (canonical === "tiens" && /\btu\s+tiens\b/iu.test(context))
     return { canonical: "tenir", label: "indicatif présent · 2e personne du singulier", english: /\btu\s+tiens\s+à(?=\s|$)/iu.test(context) ? "you care about / you insist on" : "you hold / keep" };

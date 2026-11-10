@@ -7787,3 +7787,436 @@ Browser, on the merge with `cd7eed34`: `landings`, `link-lesson-flow`, `reading-
 - Each competence has its own drawing that traces itself as the page opens: a sound wave, lines of a page, « Bonjour » written by hand.
 - Your library shows where each item stands (to do, your score, your draft's words, how many corrections), in À faire, Faites and Tout, with filters that say what they filter: exam, level (with its badge and name, « B1 · Seuil »), task and format.
 - A lesson still being prepared says so and updates by itself; one whose preparation stopped can be resumed from the list.
+
+
+## Word hover, measured: Chunk H.1 part 1 (10 Nov 2026, branch `claude/overhaul-h1-word-hover`, cut from `ce7a5c87`, version left for the manager)
+
+**Measure only. No change to how hover works.** The map, the set and the targets below were committed before any measured run.
+
+### H.1 map: how hover works today
+
+1. **Trigger, browser** (`src/components/vocabulary/InteractiveText.tsx`). Every French text is split into tokens (`createExpressionTokenizer` in `src/lib/french-expression-text.ts`, which keeps about 60 fixed expressions and the learner's saved ones whole), then `frenchHoverParts` (`src/lib/french-elision.ts`) splits elisions: « s'agit » is hovered as `agit`, with `s'` its own part. The word sent is lower-cased, `l'`/`d'` dropped. `onMouseEnter` → `handleMouseEnterWord`: a fixed **180 ms** wait (each new hover cancels the last), no touch path. The context sent is the **whole text block** (`contextText || text`), cut by `sentenceContext()` to the sentence holding the **first** match of the word anywhere in the block, by plain substring, so a second « cours », or the « a » inside « la », can get another sentence.
+2. **Built-ins, in the browser, no request.** Numbers (`frenchQuantity`, `src/lib/french-quantities.ts`), about 70 function words (`frenchFunctionGloss`, `src/lib/french-function-gloss.ts`), and the fixed-expression glosses (`commonFrenchExpressionGlosses`), shown at once while the lookup runs.
+3. **Lookup, one GET** `/api/vocabulary/search?query&context` (`src/app/api/vocabulary/search/route.ts`), cached in the browser for 60 s by word + sentence (`src/lib/hover-lookup-cache.ts`, 500 entries, cleared when vocabulary changes). The server: morphology from `node-lefff` (`src/lib/french-morphology.ts`), hyphenated pronouns (`src/lib/french-clitics.ts`), part of speech from the words around it (`src/lib/lexical-context.ts`), then **the learner's saved cards only** (`findSavedLexicalMatches`, `src/lib/lexical-lookup.ts`, a 2 s snapshot of saved words). With several cards it picks one by word overlap with the cards' example sentences (`bestContextualMatch`). There is **no general dictionary**: a word not saved gets only its form (lemma, tense) and the line « Sens non disponible dans le dictionnaire local. »
+4. **Sentence meaning, from the database only.** The same GET reads a saved « Dans cette phrase » answer for this word + sentence (`cachedContextHelp`, `src/lib/server/word-context-help.ts`, `PracticeSession` rows of kind `word_context_help`, keyed by a hash of word and sentence). **Hover never calls a model.** If a saved answer exists its `meaning` is shown first, over the card.
+5. **The model, only on a click.** In the word's menu, « Vérifier le sens dans cette phrase » (`WordMeaningCheck.tsx` → `hoverContextMeaning`, `src/lib/hover-context.ts`) posts to `/api/vocabulary/context` (`src/app/api/vocabulary/context/route.ts`), which goes through the AI job queue (`withAIQueue`, `src/lib/ai/request-queue.ts`), then `wordContextHelp`: one French prompt with the word and the sentence only (no lesson, no level, no text around it), a JSON schema (construction, role, meaning in English, explanation, grammar). `generateValidatedJson`: up to 3 rounds, plus 2 re-asks on an empty reply. Codex `gpt-6-luna`, `study-content` → `analysis` stage, reasoning `medium`, 300 s timeout, 240 s soft limit, no provider retry (`src/lib/generation/config/defaults.ts`). The answer is saved (step 4), so later hovers on the same word in the same sentence show it.
+6. **While waiting, and on failure.** Hover shows the word with a spinner (and the expression gloss, if any); on a failed GET the spinner stops with no meaning; nothing is retried. The menu's check shows « Vérification… », and on failure « Vérification indisponible. Réessayez. »
+
+### H.1 sentence set (fixed before any run)
+
+123 items in `E:\Generation\fp-work\H.1-data\sentence-set.json` (sha256 `747cfa09…bbddf887`), written from `items-source.mjs` (sha256 `30d5a943…04e551ba`), outside the repo. Real sentences read from the study app's database, read-only: public news from RFI « Journal en français facile » and franceinfo (most), the lesson and exam-style reading texts, one dialogue; nothing the learner wrote. Each item has its surrounding block (up to two sentences either side, as the reader passes a block), the word as hovered, the expected meaning in context, and three patterns written with it: right; acceptable (the word's meaning but not this sense, such as « hunger » for « laissés sur leur faim »); wrong for this context (such as « avocado », « saw » for « vit », « forty » for a quarantine). Kinds: several senses 34, verbs far from the infinitive 15, pronominal 12, idioms and fixed expressions 16, elided and hyphenated 6, names 6, numbers 5, faux amis 12, sentence start 6, very common words 11. Judging: a pattern match decides right, acceptable or wrong for context; anything else, and anything matching two classes, is judged by hand from the expected line, as right, acceptable, wrong for context, wrong outright (not a meaning of this word at all), empty, or error.
+
+### H.1 targets (written before any result was read)
+
+What a learner feels: a popup that answers before the eye moves on (reading a word takes about a quarter of a second, so under half a second feels instant and over a second feels like waiting), a meaning that fits the sentence, and the same answer each time.
+
+| Measure | Target | Why |
+|---|---|---|
+| First meaning on hover, cold (first hover of that word in that sentence), median / 95th centile | ≤ 450 ms / ≤ 900 ms, the 180 ms wait included | instant while reading; the slow tail still under a second |
+| First meaning on hover, warm (hovered before), median / 95th centile | ≤ 250 ms / ≤ 350 ms | a repeat must feel instant |
+| A sentence-checked meaning (where a model refines it), median / 95th centile | ≤ 6 s / ≤ 15 s | arrives while the learner is still looking |
+| Meaning shown on hover wrong for the context | ≤ 5% of items | one in twenty misleads; more and a learner stops trusting it |
+| Wrong outright | ≤ 1% | never a meaning the word doesn't have |
+| Right or acceptable on hover | ≥ 90%, right alone ≥ 80% | most hovers should settle the question |
+| No meaning shown (empty, « non disponible ») or an error | ≤ 3% | a hover that shows nothing is a failure |
+| Model check failures (error, timeout, refused) | ≤ 2% of calls | |
+| Steady: one item asked 3 times gives the same sense (same judgement and lemma) | ≥ 95% of items | the same word in the same sentence must not change meaning |
+| Second pass served from cache | ≥ 99%, server ≤ 50 ms | |
+
+**How it's run.** `scripts/live-eval-word-hover.mts` through `scripts/live-eval.mjs --word-hover`, on a throwaway database. Hover goes through the real GET route handler, with the browser's steps (tokens, elision, `sentenceContext` on the block, built-ins, the popup's choice of line) copied from `InteractiveText.tsx`, in two states: a new learner (no saved words), and the learner's saved vocabulary (the saved cards copied from the study app into the throwaway database only, never into the repo). The model goes through the real `/api/vocabulary/context` route on Codex `gpt-6-luna` only, with the Luna lock, up to 6 at once: ask 1 as the click does it, asks 2 and 3 with `force`, then hover again to read the saved answer. Times per stage: browser built-ins, the GET (lookup, morphology, database), the model call, and render-ready (180 ms plus the rest; no browser paint is measured).
+
+### H.1 results: today's hover against the targets (10 Nov 2026)
+
+**In short.** Hover never asks a model, and there is no dictionary behind it. A new learner gets no meaning for 115 of 123 words. With the learner's own 759 saved cards, 50 of 123 get no meaning and 23 get a sense that's wrong for the sentence, because a card lists every sense and the first one shows. Once « Vérifier le sens » has been clicked for that word in that sentence, hover shows the model's answer, and it's right 91% of the time. Most of what's left wrong comes from one bug: the app sends the sentence holding the **first** match of the word in the text block, by substring, so « fin » finds « enfin » and « a » finds « la ».
+
+Three states were measured on the same 123 items: **new learner** (no saved words), **learner** (the 759 saved cards copied from the study app into the throwaway database), and **after a check** (the learner state once « Vérifier le sens » has run for each item, as a learner who clicked it would see on the next hover).
+
+| Measure | Target | New learner | Learner | After a check | Model check (ask 1) |
+|---|---|---:|---:|---:|---:|
+| First meaning, cold, median / p95 | ≤ 450 / ≤ 900 ms | 181 / 181 ms, but empty | **345 / 741 ms** | 360 / 795 ms | **12.1 / 16.4 s** at 6 at once; 6.3 s median, 15.6 s max one at a time (10 checks) |
+| First meaning, warm, median / p95 | ≤ 250 / ≤ 350 ms | 181 ms | 180 ms within 60 s (browser cache, by the code); **392 / 887 ms** after 60 s | 376 / 817 ms after 60 s | — |
+| Right or acceptable | ≥ 90% | **8 (7%)** | **50 (41%)** | 117 (95%) | 113 (92%) |
+| Right | ≥ 80% | **4 (3%)** | **34 (28%)** | 112 (91%) | 109 (89%) |
+| Wrong for the context | ≤ 5% | 0 | **21 (17%)** | 4 (3%) | 5 (4%) |
+| Wrong outright | ≤ 1% | 0 | **2 (1.6%)** | 0 | **2 (1.6%)** |
+| No meaning shown | ≤ 3% | **115 (93%)** | **50 (41%)** | 2 (1.6%) | **3 (2.4%)**, refusals on a sentence without the word |
+| Errors | ≤ 2% | 0 | 0 | 0 | 0 of 377 calls |
+| Steady over 3 asks (same judgement and lemma) | ≥ 95% | deterministic | deterministic | — | **98 of 123 (80%)**; same judgement 116 (94%) |
+| Second pass from cache, server | ≥ 99%, ≤ 50 ms | — | — | 117 of 117 from the saved answer, **197 ms** median | — |
+
+Bold misses a target. Times are in-process: the real route handler, no HTTP, no Next.js, no browser paint; render-ready is 180 ms of wait plus the handler. Hover is identical on its second pass, as nothing in it varies.
+
+**Steadiness, read by hand.** Of the 25 items the fixed rule calls unsteady, 18 changed only the lemma's spelling (« suite à » or « suite », a blank lemma, « en feu » or « feu »). A real change of sense: 7, and 5 of those were on items given the wrong sentence (« a », « en », « y », « si », « bien que »); the other two are « titres » (headlines, then titles) and « il faut s'attendre » (must, then to be expected).
+
+**By kind, learner state** (right / acceptable / wrong for context / wrong / empty): several senses 7/3/12/0/12 of 34; verbs 11/2/1/0/1 of 15; pronominal 5/2/2/0/3 of 12; idioms 1/3/4/0/8 of 16; elided 1/1/0/0/4 of 6; names 0/0/0/0/6 of 6; numbers 1/0/0/0/4 of 5; faux amis 2/1/0/0/9 of 12; sentence start 2/1/1/0/2 of 6; common 4/3/1/2/1 of 11. Faux amis were never shown wrong: they were mostly shown nothing.
+
+**The 10 clearest wrong-for-context hovers (learner state).**
+1. « Les **cours** de la Bourse de Sao Paulo s'envolent » → "courtyard; yard" (share prices).
+2. « diffuser des **cours** » → "courtyard; yard" (classes).
+3. « pourra frapper à **plus** de 800 kilomètres » → "pleased / appealed to": the morphology reads « plus » as plaire's passé simple and finds the plaire card. Judged wrong outright; the same for « ne soit **plus** respecté ».
+4. « Il s'**agit** d'une diplomate » → "acted / took action": the elision split drops « s' », so it's agir (labelled passé simple).
+5. « une **pièce** d'identité » → "a room".
+6. « Donald Trump **compte** téléphoner » → "account; bill; calculation…" (intends to).
+7. « le plus gros **volet** de sanctions » → "shutter; window shutter".
+8. « **faute** de quoi les fichiers seront purgés » → "a mistake; an error" (otherwise).
+9. « On voit **bien** que… » → the word is taken into the connector « bien que » → "although". The model then gets « bien que » too and says "that" or "although".
+10. « L'État de **droit** » → "straight, right, just"; the check, sent another sentence of the block, says "human rights".
+
+Also: « car » at the start of a sentence → "coach; bus"; « remis » (a prize) → "put back"; « ce qui se **passe** » → "pass / spend"; « quand **même** » → "same; even"; « **eu** égard à » → "had".
+
+**The wrong sentence, the cause of most model misses.** 11 of 123 items (9%) get another sentence from a five-sentence block; in a whole news story it can only be more. Of the model's 14 answers at ask 1 that weren't right, 11 were on those items: 3 were « no meaning in this sentence », 2 were nonsense (« si » → "attached" from « ci-joint », « en » → "for Pedro Sanchez"), 2 were acceptable, and 4 were right for the sentence it was given (« plus » → "most", « fin » → "finally" from « enfin », « même » → "even"). On the 112 items given the right sentence, the check was right or acceptable on 111; the miss is « bien que » (fix 4).
+
+**Where the time goes.**
+- Hover: a fixed 180 ms wait, then one GET. With no saved words the GET takes about 1 ms; the first one in a process takes 680 ms to load `node-lefff`.
+- With 759 saved cards the GET takes 165 ms median, up to 730 ms: about 80 ms reading every saved card (the 2 s snapshot runs out between two hovers), about 80 ms rebuilding the catalog, and the rest matching and preparing cards, 190–580 ms in all for the card step (`profile` phase). The saved answer is about 1 ms, the morphology under 1 ms once loaded.
+- The model: one call per check, 377 calls for 369 checks (8 re-asks or repairs). About 6 s alone, 12 s when 6 run at once. Today it only runs on a click, and its answer shows on the next hover.
+
+### H.1 proposed fixes, ranked (nothing built; waiting for the manager's go)
+
+| # | Fix | Should gain | Risk |
+|---|---|---|---|
+| 1 | **Send the hovered word's own sentence**: the position of the token, not the first substring match in the block (`sentenceContext`, every hover and menu caller in `InteractiveText.tsx`) | the 11 wrong-sentence items; 11 of the model's 14 misses; part of the hover misses | low; one function, used by hover, the menu and the check |
+| 2 | **A meaning in context on hover, without the click**: show the local answer at once, then ask the model once per word + sentence after a short rest on the word (about 600 ms), save it as today, and replace the line when it arrives | hover right from 28% (learner) and 3% (new) towards the 91% seen after a check | Luna load: one call per new word and sentence hovered, so it needs a rest threshold, no duplicates, a cap per minute and a place in the queue ahead of long jobs; the refined line takes 6–12 s; the line mustn't jump while being read; on paid keys it would cost |
+| 3 | **A first answer for words not saved**: a small built-in French–English list by frequency, labelled as a dictionary answer | new learner: no meaning from 93% to low | the list's licence and size; first senses can be wrong for the context, so it leans on 2 |
+| 4 | **Keep pronominal verbs and fixed expressions whole**: send « s'agit », « se passe », and look up « en train de », « quand même », « peu à peu », « faute de quoi », « loin du compte » as one; don't swallow « bien » into « bien que » after « voir » | about 8 items in the set | the tokenizer also counts words for karaoke and highlights |
+| 5 | **Morphology: prefer the likely reading** (« plus » after « à », « de », « ne » is the adverb; present before passé simple; « vit » the verb) | 3–4 items, including both wrong-outright ones | low |
+| 6 | **Faster lookup**: keep the saved-card catalog in memory and rebuild it when vocabulary changes, instead of re-reading it every 2 s | GET from 165–730 ms to a few ms: warm and cold hover near 200 ms | low; the vocabulary-changed event already exists |
+| 7 | **Steadiness**: keep the first answer for a word + sentence (as today), normalise the lemma, and show a recheck as a change, not a silent swap | the 7 real sense changes; most go with 1 | low |
+| 8 | **A deadline and a fallback for the check** (today 300 s with no message until then) | nothing measured here: 0 failures in 377 calls | low |
+
+Fixes 1, 5 and 6 are small and safe; 2 is the one that moves hover's quality, and it needs the user's view on load and on what the popup shows while it waits.
+
+**Limits.** One judge (me), with patterns written before the run; the rule for lists of senses (the first sense decides « right », the right sense later in the list is « acceptable ») was set while judging run 1, before the model's answers were read. One learner's vocabulary. Blocks of up to five sentences. Timing in-process, without HTTP or a browser; the check's timing at 6 at once is slower than a single click. The new-learner and learner states share one throwaway database, in that order.
+
+**Run.** 369 checks on 377 calls, then 10 single checks on 11 calls, all `gpt-6-luna` at `medium`, from the app's own call records; no other model, no Sol, Gemini or paid credits. The Luna lock was held from 11:46 to 12:04 (+05:30) and released. Raw data in `E:\Generation\fp-work\H.1-data\`: `run-1\records.jsonl` (every hover and check), `judged.jsonl`, `summary.json`, `run-single\` (single checks and the profile), `manual.json` (30 hand judgements), the set and its source. The saved cards were copied only into the throwaway database, not into the repo or the data folder.
+
+**Re-run.** `FRENCHPREP_LIVE_EVAL=1 node scripts/live-eval.mjs --word-hover --set <set> --out <dir> --vocab <a copy of a database> --jobs 6 --max-calls 480 --max-minutes 60` with the Luna lock, then `node scripts/h1-hover-score.mjs --set <set> --run <dir> --manual <manual.json> --review <review.json>`. Hover-only phases (`--phases hover-new,hover-learner,profile`) make no model call.
+
+**Added:** `scripts/live-eval-word-hover.mts`, `scripts/h1-hover-score.mjs`, `--word-hover` in `scripts/live-eval.mjs`. No app code changed; no tests run, as nothing in the app moved.
+
+## Word hover, the safe fixes: Chunk H.1 part 2 (10 Nov 2026, branch `claude/overhaul-h1-word-hover`, version left for the manager)
+
+The user's choice after part 1: only the safe fixes, 1 and 4 to 8. No built-in dictionary (fix 3): the learner's own saved words are the dictionary, by design. No model call on hover (fix 2): « Vérifier le sens » stays a click. Plus one wording change the manager approved: what the popup says when a word has no card.
+
+**So « right » on hover without a check stays limited by the saved cards.** A word the learner hasn't saved still shows no meaning, now with the next step, and a card whose first sense is wrong for the sentence still shows that sense. Both were left out with fixes 2 and 3.
+
+### H.1 part 2: what changed
+
+- **Fix 1, the word's own sentence.** `src/lib/hover-sentence.ts`: the sentence is cut at the hovered token's own position in the text as shown (`textOffsetWithin`, a DOM range). When the shown text is a piece of a wider context, such as a dialogue turn, the sentence is completed from that context. Without a position, only a whole word matches: « fin » no longer matches « enfin », nor « a » the « la ». `InteractiveText.tsx` works the sentence out once per hover and once per menu (`menu.sentence`); the lookup, « Vérifier le sens », « Dans cette phrase », translation, and adding a word all send it. The cut is unchanged otherwise (closing mark left out), so checks saved before are still found.
+- **Fix 4, pronominal verbs and expressions.**
+  - `reflexiveVerbLookup` (`french-elision.ts`) looks a verb up with its « se »: « s'agit », « se passe ». This is only for the third person's « se »; « s'est », « s'en » and « me » are left alone. Clicks still report the word itself.
+  - The route (`pronominalVerb` in `api/vocabulary/search/route.ts`) finds the learner's « s'agir » card.
+  - Without one, hover shows the plain verb's card as that card's meaning. Its note says « Sens de votre fiche « agir ». « s'agir » n'est pas encore dans votre dictionnaire et peut avoir un autre sens. ». The menu still offers to save « s'agir », and saving uses that form.
+  - 19 everyday expressions were added with glosses (« en train de », « quand même », « peu à peu », « faute de quoi », « loin du compte », « bien sûr », « il y a », « au moins », « en effet », « sans doute »…). « c'est-à-dire » is now kept whole.
+  - The tokenizer splits « bien que » back into « bien » + « que » after a verb of seeing, knowing or saying (« On voit bien que »). The tokens still rebuild the text exactly, so karaoke and highlights count the same words.
+- **Fix 5, the likely reading.** `src/lib/french-likely-reading.ts`:
+  - Verb readings are ordered present before other tenses before passé simple, so « agit » is present.
+  - A passé simple or participle reading beside an adverb reading needs a subject or an auxiliary to stay: « plus » in « à plus de 800 km » or « ne soit plus respecté » isn't *plaire*. A participle used as an adjective (« voulu par la préfecture ») keeps its verb.
+  - « vit » drops its noun reading, so it reads as vivre.
+  - The route, the card match (cards of the likeliest reading first), the verb guess and the part-of-speech guess (`lexical-context.ts`) all use it.
+  - « car » and « or » are conjunctions unless a determiner, « de » or « en » comes before them (`french-function-gloss.ts`); the lexicon only had the nouns.
+- **Fix 6, a faster lookup.** `lexical-lookup.ts`:
+  - The saved cards and their catalog are kept between hovers. They are re-read when one SQL aggregate changes (card count, total text length, content revisions, latest dates), and at least every 60 s. Edits through Prisma touch no timestamp, which is why text length is counted; the word menu always reads fresh.
+  - `lexical-match.ts` keeps each card's parsed details (14 MB of JSON for 759 cards was being parsed on every lookup).
+  - On hover, a family entry resolves to the card already made from it, instead of rebuilding the whole catalog (about 500 ms each time).
+- **Fix 7, steadiness.** `server/word-context-help.ts`:
+  - The lemma is normalised to the dictionary's (« avocats » → avocat, « s'agit » → s'agir, « suite à » → suite).
+  - A recheck with the same sense (same lemma, and an English meaning sharing a content word) keeps the first answer word for word and says « Même sens que la vérification précédente. ».
+  - A different sense is saved and says « Sens différent de la vérification précédente (avant : « … »). ».
+- **Fix 8, a deadline.** A check has 45 s, repairs included, from when its call gets its turn. After that it stops with « La vérification a pris trop de temps : l'IA n'a pas répondu en 45 secondes. Réessayez dans un instant. » The browser gives up after 60 s, the queue's wait included, with its own message. Other failures show the server's reason instead of a fixed line.
+- **The empty popup (manager's go).** No card and no built-in meaning: « Pas encore dans votre dictionnaire », then « Cliquez pour vérifier son sens ici ou l'ajouter. ». On a screen without a hovering pointer (`(hover: none)`) it says « Touchez… ». It uses the same elements and styles. The strings live in `src/lib/word-hover-copy.ts` with their English beside them (« Not in your dictionary yet », « Click / Tap to check its meaning here or add it. »). **The app has no interface-language mechanism to put them through:** the only `t(fr, en)` is local to the audio settings panel, so the English waits there for one. The old « Cliquer pour le dictionnaire » status (no meaning and no grammar at all) was left as it was.
+
+### H.1 part 2: before and after, the same 123 items
+
+Before is part 1's run on `ce7a5c87`. After is the hover passes on the merged code (`66176f6f`), and the checks on `d3d3dd26`. The model path hasn't changed since `d3d3dd26`; only the empty-state wording and the merged tip came after it.
+
+| Measure | Target | Before | After | |
+|---|---|---:|---:|---|
+| Wrong sentence sent (block of 5) | 0 | 11 of 123 | **0** | met |
+| Hover, learner: first meaning cold, median / p95 | ≤ 450 / ≤ 900 ms | 345 / 741 ms | **245 / 608 ms** | met |
+| Hover, learner: warm, after the 60 s browser cache | ≤ 250 / ≤ 350 ms | 392 / 887 ms | **223 / 256 ms** | met |
+| Hover, learner: right / acceptable | ≥ 80% / ≥ 90% together | 34 (28%) / 50 (41%) | **44 (36%) / 61 (50%)** | missed: saved cards only |
+| Hover, learner: wrong for context | ≤ 5% | 21 (17%) | **16 (13%)** | missed |
+| Hover, learner: wrong outright | ≤ 1% | 2 | **0** | met |
+| Hover, learner: no meaning | ≤ 3% | 50 (41%) | **46 (37%)** | missed: unsaved words |
+| Hover, new learner: right / no meaning | | 4 / 115 | **13 / 106** | built-ins only |
+| Check, ask 1: right / acceptable / wrong for context / wrong / empty | ≥ 80% right, ≤ 5%, ≤ 1%, ≤ 3% | 109 / 4 / 5 / 2 / 3 | **118 / 4 / 1 / 0 / 0** | met |
+| Check failures | ≤ 2% | 0 of 377 calls | **0 of 380** | met |
+| Steady over 3 asks (same judgement and lemma) | ≥ 95% | 98 (80%) | **118 (96%)** | met |
+| Same wording over 3 asks | | 45 | **111** | |
+| Hover after a check: right or acceptable | | 117 (95%), 4 wrong for context, 2 empty | **123 (100%)**, 0, 0 | |
+| After a check, served from the saved answer; server time | ≥ 99%, ≤ 50 ms | 117 of 117, 197 ms | **115 of 115**, 53 ms median (warm) | 3 ms over |
+| Check time, 6 at once, median / p95 | ≤ 6 / ≤ 15 s | 12.1 / 16.4 s | 13.1 / 19.9 s | missed: Luna's own time |
+| Check time, one at a time, 10 checks: median / max | | 6.3 / 15.6 s | 6.0 / 7.6 s | at the line |
+
+**Read with care.** 7 items moved by expressions added in this chunk (P14, I04, I05, I06, I08, I14, E05), and I named those expressions in part 1 from this set's misses. Without them, hover in the learner state went from 34 to 37 right on the other 116. The check's speed wasn't a fix: it's one Luna call, and running 6 at once doubles it. The 16 hovers still wrong for context are a card's first sense (« cours » → courtyard, « pièce » → a room, « volet » → shutter); « s'agit » and « se passe » now show the plain card labelled as that card's (« agir » : acted). A check fixes all of them (the after-check row); only fix 2 would do it without the click.
+
+**By kind, learner state, after** (right / acceptable / wrong for context / empty): several senses 8/3/11/12 of 34; verbs 12/2/1/0 of 15; pronominal 5/2/2/3 of 12; idioms 6/3/1/6 of 16; elided 2/1/0/3 of 6; names 0/0/0/6 of 6; numbers 1/0/0/4 of 5; faux amis 2/1/0/9 of 12; sentence start 4/1/0/1 of 6; common 4/4/1/2 of 11.
+
+### H.1 part 2: tests, breaks, checks
+
+- **New tests.**
+  - `tests/h1-word-hover.test.ts`, 8 tests: own sentence, whole words, pronominal lookups, expressions and « bien que », likely readings including « voulu », « car »/« or », kept cards following edits, new cards and parsed details, and the route's « s'agit » with and without its card, plus « plus » twice.
+  - `tests/word-context-help.test.ts`: the same-sense recheck, the changed one, the deadline, lemma normalisation.
+  - `tests/hover-context.test.ts`: the server's reason, the 60 s wait, the recheck passed on.
+  - Browser: `tests/browser/word-hover-sentence.spec.ts` (a second « cours », « s'agit », the check's sentence, the recheck lines, the deadline message) and 2 new tests in `word-hover.spec.ts` (the empty wording at 1280 and 320 px, inside the window with no line overflowing; on a touch screen « Touchez » and never « Cliquez »).
+- **Every fix broken on purpose, each caught, each restored from the commit:**
+  - position ignored; substring match;
+  - no reflexive lookup; route without the pronominal branch; « bien que » swallowed; an expression removed;
+  - likely reading off; « car » back to a noun; part-of-speech and verb guesses on raw readings;
+  - stale snapshot; parsed details never refreshed;
+  - recheck always saved; lemma kept as given; no deadline;
+  - in the browser, the component back on first-match (« Les cours de la Bourse montent » sent for the second « cours »), the touch verb ignored, the old wording.
+- **One existing test changed:** `word-context-help.test.ts` expected a forced recheck with the same meaning to replace the saved answer; under fix 7 it keeps the first, and the test now checks that and the changed case.
+- **Results, on the merged code (`66176f6f` plus this commit's docs):** typecheck 0 errors; `check:design` 0; `check-green` 0; `npm test` 3,011 tests, 3,010 passed, 0 failed, 1 known TODO (7.1); `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off: `word-hover-sentence`, `word-hover`, `selection-help`, `selection-toolbar-layout`, `word-popup`, `word-options`, `word-options-unsaved`, `word-form-analysis`, `word-menu-layout`, `text-analysis`, `easy-news-studio`, `word-add-feedback`: 32 passed, 1 failed (the one below, older than H.1), 1 skipped.
+- **A failure that predates H.1, traced, not fixed here.** `selection-help.spec.ts:36` fails on `ce7a5c87` too (checked by putting the pre-change `src` back). The toolbar reads the provider from `/api/settings/ai-provider`, but the spec only mocks `/api/providers`, so in the test database the provider isn't ready and « Traduire » answers « Activez un fournisseur IA… ».
+
+**Run.** 369 checks on 380 calls, then 10 single checks on 10 calls, all `gpt-6-luna` at `medium`. Luna lock held 12:55 to 13:11 (+05:30), after M.2 released it, and released. No other model, no paid credits. Raw data in `E:\Generation\fp-work\H.1-data\`: `run-2\` (checks and hover after), `run-2-hover\` and `run-3-hover\` (hover passes before and after the merge), `run-2-single\`, `run-2-all\` (scored), `manual.json` (35 hand judgements, 5 new in this part). The saved cards went only into throwaway databases.
+
+**Not verified.** Firefox, Safari, a real phone (touch was emulated). The hint's English isn't shown anywhere yet. The 60 s browser wait was tested with a stub, not a busy queue. Family-entry cards are still made, and linked, on the first hover of that entry (a write, once).
+
+**Changelog bullets** (learner-visible):
+- Hovering a word now uses the sentence you're pointing at, not the first sentence where the same letters appear, and « Vérifier le sens » checks that sentence too.
+- Pronominal verbs are looked up whole: « il s'agit » finds your « s'agir » card; without one, the popup shows your « agir » card and says « s'agir » may mean something else.
+- Everyday expressions such as « quand même », « peu à peu », « en train de », « faute de quoi » and « bien sûr » are recognised as one expression, with their meaning.
+- « car » and « or » starting a clause read as because and yet, « plus » is no longer taken for *plaire*, « vit » reads as *vivre*, and « On voit bien que » keeps « bien » as an adverb.
+- Hovering is quicker with a big dictionary: about a quarter of a second, instead of up to nearly a second.
+- A word you haven't saved now says « Pas encore dans votre dictionnaire » and how to check or add it (« Touchez » on a touch screen).
+- Checking the meaning again keeps the same wording when the meaning is the same, and says so; a different meaning says what it was before.
+- A meaning check that takes too long now stops after 45 seconds with a clear message, instead of waiting without end.
+
+### H.1 part 3: tenses, compound forms, the gérondif and hyphenated words (set fixed before any run)
+
+The user asked whether hover handles these better; the 123 items had no such group. 26 items in `E:\Generation\fp-work\H.1-data\sentence-set-tenses.json` (sha256 `5564766d…80935a5a5`), from `items-tenses.mjs` (sha256 `6642849a…e7bd7e32ba`), written before any run, same fields and judging as the 123: gérondif 5 (« en courant », « en attendant », « en prenant soin », « en ayant fini »), compound tenses 9 (« avait été signé », « auraient pu », « aurait dû », « se sont rencontrés », « s'est réveillé », « ait été blessé »), participe présent 2 (« ayant pris », « ayant imposé »), subjunctive 5 (« aient », « se fassent », « puisse », « ait », and « viennent de » + a country, which is not « have just »), hyphenated 5 (« peut-être », « après-midi », « vis-à-vis », « c'est-à-dire », « après-demain »). 21 sentences are real (news and texts in the study app, read-only); 5 are written by me (G04, G05, G10, G11, G24) for forms the corpus lacks. Traps written with them: « été » as summer, « dû » as due, « courant » as current.
+
+**Results on the 26 items (10 Nov 2026).** Right / acceptable / wrong for context / wrong / no meaning, per kind:
+
+| State | Gérondif (5) | Compound tenses (9) | Participe présent (2) | Subjunctive (5) | Hyphenated (5) |
+|---|---|---|---|---|---|
+| Hover, learner, before H.1 (`fc327c98`) | 2/2/1/0/0 | 3/1/0/0/5 | 1/0/0/0/1 | 4/1/0/0/0 | 1/0/0/0/4 |
+| Hover, learner, after part 2 | 2/2/1/0/0 | 3/1/0/0/5 | 1/0/0/0/1 | 4/1/0/0/0 | 2/0/0/0/3 |
+| Hover, learner, after this part's two fixes | **3/2/0/0/0** | 3/1/0/0/5 | 1/0/0/0/1 | 4/1/0/0/0 | 2/0/0/0/3 |
+| Hover, new learner (no saved words) | 0/0/0/0/5 | 0/0/0/0/9 | 0/0/0/0/2 | 0/0/0/0/5 | 1/0/0/0/4 |
+| « Vérifier le sens », first answer | 5/0/0/0/0 | 9/0/0/0/0 | 2/0/0/0/0 | 5/0/0/0/0 | 5/0/0/0/0 |
+| Hover after a check | 5/0/0/0/0 | 9/0/0/0/0 | 2/0/0/0/0 | 5/0/0/0/0 | 5/0/0/0/0 |
+
+**What this says.**
+- **The form is read well already.** Hover's grammar line was right for every gérondif (« gérondif présent »), participle and subjunctive the lexicon knows. « été » is « been », never summer, and « dû » is never « due » alone. The check was right on all 26, and steady over 3 asks on 26 of 26 (78 asks, 79 calls, median 12.9 s with 6 at once, no failures).
+- **What hover misses is the meaning of words the learner hasn't saved.** 9 of the 26 show « Pas encore dans votre dictionnaire »: « signé », « censurée », « rencontrés », « réveillé », « multiplié », « imposé », « après-midi », « vis-à-vis », « après-demain ». That is fix 3's ground (no built-in dictionary), and not a morphology fault.
+- **Part 2 already helped here.** « c'est-à-dire » used to be split by its elision and showed nothing; it's now kept whole, with its gloss.
+
+**Fixed in this part, both small and of fix 5's kind:**
+- **« en » + participe présent is the verb** (`lexical-context.ts`). « s'enfuient en courant » showed the noun card « electric current; draft »; it now shows « running (to run) », gérondif présent. Clitics between are allowed (« en se levant »).
+- **The person is the subject right before the verb** (`frenchFormLabel` in `french-morphology.ts`, and the order of readings in `french-likely-reading.ts`). The label used to take the first subject pronoun anywhere in the sentence. « je suis content que les jeunes se fassent entendre » said 1re personne du singulier; it now says 3e personne du pluriel. Where Lefff lists a form twice by person (« puisse » as 1st and as 3rd), the reading that agrees with the subject comes first. With no pronoun before, the subject is a noun, so the 3rd person: « le RN puisse » now reads 3e personne du singulier.
+- Both have tests in `tests/h1-word-hover.test.ts`, each broken on purpose and caught (the gérondif rule removed; the reading order off; the noun-subject person off; the first pronoun of the sentence). On the 123 items nothing moved: the same 44 / 17 / 16 / 0 / 46 in the learner state.
+
+**Not fixed, as not small or not this kind.**
+- « aurait dû » still shows the card's « had to / owed » (acceptable): turning a compound form into « should have » is a conditional-past rule, more than a reading choice.
+- Participles without a card stay empty (no dictionary).
+
+**The interface-language switch from 12.10.** It's « Langue des réglages », the language of Réglages itself, per device (`localStorage` `frenchprep:settings-language`, read with `useSettingsLanguage()` in `src/components/settings/`; 12.10's notes list everything outside Réglages as French on purpose for now). The popup's strings in `word-hover-copy.ts` already take `"fr" | "en"`, so wiring them to that hook is one line. **I didn't**: it would make a Réglages-only switch change the word popup alone, while the popup's grammar lines, « Recherche… », the menu and the cards stay French. That's a half-English popup, and an app-wide interface language isn't decided. It belongs with the one design language (12.19) or the app-wide language work, when the user picks one.
+
+**Run.** On the merged code (`ac24034b` in), 79 Luna calls under the lock, 16:32 to 16:36 (+05:30), released. The hover passes before and after the fixes made no model call; the « before H.1 » row ran the old `src` and script (`fc327c98`), then everything was restored from the commit. Raw data in `E:\Generation\fp-work\H.1-data\`: `tenses-1\` (hover and checks), `tenses-hover-after-fix\`, `tenses-before-h1\`, `main-hover-after-fix\`.
+
+**Checks after part 3, on the merged code.** Typecheck 0 errors; `check:design` 0; `check-green` 0; `npm test` 3,058 tests, 3,057 passed, 0 failed, 1 known TODO (7.1); `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser specs weren't re-run for this part: it changed no component, only the reading of forms and the grammar label's person.
+
+**Changelog bullets** (learner-visible, part 3):
+- Hovering a gérondif such as « en courant » now shows the verb (running), not a noun with the same spelling.
+- The grammar line under a verb gives the person of its own subject: « que les jeunes se fassent » is 3e personne du pluriel, « que le RN puisse » 3e personne du singulier.
+
+### H.1 part 4: the grammar label (written before any label was scored)
+
+The user asked whether hover identifies words better: nouns, verbs, adjectives, adverbs, locutions, articles, prepositions. Part 4 scores the grammar line the popup shows (part of speech and, for verbs, tense and person), not the meaning.
+- **Labels written first** in `E:\Generation\fp-work\H.1-data\labels-source.mjs` (sha256 `0d1f1774…35868`). That covers the 149 items of parts 1 and 3, plus 78 new short sentences I wrote, each with one target. The new ones by kind: verbs by tense 8, adjectives 8 (participles used as adjectives among them), adverbs 6, pronoun or determiner look-alikes 8 (« tout », « leur », « ce », « est »), articles and determiners 23 (definite, indefinite, partitive, contracted « au, aux, du, des », « de » after a negation or before an adjective, « le, la, les, l' » as object pronouns, « un » as a numeral, « dès », « son, cet, ces »), prepositions 14 (simple ones, and look-alikes: « sous » as a noun, « en » as a pronoun, « devant » as an adverb, « depuis que » and « pour que »), locutions 11 (prepositional ones kept whole or not, conjunctive and adverbial ones).
+- **Set:** `sentence-set-labels.json` (sha256 `82948746…aa02c9`), 227 items.
+- **Rules,** in `scripts/h1-label-score.mjs`. Right: the part of speech, and for a verb its tense, plus its person when given. Partly: the right part of speech with the wrong form, a label offering several parts of speech (« … ou … ») with the right one among them, a participle used as an adjective shown as a participle, or an alternative written as partly right (« ~ »). Wrong: another part of speech. None: no part of speech shown. A word inside a locution is right with its own part of speech or with the locution's.
+- **A held-out set, written after the rules but before any run on it:** `labels-heldout.mjs` (sha256 `9b0a4d0c…7311d92f`), 36 items, 22 real sentences from the study app and 14 written by me, so the rules are also judged on sentences they weren't made from. `sentence-set-heldout.json`.
+
+**Results: the grammar label** (right / partly / wrong / none; hover in the learner state, no model call). « Before H.1 » ran part 1's code (`fc327c98`'s `src`, restored after); « after part 4 » is the code at this section's commit.
+
+| Kind | Items | Before H.1 | After parts 2–3 | After part 4 |
+|---|---:|---|---|---|
+| Noun | 54 | 52/0/2/0 | 49/0/3/2 | 53/0/1/0 |
+| Proper noun | 6 | 0/0/0/6 | 0/0/0/6 | **6/0/0/0** |
+| Verb, all | 68 | 47/17/4/0 | 61/5/2/0 | **66/1/1/0** |
+| · present | 20 | 10/7/3/0 | 18/0/2/0 | 19/0/1/0 |
+| · past participle | 20 | 17/3/0/0 | 17/3/0/0 | 20/0/0/0 |
+| · conditional, subjunctive | 10 | 6/4/0/0 | 9/1/0/0 | 9/1/0/0 |
+| · imparfait, futur, passé simple | 5 | 3/2/0/0 | 5/0/0/0 | 5/0/0/0 |
+| · participe présent, gérondif | 5 | 4/0/1/0 | 5/0/0/0 | 5/0/0/0 |
+| · infinitive | 7 | 7/0/0/0 | 7/0/0/0 | 7/0/0/0 |
+| · imperative | 1 | 0/1/0/0 | 0/1/0/0 | 1/0/0/0 |
+| Adjective (participles used as adjectives included) | 14 | 4/3/7/0 | 4/3/7/0 | **10/3/1/0** |
+| Adverb | 17 | 9/0/8/0 | 11/0/6/0 | **17/0/0/0** |
+| Locution | 16 | 7/1/3/5 | 10/1/2/3 | **16/0/0/0** |
+| Article | 14 | 2/12/0/0 | 2/12/0/0 | **14/0/0/0** |
+| Determiner | 6 | 3/2/1/0 | 3/2/1/0 | 6/0/0/0 |
+| Pronoun | 13 | 2/8/2/1 | 2/8/2/1 | **13/0/0/0** |
+| Preposition | 11 | 10/1/0/0 | 10/1/0/0 | 11/0/0/0 |
+| Conjunction | 6 | 0/2/3/1 | 2/2/1/1 | 6/0/0/0 |
+| Number | 2 | 1/1/0/0 | 1/1/0/0 | 1/1/0/0 |
+| **All** | **227** | **137/47/30/13** | **155/35/24/13** | **219/5/3/0** |
+| · the 149 earlier items | 149 | 106/17/16/10 | 122/7/10/10 | 143/3/3/0 |
+| · the 78 new items | 78 | 31/30/14/3 | 33/28/14/3 | 76/2/0/0 |
+| **Held-out, 36 items, written before their run** | 36 | **14/13/9/0** | | **33/2/1/0** |
+
+New items per kind: verbs by tense 8, adjectives 8, adverbs 6, pronoun and determiner look-alikes 8, articles and determiners 23 (pronoun look-alikes included), prepositions and their look-alikes 14, locutions 11. Then 36 held-out ones: 22 real sentences, 14 written.
+
+**Read with care.** The rules were made from the 78 new items' misses, so 76 of 78 there is close to fitting. The fair figure is the held-out set: 14 right before H.1, 33 after (34 with the two misses it showed, « jusqu' » and « même si », added afterwards). One scorer fix came after the first look: a label naming « article indéfini … ou contraction de + les » offers two parts of speech, which the rule written first counts as partly; the code had dropped « article » and called it wrong. Fixed in `h1-label-score.mjs`, applied to every run, before and after alike.
+
+**Partly mattered.** « article défini ou pronom complément direct », the old label for every « le », counted as partly right: the learner was left to choose. Most of the gain on articles and pronouns is that choice now being made from the sentence.
+
+**What was added, as local data and rules.** One place: `src/lib/french-local-grammar.ts`. I wrote it all from ordinary French grammar; nothing is copied from a dictionary. Content words' meanings still come only from the learner's cards and « Vérifier le sens ».
+- **Function words in their sentence** (`functionWordInContext`, 31 cases):
+  - le / la / les / l' as article, or as object pronoun after a subject, « ne » or a clitic;
+  - leur as determiner or pronoun; ce as determiner or pronoun (« ce que », « ce qui »);
+  - un as article, or as numeral or pronoun;
+  - des and du: indefinite or partitive, or contracted after a noun or a verb built with « de »;
+  - de as reduced article after a negation or before a prenominal adjective, partitive « de la », otherwise preposition;
+  - en as pronoun, gérondif marker or preposition;
+  - si as conjunction before a subject; personne with « ne »; bien as adverb;
+  - tout as determiner, pronoun or adverb; même as adjective after an article, otherwise adverb;
+  - est as the noun « l'est »; devant and derrière as adverb or preposition;
+  - puisque, lorsque, quand, dès, jusque, and 10 emphatic pronouns (« lui-même »).
+  - They use the hovered word's own neighbours, read from the text as shown.
+- **65 locutions with their kind and a gloss** (21 prepositional, 17 conjunctive, 24 adverbial, 3 verbal), merged into the tokenizer and glosses: 144 phrases are now kept whole and 117 have a gloss. The elided « qu' » is part of the expression (« parce qu'il », « depuis qu'elle »). Every expression shows its kind as the label (« locution prépositive »), and unlisted ones get a kind from their shape.
+- **Proper nouns:** a capitalised word that doesn't start its sentence, or an acronym, is « nom propre » when nothing else says what it is.
+- **Constructions** (`lexical-context.ts`, `french-likely-reading.ts`):
+  - after être, rester, devenir, sembler or paraître, an adjective — not after « été », not in a pronominal past, not for verbs whose past takes être;
+  - determiner + prenominal adjective + noun (« la dernière attaque »); noun + participle (« les policiers engagés »);
+  - verb + infinitive (« compte téléphoner »);
+  - a participle after an auxiliary (« a été remis » isn't passé simple: the old code picked « indicatif » first);
+  - an imperative at a sentence's start (not after a comma: « …, explique Pierre »).
+  - An adjectival participle with no adjective card shows its verb's card as « taken (to take) » with « Participe passé de « prendre », employé ici comme adjectif ».
+- **Two fixes found on the way.** « d'ailleurs » used to lose its « d' » in the component, so its gloss never showed. And a phrase ending in « qu' » would have been plain text (not hoverable), which I caught before it shipped.
+
+**Effect on meaning, the same runs.**
+- On the 123: learner state right 44 → 48, wrong for context 16 → 14; new learner right 13 → 19. Items moved: « eu égard à », « d'ailleurs », « personne », « puisque », « lui-même », « bien », « compte » (wrong → acceptable).
+- On the 26: « vis-à-vis de » now kept whole and glossed; learner right 13 → 14.
+- Nothing got worse once « prise » was fixed (it lost its meaning to the adjective label for one run).
+- The check was re-run on the three items whose hovered unit changed (« eu égard à », « d'ailleurs », « vis-à-vis de »): 9 Luna calls plus 1, all right, both rechecks « same » and the same wording each time.
+
+**Limits.** A noun subject before an object pronoun (« Le chat le voit ») still reads « le » as an article: the browser has no lexicon to see « voit » is a verb. « du » after a verb not in the short « de » list stays partitive. « si » before an adjective keeps its open label. Participles that the lexicon lists only as verbs stay « verbe · participe passé » (partly) after a copula. The tests use my own sentences, so real-text coverage is what the held-out run shows, not more.
+
+**Tests.**
+- `tests/h1-local-grammar.test.ts`, 8 tests on every rule and list.
+- `tests/h1-word-hover.test.ts` adds the participle fallback.
+- `word-hover-sentence.spec.ts` adds a browser test (« Le » article, « le » pronoun after « je », « à côté de » as a locution with its gloss, « Lula » as a proper noun). Broken on purpose: the neighbours not passed, and the kind dropped; both caught.
+- `lexical-context.test.ts` caught one regression of mine (« un rendu précis »: « un » is a noun in the lexicon), fixed before the commit.
+
+**Checks.** Typecheck 0; `check:design` 0; `check-green` 0; `npm test` 3,066 tests, 3,065 passed, 0 failed, 1 known TODO (7.1); `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off, the same 12 specs as part 2: 32 passed, 1 failed (`selection-help.spec.ts:36`, older than H.1, cause above), 1 skipped; then `word-hover-sentence` with the new test, 2 of 2.
+
+**Changelog bullets** (learner-visible, part 4):
+- The word popup now tells articles from pronouns by the sentence: « le » in « je le vois » is a pronoun, in « le chat » an article; the same for « la, les, l', leur, ce, un, en ».
+- « des, du, de » say what they are: indefinite, partitive, « de + le » contracted, or « de » after a negation.
+- About 65 more fixed expressions are recognised as one, each labelled (« locution prépositive », « conjonctive », « adverbiale »), including « près de », « afin de », « au sein de », « parce qu'il », « depuis qu'elle ».
+- Names such as « Lula » or « RN » are labelled as proper nouns instead of showing nothing.
+- Adjectives after « être » or « rester », and before a noun (« la dernière attaque »), are labelled as adjectives; « a été remis » is a past participle, and « Prenez… » an imperative.
+- « bien », « tout », « même », « personne » and « devant » show what they do in the sentence (adverb, determiner, pronoun…).
+
+### H.1: the word popup's first frames (user's report, 10 Nov 2026)
+
+**What the user saw** (« une garantie » in the activity popup, `ActivityDetail`): for a moment the page's text read through the popup's lower part, as if the popup were under a layer, then it settled. The arrival also felt busy.
+
+**Cause.** The popup was always in the top layer, above the dialog; stacking wasn't the fault. Its arrival animation (`wordHoverOpen`, or `wordHoverFocusOpen` in the focus style, 340 ms with an overshoot) ran on the wrapper `.interactive-word-hover-tooltip`, fading its opacity from 0. The frosted surface is a child of that wrapper. In Chromium an ancestor with opacity below 1 becomes the child's backdrop root, so for the whole arrival the blur had nothing behind it to blur. On top of that, the focus style's fill was the legacy `--glass-fill`, 62% light (72% dark), under the design language's 70% minimum for text. So the page's text showed through sharp until the animation ended, and the blur then switched on all at once (16.png, then 17.png). Each row of the popup also faded in on its own stagger, and the loading skeleton shimmered in a loop.
+
+**Measured** (`tests/browser/word-hover-arrival.spec.ts`). The popup's animations are frozen at 0, 50, 100 and 200 ms after it appears, over the activity's reading text. « Bleed » is the largest change (out of 255) in the popup's pixels between the page text shown and hidden, so 0 means nothing behind can be read.
+
+| | Fading ancestor | Fill | Bleed at 0 / 50 / 100 / 200 ms |
+|---|---|---|---|
+| Before, focus style (the user's), light | yes | 0.62 | 190 / 101 / 79 / 72 |
+| Before, focus, dark | yes | 0.72 | 183 / 83 / 58 / 51 |
+| Before, classic, light / dark | yes | 1 | 190 / 39 / 7 / 0; 183 / 37 / 8 / 0 |
+| After, focus and classic, light | no | 0.90 | 1–3 at every frame |
+| After, focus and classic, dark | no | 1 | 0 at every frame |
+
+In every case and frame the popup was in the top layer and on top of the dialog.
+
+**Fix, at the source.**
+- **A shared surface:** `.material-popover` in `materials.css`. It's frost with its own fill minimum (`--material-popover-fill-min`, 90% light, 92% dark), so the fill alone hides the text behind from the first frame and the blur only adds to it. Both popup styles use it; the arrow takes the same fill.
+- **A shared arrival:** `motion-pop` in `motion.css`. The surface rises solid, half of `--motion-shift`, from the word's side (`--pop-direction`), over `--motion-base` (160 ms) with `--motion-ease-out`. It never fades its surface, since a fading surface lets the text behind read through in proportion. Only its content fades in (`motion-fade-in`).
+- **The wrapper** no longer animates. The per-row stagger and the looping shimmer are gone (the skeleton is still), and so are the old keyframes.
+- **Word to word:**
+  - Leaving a word starts a 120 ms close delay, so crossing a gap doesn't blink.
+  - The next word cancels it, opens in 60 ms instead of 180, and the same popup glides there (a `left`/`top` transition on `--motion-base`) while its content cross-fades, keyed by word.
+- **Reduced motion:** `--motion-base` and `--motion-shift` are 0 there, so there is no rise, glide or fade.
+
+**Contrast** of the popup's text over the busy page, measured from pixels, in both styles and themes: 7.5 to 13.8, against 4.5 needed.
+
+**Tests.** `word-hover-arrival.spec.ts`, 7 tests:
+- the first frames, contrast in both styles and themes;
+- one arrival animation, which is `motion-pop` within 120–160 ms, the content's `motion-fade-in`, and a surface at opacity 1;
+- nothing looping;
+- the same popup gliding to the next word with no new arrival, and staying through a 40 ms gap, then closing;
+- reduced motion with no movement;
+- the dictionary dialog's popup in the top layer and solid at once.
+
+All 7 pass on the fix. On the old code (`b77fd890`'s CSS and component), the four first-frame tests, the arrival test and the dictionary-dialog test fail (the reduced-motion test passes on both), which is the break. `word-hover.spec.ts` expected the old `wordHoverOpen` on the wrapper: it now expects none there and `motion-pop` on the surface.
+
+**Results.** Typecheck 0; `check:design` 0, its baseline lowered by 2, hard-coded values removed; `check-green` 0; `npm test` 3,066 tests, 3,065 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off: `word-hover-arrival`, `word-hover-sentence`, `word-hover`, `selection-help`, `selection-toolbar-layout`, `word-popup`, `word-options`, `word-options-unsaved`, `word-form-analysis`, `word-menu-layout`, `text-analysis`, `easy-news-studio`, `word-add-feedback`, `schedule-overhaul`, `design-conformance`: 48 passed, 2 failed, 1 skipped. One failure was `word-hover:115` with its old assertion, fixed and re-run 5 of 5. The other is `selection-help:36`, older than H.1, cause above.
+
+**Not verified.** Firefox and Safari: the backdrop-root rule is Chromium's, and in other browsers the fill alone carries it. A real slow machine. Dark is solid rather than frost: the legacy dark rules paint anything named `-popover` with `--paper`, which is solid.
+
+**Changelog bullets:**
+- The word popup no longer lets the text behind it show through as it appears: it is solid from its first frame and rises gently into place.
+- Moving from word to word, the popup glides to the next word instead of disappearing and coming back, and it doesn't blink when the pointer crosses a gap.
+
+### H.1 part 5: object pronouns (written before any run on them)
+
+The user asked whether hover can tell a direct object (COD) from an indirect one (COI), and handle « en » and « y ». Hover stays local, with no model call.
+- **Labels written first:** `E:\Generation\fp-work\H.1-data\labels-pronouns.mjs` (sha256 `7283cb21…a2285d5e`). 35 items I wrote: « y » 4, « en » 4, « lui / leur » 7, « me, te, se, nous, vous » with their elided forms 14, « le, la, les » after a noun subject 3, articles after a noun 3 so their rows can't regress. Plus 11 held out, real sentences from the study app.
+- **Codes added to `h1-label-score.mjs`:** COD, COI, reflexive, stressed, adverbial (en / y), subject.
+- **Rule:**
+  - right: the function named alone;
+  - partly: named among others (« complément indirect ou forme tonique », « COD ou COI »), a bare « complément » for a COD or COI, or only « pronom »;
+  - wrong: not a pronoun.
+
+**Results: object pronouns** (right / partly / wrong / none; hover in the learner state, no model call). « Before H.1 » is part 1's code, « part 4 » the code before this part.
+
+| Kind | Items | Before H.1 | After part 4 | After part 5 |
+|---|---:|---|---|---|
+| « y » | 4 | 4/0/0/0 | 4/0/0/0 | 4/0/0/0 |
+| « en » | 4 | 2/2/0/0 | 4/0/0/0 | 4/0/0/0 |
+| « lui / leur » | 7 | 1/6/0/0 | 2/5/0/0 | **7/0/0/0** |
+| « me, te, se, nous, vous » | 14 | 3/11/0/0 | 3/11/0/0 | **14/0/0/0** |
+| « le, la, les » after a noun subject | 3 | 0/3/0/0 | 0/0/3/0 | 0/0/3/0 |
+| Articles after a noun | 3 | 0/3/0/0 | 3/0/0/0 | 3/0/0/0 |
+| **All 35** | 35 | **10/25/0/0** | **16/16/3/0** | **32/0/3/0** |
+| **Held out, 11 real sentences** | 11 | 4/7/0/0 | 6/5/0/0 | **11/0/0/0** |
+
+Before H.1, almost every label was « partly »: one label offered all the uses (« complément indirect ou forme tonique », « sujet ou complément », « complément, parfois réfléchi »). Now the sentence picks one.
+
+**No regression.**
+- The 227 grammar-label items stay at 219 right; articles 14/14, determiners 6/6, pronouns 13/13.
+- Part 4's held-out set stays at 34 of 36.
+- Meaning on the 123: learner state right 48 → 49; no item worse.
+- The 26 tense items are unchanged.
+
+**What was added** (`src/lib/french-local-grammar.ts`, written by me; hover stays local, and the AI stays behind « Vérifier le sens »):
+- **« y »:** an adverbial pronoun, with the line « Y = à + une chose, ou un lieu ». « il y a » stays the expression.
+- **« en »:** the pronoun now carries « En = de + … : une quantité, un complément en « de », ou le lieu d'où l'on vient ».
+- **« lui »:**
+  - stressed after a preposition, after « c'est », before « aussi / même / seul », or standing alone (« Lui, il… »);
+  - otherwise a COI before a verb, with the line « Lui = à + une personne ».
+- **« leur »:** a COI after a subject, a clitic or « cela », or before an auxiliary; otherwise the possessive, as before.
+- **« me, te, se, nous, vous »** and the elided forms:
+  - reflexive when the subject is the same person (« je me lave », « nous nous levons »), and « se » always;
+  - « nous / vous » are the subject at a clause start, after a conjunction, or before a verb that agrees (« -ons », « -ez », « sommes, êtes, dites, faites »), and stressed after a preposition;
+  - otherwise COD or COI from the verb, found past other clitics and an auxiliary (« il m'a téléphoné »). Two lists of stems I wrote: 47 for verbs built with « à » + a person (parler, téléphoner, répondre, plaire, demander, dire, donner, écrire, envoyer, montrer, expliquer, offrir, prêter, raconter, ressembler, obéir, appartenir, manquer, sourire, mentir, permettre, promettre, proposer…), and 58 for verbs taking a direct object (regarder, attendre, inviter, voir, aimer, appeler, aider, écouter, connaître, rencontrer…).
+  - An unknown verb gets « pronom personnel · COD ou COI selon le verbe », with « COI si l'on dit « verbe à quelqu'un » ».
+- **A short line under the label** in the same popup element (the note line): what the pronoun stands for, or how to tell COD from COI.
+
+**Left, as allowed: « le, la, les » after a noun subject** (« Le chat le voit », « Le professeur la corrige », « Mes parents les connaissent »). The browser has no lexicon to see that the next word is a verb, and any rule from word endings costs the article cases (« les parents » and « les connaissent » end alike). One safe case is in: a name inside the sentence, not after a preposition or before a number (« Hier, Marie le voit » is a pronoun, « à Paris le 14 » an article). But a name opening its sentence looks like any capitalised first word, so the 3 items stay wrong. Since part 4 they read « article » where they used to read « article ou pronom »: a confident miss instead of an open label. The fix needs the server's lexicon on these words.
+
+**Also fixed.** The word popup glided while its own content grew, so the meaning line was measured mid-move (`word-hover.spec.ts:115`). It now glides only to a new word.
+
+**Tests.**
+- `tests/h1-local-grammar.test.ts`: a 9th test with every rule above.
+- `word-hover-sentence.spec.ts`: the popup shows « complément d'objet indirect (COI) » and « Lui = à + une personne » for « Il lui parle ».
+- Broken on purpose, each caught: the COI list off, the COD list off, stressed « lui » off, subject « nous » off, the name rule off, the note line not passed to the popup.
+
+**Checks.** On `55121984`: typecheck 0; `check:design` 0; `check-green` 0; `npm test` 3,073 tests, 3,072 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off, 15 specs: 48 passed, 2 failed (`selection-help:36`, older than H.1; `word-hover:115`, the glide above), 1 skipped. After the glide fix: `word-hover`, `word-hover-arrival` and `word-hover-sentence`, 14 of 14; `FRENCHPREP_BLOCK_AI=1 npm run build` again on the glide fix (`ae1e9450`): exit 0.
+
+**Merged** the overhaul tip `a54ca56e` first (`6d384d37`). The design baseline was taken from the tip and recomputed.
+
+**Changelog bullet:** The word popup now says what a pronoun does in its sentence: direct or indirect object (« il me parle » is COI, « elle me regarde » COD), reflexive, stressed (« avec lui ») or subject, with one line on what « y », « en », « lui » or « leur » stands for.

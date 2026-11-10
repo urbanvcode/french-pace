@@ -12417,16 +12417,22 @@ html[data-theme="dark"] .sentence-explanation {
   color: #ffffff;
   text-decoration: none;
 }
+/* The word popup (H.1). The wrapper never animates: an ancestor fading in would become the
+ * backdrop root of the frost inside it, and the text behind would show through, sharp, until the
+ * fade ended. The surface rises solid (motion-pop) and only its content fades in. Moving to
+ * another word, the same popup glides there. */
 .interactive-word-hover-tooltip {
-  animation: wordHoverOpen 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-origin: var(--hover-arrow-x, 50%) top;
-  --hover-enter-y: -4px;
+  --pop-direction: -1;
   overflow: visible;
   max-width: calc(100vw - 24px);
 }
 .interactive-word-hover-tooltip[data-placement="above"] {
-  transform-origin: var(--hover-arrow-x, 50%) bottom;
-  --hover-enter-y: 4px;
+  --pop-direction: 1;
+}
+.interactive-word-hover-tooltip[data-gliding] {
+  transition:
+    left var(--motion-base) var(--motion-ease),
+    top var(--motion-base) var(--motion-ease);
 }
 .interactive-word-hover-tooltip::before {
   content: "";
@@ -12435,7 +12441,7 @@ html[data-theme="dark"] .sentence-explanation {
   top: -5px;
   width: 10px;
   height: 10px;
-  background: var(--paper);
+  background: color-mix(in srgb, var(--surface-card) var(--material-popover-fill-min), transparent);
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
   transform: translateX(-50%) rotate(45deg);
@@ -12449,15 +12455,14 @@ html[data-theme="dark"] .sentence-explanation {
   bottom: -5px;
   transform: translateX(-50%) rotate(225deg);
 }
+/* Surface, border and shadow come from .material-popover (materials.css). */
 .interactive-word-hover-box {
   width: fit-content;
   min-width: 0;
-  background: var(--paper);
   color: var(--ink);
   padding: 9px 12px;
-  border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.11), 0 2px 6px rgba(0, 0, 0, 0.04);
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -12525,11 +12530,14 @@ html[data-theme="dark"] .sentence-explanation {
   min-width: 150px;
   padding: 11px 14px 12px;
   border-radius: 16px;
-  border-color: var(--glass-border);
-  /* Standard property only: the CSS build keeps just the last of a prefixed pair. */
-  background: var(--glass-fill);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow);
+}
+/* The content of one word: it cross-fades when the popup moves to another word. */
+.word-hover-swap {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+  animation: motion-fade-in var(--motion-base) var(--motion-ease-out) both;
 }
 html[data-theme="dark"] .word-hover-box-focus {
   --focus-tense: #9aa1f0;
@@ -12539,13 +12547,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   flex-direction: column;
   align-items: flex-start;
 }
-.word-hover-focus > * {
-  animation: wordHoverRow 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.word-hover-focus > :nth-child(2) { animation-delay: 30ms; }
-.word-hover-focus > :nth-child(3) { animation-delay: 60ms; }
-.word-hover-focus > :nth-child(4) { animation-delay: 90ms; }
-.word-hover-focus > :nth-child(5) { animation-delay: 120ms; }
 .word-hover-focus-form {
   font-size: 17px;
   font-weight: 650;
@@ -12584,7 +12585,6 @@ html[data-theme="dark"] .word-hover-box-focus {
     color-mix(in srgb, var(--ink) 7%, transparent) 100%
   );
   background-size: 200% 100%;
-  animation: wordHoverShimmer 1.1s ease-in-out infinite;
 }
 .word-hover-focus-skeleton i + i {
   width: 62%;
@@ -12645,64 +12645,11 @@ html[data-theme="dark"] .word-hover-box-focus {
   color: var(--muted);
   font-size: 12px;
 }
-@keyframes wordHoverRow {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes wordHoverShimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-}
-@keyframes wordHoverFocusOpen {
-  0% {
-    opacity: 0;
-    transform: translateY(var(--hover-enter-y)) scale(0.94);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(0) scale(1.012);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-.interactive-word-hover-tooltip:has(.word-hover-box-focus) {
-  animation: wordHoverFocusOpen 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
 /* A solid arrow would not match the glass, so the focus hover floats free. */
 .interactive-word-hover-tooltip:has(.word-hover-box-focus)::before {
   display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .interactive-word-hover-tooltip,
-  .interactive-word-hover-tooltip:has(.word-hover-box-focus),
-  .word-hover-focus > *,
-  .word-hover-focus-skeleton i {
-    animation: none;
-  }
-}
-html[data-reduced-motion="true"] .interactive-word-hover-tooltip,
-html[data-reduced-motion="true"] .word-hover-focus > *,
-html[data-reduced-motion="true"] .word-hover-focus-skeleton i {
-  animation: none !important;
-}
-@keyframes wordHoverOpen {
-  from {
-    opacity: 0;
-    transform: translateY(var(--hover-enter-y)) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
+/* Reduced motion: --motion-base is 0 there, so the rise, the glide and the fades all go. */
 @keyframes tooltipFadeIn {
   from {
     opacity: 0;

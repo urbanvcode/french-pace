@@ -41,6 +41,22 @@ function singularForms(plural: string) {
   if (/eaux$/.test(plural)) forms.add(plural.slice(0, -1));
   return forms;
 }
+// Hover looks up the same kept cards again and again (lexical-lookup.ts keeps them between
+// hovers); parsing every card's details on each lookup took most of its time. Read-only here.
+const unreadable = Symbol("unreadable details");
+const detailsCache = new WeakMap<object, { json: string | null | undefined; value: unknown }>();
+function parsedDetails(word: { detailsJson?: string | null }) {
+  const kept = detailsCache.get(word);
+  if (kept && kept.json === word.detailsJson) return kept.value;
+  let value: unknown;
+  try {
+    value = JSON.parse(word.detailsJson || "null");
+  } catch {
+    value = unreadable;
+  }
+  detailsCache.set(word, { json: word.detailsJson, value });
+  return value;
+}
 export function lexicalMatches<T extends MatchableWord>(
   query: string,
   words: T[],
@@ -69,12 +85,8 @@ export function lexicalMatches<T extends MatchableWord>(
       (pos === "nom" && singulars.has(withoutArticle(word.french)))
     )
       return true;
-    let details: any;
-    try {
-      details = JSON.parse(word.detailsJson || "null");
-    } catch {
-      return false;
-    }
+    const details: any = parsedDetails(word);
+    if (details === unreadable) return false;
     if (
       Array.isArray(details?.lookupForms) &&
       details.lookupForms.some(

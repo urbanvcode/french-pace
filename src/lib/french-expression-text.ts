@@ -1,4 +1,5 @@
 import { COMMON_FRENCH_CONNECTORS } from "./connectors";
+import { EXPRESSIONS } from "./french-local-grammar";
 
 /** Remove presentation copied from a lesson without removing meaningful accents. */
 export function cleanLexicalText(text: string) {
@@ -74,10 +75,33 @@ export const commonFrenchExpressions = [
   "à cause de",
   "par suite de",
   "par suite",
-].filter((text) => /\s/.test(text));
+  // Added for H.1: everyday expressions a word-by-word lookup gets wrong.
+  "en train de",
+  "quand même",
+  "peu à peu",
+  "faute de quoi",
+  "faute de",
+  "loin du compte",
+  "bien sûr",
+  "il y a",
+  "au moins",
+  "en effet",
+  "à peu près",
+  "de plus en plus",
+  "en tout cas",
+  "tout à coup",
+  "en revanche",
+  "par ailleurs",
+  "sans doute",
+  "à nouveau",
+  "de nouveau",
+  // H.1 part 4: locutions with their kind, in french-local-grammar.ts.
+  ...Object.keys(EXPRESSIONS),
+].filter((text, index, all) => /\s/.test(text) && all.indexOf(text) === index);
 
 /** Short, stable glosses make the hover useful before a learner saves a phrase. */
 export const commonFrenchExpressionGlosses: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(EXPRESSIONS).map(([phrase, [, gloss]]) => [phrase, gloss])),
   "avoir beau": "to do something in vain / even though · avoir beau + infinitif exprime un effort sans résultat ou une concession",
   "avoir besoin de": "to need · exprime un besoin nécessaire",
   "avoir envie de": "to feel like · exprime un souhait",
@@ -136,7 +160,34 @@ export const commonFrenchExpressionGlosses: Record<string, string> = {
   "à cause de": "because of · cause souvent négative ou neutre",
   "par suite": "consequently · introduit le résultat de ce qui précède",
   "par suite de": "as a result of · introduit la cause d'un résultat",
+  "en train de": "in the middle of (doing) · action en cours : « était en train de disparaître », was disappearing",
+  "quand même": "all the same / still / really · nuance une affirmation ou marque la surprise",
+  "peu à peu": "little by little, gradually · progression lente",
+  "faute de quoi": "otherwise, failing which · annonce la conséquence si la condition n’est pas remplie",
+  "faute de": "for lack of · indique ce qui manque",
+  "loin du compte": "far short of the mark · le résultat n’est pas suffisant",
+  "bien sûr": "of course · confirme une évidence",
+  "il y a": "there is / there are; ago (before a length of time)",
+  "au moins": "at least · indique un minimum",
+  "en effet": "indeed · confirme ou explique ce qui précède",
+  "à peu près": "about, roughly · indique une approximation",
+  "de plus en plus": "more and more · progression",
+  "en tout cas": "in any case · quoi qu’il en soit",
+  "tout à coup": "suddenly · action soudaine",
+  "en revanche": "on the other hand · introduit une opposition",
+  "par ailleurs": "besides, moreover · ajoute un élément",
+  "sans doute": "probably · forte probabilité, pas une certitude",
+  "à nouveau": "again · encore une fois",
+  "de nouveau": "again · encore une fois",
+  "c'est-à-dire": "that is, in other words · introduit une précision",
+  "d'ailleurs": "besides, incidentally · ajoute une remarque",
 };
+
+/** The gloss of an expression as hovered: « parce qu' » is « parce que ». */
+export function expressionGloss(phrase: string) {
+  const key = cleanLexicalText(phrase).toLocaleLowerCase("fr");
+  return commonFrenchExpressionGlosses[key] ?? commonFrenchExpressionGlosses[key.replace(/qu'$/u, "que")];
+}
 
 export function tokenizeExpressionText(
   text: string,
@@ -146,30 +197,42 @@ export function tokenizeExpressionText(
 }
 
 export function isFrenchLookupToken(text: string) {
-  return /^[\p{L}\p{M}]+(?:(?:[-'’‘]|\s+)[\p{L}\p{M}]+)*$/u.test(text.trim());
+  // « parce qu' »: an expression may end on its elided « que ».
+  return /^[\p{L}\p{M}]+(?:(?:[-'’‘]|\s+)[\p{L}\p{M}]+)*(?:\s+qu['’‘])?$/iu.test(text.trim());
 }
 
+const adverbBienAfter =
+  /^(?:vois|voit|voient|voyons|voyez|voyait|voyaient|vu|sais|sait|savons|savez|savent|savait|savaient|su|sens|sent|sentons|sentez|sentent|sentait|senti|comprends|comprend|comprenons|comprenez|comprennent|comprenait|compris|dis|dit|disons|dites|disent|disait|pense|penses|pensons|pensez|pensent|pensait|pensé|crois|croit|croyons|croyez|croient|croyait|cru|rappelle|rappelles|rappelons|rappelez|rappellent|remarque|remarques|remarquons|remarquez|remarquent|constate|constates|constatons|constatez|constatent|montre|montrent|montrait)$/iu;
 export function createExpressionTokenizer(
   expressions: string[] = commonFrenchExpressions,
 ) {
   const phrases = [
     ...new Set(
-      expressions.map(cleanLexicalText).filter((value) => /\s/.test(value)),
+      expressions
+        .map(cleanLexicalText)
+        .filter((value) => /\s/.test(value))
+        // « parce qu'il », « depuis qu'elle »: the elided « que » belongs to the expression.
+        .flatMap((value) =>
+          / que$/u.test(value) ? [value, value.replace(/que$/u, "qu'")] : [value],
+        ),
     ),
   ].sort((a, b) => b.length - a.length);
-  const patterns = phrases.map((phrase) =>
-    phrase
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      .replace(/'/g, "['’‘]")
-      .replace(/ /g, "\\s+")
-      .replace(/[\u00c0-\u017f]/g, (character) =>
-        character.normalize("NFD") === character
-          ? character
-          : `(?:${character}|${character.normalize("NFD")})`,
-      ),
+  const patterns = phrases.map(
+    (phrase) =>
+      phrase
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/'/g, "['’‘]")
+        .replace(/ /g, "\\s+")
+        .replace(/[À-ſ]/g, (character) =>
+          character.normalize("NFD") === character
+            ? character
+            : `(?:${character}|${character.normalize("NFD")})`,
+        ) +
+      // A phrase ending on an apostrophe is followed by a letter: « qu'il ».
+      (phrase.endsWith("'") ? "" : "(?![\\p{L}\\p{M}\\p{N}])"),
   );
   const expression = patterns.length
-    ? `(?<![\\p{L}\\p{M}\\p{N}])(?:${patterns.join("|")})(?![\\p{L}\\p{M}\\p{N}])|`
+    ? `(?<![\\p{L}\\p{M}\\p{N}])(?:${patterns.join("|")})|`
     : "";
   const pattern = new RegExp(
     `${expression}[\\p{L}\\p{M}\\p{N}]+(?:[-'’][\\p{L}\\p{M}\\p{N}]+)*|[^\\p{L}\\p{M}\\p{N}'’-]+|.`,
@@ -177,6 +240,13 @@ export function createExpressionTokenizer(
   );
   return (text: string): string[] => {
     pattern.lastIndex = 0;
-    return text.match(pattern) || [];
+    const tokens = text.match(pattern) || [];
+    // « On voit bien que… », « il sait bien que… »: bien is the adverb there, not « bien que ».
+    return tokens.flatMap((token, index) => {
+      const pair = token.match(/^(bien)(\s+)(que)$/iu);
+      if (!pair) return [token];
+      const previous = index >= 2 && /^\s+$/u.test(tokens[index - 1]) ? tokens[index - 2] : "";
+      return adverbBienAfter.test(previous) ? [pair[1], pair[2], pair[3]] : [token];
+    });
   };
 }

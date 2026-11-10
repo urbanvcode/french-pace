@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Loader2, ScanSearch } from "lucide-react";
-import { hoverContextMeaning } from "@/lib/hover-context";
+import { ContextCheckError, hoverContextMeaning } from "@/lib/hover-context";
 import { invalidateHoverLookups } from "@/lib/hover-lookup-cache";
 import type { WordContextResult } from "@/lib/word-context-result";
 import s from "./WordContextHelp.module.css";
@@ -21,11 +21,13 @@ export default function WordMeaningCheck({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [recheck, setRecheck] = useState("");
   async function check() {
     setBusy(true);
     setError("");
+    setRecheck("");
     try {
-      const help = await hoverContextMeaning(
+      const { help, recheck: outcome, previous } = await hoverContextMeaning(
         word,
         sentence,
         provider,
@@ -34,8 +36,20 @@ export default function WordMeaningCheck({
       );
       invalidateHoverLookups();
       onResolved(help);
-    } catch {
-      setError("Vérification indisponible. Réessayez.");
+      // A recheck says whether the meaning moved, so a change is never silent.
+      if (outcome === "same") setRecheck("Même sens que la vérification précédente.");
+      else if (outcome === "changed")
+        setRecheck(
+          previous
+            ? `Sens différent de la vérification précédente (avant : « ${previous.meaning} »).`
+            : "Sens différent de la vérification précédente.",
+        );
+    } catch (failure) {
+      setError(
+        failure instanceof ContextCheckError
+          ? failure.message
+          : "Vérification indisponible. Réessayez.",
+      );
     } finally {
       setBusy(false);
     }
@@ -60,6 +74,11 @@ export default function WordMeaningCheck({
         </span>
       </button>
       {error && <p role="alert">{error}</p>}
+      {recheck && (
+        <p role="status" data-context-recheck>
+          {recheck}
+        </p>
+      )}
     </>
   );
 }

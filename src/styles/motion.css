@@ -23,6 +23,16 @@
   }
 }
 
+/* A popup over reading text (the word popup): its surface rises a little from the word's side,
+ * solid from its first frame, since a fading surface lets the text behind read through it. Its
+ * content fades in with motion-fade-in. --pop-direction is -1 below the word, 1 above it. */
+@keyframes motion-pop {
+  from {
+    transform: translateY(calc(var(--motion-shift) / 2 * var(--pop-direction, -1)))
+      scale(var(--motion-zoom));
+  }
+}
+
 @keyframes motion-fade-in {
   from {
     opacity: 0;
