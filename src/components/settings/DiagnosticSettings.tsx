@@ -71,7 +71,7 @@ export default function DiagnosticSettings() {
           })),
           ...(data.jobs ?? []).map((job: any) => ({
             id: job.id,
-            title: job.label || "Tâche IA",
+            title: job.label || "IA",
             status: job.status,
             detail: [job.provider, job.model, job.reasoning].filter(Boolean).join(" · "),
             error: job.error || "",
@@ -93,18 +93,22 @@ export default function DiagnosticSettings() {
   }, [refresh]);
 
   const model = AVAILABLE_ASR_MODELS.find((item) => item.id === asr.model);
-  const deviceLabel = "Processeur d’inférence";
+  const deviceLabel = en ? "Inference processor" : "Processeur d’inférence";
   return (
     <div className={s.contents} data-testid="diagnostic-settings">
       <SettingsPanel
       icon={<DiagnosticIcon size={iconSize.md} />}
-        title="Reconnaissance vocale"
-        meta="Ces détails servent à comprendre un problème. Les écrans d’apprentissage n’en ont pas besoin."
+        title={en ? "Speech recognition" : "Reconnaissance vocale"}
+        meta={en ? "Details for understanding a problem. Learning screens don’t need them." : "Ces détails servent à comprendre un problème. Les écrans d’apprentissage n’en ont pas besoin."}
       >
-        <SpeechHardwareStatus />
+        <SpeechHardwareStatus en={en} />
         <SettingRow
           label={deviceLabel}
-          meta={`GPU utilise CUDA pour les modèles locaux. Modèle actif : ${model?.name ?? asr.model}, à changer dans Audio et voix.`}
+          meta={
+            en
+              ? `GPU uses CUDA for local models. Active model: ${model?.name ?? asr.model}, changed in Audio & speech.`
+              : `GPU utilise CUDA pour les modèles locaux. Modèle actif : ${model?.name ?? asr.model}, à changer dans Audio et voix.`
+          }
           control={
             <Tabs
               label={deviceLabel}
@@ -112,7 +116,7 @@ export default function DiagnosticSettings() {
               onChange={(device: "gpu" | "auto" | "cpu") => setAsr(saveAsrSettings({ device }))}
               items={[
                 { id: "gpu", label: "GPU · CUDA" },
-                { id: "auto", label: "Automatique" },
+                { id: "auto", label: en ? "Automatic" : "Automatique" },
                 { id: "cpu", label: "CPU" },
               ]}
             />
@@ -121,15 +125,15 @@ export default function DiagnosticSettings() {
       </SettingsPanel>
       <SettingsPanel
       icon={<HistoryIcon size={iconSize.md} />}
-        title="Tâches IA récentes"
-        meta="Les vingt dernières, avec leur connexion et leur erreur."
+        title={en ? "Recent AI jobs" : "Tâches IA récentes"}
+        meta={en ? "The last twenty, with their connection and error." : "Les vingt dernières, avec leur connexion et leur erreur."}
         actions={
-          <ControlButton variant="icon" tooltip="Actualiser" onClick={() => void refresh()}>
+          <ControlButton variant="icon" tooltip={en ? "Refresh" : "Actualiser"} onClick={() => void refresh()}>
             <RefreshIcon size={iconSize.md} />
           </ControlButton>
         }
       >
-        {loaded && tasks.length === 0 && <SettingNote>Aucune tâche récente.</SettingNote>}
+        {loaded && tasks.length === 0 && <SettingNote>{en ? "No recent jobs." : "Aucune tâche récente."}</SettingNote>}
         {tasks.map((task) => (
           <SettingRow
             key={task.id}
@@ -142,13 +146,17 @@ export default function DiagnosticSettings() {
       </SettingsPanel>
       <SettingsPanel
       icon={<WarningIcon size={iconSize.md} />}
-        title="Erreurs de requêtes"
-        meta="Enregistrées sur cet appareil. Les analyses complètes y sont aussi : en régénérer une la remplace et utilise des crédits IA."
+        title={en ? "Request errors" : "Erreurs de requêtes"}
+        meta={
+          en
+            ? "Saved on this device, with the full analyses: regenerating one replaces it and uses AI credits."
+            : "Enregistrées sur cet appareil. Les analyses complètes y sont aussi : en régénérer une la remplace et utilise des crédits IA."
+        }
         actions={
           <ControlButton
             variant="icon"
             danger
-            tooltip="Effacer la liste"
+            tooltip={en ? "Clear the list" : "Effacer la liste"}
             onClick={() => {
               clearDiagnosticLog();
               setLog([]);
@@ -158,12 +166,12 @@ export default function DiagnosticSettings() {
           </ControlButton>
         }
       >
-        {log.length === 0 && <SettingNote>Aucune erreur enregistrée sur cet appareil.</SettingNote>}
+        {log.length === 0 && <SettingNote>{en ? "No error saved on this device." : "Aucune erreur enregistrée sur cet appareil."}</SettingNote>}
         {log.map((entry) => (
           <SettingRow
             key={entry.at + entry.where}
             label={entry.where}
-            meta={new Date(entry.at).toLocaleString("fr-FR")}
+            meta={new Date(entry.at).toLocaleString(en ? "en-GB" : "fr-FR")}
           >
             <pre className={s.code}>{entry.detail}</pre>
           </SettingRow>

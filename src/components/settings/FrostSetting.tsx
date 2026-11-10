@@ -85,7 +85,7 @@ export default function FrostSetting({ en }: { en: boolean }) {
           <span className={s.band} data-skill="speaking" />
           <span className={s.band} data-skill="writing" />
           <span className={s.block} />
-          <span className={s.copy}>
+          <span className={s.copy} lang="fr">
             La mairie teste depuis septembre une bibliothèque sans horaires : les
             habitants y entrent avec leur carte, empruntent seuls et laissent un
             mot s’ils ne trouvent pas un livre. Six mois plus tard, la

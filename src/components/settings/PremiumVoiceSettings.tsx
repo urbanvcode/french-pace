@@ -21,6 +21,7 @@ import {
 } from "@/lib/audio/premium-flow";
 import { useVoiceDefault } from "@/lib/use-voice-default";
 import s from "./PremiumVoiceSettings.module.css";
+import { useSettingsLanguage } from "./useSettingsLanguage";
 
 /**
  * Everything about the premium voice that is not part of listening to something: the voice a new
@@ -28,6 +29,7 @@ import s from "./PremiumVoiceSettings.module.css";
  * stays short and only shows the cost of one version before asking.
  */
 export default function PremiumVoiceSettings() {
+  const en = useSettingsLanguage() === "en";
   const [voiceDefault, setVoiceDefault] = useVoiceDefault();
   const [account, setAccount] = useState<ElevenLabAccount | null>(null);
   const [problem, setProblem] = useState("");
@@ -61,52 +63,58 @@ export default function PremiumVoiceSettings() {
     <SettingsPanel
       icon={<PremiumVoiceIcon size={iconSize.md} />}
       title={PREMIUM_VOICE_NAME}
-      meta="Une voix expressive et payante. Rien n’est dépensé sans votre accord."
+      meta={en ? "An expressive, paid voice. Nothing is spent without your consent." : "Une voix expressive et payante. Rien n’est dépensé sans votre accord."}
       data-premium-voice-settings
     >
-      <SettingRow stack meta="Sur chaque activité ou leçon, vous pouvez choisir l’autre voix.">
+      <SettingRow stack meta={en ? "On each activity or lesson, you can pick the other voice." : "Sur chaque activité ou leçon, vous pouvez choisir l’autre voix."}>
         <ChoiceCards<VoiceDefault>
-          label="Voix proposée en premier"
+          label={en ? "Voice offered first" : "Voix proposée en premier"}
           value={voiceDefault}
           onChange={setVoiceDefault}
           options={[
             {
               value: "free",
-              label: "Voix gratuite",
-              detail: "La voix de l’application, sans crédit. C’est le réglage de départ.",
+              label: en ? "Free voice" : "Voix gratuite",
+              detail: en ? "The app’s voice, with no credits. The starting setting." : "La voix de l’application, sans crédit. C’est le réglage de départ.",
               icon: <ListenIcon size={iconSize.md} />,
             },
             {
               value: "premium",
               label: PREMIUM_VOICE_NAME,
-              detail: "Proposée en premier, mais son coût est toujours montré puis confirmé.",
+              detail: en ? "Offered first, but its cost is always shown, then confirmed." : "Proposée en premier, mais son coût est toujours montré puis confirmé.",
               icon: <PremiumVoiceIcon size={iconSize.md} />,
             },
           ]}
         />
       </SettingRow>
       <SettingRow
-        label="Crédits"
+        label={en ? "Credits" : "Crédits"}
         meta={
           loading ? (
             <span role="status" className={s.line}>
               <LoadingIcon size={iconSize.sm} className="motion-turn" aria-hidden="true" />
-              Lecture du compte…
+              {en ? "Reading the account…" : "Lecture du compte…"}
             </span>
           ) : account?.configured ? (
-            typeof account.remaining === "number" ? `${creditsWord(account.remaining)} disponibles` : "Compte connecté"
+            typeof account.remaining === "number"
+              ? en
+                ? `${account.remaining.toLocaleString("en-US")} credits available`
+                : `${creditsWord(account.remaining)} disponibles`
+              : en
+                ? "Account connected"
+                : "Compte connecté"
           ) : (
-            problem || "Aucun compte connecté pour le moment."
+            problem || (en ? "No account connected yet." : "Aucun compte connecté pour le moment.")
           )
         }
         control={
           <>
-            <ControlButton variant="icon" tooltip="Actualiser les crédits" disabled={loading} onClick={() => void check()}>
+            <ControlButton variant="icon" tooltip={en ? "Refresh credits" : "Actualiser les crédits"} disabled={loading} onClick={() => void check()}>
               <RefreshIcon size={iconSize.md} />
             </ControlButton>
             {!account?.configured && !loading && (
               <ControlLink href="/settings?tab=ai" variant="secondary" icon={<SettingsIcon size={iconSize.sm} />}>
-                Connecter un compte
+                {en ? "Connect an account" : "Connecter un compte"}
               </ControlLink>
             )}
           </>
@@ -114,27 +122,33 @@ export default function PremiumVoiceSettings() {
       />
       <SettingRow
         stack
-        label="Comment une version est préparée"
+        label={en ? "How a version is prepared" : "Comment une version est préparée"}
         meta={
           <span className={s.line}>
             <AiIcon size={iconSize.sm} aria-hidden="true" />
-            Si une version s’arrête, la reprise vous dit d’abord ce qu’elle coûterait, et signale un bloc qui pourrait être payé une seconde fois.
+            {en
+              ? "If a version stops, resuming first tells you what it would cost, and flags a block that could be paid twice."
+              : "Si une version s’arrête, la reprise vous dit d’abord ce qu’elle coûterait, et signale un bloc qui pourrait être payé une seconde fois."}
           </span>
         }
       >
         <ol className={s.steps}>
-          <li>
-            <span className={s.step}>Interprétation.</span> Le réalisateur vocal (une IA) lit le dialogue et ajoute des
-            indications de jeu : émotion, rythme, pauses. Les paroles ne sont jamais modifiées.
-          </li>
-          <li>
-            <span className={s.step}>Coût.</span> Le nombre de crédits est calculé avant tout envoi et affiché en
-            toutes lettres. Il ne coûte rien.
-          </li>
-          <li>
-            <span className={s.step}>Audio.</span> Après votre confirmation seulement, la voix premium enregistre le
-            texte, bloc par bloc. Un bloc terminé est conservé et n’est jamais payé deux fois.
-          </li>
+          {(en
+            ? [
+                ["Interpretation.", "The voice director (an AI) reads the dialogue and adds acting cues: emotion, pace, pauses. The words are never changed."],
+                ["Cost.", "The number of credits is worked out before anything is sent, and shown in full. That step is free."],
+                ["Audio.", "Only after you confirm does the premium voice record the text, block by block. A finished block is kept and never paid twice."],
+              ]
+            : [
+                ["Interprétation.", "Le réalisateur vocal (une IA) lit le dialogue et ajoute des indications de jeu : émotion, rythme, pauses. Les paroles ne sont jamais modifiées."],
+                ["Coût.", "Le nombre de crédits est calculé avant tout envoi et affiché en toutes lettres. Il ne coûte rien."],
+                ["Audio.", "Après votre confirmation seulement, la voix premium enregistre le texte, bloc par bloc. Un bloc terminé est conservé et n’est jamais payé deux fois."],
+              ]
+          ).map(([step, text]) => (
+            <li key={step}>
+              <span className={s.step}>{step}</span> {text}
+            </li>
+          ))}
         </ol>
       </SettingRow>
     </SettingsPanel>

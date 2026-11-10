@@ -11,6 +11,8 @@ export type ConfirmDialogRequest = {
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  /** The name of the cancel and confirm pair, for a screen in another language. */
+  choiceLabel?: string;
 };
 
 /**
@@ -51,6 +53,7 @@ export function useConfirmDialog() {
         cancelLabel={request.cancelLabel}
         confirmLabel={request.confirmLabel}
         destructive={request.destructive}
+        choiceLabel={request.choiceLabel}
       />
     ) : null,
   };

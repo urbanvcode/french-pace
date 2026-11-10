@@ -103,7 +103,7 @@ export default function AIProviderSettings() {
       });
       const data = await response.json();
       if (!response.ok)
-        throw new Error(data.error || "La connexion n’a pas répondu.");
+        throw new Error(data.error || (en ? "The connection did not answer." : "La connexion n’a pas répondu."));
       setTestResult(data);
     } catch (error) {
       setTestResult({ provider, error: (error as Error).message });
@@ -200,7 +200,7 @@ export default function AIProviderSettings() {
           {en ? "Testing sends a short AI request using this connection." : "Le test envoie une courte requête IA avec cette connexion."}
         </span>
         <span role="status" aria-live="polite" className={s.result}>
-          {error ||
+          {(error && (en ? "Couldn’t read or save the AI connection. Try again." : error)) ||
             (result?.ok
               ? en ? "Connection confirmed." : "Connexion confirmée."
               : result?.error

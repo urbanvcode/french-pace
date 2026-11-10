@@ -104,6 +104,8 @@ export default function WritingSuggestionsSettings() {
                   : "Les suggestions choisies ou écartées sont oubliées. Votre vocabulaire est conservé.",
                 confirmLabel: en ? "Forget" : "Oublier",
                 destructive: true,
+      cancelLabel: en ? "Cancel" : "Annuler",
+      choiceLabel: en ? "Confirm your choice" : "Confirmer votre choix",
               });
               if (yes) preferences.resetLearning();
             }}

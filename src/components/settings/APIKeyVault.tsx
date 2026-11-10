@@ -95,6 +95,8 @@ export default function APIKeyVault() {
         : "La clé est retirée de cet ordinateur. Vous pourrez l’ajouter de nouveau.",
       confirmLabel: en ? "Remove" : "Supprimer",
       destructive: true,
+      cancelLabel: en ? "Cancel" : "Annuler",
+      choiceLabel: en ? "Confirm your choice" : "Confirmer votre choix",
     });
     if (!yes) return;
     try {

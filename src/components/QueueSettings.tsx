@@ -19,6 +19,7 @@ import {
 } from "@/lib/job-queue-settings";
 import type { JobSnapshot } from "@/lib/job-list";
 import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
+import { useSettingsLanguage } from "@/components/settings/useSettingsLanguage";
 import MarkLookSetting from "@/components/settings/MarkLookSetting";
 import s from "./QueueSettings.module.css";
 
@@ -27,11 +28,14 @@ export default function QueueSettings({
   choices,
   onSnapshot,
   linkToSettings = false,
+  en = false,
 }: {
   choices: QueueChoices;
   onSnapshot: (next: JobSnapshot) => void;
   /** In the panel: the way on to the rest of the app's settings. */
   linkToSettings?: boolean;
+  /** Réglages in English. */
+  en?: boolean;
 }) {
   const [error, setError] = useState("");
   const change = (update: Partial<QueueChoices>) => {
@@ -43,57 +47,57 @@ export default function QueueSettings({
   return (
     <SettingRows data-queue-settings>
       <SettingRow
-        label="Afficher la file"
-        meta="Masquée, elle revient si un travail échoue."
-        info="Vous la rallumez ici, dans Réglages, Apparence."
+        label={en ? "Show the queue" : "Afficher la file"}
+        meta={en ? "Hidden, it comes back only if a job fails." : "Masquée, elle revient si un travail échoue."}
+        info={en ? "Turn it back on here, in Settings, Appearance." : "Vous la rallumez ici, dans Réglages, Apparence."}
         control={
           <Tabs
-            label="Afficher la file"
+            label={en ? "Show the queue" : "Afficher la file"}
             value={choices.show}
             onChange={(show: QueueShow) => change({ show })}
             items={[
-              { id: "always", label: "Toujours" },
-              { id: "job", label: "Pendant un travail" },
-              { id: "hidden", label: "Masquée" },
+              { id: "always", label: en ? "Always" : "Toujours" },
+              { id: "job", label: en ? "During a job" : "Pendant un travail" },
+              { id: "hidden", label: en ? "Hidden" : "Masquée" },
             ]}
           />
         }
       />
       <SettingRow
-        label="Effacer les travaux terminés"
-        meta="Seule la ligne s’efface, vos résultats restent."
-        info="Un échec reste jusqu’à ce que vous le retiriez."
+        label={en ? "Clear finished jobs" : "Effacer les travaux terminés"}
+        meta={en ? "Only the line goes; your results stay." : "Seule la ligne s’efface, vos résultats restent."}
+        info={en ? "A failure stays until you remove it." : "Un échec reste jusqu’à ce que vous le retiriez."}
         control={
           <Tabs
-            label="Effacer les travaux terminés"
+            label={en ? "Clear finished jobs" : "Effacer les travaux terminés"}
             value={choices.cleanup}
             onChange={(cleanup: QueueCleanup) => change({ cleanup })}
             items={[
-              { id: "1h", label: "Après 1 h" },
-              { id: "1d", label: "1 jour" },
-              { id: "7d", label: "7 jours" },
-              { id: "never", label: "Jamais" },
+              { id: "1h", label: en ? "After 1 h" : "Après 1 h" },
+              { id: "1d", label: en ? "1 day" : "1 jour" },
+              { id: "7d", label: en ? "7 days" : "7 jours" },
+              { id: "never", label: en ? "Never" : "Jamais" },
             ]}
           />
         }
       />
-      <MarkLookSetting />
+      <MarkLookSetting en={en} />
       <Toggle
         layout="row"
-        label="Refermer quand tout est terminé"
+        label={en ? "Close when everything is done" : "Refermer quand tout est terminé"}
         checked={choices.autoClose}
         onChange={(event) => change({ autoClose: event.currentTarget.checked })}
       />
       <Toggle
         layout="row"
-        label="Petite notification quand c’est prêt"
+        label={en ? "A small notice when it’s ready" : "Petite notification quand c’est prêt"}
         checked={choices.notice}
         onChange={(event) => change({ notice: event.currentTarget.checked })}
       />
       <Toggle
         layout="row"
-        label="L’indiquer dans le titre de l’onglet"
-        hint="« ✓ Prêt », utile quand vous êtes sur un autre onglet."
+        label={en ? "Show it in the tab’s title" : "L’indiquer dans le titre de l’onglet"}
+        hint={en ? "« ✓ Ready », useful when you are on another tab." : "« ✓ Prêt », utile quand vous êtes sur un autre onglet."}
         checked={choices.tabTitle}
         onChange={(event) => change({ tabTitle: event.currentTarget.checked })}
       />
@@ -115,6 +119,7 @@ export default function QueueSettings({
 
 /** The same settings as a section of Réglages, which works when the list itself is hidden. */
 export function QueueSettingsSection() {
+  const en = useSettingsLanguage() === "en";
   const [choices, setChoices] = useState<QueueChoices>(QUEUE_CHOICES);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -136,13 +141,14 @@ export function QueueSettingsSection() {
   return (
     <SettingsPanel
       icon={<RecurringIcon size={iconSize.md} />}
-      title="File des générations"
-      meta="Ce que l’IA prépare, et sa file en bas de l’écran."
+      title={en ? "Generation queue" : "File des générations"}
+      meta={en ? "What the AI prepares, and its queue at the bottom of the screen." : "Ce que l’IA prépare, et sa file en bas de l’écran."}
       data-queue-settings-section={ready || undefined}
     >
       <QueueSettings
         choices={choices}
         onSnapshot={(next) => setChoices(readQueueChoices(next.settings))}
+        en={en}
       />
     </SettingsPanel>
   );

@@ -61,6 +61,11 @@ test("every section of Réglages reads in English when the interface is in Engli
     await expect(page.locator(`[data-settings-section=${tab}]`)).toBeVisible();
     await settle(page);
     await check(tab);
+    if (tab === "appearance") {
+      // A control: the same pattern does catch French, here in the glass preview's French paragraph.
+      expect(await page.locator("[data-frost-setting] [lang=fr]").textContent()).toMatch(FRENCH);
+      expect(await frenchLeft(page)).toEqual([]);
+    }
     if (tab === "ai") {
       await page.getByRole("button", { name: "Change" }).click();
       await check("ai: change");

@@ -353,6 +353,7 @@ export default function AudioSettingsPanel() {
       confirmLabel: t("Tout vider", "Purge all"),
       cancelLabel: t("Annuler", "Cancel"),
       destructive: true,
+      choiceLabel: t("Confirmer votre choix", "Confirm your choice"),
     });
     if (yes) void handlePrune("purge_all");
   };
@@ -506,8 +507,8 @@ export default function AudioSettingsPanel() {
                 step={0.05}
                 value={ttsSettings.speed}
                 valueLabel={`${ttsSettings.speed.toFixed(2)}×`}
-                startLabel="0,65×"
-                endLabel="1,5×"
+                startLabel={t("0,65×", "0.65×")}
+                endLabel={t("1,5×", "1.5×")}
                 onChange={(value) => updateTtsSetting("speed", value)}
               />
             </SettingRow>
@@ -571,7 +572,7 @@ export default function AudioSettingsPanel() {
               options={AVAILABLE_ASR_MODELS.map((model) => ({
                 value: model.id,
                 label: model.recommended ? `${model.name} · ${t("recommandé", "top pick")}` : model.name,
-                detail: `${getAsrDesc(model.id, model.description)} · ${model.vramMB} MB VRAM · ${model.latencyDesc}`,
+                detail: `${getAsrDesc(model.id, model.description)} · ${model.vramMB} MB VRAM · ${isEn ? model.latencyDesc.replace(/\s*\(.*\)/, "") : model.latencyDesc}`,
               }))}
             />
             <SettingRow

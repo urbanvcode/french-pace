@@ -442,6 +442,7 @@ export default function DataControls() {
       confirmLabel: en ? "Confirm deletion" : "Confirmer la suppression",
       cancelLabel: en ? "Cancel" : "Annuler",
       destructive: true,
+      choiceLabel: en ? "Confirm your choice" : "Confirmer votre choix",
     });
     if (yes) await reset(next);
   }
@@ -457,6 +458,7 @@ export default function DataControls() {
       confirmLabel: en ? "Replace data" : "Remplacer les données",
       cancelLabel: en ? "Cancel" : "Annuler",
       destructive: true,
+      choiceLabel: en ? "Confirm your choice" : "Confirmer votre choix",
     });
     if (yes) await restore(parsed);
   }
