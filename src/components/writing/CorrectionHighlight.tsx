@@ -2,9 +2,18 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, Check, Lightbulb, X } from "lucide-react";
 import type { Evaluation } from "@/lib/writing/evaluation";
-import s from "./WritingWorkspace.module.css";
+import ControlButton from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import {
+  CloseIcon,
+  HintIcon,
+  NextIcon,
+  WrongIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import t from "@/components/ui/Type.module.css";
+import s from "./WritingEvaluation.module.css";
 
 export default function CorrectionHighlight({
   correction,
@@ -91,9 +100,8 @@ export default function CorrectionHighlight({
   const optional = correction.kind === "suggestion";
   return (
     <>
-      <button
+      <SurfaceButton
         ref={anchor}
-        type="button"
         className={`${s.annotation} ${optional ? s.optional : ""}`}
         aria-label={`Voir le point ${index + 1} : ${correction.original}`}
         aria-haspopup="dialog"
@@ -118,7 +126,7 @@ export default function CorrectionHighlight({
       >
         {correction.original}
         <sup>{index + 1}</sup>
-      </button>
+      </SurfaceButton>
       {open &&
         createPortal(
           <div
@@ -127,7 +135,7 @@ export default function CorrectionHighlight({
             popover="manual"
             role="dialog"
             aria-label={`Correction ${index + 1}`}
-            className={s.correctionPopover}
+            className={`material-frost motion-enter ${s.popover}`}
             onPointerLeave={(event) => leave(event.relatedTarget)}
             onBlur={(event) => {
               if (
@@ -137,9 +145,13 @@ export default function CorrectionHighlight({
                 close();
             }}
           >
-            <header className={s.correctionPopoverHeading}>
-              <span>
-                {optional ? <Lightbulb size={17} /> : <Check size={17} />}
+            <header className={s.popoverHead}>
+              <span className={`${t.label} ${s.popoverKind}`} data-optional={optional || undefined}>
+                {optional ? (
+                  <HintIcon size={iconSize.md} aria-hidden="true" />
+                ) : (
+                  <WrongIcon size={iconSize.md} aria-hidden="true" />
+                )}
                 {optional
                   ? "Suggestion facultative"
                   : correction.kind === "error"
@@ -147,25 +159,25 @@ export default function CorrectionHighlight({
                     : "Point à revoir"}{" "}
                 · {index + 1}
               </span>
-              <button
-                type="button"
+              <ControlButton
+                variant="icon"
+                size="row"
+                tooltip="Fermer la correction"
                 aria-label="Fermer la correction"
                 onClick={() => {
                   anchor.current?.focus();
                   close();
                 }}
               >
-                <X size={17} />
-              </button>
+                <CloseIcon size={iconSize.md} />
+              </ControlButton>
             </header>
-            <div className={s.correctionPopoverChange} lang="fr">
+            <div className={`${t.body} ${s.change}`} lang="fr">
               <del>{correction.original}</del>
-              <ArrowDown size={17} aria-hidden="true" />
+              <NextIcon size={iconSize.sm} aria-hidden="true" />
               <ins>{correction.corrected}</ins>
             </div>
-            <p className={s.correctionPopoverExplanation}>
-              {correction.explanation}
-            </p>
+            <p className={t.body}>{correction.explanation}</p>
           </div>,
           anchor.current?.closest("dialog[open]") || document.body,
         )}

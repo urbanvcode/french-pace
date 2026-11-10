@@ -3,6 +3,25 @@ import type { WritingActivityContext } from "@/lib/writing/activity-context";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import WritingSuggestions from "./writing/WritingSuggestions";
+import ControlButton from "./ui/ControlButton";
+import SurfaceButton from "./ui/SurfaceButton";
+import { CapitalsIcon, iconSize } from "./ui/icons";
+import k from "./AccentKeyboard.module.css";
+
+/**
+ * The workshop look (12.5): the keys grouped by the letter they accent. Typing that letter and then
+ * clicking one of its accents replaces it (« e » then « é » gives « é », never « eé »): in French a
+ * plain letter is never followed by an accented form of itself, so this never takes a wanted letter.
+ */
+const groups: { base: string; keys: string[] }[] = [
+  { base: "a", keys: ["à", "â", "æ"] },
+  { base: "c", keys: ["ç"] },
+  { base: "e", keys: ["é", "è", "ê", "ë"] },
+  { base: "i", keys: ["î", "ï"] },
+  { base: "o", keys: ["ô", "œ"] },
+  { base: "u", keys: ["ù", "û", "ü"] },
+  { base: "y", keys: ["ÿ"] },
+];
 
 const letters = [
   "à",
@@ -29,6 +48,7 @@ export default function AccentKeyboard({
   suggestionsKey,
   suggestionContext,
   revealOnFocus = false,
+  look = "row",
 }: {
   scope: RefObject<HTMLElement | null>;
   onInsert: (
@@ -39,10 +59,15 @@ export default function AccentKeyboard({
   suggestionsKey?: string;
   suggestionContext?: WritingActivityContext;
   revealOnFocus?: boolean;
+  /** "workshop": grouped keys, a capitals switch, replacing the letter just typed (12.5). */
+  look?: "row" | "workshop";
 }) {
   const active = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const [uppercase, setUppercase] = useState(false);
   const [fieldActive, setFieldActive] = useState(false);
+  const [capitals, setCapitals] = useState(false);
+  // The plain letter just before the caret, so its group lights up and its accents replace it.
+  const [near, setNear] = useState("");
   useEffect(() => {
     const root = scope.current;
     let blurTimer: ReturnType<typeof setTimeout>;
@@ -81,7 +106,27 @@ export default function AccentKeyboard({
       document.removeEventListener("keyup", modifiers);
     };
   }, []);
-  function insert(letter: string) {
+  useEffect(() => {
+    if (look !== "workshop") return;
+    const root = scope.current;
+    const read = () => {
+      const field = active.current;
+      if (!field || !root?.contains(field)) return setNear("");
+      const start = field.selectionStart ?? 0;
+      const end = field.selectionEnd ?? start;
+      const before = start === end && start > 0 ? field.value[start - 1] : "";
+      setNear(groups.some((group) => group.base === before.toLowerCase()) ? before : "");
+    };
+    document.addEventListener("selectionchange", read);
+    root?.addEventListener("input", read);
+    root?.addEventListener("keyup", read);
+    return () => {
+      document.removeEventListener("selectionchange", read);
+      root?.removeEventListener("input", read);
+      root?.removeEventListener("keyup", read);
+    };
+  }, [look, scope]);
+  function insert(letter: string, replaceBase = "") {
     const field =
       active.current && scope.current?.contains(active.current)
         ? active.current
@@ -89,8 +134,21 @@ export default function AccentKeyboard({
             "input:not(:disabled), textarea:not(:disabled)",
           );
     if (!field || field.disabled || field.readOnly) return;
-    const start = field.selectionStart ?? field.value.length,
-      end = field.selectionEnd ?? start;
+    let start = field.selectionStart ?? field.value.length;
+    const end = field.selectionEnd ?? start;
+    if (
+      replaceBase &&
+      start === end &&
+      start > 0 &&
+      field.value[start - 1].toLowerCase() === replaceBase
+    ) {
+      // The typed letter's case wins: « E » then « é » gives « É ».
+      letter =
+        field.value[start - 1] !== field.value[start - 1].toLowerCase()
+          ? letter.toLocaleUpperCase("fr")
+          : letter.toLocaleLowerCase("fr");
+      start -= 1;
+    }
     const value = field.value.slice(0, start) + letter + field.value.slice(end);
     if (field.maxLength >= 0 && value.length > field.maxLength) return;
     onInsert(value, field);
@@ -98,6 +156,79 @@ export default function AccentKeyboard({
       field.focus();
       field.setSelectionRange(start + letter.length, start + letter.length);
     });
+  }
+  if (look === "workshop") {
+    const upper = uppercase !== capitals;
+    return (
+      <div
+        className={k.keyboard}
+        role="group"
+        aria-label="Caractères accentués"
+        style={revealOnFocus && !fieldActive ? { display: "none" } : undefined}
+      >
+        <div className={k.groups}>
+          {groups.map((group) => {
+            const isNear = near.toLowerCase() === group.base;
+            return (
+              <span
+                key={group.base}
+                className={k.group}
+                data-near={isNear || undefined}
+                title={isNear ? `Remplace le « ${near} » que vous venez de taper` : undefined}
+              >
+                {group.keys.map((letter) => {
+                  const character = upper ? letter.toLocaleUpperCase("fr") : letter;
+                  return (
+                    <SurfaceButton
+                      key={letter}
+                      className={k.key}
+                      disabled={disabled}
+                      aria-label={`Insérer ${character}`}
+                      aria-description={isNear ? `Remplace le « ${near} » tapé juste avant` : undefined}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={(e) =>
+                        insert(
+                          (e.shiftKey !== e.getModifierState("CapsLock")) !== capitals
+                            ? letter.toLocaleUpperCase("fr")
+                            : letter,
+                          group.base,
+                        )
+                      }
+                    >
+                      {character}
+                    </SurfaceButton>
+                  );
+                })}
+              </span>
+            );
+          })}
+          <ControlButton
+            variant="icon"
+            size="row"
+            className={k.capitals}
+            tooltip={capitals ? "Majuscules activées" : "Majuscules"}
+            aria-label="Majuscules"
+            aria-pressed={capitals}
+            disabled={disabled}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setCapitals(!capitals)}
+          >
+            <CapitalsIcon size={iconSize.md} />
+          </ControlButton>
+        </div>
+        {suggestionsKey && (
+          <span className={k.tools}>
+            <WritingSuggestions
+              scope={scope}
+              editorKey={suggestionsKey}
+              activity={suggestionContext}
+              disabled={disabled}
+              onInsert={onInsert}
+            />
+          </span>
+        )}
+      </div>
+    );
   }
   return (
     <div
