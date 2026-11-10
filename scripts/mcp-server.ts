@@ -2,7 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { db } from "../src/lib/db";
-import { analysisPrompt, writingPrompt } from "../src/lib/ai/prompts";
+import { analysisPrompt } from "../src/lib/ai/prompts";
+import { isJudgementReply, practiceFromReply, practicePrompt } from "../src/lib/writing/judgement";
 import { saveAnalysis } from "../src/lib/lessons";
 import { saveGeneratedWriting } from "../src/lib/server/lesson-creator-save";
 import { parseJson, evaluationSchema, wordCount } from "../src/lib/schemas";
@@ -192,7 +193,7 @@ server.registerTool(
     });
     return output({
       promptId,
-      prompt: writingPrompt(task.instructions, userText, task.targetCefr),
+      prompt: practicePrompt(userText, task),
     });
   },
 );
@@ -209,7 +210,10 @@ server.registerTool(
     annotations: write,
   },
   async ({ promptId, userText, feedbackJson }) => {
-    const result = evaluationSchema.parse(parseJson(feedbackJson));
+    const task = await db.writingPrompt.findUniqueOrThrow({ where: { id: promptId } });
+    const raw = parseJson(feedbackJson);
+    // Chunk M.2: the one writing judgement; a reply in the earlier format is still accepted.
+    const result = isJudgementReply(raw) ? practiceFromReply(raw, userText, task) : evaluationSchema.parse(raw);
     const {
       estimatedCefr,
       estimatedNclc,

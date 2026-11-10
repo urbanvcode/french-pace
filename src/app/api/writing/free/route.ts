@@ -4,8 +4,16 @@ import { failure, jsonBody } from "@/lib/http";
 import { generate, providers } from "@/lib/ai/client";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { parseJson, wordCount } from "@/lib/schemas";
-import { readFreeWriting, validateFreeWriting } from "@/lib/writing/free-writing";
-import { freeFromReply, freePrompt, isJudgementReply, judgeFree } from "@/lib/writing/judgement";
+import {
+  readFreeWriting,
+  validateFreeWriting,
+} from "@/lib/writing/free-writing";
+import {
+  freeFromReply,
+  freePrompt,
+  isJudgementReply,
+  judgeFree,
+} from "@/lib/writing/judgement";
 
 export async function GET() {
   try {
@@ -18,7 +26,16 @@ export async function GET() {
     return Response.json({
       items: items.flatMap((item) => {
         const result = readFreeWriting(item.feedbackJson);
-        return result ? [{ id: item.id, text: item.userText, date: item.submittedAt, result }] : [];
+        return result
+          ? [
+              {
+                id: item.id,
+                text: item.userText,
+                date: item.submittedAt,
+                result,
+              },
+            ]
+          : [];
       }),
     });
   } catch (error) {
@@ -53,7 +70,10 @@ async function evaluate(req: Request) {
         ? freeFromReply(raw, b.userText)
         : validateFreeWriting(raw, b.userText)
       : await judgeFree(b.userText, (p) =>
-          generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
+          generate(b.provider, p, {
+            feature: "writing-correction",
+            task: "writing-correction",
+          }),
         );
     const item = await db.writingSubmission.create({
       data: {

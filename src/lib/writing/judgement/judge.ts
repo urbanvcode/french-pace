@@ -2,8 +2,19 @@ import { generateValidatedJson } from "@/lib/ai/validated-json";
 import { expressionAnchors, officialNclc } from "@/lib/exams/scoring";
 import { findSpan } from "./quotes";
 import { judgementPrompt, judgementRepairPrompt } from "./prompt";
-import { judgementCriterionKeys, judgementReplySchema, taskCriterionKeys, type JudgementReply } from "./schema";
-import type { Cefr, Judgement, JudgementCorrection, JudgementExtension, JudgementInput } from "./types";
+import {
+  judgementCriterionKeys,
+  judgementReplySchema,
+  taskCriterionKeys,
+  type JudgementReply,
+} from "./schema";
+import type {
+  Cefr,
+  Judgement,
+  JudgementCorrection,
+  JudgementExtension,
+  JudgementInput,
+} from "./types";
 import { judgementVersion } from "./version";
 
 export const cefrLevels: readonly Cefr[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
@@ -31,27 +42,43 @@ export class JudgementIssue extends Error {}
  * Checks a reply against the text and makes it a judgement. On the `final` round, quotes that still aren't
  * in the text are dropped: nothing else in the reply depends on them.
  */
-export function finalizeJudgement(raw: unknown, input: JudgementInput, final: boolean): Judgement {
+export function finalizeJudgement(
+  raw: unknown,
+  input: JudgementInput,
+  final: boolean,
+): Judgement {
   const reply: JudgementReply = judgementReplySchema.parse(raw);
   const withTask = input.task !== null;
   if (withTask) {
     for (const key of taskCriterionKeys)
       if (!reply.criteria[key])
-        throw new JudgementIssue(`le critère ${key} manque ; il en faut cinq quand il y a une consigne.`);
+        throw new JudgementIssue(
+          `le critère ${key} manque ; il en faut cinq quand il y a une consigne.`,
+        );
     if (!reply.requirements.length)
-      throw new JudgementIssue("requirements est vide ; vérifie chaque exigence de la consigne.");
+      throw new JudgementIssue(
+        "requirements est vide ; vérifie chaque exigence de la consigne.",
+      );
     if (reply.onTopic.verdict === "no_task")
-      throw new JudgementIssue("onTopic.verdict ne peut pas être no_task : il y a une consigne.");
+      throw new JudgementIssue(
+        "onTopic.verdict ne peut pas être no_task : il y a une consigne.",
+      );
   }
   const missing: string[] = [];
   const corrections: JudgementCorrection[] = [];
   reply.corrections.forEach((correction, index) => {
     const span = findSpan(input.text, correction.original);
     if (!span) {
-      missing.push(`corrections[${index}].original «${correction.original.slice(0, 120)}»`);
+      missing.push(
+        `corrections[${index}].original «${correction.original.slice(0, 120)}»`,
+      );
       return;
     }
-    corrections.push({ ...correction, original: input.text.slice(span.start, span.end), span });
+    corrections.push({
+      ...correction,
+      original: input.text.slice(span.start, span.end),
+      span,
+    });
   });
   if (missing.length && !final)
     throw new JudgementIssue(
@@ -66,15 +93,25 @@ export function finalizeJudgement(raw: unknown, input: JudgementInput, final: bo
   };
   for (const key of judgementCriterionKeys) {
     const value = reply.criteria[key];
-    if (!value || (!withTask && (taskCriterionKeys as readonly string[]).includes(key))) continue;
+    if (
+      !value ||
+      (!withTask && (taskCriterionKeys as readonly string[]).includes(key))
+    )
+      continue;
     criteria[key] = offTopic
-      ? { ...value, score: Math.min(value.score, offTopicCriterionCap), band: "A1" }
+      ? {
+          ...value,
+          score: Math.min(value.score, offTopicCriterionCap),
+          band: "A1",
+        }
       : value;
   }
   const level: Cefr = offTopic ? "A1" : reply.level.cefr;
   return {
     judgementVersion,
-    onTopic: withTask ? reply.onTopic : { verdict: "no_task", reason: reply.onTopic.reason },
+    onTopic: withTask
+      ? reply.onTopic
+      : { verdict: "no_task", reason: reply.onTopic.reason },
     languageLevel: reply.level,
     level,
     nclc: nclcForLevel(level),
@@ -102,8 +139,15 @@ export function finalizeReply<T>(
 ): Judged<T> {
   const judgement = finalizeJudgement(raw, input, final);
   if (!extension) return { judgement, extension: undefined };
-  const value = extension.schema.parse((raw as Record<string, unknown> | null)?.[extension.key]);
-  return { judgement, extension: extension.check ? extension.check(value, input.text, final) : value };
+  const value = extension.schema.parse(
+    (raw as Record<string, unknown> | null)?.[extension.key],
+  );
+  return {
+    judgement,
+    extension: extension.check
+      ? extension.check(value, input.text, final)
+      : value,
+  };
 }
 
 /**

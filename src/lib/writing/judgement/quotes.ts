@@ -7,7 +7,10 @@ function tokenize(value: string) {
   const tokens: { value: string; start: number; end: number }[] = [];
   for (const match of value.matchAll(WORD))
     tokens.push({
-      value: match[0].normalize("NFC").replace(/[’‘]/g, "'").toLocaleLowerCase("fr"),
+      value: match[0]
+        .normalize("NFC")
+        .replace(/[’‘]/g, "'")
+        .toLocaleLowerCase("fr"),
       start: match.index!,
       end: match.index! + match[0].length,
     });
@@ -24,9 +27,20 @@ export function findSpan(source: string, quote: string): Span | null {
   const sourceTokens = tokenize(source);
   const quoteTokens = tokenize(quote);
   if (!quoteTokens.length) return null;
-  for (let start = 0; start <= sourceTokens.length - quoteTokens.length; start++)
-    if (quoteTokens.every((token, offset) => token.value === sourceTokens[start + offset].value))
-      return { start: sourceTokens[start].start, end: sourceTokens[start + quoteTokens.length - 1].end };
+  for (
+    let start = 0;
+    start <= sourceTokens.length - quoteTokens.length;
+    start++
+  )
+    if (
+      quoteTokens.every(
+        (token, offset) => token.value === sourceTokens[start + offset].value,
+      )
+    )
+      return {
+        start: sourceTokens[start].start,
+        end: sourceTokens[start + quoteTokens.length - 1].end,
+      };
   return null;
 }
 

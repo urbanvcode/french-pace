@@ -97,7 +97,9 @@ export default function WritingEvaluation({
           <span className={s.eyebrow}>Votre bilan de rédaction</span>
           <h2>Niveau estimé {result.estimatedCefr}</h2>
           <p>
-            Une évaluation pédagogique pour préparer votre prochaine version.
+            {result.judgement?.offTopicNote ??
+              result.targetGap?.line ??
+              "Une évaluation pédagogique pour préparer votre prochaine version."}
           </p>
         </div>
         <div className={s.total}>

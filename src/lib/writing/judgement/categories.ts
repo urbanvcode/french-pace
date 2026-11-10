@@ -35,5 +35,7 @@ export const faultCategoryLabels: Record<FaultCategory, string> = {
 
 export function asFaultCategory(value: unknown): FaultCategory {
   const key = typeof value === "string" ? value.trim().toLowerCase() : "";
-  return (faultCategories as readonly string[]).includes(key) ? (key as FaultCategory) : "other";
+  return (faultCategories as readonly string[]).includes(key)
+    ? (key as FaultCategory)
+    : "other";
 }

@@ -45,8 +45,16 @@ export type Judgement = {
   level: Cefr;
   /** Read from the level through the official TCF writing table, never asked of the model. */
   nclc: number;
-  criteria: Partial<Record<JudgementCriterionKey, NonNullable<JudgementReply["criteria"]["coherence"]>>> &
-    Pick<Required<JudgementReply["criteria"]>, "coherence" | "vocabulary" | "accuracy">;
+  criteria: Partial<
+    Record<
+      JudgementCriterionKey,
+      NonNullable<JudgementReply["criteria"]["coherence"]>
+    >
+  > &
+    Pick<
+      Required<JudgementReply["criteria"]>,
+      "coherence" | "vocabulary" | "accuracy"
+    >;
   requirements: JudgementReply["requirements"];
   corrections: JudgementCorrection[];
   connectorAudit: string;

@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { evaluationSchema } from "../schemas";
-import { lengthStatus } from "./judgement/length";
+import {
+  lengthStatus,
+  readJudgementHead,
+  type JudgementHead,
+} from "./judgement";
 
 export { lengthStatus };
 import {
@@ -68,7 +72,26 @@ export type ModernEvaluation = z.infer<typeof rigorousEvaluationSchema> & {
   };
   assignment?: unknown;
 };
-export type Evaluation = Omit<z.infer<typeof evaluationSchema>, "corrections"> &
+/** What M.2's judgement adds to a stored result. Older results have none of it. */
+export type JudgementExtras = {
+  judgement?: JudgementHead;
+  targetGap?: { target: string; gap: number; line: string } | null;
+};
+const targetGapSchema = z.object({
+  target: z.string(),
+  gap: z.number().int(),
+  line: z.string().min(1),
+});
+function judgementExtras(value: Record<string, unknown>): JudgementExtras {
+  const judgement = readJudgementHead(value.judgement);
+  const gap = targetGapSchema.safeParse(value.targetGap);
+  return {
+    ...(judgement ? { judgement } : {}),
+    ...(gap.success ? { targetGap: gap.data } : {}),
+  };
+}
+export type Evaluation = JudgementExtras &
+  Omit<z.infer<typeof evaluationSchema>, "corrections"> &
   Partial<Omit<ModernEvaluation, "corrections" | "schemaVersion">> & {
     schemaVersion?: 2 | 3;
     activityAssessment?: z.infer<typeof activityAssessmentSchema>;
@@ -82,7 +105,10 @@ export function readEvaluation(raw: string): Evaluation | null {
   try {
     const value = JSON.parse(raw);
     if (value.schemaVersion === 3)
-      return activityWrittenEvaluationSchema.parse(value);
+      return {
+        ...activityWrittenEvaluationSchema.parse(value),
+        ...judgementExtras(value),
+      };
     if (value.schemaVersion === 2) {
       const result = rigorousEvaluationSchema.parse(value);
       return {
@@ -93,6 +119,7 @@ export function readEvaluation(raw: string): Evaluation | null {
         ),
         length: value.length,
         assignment: value.assignment,
+        ...judgementExtras(value),
       };
     }
     return evaluationSchema.parse(value);

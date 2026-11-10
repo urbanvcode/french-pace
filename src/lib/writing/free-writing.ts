@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { evaluationSchema } from "@/lib/schemas";
-import { readJudgementHead } from "./judgement";
+import { readJudgementHead, type JudgementHead } from "./judgement";
 
 export const freeWritingSchema = evaluationSchema.extend({
   levelEvidence: z.string().min(10),
@@ -27,7 +27,9 @@ export function validateFreeWriting(raw: unknown, text: string) {
  * A saved Free result, of any shape it was stored in: before M.2 or the judgement's. The quote check is a
  * save-time check, so a saved result opens even if it fails it now; it keeps the judgement's head when it has one.
  */
-export function readFreeWriting(raw: string) {
+export function readFreeWriting(
+  raw: string,
+): (z.infer<typeof freeWritingSchema> & { judgement?: JudgementHead }) | null {
   try {
     const value = JSON.parse(raw) as Record<string, unknown>;
     const parsed = freeWritingSchema.safeParse(value);

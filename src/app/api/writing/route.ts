@@ -105,15 +105,28 @@ async function queuedPOST(req: Request) {
       "evaluation",
       async () => {
         const ask = (p: string) =>
-          generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" });
+          generate(b.provider, p, {
+            feature: "writing-correction",
+            task: "writing-correction",
+          });
         const raw = b.response ? parseJson(b.response) : null;
         // A manual reply made with an earlier rubric is still accepted, as before.
         const result = extension
           ? raw
             ? isJudgementReply(raw)
-              ? activityFromReply(raw, b.userText, practiceInstructions, extension)
+              ? activityFromReply(
+                  raw,
+                  b.userText,
+                  practiceInstructions,
+                  extension,
+                )
               : finalizeActivityEvaluation(raw, b.userText, activity!.skill)
-            : await judgeActivity(b.userText, practiceInstructions, extension, ask)
+            : await judgeActivity(
+                b.userText,
+                practiceInstructions,
+                extension,
+                ask,
+              )
           : raw
             ? isJudgementReply(raw)
               ? practiceFromReply(raw, b.userText, task)
@@ -152,7 +165,11 @@ async function queuedPOST(req: Request) {
         completedAt: new Date(),
       },
     });
-    const scheduled = await recordLinkedSubmission("writing", task.id, value.id);
+    const scheduled = await recordLinkedSubmission(
+      "writing",
+      task.id,
+      value.id,
+    );
     return Response.json({ ...value, scheduled });
   } catch (e) {
     return failure(e);

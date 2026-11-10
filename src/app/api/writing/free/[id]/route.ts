@@ -15,7 +15,10 @@ export async function GET(
       return Response.json({ error: "Écrit introuvable." }, { status: 404 });
     const result = readFreeWriting(entry.feedbackJson);
     if (!result)
-      return Response.json({ error: "Cette correction enregistrée ne peut plus être lue." }, { status: 422 });
+      return Response.json(
+        { error: "Cette correction enregistrée ne peut plus être lue." },
+        { status: 422 },
+      );
     return Response.json({ id: entry.id, text: entry.userText, result });
   } catch (error) {
     return failure(error);

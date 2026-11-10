@@ -4,7 +4,12 @@
 import { z } from "zod";
 import { cefr } from "@/lib/schemas";
 import { cefrLevels } from "./judge";
-import { judgementCriterionKeys, judgementCriterionLabels, onTopicVerdicts, type JudgementCriterionKey } from "./schema";
+import {
+  judgementCriterionKeys,
+  judgementCriterionLabels,
+  onTopicVerdicts,
+  type JudgementCriterionKey,
+} from "./schema";
 import type { Cefr, Judgement, JudgementTask } from "./types";
 import { lengthStatus } from "./length";
 import { faultCategories } from "./categories";
@@ -23,7 +28,9 @@ export type JudgementHead = z.infer<typeof judgementHeadSchema>;
 /** A stored correction's extras: old results have neither, and nothing is invented for them. */
 export const storedCorrectionExtras = z.object({
   category: z.enum(faultCategories).optional(),
-  span: z.object({ start: z.number().int().min(0), end: z.number().int().min(0) }).optional(),
+  span: z
+    .object({ start: z.number().int().min(0), end: z.number().int().min(0) })
+    .optional(),
 });
 
 export function judgementHead(j: Judgement): JudgementHead {
@@ -45,14 +52,16 @@ export function readJudgementHead(value: unknown): JudgementHead | null {
 
 const percent = (score: number) => score * 5;
 const corrections = (j: Judgement) =>
-  j.corrections.map(({ original, corrected, explanation, kind, category, span }) => ({
-    original,
-    corrected,
-    explanation,
-    kind,
-    category,
-    span,
-  }));
+  j.corrections.map(
+    ({ original, corrected, explanation, kind, category, span }) => ({
+      original,
+      corrected,
+      explanation,
+      kind,
+      category,
+      span,
+    }),
+  );
 
 /**
  * The target, worked out after the judgement and never told to it: how far the text's level is from it.
@@ -68,7 +77,11 @@ export function targetGap(target: string | null | undefined, level: Cefr) {
       : gap < 0
         ? `${-gap === 1 ? "un niveau" : `${-gap} niveaux`} en dessous`
         : `${gap === 1 ? "un niveau" : `${gap} niveaux`} au-dessus`;
-  return { target: target as Cefr, gap, line: `Objectif du sujet : ${target}. Votre texte : ${level}, ${where}.` };
+  return {
+    target: target as Cefr,
+    gap,
+    line: `Objectif du sujet : ${target}. Votre texte : ${level}, ${where}.`,
+  };
 }
 
 export type PracticeTask = {
@@ -81,8 +94,13 @@ export type PracticeTask = {
 };
 
 /** The judgement's task for a practice prompt: everything but its target level. */
-export function practiceJudgementTask(task: PracticeTask & { documents?: JudgementTask["documents"] }): JudgementTask {
-  const exam = task.examType === "tcf" || task.examType === "tef" ? task.examType : "general";
+export function practiceJudgementTask(
+  task: PracticeTask & { documents?: JudgementTask["documents"] },
+): JudgementTask {
+  const exam =
+    task.examType === "tcf" || task.examType === "tef"
+      ? task.examType
+      : "general";
   return {
     instructions: task.instructions,
     documents: task.documents,
@@ -101,7 +119,10 @@ export function practiceResult(j: Judgement, text: string, task: PracticeTask) {
       if (!value) throw new Error(`Le critère ${key} manque.`);
       return [key, value];
     }),
-  ) as Record<JudgementCriterionKey, NonNullable<Judgement["criteria"]["task"]>>;
+  ) as Record<
+    JudgementCriterionKey,
+    NonNullable<Judgement["criteria"]["task"]>
+  >;
   return {
     schemaVersion: 2 as const,
     estimatedCefr: j.level,
@@ -117,7 +138,10 @@ export function practiceResult(j: Judgement, text: string, task: PracticeTask) {
     rewrite: j.rewrite,
     criteria,
     requirements: j.requirements,
-    totalScore: judgementCriterionKeys.reduce((sum, key) => sum + criteria[key].score, 0),
+    totalScore: judgementCriterionKeys.reduce(
+      (sum, key) => sum + criteria[key].score,
+      0,
+    ),
     length: lengthStatus(text, task.minWords, task.maxWords),
     assignment: {
       instructions: task.instructions,
@@ -173,14 +197,19 @@ export function activityResult<A>(j: Judgement, activityAssessment: A) {
 
 /** The task criterion, named for the task it judges, so labels stay the same on every read. */
 export function examTaskCriterionLabel(exam: string, type: string) {
-  if (exam === "tcf" && type === "task3") return "Comparaison des documents et opinion";
+  if (exam === "tcf" && type === "task3")
+    return "Comparaison des documents et opinion";
   if (exam === "tef" && type === "sectionA") return "Suite de l'article";
   if (exam === "tef" && type === "sectionB") return "Argumentation";
   return judgementCriterionLabels.task;
 }
 
 /** Exam: one task of the list the exam screen reads, with fixed criteria, and now corrections and next steps. */
-export function examTaskResult(j: Judgement, unit: { id: string; type: string }, exam: string) {
+export function examTaskResult(
+  j: Judgement,
+  unit: { id: string; type: string },
+  exam: string,
+) {
   return {
     id: unit.id,
     cefr: j.level,
@@ -190,7 +219,10 @@ export function examTaskResult(j: Judgement, unit: { id: string; type: string },
       return [
         {
           key,
-          label: key === "task" ? examTaskCriterionLabel(exam, unit.type) : judgementCriterionLabels[key],
+          label:
+            key === "task"
+              ? examTaskCriterionLabel(exam, unit.type)
+              : judgementCriterionLabels[key],
           band: value.band,
           feedback: value.explanation,
           evidence: value.evidence,

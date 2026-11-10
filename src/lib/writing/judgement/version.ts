@@ -4,6 +4,10 @@
  */
 export const judgementVersion = "writing-judgement-v1";
 export const judgementVersions = [
-  { id: "writing-judgement-v1", from: "2026-11-10", note: "One prompt for Practice, Free, Activity and Exam writing; no target level; level of the language; fixed criteria; categories on corrections." },
+  {
+    id: "writing-judgement-v1",
+    from: "2026-11-10",
+    note: "One prompt for Practice, Free, Activity and Exam writing; no target level; level of the language; fixed criteria; categories on corrections.",
+  },
 ] as const;
 export type JudgementVersion = (typeof judgementVersions)[number]["id"];

@@ -3,9 +3,18 @@ import { cefr } from "@/lib/schemas";
 import { asFaultCategory, faultCategories } from "./categories";
 
 /** The same five criteria, with the same names, on every screen. Task and register need a task. */
-export const judgementCriterionKeys = ["task", "register", "coherence", "vocabulary", "accuracy"] as const;
+export const judgementCriterionKeys = [
+  "task",
+  "register",
+  "coherence",
+  "vocabulary",
+  "accuracy",
+] as const;
 export type JudgementCriterionKey = (typeof judgementCriterionKeys)[number];
-export const taskCriterionKeys = ["task", "register"] as const satisfies readonly JudgementCriterionKey[];
+export const taskCriterionKeys = [
+  "task",
+  "register",
+] as const satisfies readonly JudgementCriterionKey[];
 
 export const judgementCriterionLabels: Record<JudgementCriterionKey, string> = {
   task: "Respect de la consigne",
@@ -22,7 +31,12 @@ const criterion = z.object({
   evidence: z.string().trim().min(1),
 });
 
-export const onTopicVerdicts = ["on_topic", "partly", "off_topic", "no_task"] as const;
+export const onTopicVerdicts = [
+  "on_topic",
+  "partly",
+  "off_topic",
+  "no_task",
+] as const;
 
 /** What the model returns. The core adds the version, the shown level, the NCLC and the spans. */
 export const judgementReplySchema = z.object({

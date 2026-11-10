@@ -9,9 +9,15 @@ import {
 } from "@/lib/generated-content";
 import { failure, jsonBody } from "@/lib/http";
 import { randomUUID } from "node:crypto";
-import { writingFromRecipe, writingInputFromRequest } from "@/lib/lesson-creator-adapters";
+import {
+  writingFromRecipe,
+  writingInputFromRequest,
+} from "@/lib/lesson-creator-adapters";
 import type { WritingResult } from "@/lib/generation/recipes/writing";
-import { lessonCreatorEngineOn, runLessonJob } from "@/lib/server/lesson-creator-engine";
+import {
+  lessonCreatorEngineOn,
+  runLessonJob,
+} from "@/lib/server/lesson-creator-engine";
 import { saveGeneratedWriting } from "@/lib/server/lesson-creator-save";
 
 async function queuedPOST(req: Request) {
@@ -44,7 +50,11 @@ async function queuedPOST(req: Request) {
       const { result } = await runLessonJob<WritingResult>({
         skill: "writing",
         provider: b.provider,
-        input: writingInputFromRequest(b, source ? { title: source.title, text: source.rawText } : null, randomUUID()),
+        input: writingInputFromRequest(
+          b,
+          source ? { title: source.title, text: source.rawText } : null,
+          randomUUID(),
+        ),
       });
       const saved = await saveGeneratedWriting({
         exam: b.exam,
@@ -67,10 +77,18 @@ async function queuedPOST(req: Request) {
     const result = generatedWritingSchema.parse(
       parseJson(
         b.response ??
-          (await generate(b.provider, prompt, { feature: "lesson-creator-writing", task: "writing-assistance" })),
+          (await generate(b.provider, prompt, {
+            feature: "lesson-creator-writing",
+            task: "writing-assistance",
+          })),
       ),
     );
-    const saved = await saveGeneratedWriting({ exam: b.exam, task: b.task, lessonId: source?.id, result });
+    const saved = await saveGeneratedWriting({
+      exam: b.exam,
+      task: b.task,
+      lessonId: source?.id,
+      result,
+    });
     return Response.json({ id: saved.id });
   } catch (e) {
     return failure(e);
