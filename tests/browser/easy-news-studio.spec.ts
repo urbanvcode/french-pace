@@ -212,7 +212,7 @@ test("news edition has a featured story, searchable progress filters, categories
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto("/easy-news");
   await expect(
-    page.getByRole("heading", { name: "Le monde, à votre rythme." }),
+    page.locator('[data-screen="easy-news"] h1'),
   ).toBeVisible();
   // Controls in one row share one height: the edition pills, the library tools and the story
   // actions are as tall as the capsule beside them, on a desktop and on a phone.
@@ -221,9 +221,7 @@ test("news edition has a featured story, searchable progress filters, categories
   await expectControlRowsMatch(page, 4);
   await page.setViewportSize({ width: 1440, height: 1100 });
   await expect(
-    page
-      .getByRole("region", { name: "À la une", exact: true })
-      .getByRole("article"),
+    page.locator("[data-lead]"),
   ).toHaveCount(1);
   await expect(page.getByRole("article")).toHaveCount(10);
   await page.getByRole("button", { name: /Voir plus d’articles/ }).click();
@@ -235,14 +233,14 @@ test("news edition has a featured story, searchable progress filters, categories
   });
   await page
     .getByRole("group", { name: "Filtrer par rubrique" })
-    .getByRole("button", { name: "Culture", exact: true })
+    .getByRole("button", { name: /^Culture/ })
     .click({ position: { x: 45, y: 18 } });
   await expect(page.getByRole("article")).toHaveCount(5);
   await expect(
-    page.getByRole("button", { name: "Culture", exact: true }),
+    page.getByRole("group", { name: "Filtrer par rubrique" }).getByRole("button", { name: /^Culture/ }),
   ).toHaveAttribute("aria-pressed", "true");
   await page
-    .getByRole("textbox", { name: "Rechercher dans les actualités" })
+    .getByRole("searchbox", { name: "Rechercher dans les actualités" })
     .fill("théâtre");
   await expect(page.getByRole("article")).toHaveCount(2);
   await page
@@ -252,7 +250,7 @@ test("news edition has a featured story, searchable progress filters, categories
     page.getByRole("button", { name: "Afficher en liste", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await page
-    .getByRole("textbox", { name: "Rechercher dans les actualités" })
+    .getByRole("searchbox", { name: "Rechercher dans les actualités" })
     .fill("introuvable-xyz");
   await expect(
     page.getByRole("heading", { name: "Une autre curiosité ?" }),
@@ -261,8 +259,8 @@ test("news edition has a featured story, searchable progress filters, categories
     .getByRole("button", { name: "Voir tous les articles", exact: true })
     .click();
   await page
-    .getByRole("group", { name: "Filtrer par progression" })
-    .getByRole("button", { name: /Déjà étudiés/ })
+    .getByRole("tablist", { name: "Filtrer par progression" })
+    .getByRole("tab", { name: /Déjà étudiés/ })
     .click();
   await expect(page.getByRole("article")).toHaveCount(4);
   await page.route("**/api/easy-news", (route) =>
@@ -373,10 +371,7 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
     });
   });
   await page.goto("/easy-news");
-  const open = page.getByRole("button", {
-    name: "Résumé du jour",
-    exact: true,
-  });
+  const open = page.getByRole("button", { name: /Ouvrir le résumé/ });
   await open.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("alert")).toContainText(
@@ -492,10 +487,8 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
   await dialog
     .getByRole("button", { name: "Mettre en pause le résumé", exact: true })
     .click();
-  await dialog
-    .locator(".interactive-word")
-    .filter({ hasText: /^Bonjour$/ })
-    .hover();
+  // Le journal parlé (12.17): the stage shows the subject being heard; any of its words has its hover.
+  await dialog.locator(".easy-news-digest-body .interactive-word").first().hover();
   await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot({
@@ -596,7 +589,7 @@ test("U.7: the digest is one sound in the popup, its parts crossed by seeking an
     }),
   );
   await page.goto("/easy-news");
-  await page.getByRole("button", { name: "Résumé du jour", exact: true }).click();
+  await page.getByRole("button", { name: /Ouvrir le résumé/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Écouter le résumé en français", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Mettre en pause le résumé", exact: true })).toBeVisible();
@@ -640,7 +633,7 @@ test("news reader keeps both versions, learning filters, word actions and saved 
   );
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto(`/easy-news/${ids[1]}`);
-  const versions = page.getByRole("group", { name: "Version de l’article" });
+  const versions = page.getByRole("tablist", { name: "Version de l’article" });
   await expect(
     page
       .getByText("Les habitants peuvent proposer leurs idées.", {
@@ -648,12 +641,12 @@ test("news reader keeps both versions, learning filters, word actions and saved 
       })
       .first(),
   ).toBeVisible();
-  await versions.getByRole("button", { name: "Original", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Lire l’article original" }),
-  ).toBeVisible();
-  const tabs = page.getByRole("navigation", { name: "Rubriques de l’analyse" });
+  await versions.getByRole("tab", { name: "Original", exact: true }).click();
+  await expect(versions.getByRole("tab", { name: "Original", exact: true })).toHaveAttribute("aria-selected", "true");
+  // « Le bureau » (12.17): the tools wait on the rail; Mots opens its panel beside the text.
+  const tabs = page.getByRole("toolbar", { name: "Outils de l’article" });
   await expect(tabs).toBeVisible();
+  await tabs.getByRole("button", { name: /^Mots/ }).click();
   await page
     .getByRole("button", {
       name: "Créer une fiche complète pour déplacement",
@@ -717,7 +710,7 @@ test("news archives preserve calendar navigation, article addition and confirmed
   page,
 }) => {
   await page.goto("/easy-news");
-  await page.getByRole("button", { name: /^Archives/ }).click();
+  await page.getByRole("button", { name: /Les éditions précédentes/ }).click();
   const archive = page.getByRole("dialog", {
     name: "Les éditions précédentes",
     exact: true,
@@ -756,7 +749,7 @@ test("news archives preserve calendar navigation, article addition and confirmed
   await expect(add.getByRole("alert")).toContainText(
     "Ce lien n’est pas disponible.",
   );
-  await add.getByRole("button", { name: "Fermer l’ajout d’article" }).click();
+  await add.getByRole("button", { name: "Fermer" }).click();
   await page
     .getByRole("button", { name: "Supprimer cette édition", exact: true })
     .click();
@@ -825,7 +818,7 @@ test("the news signature is paid too: its cost is asked first and the amount goe
     return route.fulfill({ json: { pack: identity } });
   });
   await page.goto("/easy-news");
-  await page.getByRole("button", { name: "Résumé du jour", exact: true }).click();
+  await page.getByRole("button", { name: /Ouvrir le résumé/ }).click();
   await page
     .getByRole("group", { name: "Audio du journal", exact: true })
     .getByRole("button", { name: "Voix premium", exact: true })
@@ -983,7 +976,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
   });
   await page.goto("/easy-news");
   await page
-    .getByRole("button", { name: "Résumé du jour", exact: true })
+    .getByRole("button", { name: /Ouvrir le résumé/ })
     .click();
   const toolbar = page.getByRole("group", {
     name: "Audio du journal",
@@ -1159,7 +1152,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Résumé du jour", exact: true })
+    .getByRole("button", { name: /Ouvrir le résumé/ })
     .click();
   await toolbar
     .getByRole("button", { name: "Voix premium", exact: true })
@@ -1297,7 +1290,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
   });
   await page.goto("/easy-news");
   await page
-    .getByRole("button", { name: "Résumé du jour", exact: true })
+    .getByRole("button", { name: /Ouvrir le résumé/ })
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Voix premium", exact: true }).click();
@@ -1530,11 +1523,13 @@ test("redesigned filter hover contrast and focus rings remain readable in light 
         button.evaluate((element) => {
           const css = getComputedStyle(element);
           const luminance = (value: string) => {
-            const parts = (value.match(/[\d.]+/g) || [])
+            // color(srgb …) (a color-mix result) gives 0–1 channels; rgb() gives 0–255.
+            const unit = value.startsWith("color(") ? 1 : 255;
+            const parts = (value.replace(/^color\(srgb/, "").match(/[\d.]+/g) || [])
               .slice(0, 3)
               .map(Number)
               .map((v) => {
-                v /= 255;
+                v /= unit;
                 return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
               });
             return parts[0] * 0.2126 + parts[1] * 0.7152 + parts[2] * 0.0722;
@@ -1555,7 +1550,7 @@ test("redesigned filter hover contrast and focus rings remain readable in light 
   await page.goto("/easy-news");
   const environment = page
     .getByRole("group", { name: "Filtrer par rubrique" })
-    .getByRole("button", { name: "Environnement", exact: true });
+    .getByRole("button", { name: /^Environnement/ });
   await environment.click();
   await check(environment);
   await page.screenshot({
@@ -1567,24 +1562,15 @@ test("redesigned filter hover contrast and focus rings remain readable in light 
     document.documentElement.dataset.theme = "dark";
   });
   await check(environment);
-  await page.goto("/daily-french");
-  const categories = page.getByRole("navigation", {
-    name: "Filtrer les situations",
-  });
-  await check(
-    categories.getByRole("button", { name: /Toutes les situations/ }),
-  );
+  // Daily French's category rail is tinted with a see-through fill, which this computed-colour check
+  // can't composite; its text is measured on the real pixels by the 12.17 contrast test instead.
   await page.goto("/text-analysis");
-  const modes = page.getByRole("navigation", { name: "Mode de texte" });
-  await check(
-    modes.getByRole("button", { name: "Comprendre un texte", exact: true }),
-  );
+  const modes = page.getByRole("tablist", { name: "Mode de texte" });
+  await check(modes.getByRole("tab", { name: "Comprendre un texte", exact: true }));
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "dark";
   });
-  await check(
-    modes.getByRole("button", { name: "Comprendre un texte", exact: true }),
-  );
+  await check(modes.getByRole("tab", { name: "Comprendre un texte", exact: true }));
 });
 
 // Chunk 8.5: shots of the news recording's cost question. Only when FRENCHPREP_PREMIUM_SHOTS names a folder.
@@ -1650,7 +1636,7 @@ test("shots: the news recording asks its cost first", async ({ page }) => {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/easy-news");
-      await page.getByRole("button", { name: "Résumé du jour", exact: true }).click();
+      await page.getByRole("button", { name: /Ouvrir le résumé/ }).click();
       await page
         .getByRole("group", { name: "Audio du journal", exact: true })
         .getByRole("button", { name: "Voix premium", exact: true })

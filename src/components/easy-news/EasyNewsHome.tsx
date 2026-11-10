@@ -892,6 +892,7 @@ export default function EasyNewsHome({
           material="panel"
           padding="none"
           className={`${n.lead} motion-enter`}
+          data-lead
           style={easyNewsCategoryStyle(lead.category)}
           aria-label={lead.title}
           data-done={lead.completedAt ? "" : undefined}
@@ -1148,7 +1149,7 @@ export default function EasyNewsHome({
         onClose={() => setDigestOpen(false)}
         labelledBy={broadcastOpen ? "news-broadcast-title" : "easy-news-digest-title"}
         describedBy={broadcastOpen ? undefined : "easy-news-digest-description"}
-        className={`easy-news-digest-dialog ${legacy.digest} ${n.journal} ${audioPanelOpen || broadcastOpen ? "" : n.fit} ${audioPanelOpen ? legacy.withAudioPanel : ""} ${broadcastOpen ? legacy.withBroadcast : ""}`}
+        className={`easy-news-digest-dialog ${legacy.digest} ${n.journal} ${broadcastOpen ? "" : n.fit} ${audioPanelOpen ? legacy.withAudioPanel : ""} ${broadcastOpen ? legacy.withBroadcast : ""}`}
       >
         {(closeDigest) => {
           const sections = digestData?.sections || [];
@@ -1284,7 +1285,10 @@ export default function EasyNewsHome({
                               <span>{chapter.label}</span>
                             )}
                           </span>
-                          <p className={n.stageText} lang="fr">
+                          <p
+                            className={`${n.stageText} ${chapter.key === "intro" ? "easy-news-digest-introduction" : ""}`}
+                            lang="fr"
+                          >
                             <InteractiveText text={chapter.text} {...karaokePropsForDigestText(chapter.text)} />
                           </p>
                           {source && (

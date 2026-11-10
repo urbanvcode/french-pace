@@ -734,6 +734,22 @@
 .fit.fit.fit {
   height: fit-content;
 }
+/* Anchored near the top, so opening the audio panel or changing subject grows it downward and
+ * nothing already read moves. */
+.journal.journal {
+  margin-top: var(--space-6);
+  margin-bottom: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal.journal,
+  .journal .stage {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .journal.journal,
+:global(html[data-reduced-motion="true"]) .journal .stage {
+  animation: none;
+}
 .journalPane {
   display: flex;
   flex: 1;

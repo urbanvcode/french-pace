@@ -183,3 +183,9 @@
     transition: none;
   }
 }
+
+/* Focus rings are inset (the old workspace rule pushed them outward). */
+.page.page [role="tab"]:focus-visible,
+.page.page .railButton:focus-visible {
+  outline-offset: -3px;
+}
