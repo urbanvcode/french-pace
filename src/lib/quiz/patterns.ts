@@ -59,6 +59,12 @@ export function groupResults(questions: AnalysisQuestion[], by: GroupBy): Result
 
 export const misses = (group: ResultGroup) => group.partial + group.wrong;
 
+/**
+ * A writing mistake's category (M.2) has no right answers to count against, since a text doesn't say how
+ * many agreements it got right. So it is counted per text: its rate is the share of texts it was found in.
+ */
+export const isWritingTarget = (group: { id: string }) => group.id.startsWith("writing:");
+
 /** The share of a group's counted answers that weren't right. */
 export const missRate = (group: ResultGroup) => (group.scored ? misses(group) / group.scored : 0);
 
@@ -67,6 +73,11 @@ export const missRate = (group: ResultGroup) => (group.scored ? misses(group) / 
  * two weigh less than ten out of twenty-three, and a target missed once in fifty answers weighs almost nothing.
  */
 export const priority = (group: ResultGroup) => misses(group) * missRate(group);
+
+/** How often a target is missed: per answer, or for a writing category per text written. */
+export const targetRate = (target: PatternTarget) =>
+  isWritingTarget(target) ? (target.attempts ? target.missedAttempts / target.attempts : 0) : missRate(target);
+const targetPriority = (target: PatternTarget) => misses(target) * targetRate(target);
 
 // Across attempts
 
@@ -96,8 +107,10 @@ export type PatternTarget = ResultGroup & {
 };
 export type Patterns = {
   attempts: number;
-  /** Counted questions, all targets together. */
+  /** Counted questions, all targets together. Writing mistakes are apart, in `writingFaults`. */
   scored: number;
+  /** Mistakes found in writing (M.2): they have no right answers beside them, so they aren't in `scored`. */
+  writingFaults: number;
   right: number;
   /** Counted questions whose format stores no target. They are in the totals, not in a bar. */
   withoutTarget: number;
@@ -111,7 +124,13 @@ export type Patterns = {
   formats: { label: string; count: number }[];
 };
 
-export type PatternFilter = { days?: number | null; format?: string | null; now?: Date };
+export type PatternFilter = {
+  days?: number | null;
+  format?: string | null;
+  now?: Date;
+  /** Texts written in the period, mistakes or not: a writing category's « sur N ». */
+  writingTexts?: number;
+};
 
 const DAY = 86_400_000;
 const MAX_MISSED = 3;
@@ -142,6 +161,7 @@ export function buildPatterns(analyses: AnswerAnalysis[], filter: PatternFilter 
   let scored = 0;
   let right = 0;
   let withoutTarget = 0;
+  let writingFaults = 0;
   for (const attempt of shown) {
     const head: PatternAttempt = {
       source: attempt.source,
@@ -153,7 +173,8 @@ export function buildPatterns(analyses: AnswerAnalysis[], filter: PatternFilter 
     const seen = new Map<string, { missed: boolean }>();
     for (const question of attempt.questions) {
       const counted = question.verdict === "correct" || question.verdict === "partial" || question.verdict === "incorrect";
-      if (counted) {
+      if (counted && question.target && isWritingTarget(question.target)) writingFaults++;
+      else if (counted) {
         scored++;
         if (question.verdict === "correct") right++;
       }
@@ -191,17 +212,21 @@ export function buildPatterns(analyses: AnswerAnalysis[], filter: PatternFilter 
     }
   }
 
+  // A writing category counts every text written, not only those it was found in, when the caller knows them.
+  const texts = filter.writingTexts ?? 0;
+  for (const entry of targets.values()) if (isWritingTarget(entry) && texts > entry.attempts) entry.attempts = texts;
   const ranked = [...targets.values()]
     .filter((entry) => entry.scored > 0)
-    .sort((a, b) => priority(b) - priority(a) || misses(b) - misses(a) || b.scored - a.scored || a.label.localeCompare(b.label, "fr"));
-  const recurring = ranked.filter((entry) => entry.missedAttempts >= RECURRING_ATTEMPTS && missRate(entry) >= RECURRING_RATE);
+    .sort((a, b) => targetPriority(b) - targetPriority(a) || misses(b) - misses(a) || b.scored - a.scored || a.label.localeCompare(b.label, "fr"));
+  const recurring = ranked.filter((entry) => entry.missedAttempts >= RECURRING_ATTEMPTS && targetRate(entry) >= RECURRING_RATE);
   const byUrgency = (a: PatternTarget, b: PatternTarget) =>
-    priority(b) - priority(a) || b.missedAttempts - a.missedAttempts;
+    targetPriority(b) - targetPriority(a) || b.missedAttempts - a.missedAttempts;
   const next = [...recurring.filter((entry) => entry.stillMissing).sort(byUrgency), ...ranked.filter((entry) => !recurring.includes(entry) && entry.stillMissing).sort(byUrgency)];
   return {
     attempts: shown.length,
     scored,
     right,
+    writingFaults,
     withoutTarget,
     targets: ranked,
     recurring,

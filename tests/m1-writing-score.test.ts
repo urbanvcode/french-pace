@@ -40,6 +40,32 @@ test("register and connector count a quote in the marker's own words; exam only 
   assert.equal(faultOutcome(exam, fault, "Puisque ceci."), "quoted");
 });
 
+test("M.2: an exam task with corrections is scored like the other markers; one without is scored as in M.1", () => {
+  const fault = { kind: "gender", span: "le santé", fix: "la santé" };
+  const text = "Je pense que le santé des habitants est importante.";
+  const [withCorrections, without] = readsFrom([
+    {
+      ok: true,
+      marker: "exam",
+      ids: ["T1"],
+      read: 1,
+      job: "exam:T1::1",
+      result: { evaluation: { tasks: [{ id: "u1", cefr: "B1", criteria: [{ label: "Grammaire", feedback: "« le santé »", evidence: "le santé" }], summary: "", corrections: [correction("le santé", "la santé")] }] } },
+    },
+    {
+      ok: true,
+      marker: "exam",
+      ids: ["T1"],
+      read: 2,
+      job: "exam:T1::2",
+      result: { evaluation: { tasks: [{ id: "u1", cefr: "B1", criteria: [{ label: "Grammaire", feedback: "« le santé »", evidence: "le santé" }], summary: "" }] } },
+    },
+  ]);
+  assert.equal(faultOutcome(withCorrections, fault, text), "caught");
+  assert.equal(faultOutcome(without, fault, text), "quoted");
+  assert.equal(faultOutcome({ ...withCorrections, corrections: [] }, fault, text), "seen", "a quote alone is no longer a catch");
+});
+
 test("an exam call becomes one read per task, in the order the candidate wrote them", () => {
   const reads = readsFrom([
     { ok: true, marker: "exam", ids: ["T1", "T2"], read: 2, job: "exam:T1+T2::2", result: { evaluation: { tasks: [{ id: "u2", cefr: "B2", criteria: [], summary: "" }, { id: "u1", cefr: "A2", criteria: [], summary: "" }] } } },

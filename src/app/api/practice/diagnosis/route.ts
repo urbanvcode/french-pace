@@ -254,7 +254,7 @@ async function handler(req: Request) {
 }
 const legacyPost = withAIQueue("Grammaire · Comprendre ma réponse", handler);
 
-const source = z.enum(["activity", "practice", "reading_exam", "competency_exam", "quiz"]);
+const source = z.enum(["activity", "practice", "reading_exam", "competency_exam", "quiz", "writing"]);
 const attemptSchema = z.object({ source, id: z.string().min(1).max(180) });
 const clickSchema = z.discriminatedUnion("action", [
   attemptSchema

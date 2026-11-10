@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import Tooltip from "@/components/ui/Tooltip";
 import { ChartIcon, CorrectIcon, PartialIcon, TableIcon, WrongIcon, iconSize } from "@/components/ui/icons";
-import { misses, type ResultGroup } from "@/lib/quiz/patterns";
+import { isWritingTarget, misses, type ResultGroup } from "@/lib/quiz/patterns";
 import s from "./ResultsChart.module.css";
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
@@ -12,6 +12,8 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "
 /** The words for one group's counts, in the order of its bar: right, then partly right, then wrong. */
 export function describeGroup(group: ResultGroup) {
   if (!group.scored) return "Aucune réponse comptée";
+  // A writing mistake has no right answers beside it (M.2): only the mistakes are counted.
+  if (isWritingTarget(group)) return `${plural(group.wrong, "faute")} relevée${group.wrong > 1 ? "s" : ""}`;
   const parts = [plural(group.right, "juste")];
   if (group.partial) parts.push(`${group.partial} en partie`);
   parts.push(plural(group.wrong, "fausse"));
