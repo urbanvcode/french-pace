@@ -15,6 +15,7 @@ export default function Slider({
   startLabel,
   endLabel,
   valueLabel,
+  valueText,
   disabled,
   compact = false,
   className = "",
@@ -31,6 +32,8 @@ export default function Slider({
   endLabel?: ReactNode;
   /** Read aloud and shown beside the label, for example "60 %". */
   valueLabel?: string;
+  /** Read aloud only (aria-valuetext), when nothing should show beside the label, as on a seek bar. */
+  valueText?: string;
   disabled?: boolean;
   /** A thin track and small thumb with the label kept for screen readers only, as on a seek bar. */
   compact?: boolean;
@@ -51,7 +54,7 @@ export default function Slider({
         step={step}
         value={value}
         disabled={disabled}
-        aria-valuetext={valueLabel}
+        aria-valuetext={valueText ?? valueLabel}
         style={{ "--slider-filled": `${filled}%` } as CSSProperties}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
         onPointerUp={(event) => onCommit?.(Number(event.currentTarget.value))}
