@@ -1,0 +1,388 @@
+/*
+ * The task panel beside the editor (12.5): « La consigne » and the aids, behind one tool strip of
+ * icon tabs that each say their tool. A frosted panel; its parts are sections with a quiet label,
+ * never cards inside the card. Tokens only.
+ */
+.guide {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  color: var(--ink);
+  --guide-colour: var(--skill-writing);
+}
+.strip {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  outline: none;
+}
+.panel:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ink-muted);
+  border-radius: var(--r-lg);
+}
+
+/* Words stay looked-up words: the lookup wrappers keep the text's own type and flow. */
+.guide :global(.interactive-text-container) {
+  display: inline;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  word-spacing: normal;
+  text-align: inherit;
+}
+.guide :global(.interactive-word) {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+}
+.guide :global(.interactive-word:hover) {
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--guide-colour) 16%, transparent);
+}
+
+/* « La consigne » */
+.brief,
+.aid {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.briefHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.briefTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.target {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--guide-colour) 10%, var(--surface-card));
+  color: var(--ink);
+}
+.target svg {
+  color: var(--guide-colour);
+}
+.part {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.part + .part {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.part h3 {
+  margin: 0;
+}
+.part p {
+  margin: 0;
+}
+.document {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--line-strong);
+}
+.document header {
+  display: grid;
+  gap: var(--space-1);
+}
+.points {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.pointNumber {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--guide-colour) 14%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Folds: the whole brief, the checklist, saved aids. Each row says what it holds. */
+.folds {
+  display: grid;
+}
+.fold {
+  border-top: 1px solid var(--line);
+}
+.folds .fold:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-sm);
+  list-style: none;
+  cursor: pointer;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold summary > svg:first-child {
+  flex-shrink: 0;
+  color: var(--guide-colour);
+}
+.fold summary:hover .foldArrow {
+  color: var(--ink);
+}
+.fold summary:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+}
+.foldArrow {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform var(--motion-base);
+}
+.fold[open] .foldArrow {
+  transform: rotate(180deg);
+}
+.foldBody {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-4);
+}
+.foldBody p {
+  margin: 0;
+}
+.checklist {
+  list-style: none;
+}
+.checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.checklist svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--ink-muted);
+}
+.savedVersion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.inActivity > .fold {
+  margin: 0 var(--space-5);
+}
+
+/* An aid: its name and what it's for, then its content and one capsule of utilities. */
+.aidHead {
+  display: grid;
+  gap: var(--space-1);
+}
+.aidHead p {
+  margin: 0;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-3);
+  text-align: center;
+}
+.empty h3 {
+  margin: 0;
+  font-weight: 600;
+}
+.emptyMark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--guide-colour) 12%, var(--surface-card));
+  color: var(--guide-colour);
+}
+/* The one action of an empty aid: a round button in the competence's colour (12.15). */
+.generate.generate {
+  margin-top: var(--space-2);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--guide-colour) 20%, var(--surface-card));
+  color: var(--ink);
+}
+.generate.generate:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--guide-colour) 30%, var(--surface-card));
+}
+.generate.generate svg {
+  color: var(--guide-colour);
+}
+.toolbar {
+  justify-self: start;
+}
+.utility {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.utility h3 {
+  margin: 0;
+  font-weight: 600;
+}
+.utility ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.utility > :last-child:is(button) {
+  justify-self: start;
+}
+.savedLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.versionSelect {
+  display: grid;
+  gap: var(--space-1);
+}
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.busy svg {
+  animation: spin var(--motion-spin, 900ms) linear infinite;
+}
+.problem {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.problem p {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--state-warn-ink);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (min-width: 1100px) {
+  /* Beside the editor, the panel follows the page and scrolls on its own. */
+  .guide:not(.inActivity) {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100dvh - var(--space-6));
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .guide:not(.inActivity) > .panel {
+    overflow-y: auto;
+  }
+}
+@media (max-width: 600px) {
+  .panel {
+    padding: var(--space-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foldArrow {
+    transition: none;
+  }
+  .busy svg {
+    animation: none;
+  }
+}
+
+/* « Vos aides pour écrire » (12.5 rethink): each aid as a named tile, with what it gives and
+   whether a saved version is ready, so the strip's icons are never the only way in. */
+.tiles {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+  text-align: left;
+  transition:
+    border-color var(--motion-base),
+    background var(--motion-base);
+}
+.tile:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--guide-colour) 6%, var(--surface-card));
+}
+.tileMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--guide-colour) 14%, var(--surface-card));
+  color: var(--guide-colour);
+}
+.tileText {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tileName {
+  font-weight: 600;
+}
+.tileState {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+}
+.tileState[data-saved] svg {
+  color: var(--guide-colour);
+}

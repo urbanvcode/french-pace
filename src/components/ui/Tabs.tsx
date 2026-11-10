@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import ControlButton from "./ControlButton";
 import { NextIcon, PreviousIcon, iconSize } from "./icons";
+import { useTooltip } from "./Tooltip";
 import s from "./Tabs.module.css";
 
 export type TabItem<T extends string> = {
@@ -14,6 +15,13 @@ export type TabItem<T extends string> = {
   count?: number;
   /** A fuller name than the visible label, when the label is a short form of it. */
   ariaLabel?: string;
+  /**
+   * Icon-only tab (12.5): the label is kept for screen readers, hidden from view, and shown as the
+   * shared tooltip on hover and focus. Give it an icon that says what the tab is.
+   */
+  tooltip?: string;
+  /** A small dot by the icon: something is kept here, such as a saved version (12.5). */
+  marked?: boolean;
 };
 
 /**
@@ -125,24 +133,13 @@ export default function Tabs<T extends string>({
       data-cut-end={cut.end || undefined}
     >
       {items.map((item) => (
-        <button
+        <TabButton
           key={item.id}
-          type="button"
-          role="tab"
-          data-tab={item.id}
-          id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
-          aria-controls={idPrefix ? `${idPrefix}-panel-${item.id}` : undefined}
-          aria-selected={item.id === value}
-          aria-label={item.ariaLabel}
-          disabled={item.disabled}
-          tabIndex={item.id === value ? 0 : -1}
-          onClick={() => onChange(item.id)}
-          className={s.tab}
-        >
-          {item.icon}
-          <span>{item.label}</span>
-          {item.count !== undefined && <span className={s.count}>{item.count}</span>}
-        </button>
+          item={item}
+          selected={item.id === value}
+          idPrefix={idPrefix}
+          onSelect={() => onChange(item.id)}
+        />
       ))}
     </div>
   );
@@ -161,3 +158,49 @@ export default function Tabs<T extends string>({
   );
 }
 
+
+function TabButton<T extends string>({
+  item,
+  selected,
+  idPrefix,
+  onSelect,
+}: {
+  item: TabItem<T>;
+  selected: boolean;
+  idPrefix?: string;
+  onSelect: () => void;
+}) {
+  const { trigger, describedBy, handlers, node } = useTooltip(item.tooltip ?? "");
+  const tip = Boolean(item.tooltip);
+  return (
+    <>
+      <button
+        ref={(element) => {
+          trigger.current = element;
+        }}
+        type="button"
+        role="tab"
+        data-tab={item.id}
+        id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
+        aria-controls={idPrefix ? `${idPrefix}-panel-${item.id}` : undefined}
+        aria-selected={selected}
+        aria-label={item.ariaLabel}
+        aria-describedby={tip ? describedBy : undefined}
+        disabled={item.disabled}
+        tabIndex={selected ? 0 : -1}
+        {...(tip ? handlers : {})}
+        onClick={() => {
+          if (tip) handlers.onClick();
+          onSelect();
+        }}
+        className={`${s.tab} ${tip ? s.iconOnly : ""}`}
+      >
+        {item.icon}
+        <span className={tip ? s.hiddenLabel : undefined}>{item.label}</span>
+        {item.count !== undefined && <span className={s.count}>{item.count}</span>}
+        {item.marked && <span className={s.mark} aria-hidden="true" />}
+      </button>
+      {tip && node}
+    </>
+  );
+}

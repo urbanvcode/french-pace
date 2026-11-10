@@ -1,15 +1,18 @@
 "use client";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useState } from "react";
-import { BookOpen, Info, Languages } from "lucide-react";
 import type { AssistContent } from "@/lib/writing/assistance";
 import { exampleParagraphs } from "@/lib/writing/presentation";
 import { wordCount } from "@/lib/schemas";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import { AnalyseIcon, InfoIcon, TranslateIcon, iconSize } from "@/components/ui/icons";
+import t from "@/components/ui/Type.module.css";
 import WritingTranslation from "./WritingTranslation";
-import s from "./WritingAssistance.module.css";
+import { AidFold } from "./AidParts";
+import a from "./WritingAids.module.css";
 
+/** « Exemple »: a model text to read, then to understand with its marked passages. */
 export default function WritingExample({
   content,
 }: {
@@ -23,20 +26,20 @@ export default function WritingExample({
     ? "Masquer les repères linguistiques"
     : "Afficher les repères linguistiques";
   return formatQuotedNodes(
-    <div className={s.learningDeck}>
-      <div className={s.exampleControls}>
-        <div>
-          <strong>
+    <div className={a.deck}>
+      <div className={a.exampleHead}>
+        <div className={a.exampleTitles}>
+          <strong className={t.body}>
             <InteractiveText
               text={annotated ? "Comprendre le modèle" : "Lire le modèle"}
             />
           </strong>
-          <small>
+          <span className={t.meta}>
             {wordCount(content.content)} mots · {paragraphs.length} passages
-          </small>
+          </span>
         </div>
-        <div className={s.exampleActions}>
-          <WritingTranslation>
+        <ControlGroup aria-label="Outils du modèle">
+          <WritingTranslation inGroup>
             {content.englishTranslation ? (
               content.englishTranslation
                 .split(/\n\s*\n/)
@@ -50,8 +53,8 @@ export default function WritingExample({
               </p>
             )}
           </WritingTranslation>
-          <TooltipButton
-            className={s.aidTool}
+          <ControlButton
+            variant="icon"
             tooltip={label}
             aria-label={label}
             aria-pressed={annotated}
@@ -60,30 +63,29 @@ export default function WritingExample({
               setSelected(null);
             }}
           >
-            <BookOpen size={19} />
-          </TooltipButton>
-        </div>
+            <AnalyseIcon size={iconSize.md} />
+          </ControlButton>
+        </ControlGroup>
       </div>
-      <div
-        className={`${s.exampleDocument} ${annotated ? s.exampleGuided : ""}`}
-        lang="fr"
-      >
+      <div className={a.model} data-annotated={annotated || undefined} lang="fr">
         {paragraphs.map((paragraph, index) => (
-          <section key={index}>
+          <section key={index} className={a.passage}>
             {annotated && (
-              <header className={s.passageHeading}>
-                <span className={s.passageNumber}>{index + 1}</span>
-                <strong>
+              <header className={`${a.passageHead} motion-fade-in`}>
+                <span className={a.passageNumber}>{index + 1}</span>
+                <span className={t.label}>
                   <InteractiveText
                     text={
                       paragraph.notes.map((note) => note.label).join(" · ") ||
                       "Passage à lire"
                     }
                   />
-                </strong>
+                </span>
                 {paragraph.notes.length > 0 && (
-                  <TooltipButton
-                    className={s.aidTool}
+                  <ControlButton
+                    variant="icon"
+                    size="row"
+                    className={a.passageWhy}
                     tooltip="Pourquoi ce passage ?"
                     aria-label={`Expliquer le passage ${index + 1}`}
                     aria-expanded={selected === index}
@@ -91,12 +93,12 @@ export default function WritingExample({
                       setSelected(selected === index ? null : index)
                     }
                   >
-                    <Info size={17} />
-                  </TooltipButton>
+                    <InfoIcon size={iconSize.md} />
+                  </ControlButton>
                 )}
               </header>
             )}
-            <p>
+            <p className={t.body}>
               <InteractiveText
                 explanationCards
                 text={paragraph.text}
@@ -114,48 +116,38 @@ export default function WritingExample({
               />
             </p>
             {annotated && selected === index && (
-              <aside className={s.passageNote}>
+              <div className={`${a.note} motion-unfold`}>
                 {paragraph.notes.map((note, n) => (
-                  <p key={n}>
+                  <p key={n} className={t.body}>
                     <InteractiveText text={note.purpose} />
                   </p>
                 ))}
-              </aside>
+              </div>
             )}
           </section>
         ))}
       </div>
       {annotated && (
-        <p className={s.learningHint}>
+        <p className={t.meta}>
           <InteractiveText text="Les repères expliquent les passages cités. Sélectionnez un mot pour comprendre son rôle ou ouvrir sa fiche." />
         </p>
       )}
       {annotated && content.analysis.languageChoices.length > 0 && (
-        <>
-          <div className={s.formulaDetailControl}>
-            <h4>
-              <InteractiveText text="Les choix de formulation" />
-            </h4>
-            <TooltipButton
-              className={s.aidTool}
-              tooltip="Les choix de formulation"
-              aria-label="Les choix de formulation"
-              aria-expanded={choices}
-              onClick={() => setChoices(!choices)}
-            >
-              <Languages size={18} />
-            </TooltipButton>
-          </div>
-          {choices && (
-            <ul className={s.languageChoices}>
-              {content.analysis.languageChoices.map((choice, index) => (
-                <li key={index}>
-                  <InteractiveText text={choice} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <AidFold
+          label="Les choix de formulation"
+          hint="Pourquoi ces mots et ces tournures"
+          icon={<TranslateIcon size={iconSize.md} />}
+          open={choices}
+          onToggle={() => setChoices(!choices)}
+        >
+          <ul className={a.list}>
+            {content.analysis.languageChoices.map((choice, index) => (
+              <li key={index} className={t.body}>
+                <InteractiveText text={choice} />
+              </li>
+            ))}
+          </ul>
+        </AidFold>
       )}
     </div>,
   );
