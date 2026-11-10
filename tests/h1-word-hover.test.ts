@@ -175,6 +175,8 @@ test("the person is the subject right before the verb, a noun subject is 3rd per
   assert.match(await label("Il s'inquiète que le RN puisse exercer le pouvoir"), /3e personne du singulier/u);
   assert.match(await label("Il faut que je puisse partir"), /1re personne du singulier/u);
   assert.match(await label("Il faut que je ne le puisse pas"), /1re personne/u);
+  // One reading listing both persons (as « passe » does): a noun subject makes it the 3rd.
+  assert.match(frenchFormLabel(["subjonctif", "présent", "1re personne", "3e personne", "singulier"], "Je veux que le train passe vite", "passe"), /3e personne du singulier/u);
   assert.equal(await contextualPartOfSpeech("courant", "Ils s'enfuient en courant vers la gare"), "verbe");
   assert.notEqual(await contextualPartOfSpeech("courant", "Le courant passe mal"), "verbe");
 });
