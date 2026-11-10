@@ -7518,7 +7518,7 @@ Full numbers, before and after, in [M2-writing-judgement-report.md](M2-writing-j
 
 ### Stage 6: checks
 
-On the finished source: typecheck clean, `check:design` 0, `check-green` 0, `npm test`, the writing, exam, Analyser and Mes tendances browser specs (retries off, 1 worker), `FRENCHPREP_BLOCK_AI=1 npm run build`. Results are filled in below when the final run ends.
+On the finished source: typecheck clean, `check:design` 0, `check-green` 0, `npm test`, the writing, exam, Analyser and Mes tendances browser specs (retries off, 1 worker), `FRENCHPREP_BLOCK_AI=1 npm run build`. **Final run:** typecheck clean; `check:design` 0; `check-green` 0; `npm test` 3,045 tests, 3,044 passed, 0 failed, 1 `todo` (the known one); browser, 8 specs (`free-writing`, `writing-workspace`, `planner-writing-handoff`, `exam-session`, `exam-stored-scores`, `exam-timer`, `answer-analysis`, `answer-patterns`), 76 passed, 2 skipped (the screenshot tests that skip unless asked); build passes, its 14 warnings are the older dynamic file access in the audio code.
 
 **Deliberate breaks, each caught, good copy put back:** the practice target leaked back into the judgement's instructions (2 tests failed); `judgeWriting` exported from the browser-safe index (the guard test failed); the widening threshold raised from 2 to 3 (the v4 fixture test failed). The route tests were also run against the old exam and writing routes: 4 exam tests and the Activity check fail there.
 
