@@ -58,6 +58,9 @@
   background: color-mix(in srgb, var(--dot, var(--ink)) 12%, transparent);
   color: var(--ink);
 }
+:global(html[data-theme="dark"]) .focus.focus {
+  background: color-mix(in srgb, var(--dot, var(--ink)) 10%, transparent);
+}
 .dot {
   flex-shrink: 0;
   width: var(--space-2);

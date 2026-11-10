@@ -79,6 +79,7 @@
 }
 .track {
   display: grid;
+  cursor: default;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "from line to"
@@ -98,10 +99,16 @@
 .trackLine {
   grid-area: line;
   position: relative;
-  height: var(--space-2);
+  display: block;
+  padding: var(--space-5) 0 0;
+}
+.trackRail {
+  position: relative;
+  display: block;
+  height: var(--space-3);
   overflow: hidden;
   border-radius: var(--r-pill);
-  background: var(--surface-strong);
+  background: color-mix(in srgb, var(--flag-1) 14%, var(--surface-strong));
 }
 .trackFill {
   position: absolute;
@@ -114,6 +121,54 @@
 }
 :global(html[data-theme="dark"]) .trackFill {
   background: var(--flag-1-bright);
+}
+/* A faint line at the start of each week, so the path reads as weeks. */
+.trackTick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--at) * 100%);
+  width: 2px;
+  background: var(--surface-card);
+  opacity: 0.7;
+}
+/* Today, by the calendar: a dot on the path with its name above it. */
+.trackToday {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--at) * 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Centred on the rail: (rail − dot) / 2 below its foot. */
+.todayDot {
+  margin-bottom: calc((var(--space-3) - var(--space-4)) / 2);
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 3px solid var(--surface-card);
+  border-radius: var(--r-circle);
+  background: var(--flag-3);
+  box-shadow: var(--shadow-1);
+}
+:global(html[data-theme="dark"]) .todayDot {
+  background: var(--flag-3-bright);
+}
+.todayLabel {
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.track:focus-visible {
+  border-radius: var(--r-md);
+  outline: 2px solid var(--ink-muted);
+  outline-offset: var(--space-1);
 }
 .trackStart {
   grid-area: start;
@@ -138,38 +193,6 @@
 .metric + .metric {
   padding-left: var(--space-4);
   border-left: 1px solid var(--line);
-}
-.ring {
-  flex-shrink: 0;
-  width: calc(var(--space-7) + var(--space-3));
-  height: calc(var(--space-7) + var(--space-3));
-  transform: rotate(-90deg);
-}
-.ringTrack,
-.ringFill {
-  fill: none;
-  stroke-width: 3.5;
-}
-.ringTrack {
-  stroke: var(--surface-strong);
-}
-.ringFill {
-  stroke: var(--flag-1);
-  stroke-linecap: round;
-  transition: stroke-dasharray var(--motion-slow-reveal) var(--motion-ease-out);
-}
-:global(html[data-theme="dark"]) .ringFill {
-  stroke: var(--flag-1-bright);
-}
-.metricIcon {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: calc(var(--space-6) + var(--space-1));
-  height: calc(var(--space-6) + var(--space-1));
-  border-radius: var(--r-circle);
-  background: var(--surface-soft);
-  color: var(--ink-muted);
 }
 .metricText {
   display: grid;
@@ -373,12 +396,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trackFill,
-  .ringFill {
+  .trackFill {
     transition: none;
   }
 }
-:global(html[data-reduced-motion="true"]) .trackFill,
-:global(html[data-reduced-motion="true"]) .ringFill {
+:global(html[data-reduced-motion="true"]) .trackFill {
   transition: none;
 }

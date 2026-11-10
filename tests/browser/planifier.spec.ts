@@ -178,9 +178,11 @@ test("the layout keeps the study app's order (the user, 10 Nov)", async ({ page 
   });
   expect(sides.mainRight).toBeLessThanOrEqual(sides.asideLeft);
   expect(Math.abs(sides.mainTop - sides.asideTop)).toBeLessThan(2);
-  const aside = await tops(page, ["glance", "skills-panel", "next-step"]);
+  // Two panels only: the user removed « Prochaine étape » (10 Nov).
+  const aside = await tops(page, ["glance", "skills-panel"]);
   expect(aside[0]).toBeLessThan(aside[1]);
-  expect(aside[1]).toBeLessThan(aside[2]);
+  await expect(page.locator("[data-part=next-step]")).toHaveCount(0);
+  await expect(page.getByText("Voir la prochaine séance")).toHaveCount(0);
   // 4. Semaine: the week's tiles above the day, and inside the day, the study app's order.
   await studyDay(page);
   const [strip, session] = await tops(page, ["week-strip", "session"]);
@@ -435,7 +437,7 @@ test.describe("identity and readability", () => {
       );
       expect(gradients).toEqual([]);
       // No uppercase eyebrows: every panel heads with a SectionHeading whose icon is in colour.
-      for (const part of ["journey", "glance", "skills-panel", "next-step", "session", "week-strip"]) {
+      for (const part of ["journey", "glance", "skills-panel", "session", "week-strip"]) {
         const heading = page.locator(`[data-part=${part}] [data-tone]`).first();
         await expect(heading.locator("svg"), part).toBeVisible();
         const [icon, words] = await heading.evaluate((el) => [getComputedStyle(el.querySelector("svg")!).color, getComputedStyle(el).color]);
@@ -452,7 +454,7 @@ test.describe("identity and readability", () => {
     await open(page, "light", 1440);
     const summary = page.locator("[data-part=skill-summary]");
     const [lead, rest] = await Promise.all(
-      [summary.locator("strong"), summary.locator("span")].map((el) =>
+      [summary.locator("p strong"), summary.locator("p > span")].map((el) =>
         el.evaluate((node) => ({ size: parseFloat(getComputedStyle(node).fontSize), colour: getComputedStyle(node).color })),
       ),
     );
@@ -460,11 +462,39 @@ test.describe("identity and readability", () => {
     expect(rest.colour).not.toBe(lead.colour);
   });
 
+  test("the path and the competences answer hover and keyboard (the user, 10 Nov)", async ({ page }) => {
+    await open(page, "light", 1440);
+    // The path: today marked on it, its weeks as ticks, and a tooltip saying the days.
+    const track = page.locator("[data-part=journey-track]");
+    await expect(track.locator("[data-part=journey-today]")).toContainText("Aujourd’hui");
+    await track.focus();
+    await expect(page.getByRole("tooltip")).toContainText(/Jour \d+ sur 21 · \d+ jours restants/);
+    // Four numbers, four rings of one family, in the flag colours.
+    await expect(page.locator("[data-part=metrics] [data-part=ring-meter]")).toHaveCount(4);
+    const tones = await page.locator("[data-part=metrics] [data-part=ring-meter]").evaluateAll((all) => all.map((el) => el.getAttribute("data-tone")));
+    expect(tones.every((tone) => tone === "flag-1" || tone === "flag-3")).toBe(true);
+    // Vos compétences: the total in the six colours, then rows that say more on focus.
+    await expect(page.locator("[data-part=skills-panel] [data-part=skill-bar]")).toBeVisible();
+    const row = page.locator("[data-part=skill-row][data-skill=listening]");
+    await row.hover();
+    await expect(page.getByRole("tooltip")).toContainText(/Écoute : .* validées sur .* cette semaine · reste/);
+    await expect.poll(() => row.locator("[class*=percent]").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    await page.mouse.move(0, 0);
+    // By keyboard: each row is a stop and shows its share when focused.
+    await row.focus();
+    // Each meter's track is the competence's own tint, not grey, and its fill the competence's colour.
+    const meter = row.locator("[data-part=skill-meter]");
+    const [track_, fill] = await meter.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el.firstElementChild!).backgroundColor]);
+    expect(track_).not.toBe(fill);
+    await page.keyboard.press("Tab");
+    await expect(page.locator("[data-part=skill-row]").nth(1)).toBeFocused();
+  });
+
   test("long explanations sit behind an info tip, reachable by keyboard", async ({ page }) => {
     await open(page, "light", 1440);
     const journey = page.getByRole("region", { name: "Mon parcours" });
     await expect(journey.getByText("pas à une mesure chronométrée", { exact: false })).toHaveCount(0);
-    await journey.locator("[data-info-tip]").focus();
+    await journey.locator("[data-info-tip]").first().focus();
     await expect(page.getByRole("tooltip")).toContainText("certification CECR");
   });
 
@@ -523,9 +553,20 @@ for (const theme of ["light", "dark"])
           });
           return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         };
-        // Inside the fill at its left middle, clear of the rounded edge's hairline and the dot.
-        const fill = lum(box.x + 4, box.y + box.height / 2);
-        const panel = lum(box.x - 4, box.y + box.height / 2);
+        // Averages, since the popup's frost blurs the page behind it: inside the fill at its left
+        // middle (clear of the hairline and the dot), and the popup just left of the chip.
+        const area = (x0: number, x1: number) => {
+          let sum = 0;
+          let n = 0;
+          for (let x = x0; x <= x1; x++)
+            for (let y = box.y + box.height * 0.3; y <= box.y + box.height * 0.7; y += 2) {
+              sum += lum(x, y);
+              n++;
+            }
+          return sum / n;
+        };
+        const fill = area(box.x + 3, box.x + 6);
+        const panel = area(box.x - 14, box.x - 4);
         const [hi, lo] = fill > panel ? [fill, panel] : [panel, fill];
         return (hi + 0.05) / (lo + 0.05);
       },

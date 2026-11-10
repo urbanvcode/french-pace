@@ -113,7 +113,8 @@ for (const width of [1440, 390])
     await open(page, base, width);
     const theme = `${base}-${width}`;
     await shot(page, `${theme}-01-today`);
-    // A study day of next week, so the session has rows to tick.
+    // A study day of next week, so the session has cards to tick (12.13c: the week's tiles are in Semaine).
+    await page.getByRole("tab", { name: "Semaine", exact: true }).click();
     await page.getByRole("button", { name: "Semaine suivante", exact: true }).click();
     await page.locator("[data-part=week-day]").first().click();
     await shot(page, `${theme}-02-week-study-day`);
@@ -121,7 +122,7 @@ for (const width of [1440, 390])
       await page.getByRole("tab", { name: view, exact: true }).click();
       await shot(page, `${theme}-${name}`);
     }
-    await page.getByRole("tab", { name: /^À rattraper/ }).click();
+    await page.getByRole("button", { name: /^À rattraper/ }).click();
     await shot(page, `${theme}-05-rattraper`);
     await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
     await shot(page, `${theme}-06-toutes`);
@@ -139,7 +140,8 @@ for (const width of [1440, 390])
       await page.keyboard.press("Escape");
       await expect(page.locator("dialog:modal")).toHaveCount(0);
     }
-    // An activity's popup, from a row's title.
+    // An activity's popup, from a card's info button.
+    await page.getByRole("tab", { name: "Semaine", exact: true }).click();
     await page.getByRole("button", { name: "Semaine suivante", exact: true }).click();
     await page.locator("[data-part=week-day]").first().click();
     await page.getByRole("button", { name: /^Voir les consignes/ }).first().click();

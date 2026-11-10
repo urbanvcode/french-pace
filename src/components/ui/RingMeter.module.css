@@ -1,0 +1,61 @@
+/* A share as a ring (12.13c). Tokens only; the colour comes from the tone. */
+.ring {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  --ring-tone: var(--flag-1);
+}
+.md {
+  width: calc(var(--space-7) + var(--space-3));
+  height: calc(var(--space-7) + var(--space-3));
+}
+.sm {
+  width: calc(var(--space-7) + var(--space-1));
+  height: calc(var(--space-7) + var(--space-1));
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.track,
+.fill {
+  fill: none;
+  stroke-width: 3.5;
+}
+.track {
+  stroke: color-mix(in srgb, var(--ring-tone) 16%, var(--surface-strong));
+}
+.fill {
+  stroke: var(--ring-tone);
+  stroke-linecap: round;
+  stroke-dasharray: var(--ring-share) 100;
+  transition: stroke-dasharray var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.inside {
+  position: relative;
+  font-size: var(--type-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.ring[data-tone="flag-3"] { --ring-tone: var(--flag-3); }
+.ring[data-tone="listening"] { --ring-tone: var(--skill-listening); }
+.ring[data-tone="speaking"] { --ring-tone: var(--skill-speaking); }
+.ring[data-tone="reading"] { --ring-tone: var(--skill-reading); }
+.ring[data-tone="writing"] { --ring-tone: var(--skill-writing); }
+.ring[data-tone="grammar"] { --ring-tone: var(--skill-grammar); }
+.ring[data-tone="vocabulary"] { --ring-tone: var(--skill-vocabulary); }
+:global(html[data-theme="dark"]) .ring[data-tone="flag-1"] { --ring-tone: var(--flag-1-bright); }
+:global(html[data-theme="dark"]) .ring[data-tone="flag-3"] { --ring-tone: var(--flag-3-bright); }
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .fill {
+  transition: none;
+}

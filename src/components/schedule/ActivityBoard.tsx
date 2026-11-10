@@ -229,7 +229,8 @@ export default function ActivityBoard({
                   planifier={{
                     number: activities.indexOf(a) + 1,
                     onInfo: () => setSelected(a.id),
-                    launch: launchState(a),
+                    // Named with its activity, as 12.13's rows were: six cards, six distinct names.
+                    launch: { ...launchState(a), label: `${launchState(a).label} : ${a.title}` },
                     onLaunch: () => launch(a),
                     toggleLabel: `${a.checked ? "Décocher" : "Terminer"} : ${a.title}`,
                   }}

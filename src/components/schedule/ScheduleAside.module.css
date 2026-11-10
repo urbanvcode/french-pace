@@ -126,7 +126,12 @@
 .swatch[data-skill="grammar"] { --swatch: var(--skill-grammar); }
 .swatch[data-skill="vocabulary"] { --swatch: var(--skill-vocabulary); }
 
-/* Vos compétences */
+/* Vos compétences: the total as a ring and a bar in the six colours, then a row per competence. */
+.total {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
 .lead {
   margin: 0;
 }
@@ -136,10 +141,13 @@
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
+.totalBar {
+  height: var(--space-2);
+}
 .skills {
   display: grid;
-  gap: var(--space-4);
-  margin: var(--space-2) 0;
+  gap: var(--space-1);
+  margin: var(--space-2) calc(var(--space-2) * -1);
   padding: 0;
   list-style: none;
 }
@@ -148,6 +156,17 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2) var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  cursor: default;
+}
+.skill:hover,
+.skill:focus-visible {
+  background: var(--surface-soft);
+}
+.skill:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
 }
 .skillName {
   display: inline-flex;
@@ -161,17 +180,27 @@
 .skillTime {
   white-space: nowrap;
 }
+/* The share appears beside the time on hover and focus (touch: the row's tooltip says it too). */
+.percent {
+  display: inline-block;
+  min-width: 0;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  vertical-align: bottom;
+  transition:
+    max-width var(--motion-base) var(--motion-ease),
+    opacity var(--motion-base) var(--motion-ease);
+}
+.skill:hover .percent,
+.skill:focus-visible .percent {
+  max-width: calc(var(--space-7) * 2);
+  padding-left: var(--space-2);
+  opacity: 1;
+}
 .skillBar {
   grid-column: 1 / -1;
   display: block;
-}
-.skillBar > * {
-  height: var(--space-1);
-}
-
-.nextLink {
-  justify-self: start;
-  margin-top: var(--space-1);
 }
 
 @media (max-width: 680px) {
@@ -180,6 +209,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .percent,
   .part::after,
   .day {
     transition: none;

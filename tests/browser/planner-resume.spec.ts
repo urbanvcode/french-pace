@@ -50,7 +50,7 @@ test("planner replaces Play with Resume and reopens a saved lesson after refresh
   );
   await page.goto("/schedule");
   const resume = page
-    .getByRole("button", { name: "Reprendre l’activité", exact: true })
+    .getByRole("button", { name: /^Reprendre l’activité : / })
     .first();
   await expect(resume).toContainText("Reprendre");
   await page.reload();

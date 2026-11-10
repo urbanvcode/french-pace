@@ -111,7 +111,7 @@ test("planner oral and listening settings preserve their objective through gener
   await page.goto("/schedule");
   // Planned activities open in Activités ("Ouvrir l’activité"), not in a creator.
   await page
-    .getByRole("button", { name: "Ouvrir l’activité", exact: true })
+    .getByRole("button", { name: /^Ouvrir l’activité : / })
     .first()
     .click();
   await expect(page).toHaveURL(
@@ -123,7 +123,7 @@ test("planner oral and listening settings preserve their objective through gener
   // The wizard itself still opens from a planned brief, as the planner sends it.
   await page.goto("/schedule");
   await expect(
-    page.getByRole("button", { name: "Ouvrir l’activité", exact: true }).first(),
+    page.getByRole("button", { name: /^Ouvrir l’activité : / }).first(),
   ).toBeVisible();
   const oral = preparePlannerLesson(
     {

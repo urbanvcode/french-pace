@@ -5,6 +5,7 @@ import Badge from "@/components/ui/Badge";
 import TickBloom from "@/components/ui/TickBloom";
 import Surface from "@/components/ui/Surface";
 import TextArea from "@/components/ui/TextArea";
+import RingMeter from "@/components/ui/RingMeter";
 import {
   ContinueIcon,
   CorrectIcon,
@@ -203,17 +204,7 @@ export default function ScheduleDayDetail({
 
           {goal.required > 0 && (
             <div className={s.goal} role="status" data-part="goal">
-              <svg className={s.ring} viewBox="0 0 36 36" aria-hidden="true">
-                <circle className={s.ringTrack} cx="18" cy="18" r="15" pathLength={100} />
-                <circle
-                  className={`${s.ringFill} motion-draw`}
-                  cx="18"
-                  cy="18"
-                  r="15"
-                  pathLength={100}
-                  style={{ strokeDasharray: `${ring} 100` }}
-                />
-              </svg>
+              <RingMeter share={ring / 100} tone="flag-1" size="sm" />
               <span className={s.goalText}>
                 {goal.met ? (
                   <>

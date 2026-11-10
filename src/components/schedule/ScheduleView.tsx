@@ -38,6 +38,8 @@ import Chip from "@/components/ui/Chip";
 import Tabs from "@/components/ui/Tabs";
 import PageWash from "@/components/ui/PageWash";
 import Surface from "@/components/ui/Surface";
+import RingMeter from "@/components/ui/RingMeter";
+import Tooltip from "@/components/ui/Tooltip";
 import {
   activitiesFor,
   formatDate,
@@ -225,9 +227,6 @@ export default function ScheduleView({
       if (activity.checked) entry.completed += activity.minutes;
     }),
   );
-  const milestone = Array.isArray(summary.milestones)
-    ? summary.milestones.find((m: { week: number }) => m.week >= week)
-    : null;
   async function saveDay(
     changes: Record<string, unknown>,
     dateKey = day?.dateKey,
@@ -476,6 +475,13 @@ export default function ScheduleView({
   const lastStudy = studyDays.at(-1)?.dateKey || schedule.endDate;
   const unplanned = Math.max(0, benchmark * 60 - planned);
   const weekShare = weeklyTotal ? Math.round((weeklyDone / weeklyTotal) * 100) : 0;
+  // Where today sits between the first and last day of the programme, by the calendar.
+  const dayCount = (from: string, to: string) =>
+    Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86_400_000);
+  const totalDays = Math.max(1, dayCount(schedule.startDate, schedule.endDate) + 1);
+  const daysDone = Math.max(0, Math.min(totalDays, dayCount(schedule.startDate, today)));
+  const calendarShare = daysDone / totalDays;
+  const pathSaid = `Jour ${Math.min(totalDays, daysDone + 1)} sur ${totalDays} · ${Math.max(0, totalDays - daysDone - 1)} jours restants · ${journeyPercent} % de la pratique validée`;
   return formatQuotedNodes((
     <div className={s.page} data-part="planifier">
       <PageWash />
@@ -557,56 +563,68 @@ export default function ScheduleView({
             </ControlButton>
           </ControlGroup>
         </header>
-        <div
-          className={s.track}
-          role="img"
-          aria-label={`Parcours ${schedule.currentLevel} vers ${schedule.targetLevel} : ${journeyPercent} % de la pratique planifiée validée`}
-          data-part="journey-track"
-        >
-          <span className={s.trackLevel}>{schedule.currentLevel}</span>
-          <span className={s.trackLine}>
-            <span
-              className={`${s.trackFill} motion-grow`}
-              style={{ "--share": journeyPercent / 100 } as CSSProperties}
-            />
-          </span>
-          <span className={`${s.trackLevel} ${s.trackTarget}`}>{schedule.targetLevel}</span>
-          <span className={`${t.meta} ${s.trackStart}`}>{formatDate(schedule.startDate)}</span>
-          <span className={`${t.meta} ${s.trackEnd}`}>{formatDate(schedule.endDate)}</span>
-        </div>
+        <Tooltip text={pathSaid}>
+          <div
+            className={s.track}
+            role="img"
+            tabIndex={0}
+            aria-label={`Parcours ${schedule.currentLevel} vers ${schedule.targetLevel} : ${journeyPercent} % de la pratique planifiée validée. ${pathSaid}`}
+            data-part="journey-track"
+          >
+            <span className={s.trackLevel}>{schedule.currentLevel}</span>
+            <span className={s.trackLine}>
+              <span className={s.trackRail}>
+                <span
+                  className={`${s.trackFill} motion-grow`}
+                  style={{ "--share": journeyPercent / 100 } as CSSProperties}
+                />
+                {weekNumbers.slice(1).map((number) => (
+                  <span
+                    key={number}
+                    className={s.trackTick}
+                    style={{ "--at": (number - 1) / Math.max(1, weekNumbers.length) } as CSSProperties}
+                  />
+                ))}
+              </span>
+              <span
+                className={`${s.trackToday} motion-mark`}
+                data-part="journey-today"
+                style={{ "--at": calendarShare } as CSSProperties}
+              >
+                <span className={s.todayLabel}>Aujourd’hui</span>
+                <span className={s.todayDot} />
+              </span>
+            </span>
+            <span className={`${s.trackLevel} ${s.trackTarget}`}>{schedule.targetLevel}</span>
+            <span className={`${t.meta} ${s.trackStart}`}>{formatDate(schedule.startDate)}</span>
+            <span className={`${t.meta} ${s.trackEnd}`}>{formatDate(schedule.endDate)}</span>
+          </div>
+        </Tooltip>
         <div className={s.metrics} data-part="metrics" role="group" aria-label="Progression du parcours">
-          <div className={s.metric}>
-            <svg className={s.ring} viewBox="0 0 36 36" aria-hidden="true">
-              <circle className={s.ringTrack} cx="18" cy="18" r="15" pathLength={100} />
-              <circle
-                className={`${s.ringFill} motion-draw`}
-                cx="18"
-                cy="18"
-                r="15"
-                pathLength={100}
-                style={{ strokeDasharray: `${journeyPercent} 100` }}
-              />
-            </svg>
+          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 1 } as CSSProperties}>
+            <RingMeter share={planned ? done / planned : 0} tone="flag-1">
+              {journeyPercent} %
+            </RingMeter>
             <span className={s.metricText}>
               <span className={t.label}>Pratique validée</span>
               <strong className={s.metricValue}>{formatMinutes(done)}</strong>
               <span className={t.meta}>sur {formatMinutes(planned)} planifiées</span>
             </span>
           </div>
-          <div className={s.metric}>
-            <span className={s.metricIcon} aria-hidden="true">
-              <DurationIcon size={iconSize.md} />
-            </span>
+          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 2 } as CSSProperties}>
+            <RingMeter share={benchmark ? done / (benchmark * 60) : 0} tone="flag-3">
+              <DurationIcon size={iconSize.sm} aria-hidden="true" />
+            </RingMeter>
             <span className={s.metricText}>
               <span className={t.label}>Parcours restant</span>
               <strong className={s.metricValue}>{formatMinutes(remaining)}</strong>
               <span className={t.meta}>volume de référence : {benchmark} h</span>
             </span>
           </div>
-          <div className={s.metric}>
-            <span className={s.metricIcon} aria-hidden="true">
-              <WeekIcon size={iconSize.md} />
-            </span>
+          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 3 } as CSSProperties}>
+            <RingMeter share={weekShare / 100} tone="flag-1">
+              <WeekIcon size={iconSize.sm} aria-hidden="true" />
+            </RingMeter>
             <span className={s.metricText}>
               <span className={t.label}>Semaine sélectionnée</span>
               <strong className={s.metricValue}>{weekShare} %</strong>
@@ -615,10 +633,10 @@ export default function ScheduleView({
               </span>
             </span>
           </div>
-          <div className={s.metric}>
-            <span className={s.metricIcon} aria-hidden="true">
-              <FlagIcon size={iconSize.md} />
-            </span>
+          <div className={`${s.metric} motion-enter`} style={{ "--motion-order": 4 } as CSSProperties}>
+            <RingMeter share={calendarShare} tone="flag-3">
+              <FlagIcon size={iconSize.sm} aria-hidden="true" />
+            </RingMeter>
             <span className={s.metricText}>
               <span className={t.label}>Dernière séance prévue</span>
               <strong className={s.metricValue}>{formatDate(lastStudy)}</strong>
@@ -797,15 +815,9 @@ export default function ScheduleView({
             skillMinutes={skillMinutes}
             done={done}
             planned={planned}
-            milestone={milestone}
-            nextDay={nextDay}
             onOpenDay={(dateKey) => {
               selectDate(dateKey);
               setView("today");
-            }}
-            onNext={(dateKey) => {
-              selectDate(dateKey);
-              setView("week");
             }}
           />
         </div>

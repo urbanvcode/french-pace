@@ -1,17 +1,18 @@
 "use client";
 import type { CSSProperties } from "react";
-import ControlButton from "@/components/ui/ControlButton";
 import InfoTip from "@/components/ui/InfoTip";
 import SectionHeading from "@/components/ui/SectionHeading";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { ProgressBar } from "@/components/ui/Progress";
-import { ChartIcon, ContinueIcon, MilestoneIcon, StreakIcon, iconSize } from "@/components/ui/icons";
-import InteractiveText from "@/components/vocabulary/InteractiveText";
+import RingMeter from "@/components/ui/RingMeter";
+import SkillBar from "@/components/ui/SkillBar";
+import SkillMeter from "@/components/ui/SkillMeter";
+import Tooltip from "@/components/ui/Tooltip";
+import type { SkillId } from "@/lib/skill-appearance";
+import { ChartIcon, StreakIcon } from "@/components/ui/icons";
 import {
   activitiesFor,
-  formatDate,
   formatMinutes,
   validatedMinutes,
   weekday,
@@ -26,7 +27,9 @@ import s from "./ScheduleAside.module.css";
 /**
  * The Planifier's right column (12.13c, the study app's three panels in the new language):
  * « La semaine en un regard » (a column per day, its time by competence, coloured as it is
- * validated), « Vos compétences » (six rows, time done over planned) and « Prochaine étape ».
+ * validated) and « Vos compétences » (the total as a ring and a bar in the six colours, then one
+ * row per competence: its meter, and on hover or focus what is done, this week and left). The
+ * user removed « Prochaine étape » on 10 Nov; the week tiles and the month reach the next session.
  */
 export default function ScheduleAside({
   weekDays,
@@ -35,10 +38,7 @@ export default function ScheduleAside({
   skillMinutes,
   done,
   planned,
-  milestone,
-  nextDay,
   onOpenDay,
-  onNext,
 }: {
   weekDays: ScheduleDayData[];
   selectedDate?: string;
@@ -46,13 +46,14 @@ export default function ScheduleAside({
   skillMinutes: Record<string, { planned: number; completed: number }>;
   done: number;
   planned: number;
-  milestone: { week: number; label?: string } | null;
-  nextDay?: ScheduleDayData;
   onOpenDay: (dateKey: string) => void;
-  onNext: (dateKey: string) => void;
 }) {
   const weeklyDone = weekDays.reduce((sum, d) => sum + validatedMinutes(d), 0);
   const weeklySkills = [...new Set(weekDays.flatMap((d) => activitiesFor(d).map((a) => a.skill)))];
+  // This week's validated time by competence, for each row's tooltip.
+  const weekByskill: Record<string, number> = {};
+  for (const d of weekDays)
+    for (const a of activitiesFor(d)) if (d.completed || a.checked) weekByskill[a.skill] = (weekByskill[a.skill] || 0) + a.minutes;
   const longest = Math.max(1, ...weekDays.map((d) => activitiesFor(d).reduce((sum, a) => sum + a.minutes, 0)));
   return (
     <aside className={s.aside} aria-label="Votre semaine et vos compétences">
@@ -162,40 +163,79 @@ export default function ScheduleAside({
           </SectionHeading>
           <h2 className={t.panelTitle}>Vos compétences</h2>
         </div>
-        <p className={s.lead} data-part="skill-summary">
-          {done === 0 ? (
-            <span className={t.meta}>Vos activités validées feront progresser ces barres.</span>
-          ) : (
-            <>
-              <strong>{formatMinutes(done)} validées</strong>{" "}
-              <span className={t.meta}>sur {formatMinutes(planned)} planifiées</span>
-            </>
+        <div className={s.total} data-part="skill-summary">
+          <RingMeter share={planned ? done / planned : 0} tone="flag-1">
+            {planned ? `${Math.round((done / planned) * 100)} %` : "0 %"}
+          </RingMeter>
+          <p className={s.lead}>
+            {done === 0 ? (
+              <span className={t.meta}>Vos activités validées rempliront ces barres.</span>
+            ) : (
+              <>
+                <strong>{formatMinutes(done)} validées</strong>{" "}
+                <span className={t.meta}>sur {formatMinutes(planned)} planifiées</span>
+              </>
+            )}
+          </p>
+        </div>
+        <SkillBar
+          className={s.totalBar}
+          parts={Object.fromEntries(
+            Object.entries(skillMinutes)
+              .map(([key, value]) => [skillIdOf(key), value.completed] as const)
+              .filter((entry): entry is [SkillId, number] => !!entry[0]),
           )}
-        </p>
+          share={planned ? done / planned : 0}
+          label={`Pratique validée par compétence : ${Object.entries(skillMinutes)
+            .filter(([, value]) => value.completed > 0)
+            .map(([key, value]) => `${skills[key]?.label || key} ${formatMinutes(value.completed)}`)
+            .join(", ") || "rien encore"}`}
+        />
         <span className={t.meta}>Pratique cumulée · programme complet</span>
         <ul className={s.skills} data-part="skills">
           {Object.entries(skillMinutes).map(([key, value], index) => {
             const id = skillIdOf(key);
             const label = skills[key]?.label || "Pratique";
+            const thisWeek = weekByskill[key] || 0;
+            const left = Math.max(0, value.planned - value.completed);
+            const percent = value.planned ? Math.round((value.completed / value.planned) * 100) : 0;
+            const said = value.planned
+              ? `${label} : ${formatMinutes(value.completed)} validées sur ${formatMinutes(value.planned)} (${percent} %) · ${formatMinutes(thisWeek)} cette semaine · reste ${formatMinutes(left)}`
+              : `${label} : pas prévue dans ce programme`;
             return (
-              <li key={key} className={s.skill}>
-                <span className={s.skillName}>
-                  {id && <SkillMark skill={id} size="sm" />}
-                  <span className={t.body}>{label}</span>
-                </span>
-                <span className={s.skillTime}>
-                  <strong className={s.value}>{formatMinutes(value.completed)}</strong>
-                  <span className={t.meta}> / {value.planned ? formatMinutes(value.planned) : "—"}</span>
-                </span>
-                <span className={s.skillBar} style={{ "--motion-order": index } as CSSProperties}>
-                  <ProgressBar
-                    value={value.completed}
-                    max={Math.max(1, value.planned)}
-                    colour={id ? `var(--skill-${id})` : undefined}
-                    label={`${label} : ${value.completed} minutes validées sur ${value.planned} prévues`}
-                    arrive
-                  />
-                </span>
+              <li key={key}>
+                <Tooltip text={said}>
+                  <span
+                    className={`${s.skill} motion-lift`}
+                    tabIndex={0}
+                    role="group"
+                    aria-label={said}
+                    data-part="skill-row"
+                    data-skill={id || undefined}
+                  >
+                    <span className={s.skillName}>
+                      {id && <SkillMark skill={id} size="sm" />}
+                      <span className={t.body}>{label}</span>
+                    </span>
+                    <span className={s.skillTime}>
+                      <strong className={s.value}>{formatMinutes(value.completed)}</strong>
+                      <span className={t.meta}> / {value.planned ? formatMinutes(value.planned) : "—"}</span>
+                      <span className={`${t.meta} ${s.percent}`} aria-hidden="true">
+                        {value.planned ? `${percent} %` : ""}
+                      </span>
+                    </span>
+                    <span className={s.skillBar} style={{ "--motion-order": index } as CSSProperties}>
+                      {id ? (
+                        <SkillMeter
+                          skill={id}
+                          value={value.completed}
+                          max={value.planned}
+                          label={`${label} : ${value.completed} minutes validées sur ${value.planned} prévues`}
+                        />
+                      ) : null}
+                    </span>
+                  </span>
+                </Tooltip>
               </li>
             );
           })}
@@ -206,42 +246,6 @@ export default function ScheduleAside({
         </p>
       </Surface>
 
-      <Surface
-        as="section"
-        material="panel"
-        padding="none"
-        className={`${s.panel} motion-enter`}
-        style={{ "--motion-order": 4 } as CSSProperties}
-        aria-label="Prochaine étape"
-        data-part="next-step"
-      >
-        <SectionHeading as="span" icon={MilestoneIcon} tone="flag-1">
-          Prochaine étape
-        </SectionHeading>
-        <h2 className={t.panelTitle}>
-          {milestone ? `Semaine ${milestone.week}` : nextDay ? formatDate(nextDay.dateKey) : "Consolider vos acquis"}
-        </h2>
-        <p className={t.meta}>
-          <InteractiveText
-            text={
-              milestone?.label ||
-              nextDay?.themeLabel ||
-              "Reprenez vos notes et identifiez les compétences à approfondir."
-            }
-          />
-        </p>
-        {nextDay && (
-          <ControlButton
-            variant="quiet"
-            size="row"
-            className={s.nextLink}
-            icon={<ContinueIcon size={iconSize.md} />}
-            onClick={() => onNext(nextDay.dateKey)}
-          >
-            Voir la prochaine séance
-          </ControlButton>
-        )}
-      </Surface>
     </aside>
   );
 }
