@@ -42,8 +42,10 @@ type Job = {
   prompt?: string;
   failures?: { word?: string; error: string }[];
 };
-export default function CardUpdates({ count, seriesId, listId, iconOnly = false, onComplete }: {
-  count: number; seriesId?: string; listId?: string; iconOnly?: boolean; onComplete?: () => void;
+export default function CardUpdates({ count, seriesId, listId, iconOnly = false, grouped = false, onComplete }: {
+  count: number; seriesId?: string; listId?: string; iconOnly?: boolean;
+  /** The icon-only trigger sits inside a ControlGroup capsule: it takes the capsule's icon size. */
+  grouped?: boolean; onComplete?: () => void;
 }) {
   const router = useRouter(),
     { provider, ready } = useAIProvider();
@@ -158,7 +160,7 @@ export default function CardUpdates({ count, seriesId, listId, iconOnly = false,
   const trigger = (
     <ControlButton
       variant="icon"
-      size={iconOnly ? "row" : "default"}
+      size={iconOnly && !grouped ? "row" : "default"}
       tooltip={scoped ? `${title} · ${count} mots` : `Actualiser les fiches · ${outdated} à actualiser`}
       aria-label={title}
       disabled={scoped && count === 0}

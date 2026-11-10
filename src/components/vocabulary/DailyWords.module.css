@@ -1,0 +1,277 @@
+/* « Créer une série » (12.9, "Keep layout, restyle"): the builder, « Vos séries », the lists. Tokens only. */
+.page {
+  /* Chosen chips and main actions are soft fills of the competence's colour, never charcoal. */
+  --action: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-vocabulary) 24%, var(--surface-card));
+  --on-action: var(--ink);
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.muted {
+  color: var(--ink-muted);
+}
+.ink {
+  color: var(--ink);
+}
+.stack {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.flip {
+  transform: rotate(180deg);
+}
+.tick {
+  color: var(--skill-vocabulary);
+}
+
+/* The builder: one tinted panel, read top to bottom. */
+.builder.builder {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.head > .stack {
+  flex: 1;
+}
+.topic {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.themeArea {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.chips {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.situations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-2);
+}
+/* A situation: the same bordered card, an empty circle that holds a check once chosen (12.15). */
+.situation.situation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-row-h);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  text-align: start;
+  transition: border-color var(--motion-base) var(--motion-ease);
+}
+.situation:hover {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 35%, var(--line));
+}
+.situation[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 45%, var(--line));
+  background: color-mix(in srgb, var(--skill-vocabulary) 10%, var(--surface-card));
+}
+.circle {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-pill);
+}
+.situationTick {
+  flex: none;
+  color: var(--skill-vocabulary);
+}
+.more {
+  justify-self: start;
+}
+.controls {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.footLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.manual {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.manual > label {
+  justify-self: stretch;
+}
+.details summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-sm);
+}
+
+/* « Vos séries » and « Vos listes personnelles »: the title on the wash, the items as glass. */
+.library {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.libraryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+}
+.libraryTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.search {
+  width: min(320px, 100%);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+.list {
+  display: grid;
+  gap: var(--space-2);
+}
+.cards > div,
+.list > div {
+  display: grid;
+  min-width: 0;
+}
+.series.series {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--r-xl);
+}
+.seriesOpen {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.seriesOpen:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+  border-radius: var(--r-md);
+}
+.seriesText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.seriesTitle {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seriesMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-muted);
+}
+.seriesMeta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.seriesActions {
+  flex: none;
+}
+/* Cards: the text over a foot that holds the actions; the list keeps them on the row's end. */
+.cards .series.series {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.cards .seriesActions {
+  align-self: flex-end;
+}
+.empty.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+.dialog {
+  --action: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-vocabulary) 24%, var(--surface-card));
+  --on-action: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .situation {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .builder.builder {
+    padding: var(--space-4);
+  }
+  .foot > button {
+    width: 100%;
+    justify-content: center;
+  }
+}

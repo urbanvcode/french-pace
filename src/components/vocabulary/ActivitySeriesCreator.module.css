@@ -1,77 +1,36 @@
-.activity { min-width: 0; padding: 0; gap: 0; }
-.activity :global(.series-create) { border: 0; box-shadow: none; border-radius: 0; background: transparent; }
-.activity :global(.series-topic-section) { padding: 0; }
-.context { display: grid; gap: 12px; }
-.label { display: flex; align-items: center; gap: 7px; color: var(--skill, var(--skill-vocabulary)); font-size: 10px; font-weight: 650; letter-spacing: .08em; }
-.context h3 { margin: 0; font-size: 20px; color: var(--ink); }
-.words { display: flex; flex-wrap: wrap; gap: 8px; }
-.words > span { padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; color: var(--skill, var(--skill-vocabulary)); background: color-mix(in srgb, var(--skill, var(--skill-vocabulary)) 7%, var(--paper)); }
-.context p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
-.context details { border-top: 1px solid var(--line); padding-top: 12px; }
-.context summary { cursor: pointer; font-size: 12px; color: var(--ink); }
-.context details p { margin-top: 8px; }
-.activity :global(.series-controls) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 20px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.activity :global(.series-count legend) { color: var(--ink); font-size: 12px; margin-bottom: 10px; }
-.activity :global(.series-count button) { border-color: var(--line); color: var(--ink); background: transparent; }
-.activity :global(.series-count button.active) { border-color: var(--skill, var(--skill-vocabulary)); color: var(--on-skill); background: var(--skill, var(--skill-vocabulary)); }
-.activity :global(.series-count button:disabled) { opacity: .35; cursor: default; }
-.hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.activity :global(.series-create-footer) { padding: 16px 0 0; gap: 12px; flex-wrap: wrap; background: transparent; border: 0; }
-.activity :global(.series-create-footer > p) { color: var(--muted); font-size: 11px; }
-.activity :global(.series-generate-button) { background: var(--skill, var(--skill-vocabulary)); color: var(--on-skill); border-color: var(--skill, var(--skill-vocabulary)); box-shadow: none; }
-.context summary svg, .activity :global(.series-count legend svg), .activity :global(.series-create-footer > p svg) { display: inline-block; color: var(--skill, var(--skill-vocabulary)); vertical-align: middle; margin-right: 5px; }
-.activity :global(.series-manual-hint) { margin: 12px 0 0; color: var(--muted); }
-@media (max-width: 600px) { .activity :global(.series-create-footer) { align-items: stretch; flex-direction: column; } .activity :global(.series-generate-button) { justify-content: center; width: 100%; } }
-
-.activity { animation: arrive .25s ease-out; }
-.context { gap: 14px; text-align: center; padding: 0 8px; }
-.hero { display: grid; place-items: center; width: 88px; height: 80px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle, #c1b5e924, transparent 70%); }
-.hero > span { width: 70px; height: 70px; flex-basis: 70px; }
-.label { justify-content: center; font-size: 9px; color: var(--muted); letter-spacing: .15em; font-weight: 500; }
-.context h3 { font-size: clamp(24px, 3vw, 30px); font-weight: 550; line-height: 1.25; letter-spacing: -.035em; }
-.context p.theme { font-size: 14px; color: var(--ink); max-width: 64ch; justify-self: center; text-wrap: balance; }
-.words { justify-content: center; gap: 7px; }
-.words > span { border-radius: 999px; padding: 7px 13px; background: color-mix(in srgb, var(--skill, var(--skill-vocabulary)) 5%, var(--paper)); font-size: 12px; }
-.context details { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 2px; background: color-mix(in srgb, var(--muted) 2%, var(--paper)); }
-.context summary { font-size: 12px; }
-.activity :global(.series-controls) { margin-top: 24px; padding: 22px 0; gap: 14px; }
-.activity :global(.series-count > div) { display: flex; flex-wrap: wrap; gap: 9px; }
-.activity :global(.series-count button) { flex: 1 0 54px; min-height: 48px; border-radius: 12px; font-size: 16px; font-weight: 500; transition: background .15s, border-color .15s; }
-.activity :global(.series-count button.active) { background: color-mix(in srgb, var(--skill, var(--skill-vocabulary)) 9%, var(--paper)); color: var(--skill, var(--skill-vocabulary)); box-shadow: inset 0 0 0 1px var(--skill, var(--skill-vocabulary)); }
-.activity :global(.series-generate-button) { border-radius: 999px; padding: 13px 22px; font-size: 13px; font-weight: 550; }
-.activity :global(.series-create-footer) { align-items: center; }
-@keyframes arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .activity { animation: none; } .activity :global(.series-count button) { transition: none; } }
-
-@media (max-width: 600px) {
-  .context { gap: 10px; }
-  .hero { width: 64px; height: 52px; }
-  .hero > span { width: 52px; height: 52px; flex-basis: 52px; }
-  .activity :global(.series-count > div) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .activity :global(.series-count button) { min-height: 44px; }
-  .activity :global(.series-controls) { padding-block: 18px; margin-top: 20px; }
+/* « Créer une série » inside an activity (12.9): the builder sits flat in its window. Tokens only. */
+.activity :global(.material-panel) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
-
-/* Keep the action quiet and consistent across light/dark and hover states. */
-.activity :global(.series-create-footer > .series-generate-button),
-:global(html[data-theme="dark"]) .activity :global(.series-create-footer > .series-generate-button) {
-  min-height: 44px;
-  padding: 11px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--line) !important;
-  background: color-mix(in srgb, var(--muted) 5%, var(--paper)) !important;
-  color: var(--ink) !important;
-  box-shadow: none !important;
-  transform: none;
-  font-size: 13px;
-  font-weight: 550;
+.context {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+  text-align: center;
 }
-.activity :global(.series-create-footer > .series-generate-button:hover:not(:disabled)),
-:global(html[data-theme="dark"]) .activity :global(.series-create-footer > .series-generate-button:hover:not(:disabled)) {
-  background: color-mix(in srgb, var(--skill, var(--skill-vocabulary)) 9%, var(--paper)) !important;
-  border-color: color-mix(in srgb, var(--skill, var(--skill-vocabulary)) 40%, var(--line)) !important;
-  box-shadow: none !important;
-  transform: none;
+.hero {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
 }
-.activity :global(.series-generate-button > svg) { color: var(--skill, var(--skill-vocabulary)); }
-.activity :global(.series-generate-button:focus-visible) { outline: 2px solid var(--skill, var(--skill-vocabulary)); outline-offset: 3px; }
+.theme {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.context details {
+  justify-self: stretch;
+  text-align: start;
+}
