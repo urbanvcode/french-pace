@@ -44,6 +44,29 @@ import { useTrackedAudio } from "@/lib/now-playing";
 import { sentencesTimedToVoice } from "@/lib/audio/lesson-script";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import LessonVoice from "./LessonVoice";
+import Badge from "@/components/ui/Badge";
+import Chip, { ChipRow } from "@/components/ui/Chip";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import SearchField from "@/components/ui/SearchField";
+import Slider from "@/components/ui/Slider";
+import Surface from "@/components/ui/Surface";
+import Tabs from "@/components/ui/Tabs";
+import TextArea from "@/components/ui/TextArea";
+import t from "@/components/ui/Type.module.css";
+import {
+  AiIcon,
+  CloseIcon,
+  ConnectorIcon,
+  HidePanelIcon,
+  KeywordIcon,
+  LessonIcon,
+  LibraryIcon,
+  NumbersIcon,
+  ShowPanelIcon,
+  TranslateIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import d from "./StudyDesk.module.css";
 import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 import type { LessonPartName } from "@/lib/lesson-parts";
@@ -94,7 +117,13 @@ export default function StudyDesk({
   mode = "reading",
   videoId,
   missingParts = [],
+  layout = "desk",
 }: {
+  /**
+   * "desk": the study app's layout, text and tools side by side. "focus" (12.4's second take, to
+   * compare): the text leads alone, and the tools open as a sheet over its right edge.
+   */
+  layout?: "desk" | "focus";
   /** Parts a partial lesson doesn't have yet, so an empty panel doesn't claim there is nothing. */
   missingParts?: LessonPartName[];
   mode?: "listening" | "reading";
@@ -145,7 +174,7 @@ export default function StudyDesk({
     [error, setError] = useState(""),
     [looping, setLooping] = useState<number | null>(null),
     [pending, setPending] = useState(false),
-    [sideOpen, setSideOpen] = useState(true),
+    [sideOpen, setSideOpen] = useState(layout !== "focus"),
     [sideWidth, setSideWidth] = useState(340),
     [sideTab, setSideTab] = useState<
       "words" | "connectors" | "analysis" | "notes"
@@ -634,50 +663,65 @@ export default function StudyDesk({
     return nodes;
   }
   return formatQuotedNodes((
-    <div className="adaptive-workspace">
-      <div className="workspace-toolbar">
-        <div className="workspace-mode">
-          <span className="active">
-            {mode === "listening" ? "1 · Écouter" : "1 · Lire"}
-          </span>
-          <span>{mode === "listening" ? "2 · Vérifier" : "2 · Analyser"}</span>
-          <span>3 · Pratiquer</span>
-        </div>
-        <div className="row">
+    <div className={`adaptive-workspace ${d.desk}`} data-mode={mode} data-layout={layout}>
+      <Surface
+        material="panel"
+        padding="none"
+        tint={mode === "listening" ? "listening" : "reading"}
+        className={`workspace-toolbar ${d.toolbar} motion-fade-in`}
+      >
+        <ol className={d.steps} aria-label="Étapes de la leçon">
+          <li aria-current="step">
+            <span className={d.stepNumber}>1</span>
+            {mode === "listening" ? "Écouter" : "Lire"}
+          </li>
+          <li>
+            <span className={d.stepNumber}>2</span>
+            {mode === "listening" ? "Vérifier" : "Analyser"}
+          </li>
+          <li>
+            <span className={d.stepNumber}>3</span>
+            Pratiquer
+          </li>
+        </ol>
+        <div className={d.toolbarActions}>
           {sideOpen && (
-            <label className="panel-size small muted">
-              Panneau{" "}
-              <input
-                type="range"
-                min="280"
-                max="480"
-                value={sideWidth}
-                onChange={(event) => setSideWidth(Number(event.target.value))}
-              />
-            </label>
+            <Slider
+              compact
+              className={d.panelSize}
+              label="Panneau"
+              min={280}
+              max={480}
+              step={10}
+              value={sideWidth}
+              onChange={setSideWidth}
+            />
           )}
-          <button
-            type="button"
-            className="button small"
+          <ControlButton
+            size="row"
             aria-expanded={sideOpen}
             aria-controls="study-tools-panel"
+            icon={
+              sideOpen ? (
+                <HidePanelIcon size={iconSize.md} />
+              ) : (
+                <ShowPanelIcon size={iconSize.md} />
+              )
+            }
             onClick={() => setSideOpen((value) => !value)}
           >
-            {sideOpen ? (
-              <PanelRightClose size={15} />
-            ) : (
-              <PanelRightOpen size={15} />
-            )}{" "}
             {sideOpen ? "Masquer les outils" : "Afficher les outils"}
-          </button>
+          </ControlButton>
         </div>
-      </div>
+      </Surface>
       <div
         className="study-grid"
         style={{
-          gridTemplateColumns: sideOpen
-            ? `minmax(0, 1fr) ${sideWidth}px`
-            : "minmax(0, 1fr)",
+          gridTemplateColumns:
+            sideOpen && layout !== "focus"
+              ? `minmax(0, 1fr) ${sideWidth}px`
+              : "minmax(0, 1fr)",
+          ...(layout === "focus" ? ({ "--sheet-w": `${sideWidth}px` } as React.CSSProperties) : {}),
         }}
       >
         <div className="stack">
@@ -810,7 +854,12 @@ export default function StudyDesk({
               </p>
             </section>
           )}
-          <section className="panel">
+          <Surface
+            as="section"
+            material="panel"
+            padding="none"
+            className={d.textPanel}
+          >
             {mode === "listening" && (
               <div
                 className="stack"
@@ -845,22 +894,15 @@ export default function StudyDesk({
             )}
             {showTranscript && (
               <>
-                <div className="transcript-toolbar">
-                  <h2>Lire entre les mots</h2>
-                  <div
+                <div className={`transcript-toolbar ${d.textHead}`}>
+                  <h2 className={t.panelTitle}>Lire entre les mots</h2>
+                  <ControlGroup
                     className="transcript-actions"
-                    role="group"
                     aria-label="Outils de lecture"
                   >
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${translation ? "active" : ""}`}
-                      data-tooltip={
-                        translation
-                          ? "Masquer la traduction"
-                          : "Afficher la traduction"
-                      }
-                      aria-label={
+                    <ControlButton
+                      variant="icon"
+                      tooltip={
                         translation
                           ? "Masquer la traduction"
                           : "Afficher la traduction"
@@ -868,17 +910,11 @@ export default function StudyDesk({
                       aria-pressed={translation}
                       onClick={() => setTranslation((value) => !value)}
                     >
-                      <Languages size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${highlight ? "active" : ""}`}
-                      data-tooltip={
-                        highlight
-                          ? "Masquer les connecteurs"
-                          : "Surligner les connecteurs"
-                      }
-                      aria-label={
+                      <TranslateIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip={
                         highlight
                           ? "Masquer les connecteurs"
                           : "Surligner les connecteurs"
@@ -886,27 +922,20 @@ export default function StudyDesk({
                       aria-pressed={highlight}
                       onClick={() => setHighlight((value) => !value)}
                     >
-                      <Workflow size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${highlightKeyWords ? "active" : ""}`}
-                      data-tooltip={`Mots clés (${words.length})`}
+                      <ConnectorIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip={`Mots clés (${words.length})`}
                       aria-label={`Surligner les mots clés (${words.length})`}
                       aria-pressed={highlightKeyWords}
                       onClick={() => setHighlightKeyWords((value) => !value)}
                     >
-                      <Tag size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${highlightNumbers ? "active" : ""}`}
-                      data-tooltip={
-                        highlightNumbers
-                          ? "Masquer les chiffres et repères"
-                          : "Surligner les chiffres et repères"
-                      }
-                      aria-label={
+                      <KeywordIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip={
                         highlightNumbers
                           ? "Masquer les chiffres et repères"
                           : "Surligner les chiffres et repères"
@@ -914,12 +943,11 @@ export default function StudyDesk({
                       aria-pressed={highlightNumbers}
                       onClick={() => setHighlightNumbers((value) => !value)}
                     >
-                      <Hash size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="study-icon-button app-tooltip-trigger"
-                      data-tooltip="Analyse du texte"
+                      <NumbersIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip="Analyse du texte"
                       aria-label="Ouvrir l’analyse du texte"
                       onClick={() => {
                         setSideTab("analysis");
@@ -929,11 +957,11 @@ export default function StudyDesk({
                         if (!sideOpen) setSideOpen(true);
                       }}
                     >
-                      <Sparkles size={16} />
-                    </button>
-                  </div>
+                      <AiIcon size={iconSize.md} />
+                    </ControlButton>
+                  </ControlGroup>
                 </div>
-                <p className="small muted transcript-help">
+                <p className={`${t.meta} transcript-help`}>
                   Survolez un mot pour ses options. Sélectionnez une expression,
                   une phrase ou un passage pour l’expliquer simplement dans son
                   contexte.
@@ -1069,11 +1097,28 @@ export default function StudyDesk({
                 </div>
               </>
             )}
-          </section>
+          </Surface>
           <ErrorMessage message={error} />
         </div>
         {sideOpen && (
-          <aside id="study-tools-panel" className="stack sticky workspace-side">
+          <aside
+            id="study-tools-panel"
+            className={`stack sticky workspace-side ${layout === "focus" ? `${d.sheet} motion-step-forward` : ""}`}
+            aria-label={layout === "focus" ? "Outils de la leçon" : undefined}
+            onKeyDown={(event) => {
+              if (layout === "focus" && event.key === "Escape") setSideOpen(false);
+            }}
+          >
+            {layout === "focus" && (
+              <ControlButton
+                variant="icon"
+                className={d.sheetClose}
+                tooltip="Fermer les outils"
+                onClick={() => setSideOpen(false)}
+              >
+                <CloseIcon size={iconSize.md} />
+              </ControlButton>
+            )}
             {!showTranscript ? (
               <div className="practice-card">
                 <span className="eyebrow">STRATÉGIE D’ÉCOUTE</span>
@@ -1089,105 +1134,66 @@ export default function StudyDesk({
               </div>
             ) : (
               <>
-                <div className="inspector-tabs">
-                  <button
-                    className={sideTab === "words" ? "active" : ""}
-                    onClick={() => setSideTab("words")}
-                  >
-                    <Languages size={14} /> Mots
-                  </button>
-                  <button
-                    className={sideTab === "connectors" ? "active" : ""}
-                    onClick={() => setSideTab("connectors")}
-                  >
-                    <Workflow size={14} /> Liens
-                  </button>
-                  <button
-                    className={sideTab === "analysis" ? "active" : ""}
-                    onClick={() => {
-                      setSideTab("analysis");
-                      if (!deepAnalysis && !loadingAnalysis)
-                        void fetchDeepAnalysis();
-                    }}
-                  >
-                    <Sparkles size={14} /> Analyse
-                  </button>
-                  <button
-                    className={sideTab === "notes" ? "active" : ""}
-                    onClick={() => setSideTab("notes")}
-                  >
-                    <NotebookPen size={14} /> Notes
-                  </button>
-                </div>
+                <Tabs
+                  className={d.sideTabs}
+                  label="Outils de la leçon"
+                  idPrefix="study-side"
+                  fill
+                  value={sideTab}
+                  onChange={(next) => {
+                    setSideTab(next);
+                    if (next === "analysis" && !deepAnalysis && !loadingAnalysis)
+                      void fetchDeepAnalysis();
+                  }}
+                  items={[
+                    { id: "words", label: "Mots" },
+                    { id: "connectors", label: "Liens" },
+                    { id: "analysis", label: "Analyse" },
+                    { id: "notes", label: "Notes" },
+                  ]}
+                />
                 {sideTab === "words" && (
-                  <div
-                    className="panel lesson-word-bank"
-                    style={{ padding: 19 }}
+                  <Surface
+                    material="panel"
+                    padding="none"
+                    className={`lesson-word-bank ${d.sidePanel}`}
                     aria-live="polite"
                   >
-                    <div
-                      className="row between"
-                      style={{ alignItems: "center" }}
-                    >
-                      <div className="word-bank-header">
-                        <span className="eyebrow">
-                          VOCABULAIRE · FLASHCARDS
-                        </span>
-                        <h3 style={{ margin: "2px 0 0" }}>Mots de la leçon</h3>
-                      </div>
-                      <span className="badge small">
+                    <div className={d.sideHead}>
+                      <h3 className={t.panelTitle}>Mots de la leçon</h3>
+                      <Badge>
                         {filteredWords.length} / {words.length} mots
-                      </span>
+                      </Badge>
                     </div>
-
-                    {/* Search bar */}
-                    <div className="word-bank-search-bar">
-                      <Search size={14} color="var(--muted)" />
-                      <input
-                        type="text"
-                        placeholder="Rechercher un mot, une définition…"
-                        value={wordSearch}
-                        onChange={(e) => setWordSearch(e.target.value)}
-                      />
-                      {wordSearch && (
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="Effacer la recherche"
-                          onClick={() => setWordSearch("")}
-                          style={{ padding: 2 }}
-                        >
-                          <X size={13} />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Status Filter Chips */}
-                    <div className="row wrap gap-xs" style={{ marginTop: 2 }}>
-                      <button
-                        type="button"
-                        className={`filter-chip-btn ${wordFilter === "all" ? "active" : ""}`}
+                    <SearchField
+                      label="Rechercher un mot, une définition…"
+                      placeholder="Rechercher un mot, une définition…"
+                      value={wordSearch}
+                      onChange={(e) => setWordSearch(e.target.value)}
+                    />
+                    <ChipRow label="Filtrer les mots">
+                      <Chip
+                        selected={wordFilter === "all"}
+                        count={words.length}
                         onClick={() => setWordFilter("all")}
                       >
-                        Tous ({words.length})
-                      </button>
-                      <button
-                        type="button"
-                        className={`filter-chip-btn ${wordFilter === "learning" ? "active" : ""}`}
+                        Tous
+                      </Chip>
+                      <Chip
+                        selected={wordFilter === "learning"}
+                        count={words.filter((w) => !saved.has(w.id)).length}
                         onClick={() => setWordFilter("learning")}
                       >
-                        À apprendre (
-                        {words.filter((w) => !saved.has(w.id)).length})
-                      </button>
-                      <button
-                        type="button"
-                        className={`filter-chip-btn ${wordFilter === "saved" ? "active" : ""}`}
+                        À apprendre
+                      </Chip>
+                      <Chip
+                        selected={wordFilter === "saved"}
+                        count={words.filter((w) => saved.has(w.id)).length}
                         onClick={() => setWordFilter("saved")}
                       >
-                        Mémorisés ({words.filter((w) => saved.has(w.id)).length}
-                        )
-                      </button>
-                    </div>
+                        Mémorisés
+                      </Chip>
+                    </ChipRow>
 
                     {/* Active Selection Banner if learner clicked a word or phrase in transcript */}
                     {selected && (
@@ -1591,84 +1597,42 @@ export default function StudyDesk({
                         </p>
                       )}
                     </div>
-                  </div>
+                  </Surface>
                 )}
                 {sideTab === "connectors" && (
-                  <div className="panel" style={{ padding: 19 }}>
-                    <div
-                      className="row between"
-                      style={{ alignItems: "center" }}
-                    >
-                      <div>
-                        <span className="eyebrow">ARTICULATIONS LOGIQUES</span>
-                        <h3 style={{ margin: "2px 0 0" }}>
-                          Connecteurs logiques
-                        </h3>
-                        <p className="small muted">
+                  <Surface material="panel" padding="none" className={d.sidePanel}>
+                    <div className={d.sideHead}>
+                      <div className={d.sideHeadCopy}>
+                        <h3 className={t.panelTitle}>Connecteurs logiques</h3>
+                        <span className={t.meta}>
                           Mots charnières organisant le raisonnement.
-                        </p>
+                        </span>
                       </div>
-                      <span className="badge small">
+                      <Badge>
                         {filteredConnectors.length} affiché
                         {filteredConnectors.length > 1 ? "s" : ""}
-                      </span>
+                      </Badge>
                     </div>
-
-                    {/* Scope selector: Dans ce document vs Tout le référentiel */}
-                    <div
-                      className="connector-scope-filters"
-                      role="group"
-                      aria-label="Portée des connecteurs"
-                    >
-                      <button
-                        type="button"
-                        className={`connector-scope-btn ${connectorScope === "text" ? "active" : ""}`}
-                        onClick={() => {
-                          setConnectorScope("text");
-                          setSelectedCategory(null);
-                          setConnectorSearch("");
-                        }}
-                      >
-                        <Sparkles size={13} /> <span>Dans ce document</span>
-                        <small>{inTextConnectors.length}</small>
-                      </button>
-                      <button
-                        type="button"
-                        className={`connector-scope-btn ${connectorScope === "all" ? "active" : ""}`}
-                        onClick={() => {
-                          setConnectorScope("all");
-                          setSelectedCategory(null);
-                          setConnectorSearch("");
-                        }}
-                      >
-                        <Workflow size={13} /> <span>Tout le référentiel</span>
-                        <small>{allMergedConnectors.length}</small>
-                      </button>
-                    </div>
-
-                    <div className="word-bank-search-bar connector-search-bar">
-                      <Search size={14} color="var(--muted)" />
-                      <input
-                        type="text"
-                        placeholder="Rechercher un connecteur…"
-                        value={connectorSearch}
-                        onChange={(event) =>
-                          setConnectorSearch(event.target.value)
-                        }
-                        aria-label="Rechercher un connecteur"
-                      />
-                      {connectorSearch && (
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="Effacer la recherche"
-                          onClick={() => setConnectorSearch("")}
-                          style={{ padding: 2 }}
-                        >
-                          <X size={13} />
-                        </button>
-                      )}
-                    </div>
+                    <Tabs
+                      label="Portée des connecteurs"
+                      fill
+                      value={connectorScope}
+                      onChange={(next) => {
+                        setConnectorScope(next);
+                        setSelectedCategory(null);
+                        setConnectorSearch("");
+                      }}
+                      items={[
+                        { id: "text", label: "Dans ce document", icon: <LessonIcon size={iconSize.sm} />, count: inTextConnectors.length },
+                        { id: "all", label: "Tout le référentiel", icon: <LibraryIcon size={iconSize.sm} />, count: allMergedConnectors.length },
+                      ]}
+                    />
+                    <SearchField
+                      label="Rechercher un connecteur"
+                      placeholder="Rechercher un connecteur…"
+                      value={connectorSearch}
+                      onChange={(event) => setConnectorSearch(event.target.value)}
+                    />
 
                     {/* Category filter badges */}
                     <div
@@ -1907,7 +1871,7 @@ export default function StudyDesk({
                         </p>
                       )}
                     </div>
-                  </div>
+                  </Surface>
                 )}
                 {sideTab === "analysis" && (
                   <FullAnalysisView
@@ -1919,12 +1883,16 @@ export default function StudyDesk({
                   />
                 )}
                 {sideTab === "notes" && (
-                  <div className="panel lesson-notes">
-                    <h3>Mes notes</h3>
-                    <p className="small muted">
-                      Vos notes restent sur cet appareil.
-                    </p>
-                    <textarea
+                  <Surface material="panel" padding="none" className={`lesson-notes ${d.sidePanel}`}>
+                    <div className={d.sideHeadCopy}>
+                      <h3 className={t.panelTitle}>Mes notes</h3>
+                      <span className={t.meta}>
+                        Vos notes restent sur cet appareil.
+                      </span>
+                    </div>
+                    <TextArea
+                      label="Notes de la leçon"
+                      status="Enregistré automatiquement"
                       value={notes}
                       onChange={(event) => {
                         setNotes(event.target.value);
@@ -1935,10 +1903,7 @@ export default function StudyDesk({
                       }}
                       placeholder="Idées principales, mots à revoir, questions…"
                     />
-                    <span className="small muted">
-                      Enregistré automatiquement
-                    </span>
-                  </div>
+                  </Surface>
                 )}
               </>
             )}

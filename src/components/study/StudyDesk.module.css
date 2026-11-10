@@ -1,0 +1,178 @@
+/* The lesson desk (12.4, "keep layout, restyle"): the steps and tools bar, the text panel and the
+ * side panel, on the competence's wash with frosted panels. Tokens only. The text's own marks
+ * (connectors, key words, sentence tools) keep their shared rules. */
+.desk {
+  --desk-accent: var(--skill-reading);
+}
+.desk[data-mode="listening"] {
+  --desk-accent: var(--skill-listening);
+}
+.toolbar.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--r-pill);
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.steps li + li::before {
+  content: "";
+  width: var(--space-5);
+  height: 1px;
+  margin-right: var(--space-1);
+  background: var(--line-strong);
+}
+.steps li[aria-current="step"] {
+  color: var(--ink);
+}
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r-circle);
+  border: 1px solid var(--line-strong);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+.steps li[aria-current="step"] .stepNumber {
+  border-color: transparent;
+  background: var(--desk-accent, var(--skill-reading));
+  color: var(--surface-card);
+}
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.panelSize {
+  width: 9rem;
+}
+
+/* The text. */
+.textPanel.textPanel {
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+}
+.textHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+/* The side panel. */
+.sidePanel.sidePanel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.sideHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.sideHeadCopy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .toolbar.toolbar {
+    border-radius: var(--r-xl);
+    padding: var(--space-3) var(--space-4);
+  }
+  .textPanel.textPanel {
+    padding: var(--space-4);
+  }
+}
+.sideTabs {
+  width: 100%;
+}
+/* Chosen filters take a soft fill of the competence, never charcoal (as in the 12.15 creator). */
+.desk {
+  --action: color-mix(in srgb, var(--desk-accent) 18%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--desk-accent) 26%, var(--surface-card));
+  --on-action: var(--ink);
+}
+
+/* The second take, « focus » (12.4, to compare with the kept layout): the text leads alone in a
+ * calm column, the bar stays at hand as you read, and the tools open as a sheet over the right edge
+ * when a word is chosen or « Afficher les outils » is pressed. */
+.desk[data-layout="focus"] .toolbar.toolbar {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 3;
+}
+.desk[data-layout="focus"] .textPanel.textPanel {
+  width: min(100%, 50rem);
+  margin-inline: auto;
+  padding: var(--space-7) var(--space-7) var(--space-6);
+}
+.desk[data-layout="focus"] .textPanel :global(.transcript) {
+  font-size: var(--type-lg);
+  line-height: 1.95;
+}
+.sheet.sheet {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 40;
+  width: min(var(--sheet-w, 22rem), calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-4);
+  padding-top: calc(var(--control-capsule-icon) + 2 * var(--space-3));
+  overflow-y: auto;
+  border-radius: var(--r-xl);
+  background: var(--surface-page);
+  box-shadow: var(--shadow-3);
+}
+.sheetClose.sheetClose {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+@media (max-width: 600px) {
+  .desk[data-layout="focus"] .textPanel.textPanel {
+    padding: var(--space-4);
+  }
+  .sheet.sheet {
+    top: auto;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: auto;
+    max-height: 75vh;
+  }
+}
+/* In the sheet, the tools sit on the sheet itself: no panel inside a panel. */
+.sheet .sidePanel.sidePanel {
+  padding: var(--space-2) 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}

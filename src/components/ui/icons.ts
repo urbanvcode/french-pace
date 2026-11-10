@@ -113,6 +113,11 @@ import {
   CircleHelp,
   Quote,
   Crosshair,
+  Workflow,
+  Tag,
+  Hash,
+  PanelRightClose,
+  PanelRightOpen,
 } from "lucide-react";
 
 export {
@@ -316,6 +321,13 @@ export const ClearChoiceIcon = Eraser;
 export const UnansweredIcon = CircleHelp;
 export const EvidenceIcon = Quote;
 export const TrainTaskIcon = Crosshair;
+
+/* 12.4, the lesson desk: the reading tools (connectors, key words, numbers) and the side panel. */
+export const ConnectorIcon = Workflow;
+export const KeywordIcon = Tag;
+export const NumbersIcon = Hash;
+export const HidePanelIcon = PanelRightClose;
+export const ShowPanelIcon = PanelRightOpen;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

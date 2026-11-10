@@ -346,7 +346,7 @@ test.describe("the docked tutor", () => {
 
   test("from the study desk: a connector", async ({ page }) => {
     await openLesson(page);
-    await page.locator(".inspector-tabs").getByRole("button", { name: "Liens" }).click();
+    await page.getByRole("tab", { name: "Liens" }).click();
     const connector = sampleAnalysis.connectors[0].connector;
     await page.getByRole("button", { name: `Demander au tuteur IA à propos de ${connector}` }).click();
     await expect(chips(page)).toContainText(`Connecteur : ${connector}`);
@@ -356,7 +356,7 @@ test.describe("the docked tutor", () => {
   test("from the analysis, with the page attached since it names no context", async ({ page }) => {
     // With AI blocked, the route answers with its own rule-based analysis.
     await openLesson(page);
-    await page.locator(".inspector-tabs").getByRole("button", { name: "Analyse" }).click();
+    await page.getByRole("tab", { name: "Analyse" }).click();
     await page.locator(".analysis-synthesis-tip summary").click();
     await page.getByRole("button", { name: "Approfondir avec le Tuteur IA" }).click();
     await expect(dock(page)).toBeVisible();
