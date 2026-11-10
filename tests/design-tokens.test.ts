@@ -211,6 +211,7 @@ test("new shared components and samples take type and corners from tokens", () =
     "src/components/quiz-system/QuizShell.module.css",
     "src/components/quiz-system/ChoiceQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
+    "src/components/reading/ReadingExamPlayer.module.css",
     ...fs
       .readdirSync("src/components/competence")
       .filter((name) => name.endsWith(".module.css"))
@@ -262,6 +263,7 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/answer-analysis/ResultsChart.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
+    "src/components/reading/ReadingExamPlayer.module.css",
     "src/components/ui/AnswerRow.module.css",
     "src/components/ui/Badge.module.css",
     "src/styles/tokens.css",
