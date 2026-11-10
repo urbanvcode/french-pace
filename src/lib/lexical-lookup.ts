@@ -5,6 +5,7 @@ import {
   withoutArticle,
 } from "./lexical-match";
 import { analyzeFrenchForm } from "./french-morphology";
+import { likelyFrenchAnalyses } from "./french-likely-reading";
 import { lexicalKey } from "./lexical-match";
 import { searchLexicalMatches } from "./vocabulary-search";
 import { contextualPartOfSpeech, lookupSurfaceForm } from "./lexical-context";
@@ -27,26 +28,55 @@ export async function contextualFrenchVerb(query: string, context: string) {
     verbs.find((entry) => entry.features.includes("indicatif")) || verbs[0]
   );
 }
-let hoverSnapshot:
-  | { until: number; words: Awaited<ReturnType<typeof readSavedWords>> }
-  | undefined;
-let hoverRead: Promise<Awaited<ReturnType<typeof readSavedWords>>> | undefined;
 function readSavedWords() {
   return db.vocabularyItem.findMany({ where: { saved: true } });
 }
+type SavedWords = Awaited<ReturnType<typeof readSavedWords>>;
+/**
+ * The saved cards and their catalog, kept between hovers. Reading 700+ cards and rebuilding
+ * the catalog took 150 ms or more on every hover; a cheap version query (count, latest
+ * update, content revisions) tells when anything changed, including raw content updates.
+ */
+let snapshot:
+  | { version: string; at: number; words: SavedWords; catalog: CatalogEntry[] }
+  | undefined;
+let reading: Promise<NonNullable<typeof snapshot>> | undefined;
+async function savedVersion() {
+  // Edits through Prisma touch no timestamp, so the text itself is measured; an edit that
+  // keeps every length is caught by the 60 s limit below, and the word menu always reads fresh.
+  const [row] = await db.$queryRaw<Record<string, unknown>[]>`
+    SELECT count(*) AS n,
+      total(length(coalesce(french, '')) + length(coalesce(english, '')) + length(coalesce(definitionFrench, ''))
+        + length(coalesce(grammarFrench, '')) + length(coalesce(partOfSpeech, '')) + length(coalesce(detailsJson, ''))
+        + length(coalesce(contextSentence, ''))) AS chars,
+      total(contentRevision) AS revisions,
+      max(contentUpdatedAt) AS content,
+      max(createdAt) AS created
+    FROM VocabularyItem WHERE saved = 1`;
+  return JSON.stringify(row, (_key, value) => (typeof value === "bigint" ? String(value) : value));
+}
+const SNAPSHOT_MAX_MS = 60_000;
 async function savedWords(cached: boolean) {
-  if (!cached) return readSavedWords();
-  if (hoverSnapshot && hoverSnapshot.until > Date.now())
-    return hoverSnapshot.words;
-  hoverRead ??= readSavedWords()
-    .then((words) => {
-      hoverSnapshot = { words, until: Date.now() + 2000 };
-      return words;
-    })
+  if (!cached) {
+    const words = await readSavedWords();
+    return { words, catalog: vocabularyCatalog(words) };
+  }
+  const version = await savedVersion();
+  if (snapshot?.version === version && Date.now() - snapshot.at < SNAPSHOT_MAX_MS)
+    return snapshot;
+  reading ??= readSavedWords()
+    .then(
+      (words) =>
+        (snapshot = { version, at: Date.now(), words, catalog: vocabularyCatalog(words) }),
+    )
     .finally(() => {
-      hoverRead = undefined;
+      reading = undefined;
     });
-  return hoverRead;
+  return reading;
+}
+/** For tests: forget the kept cards. */
+export function forgetSavedWordSnapshot() {
+  snapshot = undefined;
 }
 export async function findSavedLexicalMatches(
   query: string,
@@ -64,9 +94,8 @@ export async function findSavedLexicalMatches(
     query = contextualVerb.lemma;
     partOfSpeech = "verbe";
   }
-  const words = await savedWords(cached);
   // Search embedded family cards and standalone entries in the same pass.
-  const catalog = vocabularyCatalog(words);
+  const { words, catalog } = await savedWords(cached);
   const materialize = async (entries: CatalogEntry[]) => {
     const matches = new Map<string, (typeof words)[number]>();
     const seen = new Set<string>();
@@ -91,8 +120,19 @@ export async function findSavedLexicalMatches(
       withoutArticle(word.french) === withoutArticle(query),
   );
   if (exact.length) return materialize(exact);
-  const analyses = await analyzeFrenchForm(query);
-  const morphologyMatches = catalog.filter(
+  const analyses = await likelyFrenchAnalyses(
+    query,
+    await analyzeFrenchForm(query),
+    context,
+  );
+  // Cards of the likeliest reading first: « vit » is vivre before voir.
+  const best = (word: CatalogEntry) =>
+    analyses.findIndex(
+      (analysis) =>
+        withoutArticle(analysis.lemma) === withoutArticle(word.french) &&
+        (!word.partOfSpeech || analysis.partOfSpeech === word.partOfSpeech),
+    );
+  const morphologyCandidates = catalog.filter(
     (word) =>
       (!partOfSpeech ||
         !word.partOfSpeech ||
@@ -102,6 +142,10 @@ export async function findSavedLexicalMatches(
           withoutArticle(analysis.lemma) === withoutArticle(word.french) &&
           (!word.partOfSpeech || analysis.partOfSpeech === word.partOfSpeech),
       ),
+  );
+  const topRank = Math.min(...morphologyCandidates.map(best));
+  const morphologyMatches = morphologyCandidates.filter(
+    (word) => best(word) === topRank,
   );
   if (morphologyMatches.length) return materialize(morphologyMatches);
   const validated = validatedFormMatches(direct, analyses);

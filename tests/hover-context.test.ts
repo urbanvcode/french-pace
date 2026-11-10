@@ -22,7 +22,7 @@ test("contextual hover explains the sentence and caches by occurrence context", 
     hoverContextMeaning("convient", sentence, "gemini", request),
     hoverContextMeaning("convient", sentence, "gemini", request),
   ]);
-  assert.equal(results[0].meaning, "the expression that fits the situation");
+  assert.equal(results[0].help.meaning, "the expression that fits the situation");
   assert.equal(requests.length, 1);
   assert.deepEqual(requests[0], {
     word: "convient",

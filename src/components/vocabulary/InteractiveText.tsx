@@ -1,9 +1,14 @@
 "use client";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-import { frenchHoverParts } from "@/lib/french-elision";
+import { frenchHoverParts, reflexiveVerbLookup } from "@/lib/french-elision";
 import { frenchFunctionGloss } from "@/lib/french-function-gloss";
 import WordContextHelp from "./WordContextHelp";
 import { cachedHoverLookup, hoverLookupKey } from "@/lib/hover-lookup-cache";
+import {
+  hoveredSentence,
+  sentenceContext,
+  textOffsetWithin,
+} from "@/lib/hover-sentence";
 import WordMeaningCheck from "./WordMeaningCheck";
 import { verifiedContextForm } from "@/lib/word-context-result";
 import type { WordContextResult } from "@/lib/word-context-result";
@@ -176,28 +181,6 @@ function ignoreClickForTextSelection(
   return true;
 }
 
-/** Keep dictionary sense ranking local to the sentence containing the hovered item. */
-function sentenceContext(context: string, word: string) {
-  const source = context.replace(/\r/g, "");
-  const lower = source.toLocaleLowerCase("fr");
-  const needle = word.toLocaleLowerCase("fr");
-  const index = lower.indexOf(needle);
-  if (index < 0) return source;
-  const before = source.slice(0, index);
-  const after = source.slice(index + word.length);
-  const start =
-    Math.max(
-      before.lastIndexOf("."),
-      before.lastIndexOf("!"),
-      before.lastIndexOf("?"),
-      before.lastIndexOf("\n"),
-    ) + 1;
-  const ends = [".", "!", "?", "\n"]
-    .map((mark) => after.indexOf(mark))
-    .filter((at) => at >= 0);
-  const end = ends.length ? Math.min(...ends) : after.length;
-  return source.slice(start, index + word.length + end).trim() || source;
-}
 
 const capitalize = (value: string) =>
   value.charAt(0).toLocaleUpperCase("fr") + value.slice(1);
@@ -362,6 +345,8 @@ export default function InteractiveText({
     anchorY: number;
     sequence: number;
     context?: string;
+    /** The clicked word's own sentence, sent by every lookup and check in the menu. */
+    sentence: string;
   } | null>(null);
   const [checkedMeaning, setCheckedMeaning] = useState<
     WordContextResult["help"] | null
@@ -625,6 +610,23 @@ export default function InteractiveText({
     };
   }, []);
 
+  /** The hovered word's own sentence, from where it sits in this text (not its first match). */
+  const wordSentence = (
+    element: HTMLElement,
+    word: string,
+    context: string,
+  ) => {
+    const container = containerRef.current;
+    if (!container || !container.contains(element))
+      return sentenceContext(context, word);
+    return hoveredSentence({
+      rendered: container.textContent || "",
+      offset: textOffsetWithin(container, element),
+      token: element.textContent || word,
+      context,
+    });
+  };
+
   const handleMouseEnterWord = (
     e: React.MouseEvent,
     word: string,
@@ -635,9 +637,10 @@ export default function InteractiveText({
     hoverAnchorRef.current = e.currentTarget as HTMLElement;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
-    const lexicalContext = sentenceContext(
-      context || contextText || text,
+    const lexicalContext = wordSentence(
+      e.currentTarget as HTMLElement,
       word,
+      context || contextText || text,
     );
     const staticGloss =
       commonFrenchExpressionGlosses[
@@ -834,6 +837,7 @@ export default function InteractiveText({
     event: React.MouseEvent | React.KeyboardEvent | HTMLElement,
     word: string,
     context = "",
+    knownSentence?: string,
   ) => {
     window.dispatchEvent(
       new CustomEvent("frenchprep:close-word-menus", { detail: instanceId }),
@@ -843,11 +847,15 @@ export default function InteractiveText({
         ? event
         : (event.currentTarget as HTMLElement);
     setHoverTooltip(null);
+    const sentence =
+      knownSentence ||
+      wordSentence(target, word, context || contextText || text);
     const rect = target.getBoundingClientRect();
     const width = 340;
     setMenu({
       word,
       context: context || contextText || text,
+      sentence,
       anchorX: rect.left + rect.width / 2,
       anchorY: rect.top + rect.height / 2,
       sequence: ++menuSequence.current,
@@ -866,7 +874,7 @@ export default function InteractiveText({
     setAddWordError("");
     setChecking(true);
     const version = ++lookupVersion.current;
-    lookupWord(word, context || contextText || text, true)
+    lookupWord(word, sentence, true)
       .then((result) => {
         if (lookupVersion.current === version) {
           setCheckedMeaning(result.contextHelp || null);
@@ -900,7 +908,7 @@ export default function InteractiveText({
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
         const version = ++lookupVersion.current;
-        void lookupWord(menu.word, menu.context || contextText || text, true)
+        void lookupWord(menu.word, menu.sentence, true)
           .then((result) => {
             if (!active || lookupVersion.current !== version) return;
             setMeaning(
@@ -1436,6 +1444,9 @@ export default function InteractiveText({
               .replace(/['’]$/, "")
               .trim());
 
+      // « s'agit » is looked up as the pronominal verb; clicks still report the word itself.
+      const hovered =
+        (language === "fr" && reflexiveVerbLookup(parts, idx)) || cleaned;
       const isInteractive =
         language === "en"
           ? !!cleaned
@@ -1460,10 +1471,10 @@ export default function InteractiveText({
                 return;
               }
               onWordClick?.(cleaned);
-              openMenu(e, cleaned, contextText || text);
+              openMenu(e, hovered, contextText || text);
             }}
             onMouseEnter={(e) =>
-              handleMouseEnterWord(e, cleaned, contextText || text)
+              handleMouseEnterWord(e, hovered, contextText || text)
             }
             onMouseLeave={handleMouseLeaveWord}
             tabIndex={clickToOpen && wordTabStops ? 0 : undefined}
@@ -1477,7 +1488,7 @@ export default function InteractiveText({
                   setMenu(null);
                   return;
                 }
-                openMenu(e, cleaned, contextText || text);
+                openMenu(e, hovered, contextText || text);
               }
             }}
           >
@@ -1982,7 +1993,9 @@ export default function InteractiveText({
                       <button
                         type="button"
                         key={part}
-                        onClick={(event) => openMenu(event, part, menu.context)}
+                        onClick={(event) =>
+                          openMenu(event, part, menu.context, menu.sentence)
+                        }
                       >
                         {part}
                       </button>
@@ -2291,10 +2304,7 @@ export default function InteractiveText({
                     <WordMeaningCheck
                       key={`verify:${menu.sequence}`}
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 1200)}
+                      sentence={menu.sentence.slice(0, 1200)}
                       provider={provider}
                       ready={ready}
                       onResolved={(help) => {
@@ -2305,12 +2315,9 @@ export default function InteractiveText({
                   )}
                   {language === "fr" && (
                     <WordContextHelp
-                      key={`${menu.word}:${menu.context || contextText || text}`}
+                      key={`${menu.word}:${menu.sentence}`}
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 4000)}
+                      sentence={menu.sentence.slice(0, 4000)}
                       provider={provider}
                       ready={ready}
                     />
@@ -2349,13 +2356,10 @@ export default function InteractiveText({
                   </button>
                   {!checking && !hasSavedCard && language === "fr" && (
                     <WordContextHelp
-                      key={`translate:${menu.word}:${menu.context || contextText || text}`}
+                      key={`translate:${menu.word}:${menu.sentence}`}
                       action="translate"
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 4000)}
+                      sentence={menu.sentence.slice(0, 4000)}
                       provider={provider}
                       ready={ready}
                     />
@@ -2366,13 +2370,10 @@ export default function InteractiveText({
                       : ["explain", "examples"]) as ("explain" | "examples")[]
                   ).map((action) => (
                     <WordContextHelp
-                      key={`${action}:${menu.word}:${menu.context || contextText || text}`}
+                      key={`${action}:${menu.word}:${menu.sentence}`}
                       action={action}
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 4000)}
+                      sentence={menu.sentence.slice(0, 4000)}
                       provider={provider}
                       ready={ready}
                     />
@@ -2384,10 +2385,7 @@ export default function InteractiveText({
                         <WordCollectionAction
                           key={`complete:${menu.word}`}
                           word={meaning.french || menu.word}
-                          context={sentenceContext(
-                            menu.context || contextText || text,
-                            menu.word,
-                          )}
+                          context={menu.sentence}
                           existing
                           keepOpen
                           pending={generationPending}
@@ -2456,11 +2454,15 @@ export default function InteractiveText({
                       {(language === "fr" || !!meaning?.french) && (
                         <WordCollectionAction
                           key={menu.word}
-                          word={meaning?.french || menu.word}
-                          context={sentenceContext(
-                            menu.context || contextText || text,
-                            menu.word,
-                          )}
+                          word={
+                            meaning?.french ||
+                            // « s'agit » is saved as « s'agir », the verb it belongs to.
+                            (/^(?:s'|se )/u.test(menu.word)
+                              ? formAnalysis?.canonical
+                              : undefined) ||
+                            menu.word
+                          }
+                          context={menu.sentence}
                           existing={false}
                           keepOpen
                           pending={generationPending}

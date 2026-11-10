@@ -28,6 +28,7 @@ const lexicalized = new Set([
   "d'accord",
   "d'ailleurs",
   "d'autant",
+  "c'est-à-dire",
 ]);
 
 /** Split grammatical elision only, preserving exact typography and expressions. */
@@ -46,4 +47,30 @@ export function frenchHoverParts(text: string): FrenchHoverPart[] {
         ...frenchHoverParts(match[3]),
       ]
     : [{ text }];
+}
+
+// « s'est passé », « se sont dit »: the auxiliary isn't the pronominal verb, the participle is.
+const etreForms = new Set(
+  "suis es est sommes êtes sont étais était étions étiez étaient serai seras sera serons serez seront serais serait serions seriez seraient sois soit soyons soyez soient fus fut furent fût été être".split(
+    " ",
+  ),
+);
+const objectPronouns = new Set(["en", "y", "le", "la", "les", "l", "lui", "leur"]);
+
+/**
+ * The lookup for a verb after the reflexive « se »: « s'agit » is « s'agir », not « agir »,
+ * and « se passe » is « se passer ». Only the third person's « se », which is always
+ * reflexive; « me », « te », « nous », « vous » are often plain objects. Returns undefined
+ * when the part isn't such a verb.
+ */
+export function reflexiveVerbLookup(parts: FrenchHoverPart[], index: number) {
+  const part = parts[index];
+  if (!part || part.lookup || !/^[\p{L}]/u.test(part.text)) return undefined;
+  const word = part.text.toLocaleLowerCase("fr").replace(/[’‘]/gu, "'");
+  if (etreForms.has(word) || objectPronouns.has(word) || /\s|-/u.test(word)) return undefined;
+  const previous = parts[index - 1];
+  if (previous?.elided && previous.lookup === "se") return `s'${word}`;
+  const beforeSpace = previous && /^\s+$/u.test(previous.text) ? parts[index - 2] : undefined;
+  if (beforeSpace && /^se$/iu.test(beforeSpace.text)) return `se ${word}`;
+  return undefined;
 }
