@@ -6,6 +6,7 @@ import FloatingLayer from "@/components/ui/FloatingLayer";
 import Surface from "@/components/ui/Surface";
 import { SKILLS } from "@/lib/tutor/parts";
 import type { SkillId } from "@/lib/skill-appearance";
+import { useTutorBackdrop } from "@/lib/tutor/look";
 import type { ContextPack } from "@/lib/tutor/context";
 import { contextTitle, fitContext, OPEN_TUTOR_EVENT, type OpenTutorRequest } from "@/lib/tutor/open";
 import TutorLauncher from "./TutorLauncher";
@@ -41,6 +42,7 @@ export default function TutorDock() {
   const onFullPage = FULL_PAGES.includes(pathname);
   const launcher = useRef<HTMLButtonElement>(null);
   const [skill, setSkill] = useState<SkillId | undefined>();
+  const [backdrop] = useTutorBackdrop();
   const reopenFocus = useRef(false);
 
   const open = useCallback(
@@ -99,9 +101,9 @@ export default function TutorDock() {
     {dockOpen && <FloatingLayer>
       <Surface
         as="aside"
-        material="panel"
+        material={backdrop === "plain" ? "surface" : "panel"}
         padding="none"
-        tint={skill}
+        tint={backdrop === "plain" ? undefined : skill}
         className={`${s.panel} motion-enter`}
         aria-label="Tuteur"
         data-tutor-dock

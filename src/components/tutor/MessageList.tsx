@@ -2,12 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import LottieMark from "@/components/ui/LottieMark";
-import Surface from "@/components/ui/Surface";
 import { ImageIcon, iconSize } from "@/components/ui/icons";
 import QuotedText from "@/components/ui/QuotedText";
-import type { TutorLook } from "@/lib/tutor/look";
 import type { StoredMessage } from "@/lib/tutor/request";
-import { NextChoices, NextSteps, usedOption } from "./NextOptions";
+import { NextChoices, usedOption } from "./NextOptions";
 import type { OnTutorAction } from "./parts/ReplyParts";
 import ReplyContainer from "./ReplyContainer";
 import s from "./TutorPage.module.css";
@@ -52,17 +50,12 @@ export default function MessageList({
   onAction,
   onSend,
   copyText,
-  look,
-  live,
 }: {
   messages: readonly StoredMessage[];
   pending: string;
   onAction: OnTutorAction;
   onSend: (text: string) => void;
   copyText: (message: StoredMessage) => string;
-  look: TutorLook;
-  /** The latest reply's options are live here, unless the look shows them by the writing area. */
-  live: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const latest = useRef<HTMLElement | null>(null);
@@ -78,7 +71,6 @@ export default function MessageList({
     if (!box) return;
     box.scrollTop = last ? last.offsetTop - box.offsetTop - 16 : box.scrollHeight;
   }, [count]);
-  const rethink = look === "rethink";
 
   return (
     <div className={s.scroller} ref={scroller} data-tutor-scroller>
@@ -88,9 +80,8 @@ export default function MessageList({
           const reply = turn.tutor;
           const next = reply?.next ?? null;
           const used = usedOption(next, turn.following);
-          const showLive = live && isLast && !!reply;
-          const body = (
-            <>
+          return (
+            <div key={turn.key} ref={markLatest(isLast)} className={s.turnPiece} data-turn>
               {turn.learner && <Question text={turn.learner.text} hadImage={turn.learner.hadImage} />}
               {turn.pending && <Question text={turn.pending} pending />}
               {turn.pending && (
@@ -99,38 +90,8 @@ export default function MessageList({
                 </div>
               )}
               {reply && <ReplyContainer message={reply} onAction={onAction} copyText={copyText(reply)} />}
-              {next && next.choices.length > 0 && (showLive || used?.kind === "choice") && (
-                <NextChoices
-                  choices={next.choices}
-                  picked={used?.kind === "choice" ? used.text : null}
-                  onSend={onSend}
-                />
-              )}
-              {showLive && next && (
-                <NextSteps
-                  next={next}
-                  onSend={onSend}
-                  onAction={onAction}
-                  order={reply.parts.length + next.choices.length}
-                />
-              )}
-            </>
-          );
-          return rethink ? (
-            <Surface
-              key={turn.key}
-              as="article"
-              material="panel"
-              padding="none"
-              ref={markLatest(isLast)}
-              className={`${s.turn} ${turn.pending ? "motion-enter" : ""}`}
-              data-turn
-            >
-              {body}
-            </Surface>
-          ) : (
-            <div key={turn.key} ref={markLatest(isLast)} className={s.turnPiece} data-turn>
-              {body}
+              {/* The tutor's question, answered: the answer stays ticked, the others recede. */}
+              {next && used?.kind === "choice" && <NextChoices choices={next.choices} picked={used.text} onSend={onSend} />}
             </div>
           );
         })}

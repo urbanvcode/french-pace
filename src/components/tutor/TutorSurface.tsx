@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import Surface from "@/components/ui/Surface";
 import Tabs from "@/components/ui/Tabs";
 import { AddIcon, CloseIcon, ExpandIcon, HistoryIcon, iconSize } from "@/components/ui/icons";
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
-import { useTutorLook, type TutorLook } from "@/lib/tutor/look";
+import { useTutorBackdrop, type TutorBackdrop } from "@/lib/tutor/look";
 import { replyToText } from "@/lib/tutor/parts";
 import type { TutorForm } from "@/lib/tutor/prompt";
 import { composeStarters } from "@/lib/tutor/starters";
@@ -21,19 +20,18 @@ import { TurnNotice } from "./TurnNotice";
 import { useTutor } from "./TutorProvider";
 import s from "./TutorPage.module.css";
 
-/** TEMPORARY: the review's switch between the two looks. Goes once the user picks. */
-function LookSwitch({ look, onLook }: { look: TutorLook; onLook: (look: TutorLook) => void }) {
+/** TEMPORARY: the review's switch between the colour wash and a plain page. Goes once the user picks. */
+function BackdropSwitch({ backdrop, onBackdrop }: { backdrop: TutorBackdrop; onBackdrop: (next: TutorBackdrop) => void }) {
   return (
     <Tabs
-      label="Aperçu du tuteur"
+      label="Fond du tuteur (aperçu)"
       size="row"
-      value={look}
-      onChange={onLook}
+      value={backdrop}
+      onChange={onBackdrop}
       items={[
-        { id: "restyle", label: "Restyle" },
-        { id: "rethink", label: "Repensé" },
+        { id: "wash", label: "Dégradé" },
+        { id: "plain", label: "Uni" },
       ]}
-      className={s.lookSwitch}
     />
   );
 }
@@ -50,12 +48,11 @@ export default function TutorSurface({
 }) {
   const session = useTutor();
   const { chat, attached, activate, focusRequest } = session;
-  const [look, setLook] = useTutorLook();
+  const [backdrop, setBackdrop] = useTutorBackdrop();
   const [showHistory, setShowHistory] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const composer = useRef<HTMLTextAreaElement>(null);
   const mini = form === "mini";
-  const rethink = look === "rethink";
 
   useEffect(activate, [activate]);
   useEffect(() => {
@@ -117,8 +114,8 @@ export default function TutorSurface({
       disabled={noConnection}
       waitingForConnection={!session.ready || !chat.loaded}
       onImage={attached.imagesAccepted ? session.attachImage : undefined}
-      placeholder={rethink && liveNext ? "Ou écrivez votre réponse…" : undefined}
-      flat={rethink}
+      placeholder={liveNext?.choices.length ? "Ou écrivez votre réponse…" : undefined}
+      plain={backdrop === "plain"}
       attached={attachedControl}
     />
   );
@@ -142,36 +139,22 @@ export default function TutorSurface({
     </>
   );
 
-  // Restyle: the conversation sits in one glass panel. Rethink: each turn is its own panel on the wash.
-  const stage = (children: ReactNode) =>
-    rethink ? (
-      <div className={s.stage} data-stage>
-        {children}
-      </div>
-    ) : (
-      <Surface as="div" material="panel" padding="none" className={s.stage} data-stage>
-        {children}
-      </Surface>
-    );
-
   return (
     <div
       className={s.surface}
       data-tutor-surface={form}
-      data-look={look}
+      data-backdrop={backdrop}
       data-ready={(chat.loaded && (session.ready || session.offline)) || undefined}
       data-history-open={showHistory || undefined}
     >
       {showHistory && !mini && (
-        <Surface as="aside" material="panel" padding="none" className={s.aside}>
-          {history}
-        </Surface>
+        <aside className={s.aside}>{history}</aside>
       )}
       <section className={s.main} aria-label="Conversation avec le tuteur">
         <header className={s.head}>
           <h1 className={s.title}>{chat.title || "Tuteur"}</h1>
           <div className={s.headTools}>
-            <LookSwitch look={look} onLook={setLook} />
+            <BackdropSwitch backdrop={backdrop} onBackdrop={setBackdrop} />
             <LevelControl
               compact={mini}
               level={session.level}
@@ -215,12 +198,11 @@ export default function TutorSurface({
           <div className={s.panelHistory}>{history}</div>
         ) : (
           <>
-            {stage(
-              empty ? (
+            <div className={s.stage} data-stage>
+              {empty ? (
                 <div className={s.scroller} data-tutor-scroller>
                   {chat.loaded && (
                     <EmptyState
-                      look={look}
                       starters={composeStarters(
                         session.pack,
                         attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
@@ -233,44 +215,27 @@ export default function TutorSurface({
                 </div>
               ) : (
                 <MessageList
-                  look={look}
-                  live={!rethink && !sending && !noConnection}
                   messages={chat.messages}
                   pending={chat.pending}
                   onAction={onAction}
                   onSend={send}
                   copyText={(message) => replyToText(message.parts)}
                 />
-              ),
-            )}
-            {rethink ? (
-              // « À vous » : the learner's turn, in one place: the tutor's options, then the writing area.
-              <div className={s.dock}>
-                {notices}
-                <Surface as="div" material="panel" padding="none" className={s.yourTurn} data-your-turn>
-                  {liveNext && (liveNext.choices.length > 0 || liveNext.steps.length > 0) && (
-                    <div className={s.yourTurnOptions} key={lastReply?.id}>
-                      {liveNext.choices.length > 0 && (
-                        <NextChoices choices={liveNext.choices} onSend={send} layout={mini ? "row" : "grid"} />
-                      )}
-                      <NextSteps
-                        next={liveNext}
-                        onSend={send}
-                        onAction={onAction}
-                        layout={mini ? "pills" : "cards"}
-                        order={liveNext.choices.length}
-                      />
-                    </div>
+              )}
+            </div>
+            {/* Beneath the conversation, as in any chat: the options just above the writing box. */}
+            <div className={s.dock}>
+              {notices}
+              {liveNext && (liveNext.choices.length > 0 || liveNext.steps.length > 0) && (
+                <div className={s.options} key={lastReply?.id} data-live-options>
+                  {liveNext.choices.length > 0 && (
+                    <NextChoices choices={liveNext.choices} onSend={send} layout={mini ? "row" : "grid"} />
                   )}
-                  {composerBox}
-                </Surface>
-              </div>
-            ) : (
-              <div className={s.dock}>
-                {notices}
-                {composerBox}
-              </div>
-            )}
+                  <NextSteps next={liveNext} onSend={send} onAction={onAction} order={liveNext.choices.length} />
+                </div>
+              )}
+              {composerBox}
+            </div>
           </>
         )}
       </section>

@@ -3,21 +3,20 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 /**
- * TEMPORARY, for the tutor redesign review (11 Nov 2026): two working looks, side by side on the
- * preview, until the user picks. Removed with the switch once they do.
+ * TEMPORARY, for the tutor redesign review (11 Nov 2026): the chat over the colour wash, or on a
+ * plain page, side by side on the preview until the user picks. Removed with the switch once they do.
  */
-export const TUTOR_LOOKS = ["restyle", "rethink"] as const;
-export type TutorLook = (typeof TUTOR_LOOKS)[number];
+export const TUTOR_BACKDROPS = ["wash", "plain"] as const;
+export type TutorBackdrop = (typeof TUTOR_BACKDROPS)[number];
 
-const KEY = "frenchprep:tutor-look";
-const EVENT = "frenchprep:tutor-look";
+const KEY = "frenchprep:tutor-backdrop";
+const EVENT = "frenchprep:tutor-backdrop";
 
-function read(): TutorLook {
+function read(): TutorBackdrop {
   try {
-    const value = localStorage.getItem(KEY);
-    return value === "restyle" ? "restyle" : "rethink";
+    return localStorage.getItem(KEY) === "plain" ? "plain" : "wash";
   } catch {
-    return "rethink";
+    return "wash";
   }
 }
 
@@ -30,9 +29,9 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function useTutorLook(): [TutorLook, (look: TutorLook) => void] {
-  const look = useSyncExternalStore(subscribe, read, () => "rethink" as TutorLook);
-  const set = useCallback((next: TutorLook) => {
+export function useTutorBackdrop(): [TutorBackdrop, (backdrop: TutorBackdrop) => void] {
+  const backdrop = useSyncExternalStore(subscribe, read, () => "wash" as TutorBackdrop);
+  const set = useCallback((next: TutorBackdrop) => {
     try {
       localStorage.setItem(KEY, next);
     } catch {
@@ -40,5 +39,5 @@ export function useTutorLook(): [TutorLook, (look: TutorLook) => void] {
     }
     window.dispatchEvent(new Event(EVENT));
   }, []);
-  return [look, set];
+  return [backdrop, set];
 }
