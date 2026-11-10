@@ -2,6 +2,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Surface from "@/components/ui/Surface";
+import Badge from "@/components/ui/Badge";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import SearchField from "@/components/ui/SearchField";
@@ -265,6 +266,15 @@ export default function LabLibrary({
                         <span>{categoryName(item.category)}</span>
                         {item.minutes && <span>{item.minutes} min</span>}
                         <span>{shortDate(item.updatedAt)}</span>
+                        {item.format === "original" && (
+                          <Badge
+                            tone="warn"
+                            icon={<RefreshIcon size={iconSize.xs} aria-hidden="true" />}
+                            title="Ancienne présentation et anciennes règles de génération : régénérez-la pour la nouvelle leçon."
+                          >
+                            À régénérer · ancienne version
+                          </Badge>
+                        )}
                       </span>
                     </span>
                     <NextIcon size={iconSize.md} aria-hidden="true" className={s.rowGo} />

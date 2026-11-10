@@ -100,6 +100,10 @@ test("Mes leçons includes original lessons across pages and recreates them with
   await expect(
     library.getByRole("button", { name: "Régénérer " + original.titleFrench, exact: true }),
   ).toBeAttached();
+  // An original lesson is an old version, tagged to regenerate (12.11).
+  await expect(
+    library.locator(`[data-history-lesson="${original.id}"]`),
+  ).toContainText("À régénérer · ancienne version");
   await expect(
     library.getByRole("button", { name: "Supprimer " + original.titleFrench, exact: true }),
   ).toBeAttached();
@@ -408,4 +412,24 @@ test("a Studio lesson in the queue is announced, and the list refreshes once it 
   );
   await expect(page.getByText("Une leçon est en préparation dans la file IA.")).toHaveCount(0);
   await expect.poll(() => reads).toBeGreaterThan(before);
+});
+
+test("an original lesson says it is an old version and regenerates into a Studio lesson", async ({ page }) => {
+  const original = await db.grammarLesson.findFirst({ select: { id: true, titleFrench: true, level: true } });
+  test.skip(!original, "no original lesson in this data");
+  const calls: { replacementSource: unknown; topic: string }[] = [];
+  await page.route("**/api/grammar-lab/studio/lessons/generate", (route) => {
+    calls.push(route.request().postDataJSON());
+    return route.fulfill({ status: 503, json: { error: "Génération indisponible pour cet essai." } });
+  });
+  await page.goto(`/grammar/${original!.id}`);
+  const notice = page.locator("[data-old-lesson]");
+  await expect(notice).toContainText("Ancienne version : à régénérer");
+  await expect(notice).toContainText("anciennes règles de génération");
+  await notice.getByRole("button", { name: "Régénérer", exact: true }).click();
+  await expect(notice.getByRole("alert")).toContainText("Génération indisponible");
+  expect(calls[0]).toMatchObject({
+    topic: original!.titleFrench,
+    replacementSource: { id: original!.id, format: "original" },
+  });
 });
