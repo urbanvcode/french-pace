@@ -164,7 +164,7 @@ test("the next steps are kept apart from the reply's parts", () => {
 test("the prompt asks for the next steps in the same object, in both forms", () => {
   for (const form of ["full", "mini"] as const) {
     const prompt = buildTutorPrompt({ form, level: "B1", frenchOnly: true, history: [], message: "Bonjour" });
-    assert.match(prompt, /\{"parts":\[\.\.\.\],"next":\{\.\.\.\}\}/);
+    assert.ok(prompt.includes('{"parts":[...],"next":{"steps":[...],"choices":[...]}}'));
     assert.match(prompt, /"steps" : 2 ou 3/);
     assert.match(prompt, /"choices"/);
   }
@@ -287,4 +287,19 @@ test("a detailed turn may keep more parts than a normal one", async () => {
   const detailed = await runTutorTurn(input({ depth: "detailed" }), call);
   assert.equal(normal.tutor.parts.length, 8);
   assert.equal(detailed.tutor.parts.length, 11);
+});
+
+test("in a scene, lines written as steps become choices, and a step repeating a choice goes", () => {
+  const scene: TutorPart = { kind: "scene", title: "Au restaurant", character: "Le serveur", line: "Bonsoir !" };
+  const lines = ["Une table pour deux.", "Avez-vous de la place ?", "Je voudrais réserver."];
+  const moved = nextFor({ next: { steps: lines.map((text) => ({ kind: "reply", text, intent: "other" })) } }, [scene]);
+  assert.deepEqual(moved.choices, lines);
+  assert.ok(moved.steps.every((step) => step.kind !== "reply" || !lines.includes(step.text)));
+  const both = nextFor(
+    { next: { steps: lines.map((text) => ({ kind: "reply", text, intent: "other" })), choices: lines } },
+    [scene],
+  );
+  assert.deepEqual(both.choices, lines);
+  assert.ok(both.steps.every((step) => step.kind !== "reply" || !lines.includes(step.text)));
+  assert.ok(both.steps.length >= 2);
 });

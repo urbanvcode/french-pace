@@ -127,8 +127,22 @@ export function readNext(value: unknown, parts: readonly TutorPart[], limits: Ne
       if (choices.some((other) => comparable(other) === comparable(parsed.data))) continue;
       choices.push(parsed.data);
     }
+  // In a scene, models often write the learner's possible lines as steps: they are its choices.
+  if (!choices.length && parts.some((part) => part.kind === "scene")) {
+    const lines = steps.filter((step) => step.kind === "reply" && step.intent === "other");
+    if (lines.length >= 2) {
+      for (const line of lines.slice(0, NEXT_LIMITS.choices)) if (line.kind === "reply") choices.push(line.text);
+      steps.splice(0, steps.length, ...steps.filter((step) => !lines.includes(step)));
+    }
+  }
   // One lone answer isn't a choice.
   const keptChoices = choices.length >= 2 ? choices : [];
+  // A step that only repeats a choice is the same button twice.
+  const answers = new Set(keptChoices.map(comparable));
+  for (let index = steps.length - 1; index >= 0; index--) {
+    const step = steps[index];
+    if (step.kind === "reply" && answers.has(comparable(step.text))) steps.splice(index, 1);
+  }
   if (!steps.length && !keptChoices.length) return null;
   return { kind: "next", steps, choices: keptChoices, source: "model" };
 }

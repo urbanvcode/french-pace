@@ -37,7 +37,7 @@ const level = (value: string) =>
 
 const CORRECTIONS = `Corrections : relis le dernier message de l'apprenant. S'il contient une vraie faute de français (orthographe, accord, conjugaison, mot mal choisi, syntaxe), ajoute une part "correction" par faute, 3 au plus, avant tout le reste : "wrong" copie exactement les mots fautifs du message, "right" donne la forme juste, "why" explique en 12 mots au plus. Ne relève ni le style, ni les majuscules, ni la ponctuation, ni les accents manquants sur une majuscule. Si le message est juste : aucune part "correction", et ne dis pas qu'il est juste. Ensuite, réponds à ce qu'il dit, comme dans une vraie conversation : ne réécris pas sa phrase corrigée et ne commente pas sa qualité.`;
 
-const PARTS = `Format : réponds uniquement par un objet JSON {"parts":[...],"next":{...}}, sans texte autour. Du texte simple dans les valeurs, sans Markdown. Mets les termes cités entre « ». Chaque part est l'une de celles-ci :
+const PARTS = `Format : réponds uniquement par un objet JSON {"parts":[...],"next":{"steps":[...],"choices":[...]}}, sans texte autour. Du texte simple dans les valeurs, sans Markdown. Mets les termes cités entre « ». Chaque part est l'une de celles-ci :
 {"kind":"text","text":"..."}
 {"kind":"correction","wrong":"...","right":"...","why":"..."}
 {"kind":"word","word":"...","grammar":"nom masculin","meaning":"...","register":"courant","near":["..."]} pour un mot ou une expression
@@ -80,10 +80,10 @@ function lengthRule(form: TutorForm, depth: TutorDepth) {
       ? `Fenêtre étroite à côté de la page : ${words} mots au plus, ${maxParts} parts au plus. Réponds à propos de ce que l'apprenant a sous les yeux.`
       : `Longueur : ${words} mots au plus d'habitude, ${maxParts} parts au plus.`;
   const style = {
-    fast: "Mode rapide : la réponse la plus courte qui aide, sans détour, une part ou deux.",
+    fast: "Mode rapide : l'apprenant veut une réponse éclair. Une part \"text\" de 2 ou 3 phrases, et au plus une autre part courte. Pas de piège, pas de liste d'exemples.",
     normal: form === "mini" ? "Va droit au but." : "Si la question le demande vraiment, tu peux aller un peu plus loin.",
     detailed:
-      "Mode détaillé : explique en profondeur, avec la règle complète, plusieurs exemples, les exceptions et les pièges, et un exercice pour finir si cela aide.",
+      "Mode détaillé : l'apprenant veut tout comprendre. Au moins 250 mots et 5 parts : la règle complète, trois exemples ou plus, les exceptions, les pièges, puis un exercice (\"order\", \"match\" ou \"quiz\") pour vérifier.",
   }[depth];
   return `${room} ${style}`;
 }
@@ -138,6 +138,7 @@ export function buildTutorPrompt(input: TutorPromptInput) {
     context.length ? `Ce que tu sais de son travail :\n<donnees>\n${context.join("\n")}\n</donnees>` : "",
     past.length ? `Conversation jusqu'ici :\n<donnees>\n${past.join("\n")}\n</donnees>` : "",
     `Dernier message de l'apprenant :\n<donnees>\n${message}\n</donnees>`,
+    input.depth && input.depth !== "normal" ? `Rappel : ${input.depth === "fast" ? "mode rapide, réponse très courte" : "mode détaillé, réponse complète et longue"}.` : "",
     `Réponds maintenant, par l'objet JSON seul.`,
   ]
     .filter(Boolean)
