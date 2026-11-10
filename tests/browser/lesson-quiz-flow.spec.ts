@@ -366,7 +366,7 @@ test.describe("what the browser kept, and what the server holds", () => {
     await expect(firstRow.locator('[data-attempt-answer="answered"]')).toContainText(`Votre réponse : 1 ${rows[0].optionA}`);
     await expect(firstRow).not.toContainText("Votre réponse : A");
     const envelopeBox = history.locator(`[data-quiz-attempt="${envelope.id}"]`);
-    await expect(envelopeBox).toContainText("2 / 3 questions correctes");
+    await expect(envelopeBox).toContainText("2 sur 3 questions correctes");
     await expect(envelopeBox.locator("[data-attempt-question]").first()).toContainText("Question de la nouvelle série numéro 1");
     const replacedBox = history.locator(`[data-quiz-attempt="${replaced.id}"]`);
     await expect(replacedBox).toContainText("Remplacé · 1/3 réponses");

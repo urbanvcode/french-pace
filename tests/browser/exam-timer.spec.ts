@@ -172,7 +172,7 @@ test("simulation: no pause, a hidden tab changes nothing, and the server ends it
   await page.reload();
   await expect(shown(page, "Temps restant")).toHaveText(/^0:0[0-4]$/);
   await expect(page.locator(TIMER)).toHaveAttribute("data-tone", "soon");
-  await expect(page.getByRole("heading", { name: "Votre bilan", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Votre résultat", exact: true })).toBeVisible({ timeout: 15_000 });
   expect((await db.practiceSession.findUniqueOrThrow({ where: { id: sessionId } })).status).toBe("completed");
 });
 

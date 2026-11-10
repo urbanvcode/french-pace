@@ -81,7 +81,7 @@ export default function ExamResults({
         <RowMark icon={ReportIcon} tone={tone} size="lg" />
         <div className={s.headingText}>
           <h2 id="exam-results-title" className={t.panelTitle}>
-            Votre bilan
+            Votre résultat
           </h2>
           {elapsedSeconds !== undefined && (
             <p className={`${t.meta} ${s.duration}`}>

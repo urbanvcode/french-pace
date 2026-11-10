@@ -234,45 +234,44 @@ export default function QuizResults({
         <h2 id="quiz-results-title" className={s.summaryTitle}>
           Résultats
         </h2>
-        {summary.scored > 0 ? (
-          <div className={s.score} data-results-score>
-            {/* The share as a ring with nothing in it: the count beside it says the number. */}
-            <RingMeter share={summary.right / summary.scored} tone={skill ?? "flag-1"} size="lg" />
-            <div className={s.scoreText}>
+        {/* The score element holds the ring, the count and its caption only; the headline and the
+            other counts sit beside it in the same grid (the score wrapper is display: contents). */}
+        <div className={s.score}>
+          {summary.scored > 0 ? (
+            <div className={s.scoreParts} data-results-score>
+              {/* The share as a ring with nothing in it: the count beside it says the number. */}
+              <span className={s.ring} data-none={summary.right === 0 || undefined}>
+                <RingMeter share={summary.right / summary.scored} tone={skill ?? "flag-1"} size="lg" />
+              </span>
               <strong className={s.scoreValue}>
                 {summary.right} <span className={s.scoreTotal}>sur {summary.scored}</span>
               </strong>
               <span className={s.scoreCaption}>{wording?.caption ?? scoreCaption(summary)}</span>
-              <p className={s.headline} data-results-headline>
-                {wording?.headline ?? headline(summary)}
-                {note && ` ${note}`}
-              </p>
-              {summaryBadges(summary).length > 0 && (
-                <ul className={s.badges} aria-label="Le reste en détail">
-                  {summaryBadges(summary).map(({ look, count, word }) => (
-                    <li key={look}>
-                      <Badge tone={looks[look].tone} icon={<LookIcon look={look} />} data-results-count={look}>
-                        <strong>{count}</strong> {word}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
-          </div>
-        ) : (
-          <div className={s.score} data-results-score="none">
-            <span className={s.scoreMark} data-none aria-hidden="true">
-              <NotRecordedIcon size={iconSize.xl} />
-            </span>
-            <div className={s.scoreText}>
+          ) : (
+            <div className={s.scoreParts} data-results-score="none">
+              <span className={`${s.ring} ${s.scoreMark}`} data-none aria-hidden="true">
+                <NotRecordedIcon size={iconSize.xl} />
+              </span>
               <strong className={s.scoreCaption}>Score indisponible</strong>
-              <p className={s.headline} data-results-headline>
-                {wording?.headline ?? headline(summary)}
-              </p>
             </div>
-          </div>
-        )}
+          )}
+          <p className={s.headline} data-results-headline>
+            {wording?.headline ?? headline(summary)}
+            {note && ` ${note}`}
+          </p>
+          {summaryBadges(summary).length > 0 && (
+            <ul className={s.badges} aria-label="Le reste en détail">
+              {summaryBadges(summary).map(({ look, count, word }) => (
+                <li key={look}>
+                  <Badge tone={looks[look].tone} icon={<LookIcon look={look} />} data-results-count={look}>
+                    <strong>{count}</strong> {word}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <div className={s.actions}>
           <ControlButton
             size="row"

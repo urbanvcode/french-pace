@@ -66,7 +66,7 @@ test("reading simulation: no key reaches the browser until it ends", async ({ pa
   const finished = page.waitForResponse((r) => r.url().includes("/api/reading/exam/session") && r.request().postDataJSON().action === "finish");
   await page.getByRole("button", { name: "Valider mes réponses" }).click();
   expect((await (await finished).json()).result.score).toBe(1);
-  await expect(page.getByRole("heading", { name: "Votre bilan", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Votre résultat", exact: true })).toBeVisible();
   expect(await responses.withKeys()).toContainEqual(expect.stringContaining("/api/reading/exam/session"));
 });
 
@@ -156,7 +156,7 @@ test("old attempts: a finished reading attempt opens on its results, as stored",
     },
   });
   await page.goto(`/study/${lessonId}?attempt=${attempt.id}`);
-  await expect(page.getByRole("heading", { name: "Votre bilan", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Votre résultat", exact: true })).toBeVisible();
   await expect(page.getByText("1/12").first()).toBeVisible();
   const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: attempt.id } });
   expect(stored.metaJson).toBe(metaJson);
@@ -189,7 +189,7 @@ test("expired: opening a reading simulation past its deadline shows its results"
     },
   });
   await page.goto(`/study/${lessonId}?attempt=${attempt.id}`);
-  await expect(page.getByRole("heading", { name: "Votre bilan", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Votre résultat", exact: true })).toBeVisible();
   const stored = await db.practiceSession.findUniqueOrThrow({ where: { id: attempt.id } });
   expect(stored.status).toBe("completed");
   expect(stored.score).toBe(1);
@@ -231,7 +231,7 @@ test("old attempts: a finished listening attempt and a finished writing attempt 
     },
   });
   await page.goto(`/exams/${listening.id}?attempt=${old.id}`);
-  await expect(page.getByRole("heading", { name: "Votre bilan", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Votre résultat", exact: true })).toBeVisible();
 
   const config = competencyConfig({ exam: "tef", skill: "writing" });
   const writing = await createCompetencySet(db, config, expressionUnits(config));
