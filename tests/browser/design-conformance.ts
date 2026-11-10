@@ -23,7 +23,8 @@ export type ConformanceState = {
 
 export type Violation = { state: string; rule: string; what: string };
 
-const SHARED = /(ControlButton|Chip|Tabs|SurfaceButton|ChoiceCards|Dialog)-module__/;
+// AnswerRow is the quiz's shared answer row (10.2), used by every quiz screen.
+const SHARED = /(ControlButton|Chip|Tabs|SurfaceButton|ChoiceCards|Dialog|AnswerRow)-module__/;
 
 /** Reads the page against the rules, inside `scope` and any open modal dialog. */
 export async function readConformance(page: Page, scope: string[]): Promise<Omit<Violation, "state">[]> {
@@ -80,7 +81,7 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
             continue;
           }
           // Rows and choice cards take their content's height; compact choices are pills and are checked.
-          if (/SurfaceButton-module__/.test(String(el.className))) continue;
+          if (/(SurfaceButton|AnswerRow)-module__/.test(String(el.className))) continue;
           // The remove « × » inside an attached chip is part of that pill, sized to it (12.15).
           if (el.parentElement && /Chip-module__[^ ]*attached/.test(String(el.parentElement.className))) continue;
           if (/ChoiceCards-module__/.test(String(el.className)) && !el.closest("[class*=ChoiceCards-module__chips]")) continue;

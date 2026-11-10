@@ -481,3 +481,116 @@ test("a popover clicked again while it fades out stays open (shared Popover)", a
   await trigger.click();
   await expect(grid).toHaveCount(0);
 });
+
+/* ---- What the page opens: the activity itself, its popups, the creator, Révision (12.15) ---- */
+
+const shellActivity = { id: "af-shell", skill: "grammar", title: "Le passé composé avec être", minutes: 15, learningStage: "recall", cefrLevel: "B1", guidance: "Accordez le participe avec le sujet.", focusItems: ["être", "accord"] };
+const shellExercise = {
+  format: "interactive", title: "Une journée au passé", instructions: "Choisissez la bonne forme.", hints: [],
+  questions: [0, 1, 2].map((i) => ({ id: `q${i}`, question: `Hier, elle ___ au marché (${i + 1}).`, practiceFormat: "choice", responseType: "choice", options: ["est allée", "a allé", "est allé", "a allée"] })),
+};
+function shellAttempt(status: string, extra: Record<string, unknown> = {}) {
+  return { id: "af-shell-attempt", requestId: "0b1cc982-3a2f-44a0-a03d-b6897a10a402", scheduleId: "activites-fixture", activityId: shellActivity.id, activity: shellActivity, provider: "gemini", responses: {}, revision: 0, feedback: null, helpUsed: false, error: null, createdAt: "2026-11-10T06:00:00Z", completedAt: null, writingPrompt: null, submissions: [], status, exercise: shellExercise, ...extra };
+}
+const shellHistory = [
+  { id: "af-shell-attempt", title: "Une journée au passé", createdAt: "2026-11-10T06:00:00Z", status: "in_progress", helpUsed: false, format: "interactive" },
+  { id: "af-shell-old", title: "Raconter un week-end", createdAt: "2026-11-08T06:00:00Z", status: "completed", helpUsed: true, format: "interactive" },
+];
+async function openShell(page: Page, theme: "light" | "dark", attempt: Record<string, unknown>, width = 1440) {
+  await prepare(page, theme);
+  await page.setViewportSize({ width, height: width > 500 ? 1000 : 844 });
+  const task = { scheduleId: "activites-fixture", dateKey: "2026-11-10", activity: shellActivity };
+  await page.route(/\/api\/scheduled-activities\?.*(schedule|attempt)=/, (route) =>
+    route.fulfill({ json: route.request().url().includes("attempt=") ? { attempt } : { task, resources: null, history: shellHistory, attempt } }),
+  );
+  await page.goto(`/flashcards?tab=activities&schedule=activites-fixture&activity=${shellActivity.id}`);
+  await expect(page.getByRole("region", { name: "Mission planifiée" })).toBeVisible();
+  await settle(page);
+}
+const SHELL = ['[aria-label="Mission planifiée"]', "[data-activites-head]"];
+
+for (const theme of ["light", "dark"] as const) {
+  test(`the open activity holds the design language: ${theme}`, async ({ page }) => {
+    await openShell(page, theme, shellAttempt("in_progress"));
+    await expectConformance(page, SHELL, [
+      { name: "a question" },
+      { name: "the brief open", open: async (p) => p.getByRole("button", { name: "Consigne et objectifs" }).click() },
+      {
+        name: "« Vos pratiques »",
+        open: async (p) => p.getByRole("button", { name: /^Historique \(/ }).click(),
+        close: async (p) => p.keyboard.press("Escape"),
+      },
+    ]);
+    const low = (await measureTextContrast(page, SHELL)).filter((r) => r.ratio < r.needs);
+    expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+  });
+
+  test(`a failed preparation says so, offers « Réessayer » and stops the clock: ${theme}`, async ({ page }) => {
+    await openShell(page, theme, shellAttempt("failed", { exercise: null, error: "La préparation n’a pas abouti." }));
+    const notice = page.locator("[data-preparation-failed]");
+    await expect(notice).toContainText("La préparation n’a pas abouti");
+    await expect(notice.getByRole("button", { name: "Réessayer" })).toBeVisible();
+    await expect(page.getByText("Temps écoulé")).toHaveCount(0);
+    await expectConformance(page, SHELL, [{ name: "failed" }]);
+    const low = (await measureTextContrast(page, SHELL)).filter((r) => r.ratio < r.needs);
+    expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+  });
+
+  test(`a preparation under way shows its progress: ${theme}`, async ({ page }) => {
+    await openShell(page, theme, shellAttempt("generating", { exercise: null }));
+    await expect(page.locator("[data-preparing]")).toBeVisible();
+    await expectConformance(page, SHELL, [{ name: "preparing" }]);
+  });
+
+  test(`the creator, the delete confirmation and Révision hold the design language: ${theme}`, async ({ page }) => {
+    await open(page, theme);
+    await expectConformance(page, SCOPE, [
+      {
+        name: "creator step 1",
+        open: async (p) => p.getByRole("button", { name: "Créer une activité pour aujourd’hui" }).click(),
+      },
+      {
+        name: "creator step 2",
+        open: async (p) => p.getByRole("dialog").getByRole("button", { name: "Continuer" }).click(),
+        close: async (p) => p.keyboard.press("Escape"),
+      },
+      {
+        name: "delete confirmation",
+        open: async (p) => {
+          await p.locator(`${GRID} article[data-custom]`).first().hover();
+          await p.getByRole("button", { name: /^Supprimer l’activité personnalisée/ }).first().click();
+        },
+        close: async (p) => p.keyboard.press("Escape"),
+      },
+      { name: "Révision", open: async (p) => p.getByRole("tab", { name: "Révision" }).click() },
+      { name: "Révision history", open: async (p) => p.getByRole("tab", { name: /Historique/ }).click() },
+    ]);
+  });
+}
+
+for (const width of [1440, 1024, 768, 390])
+  test(`the open activity fits: ${width}`, async ({ page }) => {
+    await openShell(page, "light", shellAttempt("in_progress"), width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole("button", { name: /^Historique \(/ }).click();
+    const menu = page.getByRole("region", { name: "Historique de cette activité" });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+  });
+
+test("keyboard: the switch, the tabs and every card's actions are reachable, focus stays visible", async ({ page }) => {
+  await open(page);
+  const first = page.locator(`${GRID} article`).first();
+  const ring = first.getByRole("button", { name: /^Marquer comme (non )?terminée/ });
+  await ring.focus();
+  await expect(ring).toBeFocused();
+  expect(await ring.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+  // On through the name (its words are focusable for their cards) to the card's main action.
+  const main = first.locator("footer").getByRole("button").filter({ hasText: /\S/ });
+  for (let i = 0; i < 12 && !(await main.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest("article"))).toBe(true);
+  }
+  await expect(main).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/schedule=/);
+});

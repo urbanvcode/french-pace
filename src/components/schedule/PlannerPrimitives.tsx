@@ -1,10 +1,11 @@
 "use client";
 import Chip from "@/components/ui/Chip";
 import Dialog from "@/components/ui/Dialog";
-import { CorrectIcon, iconSize } from "@/components/ui/icons";
+import { CloseIcon, CorrectIcon, iconSize } from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
 import s from "./PlannerPrimitives.module.css";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import { X, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import TooltipButton from "@/components/ui/TooltipButton";
 import dialogStyles from "./PlannerDialog.module.css";
@@ -152,14 +153,9 @@ export function PlannerDialog({
             <InteractiveText text={title} />
           </span>
         </h2>
-        <TooltipButton
-          className="pl-icon-button"
-          tooltip="Fermer"
-          aria-label="Fermer"
-          onClick={onClose}
-        >
-          <X size={20} />
-        </TooltipButton>
+        <ControlButton variant="icon" tooltip="Fermer" aria-label="Fermer" onClick={onClose}>
+          <CloseIcon size={iconSize.md} />
+        </ControlButton>
       </header>
       <div
         className={`pl-dialog-body ${dialogStyles.body}`}

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { AddIcon, AiIcon, BackIcon, ContinueIcon, DurationIcon, EditIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
 import Chip from "@/components/ui/Chip";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import ControlButton from "@/components/ui/ControlButton";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
@@ -250,7 +251,7 @@ export default function OnDemandActivity({
                   { id: 1, label: "L’activité" },
                   { id: 2, label: "À votre rythme" },
                 ].map(({ id, label }) => (
-                  <button
+                  <SurfaceButton
                     key={id}
                     type="button"
                     disabled={busy}
@@ -259,7 +260,7 @@ export default function OnDemandActivity({
                   >
                     <span>{id}</span>
                     {label}
-                  </button>
+                  </SurfaceButton>
                 ))}
               </nav>
             </div>
@@ -313,8 +314,7 @@ export default function OnDemandActivity({
                     },
                     { id: "speaking", label: "Expression orale", hint: "Apprendre quoi dire", icon: Mic },
                   ].map(({ id, label, hint, icon: Icon }) => (
-                    <button
-                      type="button"
+                    <SurfaceButton
                       key={id}
                       className={`${s.skill} ${skill === id ? s.selected : ""}`}
                       style={{ "--choice": skillColorFor(id) } as CSSProperties}
@@ -327,7 +327,7 @@ export default function OnDemandActivity({
                       </span>
                       <strong>{label}</strong>
                       <small>{hint}</small>
-                    </button>
+                    </SurfaceButton>
                   ))}
                 </div>
               </div>
@@ -381,7 +381,7 @@ export default function OnDemandActivity({
                             hint: "Un avis, ses raisons et une réponse à ceux qui pensent autrement",
                           },
                         ].map((item) => (
-                          <button
+                          <SurfaceButton
                             key={item.id}
                             type="button"
                             className={`${s.format} ${listeningPresentation === item.id ? s.formatSelected : ""}`}
@@ -405,7 +405,7 @@ export default function OnDemandActivity({
                               <strong>{item.label}</strong>
                               <small>{item.hint}</small>
                             </span>
-                          </button>
+                          </SurfaceButton>
                         ))}
                       </div>
                       {listeningPresentation !== "dialogue" && (
@@ -445,7 +445,7 @@ export default function OnDemandActivity({
                       </div>
                       <div className={s.formats}>
                         {speakingTaskCatalog[speakingExam].tasks.map((task) => (
-                          <button
+                          <SurfaceButton
                             key={task.id}
                             type="button"
                             className={`${s.format} ${speakingTask === task.id ? s.formatSelected : ""}`}
@@ -467,7 +467,7 @@ export default function OnDemandActivity({
                                 , {Math.round((task.timeSec / 60) * 10) / 10} min
                               </small>
                             </span>
-                          </button>
+                          </SurfaceButton>
                         ))}
                       </div>
                     </div>
@@ -499,7 +499,7 @@ export default function OnDemandActivity({
                       </div>
                       <div className={s.formats}>
                         {writingTaskCatalog[writingExam].tasks.map((task) => (
-                          <button
+                          <SurfaceButton
                             key={task.id}
                             type="button"
                             className={`${s.format} ${writingTask === task.id ? s.formatSelected : ""}`}
@@ -520,7 +520,7 @@ export default function OnDemandActivity({
                                   : ""}
                               </small>
                             </span>
-                          </button>
+                          </SurfaceButton>
                         ))}
                       </div>
                     </div>
@@ -605,7 +605,7 @@ export default function OnDemandActivity({
                               ] as readonly string[]
                             ).includes(id);
                           return (
-                            <button
+                            <SurfaceButton
                               key={id}
                               type="button"
                               disabled={unfit}
@@ -651,7 +651,7 @@ export default function OnDemandActivity({
                                     : hint}
                                 </small>
                               </span>
-                            </button>
+                            </SurfaceButton>
                           );
                         })}
                       </div>

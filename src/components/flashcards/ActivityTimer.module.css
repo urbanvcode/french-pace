@@ -1,42 +1,24 @@
+/* The activity's clock (12.15): a quiet capsule in the head, its pause a round icon. Tokens only. */
 .timer {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--muted);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
 }
 .reading {
   display: grid;
-  gap: 2px;
 }
 .caption {
-  font-size: 10px;
+  font-size: var(--type-xxs);
   white-space: nowrap;
 }
 .time {
-  font-size: 17px;
+  font-size: var(--type-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-}
-.control {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-}
-.control:hover {
-  background: var(--line);
-}
-.control:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
 }
