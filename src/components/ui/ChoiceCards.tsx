@@ -13,7 +13,7 @@ export default function ChoiceCards<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string; detail?: string; icon?: ReactNode }[];
+  options: { value: T; label: string; detail?: string; icon?: ReactNode; /** Its accessible name, when the visible words aren't enough. */ name?: string }[];
   onChange: (value: T) => void;
   disabled?: boolean;
   compact?: boolean;
@@ -27,6 +27,7 @@ export default function ChoiceCards<T extends string>({
             key={option.value}
             type="button"
             aria-pressed={value === option.value}
+            aria-label={option.name}
             className={`${s.choice} ${value === option.value ? s.selected : ""}`}
             onClick={() => onChange(option.value)}
           >

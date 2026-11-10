@@ -2,12 +2,13 @@ import { test, expect } from "./fixtures";
 
 test("visible study choices update the existing form and replace native dropdowns", async ({page}) => {
   await page.goto("/settings");
-  await page.getByRole("tab", {name: "Apprentissage et accessibilité", exact: true}).click();
-  const level = page.getByRole("radiogroup", {name: "Niveau CECR par défaut", exact: true});
-  await level.getByRole("radio", {name: "B2", exact: true}).click();
-  await expect(level.getByRole("radio", {name: "B2", exact: true})).toBeChecked();
-  await level.getByRole("radio", {name: "B2", exact: true}).press("ArrowRight");
-  await expect(level.getByRole("radio", {name: "C1", exact: true})).toBeChecked();
+  // 12.10: the tab is « Apprentissage », and the level is the shared Tabs (role tab), not radio tiles.
+  await page.getByRole("tab", {name: "Apprentissage", exact: true}).click();
+  const level = page.getByRole("tablist", {name: "Niveau CECR par défaut", exact: true});
+  await level.getByRole("tab", {name: "B2", exact: true}).click();
+  await expect(level.getByRole("tab", {name: "B2", exact: true})).toHaveAttribute("aria-selected", "true");
+  await level.getByRole("tab", {name: "B2", exact: true}).press("ArrowRight");
+  await expect(level.getByRole("tab", {name: "C1", exact: true})).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("select")).toHaveCount(0);
   await page.screenshot({path: "test-results/visible-creation-options.png", fullPage:true});
   await page.setViewportSize({width:390,height:844});

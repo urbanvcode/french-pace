@@ -201,7 +201,7 @@ export default function ElevenLabsLab({
     <section className={s.section} aria-label="Connexion ElevenLabs">
       <div className={s.sectionHeading}>
         <div>
-          <span className={s.eyebrow}>ELEVENLABS · CONNEXION PRIVÉE</span>
+          <span className={s.eyebrow}>ElevenLabs · connexion privée</span>
           <h2>Des voix françaises, un dialogue complet</h2>
           <p>
             Eleven v4 · voix fixe par personnage · balises motivées par la scène
