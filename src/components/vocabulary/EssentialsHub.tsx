@@ -1,54 +1,92 @@
 "use client";
 
-
-import VisualSelect from "@/components/ui/VisualSelect";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Apple, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Compass, CookingPot, Headphones, Hash, House, Lightbulb, LoaderCircle, Palette, RefreshCw, Ruler, Search, Shirt, Sparkles, SpellCheck, Utensils, Volume2, X, Image as ImageIcon, CalendarDays } from "lucide-react";
-import Link from "next/link";
-import { ErrorMessage, ManualExchange, post } from "@/components/ui";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useSearchParams } from "next/navigation";
+import Badge from "@/components/ui/Badge";
+import Chip, { ChipRow } from "@/components/ui/Chip";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import SearchField from "@/components/ui/SearchField";
+import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import t from "@/components/ui/Type.module.css";
+import {
+  AiIcon,
+  AllCategoriesIcon,
+  BackIcon,
+  ContinueIcon,
+  EssentialsIcon,
+  GoIcon,
+  HintIcon,
+  LevelIcon,
+  LoadingIcon,
+  NextIcon,
+  PlayIcon,
+  PreviousIcon,
+  QuestionsIcon,
+  SearchIcon,
+  SelectedIcon,
+  StatusIcon,
+  UpcomingIcon,
+  WordIcon,
+  essentialCategoryIcons,
+  iconSize,
+} from "@/components/ui/icons";
+import { ErrorMessage, post } from "@/components/ui";
 import { Confirmation } from "@/components/ui/Dialog";
 import EssentialsQuiz from "@/components/vocabulary/EssentialsQuiz";
 import NeighborhoodMap from "@/components/vocabulary/EssentialsMap";
 import type { EssentialSession } from "@/components/vocabulary/essentials-quiz";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { EssentialsExamples, ReferenceLayout } from "@/components/vocabulary/EssentialsReference";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import { playFrenchAudio } from "@/lib/audioSettings";
-import type { EssentialCategory, EssentialExample, EssentialTerm, EssentialTopic } from "@/lib/vocabulary-essentials";
+import type { EssentialCategory, EssentialTopic } from "@/lib/vocabulary-essentials";
 import type { Provider } from "@/lib/ai/client";
+import s from "./EssentialsHub.module.css";
 
 type EssentialProgress = { startedAt: string; lastOpenedAt: string; learnedAt: string | null; lastScore: number | null; lastQuestionCount: number | null; lastPracticeAt: string | null };
-type EssentialsData = { categories: { id: EssentialCategory; title: string; description: string }[]; topics: (Omit<EssentialTopic, "drills"> & { drillCount: number })[]; progress: Record<string, EssentialProgress>; activeSession: EssentialSession | null; otherRevisionActive: boolean };
-type View = "browse" | "quiz";
-type VocabularyImage = { french: string; english: string; imageUrl: string; fileUrl: string; title: string; artist: string; license: string; licenseUrl: string };
+type Topic = Omit<EssentialTopic, "drills"> & { drillCount: number };
+type EssentialsData = { categories: { id: EssentialCategory; title: string; description: string }[]; topics: Topic[]; progress: Record<string, EssentialProgress>; activeSession: EssentialSession | null; otherRevisionActive: boolean };
+type Level = "Tous" | "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
 
-const categoryIcons: Record<EssentialCategory, typeof Hash> = { numbers: Hash, dates: Clock3, space: Compass, colors: Palette, amounts: Ruler, alphabet: SpellCheck, clothing: Shirt, kitchen: CookingPot, cooking: Utensils, housing: House, home: House, food: Apple };
-const colorValues: Record<string, string> = { rouge: "#cf4f4f", bleu: "#477db8", vert: "#39855d", jaune: "#ecc94b", orange: "#ed913d", marron: "#8a6249", noir: "#272b2a", blanc: "#fff", gris: "#9aa3a1", rose: "#df8ea6", violet: "#8e6ab0", beige: "#d8c5a3", crème: "#f4e8c8", turquoise: "#37a9a0", bordeaux: "#722f37", marine: "#23395b", ciel: "#87ceeb", olive: "#708238", kaki: "#85804a", doré: "#c9a227", argenté: "#a8abad", écarlate: "#d21f3c", vermillon: "#e34234", corail: "#ff7f50", fuchsia: "#d0008f", indigo: "#4b0082", lavande: "#b57edc", lilas: "#c8a2c8", mauve: "#b784a7", prune: "#701c50", aubergine: "#614051", pêche: "#ffcba4", saumon: "#fa8072", rouille: "#b7410e", sable: "#c2b280", ivoire: "#fffff0", écru: "#c8ad7f", moutarde: "#d4a017", jade: "#00a86b", azur: "#007fff", cyan: "#00ffff", magenta: "#ff00ff", bronze: "#cd7f32", cuivré: "#b87333" };
-function frenchText(text: string, className?: string) { return <InteractiveText text={text} className={className || ""} />; }
+const LEVELS: Level[] = ["Tous", "A1", "A2", "B1", "B2", "C1", "C2"];
+const order = (n: number) => ({ "--motion-order": n }) as CSSProperties;
+function normalizeSearch(value: string) { return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("fr"); }
+function searchable(topic: Topic) { return normalizeSearch([topic.title, topic.summary, topic.lessonFrench, topic.lessonEnglish, ...(topic.searchTerms || []), ...topic.terms.flatMap((term) => [term.french, term.english]), ...topic.examples.flatMap((example) => [example.french, example.english])].join(" ")); }
 function formatDate(value?: string | null) { return value ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(value)) : ""; }
-function shuffle<T>(items: T[]) { const result = [...items]; for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; } return result; }
-function normalizeSearch(value: string) { return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr"); }
-function searchable(topic: EssentialsData["topics"][number]) { return normalizeSearch([topic.title, topic.summary, topic.lessonFrench, topic.lessonEnglish, ...(topic.searchTerms || []), ...topic.terms.flatMap((term) => [term.french, term.english]), ...topic.examples.flatMap((example) => [example.french, example.english])].join(" ")); }
+const french = (text: string) => <InteractiveText text={text} className="" />;
 
+/** Puts the open notion in the address without a server round trip, so Back returns to the shelf. */
+function setTopicParam(id: string | null) {
+  const query = new URLSearchParams(window.location.search);
+  if (id) query.set("topic", id);
+  else query.delete("topic");
+  window.history.pushState(null, "", `/vocabulary?${query}`);
+}
+
+/**
+ * Repères essentiels, rethought (12.9; the user: "Completely rethink"). Two places instead of a list
+ * beside a pane: the shelf shows every notion at once, grouped by theme, as cards that say their
+ * level and where you are with them; a notion opens as its own page at the full width, read top to
+ * bottom (what to remember, the reference, examples), with its practice in its head and a way to the
+ * next notion at its foot. The practice itself is the shared quiz, unchanged.
+ */
 export default function EssentialsHub() {
   const { provider, ready } = useAIProvider();
+  const params = useSearchParams();
+  const topicId = params.get("topic") || "";
   const [data, setData] = useState<EssentialsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<EssentialCategory | "all">("all");
-  const [level, setLevel] = useState("Tous");
-  const [topicPage, setTopicPage] = useState(1);
-  const [selectedId, setSelectedId] = useState("");
-  const [view, setView] = useState<View>("browse");
+  const [level, setLevel] = useState<Level>("Tous");
   const [session, setSession] = useState<EssentialSession | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showCloseDialog, setShowCloseDialog] = useState(false);
-  const [aiCount, setAiCount] = useState(5);
-  const [generatedExamples, setGeneratedExamples] = useState<Record<string, EssentialExample[]>>({});
-  const [examplePrompt, setExamplePrompt] = useState("");
-  const [exampleResponse, setExampleResponse] = useState("");
-  const [examplesBusy, setExamplesBusy] = useState(false);
-  const exampleExchangeRef = useRef<HTMLDivElement>(null);
+  const [aiCount, setAiCount] = useState<"5" | "10" | "20">("5");
+  const top = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (resume = true) => {
     setLoading(true);
@@ -57,215 +95,373 @@ export default function EssentialsHub() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Impossible de charger les repères essentiels.");
       setData(result as EssentialsData);
-      if (result.topics?.length) setSelectedId((current) => current || result.topics[0].id);
-      if (resume && result.activeSession) {
-        setSession(result.activeSession);
-        setView("quiz");
-      } else if (resume) { setSession(null); setView("browse"); }
+      if (resume && result.activeSession) setSession(result.activeSession);
+      else if (resume) setSession(null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de charger le catalogue."); }
     finally { setLoading(false); }
   }, []);
-
   useEffect(() => { void load(); }, [load]);
 
-  const topics = data?.topics || [];
-  const selected = topics.find((topic) => topic.id === selectedId) || null;
+  const topics = useMemo(() => data?.topics || [], [data]);
+  const progressFor = (id: string) => data?.progress[id];
   const filtered = useMemo(() => topics.filter((topic) => (category === "all" || topic.category === category) && (level === "Tous" || topic.level === level || topic.terms.some((term) => term.level === level)) && (!query.trim() || searchable(topic).includes(normalizeSearch(query.trim())))), [topics, category, level, query]);
-  const topicPageSize = 8;
-  const pageCount = Math.max(1, Math.ceil(filtered.length / topicPageSize));
-  const visibleTopics = filtered.slice((topicPage - 1) * topicPageSize, topicPage * topicPageSize);
-  useEffect(() => setTopicPage(1), [query, category, level]);
-  useEffect(() => { if (topicPage > pageCount) setTopicPage(pageCount); }, [topicPage, pageCount]);
-  const progressFor = (topicId: string) => data?.progress[topicId];
+  const selected = topics.find((topic) => topic.id === topicId) || null;
 
-  async function chooseTopic(topicId: string) {
-    setSelectedId(topicId); setError(""); setExamplePrompt(""); setExampleResponse("");
+  async function open(id: string | null) {
+    setTopicParam(id);
+    setError("");
+    requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
+    if (!id) return;
     try {
-      const result = await post<{ progress: EssentialProgress }>("/api/vocabulary/essentials", { action: "openTopic", topicId });
-      setData((current) => current ? { ...current, progress: { ...current.progress, [topicId]: result.progress } } : current);
+      const result = await post<{ progress: EssentialProgress }>("/api/vocabulary/essentials", { action: "openTopic", topicId: id });
+      setData((current) => current ? { ...current, progress: { ...current.progress, [id]: result.progress } } : current);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible d’ouvrir cette notion."); }
   }
-
-  async function markLearned(topic: EssentialsData["topics"][number], learned: boolean) {
+  async function markLearned(topic: Topic, learned: boolean) {
     setError("");
     try {
       const result = await post<{ progress: EssentialProgress }>("/api/vocabulary/essentials", { action: "markLearned", topicId: topic.id, learned });
       setData((current) => current ? { ...current, progress: { ...current.progress, [topic.id]: result.progress } } : current);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer votre progression."); }
   }
-
-  async function refreshExamples(response?: string) {
-    if (!selected || examplesBusy) return;
-    setExamplesBusy(true); setError("");
-    try {
-      const previousExamples = generatedExamples[selected.id] || selected.examples;
-      const result = await post<{ prompt?: string; examples?: EssentialExample[] }>("/api/vocabulary/essentials", { action: "generateExamples", topicId: selected.id, provider: provider as Provider, response, avoid: previousExamples.map((example) => example.french) });
-      if (result.prompt) {
-        setExamplePrompt(result.prompt);
-        requestAnimationFrame(() => exampleExchangeRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
-        return;
-      }
-      if (!result.examples?.length) throw new Error("Aucune phrase n’a été générée. Réessayez.");
-      setGeneratedExamples((current) => ({ ...current, [selected.id]: result.examples! }));
-      setExamplePrompt(""); setExampleResponse("");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de générer de nouvelles phrases."); }
-    finally { setExamplesBusy(false); }
-  }
-
-  async function startPractice(source: "curated" | "ai") {
-    if (!selected || busy) return;
+  async function startPractice(topic: Topic, source: "curated" | "ai") {
+    if (busy) return;
     setBusy(true); setError("");
     try {
-      const result = await post<{ session?: EssentialSession }>("/api/vocabulary/essentials", { action: "start", topicId: selected.id, source, count: aiCount, provider: provider as Provider });
+      const result = await post<{ session?: EssentialSession }>("/api/vocabulary/essentials", { action: "start", topicId: topic.id, source, count: Number(aiCount), provider: provider as Provider });
       if (!result.session) throw new Error("La séance n’a pas pu être préparée.");
-      setSession(result.session); setView("quiz");
+      setSession(result.session);
       setData((current) => current ? { ...current, activeSession: result.session! } : current);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de préparer les questions."); }
     finally { setBusy(false); }
   }
-
   async function closeSession() {
     if (!session || busy) return;
     setBusy(true); setError("");
     try {
       await post("/api/vocabulary/essentials", { action: "close", sessionId: session.id });
-      setSession(null); setView("browse"); setShowCloseDialog(false); await load();
+      setSession(null); setShowCloseDialog(false); await load(false);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de fermer la séance."); }
     finally { setBusy(false); }
   }
 
-  if (loading && !data) return <section className="essentials-hub panel essentials-loading"><LoaderCircle size={22} className="essentials-spin" /><span>Préparation du catalogue…</span></section>;
+  if (loading && !data)
+    return (
+      <Surface as="section" material="panel" padding="none" className={s.loading} role="status">
+        <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" />
+        <span className={t.meta}>Préparation du catalogue…</span>
+      </Surface>
+    );
 
-  return <section className="essentials-hub" aria-label="Repères essentiels de français">
-    {error && <div className="essentials-error" role="alert"><ErrorMessage message={error} /></div>}
-    {view === "quiz" && session ? <section className="essentials-session">
-      <EssentialsQuiz key={session.id} session={session} onExit={() => setShowCloseDialog(true)} onFinished={() => void load(false)} onBack={() => { setSession(null); setView("browse"); void load(); }} />
-      <Confirmation open={showCloseDialog} destructive onCancel={() => { if (!busy) setShowCloseDialog(false); }} onConfirm={() => void closeSession()} title="Fermer cette séance ?" description="Votre progression actuelle ne sera pas ajoutée à l’historique. Vous pourrez reprendre cette notion plus tard." cancelLabel="Continuer la séance" confirmLabel="Fermer sans historique" />
-    </section> : <>
-      <div className="essentials-heading"><div><span className="eyebrow">APPRENDRE À SON RYTHME</span><h2>Les repères essentiels</h2><p>Nombres, espace et mots pratiques : explorez, écoutez et apprenez à partir de situations concrètes.</p></div><span className="essentials-heading-mark"><Compass size={22} /></span></div>
-      {data?.activeSession && <div className="essentials-resume"><span><Clock3 size={18} /></span><div><b>Une séance est en cours</b><small>{data.activeSession.meta.topicTitles?.[0]} · {data.activeSession.questions.filter((question) => question.answer).length} / {data.activeSession.questionCount} questions traitées</small></div><button type="button" className="button primary" onClick={() => { setSession(data.activeSession); setView("quiz"); }}>Reprendre <ArrowRight size={14} /></button></div>}
-      {data?.otherRevisionActive && <div className="essentials-active-notice"><Clock3 size={16} /><span>Une autre séance est en cours. Terminez-la ou fermez-la avant de commencer un nouvel entraînement.</span><Link href="/flashcards">Ouvrir la séance <ArrowRight size={13} /></Link></div>}
-      <div className="essentials-workspace">
-        <section className="essentials-browser" aria-label="Parcourir les notions"><div className="essentials-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un mot, une notion ou une traduction…" aria-label="Rechercher dans les repères essentiels" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche"><X size={15} /></button>}</div>
-          <div className="essentials-category-filters" aria-label="Filtrer par thème"><button type="button" className={category === "all" ? "active" : ""} onClick={() => setCategory("all")}>Tout <small>{topics.length}</small></button>{data?.categories.map((item) => { const Icon = categoryIcons[item.id]; const count = topics.filter((topic) => topic.category === item.id).length; return <button type="button" key={item.id} className={category === item.id ? "active" : ""} onClick={() => setCategory(item.id)}><Icon size={14} />{item.title}<small>{count}</small></button>; })}</div>
-          <div className="essentials-browser-toolbar"><span>NIVEAU</span>{["Tous", "A1", "A2", "B1", "B2", "C1", "C2"].map((item) => <button type="button" key={item} className={level === item ? "active" : ""} onClick={() => setLevel(item)}>{item}</button>)}<small>{filtered.length} résultat{filtered.length === 1 ? "" : "s"}</small></div>
-          <div className="essentials-topic-list">{filtered.length ? visibleTopics.map((topic) => { const Icon = categoryIcons[topic.category]; const status = progressFor(topic.id); return <button type="button" key={topic.id} className={`essentials-topic-row ${selectedId === topic.id ? "selected" : ""}`} aria-pressed={selectedId === topic.id} onClick={() => void chooseTopic(topic.id)}><span className="essentials-topic-icon"><Icon size={17} /></span><span className="essentials-topic-copy"><span><b>{topic.title}</b><em>{topic.level}</em></span><small>{topic.summary}</small>{status?.lastScore !== null && status?.lastScore !== undefined && <small className="essentials-topic-progress">Dernier résultat : {status.lastScore}/{status.lastQuestionCount ?? 0}</small>}</span><ChevronRight size={16} /></button>; }) : <div className="essentials-empty"><Search size={20} /><b>Aucune notion trouvée</b><p>Essayez un autre mot ou retirez un filtre.</p></div>}</div>
-          {pageCount > 1 && <nav className="essentials-topic-pagination" aria-label="Pages des notions"><button type="button" className="button small" disabled={topicPage <= 1} onClick={() => setTopicPage((page) => Math.max(1, page - 1))}><ChevronLeft size={14} /> Précédent</button><span>Page <b>{topicPage}</b> sur {pageCount}</span><button type="button" className="button small" disabled={topicPage >= pageCount} onClick={() => setTopicPage((page) => Math.min(pageCount, page + 1))}>Suivant <ChevronRight size={14} /></button></nav>}
+  return (
+    <section className={s.root} aria-label="Repères essentiels de français" data-essentials-view={session ? "quiz" : selected ? "topic" : "shelf"}>
+      <div ref={top} className={s.anchor} />
+      {error && <ErrorMessage message={error} />}
+      {session ? (
+        <section className={s.session}>
+          <EssentialsQuiz key={session.id} session={session} onExit={() => setShowCloseDialog(true)} onFinished={() => void load(false)} onBack={() => { setSession(null); void load(false); }} />
+          <Confirmation open={showCloseDialog} destructive onCancel={() => { if (!busy) setShowCloseDialog(false); }} onConfirm={() => void closeSession()} title="Fermer cette séance ?" description="Votre progression actuelle ne sera pas ajoutée à l’historique. Vous pourrez reprendre cette notion plus tard." cancelLabel="Continuer la séance" confirmLabel="Fermer sans historique" />
         </section>
-        <section className="essentials-study" aria-label="Apprendre la notion sélectionnée">{selected ? <>
-          <header className="essentials-study-header"><div><span className="essentials-category-kicker">{selected.categoryLabel} <i>·</i> {selected.level}</span><h2>{selected.title}</h2><p>{selected.summary}</p></div><button type="button" className="essentials-level-badge" aria-label={`Niveau ${selected.level}`}>{selected.level}</button></header>
-          <div className="essentials-study-content"><section className="essentials-lesson"><span className="essentials-section-label"><BookOpen size={14} /> À RETENIR</span><p lang="fr">{frenchText(selected.lessonFrench)}</p><small lang="en">{selected.lessonEnglish}</small><div className="essentials-tip"><Lightbulb size={16} /><div><b>Repère utile</b><p lang="fr">{frenchText(selected.tipFrench)}</p><small lang="en">{selected.tipEnglish}</small></div></div></section>
-            <ReferenceLayout topic={selected} />
-            {selected.id === "espace-positions" && <NeighborhoodMap />}
-            <section className="essentials-examples"><div className="essentials-examples-heading"><span className="essentials-section-label">EN SITUATION</span><button type="button" className="button small" disabled={examplesBusy || !ready} aria-label="Générer de nouvelles phrases avec les mots de cette notion" onClick={() => void refreshExamples()}>{examplesBusy ? <LoaderCircle size={14} className="essentials-spin" /> : <RefreshCw size={14} />}{examplesBusy ? "Génération…" : "Nouvelles phrases"}</button></div>{examplePrompt && <div className="essentials-manual" ref={exampleExchangeRef} role="region" aria-label="Générer des phrases avec votre compte IA"><p className="muted">Votre fournisseur IA n’est pas connecté. Copiez la demande, collez sa réponse JSON ici : les nouvelles phrases utiliseront les mots de cette notion.</p><ManualExchange prompt={examplePrompt} response={exampleResponse} setResponse={setExampleResponse} placeholder={'{"examples":[{"french":"…","english":"…"},{"french":"…","english":"…"},{"french":"…","english":"…"}]}'} /><button type="button" className="button primary small" disabled={examplesBusy || !exampleResponse.trim()} onClick={() => void refreshExamples(exampleResponse)}>{examplesBusy ? <LoaderCircle size={13} className="essentials-spin" /> : <Sparkles size={13} />}Utiliser ces phrases</button></div>}{(generatedExamples[selected.id] || selected.examples).map((example, exampleIndex) => <ExampleRow key={`${selected.id}-example-${exampleIndex}`} example={example} terms={selected.terms} highlightNumbers={selected.category === "numbers"} />)}</section>
+      ) : selected ? (
+        <TopicPage
+          key={selected.id}
+          topic={selected}
+          progress={progressFor(selected.id)}
+          neighbours={neighbours(filtered.some((topic) => topic.id === selected.id) ? filtered : topics, selected.id)}
+          busy={busy}
+          practiceBlocked={!!data?.otherRevisionActive}
+          aiReady={ready || provider === "manual"}
+          aiCount={aiCount}
+          setAiCount={setAiCount}
+          onBack={() => void open(null)}
+          onOpen={(id) => void open(id)}
+          onLearned={(learned) => void markLearned(selected, learned)}
+          onPractice={(source) => void startPractice(selected, source)}
+        />
+      ) : (
+        <Shelf
+          data={data}
+          filtered={filtered}
+          query={query}
+          setQuery={setQuery}
+          category={category}
+          setCategory={setCategory}
+          level={level}
+          setLevel={setLevel}
+          progressFor={progressFor}
+          onOpen={(id) => void open(id)}
+          onResume={() => data?.activeSession && setSession(data.activeSession)}
+        />
+      )}
+    </section>
+  );
+}
+
+function neighbours(list: Topic[], id: string) {
+  const index = list.findIndex((topic) => topic.id === id);
+  return { previous: index > 0 ? list[index - 1] : null, next: index >= 0 && index < list.length - 1 ? list[index + 1] : null };
+}
+
+/* ───────────── The shelf ───────────── */
+
+function Shelf({ data, filtered, query, setQuery, category, setCategory, level, setLevel, progressFor, onOpen, onResume }: {
+  data: EssentialsData | null;
+  filtered: Topic[];
+  query: string;
+  setQuery: (value: string) => void;
+  category: EssentialCategory | "all";
+  setCategory: (value: EssentialCategory | "all") => void;
+  level: Level;
+  setLevel: (value: Level) => void;
+  progressFor: (id: string) => EssentialProgress | undefined;
+  onOpen: (id: string) => void;
+  onResume: () => void;
+}) {
+  const topics = data?.topics || [];
+  const learned = topics.filter((topic) => progressFor(topic.id)?.learnedAt).length;
+  const groups = (data?.categories || []).map((item) => ({ ...item, topics: filtered.filter((topic) => topic.category === item.id) })).filter((group) => group.topics.length);
+  const active = data?.activeSession;
+  let index = 0;
+  return (
+    <>
+      <Surface as="header" material="panel" padding="none" tint="vocabulary" className={`${s.shelfHead} motion-enter`} style={order(0)}>
+        <div className={s.shelfTitle}>
+          <RowMark icon={EssentialsIcon} tone="vocabulary" size="lg" />
+          <div className={s.stack}>
+            <h2 className={t.panelTitle}>Les repères essentiels</h2>
+            <p className={`${t.meta} ${s.muted}`}>Nombres, dates, couleurs, mots de la maison… Ouvrez une notion, écoutez-la, puis vérifiez vos acquis.</p>
           </div>
-          <footer className="essentials-study-footer"><div className="essentials-learn-state"><span>{progressFor(selected.id)?.learnedAt ? <CheckCircle2 size={16} /> : <BookOpen size={16} />}</span><div><b>{progressFor(selected.id)?.learnedAt ? "Notion marquée comme apprise" : "À votre rythme"}</b><small>{progressFor(selected.id)?.lastPracticeAt ? `Dernier entraînement · ${formatDate(progressFor(selected.id)?.lastPracticeAt)}` : "Apprenez d’abord, puis vérifiez vos acquis."}</small></div><button type="button" className="button small" onClick={() => void markLearned(selected, !progressFor(selected.id)?.learnedAt)}>{progressFor(selected.id)?.learnedAt ? "Retirer le statut" : "Marquer comme appris"}</button></div>
-            <div className="essentials-practice-block"><div><span className="essentials-section-label"><Headphones size={14} /> PASSER À LA PRATIQUE</span><p>Des questions contextualisées, avec correction immédiate.</p></div><div className="essentials-practice-actions"><button type="button" className="button" disabled={busy || data?.otherRevisionActive} onClick={() => void startPractice("curated")}><BookOpen size={15} /> Pratique guidée <small>{selected.drillCount} questions</small></button><div className="essentials-ai-controls"><label htmlFor="essentials-ai-count">Questions</label><VisualSelect id="essentials-ai-count" value={aiCount} onChange={(event) => setAiCount(Number(event.target.value))} aria-label="Choix"><option value={5}>5</option><option value={10}>10</option><option value={20}>20</option></VisualSelect><button type="button" className="button primary" disabled={busy || data?.otherRevisionActive || (!ready && provider !== "manual")} onClick={() => void startPractice("ai")}>{busy ? <LoaderCircle size={15} className="essentials-spin" /> : <Sparkles size={15} />}Questions avec l’IA</button></div></div></div>
-          </footer>
-        </> : <div className="essentials-study-empty"><span><Compass size={23} /></span><b>Choisissez une notion à explorer</b><p>Parcourez les thèmes ou recherchez un mot. Chaque fiche propose des explications, des exemples et un entraînement.</p></div>}</section>
+          <dl className={s.tally} aria-label="Votre progression">
+            <dt className={t.meta}>Notions apprises</dt>
+            <dd>
+              <span className={s.tallyValue}>{learned}</span>
+              <span className={t.meta}> / {topics.length}</span>
+            </dd>
+          </dl>
+        </div>
+        {active && (
+          <div className={s.resume}>
+            <UpcomingIcon size={iconSize.md} aria-hidden="true" className={s.resumeMark} />
+            <span className={s.stack}>
+              <span className={t.label}>Une séance est en cours</span>
+              <span className={`${t.meta} ${s.muted}`}>
+                {active.meta.topicTitles?.[0]} · {active.questions.filter((question) => question.answer).length} / {active.questionCount} questions traitées
+              </span>
+            </span>
+            <ControlButton variant="primary" size="row" icon={<PlayIcon size={iconSize.md} />} onClick={onResume}>
+              Reprendre
+            </ControlButton>
+          </div>
+        )}
+        {data?.otherRevisionActive && !active && (
+          <div className={s.resume}>
+            <UpcomingIcon size={iconSize.md} aria-hidden="true" className={s.resumeMark} />
+            <span className={`${t.meta} ${s.muted}`}>Une autre séance est en cours. Terminez-la ou fermez-la avant de commencer un nouvel entraînement.</span>
+            <ControlLink href="/flashcards" icon={<GoIcon size={iconSize.md} />}>
+              Ouvrir la séance
+            </ControlLink>
+          </div>
+        )}
+        <div className={s.find}>
+          <SearchField label="Rechercher dans les repères essentiels" placeholder="Un mot, une notion ou une traduction…" value={query} onChange={(event) => setQuery(event.target.value)} className={s.search} />
+          <Tabs<Level>
+            label="Niveau"
+            size="row"
+            value={level}
+            onChange={setLevel}
+            items={LEVELS.map((item) => ({ id: item, label: item, ariaLabel: item === "Tous" ? "Tous les niveaux" : `Niveau ${item}`, icon: item === "Tous" ? <LevelIcon size={iconSize.sm} aria-hidden="true" /> : undefined }))}
+          />
+        </div>
+        <ChipRow label="Filtrer par thème" className={s.themes}>
+          <Chip selected={category === "all"} icon={<AllCategoriesIcon size={iconSize.sm} aria-hidden="true" />} count={topics.length} onClick={() => setCategory("all")}>
+            Tout
+          </Chip>
+          {data?.categories.map((item) => {
+            const Icon = essentialCategoryIcons[item.id] || EssentialsIcon;
+            const count = topics.filter((topic) => topic.category === item.id).length;
+            return (
+              <Chip key={item.id} selected={category === item.id} icon={<Icon size={iconSize.sm} aria-hidden="true" />} count={count} onClick={() => setCategory(category === item.id ? "all" : item.id)}>
+                {item.title}
+              </Chip>
+            );
+          })}
+        </ChipRow>
+      </Surface>
+
+      {groups.length ? (
+        groups.map((group) => {
+          const Icon = essentialCategoryIcons[group.id] || EssentialsIcon;
+          return (
+            <section key={group.id} className={s.group} aria-label={group.title}>
+              <div className={s.groupHead}>
+                <SectionHeading icon={Icon} tone="vocabulary">{group.title}</SectionHeading>
+                <span className={`${t.meta} ${s.muted}`}>{group.description}</span>
+              </div>
+              <div className={s.cards}>
+                {group.topics.map((topic) => (
+                  <div key={topic.id} className="motion-enter motion-release" style={order(Math.min(index++, 12))}>
+                    <TopicCard topic={topic} progress={progressFor(topic.id)} onOpen={() => onOpen(topic.id)} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })
+      ) : (
+        <Surface as="div" material="panel" padding="none" className={s.empty}>
+          <RowMark icon={SearchIcon} tone="vocabulary" size="lg" />
+          <h3 className={t.panelTitle}>Aucune notion trouvée</h3>
+          <p className={`${t.meta} ${s.muted}`}>Essayez un autre mot ou retirez un filtre.</p>
+        </Surface>
+      )}
+    </>
+  );
+}
+
+function TopicCard({ topic, progress, onOpen }: { topic: Topic; progress?: EssentialProgress; onOpen: () => void }) {
+  const Icon = essentialCategoryIcons[topic.category] || EssentialsIcon;
+  const learned = !!progress?.learnedAt;
+  const scored = progress?.lastScore !== null && progress?.lastScore !== undefined;
+  return (
+    <Surface as={SurfaceButton} material="panel" padding="none" className={`${s.card} ${learned ? s.learned : ""} motion-lift`} onClick={onOpen} data-topic={topic.id} aria-label={`${topic.title} · ${topic.level}${learned ? " · apprise" : ""}`}>
+      <span className={s.cardTop}>
+        <RowMark icon={Icon} tone="vocabulary" />
+        <Badge>{topic.level}</Badge>
+      </span>
+      <span className={s.cardText}>
+        <span className={s.cardTitle}>{topic.title}</span>
+        <span className={`${t.meta} ${s.muted} ${s.clamp}`}>{topic.summary}</span>
+      </span>
+      <span className={s.cardFoot}>
+        <span className={`${t.meta} ${s.state}`}>
+          {learned ? (
+            <><SelectedIcon size={iconSize.sm} aria-hidden="true" className={s.tick} /> Apprise</>
+          ) : scored ? (
+            <><QuestionsIcon size={iconSize.sm} aria-hidden="true" /> Dernier résultat {progress!.lastScore}/{progress!.lastQuestionCount ?? 0}</>
+          ) : progress ? (
+            <><StatusIcon size={iconSize.sm} aria-hidden="true" /> Commencée</>
+          ) : (
+            <><WordIcon size={iconSize.sm} aria-hidden="true" /> {topic.terms.length} mots</>
+          )}
+        </span>
+        <span className={s.round} aria-hidden="true">
+          <ContinueIcon size={iconSize.md} />
+        </span>
+      </span>
+    </Surface>
+  );
+}
+
+/* ───────────── A notion ───────────── */
+
+function TopicPage({ topic, progress, neighbours: near, busy, practiceBlocked, aiReady, aiCount, setAiCount, onBack, onOpen, onLearned, onPractice }: {
+  topic: Topic;
+  progress?: EssentialProgress;
+  neighbours: { previous: Topic | null; next: Topic | null };
+  busy: boolean;
+  practiceBlocked: boolean;
+  aiReady: boolean;
+  aiCount: "5" | "10" | "20";
+  setAiCount: (value: "5" | "10" | "20") => void;
+  onBack: () => void;
+  onOpen: (id: string) => void;
+  onLearned: (learned: boolean) => void;
+  onPractice: (source: "curated" | "ai") => void;
+}) {
+  const Icon = essentialCategoryIcons[topic.category] || EssentialsIcon;
+  const learned = !!progress?.learnedAt;
+  return (
+    <>
+      <div className={s.crumbs}>
+        <ControlButton variant="secondary" size="row" icon={<BackIcon size={iconSize.md} />} onClick={onBack}>
+          Tous les repères
+        </ControlButton>
       </div>
-    </>}
-  </section>;
-}
+      <Surface as="header" material="panel" padding="none" tint="vocabulary" className={`${s.topicHead} motion-enter`} style={order(0)}>
+        <div className={s.topicTitle}>
+          <RowMark icon={Icon} tone="vocabulary" size="lg" />
+          <div className={s.stack}>
+            <span className={`${t.meta} ${s.kicker}`}>
+              {topic.categoryLabel} <Badge>{topic.level}</Badge>
+            </span>
+            <h2 className={t.pageTitle}>{topic.title}</h2>
+            <p className={`${t.body} ${s.muted}`}>{topic.summary}</p>
+          </div>
+        </div>
+        <div className={s.practice}>
+          <span className={`${t.meta} ${s.practiceLine}`}>
+            {learned ? (
+              <><SelectedIcon size={iconSize.sm} aria-hidden="true" className={s.tick} /> Apprise le {formatDate(progress?.learnedAt)}</>
+            ) : progress?.lastPracticeAt ? (
+              <>Dernier entraînement · {formatDate(progress.lastPracticeAt)}</>
+            ) : (
+              <>Apprenez d’abord, puis vérifiez vos acquis.</>
+            )}
+            {practiceBlocked && <> · Une autre séance est en cours : terminez-la avant de commencer.</>}
+          </span>
+          <span className={s.practiceActions}>
+            <ControlButton variant={learned ? "quiet" : "secondary"} size="row" icon={<SelectedIcon size={iconSize.md} />} aria-pressed={learned} onClick={() => onLearned(!learned)}>
+              {learned ? "Retirer le statut" : "Marquer comme appris"}
+            </ControlButton>
+            <ControlButton variant="primary" size="row" icon={busy ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <PlayIcon size={iconSize.md} />} disabled={busy || practiceBlocked} onClick={() => onPractice("curated")}>
+              Pratique guidée · {topic.drillCount} questions
+            </ControlButton>
+            <span className={s.aiPractice}>
+              <Tabs<"5" | "10" | "20">
+                label="Nombre de questions avec l’IA"
+                size="row"
+                value={aiCount}
+                onChange={setAiCount}
+                items={["5", "10", "20"].map((n) => ({ id: n as "5" | "10" | "20", label: n, ariaLabel: `${n} questions` }))}
+              />
+              <ControlButton variant="secondary" size="row" icon={<AiIcon size={iconSize.md} />} disabled={busy || practiceBlocked || !aiReady} onClick={() => onPractice("ai")}>
+                Questions avec l’IA
+              </ControlButton>
+            </span>
+          </span>
+        </div>
+      </Surface>
 
-function TermRow({ term, category, defaultLevel }: { term: EssentialTerm; category: EssentialCategory; defaultLevel: string }) {
-  const colorKey = term.french.toLocaleLowerCase("fr").split(" ")[0];
-  const color = category === "colors" ? colorValues[colorKey] : undefined;
-  const showImage = !color && ["clothing", "kitchen", "cooking", "housing", "home", "food"].includes(category) && !/^to\s/i.test(term.english) && term.english.length < 55;
-  return <article className={`essentials-term-row ${color ? "essentials-color-term" : ""}`}><span className={`essentials-term-mark ${color ? "color-mark" : ""}`} style={color ? { background: color, borderColor: colorKey === "blanc" ? "#dddddd" : color } : undefined}>{color && colorKey === "blanc" ? <span /> : showImage ? <VocabularyTermImage term={term} context={imageContext(category)} /> : !color ? <BookOpen size={14} /> : null}</span><div><b lang="fr">{frenchText(term.french)}</b><small lang="en">{term.english}</small>{term.note && <p>{term.note}</p>}</div>{term.level && term.level !== defaultLevel && <em className="essentials-term-level">{term.level}</em>}<button type="button" aria-label={`Écouter ${term.french}`} title={`Écouter ${term.french}`} onClick={() => void playFrenchAudio(term.french, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={15} /></button></article>;
-}
+      <Surface as="section" material="panel" padding="none" className={`${s.panel} motion-enter`} style={order(1)} aria-labelledby={`${topic.id}-remember`}>
+        <SectionHeading icon={WordIcon} tone="vocabulary" as="h3">
+          <span id={`${topic.id}-remember`}>À retenir</span>
+        </SectionHeading>
+        <p lang="fr" className={`${t.body} ${s.lesson}`}>{french(topic.lessonFrench)}</p>
+        <p lang="en" className={`${t.meta} ${s.muted}`}>{topic.lessonEnglish}</p>
+        <div className={s.tip}>
+          <HintIcon size={iconSize.md} aria-hidden="true" className={s.tipMark} />
+          <span className={s.stack}>
+            <span className={t.label}>Repère utile</span>
+            <span lang="fr" className={t.body}>{french(topic.tipFrench)}</span>
+            <span lang="en" className={`${t.meta} ${s.muted}`}>{topic.tipEnglish}</span>
+          </span>
+        </div>
+      </Surface>
 
-function imageContext(category: EssentialCategory) {
-  return ({ clothing: "clothing apparel fashion", kitchen: "kitchen utensil cookware", cooking: "food preparation cooking", housing: "home apartment housing", home: "household home object", food: "food ingredient produce" } as Partial<Record<EssentialCategory, string>>)[category] || "";
-}
+      <ReferenceLayout topic={topic} order={2} />
+      {topic.id === "espace-positions" && <NeighborhoodMap />}
+      <EssentialsExamples topic={topic} order={3} />
 
-function VocabularyTermImage({ term, context }: { term: EssentialTerm; context: string }) {
-  const holder = useRef<HTMLSpanElement>(null);
-  const [image, setImage] = useState<VocabularyImage | null>(null);
-  const [loadedKey, setLoadedKey] = useState("");
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const lookupKey = `essentials-images-v6-20260928|${term.french}|${term.english}|${context}`;
-  useEffect(() => {
-    if (loadedKey && loadedKey !== lookupKey) {
-      setImage(null);
-      setLoadedKey("");
-      setPreviewOpen(false);
-      return;
-    }
-    if (image && !isAllowedVocabularyImage(image)) {
-      setImage(null);
-      setLoadedKey("");
-      return;
-    }
-    const node = holder.current;
-    if (!node || loadedKey === lookupKey) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      setLoadedKey(lookupKey); observer.disconnect();
-      const params = new URLSearchParams({ v: "6", terms: JSON.stringify([{ french: term.french, english: term.english, context }]) });
-      fetch(`/api/vocabulary/essentials/images?${params}`, { cache: "no-store" })
-        .then(async (response) => response.ok ? response.json() as Promise<{ images: VocabularyImage[] }> : { images: [] })
-        .then((result) => setImage(result.images?.find(isAllowedVocabularyImage) || null)).catch(() => setImage(null));
-    }, { rootMargin: "180px" });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [loadedKey, lookupKey, term.english, term.french, context, image?.imageUrl]);
-  const safeImage = image && isAllowedVocabularyImage(image) ? image : null;
-  return <span className={`essentials-term-image ${safeImage ? "has-image" : ""}`} ref={holder} onMouseEnter={() => safeImage && setPreviewOpen(true)} onMouseLeave={() => setPreviewOpen(false)}>
-    <button type="button" aria-label={safeImage ? `Voir une image de ${term.french}` : `Image de ${term.french} en cours de recherche`} aria-expanded={previewOpen} onClick={(event) => { event.stopPropagation(); if (safeImage) setPreviewOpen((open) => !open); }} onFocus={() => safeImage && setPreviewOpen(true)} onBlur={() => setPreviewOpen(false)} style={{ width: 26, height: 26, minWidth: 26, aspectRatio: "1 / 1" }}>{safeImage ? <img src={safeImage.imageUrl} alt="" loading="lazy" style={{ display: "block", width: 26, height: 26, minWidth: 26, aspectRatio: "1 / 1", objectFit: "cover" }} /> : <ImageIcon size={14} />}</button>
-    {safeImage && previewOpen && <span className="essentials-term-image-preview" role="tooltip"><img src={safeImage.imageUrl} alt={`${term.french} — ${term.english}`} /><span><b>{term.french}</b><small>{safeImage.title} · {safeImage.artist}</small><a href={safeImage.fileUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>Source · {safeImage.license}</a></span></span>}
-  </span>;
-}
-
-function isAllowedVocabularyImage(image: VocabularyImage) {
-  // Search results are vetted server-side. Require HTTPS so images from both
-  // Openverse providers and Wikimedia Commons render without accepting unsafe URLs.
-  return image.imageUrl.startsWith("https://") && image.fileUrl.startsWith("https://");
-}
-
-function ReferenceLayout({ topic }: { topic: EssentialsData["topics"][number] }) {
-  if (topic.id === "nombres-cardinaux") return <section className="essentials-vocabulary essentials-number-reference"><span className="essentials-section-label"><Hash size={14} /> TOUS LES NOMBRES · 0 À 100 <small>{topic.terms.length}</small></span><div className="essentials-number-grid">{topic.terms.map((term) => <NumberTerm key={term.french} term={term} />)}</div></section>;
-  if (topic.id === "calendrier-dates") return <CalendarReference terms={topic.terms} />;
-  if (topic.id === "alphabet-accents") return <AlphabetReference terms={topic.terms} />;
-  if (topic.category === "colors") return <ColorReference terms={topic.terms} />;
-  if (topic.id === "directions-itineraire") return <CompassReference terms={topic.terms} />;
-  return <section className="essentials-vocabulary"><span className="essentials-section-label"><BookOpen size={14} /> MOTS ET EXPRESSIONS <small>{topic.terms.length}</small></span><div className="essentials-term-grid">{topic.terms.map((term) => <TermRow key={`${topic.id}-${term.french}`} term={term} category={topic.category} defaultLevel={topic.level} />)}</div></section>;
-}
-
-function CalendarReference({ terms }: { terms: EssentialTerm[] }) {
-  const days = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
-  const months = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-  const dayTerms = days.map((name) => terms.find((term) => term.french.toLocaleLowerCase("fr") === name)).filter((term): term is EssentialTerm => !!term);
-  const monthTerms = months.map((name) => terms.find((term) => term.french.toLocaleLowerCase("fr") === name)).filter((term): term is EssentialTerm => !!term);
-  const known = new Set([...dayTerms, ...monthTerms]);
-  const otherTerms = terms.filter((term) => !known.has(term));
-  return <section className="essentials-vocabulary essentials-calendar-reference"><span className="essentials-section-label"><CalendarDays size={14} /> LE CALENDRIER EN UN COUP D’ŒIL <small>{terms.length}</small></span>
-    <div className="essentials-calendar-section"><h3>Les 7 jours</h3><div className="essentials-days-grid">{dayTerms.map((term, index) => <article key={term.french}><span>{String(index + 1).padStart(2, "0")}</span><div><b lang="fr">{frenchText(term.french)}</b><small lang="en">{term.english}</small></div><button type="button" aria-label={`Écouter ${term.french}`} onClick={() => void playFrenchAudio(term.french, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={14} /></button></article>)}</div></div>
-    <div className="essentials-calendar-section"><h3>Les 12 mois</h3><div className="essentials-months-grid">{monthTerms.map((term, index) => <article key={term.french}><span>{String(index + 1).padStart(2, "0")}</span><div><b lang="fr">{frenchText(term.french)}</b><small lang="en">{term.english}</small></div><button type="button" aria-label={`Écouter ${term.french}`} onClick={() => void playFrenchAudio(term.french, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={14} /></button></article>)}</div></div>
-    {otherTerms.length > 0 && <div className="essentials-calendar-section"><h3>Autres repères de date</h3><div className="essentials-term-grid">{otherTerms.map((term) => <TermRow key={term.french} term={term} category="dates" defaultLevel="A1" />)}</div></div>}
-  </section>;
-}
-
-function AlphabetReference({ terms }: { terms: EssentialTerm[] }) {
-  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  return <section className="essentials-vocabulary essentials-alphabet-reference"><span className="essentials-section-label"><SpellCheck size={14} /> LES 26 LETTRES <small>26</small></span><div className="essentials-letter-grid">{letters.map((letter, index) => <article key={letter}><b>{letter}</b><small>{index + 1}</small><button type="button" aria-label={`Écouter la lettre ${letter}`} onClick={() => void playFrenchAudio(letter, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={13} /></button></article>)}</div><div className="essentials-accent-strip"><b>Signes à reconnaître</b><span>é</span><span>è</span><span>ê</span><span>ë</span><span>à</span><span>ù</span><span>î</span><span>ô</span><span>ü</span><span>ç</span></div><div className="essentials-term-grid">{terms.map((term) => <TermRow key={term.french} term={term} category="alphabet" defaultLevel="A1" />)}</div></section>;
-}
-
-function ColorReference({ terms }: { terms: EssentialTerm[] }) {
-  return <section className="essentials-vocabulary essentials-color-reference"><span className="essentials-section-label"><Palette size={14} /> NUANCIER ET EXPRESSIONS <small>{terms.length}</small></span><div className="essentials-color-grid">{terms.map((term) => { const key = term.french.toLocaleLowerCase("fr").split(" ")[0]; const color = colorValues[key] || "#e5e5e5"; return <article key={term.french}><span className="essentials-color-swatch" style={{ background: color, borderColor: key === "blanc" ? "#dddddd" : color }} /><div><b lang="fr">{frenchText(term.french)}</b><small lang="en">{term.english}</small></div><button type="button" aria-label={`Écouter ${term.french}`} onClick={() => void playFrenchAudio(term.french, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={14} /></button></article>; })}</div></section>;
-}
-
-function CompassReference({ terms }: { terms: EssentialTerm[] }) {
-  const points = [{ en: "northwest", fr: "le nord-ouest", pos: "northwest" }, { en: "north", fr: "le nord", pos: "north" }, { en: "northeast", fr: "le nord-est", pos: "northeast" }, { en: "west", fr: "l’ouest", pos: "west" }, { en: "center", fr: "N", pos: "center" }, { en: "east", fr: "l’est", pos: "east" }, { en: "southwest", fr: "le sud-ouest", pos: "southwest" }, { en: "south", fr: "le sud", pos: "south" }, { en: "southeast", fr: "le sud-est", pos: "southeast" }];
-  const find = (french: string) => terms.find((term) => term.french.toLocaleLowerCase("fr") === french);
-  return <section className="essentials-vocabulary essentials-compass-reference"><span className="essentials-section-label"><Compass size={14} /> BOUSSOLE DES 8 DIRECTIONS <small>8 points</small></span><div className="essentials-compass-grid">{points.map((point) => { const term = find(point.fr); return <article className={`compass-${point.pos}`} key={point.en}>{term ? <><b lang="fr">{frenchText(term.french)}</b><small lang="en">{term.english}</small><button type="button" aria-label={`Écouter ${term.french}`} onClick={() => void playFrenchAudio(term.french, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={12} /></button></> : <><Compass size={24} /><small>NORD EN HAUT</small></>}</article>; })}</div><div className="essentials-term-grid">{terms.filter((term) => !term.english.match(/^(north|south|east|west)/i)).map((term) => <TermRow key={term.french} term={term} category="space" defaultLevel="A2" />)}</div></section>;
-}
-
-function NumberTerm({ term }: { term: EssentialTerm }) {
-  return <article className="essentials-number-term"><b className="essentials-number-value">{term.note}</b><div><b lang="fr">{frenchText(term.french)}</b><small lang="en">{term.english}</small></div><button type="button" aria-label={`Écouter ${term.french}`} title={`Écouter ${term.french}`} onClick={() => void playFrenchAudio(term.french, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={13} /></button></article>;
-}
-
-function ExampleRow({ example, terms, highlightNumbers }: { example: EssentialExample; terms: EssentialTerm[]; highlightNumbers?: boolean }) {
-  const keyWords = terms.map((term) => ({ french: term.french, english: term.english, cefrLevel: term.level }));
-  return <article className="essentials-example-row"><div><p lang="fr"><InteractiveText text={example.french} keyWords={keyWords} highlightKeyWords showKeywordLevelBadge={false} showNumberBadge={false} highlightNumbers={highlightNumbers} /></p><small lang="en">{example.english}</small></div><button type="button" aria-label={`Écouter ${example.french}`} title={`Écouter ${example.french}`} onClick={() => void playFrenchAudio(example.audio || example.french, { source: { title: "Vocabulaire essentiel" } })}><Volume2 size={15} /></button></article>;
+      <nav className={s.pager} aria-label="Notions voisines">
+        {near.previous ? (
+          <SurfaceButton className={s.near} onClick={() => onOpen(near.previous!.id)}>
+            <PreviousIcon size={iconSize.md} aria-hidden="true" />
+            <span className={s.stack}>
+              <span className={`${t.meta} ${s.muted}`}>Notion précédente</span>
+              <span className={s.nearTitle}>{near.previous.title}</span>
+            </span>
+          </SurfaceButton>
+        ) : <span />}
+        {near.next && (
+          <SurfaceButton className={`${s.near} ${s.nearNext}`} onClick={() => onOpen(near.next!.id)}>
+            <span className={s.stack}>
+              <span className={`${t.meta} ${s.muted}`}>Notion suivante</span>
+              <span className={s.nearTitle}>{near.next.title}</span>
+            </span>
+            <NextIcon size={iconSize.md} aria-hidden="true" />
+          </SurfaceButton>
+        )}
+      </nav>
+    </>
+  );
 }

@@ -1,0 +1,338 @@
+/* Repères essentiels, rethought (12.9): the shelf and a notion's page. Tokens only. */
+.root {
+  /* Chosen chips and main actions are soft fills of the competence's colour, never charcoal. */
+  --action: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-vocabulary) 24%, var(--surface-card));
+  --on-action: var(--ink);
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.anchor {
+  height: 0;
+  scroll-margin-top: var(--space-7);
+}
+.muted {
+  color: var(--ink-muted);
+}
+.stack {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.loading.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+
+/* ── The shelf ── */
+.shelfHead.shelfHead {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.shelfTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.shelfTitle > .stack {
+  flex: 1;
+}
+.tally {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+.tally dd {
+  margin: 0;
+  color: var(--ink);
+}
+.tallyValue {
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+}
+.resume > .stack {
+  flex: 1;
+}
+.resumeMark {
+  color: var(--skill-vocabulary);
+}
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.search {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.themes {
+  flex-wrap: wrap;
+}
+
+.group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.groupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: 0 var(--space-2);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+.cards > div {
+  display: grid;
+  min-width: 0;
+}
+.card.card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+  text-align: start;
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cardText {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cardTitle {
+  font-size: var(--type-base);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+}
+.tick {
+  color: var(--skill-vocabulary);
+}
+/* A notion's round way in, in the competence's colour (12.15's pick). */
+.round {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-row-h);
+  height: var(--control-row-h);
+  border: 1px solid color-mix(in srgb, var(--skill-vocabulary) 30%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 14%, var(--surface-card));
+  color: var(--skill-vocabulary);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.card:hover .round,
+.card:focus-visible .round {
+  background: color-mix(in srgb, var(--skill-vocabulary) 22%, var(--surface-card));
+  transform: translateX(var(--space-1));
+}
+/* A notion learned recedes: quiet ink and its filled tick, never a faded card. */
+.learned .cardTitle {
+  color: var(--ink-muted);
+}
+.learned .round {
+  border-color: var(--line);
+  background: var(--surface-card);
+  color: var(--ink-muted);
+}
+.empty.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+
+/* ── A notion ── */
+.crumbs {
+  display: flex;
+}
+.topicHead.topicHead {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.topicTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+}
+.practice {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.practiceLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+}
+.practiceActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.aiPractice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.panel.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.lesson {
+  max-width: 72ch;
+}
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.tipMark {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--skill-vocabulary);
+}
+.session {
+  display: grid;
+  min-width: 0;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.near.near {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  text-align: start;
+  transition: border-color var(--motion-base) var(--motion-ease);
+}
+.near:hover {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 35%, var(--line));
+}
+.near > svg {
+  flex: none;
+  color: var(--skill-vocabulary);
+}
+.nearNext {
+  margin-left: auto;
+  text-align: end;
+}
+.nearTitle {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round,
+  .near {
+    transition: none;
+  }
+  .card:hover .round,
+  .card:focus-visible .round {
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .shelfHead.shelfHead,
+  .topicHead.topicHead,
+  .panel.panel {
+    padding: var(--space-4);
+  }
+  .shelfTitle {
+    flex-wrap: wrap;
+  }
+  .tally {
+    justify-items: start;
+    padding: 0;
+    border-left: 0;
+  }
+  .aiPractice {
+    margin-left: 0;
+  }
+}
