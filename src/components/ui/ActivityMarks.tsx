@@ -1,9 +1,10 @@
 "use client";
 
-import { useContext, type CSSProperties } from "react";
-import { CorrectIcon, iconSize, ListenIcon, PauseIcon, WarningIcon } from "./icons";
+import { useContext, useId, type CSSProperties } from "react";
+import { iconSize, ListenIcon, PauseIcon, WarningIcon } from "./icons";
 import { MarkLook } from "./mark-look-context";
 import LottieMark from "./LottieMark";
+import TickBloom from "./TickBloom";
 import s from "./ActivityMarks.module.css";
 
 export type JobMarkState = "queued" | "running" | "paused" | "done" | "failed";
@@ -11,8 +12,10 @@ export type JobMarkState = "queued" | "running" | "paused" | "done" | "failed";
 export { MarkLook };
 
 /**
- * What a job is doing, as one small round mark. A finished one rests as a neutral check, as green
- * means a right answer. It only decorates: the words beside it say the same thing.
+ * What a job is doing, as one small round mark. A finished one rests as a light glass circle with a
+ * tick in the flag colours (no green: green means a right answer), and when it has only just
+ * finished (`fresh`) TickBloom plays once, or Goutte in the colourful set. It only decorates: the
+ * words beside it say the same thing.
  */
 export function JobMark({
   state,
@@ -25,14 +28,26 @@ export function JobMark({
   /** From 0 to 1: the steps done, for a running job. */
   progress?: number;
   size?: "sm" | "md";
-  /** Only with Lottie: it has only just finished, so Goutte plays once. */
+  /** It has only just finished: TickBloom plays once (Goutte in the colourful set). */
   fresh?: boolean;
   /** Only with Lottie: hold one frame of the animation, for a sample. */
   frame?: number;
 }) {
   const lottie = useContext(MarkLook) === "lottie";
   const icon = iconSize.xs;
-  const check = <CorrectIcon size={icon} className="motion-mark" />;
+  const tint = useId();
+  // The finished tick in the flag colours, drawn as the shared check's path with a gradient stroke.
+  const check = (
+    <svg viewBox="0 0 24 24" width={icon} height={icon} className={`${s.flagTick} motion-mark`}>
+      <defs>
+        <linearGradient id={tint} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" className={s.flagA} />
+          <stop offset="1" className={s.flagB} />
+        </linearGradient>
+      </defs>
+      <path d="M20 6 9 17l-5-5" stroke={`url(#${tint})`} />
+    </svg>
+  );
   const ring = (breathing: boolean) => (
     <svg viewBox="0 0 20 20" className={s.ring}>
       <circle cx="10" cy="10" r="8" className={s.track} pathLength={1} />
@@ -73,6 +88,7 @@ export function JobMark({
         ) : (
           check
         ))}
+      {state === "done" && !lottie && <TickBloom trigger={fresh ? 1 : 0} />}
       {state === "failed" && <WarningIcon size={icon} />}
     </span>
   );

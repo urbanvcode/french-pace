@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { FileAudio, FileText, Link2, Upload } from "lucide-react";
-import ControlButton from "@/components/ui/ControlButton";
-import { CloseIcon } from "@/components/ui/icons";
+import FilePicker from "@/components/ui/FilePicker";
 import { classifySourceInput } from "@/lib/ingestion/classify-source";
 import s from "./SourceField.module.css";
 
@@ -41,7 +40,6 @@ export default function SourceField({
   file: File | null;
   onFile: (file: File | null) => void;
 }) {
-  const input = useRef<HTMLInputElement>(null);
   // Unknown until the answer arrives: nothing is promised meanwhile.
   const [canTranscribe, setCanTranscribe] = useState<boolean | null>(null);
   useEffect(() => {
@@ -76,27 +74,14 @@ export default function SourceField({
           }
         />
       </label>
-      <div className={s.tools}>
-        <ControlButton size="comfortable" icon={<FileAudio size={16} />} onClick={() => input.current?.click()}>
-          {file ? "Changer de fichier" : "Joindre un fichier audio"}
-        </ControlButton>
-        {file && (
-          <span className={s.file}>
-            <span className={s.fileName}>{file.name}</span>
-            <ControlButton variant="icon" tooltip="Retirer le fichier" onClick={() => onFile(null)}>
-              <CloseIcon size={16} />
-            </ControlButton>
-          </span>
-        )}
-        <input
-          ref={input}
-          className={s.hidden}
-          type="file"
-          accept=".mp3,.wav,.m4a"
-          aria-label="Fichier audio"
-          onChange={(event) => onFile(event.target.files?.[0] || null)}
-        />
-      </div>
+      <FilePicker
+        file={file}
+        onFile={onFile}
+        accept=".mp3,.wav,.m4a"
+        label="Joindre un fichier audio"
+        changeLabel="Changer de fichier"
+        inputLabel="Fichier audio"
+      />
       <p className={s.hint} role="status">
         <Mark size={16} />
         {describeSource(value, file)}

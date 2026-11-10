@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import {
-  ArrowUpRight,
-} from "lucide-react";
-import { AiIcon, BackIcon, CorrectIcon, LoadingIcon } from "@/components/ui/icons";
+import { AddIcon, AiIcon, BackIcon, CorrectIcon, GoIcon, LoadingIcon, WordIcon, iconSize } from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
+import Chip, { ChipRow } from "@/components/ui/Chip";
+import { skillIcons } from "@/components/ui/skill-icons";
+import ty from "@/components/ui/Type.module.css";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import WordCollectionAction from "@/components/vocabulary/WordCollectionAction";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -92,7 +93,7 @@ export default function SpotlightCreate({
     if (item.create === "word") {
       const button = (
         event.currentTarget as HTMLFormElement
-      ).querySelector<HTMLButtonElement>(".word-collection-action");
+      ).querySelector<HTMLButtonElement>("[data-word-save]");
       if (button && !button.disabled) button.click();
       return;
     }
@@ -190,53 +191,76 @@ export default function SpotlightCreate({
   }
   const pending =
     !!job && !done && !["failed", "stopped", "cancelled"].includes(job.status);
+  const skills: [string, string][] =
+    item.create === "activity"
+      ? [
+          ["grammar", "Grammaire"],
+          ["vocabulary", "Vocabulaire"],
+          ["reading", "Lecture"],
+          ["listening", "Écoute"],
+          ["writing", "Écriture"],
+          ["speaking", "Expression orale"],
+        ]
+      : [
+          ["reading", "Lecture"],
+          ["listening", "Écoute"],
+          ["writing", "Écriture"],
+          ["speaking", "Expression orale"],
+        ];
   return (
     <section className={s.create} aria-label="Configurer la création">
-      <button className={s.back} type="button" disabled={busy} onClick={back}>
-        <BackIcon size={15} /> Résultats
-      </button>
+      <ControlButton
+        variant="quiet"
+        size="row"
+        className={s.backButton}
+        disabled={busy}
+        icon={<BackIcon size={iconSize.md} />}
+        onClick={back}
+      >
+        Résultats
+      </ControlButton>
       <div className={s.createTitle}>
-        <span className={s.creationIcon}>
-          <AiIcon size={22} />
+        <span className={`${ty.label} ${s.withIcon}`}>
+          <AiIcon size={iconSize.sm} /> À votre mesure
         </span>
-        <div>
-          <span className={s.eyebrow}>À VOTRE MESURE</span>
-          <h2>{item.title}</h2>
-        </div>
+        <h2 className={ty.panelTitle}>{item.title}</h2>
+        <p className={ty.meta}>
+          {usesLessonCreator
+            ? "Ouvrez le créateur avec ce thème et ce niveau déjà renseignés."
+            : descriptions[item.create!]}
+        </p>
       </div>
-      <p className={s.description}>
-        {usesLessonCreator
-          ? "Ouvrez le créateur avec ce thème et ce niveau déjà renseignés."
-          : descriptions[item.create!]}
-      </p>
       {done ? (
         <div className={s.success} role="status">
-          <CorrectIcon size={22} />
-          <strong>{done.title}</strong>
-          <p>{done.description}</p>
-          <button
-            type="button"
-            className={s.primary}
+          <span className={`${ty.body} ${s.withIcon}`}>
+            <CorrectIcon size={iconSize.md} className={s.done} />
+            {done.title}
+          </span>
+          <p className={ty.meta}>{done.description}</p>
+          <ControlButton
+            variant="primary"
+            size="comfortable"
+            icon={done.wordId ? <WordIcon size={iconSize.md} /> : <GoIcon size={iconSize.md} />}
             onClick={() => activate(done)}
           >
             {done.wordId ? "Ouvrir la fiche ici" : "Ouvrir"}
-            <ArrowUpRight size={15} />
-          </button>
+          </ControlButton>
         </div>
       ) : (
         <form onSubmit={submit} className={s.form}>
-          <label>
-            {item.create === "word"
-              ? "Mot ou expression"
-              : item.create === "list"
-                ? "Nom de la liste"
-                : "Sujet ou thème"}
+          <label className={s.formRow}>
+            <span className={ty.label}>
+              {item.create === "word"
+                ? "Mot ou expression"
+                : item.create === "list"
+                  ? "Nom de la liste"
+                  : "Sujet ou thème"}
+            </span>
             <input
+              className={s.input}
               required
               autoFocus
-              minLength={
-                item.create === "word" || item.create === "list" ? 1 : 2
-              }
+              minLength={item.create === "word" || item.create === "list" ? 1 : 2}
               maxLength={maxLength}
               value={topic}
               disabled={busy || pending}
@@ -244,90 +268,72 @@ export default function SpotlightCreate({
             />
           </label>
           {item.create !== "word" && item.create !== "list" && (
-            <label>
-              Niveau
-              <select
-                value={level}
-                disabled={busy}
-                onChange={(event) => setLevel(event.target.value)}
-              >
+            <div className={s.formRow}>
+              <span className={ty.label}>Niveau</span>
+              <ChipRow label="Niveau">
                 {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
-                  <option key={value}>{value}</option>
+                  <Chip key={value} selected={level === value} disabled={busy} onClick={() => setLevel(value)}>
+                    {value}
+                  </Chip>
                 ))}
-              </select>
-            </label>
+              </ChipRow>
+            </div>
           )}
           {(item.create === "activity" || item.create === "lesson") && (
-            <label>
-              Compétence
-              <select
-                value={skill}
-                disabled={busy}
-                onChange={(event) => setSkill(event.target.value)}
-              >
-                {(item.create === "activity"
-                  ? [
-                      ["grammar", "Grammaire"],
-                      ["vocabulary", "Vocabulaire"],
-                      ["reading", "Lecture"],
-                      ["listening", "Écoute"],
-                      ["writing", "Écriture"],
-                      ["speaking", "Expression orale"],
-                    ]
-                  : [
-                      ["reading", "Lecture"],
-                      ["listening", "Écoute"],
-                      ["writing", "Écriture"],
-                      ["speaking", "Expression orale"],
-                    ]
-                ).map(([value, title]) => (
-                  <option key={value} value={value}>
-                    {title}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className={s.formRow}>
+              <span className={ty.label}>Compétence</span>
+              <ChipRow label="Compétence">
+                {skills.map(([value, title]) => {
+                  const Icon = skillIcons[value as keyof typeof skillIcons];
+                  return (
+                    <Chip
+                      key={value}
+                      selected={skill === value}
+                      disabled={busy}
+                      icon={<Icon size={iconSize.md} />}
+                      onClick={() => setSkill(value)}
+                    >
+                      {title}
+                    </Chip>
+                  );
+                })}
+              </ChipRow>
+            </div>
           )}
           {item.create === "activity" && !usesLessonCreator && (
-            <label>
-              Durée
-              <select
-                value={minutes}
-                disabled={busy}
-                onChange={(event) => setMinutes(Number(event.target.value))}
-              >
+            <div className={s.formRow}>
+              <span className={ty.label}>Durée</span>
+              <ChipRow label="Durée">
                 {[5, 10, 15, 20, 30, 45, 60].map((value) => (
-                  <option key={value} value={value}>
+                  <Chip key={value} selected={minutes === value} disabled={busy} onClick={() => setMinutes(value)}>
                     {value} min
-                  </option>
+                  </Chip>
                 ))}
-              </select>
-            </label>
+              </ChipRow>
+            </div>
           )}
           {item.create === "series" && (
-            <label>
-              Nombre de mots
-              <select
-                value={count}
-                disabled={busy}
-                onChange={(event) => setCount(Number(event.target.value))}
-              >
+            <div className={s.formRow}>
+              <span className={ty.label}>Nombre de mots</span>
+              <ChipRow label="Nombre de mots">
                 {[3, 5, 10, 15, 20].map((value) => (
-                  <option key={value}>{value}</option>
+                  <Chip key={value} selected={count === value} disabled={busy} onClick={() => setCount(value)}>
+                    {value}
+                  </Chip>
                 ))}
-              </select>
-            </label>
+              </ChipRow>
+            </div>
           )}
           {item.create === "word" ? (
             <>
               {pending && (
-                <p className={s.pending} role="status">
-                  <LoadingIcon className={s.spin} size={16} /> Fiche en
+                <p className={`${ty.meta} ${s.withIcon}`} role="status">
+                  <LoadingIcon className="spin" size={iconSize.md} /> Fiche en
                   préparation. Vous pouvez continuer à utiliser l’application.
                 </p>
               )}
               {job?.error && (
-                <p role="alert" className={s.error}>
+                <p role="alert" className={`${ty.body} ${s.error}`}>
                   {job.error}
                 </p>
               )}
@@ -336,6 +342,7 @@ export default function SpotlightCreate({
                 context=""
                 disabled={!topic.trim()}
                 keepOpen
+                control
                 pending={pending}
                 retryJobId={
                   job && ["failed", "stopped"].includes(job.status)
@@ -355,9 +362,22 @@ export default function SpotlightCreate({
               />
             </>
           ) : (
-            <button
+            <ControlButton
               type="submit"
-              className={s.primary}
+              variant="primary"
+              size="comfortable"
+              className={s.submit}
+              icon={
+                busy ? (
+                  <LoadingIcon size={iconSize.md} className="spin" />
+                ) : usesLessonCreator || item.create === "lesson" ? (
+                  <GoIcon size={iconSize.md} />
+                ) : item.create === "list" ? (
+                  <AddIcon size={iconSize.md} />
+                ) : (
+                  <AiIcon size={iconSize.md} />
+                )
+              }
               disabled={
                 busy ||
                 !topic.trim() ||
@@ -365,39 +385,34 @@ export default function SpotlightCreate({
                   (!ready || provider === "manual"))
               }
             >
-              {busy ? (
-                <>
-                  <LoadingIcon size={16} className={s.spin} /> Préparation en
-                  cours…
-                </>
-              ) : usesLessonCreator ? (
-                "Ouvrir le créateur"
-              ) : item.create === "activity" ? (
-                "Préparer l’activité"
-              ) : item.create === "lesson" ? (
-                "Ouvrir le créateur"
-              ) : item.create === "list" ? (
-                "Créer la liste"
-              ) : (
-                "Générer et enregistrer"
-              )}
-            </button>
+              {busy
+                ? "Préparation en cours…"
+                : usesLessonCreator
+                  ? "Ouvrir le créateur"
+                  : item.create === "activity"
+                    ? "Préparer l’activité"
+                    : item.create === "lesson"
+                      ? "Ouvrir le créateur"
+                      : item.create === "list"
+                        ? "Créer la liste"
+                        : "Générer et enregistrer"}
+            </ControlButton>
           )}
           {(item.create === "grammar" || item.create === "series") &&
             provider === "manual" && (
-              <p className={s.description}>
+              <p className={ty.meta}>
                 Choisissez une connexion IA dans les paramètres pour générer ce
                 contenu.
               </p>
             )}
           {busy && (
-            <p className={s.description} role="status">
+            <p className={ty.meta} role="status">
               La génération peut prendre un moment. Le résultat sera conservé
               dans votre bibliothèque.
             </p>
           )}
           {error && (
-            <p className={s.error} role="alert">
+            <p className={`${ty.body} ${s.error}`} role="alert">
               {error}
             </p>
           )}

@@ -67,6 +67,12 @@ import {
   Layers,
   MessageCircle,
   Newspaper,
+  LayoutDashboard,
+  CalendarCheck,
+  Library,
+  FileAudio,
+  Ellipsis,
+  FlaskConical,
 } from "lucide-react";
 
 export {
@@ -194,6 +200,19 @@ export const SortIcon = ArrowUpDown;
 export const SortAscendingIcon = ArrowUp;
 export const SortDescendingIcon = ArrowDown;
 export const FilterIcon = ListFilter;
+/* 12.18: the ways back from the error and 404 pages, the shared file picker, the selection toolbar's
+ * « more », the search's categories and its « expérimental » mark. Home, Planifier and the lessons
+ * are the menu's own icons. */
+export const HomeIcon = LayoutDashboard;
+export const PlannerIcon = CalendarCheck;
+export const LibraryIcon = Library;
+export const AudioFileIcon = FileAudio;
+export const MoreActionsIcon = Ellipsis;
+export const ExperimentalIcon = FlaskConical;
+export const AllCategoriesIcon = LayoutGrid;
+export const ActivityListIcon = ListChecks;
+export const ListIcon = List;
+export const PlaceIcon = Compass;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

@@ -41,7 +41,9 @@ const bendAllowed = () => document.documentElement.dataset.liquidBend !== "off";
 /**
  * True while reading text lies behind the piece. Checked again on scrolling, resizing, the page
  * changing under it, an animation or transition ending (a card sliding in under it) and the row moving
- * to another side, at most once a frame, and once a second whatever happens, as a backstop.
+ * to another side, at most once a frame. As a backstop for motion no event reports, each real change
+ * is checked again a second later, and again while the answer keeps changing; once two checks agree
+ * it stops, so nothing runs while the page is idle (no frame loop, no interval).
  */
 function useTextBehind(element: HTMLElement | null, watch: boolean, within?: string) {
   const [behind, setBehind] = useState(false);
@@ -51,9 +53,25 @@ function useTextBehind(element: HTMLElement | null, watch: boolean, within?: str
       return;
     }
     let frame = 0;
+    let backstop = 0;
+    let last: boolean | undefined;
+    const read = () => readingTextUnder((within && element.closest(within)) || element);
+    // A second later, once more; again only while the answer is still changing.
+    const settle = () => {
+      backstop = 0;
+      const now = read();
+      setBehind(now);
+      if (now !== last) {
+        last = now;
+        backstop = window.setTimeout(settle, 1000);
+      }
+    };
     const check = () => {
       frame = 0;
-      setBehind(readingTextUnder((within && element.closest(within)) || element));
+      last = read();
+      setBehind(last);
+      clearTimeout(backstop);
+      backstop = window.setTimeout(settle, 1000);
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -69,10 +87,9 @@ function useTextBehind(element: HTMLElement | null, watch: boolean, within?: str
     addEventListener("resize", soon);
     const settled = ["animationend", "transitionend", "load"] as const;
     for (const name of settled) document.addEventListener(name, soon, true);
-    const backstop = setInterval(soon, 1000);
     return () => {
       cancelAnimationFrame(frame);
-      clearInterval(backstop);
+      clearTimeout(backstop);
       for (const name of settled) document.removeEventListener(name, soon, true);
       page.disconnect();
       root.disconnect();
