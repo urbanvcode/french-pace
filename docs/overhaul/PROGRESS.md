@@ -7727,7 +7727,7 @@ The user chose: fix the miss, re-measure, then merge. The overhaul tip was merge
 
 Judges for corrections M.1's panel never saw: Opus and Sonnet, blind (Fable needs the user's yes). Run 1 re-scored on them: Practice 3 of 25 (12%). Free's earlier 98 → 90% was half sample size and half a fault caught in two pieces the rule couldn't count; the whole-group rule brings it to 95%. Run 2: 178 Luna calls; 2 reads failed on the provider at the account's limit and were re-read; Activity's repairs rose to 16 in 21 reads.
 
-**Final checks on the merged source:** see the line below, filled when the run ends.
+**Final checks on the merged source (`cd7eed34` merged):** typecheck clean; `check:design` 0; `check-green` 0; `npm test` 3,048 tests, 3,047 passed, 0 failed, 1 `todo` (the known one); browser, 9 specs (`free-writing`, `writing-workspace`, `writing-suggestion-controls`, `planner-writing-handoff`, `exam-session`, `exam-stored-scores`, `exam-timer`, `answer-analysis`, `answer-patterns`), retries off, 1 worker, 80 passed, 2 skipped (the screenshot tests); `FRENCHPREP_BLOCK_AI=1 npm run build` passes.
 
 **Changelog bullets** (learner words, these replace the earlier four):
 - Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
