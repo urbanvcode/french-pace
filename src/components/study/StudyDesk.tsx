@@ -62,7 +62,6 @@ import {
   TrapIcon,
   NoteIcon,
   WordIcon,
-  DisclosureIcon,
   ListenIcon,
   SavedWordIcon,
   SaveWordIcon,
@@ -108,6 +107,24 @@ function sourceSentenceExcerpt(context: string, phrase: string): string {
   const start = Math.max(0, index - 100);
   const end = Math.min(context.length, index + phrase.length + 130);
   return `${start ? "…" : ""}${context.slice(start, end).trim()}${end < context.length ? "…" : ""}`;
+}
+/** A tool's panel: its own glass beside the text, or plain inside the focus take's panel (12.4), so
+ * there is never glass inside glass. */
+function SidePanel({
+  focus,
+  className = "",
+  children,
+  ...props
+}: { focus: boolean; className?: string; children: ReactNode } & Record<string, unknown>) {
+  return focus ? (
+    <div className={className} {...props}>
+      {children}
+    </div>
+  ) : (
+    <Surface material="panel" padding="none" className={className} {...props}>
+      {children}
+    </Surface>
+  );
 }
 function categoryLabel(cat: string) {
   return cat === "consequence"
@@ -1345,14 +1362,46 @@ export default function StudyDesk({
             }}
           >
             {layout === "focus" && (
-              <ControlButton
-                variant="icon"
-                className={d.sheetClose}
-                tooltip="Fermer les outils"
-                onClick={() => setSideOpen(false)}
-              >
-                <CloseIcon size={iconSize.md} />
-              </ControlButton>
+              <header className={d.sheetHead}>
+                <span className={d.sheetMark} aria-hidden="true">
+                  {sideTab === "words" ? (
+                    <WordIcon size={iconSize.lg} />
+                  ) : sideTab === "connectors" ? (
+                    <ConnectorIcon size={iconSize.lg} />
+                  ) : sideTab === "analysis" ? (
+                    <AiIcon size={iconSize.lg} />
+                  ) : (
+                    <NoteIcon size={iconSize.lg} />
+                  )}
+                </span>
+                <div className={d.sheetTitle}>
+                  <h2 className={t.panelTitle}>
+                    {sideTab === "words"
+                      ? "Mots de la leçon"
+                      : sideTab === "connectors"
+                        ? "Liens logiques"
+                        : sideTab === "analysis"
+                          ? "Analyse du texte"
+                          : "Mes notes"}
+                  </h2>
+                  <span className={t.meta}>
+                    {sideTab === "words"
+                      ? `${words.length} mots clés du texte, à écouter et à retenir`
+                      : sideTab === "connectors"
+                        ? "Les mots charnières qui enchaînent les idées"
+                        : sideTab === "analysis"
+                          ? "Le fil du texte, la grammaire utile et les pièges"
+                          : "Elles restent sur cet appareil"}
+                  </span>
+                </div>
+                <ControlButton
+                  variant="icon"
+                  tooltip="Fermer le panneau"
+                  onClick={() => setSideOpen(false)}
+                >
+                  <CloseIcon size={iconSize.md} />
+                </ControlButton>
+              </header>
             )}
             {!showTranscript ? (
               <div className="practice-card">
@@ -1390,10 +1439,7 @@ export default function StudyDesk({
                 />
                 )}
                 {sideTab === "words" && (
-                  <Surface
-                    material="panel"
-                    padding="none"
-                    className={`lesson-word-bank ${d.sidePanel}`}
+                  <SidePanel focus={layout === "focus"} className={`lesson-word-bank ${d.sidePanel}`}
                     aria-live="polite"
                   >
                     <div className={d.sideHead}>
@@ -1715,7 +1761,6 @@ export default function StudyDesk({
                               {w.partOfSpeech && (
                                 <span className={t.meta}>{w.partOfSpeech}</span>
                               )}
-                              <DisclosureIcon size={iconSize.sm} aria-hidden="true" className={d.wordChevron} />
                             </div>
                             <ControlGroup
                               bare
@@ -1815,10 +1860,10 @@ export default function StudyDesk({
                             : "Aucun mot ne correspond à ce filtre."}
                         </p>
                       )}
-                  </Surface>
+                  </SidePanel>
                 )}
                 {sideTab === "connectors" && (
-                  <Surface material="panel" padding="none" className={d.sidePanel}>
+                  <SidePanel focus={layout === "focus"} className={d.sidePanel}>
                     <div className={d.sideHead}>
                       <div className={d.sideHeadCopy}>
                         <h3 className={t.panelTitle}>Liens logiques</h3>
@@ -1841,7 +1886,6 @@ export default function StudyDesk({
                         return (
                           <section key={cat} className={d.linkGroup} aria-label={categoryLabel(cat)}>
                             <h4 className={`${t.label} ${d.linkGroupHead}`}>
-                              <span className={`lexical connector-${cat} ${d.linkSwatch}`} aria-hidden="true" />
                               {categoryLabel(cat)}
                               <span className={t.meta}>{group.length}</span>
                             </h4>
@@ -1886,7 +1930,6 @@ export default function StudyDesk({
                                           : "Référentiel"}
                                         {c.register ? ` · ${c.register}` : ""}
                                       </span>
-                                      <DisclosureIcon size={iconSize.sm} aria-hidden="true" className={d.wordChevron} />
                                     </div>
                                     <ControlGroup bare className={d.wordActions} aria-label={`Actions pour ${c.connector}`}>
                                       <ControlButton
@@ -1979,10 +2022,10 @@ export default function StudyDesk({
                         setConnectorSearch("");
                       }}
                     />
-                  </Surface>
+                  </SidePanel>
                 )}
                 {sideTab === "analysis" && (
-                  <Surface material="panel" padding="none" className={d.sidePanel}>
+                  <SidePanel focus={layout === "focus"} className={d.sidePanel}>
                   <FullAnalysisView
                     analysis={deepAnalysis}
                     loading={loadingAnalysis}
@@ -1990,10 +2033,10 @@ export default function StudyDesk({
                     skill={mode}
                     onSelectSentence={scrollToSentenceOrQuote}
                   />
-                  </Surface>
+                  </SidePanel>
                 )}
                 {sideTab === "notes" && (
-                  <Surface material="panel" padding="none" className={`lesson-notes ${d.sidePanel}`}>
+                  <SidePanel focus={layout === "focus"} className={`lesson-notes ${d.sidePanel}`}>
                     <div className={d.sideHeadCopy}>
                       <h3 className={t.panelTitle}>Mes notes</h3>
                       <span className={t.meta}>
@@ -2013,7 +2056,7 @@ export default function StudyDesk({
                       }}
                       placeholder="Idées principales, mots à revoir, questions…"
                     />
-                  </Surface>
+                  </SidePanel>
                 )}
               </>
             )}
