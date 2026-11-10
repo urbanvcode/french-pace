@@ -329,7 +329,9 @@ test("library sorting spans every page and category tiles filter the catalogue",
     els.map((el) => el.getAttribute("data-topic-id")),
   ))
     expect(id).toBeTruthy();
-  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(17);
+  // Seventeen tense notions, shown twelve at a time.
+  await expect(page.getByText("17 résultats", { exact: true })).toBeVisible();
+  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(12);
   const literal = await (
     await request.get("/api/grammar-lab/studio/lessons?search=%25")
   ).json();
