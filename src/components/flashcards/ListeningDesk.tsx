@@ -1,29 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
 import type { ListeningLayout } from "./ActivityListeningPlayer";
 import s from "./ListeningDesk.module.css";
 
-const layouts: ListeningLayout[] = ["classic", "side", "dock", "lean"];
-
-/** The take chosen in the address (`&listen=side`), so the three can be compared live (12.3). */
-export function useListeningLayout(): ListeningLayout {
-  const asked = useSearchParams().get("listen");
-  return layouts.includes(asked as ListeningLayout) ? (asked as ListeningLayout) : "side";
-}
-
 /**
- * A listening activity's player and its questions, held together as one screen (12.3). The layout
- * places them: side by side, the player docked above, or one lean column. In every layout the
- * questions take the listening colour where they used charcoal (the chosen answer, « Suivant »).
+ * A listening activity's player and its questions, held together as one screen (12.3, the user's
+ * pick: the docked bar). The folded player stays at the top while the questions scroll under it. The
+ * questions take the listening colour where they used charcoal (the chosen answer, « Suivant »), and
+ * their answers the listening look (a tinted key, a soft lift, a tinted chosen card).
  */
 export default function ListeningDesk({
-  layout,
+  layout = "dock",
   player,
   questions,
 }: {
-  layout: ListeningLayout;
+  layout?: ListeningLayout;
   player: ReactNode;
   questions?: ReactNode;
 }) {

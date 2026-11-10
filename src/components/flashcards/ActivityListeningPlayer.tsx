@@ -116,7 +116,7 @@ type Preferences = {
   scene?: ListeningScene;
   ambienceLevel?: number;
 };
-export type ListeningLayout = "classic" | "side" | "dock" | "lean";
+export type ListeningLayout = "dock" | "stacked";
 type Phase = "preparing" | "ready" | "playing" | "paused" | "error";
 /** Speakers take the voice colours --voice-0 to --voice-3 (tokens.css), by their order. */
 const VOICE_COUNT = 4;
@@ -161,12 +161,11 @@ export default function ActivityListeningPlayer({
   presentation,
   onReveal,
   storyKey,
-  layout = "classic",
+  layout = "dock",
 }: {
   /**
-   * 12.3, three takes the user compares live: "side" (a compact player column beside the questions),
-   * "dock" (a slim bar that stays at the top and unfolds), "lean" (no box inside the panel, one row of
-   * controls). "classic" is the stacked player as it was.
+   * 12.3, the user's pick of three live takes: "dock", a slim bar with the cast that stays at the top
+   * above the questions and unfolds to the scene. "stacked" is the full player, everything shown.
    */
   layout?: ListeningLayout;
   exercise: Omit<ListeningExercise, "questions">;
@@ -905,7 +904,7 @@ export default function ActivityListeningPlayer({
           )}
           {preparing && <ListeningPreparationProgress progress={preparation} />}
           <AudioTransport
-            layout={layout === "dock" || layout === "lean" ? "row" : "centred"}
+            layout={layout === "dock" ? "row" : "centred"}
             className={s.transport}
             wave
             skill="listening"

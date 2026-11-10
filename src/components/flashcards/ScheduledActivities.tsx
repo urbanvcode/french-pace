@@ -21,7 +21,7 @@ import ActivityProcessingProgress from "./ActivityProcessingProgress";
 import type { ActivityPreparation } from "@/lib/activity-preparation";
 import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
-import ListeningDesk, { useListeningLayout } from "./ListeningDesk";
+import ListeningDesk from "./ListeningDesk";
 import DailyWords from "@/components/vocabulary/DailyWords";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { normalizeWord } from "@/lib/vocabulary";
@@ -112,7 +112,6 @@ export default function ScheduledActivities({
 }) {
   const { provider, ready } = useAIProvider();
   const { confirm, confirmDialog } = useConfirmDialog();
-  const listeningLayout = useListeningLayout();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]),
     [detail, setDetail] = useState<Detail | null>(null),
@@ -830,8 +829,8 @@ export default function ScheduledActivities({
       )}
       {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}
       {exercise?.format === "listening" && attempt && (
-        <ListeningDesk layout={listeningLayout} questions={quizNode} player={
-        <ActivityListeningPlayer layout={listeningLayout} key={attempt.id} storyKey={`${attempt.scheduleId}:${attempt.activityId}`} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
+        <ListeningDesk questions={quizNode} player={
+        <ActivityListeningPlayer key={attempt.id} storyKey={`${attempt.scheduleId}:${attempt.activityId}`} objectives={a.listeningObjectives} presentation={a.listeningPresentation} attemptId={attempt.id} exercise={exercise} level={a.cefrLevel} completed={!!feedback} onReveal={async () => {
           await post(endpoint, { action: "help", attemptId: attempt.id });
           setHelp(true);
         }} />
