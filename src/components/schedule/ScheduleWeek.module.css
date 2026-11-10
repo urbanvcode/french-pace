@@ -43,7 +43,7 @@
   outline-offset: -2px;
 }
 .dayName {
-  font-weight: 600;
+  font-weight: 500;
 }
 .dayName::first-letter {
   text-transform: uppercase;

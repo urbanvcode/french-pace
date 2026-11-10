@@ -9,7 +9,8 @@ import SearchField from "@/components/ui/SearchField";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { CloseIcon, CorrectIcon, RestartIcon, TodayIcon, iconSize } from "@/components/ui/icons";
+import { AllActivitiesIcon, CloseIcon, CorrectIcon, RestartIcon, TodayIcon, iconSize } from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import {
   activitiesFor,
   formatDate,
@@ -169,7 +170,9 @@ export default function ScheduleActivityList({
       data-part="activity-list"
     >
       <header className={s.head}>
-        <span className={t.label}>Votre programme complet</span>
+        <SectionHeading as="span" icon={AllActivitiesIcon} tone="flag-1">
+          Votre programme complet
+        </SectionHeading>
         <h2 className={t.panelTitle}>Toutes les activités</h2>
         <p className={t.meta} role="status">
           {filtered.length} / {rows.length} activités ·{" "}

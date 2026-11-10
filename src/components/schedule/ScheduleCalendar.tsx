@@ -8,8 +8,10 @@ import {
   CorrectIcon,
   NextIcon,
   PreviousIcon,
+  TodayIcon,
   iconSize,
 } from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import {
   dailyGoal,
   activitiesFor,
@@ -62,12 +64,17 @@ export default function ScheduleCalendar({
       aria-label="Mois"
     >
       <header className={s.head}>
-        <h2 className={`${t.panelTitle} ${s.title}`}>
-          {new Date(`${first}T12:00:00`).toLocaleDateString("fr-FR", {
-            month: "long",
-            year: "numeric",
-          })}
-        </h2>
+        <div className={s.titles}>
+          <SectionHeading as="span" icon={TodayIcon} tone="flag-1">
+            Mois
+          </SectionHeading>
+          <h2 className={`${t.panelTitle} ${s.title}`}>
+            {new Date(`${first}T12:00:00`).toLocaleDateString("fr-FR", {
+              month: "long",
+              year: "numeric",
+            })}
+          </h2>
+        </div>
         <ControlGroup aria-label="Mois">
           <ControlButton
             variant="icon"

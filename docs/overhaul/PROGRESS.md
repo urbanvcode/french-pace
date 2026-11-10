@@ -7515,3 +7515,51 @@ In plain words: home keeps its layout and its calm, but each card now has one th
 - Home: each card's heading has a small coloured icon, headlines and sessions read as a name with a quieter detail beneath, and vocabulary cards carry a faint rose tint.
 - Home: the Vocabulaire card leads with the count and shows the words waiting longest, each opening its card.
 - Home: À la une shows the source's pictures again, and word chips are softer and easier to spot.
+
+## Readability pass: Planifier and Mes progrès (2026-11-10, branch `claude/overhaul-readability-planifier-progress`, cut from the home readability pass at `57e15400`, version left for the manager)
+
+In plain words: the same pass home got. Layouts stay. Each panel has a small coloured icon on its heading, one thing leads, names read as a name over a quieter detail, and long explanations sit behind a small info mark. The user, 8 Nov, on home and these two screens: cards felt like "one block of text", "quite plain", and "that doesnt mean we add icons to everything".
+
+**Audit first.** Every state, light and dark, 1440 and 390, in `E:\Generation\fp-work\read-pm-data\audit\` with `NOTES.md` (what leads per card, what reads as a block, where an icon helps). `planifier-audit.spec.ts` now shoots both widths, the day's thread and the wizard's three steps; `progress-audit.spec.ts` shoots the empty page too. After-shots in `read-pm-data\after\`.
+
+**Stage 1, the Planifier's main views** (`d6d7280d`).
+- Heading icons (`SectionHeading`, flag tones): « Mon parcours » (PlannerIcon), the week (TodayIcon), « Vos compétences » (ChartIcon), « Prochaine étape » (ContinueIcon), the day (TodayIcon), « Fil du jour » (ThreadIcon, flag-3), « Note » (NoteIcon), Semaine, Mois, « À rattraper » (LaterIcon) and « Toutes les activités » (AllActivitiesIcon).
+- « Vos compétences » had three lines saying the same thing; it now leads with the validated time (« 5 h 30 validées », `--type-xl`) and « sur 21 h 40 planifiées » quieter beside it.
+- Day names, step titles and skill names at 500 instead of 600, so the panel title leads.
+- The CECR disclaimer and the catch-up's how-to sentences moved behind an info tip; the visible lines are short.
+
+**Stage 2, Mes progrès** (`0bb9d0ea`).
+- Heading icons on the three panels; « Au total » and « Dernières séances » now head with `SectionHeading` instead of a panel title, so their rows lead.
+- The competences' helper sentence behind an info tip; names at 500 over their meta; totals' numbers at 600, tabular.
+- Each latest session leads with a `RowMark` in its competence's colour (by its label or kind), or a conversation, revision or lesson mark in flag-1.
+- Whole-row links carry `.motion-lift`; their own background transition was dropped so the lift's transition carries both.
+- No tint: none of these panels is one competence.
+
+**Stage 3, the popups and wizard** (`4eea1e97`). The activity popup's « Votre mission », « La méthode » and « À la fin de l’activité » are `SectionHeading`s in the activity's competence colour. The wizard's head and live summary take heading icons; phase names at 500. Historique, Adapter and Régénérer read well already and are unchanged.
+
+**Added to the shared system** (all at 0 in `check:design`).
+- `ui/InfoTip` (+ `InfoTip.module.css`): a small focusable info mark whose `Tooltip` holds a longer explanation; its text is also its accessible name.
+- `InfoIcon` in `icons.ts`.
+- **Found:** `InfoTip` must be a client component of its own. Used from the server-rendered `/progress`, `Tooltip`'s `cloneElement` got an element from across the server/client boundary and threw in SSR (« Cannot read properties of undefined (reading 'aria-describedby') »). The specs loaded the page and caught it; typecheck and `check:design` did not.
+
+**Specs.** A « readability » group in both specs.
+- `planifier.spec.ts`: `expectConformance` light and dark with the info tip open and on a study day; heading icons present and in colour on the path card, the week, the competences, the day and its thread, Semaine and Mois; the lead (validated time ≥ 1.2× its meta) and a day's name (500) above its quieter meta; the info tip by keyboard; the activity popup's headings in its competence and its contrast, light and dark; arrival order and nothing running while idle. No sideways scroll at 1440, 1024, 768 and 390 stays covered by the file's last test, light and dark.
+- `progress.spec.ts`: conformance with the tip open, light and dark; heading icons in colour; name over a smaller, quieter meta (recent and competence rows); the session marks (vocabulary and writing tones); the info tip; the lift on hover and none with reduced motion; arrival order and nothing idle.
+- Changed with a reason. `planifier.spec:364` scopes `input[type=search]` to `[data-part=planifier]`, since 12.18's global search matched too (strict mode). `progress.spec`'s « nothing under the row » now applies where the shelf sits at the foot (`data-shelf-place=corner`): on a phone the shelf is a top strip (12.20), and the taller rows put a link under it after scrolling to the end, which is ordinary scrolling. The popup contrast check hides the shelf, whose count badge moves into an open modal (as in 12.18).
+- Also found while building: the recent rows' meta first clipped to one line with an ellipsis, and the contrast check read the clipped date's pixels (2.4). The meta now wraps instead.
+
+**The deliberate break.** I removed `color: var(--tone)` from `SectionHeading`'s icon. « each panel's heading has an icon in colour » failed four times: Planifier light and dark (« Mon parcours ») and Mes progrès light and dark (« Vos compétences »). I restored the file from `4eea1e97`.
+
+**Results, retries off, 1 worker.**
+- Typecheck 0, `check:design` 0, `check-green` 0.
+- `npm test`: 2,983 tests, 2,982 passed, 0 failed, 1 known TODO.
+- Browser (`planifier`, `progress`, `planner`, `dashboard`, `home-contrast`, `dark-boxes`, `sidebar`): **205 passed, 0 failed**.
+- `FRENCHPREP_BLOCK_AI=1 next build` compiles, then stops at prerender on 12.18's `/design/problem`, which throws on purpose (not fixed here).
+
+**Not verified.** How it looks to the user on 3100: the manager syncs it, and I only have test shots. Firefox, Safari and a screen reader. The other flag sets: German flag-3 is yellow, faint as an icon on a light page, as noted for home. With the AI provider set to manual, the wizard's manual exchange isn't restyled.
+
+**Changelog bullets (draft).**
+- Planifier: each part of the page has a small coloured icon on its heading, and « Vos compétences » leads with the time you've validated.
+- Planifier: shorter helper text; the longer explanations are behind a small « i » you can hover or reach with the keyboard.
+- Mes progrès: your latest sessions each show a small mark in their competence's colour, and the totals' numbers stand out.
+- In an activity's details, « Votre mission », « La méthode » and « À la fin de l’activité » carry the activity's colour.

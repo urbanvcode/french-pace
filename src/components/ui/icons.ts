@@ -73,6 +73,7 @@ import {
   FileAudio,
   Ellipsis,
   FlaskConical,
+  Info,
 } from "lucide-react";
 
 export {
@@ -213,6 +214,8 @@ export const AllCategoriesIcon = LayoutGrid;
 export const ActivityListIcon = ListChecks;
 export const ListIcon = List;
 export const PlaceIcon = Compass;
+/* Readability pass (Planifier, Mes progrès): a longer explanation kept behind a small info mark. */
+export const InfoIcon = Info;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

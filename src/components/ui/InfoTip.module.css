@@ -1,0 +1,26 @@
+/* The info mark beside a heading or meta line. Quiet ink; its ring is inset so a row can't clip it. */
+.tip {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border-radius: var(--r-circle);
+  color: var(--ink-muted);
+  cursor: help;
+  vertical-align: middle;
+  transition: color var(--motion-fast) var(--motion-ease);
+}
+.tip:hover,
+.tip:focus-visible {
+  color: var(--ink);
+}
+.tip:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    transition: none;
+  }
+}

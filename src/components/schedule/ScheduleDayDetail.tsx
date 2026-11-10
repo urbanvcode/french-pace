@@ -10,13 +10,16 @@ import {
   ContinueIcon,
   CorrectIcon,
   EditIcon,
+  NoteIcon,
   RuleIcon,
+  TodayIcon,
   ThreadIcon,
   RestartIcon,
   SaveIcon,
   iconSize,
 } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { swellWash } from "@/lib/page-wash";
 import {
   activitiesFor,
@@ -126,7 +129,9 @@ export default function ScheduleDayDetail({
     >
       <header className={s.head}>
         <div className={s.titles}>
-          <span className={t.label}>{isToday ? "Aujourd’hui" : "Votre séance"}</span>
+          <SectionHeading as="span" icon={TodayIcon} tone="flag-1">
+            {isToday ? "Aujourd’hui" : "Votre séance"}
+          </SectionHeading>
           <h2 className={`${t.panelTitle} ${s.date}`}>{longDate(day.dateKey)}</h2>
           <p className={t.meta} role="status">
             {day.themeLabel && (
@@ -161,14 +166,15 @@ export default function ScheduleDayDetail({
 
       {goal.mission && (
         <section className={`${s.thread} motion-enter`} aria-label="Fil du jour">
-          <span className={`${t.label} ${s.threadLabel}`}>
-            <ThreadIcon size={iconSize.sm} aria-hidden="true" /> Fil du jour
+          <SectionHeading as="span" icon={ThreadIcon} tone="flag-3" className={s.threadLabel}>
+            Fil du jour
             {day.themeLabel && (
               <span className={s.threadTheme}>
-                · <InteractiveText text={day.themeLabel} />
+                {" · "}
+                <InteractiveText text={day.themeLabel} />
               </span>
             )}
-          </span>
+          </SectionHeading>
           <h3 className={`${t.pageTitle} ${s.threadTopic}`}>
             <InteractiveText text={goal.mission.topic} />
           </h3>
@@ -282,7 +288,9 @@ export default function ScheduleDayDetail({
 
       <div className={`${s.row} ${s.noteRow}`}>
         <div className={s.titles}>
-          <span className={t.label}>Note</span>
+          <SectionHeading as="span" icon={NoteIcon} tone="flag-1">
+            Note
+          </SectionHeading>
           <p className={saved ? t.body : t.meta}>{saved || "Aucune note pour ce jour."}</p>
         </div>
         <ControlButton
