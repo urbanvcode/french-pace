@@ -3,31 +3,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import Badge from "@/components/ui/Badge";
-import Chip, { ChipRow } from "@/components/ui/Chip";
-import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import ControlButton from "@/components/ui/ControlButton";
 import SearchField from "@/components/ui/SearchField";
 import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
+import FilterGroup from "@/components/ui/FilterGroup";
 import t from "@/components/ui/Type.module.css";
 import {
   AiIcon,
-  AllCategoriesIcon,
-  BackIcon,
-  ContinueIcon,
+  DisclosureIcon,
   EssentialsIcon,
-  GoIcon,
   HintIcon,
   LevelIcon,
   LoadingIcon,
-  NextIcon,
   PlayIcon,
-  PreviousIcon,
-  QuestionsIcon,
   SearchIcon,
   SelectedIcon,
-  StatusIcon,
   UpcomingIcon,
   WordIcon,
   essentialCategoryIcons,
@@ -66,11 +59,12 @@ function setTopicParam(id: string | null) {
 }
 
 /**
- * Repères essentiels, rethought (12.9; the user: "Completely rethink"). Two places instead of a list
- * beside a pane: the shelf shows every notion at once, grouped by theme, as cards that say their
- * level and where you are with them; a notion opens as its own page at the full width, read top to
- * bottom (what to remember, the reference, examples), with its practice in its head and a way to the
- * next notion at its foot. The practice itself is the shared quiz, unchanged.
+ * Repères essentiels, rethought (12.9). The user asked for a rethink, found separate pages "difficult
+ * to navigate" and chose « Side list, always visible »: every notion in one slim list on the left,
+ * grouped by theme (the open notion's theme unfolded, all of them while searching or filtering),
+ * with the search, the level and the tally at its head; the open notion fills the right, read top to
+ * bottom (what to remember, the reference, examples) with its practice in its head. On a phone the
+ * list comes first. The practice itself is the shared quiz, unchanged.
  */
 export default function EssentialsHub() {
   const { provider, ready } = useAIProvider();
@@ -79,7 +73,6 @@ export default function EssentialsHub() {
   const [data, setData] = useState<EssentialsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<EssentialCategory | "all">("all");
   const [level, setLevel] = useState<Level>("Tous");
   const [session, setSession] = useState<EssentialSession | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,13 +97,17 @@ export default function EssentialsHub() {
 
   const topics = useMemo(() => data?.topics || [], [data]);
   const progressFor = (id: string) => data?.progress[id];
-  const filtered = useMemo(() => topics.filter((topic) => (category === "all" || topic.category === category) && (level === "Tous" || topic.level === level || topic.terms.some((term) => term.level === level)) && (!query.trim() || searchable(topic).includes(normalizeSearch(query.trim())))), [topics, category, level, query]);
-  const selected = topics.find((topic) => topic.id === topicId) || null;
+  const filtered = useMemo(() => topics.filter((topic) => (level === "Tous" || topic.level === level || topic.terms.some((term) => term.level === level)) && (!query.trim() || searchable(topic).includes(normalizeSearch(query.trim())))), [topics, level, query]);
+  const selected = topics.find((topic) => topic.id === topicId) || filtered[0] || topics[0] || null;
 
   async function open(id: string | null) {
     setTopicParam(id);
     setError("");
-    requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
+    // The list stays where it is; the notion starts at its top.
+    requestAnimationFrame(() => {
+      const box = top.current?.getBoundingClientRect();
+      if (box && box.top < 0) top.current?.scrollIntoView({ block: "start" });
+    });
     if (!id) return;
     try {
       const result = await post<{ progress: EssentialProgress }>("/api/vocabulary/essentials", { action: "openTopic", topicId: id });
@@ -154,63 +151,65 @@ export default function EssentialsHub() {
     );
 
   return (
-    <section className={s.root} aria-label="Repères essentiels de français" data-essentials-view={session ? "quiz" : selected ? "topic" : "shelf"}>
-      <div ref={top} className={s.anchor} />
+    <section className={s.root} aria-label="Repères essentiels de français" data-essentials-view={session ? "quiz" : "topic"}>
       {error && <ErrorMessage message={error} />}
       {session ? (
         <section className={s.session}>
+          <div ref={top} className={s.anchor} />
           <EssentialsQuiz key={session.id} session={session} onExit={() => setShowCloseDialog(true)} onFinished={() => void load(false)} onBack={() => { setSession(null); void load(false); }} />
           <Confirmation open={showCloseDialog} destructive onCancel={() => { if (!busy) setShowCloseDialog(false); }} onConfirm={() => void closeSession()} title="Fermer cette séance ?" description="Votre progression actuelle ne sera pas ajoutée à l’historique. Vous pourrez reprendre cette notion plus tard." cancelLabel="Continuer la séance" confirmLabel="Fermer sans historique" />
         </section>
-      ) : selected ? (
-        <TopicPage
-          key={selected.id}
-          topic={selected}
-          progress={progressFor(selected.id)}
-          neighbours={neighbours(filtered.some((topic) => topic.id === selected.id) ? filtered : topics, selected.id)}
-          busy={busy}
-          practiceBlocked={!!data?.otherRevisionActive}
-          aiReady={ready || provider === "manual"}
-          aiCount={aiCount}
-          setAiCount={setAiCount}
-          onBack={() => void open(null)}
-          onOpen={(id) => void open(id)}
-          onLearned={(learned) => void markLearned(selected, learned)}
-          onPractice={(source) => void startPractice(selected, source)}
-        />
       ) : (
-        <Shelf
-          data={data}
-          filtered={filtered}
-          query={query}
-          setQuery={setQuery}
-          category={category}
-          setCategory={setCategory}
-          level={level}
-          setLevel={setLevel}
-          progressFor={progressFor}
-          onOpen={(id) => void open(id)}
-          onResume={() => data?.activeSession && setSession(data.activeSession)}
-        />
+        <div className={s.layout}>
+          <SideList
+            data={data}
+            filtered={filtered}
+            selectedId={selected?.id || ""}
+            query={query}
+            setQuery={setQuery}
+            level={level}
+            setLevel={setLevel}
+            progressFor={progressFor}
+            onOpen={(id) => void open(id)}
+            onResume={() => data?.activeSession && setSession(data.activeSession)}
+          />
+          <div className={s.main}>
+            <div ref={top} className={s.anchor} />
+            {selected ? (
+              <TopicPage
+                key={selected.id}
+                topic={selected}
+                progress={progressFor(selected.id)}
+                busy={busy}
+                practiceBlocked={!!data?.otherRevisionActive}
+                aiReady={ready || provider === "manual"}
+                aiCount={aiCount}
+                setAiCount={setAiCount}
+                onLearned={(learned) => void markLearned(selected, learned)}
+                onPractice={(source) => void startPractice(selected, source)}
+              />
+            ) : (
+              <Surface as="div" material="panel" padding="none" className={s.empty}>
+                <RowMark icon={SearchIcon} tone="vocabulary" size="lg" />
+                <h3 className={t.panelTitle}>Aucune notion trouvée</h3>
+                <p className={`${t.meta} ${s.muted}`}>Essayez un autre mot ou retirez un filtre.</p>
+              </Surface>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );
 }
 
-function neighbours(list: Topic[], id: string) {
-  const index = list.findIndex((topic) => topic.id === id);
-  return { previous: index > 0 ? list[index - 1] : null, next: index >= 0 && index < list.length - 1 ? list[index + 1] : null };
-}
+/* ───────────── The side list ───────────── */
 
-/* ───────────── The shelf ───────────── */
-
-function Shelf({ data, filtered, query, setQuery, category, setCategory, level, setLevel, progressFor, onOpen, onResume }: {
+function SideList({ data, filtered, selectedId, query, setQuery, level, setLevel, progressFor, onOpen, onResume }: {
   data: EssentialsData | null;
   filtered: Topic[];
+  selectedId: string;
   query: string;
   setQuery: (value: string) => void;
-  category: EssentialCategory | "all";
-  setCategory: (value: EssentialCategory | "all") => void;
   level: Level;
   setLevel: (value: Level) => void;
   progressFor: (id: string) => EssentialProgress | undefined;
@@ -219,152 +218,123 @@ function Shelf({ data, filtered, query, setQuery, category, setCategory, level, 
 }) {
   const topics = data?.topics || [];
   const learned = topics.filter((topic) => progressFor(topic.id)?.learnedAt).length;
+  const narrowing = !!query.trim() || level !== "Tous";
+  const selectedCategory = topics.find((topic) => topic.id === selectedId)?.category;
+  const [unfolded, setUnfolded] = useState<Set<string>>(() => new Set(selectedCategory ? [selectedCategory] : []));
+  useEffect(() => {
+    if (selectedCategory) setUnfolded((current) => (current.has(selectedCategory) ? current : new Set(current).add(selectedCategory)));
+  }, [selectedCategory]);
   const groups = (data?.categories || []).map((item) => ({ ...item, topics: filtered.filter((topic) => topic.category === item.id) })).filter((group) => group.topics.length);
   const active = data?.activeSession;
-  let index = 0;
   return (
-    <>
-      <Surface as="header" material="panel" padding="none" tint="vocabulary" className={`${s.shelfHead} motion-enter`} style={order(0)}>
-        <div className={s.shelfTitle}>
-          <RowMark icon={EssentialsIcon} tone="vocabulary" size="lg" />
-          <div className={s.stack}>
-            <h2 className={t.panelTitle}>Les repères essentiels</h2>
-            <p className={`${t.meta} ${s.muted}`}>Nombres, dates, couleurs, mots de la maison… Ouvrez une notion, écoutez-la, puis vérifiez vos acquis.</p>
-          </div>
-          <dl className={s.tally} aria-label="Votre progression">
-            <dt className={t.meta}>Notions apprises</dt>
-            <dd>
-              <span className={s.tallyValue}>{learned}</span>
-              <span className={t.meta}> / {topics.length}</span>
-            </dd>
-          </dl>
-        </div>
+    <Surface as="aside" material="panel" padding="none" className={s.side} aria-label="Toutes les notions">
+      <div className={s.sideHead}>
+        <span className={s.sideTitle}>
+          <RowMark icon={EssentialsIcon} tone="vocabulary" />
+          <span className={s.stack}>
+            <h2 className={s.sideName}>Les repères essentiels</h2>
+            <span className={`${t.meta} ${s.muted}`}>
+              <span className={s.tallyValue}>{learned}</span> / {topics.length} notions apprises
+            </span>
+          </span>
+        </span>
+        <SearchField label="Rechercher dans les repères essentiels" placeholder="Un mot, une notion…" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <FilterGroup
+          label="Niveau"
+          allLabel="Tous les niveaux"
+          icon={<LevelIcon size={iconSize.md} aria-hidden="true" />}
+          value={level === "Tous" ? "" : level}
+          onChange={(value) => setLevel((value || "Tous") as Level)}
+          options={LEVELS.filter((item) => item !== "Tous").map((item) => ({ value: item, label: `Niveau ${item}`, icon: <Badge>{item}</Badge> }))}
+        />
         {active && (
-          <div className={s.resume}>
-            <UpcomingIcon size={iconSize.md} aria-hidden="true" className={s.resumeMark} />
+          <SurfaceButton className={s.resume} onClick={onResume}>
+            <PlayIcon size={iconSize.md} aria-hidden="true" className={s.resumeMark} />
             <span className={s.stack}>
-              <span className={t.label}>Une séance est en cours</span>
+              <span className={t.label}>Reprendre la séance</span>
               <span className={`${t.meta} ${s.muted}`}>
-                {active.meta.topicTitles?.[0]} · {active.questions.filter((question) => question.answer).length} / {active.questionCount} questions traitées
+                {active.meta.topicTitles?.[0]} · {active.questions.filter((question) => question.answer).length} / {active.questionCount}
               </span>
             </span>
-            <ControlButton variant="primary" size="row" icon={<PlayIcon size={iconSize.md} />} onClick={onResume}>
-              Reprendre
-            </ControlButton>
-          </div>
+          </SurfaceButton>
         )}
         {data?.otherRevisionActive && !active && (
-          <div className={s.resume}>
-            <UpcomingIcon size={iconSize.md} aria-hidden="true" className={s.resumeMark} />
-            <span className={`${t.meta} ${s.muted}`}>Une autre séance est en cours. Terminez-la ou fermez-la avant de commencer un nouvel entraînement.</span>
-            <ControlLink href="/flashcards" icon={<GoIcon size={iconSize.md} />}>
-              Ouvrir la séance
-            </ControlLink>
-          </div>
+          <span className={`${t.meta} ${s.notice}`}>
+            <UpcomingIcon size={iconSize.sm} aria-hidden="true" className={s.resumeMark} />
+            <span>
+              Une autre séance est en cours. <a href="/flashcards">Ouvrir la séance</a>
+            </span>
+          </span>
         )}
-        <div className={s.find}>
-          <SearchField label="Rechercher dans les repères essentiels" placeholder="Un mot, une notion ou une traduction…" value={query} onChange={(event) => setQuery(event.target.value)} className={s.search} />
-          <Tabs<Level>
-            label="Niveau"
-            size="row"
-            value={level}
-            onChange={setLevel}
-            items={LEVELS.map((item) => ({ id: item, label: item, ariaLabel: item === "Tous" ? "Tous les niveaux" : `Niveau ${item}`, icon: item === "Tous" ? <LevelIcon size={iconSize.sm} aria-hidden="true" /> : undefined }))}
-          />
-        </div>
-        <ChipRow label="Filtrer par thème" className={s.themes}>
-          <Chip selected={category === "all"} icon={<AllCategoriesIcon size={iconSize.sm} aria-hidden="true" />} count={topics.length} onClick={() => setCategory("all")}>
-            Tout
-          </Chip>
-          {data?.categories.map((item) => {
-            const Icon = essentialCategoryIcons[item.id] || EssentialsIcon;
-            const count = topics.filter((topic) => topic.category === item.id).length;
+      </div>
+      <nav className={s.groups} aria-label="Notions par thème">
+        {groups.length ? (
+          groups.map((group) => {
+            const Icon = essentialCategoryIcons[group.id] || EssentialsIcon;
+            const open = narrowing || unfolded.has(group.id);
+            const done = group.topics.filter((topic) => progressFor(topic.id)?.learnedAt).length;
             return (
-              <Chip key={item.id} selected={category === item.id} icon={<Icon size={iconSize.sm} aria-hidden="true" />} count={count} onClick={() => setCategory(category === item.id ? "all" : item.id)}>
-                {item.title}
-              </Chip>
+              <div key={group.id} className={s.group}>
+                <SurfaceButton
+                  className={s.groupHead}
+                  aria-expanded={open}
+                  onClick={() =>
+                    setUnfolded((current) => {
+                      const next = new Set(current);
+                      if (next.has(group.id)) next.delete(group.id);
+                      else next.add(group.id);
+                      return next;
+                    })
+                  }
+                >
+                  <Icon size={iconSize.sm} aria-hidden="true" className={s.groupMark} />
+                  <span className={s.groupName}>{group.title}</span>
+                  <span className={`${t.meta} ${s.muted}`}>{done ? `${done}/${group.topics.length}` : group.topics.length}</span>
+                  <DisclosureIcon size={iconSize.sm} aria-hidden="true" className={`${s.chevron} ${open ? s.chevronOpen : ""}`} />
+                </SurfaceButton>
+                {open && (
+                  <ul className={`${s.rows} motion-unfold`}>
+                    {group.topics.map((topic) => {
+                      const learnedTopic = !!progressFor(topic.id)?.learnedAt;
+                      const current = topic.id === selectedId;
+                      return (
+                        <li key={topic.id}>
+                          <SurfaceButton
+                            className={`${s.row} ${learnedTopic ? s.learned : ""}`}
+                            aria-current={current ? "page" : undefined}
+                            data-topic={topic.id}
+                            onClick={() => onOpen(topic.id)}
+                          >
+                            <span className={s.rowTitle}>{topic.title}</span>
+                            {learnedTopic && <SelectedIcon size={iconSize.sm} aria-label="Apprise" className={s.tick} />}
+                            <span className={s.rowLevel}>{topic.level}</span>
+                          </SurfaceButton>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             );
-          })}
-        </ChipRow>
-      </Surface>
-
-      {groups.length ? (
-        groups.map((group) => {
-          const Icon = essentialCategoryIcons[group.id] || EssentialsIcon;
-          return (
-            <section key={group.id} className={s.group} aria-label={group.title}>
-              <div className={s.groupHead}>
-                <SectionHeading icon={Icon} tone="vocabulary">{group.title}</SectionHeading>
-                <span className={`${t.meta} ${s.muted}`}>{group.description}</span>
-              </div>
-              <div className={s.cards}>
-                {group.topics.map((topic) => (
-                  <div key={topic.id} className="motion-enter motion-release" style={order(Math.min(index++, 12))}>
-                    <TopicCard topic={topic} progress={progressFor(topic.id)} onOpen={() => onOpen(topic.id)} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          );
-        })
-      ) : (
-        <Surface as="div" material="panel" padding="none" className={s.empty}>
-          <RowMark icon={SearchIcon} tone="vocabulary" size="lg" />
-          <h3 className={t.panelTitle}>Aucune notion trouvée</h3>
-          <p className={`${t.meta} ${s.muted}`}>Essayez un autre mot ou retirez un filtre.</p>
-        </Surface>
-      )}
-    </>
-  );
-}
-
-function TopicCard({ topic, progress, onOpen }: { topic: Topic; progress?: EssentialProgress; onOpen: () => void }) {
-  const Icon = essentialCategoryIcons[topic.category] || EssentialsIcon;
-  const learned = !!progress?.learnedAt;
-  const scored = progress?.lastScore !== null && progress?.lastScore !== undefined;
-  return (
-    <Surface as={SurfaceButton} material="panel" padding="none" className={`${s.card} ${learned ? s.learned : ""} motion-lift`} onClick={onOpen} data-topic={topic.id} aria-label={`${topic.title} · ${topic.level}${learned ? " · apprise" : ""}`}>
-      <span className={s.cardTop}>
-        <RowMark icon={Icon} tone="vocabulary" />
-        <Badge>{topic.level}</Badge>
-      </span>
-      <span className={s.cardText}>
-        <span className={s.cardTitle}>{topic.title}</span>
-        <span className={`${t.meta} ${s.muted} ${s.clamp}`}>{topic.summary}</span>
-      </span>
-      <span className={s.cardFoot}>
-        <span className={`${t.meta} ${s.state}`}>
-          {learned ? (
-            <><SelectedIcon size={iconSize.sm} aria-hidden="true" className={s.tick} /> Apprise</>
-          ) : scored ? (
-            <><QuestionsIcon size={iconSize.sm} aria-hidden="true" /> Dernier résultat {progress!.lastScore}/{progress!.lastQuestionCount ?? 0}</>
-          ) : progress ? (
-            <><StatusIcon size={iconSize.sm} aria-hidden="true" /> Commencée</>
-          ) : (
-            <><WordIcon size={iconSize.sm} aria-hidden="true" /> {topic.terms.length} mots</>
-          )}
-        </span>
-        <span className={s.round} aria-hidden="true">
-          <ContinueIcon size={iconSize.md} />
-        </span>
-      </span>
+          })
+        ) : (
+          <p className={`${t.meta} ${s.muted} ${s.none}`}>Aucune notion trouvée.</p>
+        )}
+      </nav>
     </Surface>
   );
 }
 
 /* ───────────── A notion ───────────── */
 
-function TopicPage({ topic, progress, neighbours: near, busy, practiceBlocked, aiReady, aiCount, setAiCount, onBack, onOpen, onLearned, onPractice }: {
+function TopicPage({ topic, progress, busy, practiceBlocked, aiReady, aiCount, setAiCount, onLearned, onPractice }: {
   topic: Topic;
   progress?: EssentialProgress;
-  neighbours: { previous: Topic | null; next: Topic | null };
   busy: boolean;
   practiceBlocked: boolean;
   aiReady: boolean;
   aiCount: "5" | "10" | "20";
   setAiCount: (value: "5" | "10" | "20") => void;
-  onBack: () => void;
-  onOpen: (id: string) => void;
   onLearned: (learned: boolean) => void;
   onPractice: (source: "curated" | "ai") => void;
 }) {
@@ -372,11 +342,6 @@ function TopicPage({ topic, progress, neighbours: near, busy, practiceBlocked, a
   const learned = !!progress?.learnedAt;
   return (
     <>
-      <div className={s.crumbs}>
-        <ControlButton variant="secondary" size="row" icon={<BackIcon size={iconSize.md} />} onClick={onBack}>
-          Tous les repères
-        </ControlButton>
-      </div>
       <Surface as="header" material="panel" padding="none" tint="vocabulary" className={`${s.topicHead} motion-enter`} style={order(0)}>
         <div className={s.topicTitle}>
           <RowMark icon={Icon} tone="vocabulary" size="lg" />
@@ -442,26 +407,6 @@ function TopicPage({ topic, progress, neighbours: near, busy, practiceBlocked, a
       {topic.id === "espace-positions" && <NeighborhoodMap />}
       <EssentialsExamples topic={topic} order={3} />
 
-      <nav className={s.pager} aria-label="Notions voisines">
-        {near.previous ? (
-          <SurfaceButton className={s.near} onClick={() => onOpen(near.previous!.id)}>
-            <PreviousIcon size={iconSize.md} aria-hidden="true" />
-            <span className={s.stack}>
-              <span className={`${t.meta} ${s.muted}`}>Notion précédente</span>
-              <span className={s.nearTitle}>{near.previous.title}</span>
-            </span>
-          </SurfaceButton>
-        ) : <span />}
-        {near.next && (
-          <SurfaceButton className={`${s.near} ${s.nearNext}`} onClick={() => onOpen(near.next!.id)}>
-            <span className={s.stack}>
-              <span className={`${t.meta} ${s.muted}`}>Notion suivante</span>
-              <span className={s.nearTitle}>{near.next.title}</span>
-            </span>
-            <NextIcon size={iconSize.md} aria-hidden="true" />
-          </SurfaceButton>
-        )}
-      </nav>
     </>
   );
 }
