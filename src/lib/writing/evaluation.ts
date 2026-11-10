@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { evaluationSchema, wordCount } from "../schemas";
+import { evaluationSchema } from "../schemas";
+import { lengthStatus } from "./judgement/length";
+
+export { lengthStatus };
 import {
   activityWrittenEvaluationSchema,
   type activityAssessmentSchema,
@@ -104,24 +107,6 @@ export function evaluationScore(result: Evaluation) {
         (result.scoreGrammar + result.scoreVocabulary + result.scoreCoherence) /
           3,
       );
-}
-export function lengthStatus(
-  text: string,
-  min: number | null,
-  max: number | null,
-) {
-  const count = wordCount(text);
-  return {
-    count,
-    min,
-    max,
-    status:
-      min !== null && count < min
-        ? "short"
-        : max !== null && count > max
-          ? "long"
-          : "within",
-  };
 }
 export function finalizeEvaluation(
   raw: unknown,

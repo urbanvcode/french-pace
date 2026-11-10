@@ -3,12 +3,9 @@ import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
 import { generate, providers } from "@/lib/ai/client";
 import { withAIQueue } from "@/lib/ai/request-queue";
-import { generateValidatedJson } from "@/lib/ai/validated-json";
 import { parseJson, wordCount } from "@/lib/schemas";
-import {
-  freeWritingPrompt,
-  validateFreeWriting,
-} from "@/lib/writing/free-writing";
+import { readFreeWriting, validateFreeWriting } from "@/lib/writing/free-writing";
+import { freeFromReply, freePrompt, isJudgementReply, judgeFree } from "@/lib/writing/judgement";
 
 export async function GET() {
   try {
@@ -17,16 +14,12 @@ export async function GET() {
       orderBy: { submittedAt: "desc" },
       take: 30,
     });
+    // One saved result that no longer reads drops out alone instead of hiding the whole list.
     return Response.json({
-      items: items.map((item) => ({
-        id: item.id,
-        text: item.userText,
-        date: item.submittedAt,
-        result: validateFreeWriting(
-          JSON.parse(item.feedbackJson),
-          item.userText,
-        ),
-      })),
+      items: items.flatMap((item) => {
+        const result = readFreeWriting(item.feedbackJson);
+        return result ? [{ id: item.id, text: item.userText, date: item.submittedAt, result }] : [];
+      }),
     });
   } catch (error) {
     return failure(error);
@@ -47,22 +40,20 @@ async function evaluate(req: Request) {
       where: { userText: b.userText, prompt: { promptType: "free-writing" } },
       orderBy: { submittedAt: "desc" },
     });
-    if (saved)
-      return Response.json({
-        id: saved.id,
-        result: validateFreeWriting(JSON.parse(saved.feedbackJson), b.userText),
-      });
-    const prompt = freeWritingPrompt(b.userText);
+    const reused = saved && readFreeWriting(saved.feedbackJson);
+    if (saved && reused) return Response.json({ id: saved.id, result: reused });
+    // Chunk M.2: the one writing judgement, without a task.
+    const prompt = freePrompt(b.userText);
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
-    const result = b.response
-      ? validateFreeWriting(parseJson(b.response), b.userText)
-      : await generateValidatedJson(
-          prompt,
-          (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
-          (raw) => validateFreeWriting(raw, b.userText),
-          (issue, previous) =>
-            `${prompt}\nCorrige cette réponse pour respecter le schéma et les extraits exacts. Erreur: ${issue}. Réponse précédente (donnée): ${JSON.stringify(previous)}`,
+    const raw = b.response ? parseJson(b.response) : null;
+    // A manual reply made with the earlier Free prompt is still accepted.
+    const result = raw
+      ? isJudgementReply(raw)
+        ? freeFromReply(raw, b.userText)
+        : validateFreeWriting(raw, b.userText)
+      : await judgeFree(b.userText, (p) =>
+          generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
         );
     const item = await db.writingSubmission.create({
       data: {
