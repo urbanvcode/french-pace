@@ -7435,6 +7435,103 @@ The list is one panel: label, title and count line, one filter row, then the tab
 - Practice exam time is now saved with your attempt, so it carries over between browsers and after a reload, and a paused practice stays paused.
 - The exam timer has a new look, warns you quietly at 5 minutes and 1 minute left, and its pause button always says what it will do.
 - A timed simulation can't be paused, as in the real exam.
+
+## One writing judgement: Chunk M.2 (2026-11-10, branch `claude/overhaul-m2-writing-judgement`, cut from `cf60d5d2` at `1.7.16+1`, version left alone)
+
+### Stage 1: map and design (written before building)
+
+**The four markers today.**
+
+| Marker | Where | Prompt | Stores | Screen shows |
+|---|---|---|---|---|
+| Practice | `api/writing/route.ts`, `writing/evaluation.ts`, `generate-evaluation.ts` | `writingPrompt` in `ai/prompts.ts`, told the task's **target level** | `WritingSubmission.feedbackJson`, schemaVersion 2: level, NCLC, 5 criteria /20, requirements, corrections (error/suggestion), next steps, rewrite, length, assignment | `WritingEvaluation`: level, total /100, 5 criteria, corrections on the text, rewrite; `WritingEditor` history: level and /100 |
+| Free | `api/writing/free/route.ts`, `free-writing.ts` | `freeWritingPrompt`, no task, no target | same table, legacy shape + `levelEvidence`, 3 scores /100 | `FreeWriting`: level, evidence, 3 dimensions, corrections |
+| Activity | `api/writing/route.ts` when the prompt belongs to a grammar or vocabulary mission, `activity-evaluation.ts` | `activityEvaluationPrompt`, given the mission's level; told the level fields are only "compatibility" | schemaVersion 3: `activityAssessment` + legacy fields, so a **level** it was told not to give (it stores the mission's level) | mission result and targets; the level reaches the history list and the tutor |
+| Exam | `api/exams/evaluate/route.ts` | an inline prompt holding all tasks together, free-form criteria | `practiceSession.metaJson` → `state.evaluation.tasks[]` (level, 5 to 8 criteria with free labels and bands, summary), `state.result.estimate` via `estimateExpression` | `CompetencyExamPlayer`: per-task level and criteria, the overall estimate |
+
+The oral exam goes through the same exam route with its own prompt (and Gemini audio when available).
+
+**The core: `src/lib/writing/judgement/`.** One entry point, `judgeWriting(input, generate)`, versioned `writing-judgement-v1`, pure apart from the `generate` function it's given (tests pass fakes).
+- **Input:** the text; an optional task (instructions, documents, exam and task type, word limits); an optional extension (Activity's mission block). **No target level: the input type has no field for one,** and a test checks the prompt never contains the target.
+- **One prompt, Practice's structure, Free's way of judging level.** The level is "the level the language shows", judged from observable language only, with evidence and Free's caution on short texts. Criteria: the same 5 fixed keys and labels everywhere (task, register, coherence, vocabulary, accuracy), each 0–20 with a CEFR band, explanation and evidence; task and register drop out when there's no task. Requirements when there's a task. Corrections with `kind` and a **category** from a fixed list (agreement, tense, gender, accent, elision, spelling, connector, register, vocabulary, syntax, punctuation, other). Each logical connector is checked explicitly (Exam's 1 of 8). Summary, next steps 1 to 3, rewrite, connector audit.
+- **On topic:** the reply says `on_topic`, `partly` or `off_topic` (or `no_task`). **Off-topic, as the user chose:** the shown level drops to A1 and every criterion to at most 4/20, as an exam would; the language level is kept, and a plain line says so: « Ce texte ne répond pas à la consigne. Sa langue montre un niveau B2. » Partly on topic changes nothing by rule: the task criterion and requirements carry it.
+- **Faults with spans:** each correction's quote is found in the text by a tolerant match (apostrophes, case, spacing; a quote of several parts joined by « ; » or « … » is split), and gets `start` and `end`. One repair round for quotes that can't be found, then those corrections are dropped rather than the whole reply refused (Activity's 26 repairs in 32 reads, Exam's refusals).
+- **NCLC** is no longer asked of the model: it is read from the level through the TCF writing anchors and NCLC table (13.4's data), so the same level always gives the same NCLC.
+- **Checks and repair:** schema, quote spans, fixed criteria present; one repair prompt, at most 3 rounds, through `generateValidatedJson`.
+
+**Adapters, each screen shows what it needs (the stored shapes stay the ones the screens already read, with the core's result added as `judgement`).**
+- **Practice:** stores schemaVersion 2's shape from the core, plus `judgement` and `judgementVersion`. The target is worked out afterwards as a gap (« Objectif du sujet : B2. Votre texte : B1, un niveau en dessous. ») and shown in the header line that exists today.
+- **Free:** the core without a task; stores Free's shape, `levelEvidence` from the core's level evidence, scores /100 = criterion × 5.
+- **Activity:** the core with the mission block as an extension, so one call still gives both; stores schemaVersion 3 with `activityAssessment`, and the **level is the core's**, never the mission's.
+- **Exam (writing):** one core call per task, so a task's level isn't pulled by the others and is the same judgement as on the other screens. Each task stores the fixed criteria with fixed labels (the task criterion named for its task: TCF tâche 3 « Comparaison des documents et opinion », TEF A « Suite de l'article », TEF B « Argumentation »), its band, the summary, and now corrections and next steps (13.6 uses them). Manual mode asks for all tasks in one prompt, each checked by the core.
+- **Exam (speaking):** unchanged, same prompt and path, with its own test.
+
+**Old saved results.** Every shape stays readable: legacy (v1), v2, v3, Free's, old exam evaluations, and the new ones. A row that can't be read no longer breaks the Free list: it drops out alone. Tests open stored samples of each shape.
+
+**Recurring writing mistakes.** A new Analyser source, `writing`, opens one `WritingSubmission` (Practice, Free and Activity): each `kind=error` correction is a question with verdict `incorrect`, the category as its target, and the original and fix as the sentence body, so the existing Analyser and Mes tendances views show it without a new design. Exam writing tasks add theirs to the exam attempt the same way. "Recurring" for writing: the same category in at least 2 different texts (the existing `RECURRING_ATTEMPTS`); the same text resubmitted counts once. Old saved results have no category and stay out: no category is invented.
+
+**What changes for a learner.** Practice no longer pulls the level towards the task's target: an A2 text should read A2, a C1 text C1. Activity's stored level is the text's, not the mission's. An off-topic text gets A1 and a low score with a plain line naming the language's level. Exam criteria keep the same names on every read, exam tasks get corrections and next steps, and a reply with a bad quote no longer fails the exam's evaluation. Writing mistakes appear in Analyser and Mes tendances.
+
+### Stages 2 to 4: what was built
+
+**The core, `src/lib/writing/judgement/`** (`judgementVersion = "writing-judgement-v1"`). Built as designed, with these choices of mine:
+- **Repair rounds:** at most 3 (`generateValidatedJson`). A quote not in the text is sent back once; on the next round it is dropped and counted in `droppedQuotes`, so a bad quote never fails a learner's correction. A schema fault (four criteria instead of five, broken JSON) keeps its repair rounds.
+- **Quote matching** (`quotes.ts`, moved from Activity): exact first, then word by word ignoring case and apostrophe shape. The prompt also forbids joining several passages with « ; » or « … », the shape of most of Activity's failed quotes in M.1.
+- **An unknown category** from the model becomes `other` instead of a refusal.
+- **NCLC** from the level through 13.4's TCF writing anchors and NCLC table: A1 3, A2 4, B1 6, B2 8, C1 10, C2 10 (C2's anchor is in the table's open top level). It's a stored compatibility field; no screen shows it today.
+- **Off-topic:** shown level A1, every criterion at most 4/20 with band A1, and the line « Ce texte ne répond pas à la consigne : il reçoit donc une note basse, comme à l'examen. Sa langue, elle, montre un niveau B2. » Practice shows it in the header line under the level; Exam puts it before the task's summary.
+- **Target gap (Practice):** « Objectif du sujet : B2. Votre texte : A2, 2 niveaux en dessous. » in the same header line, worked out after the judgement. The judgement's input type has no target field, and a test checks the prompt is identical at every target.
+- **Manual mode** (pasting a reply from another AI) still works on every screen. A pasted reply in the old format is still accepted, as before; a pasted reply in the judgement's shape is checked as a final round (bad quotes drop).
+
+**Each screen.**
+- **Practice** (`api/writing/route.ts`): `judgePractice`. Stored shape: schemaVersion 2 plus `judgement` (version, on-topic verdict, language level, shown level, off-topic line, dropped quotes) and `targetGap`. `readEvaluation` keeps both.
+- **Free** (`api/writing/free/*`): `judgeFree`. Free's shape plus `judgement`. **Fixed on the way:** one saved Free result that no longer validated broke the whole list (`GET` threw); now it drops out alone, and a single one answers 422 with a plain message.
+- **Activity** (same route, for grammar and vocabulary missions): `judgeActivity` with the mission block as an extension in the same call. The mission is sent **without its level**. Its quote check uses the core's quote matching and repair round, then empties an unfound target's evidence and lowers « met » to « partial », as before.
+- **Exam, written** (`api/exams/evaluate/route.ts`): one `judgeExamTask` call per task, one after another, each with its own repair rounds. An empty task isn't sent and gets a fixed placeholder (the estimate is withheld anyway, as before). Fixed criterion labels; corrections, next steps and the head stored on each task (`ExpressionEvaluation` gained optional fields). Manual mode: one prompt holding every task's judgement prompt, the reply checked task by task.
+- **Exam, oral:** untouched code path, same prompt, same single call, same Gemini audio branch.
+- **MCP writing tool** (`scripts/mcp-server.ts`), a fifth path to Practice I found: now gives the judgement's prompt and saves through `practiceFromReply`.
+
+**Recurring mistakes (stage 4).** A new Analyser source `writing` (`fromWriting`) opens a `WritingSubmission`; written exams open through `competency_exam` with each task's mistakes in « Tâche N ». Each `kind=error` correction with a category becomes an `incorrect` question: the explanation as its prompt, the sentence around the mistake with the mistake highlighted, the original and fix compared word by word, and the category as its target. Mes tendances reads judged submissions (the newest marking of each distinct text) beside the other sources. A writing category isn't counted per answer, since a text doesn't say how many agreements went right: it is « Dans 2 textes sur 5 », recurring when found in at least 2 texts and 30% of the texts written (the existing `RECURRING_ATTEMPTS` and `RECURRING_RATE`). Writing mistakes are left out of the « réponses justes sur N » total and shown beside it as « N fautes d'écriture ». Results judged before M.2 have no category and stay out.
+
+**Tests added.** `writing-judgement.test.ts` (27, fakes only), `exam-evaluate-judgement.test.ts` (7, the real route on the test database with the model stubbed), `writing-patterns.test.ts` (6), one more in `m1-writing-score.test.ts`, and an Activity check in `scheduled-activities-storage.test.ts`. **Tests that failed before:** on the old exam route, 4 of the 7 route tests fail (fixed labels, corrections, repair of a four-criteria reply, manual mode) and the 3 others (old manual format, oral prompt and path, oral refusal) pass on both, as they should. On the old writing route, the Activity check fails (the prompt said « niveau B1 » and a judged reply was refused).
+
+**No schema change.** Everything new is inside existing JSON columns.
+
+### Stage 5: re-measure (Luna, M.1's method and pack)
+
+Full numbers, before and after, in [M2-writing-judgement-report.md](M2-writing-judgement-report.md); the data in `E:\Generation\fp-work\M.2-data`. 132 reads, 167 calls (150 planned, 17 repairs), 2 locked batches of 6 at once, lock released after each; all `gpt-6-luna` at reasoning high.
+
+| Target | Before (M.1) | After (M.2) |
+|---|---:|---:|
+| Same level re-marked, 90% | Practice 91%, Exam 91% | Practice 93% (others read once) |
+| Faults caught, 90% | 94%, 98%, 97%, **Exam 85%** | 96%, 90%, 94%, Exam 96% |
+| Clean reads with a false error, at most 15% | 0 | 0 |
+| Wrong corrections on learner texts, at most 15% | 0 to 4% | **Practice 20% (5 of 25), miss**; Free 0, Activity 8%, Exam 4% |
+| Within one level, 90% | all pass, **Activity 85%** | all 100% |
+| Same level across screens, 80% | **64%** | 83% (84% with Activity) |
+
+**Range widening, decided from these numbers:** widen when tasks are 2+ levels apart, to the lowest and highest tasks' anchors (`practice-ability-v4`). Re-marking moved a text by at most one level, and one-level spreads appeared on candidates who wrote everything at one level, so one level apart is noise; two or more is the learner's own unevenness. 200 of the 338 pinned expression cases change, range only.
+
+**The miss, and what would close it:** say that a punctuation choice is a suggestion unless it changes the meaning, and that a form usage accepts stands. Not built: it needs about 40 more Luna calls to measure, and building it unmeasured would make these numbers describe a prompt that no longer ships.
+
+**Mine, named.** (1) The split into a browser-safe entry came late: my first version had the Practice result screen, a browser component, import the judgement's index, which reached the AI queue and `node:async_hooks`. Turbopack then failed every writing page; 16 browser specs failed on it, and a test now guards it. (2) I ran the deliberate break of stage 6 while the full unit suite was running in the background, so that run could have read the broken file; it didn't fail on it, and the final suite ran on the finished source. (3) Prettier on a folder reformatted two writing routes and two pattern files outside the chunk; I put them back. (4) The first build failed because Prisma couldn't replace its engine while the Luna run had it open; it passed after the run. (5) The build rewrote `next-env.d.ts` and it slipped into a commit; put back in the next one.
+
+### Stage 6: checks
+
+On the finished source: typecheck clean, `check:design` 0, `check-green` 0, `npm test`, the writing, exam, Analyser and Mes tendances browser specs (retries off, 1 worker), `FRENCHPREP_BLOCK_AI=1 npm run build`. **Final run:** typecheck clean; `check:design` 0; `check-green` 0; `npm test` 3,045 tests, 3,044 passed, 0 failed, 1 `todo` (the known one); browser, 8 specs (`free-writing`, `writing-workspace`, `planner-writing-handoff`, `exam-session`, `exam-stored-scores`, `exam-timer`, `answer-analysis`, `answer-patterns`), 76 passed, 2 skipped (the screenshot tests that skip unless asked); build passes, its 14 warnings are the older dynamic file access in the audio code.
+
+**Deliberate breaks, each caught, good copy put back:** the practice target leaked back into the judgement's instructions (2 tests failed); `judgeWriting` exported from the browser-safe index (the guard test failed); the widening threshold raised from 2 to 3 (the v4 fixture test failed). The route tests were also run against the old exam and writing routes: 4 exam tests and the Activity check fail there.
+
+### Stage 7: for the user before merge
+
+What changes in a stored or shown score is listed with numbers in the report. Nothing already finished changes. **No schema change.**
+
+**Changelog bullets** (learner words):
+- Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
+- A text that doesn't answer the question gets a low mark and says so, and still tells you what level your French shows.
+- Exam writing results keep the same five criteria and now hold corrections for each task; a mixed result shows a wider range.
+- Your recurring writing mistakes now appear in Analyser and Mes tendances.
+
 ### 12.18 Import, search, the selection toolbar, the error page and the 404 (2026-11-08, branch `claude/overhaul-12.18-small-pages`, cut from `6e4fb1db`, version left for the manager, review gate)
 
 **Audit first** (`f83cc5f8`, `tests/browser/small-pages-audit.spec.ts` with `FRENCHPREP_SMALL_AUDIT_DIR`): every state light and dark, 1440 and 390, with notes, in `E:\Generation\fp-work\12.18-data\audit\` (`NOTES.md`). The old pages: the 404 and error page were legacy dashed `.empty` boxes in English (« Check that the local database is initialized », « Try again », « Back to your lessons »), one way out; the search had a hand-made trigger, ten icon-only category tiles, uppercase eyebrows, card-look rows, four native selects and a violet full-width button; the selection toolbar was a hand-made popover of raw buttons with hex icon colours and an uppercase « TRADUCTION RAPIDE ».
@@ -7610,6 +7707,120 @@ Réglages (`app/settings`, every tab, `AudioSettingsPanel`, the audio lab's basi
 - Switches, sliders and choices are the app's own everywhere in Réglages; resets and restores always ask first.
 - Réglages reads fully in English when you choose English, confirmations included.
 - The audio settings are split into voice, recognition and storage, the microphone test opens only when you start it, and the queue's settings panel no longer scrolls sideways.
+
+### M.2 follow-up: the wrong-corrections fix and the final re-measure (10 Nov 2026)
+
+The user chose: fix the miss, re-measure, then merge. The overhaul tip was merged in first (`44ae27ae`, then `cd7eed34` at 1.7.16+5), so the measured code is the code that merges.
+
+**The fix, `writing-judgement-v2`** (`7d049194`): punctuation is always stored as a suggestion; where usage accepts two forms the learner's stands; a more precise word is a suggestion; one fault is one correction quoting its whole word group, and a quote found twice in the text gets one repair round (on the last round it keeps its first place). Three unit tests failed before it and pass now.
+
+**Final table, run 2 on the final code** (full table with M.1 and run 1 in the report):
+
+| Target | Result | |
+|---|---:|---|
+| Same level re-marked, 90% | Practice 43 of 45 (96%) | Pass |
+| Faults caught, 90% | Practice 100%, Free 95%, Activity 100%, Exam 96% | Pass |
+| False errors on clean texts, at most 15% | 0 on every screen | Pass |
+| Wrong corrections on learner texts, at most 15% | Practice 1 of 25 (4%), Free 4%, Activity 0%, Exam 4% | Pass |
+| Within one level, 90% | 100% on every screen | Pass |
+| Same level across screens, 80% | 60 of 72 (83%); 84% with Activity | Pass |
+
+Judges for corrections M.1's panel never saw: Opus and Sonnet, blind (Fable needs the user's yes). Run 1 re-scored on them: Practice 3 of 25 (12%). Free's earlier 98 → 90% was half sample size and half a fault caught in two pieces the rule couldn't count; the whole-group rule brings it to 95%. Run 2: 178 Luna calls; 2 reads failed on the provider at the account's limit and were re-read; Activity's repairs rose to 16 in 21 reads.
+
+**Final checks on the merged source (`cd7eed34` merged):** typecheck clean; `check:design` 0; `check-green` 0; `npm test` 3,048 tests, 3,047 passed, 0 failed, 1 `todo` (the known one); browser, 9 specs (`free-writing`, `writing-workspace`, `writing-suggestion-controls`, `planner-writing-handoff`, `exam-session`, `exam-stored-scores`, `exam-timer`, `answer-analysis`, `answer-patterns`), retries off, 1 worker, 80 passed, 2 skipped (the screenshot tests); `FRENCHPREP_BLOCK_AI=1 npm run build` passes.
+
+**Changelog bullets** (learner words, these replace the earlier four):
+- Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
+- A text that doesn't answer the question gets a low mark and says so, and still tells you what level your French shows.
+- Fewer corrections of things that weren't wrong: a comma choice is only a suggestion, and a form French accepts is left alone.
+- Exam writing results keep the same five criteria and now hold corrections for each task; a mixed result shows a wider range.
+- Your recurring writing mistakes now appear in Analyser and Mes tendances.
+## The skill landings: Chunk 12.2 (2026-11-10, branch `claude/overhaul-12.2-landings`, cut from `57e15400`, merged with the overhaul tip `cd7eed34`, version left for the manager, review gate)
+
+In plain words: `/listening`, `/reading` and `/writing` used to open on a slogan and a sales pitch, with the library three cards down, only three items shown, and no way to tell what you had already done. Each one now leads with the next thing to do and one button, then the ways to start something new, then the library, which shows where each item stands.
+
+**Audit first** (part 1, `1eedafd0`): every state of the three old pages and `SkillLibrary`, light and dark, at 1440 and 390, with notes, in `E:\Generation\fp-work\12.2-data\audit\` (`NOTES.md`, 145 shots, `facts.json`). Findings: a 64 px slogan hero with an uppercase eyebrow, a fake audio wave (14 inline styles) and a feature strip; 10 font sizes and 6 uppercase texts per page; cards inside cards; 22 to 28 raw buttons and six rows of raw chips; done, drafted and corrected items looked like new ones; a lesson waiting for analysis read « Prête pour l’analyse »; raw source types leaked (« GENERATED », « URL »).
+
+**Samples.** A « Reprendre d’abord » and B « Par examen ». The user picked **A**, then asked for it richer (a real hero per skill, richer cards, more animation, no pictures), then for the writing emblem to write a real word. The sample route is removed.
+
+**What changed.**
+- One shared `src/components/landing/SkillLanding.tsx` for the three routes, over the competence's wash (`PageWash skill`). The hero (a tinted panel): `SkillMark`, the title, a line of counts, then the next thing with its standing and one primary button (« Continuer » for a writing draft, « Commencer » for the newest item not yet done), with « Créer … » beside it, and the skill's emblem. With nothing left: « Tout est fait », and creating becomes the primary action; with nothing at all: « Pour commencer ».
+- « Commencer autre chose »: three tiles per skill, each its own panel and wholly clickable, opening the creator.
+- The library: `Tabs` À faire / Faites / Tout (it opens on « Tout » when nothing is left), `SearchField`, `FilterGroup`s for Examen, Niveau, Tâche (writing), Format (lessons, exam sets, complete exam, series and extracts: the old « Étendue » now lives here), Tri, the result count and « Effacer les filtres ». Rows: a mark per kind, the name at 500 over quieter meta, and a `ProgressRing` with words (« À faire », a quiz's « 8/10 », « Brouillon · 10 sur 60 mots », « 2 corrections »).
+- Live state of a lesson made through the build (7.6): « En préparation » while it runs (the page reads the library again every 3 s meanwhile); « Préparation arrêtée » when it stopped before its text or questions, and « Prête en partie » when it stopped later, both with a round « Reprendre la préparation » that calls the lesson's build retry. An older lesson marked pending is analysed on opening, so it is « À faire ».
+- Writing keeps `?prompt=` (the exercise editor, 12.5's) and `?lesson=` (that lesson's exercises, now named in the hero's line).
+- Data from one loader, `src/lib/server/skill-landing.ts`, on the same tables the old pages read, plus quiz attempts, writing drafts and corrections, and build parts. Filtering, sorting, what leads and a lesson's standing are pure functions in `src/lib/landing-library.ts`.
+- `SkillLibrary` is unchanged: the speaking landing (12.6, which the user wants to wait for) and `ExamLibrary` still use it.
+
+**Added to the shared system** (all at zero in `check:design`).
+- `ui/SkillEmblem`: a sound wave (listening), lines of a page with the answering line marked (reading), « Bonjour » written in one stroke with the pen's dot leading it (writing). The word comes from the language set (`data-flag-set`) through `src/lib/emblem-words.ts`; a set without its own path draws the French one. It draws once on arrival and again when the hero's main action is hovered or focused, at most every 1.6 s; the plain look of « Animations » draws it in the page's ink.
+- `ui/ProgressRing` (a dashed ring when nothing is done), `RowMark size="lg"`.
+- Motion: `motion-rise`, `motion-draw`, `motion-pen` (a dot riding a path with `offset-path`), `motion-ring`, all off under reduced motion. Tokens `--row-mark-size-lg`, `--emblem-width`, `--emblem-quiet-share`, `--ring-size`, `--ring-stroke`, `--motion-rise-from`.
+- 12.15's `FilterGroup` fix, cherry-picked (`584bc82e`): every pill carries the icon of what it filters (ExamIcon, LevelIcon, TaskIcon, FormatIcon, and Tri the order in use), never the generic glyph. Each level option shows the shared `Badge` (« B1 ») beside its CECRL name (« Seuil »), from the new `src/lib/cefr.ts`; « Niveaux variés » and the tasks have no mark.
+
+**Removed.** The old hero, preview, wave, step and feature-strip rules in `globals.css` (30 rules dropped, 7 selector lists trimmed, nothing else touched); the sample route and its two specs.
+
+**Found while building.**
+- `measureTextContrast` turns animation off for its shot and back on, which replays every arrival, so a second call straight after reads rows mid-fade (a false 4.05). Measure once per state.
+- The landing fixtures left lessons and quiz attempts behind, which « Mes progrès » counted; the landing specs now clear them after.
+- The shared `Popover`: a click on a `FilterGroup` pill while its popover is still fading out (150 ms) doesn't reopen it. The spec waits for the close; the behaviour is left for whoever owns `Popover`.
+- The merge with `cd7eed34` adds `node-lefff`: a worktree needs `npm ci` (and `prisma generate`) after it.
+
+**Tests.** `tests/browser/landings.spec.ts` (27): `expectConformance` on 8 states of each landing, light and dark (rest, Faites, the whole library, a filter open, the Format filter open, a search with no result, a row and a tile hovered); contrast ≥ 4.5 over each wash at 1440 and 390, the hero included; 1440, 1024, 768 and 390 (no sideways scroll, the title clear of the circle, nothing under the shelf); the page after the full menu; the keyboard; what leads; search, every filter, sort, clear and the count; each pill's own icon; the level badges; the « j »'s dot at the emblem's size; the stopped and partly ready builds with their retry; the creator per skill; writing's two views; idle and reduced motion; empty and thin libraries. `tests/landing-library.test.ts` (3). Updated, with the reason: `link-lesson-flow` and `reading-creation` open the creator by the new button names (« Créer une séance », « Créer une lecture »); `link-lesson-flow:104`, traced below.
+
+**The deliberate break.** `text-transform: uppercase` on the library's heading row: « uppercase: « Bibliothèque » » failed in all 6 conformance tests (three landings, light and dark). Restored from the commit.
+
+**Results, retries off.** Typecheck 0. `check:design` 0, baseline lowered. `check-green` 0. `npm test`: 3,008 tests, 3,007 passed, 0 failed, 1 known TODO (`generation-failures.test.ts:283`, « fixed by Chunk 7.1 »; Node prints a todo test's assertion, which I first misread as a failure).
+Browser, on the merge with `cd7eed34`: `landings`, `link-lesson-flow`, `reading-creation`, `lesson-creator-opens`, `dashboard`, `home-contrast`, `progress`, `sidebar`, `dark-boxes`, `planifier`, `writing-workspace`, `free-writing`, `motion-runs`: 247 passed, 0 failed, 10 skipped (existing skips); then `landings` 27/27 after the level badges, `link-lesson-flow` 8/8 twice and 10/10 with the hold, `exam-session` 8/8. `FRENCHPREP_BLOCK_AI=1 next build`: compiles, passes TypeScript and generates all 132 pages (on this tip `/design/problem` no longer stops it).
+
+**Traced.**
+- `link-lesson-flow:104` raced the build's end against the study page's first render. The panel's `lesson-build` test id is on its building form only; once the build stops, the page shows the stopped parts instead. The file's header says these tests run with `FRENCHPREP_LESSON_BUILD_HOLD_MS` to keep a lesson filling in, and two of them skip without it; this one didn't. Without the hold, under `FRENCHPREP_BLOCK_AI`, every part fails within about 1 to 2.5 s, so on a cold or busy server the page rendered after the build had ended (seen: no panel at 2.2 s, every part failed, nothing building). The spec now accepts either honest state and, with the hold, still requires the filling-in panel (`d2236d04`). Not the app.
+- `exam-session:114` failed on the base because the spec clicked « Commencer ou reprendre » after a reload, while the page brings back the saved session by itself and removes that button: the click waited out its 60 s. 13.3 (in the tip) waits for the restore instead; it passes after the merge.
+- `generation-failures.test.ts:283` is the known TODO, not a failure.
+
+**Failing on the base too, not this chunk** (run on `57e15400` in a temporary worktree, since removed): `exam-session:114` (traced above, passes on the tip), `page-wash` dark on `/` (home's tinted panels against an untinted expectation; fixed on the overhaul tip at `e129fc59`), `speaking-activity` ×6 (« Masquer la barre latérale », the sidebar's control; the speaking landing waits for 12.6), and `link-lesson-flow:104` (traced above).
+
+**Not verified.** How it looks to the user live (the manager syncs 3100); a live « En préparation » turning ready in a browser (the tests can't hold a build open, so the unit test covers that state); Firefox, Safari, a screen reader; the other language sets' words (only French has a path). No video of the motion.
+
+**Changelog bullets** (learner-visible):
+- Compréhension orale, Compréhension écrite and Expression écrite open on what to do next: your draft, or the newest session you haven't done, with one button to continue.
+- Each competence has its own drawing that traces itself as the page opens: a sound wave, lines of a page, « Bonjour » written by hand.
+- Your library shows where each item stands (to do, your score, your draft's words, how many corrections), in À faire, Faites and Tout, with filters that say what they filter: exam, level (with its badge and name, « B1 · Seuil »), task and format.
+- A lesson still being prepared says so and updates by itself; one whose preparation stopped can be resumed from the list.
+
+### 12.15 Activités (2026-11-10, branch `claude/overhaul-12.15-activites`, cut from the home readability pass at `57e15400`, merged with the overhaul tips `cd7eed34` (1.7.16+5) and `a54ca56e` (1.7.16+7), with `a0c86e1c`'s shared parts cherry-picked, version left for the manager, review gate)
+
+**Audit first** (`2fdf15e8`, `tests/browser/activites-audit.spec.ts` with `FRENCHPREP_ACTIVITES_AUDIT_DIR`, real-row fixture `activites-fixture.ts`): 116 shots of every state, light and dark, 1440 and 390, with notes, in `E:\Generation\fp-work\12.15-data\audit\` (`NOTES.md`). What was old: no wash or glass, an uppercase eyebrow and two stacked titles, three or four rows of hand-made controls before the first activity, native dates showing mm/dd/yyyy, an equal grid of cards with nothing leading and two to four round actions on each, an empty state that said "try another filter" with no programme at all, square action tiles on the open activity, and a failed preparation that showed nothing (no message, no « Réessayer », the clock running).
+
+**Samples, and the user's answer.** Two directions at `/design/samples/activites` (A: what to do next leads; B: by competence). The user: "dont like either, i would like the keep the layout that we have already and make it properly integerated with our new design languaage, improve the card design and make it nicer and graphically better, add animations etc." So the real route kept its layout. The sample route is removed (`46da8caf`).
+
+**What changed, stage by stage** (each committed and synced to 3100 for the user).
+- **The card** (`ActivityCard`, `7ad69329`; the user: "activities is good now"). The competence is its identity: a soft tint, its `SkillMark`, and its icon drawn large and faint as a motif. The name leads over a quieter situation and mission, then the date, time and stage as small marks. Its state is drawn: an empty ring to validate (shared `ui/TickRing`, with `TickBloom`), a ring of its colour round the card in progress or being prepared, a warm ring with « Réessayer » when the preparation failed, « À rattraper ». Its action: the user disliked six charcoal « Commencer » buttons, compared three takes live (a round button in the competence's colour, a tinted pill, the card itself) and picked the round one (`d906b11f`, `b9158e69`). The last report and delete wait in a capsule on hover and focus, at the capsule's own size. A finished card recedes without fading: no tint at rest, no lift shadow, a much fainter motif, the name and meta in the quiet ink (≥ 4.5), `SkillMark`'s new quiet variant, no « Validée » pill (the filled tick and « Validée le … » say it), the quiet action; hover and focus bring it back. Cards arrive in order, lift on hover, glide when a filter, sort or page changes (`useGlide`). The list loader now says each resumable attempt's status.
+- **List view** (`1c52bb1a`): a real list on the shared `DataTable`. The user had seen big cards there; traced to a dev-only mix of old client state with newly synced components, and ruled out from a cold load by tests at 1440, 1214 and 1024 in both views. Compact rows: the ring, the name over its situation, competence, stage, level, time, the state as a small mark, one main action and the hover capsule. `DataTable` gains a controlled sort (a paged list sorts every page) and `rowId` / `rowData`.
+- **The bar** (`75ef94fe`, `719d5451`): one title instead of two; the ranges and the cards/list switch as `Tabs` (with a new optional count and full accessible name); the competences as `Chip`s with their marks; search as `SearchField`; the utilities as round icons in one `ControlGroup`. The detailed filters are visible chip rows you can tap, several at once, each with its own icon and a count of what choosing it would give; the dates use `DateRangePicker` with new quick ranges (Cette semaine, Ce mois, 30 derniers jours); what's applied shows as removable chips with « Tout effacer »; the panel opens with `motion-unfold`. With no programme, the empty state says so and offers « Ouvrir le Planifier » and « Créer une activité ».
+- **The mode switch** (`1197af43`, `c0c91ad9`): « Activités du jour / Révision » is a new shared `ui/ModeSwitch` (glass segments on the wash, a raised thumb that glides, keyboard as tabs). The user compared two takes and picked the compact one: name and mark, and Révision's due count as a small count; the live lines stay behind an off-by-default `detail` prop. Révision's mark is its own `RevisionIcon`, not the AI sparkle.
+- **The open activity**: one tinted head panel (`ActivityShellHead`) with its actions in one capsule and the clock as a capsule beside them; « Vos pratiques » on the shared `Popover` (`ActivityHistory`); the progress popup on the shared `Dialog`; a failed preparation says so with « Réessayer » and its clock stops; one under way shows its progress; no uppercase eyebrows in the brief, reading texts or progress panels.
+- **The creator** (the user approved moving it in this chunk, then steered it live: "alot of alignment problem and its confusing", "dont like the black buttons and black highlight", "votre parathesis is very basic", "the bottom looks wierdd", "why are some sleection circles and some squares … dont like sucha hard colour selection … choose right ricle icon"). « Une activité pour aujourd’hui » is on the shared `Dialog` (new `large` size, round close, its date as the description, `scrollBody`), its two steps as `Tabs`. The competences are one row of `Chip`s with their marks. Every option is the same bordered card of equal height in its group, with its mark, name and hint, and a circle that holds a check once chosen (new `SelectedIcon`); the chosen card is softly tinted. No charcoal: the creator redefines `--action` and `--on-action` from the chosen competence, so its chosen chips and main action are soft fills of that colour. The recap keeps « Modifier », the topic is 12.10's `TextField`. The footer sits in the dialog's own actions row, always in view: the competence's mark beside « Écoute · Conversation » and « B1 · 15 min · 1 objectif »; where the body scrolls, its lower edge fades. Every feature is kept. Its stylesheet went from 1,011 lines with 42 colours and 4 backdrop filters to about 230 lines of tokens. Both steps of every competence fit without scrolling at 1280×768; on a phone the body scrolls under the footer.
+- **Révision** (the user: leave its redesign for later): only the switch, its setup and history heads on the type roles, its history on `DataTable`, its filters, searches and toggles on shared controls, and « Pratique ciblée » on a panel.
+- **The sweep** (`activites-sweep.spec.ts`, `FRENCHPREP_ACTIVITES_SWEEP_DIR`): every state of the list and what it opens, for controls that aren't pills or circles and boxes rounding under 12 px. First pass 61 hits; now none.
+
+**Shared changes, for other screens.** `FilterGroup` (`2b2b2afa`, a separate commit for 12.2's cherry-pick): no generic glyph; the pill names what it filters, each option shows its own mark or nothing; new `LevelIcon`, `TaskIcon`, `FormatIcon`, `ExamIcon`, `StatusIcon`, `StageIcon`, `DateIcon`; a conformance rule and a unit test. `Popover` (`f3854881`): a click on its trigger while it fades out keeps it open. `Dialog`: no longer takes focus back from a field the learner moved to while it closed; a `large` size. `PlannerDialog`'s close is the round icon button. The global `.error` line is on state tokens. `VisualOptions` are pills. `Tabs` count and full name; `DataTable` controlled sort and row ids; `DateRangePicker` quick ranges. `Tabs` `size` (from `a0c86e1c`, with the « row height » conformance rule); the clock, list actions and the range and cards/list tabs at the row height. `SkillMark` quiet variant. New: `ui/ModeSwitch`, `ui/TickRing`, `SelectedIcon`. Dead `.revision-*` rules removed from `revision.css`, `PracticeWorkspace.css` and `globals.css` (36 classes).
+
+**Found while building.** The head's fold control sat under its text, so clicks on the text never reached it (fixed with pointer events; links and words keep theirs). The progress `Dialog`'s 150 ms exit kept the page inert, so the quiz couldn't focus its results (it now leaves at once). `motion-enter`'s fill would have cancelled the cards' lift (the arrival is on a wrapper). 12.10's `TextField` keeps its hint inside the label, so a long hint became the field's name (moved under the field; worth fixing in `TextField`). In compact mode the menu's strip covers the page's left 16 px down to y 658, so a row's left corner there can't be clicked (12.20/12.21; the grammar test clicks the other corner). Six `speaking-activity` specs wait for « Masquer la barre latérale », phone-only since 12.20, and `lesson-wizard:104` waits for « Ouvrir l’activité » on `/schedule`; all fail on the overhaul tip without this chunk. `scheduled-activities:1217` (common short words' hover) fails on a cold first run and passes after, the activity-loader timing 12.13 traced.
+
+**The deliberate break.** `text-transform: uppercase` on the card's competence label: « the cards hold the design language » failed light and dark, naming « uppercase » on every label. Restored from the commit.
+
+**Results, retries off, on the finished source.** Typecheck 0 (apart from `.next-e2e`'s generated route list, rebuilt when its server starts). `check:design` 0, baseline lowered; every file this chunk rewrote or created is at zero. `check-green` 0. `npm test`: 3,054 tests, 3,053 passed, 0 failed, 1 known TODO. `FRENCHPREP_BLOCK_AI=1 next build` passes. Browser, this screen and its neighbours (`activites`, `on-demand-layout`, `on-demand-activity`, `listening-activities`, `scheduled-activities`, `dashboard`): 148 passed, 1 failed (`scheduled-activities:1217`, above). The earlier wide run (19 files) gave 336 passed, 6 skipped, 1 failed, fixed (the clock's height beside the actions capsule). `activites.spec.ts` covers every card state, the round action, the finished card, list view, the filters, the mode switch, the open activity (a question, brief open, « Vos pratiques », failed, preparing), the creator's two steps at four widths, the delete confirmation and Révision under `expectConformance` (with the new « row height » rule), light and dark, contrast ≥ 4.5, widths 1440, 1024, 768, 390, keyboard, reduced motion and nothing running while idle.
+
+**For 14.0.** `PlannerDialog` still frames the listening player's popups, the shell's « Créer une série », vocabulary's card updates, daily words and random word actions. Still counted in `check:design`: `ActivityPreparationProgress` (two direct icons) and the shell's other parts (listening player, avatar, resource preview, support picker, vocabulary series, grammar reference, passage translation, review). Révision's own redesign, when the user wants it.
+
+**Not verified.** I didn't see it live; the manager syncs 3100. Firefox, Safari, a screen reader. A real AI preparation and correction (the specs use routed replies). No video of the motion (cards arriving and lifting, the glide, the bloom, the thumb, the panel unfolding).
+
+**Changelog bullets** (learner-visible):
+- Activités has a new look: each activity is a card in its competence's colour, showing its state (to do, in progress, being prepared, interrupted) with one round button to start it; finished activities step back quietly and come forward when you point at them.
+- The list view is a real list: one compact row per activity, sortable, with the same states and buttons.
+- Filters are easier: tap stages, levels and statuses (several at once) with counts, pick dates with quick ranges, and remove any filter from the summary line; « Activités du jour » and « Révision » sit in one clear switch.
+- Creating an activity opens a cleaner window: the competences as one row, every option as the same card with a check when chosen, and your choice summed up at the bottom; when a preparation fails, the activity says so and offers « Réessayer ».
 
 ### 12.13c Planifier, back on the study app's layout (2026-11-10, branch `claude/overhaul-12.13c-planifier-redo`, cut from 12.15 at `00438646`, version left for the manager)
 

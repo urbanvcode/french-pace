@@ -27,7 +27,7 @@ export default function RingMeter({
       <svg viewBox="0 0 36 36">
         <circle className={s.track} cx="18" cy="18" r="15" pathLength={100} />
         <circle
-          className={`${s.fill} motion-draw`}
+          className={s.fill}
           cx="18"
           cy="18"
           r="15"

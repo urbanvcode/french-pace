@@ -83,9 +83,31 @@ test("fixtures: every comprehension and expression result is pinned", () => {
           eligible: x.eligible,
         }),
       ),
-      x.v3,
+      x.v4,
       `${x.exam} ${x.skill} ${x.bands.join(",")}`,
     );
+});
+
+test("fixtures (M.2, v4): only tasks two or more levels apart change, and only their range, which then spans the tasks", () => {
+  const index = (b: string) => levels.indexOf(b as (typeof levels)[number]);
+  let changed = 0;
+  for (const x of golden.expression) {
+    const known = x.bands.filter((b: string) => index(b) >= 0).map(index);
+    const spread = known.length ? Math.max(...known) - Math.min(...known) : 0;
+    const same = JSON.stringify(x.v4) === JSON.stringify(x.v3);
+    if (!x.eligible || x.v3.status !== "provisional" || spread < 2) {
+      assert.ok(same, `${x.exam} ${x.skill} ${x.bands}`);
+      continue;
+    }
+    changed++;
+    assert.equal(x.v4.cefr, x.v3.cefr);
+    assert.equal(x.v4.nclc, x.v3.nclc);
+    assert.equal(x.v4.centralScore, x.v3.centralScore);
+    const anchors = expressionAnchors(x.exam, x.skill);
+    assert.ok(x.v4.scoreRange[0] <= Math.min(x.v3.scoreRange[0], anchors[Math.min(...known)]));
+    assert.ok(x.v4.scoreRange[1] >= Math.max(x.v3.scoreRange[1], anchors[Math.max(...known)]));
+  }
+  assert.equal(changed, 200);
 });
 
 test("fixtures: comprehension is exactly what it was before 13.4", () => {

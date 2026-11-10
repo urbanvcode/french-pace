@@ -1,32 +1,43 @@
 "use client";
-import { useRef, useState, type CSSProperties } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 import {
-  Mic,
-  MessagesSquare,
-  SpellCheck,
-  Languages,
-  BookOpenText,
-  ListChecks,
-  PenLine,
-  CalendarDays,
-  Headphones,
-  MessageCircle,
-  Newspaper,
-  Search,
-  ListOrdered,
-  GitCompare,
-  Brain,
-  Megaphone,
-} from "lucide-react";
-import { AddIcon, AiIcon, BackIcon, ContinueIcon, DurationIcon, EditIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
+  ActivityListIcon,
+  AddIcon,
+  AnnouncementIcon,
+  ArgumentIcon,
+  BackIcon,
+  CompareIcon,
+  ContinueIcon,
+  ConversationIcon,
+  SelectedIcon,
+  DialogueIcon,
+  DurationIcon,
+  EditIcon,
+  ExamIcon,
+  InferenceIcon,
+  LessonIcon,
+  LevelIcon,
+  LoadingIcon,
+  NewsIcon,
+  ReadingSheetIcon,
+  SearchIcon,
+  SequenceIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import { skillIcons } from "@/components/ui/skill-icons";
 import Chip from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
-import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
-import TooltipButton from "@/components/ui/TooltipButton";
+import Dialog from "@/components/ui/Dialog";
+import SkillMark from "@/components/ui/SkillMark";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import TextField from "@/components/ui/TextField";
+import t from "@/components/ui/Type.module.css";
 import { ErrorMessage } from "@/components/ui";
 import { localDate, formatDate } from "@/lib/schedule/planner";
-import { skillColorFor } from "@/lib/skill-appearance";
+import { type SkillId } from "@/lib/skill-appearance";
 import {
   listeningTypes,
   listeningTypeLabels,
@@ -94,24 +105,7 @@ export default function OnDemandActivity({
     writing: "Écriture",
     speaking: "Expression orale",
   };
-  const skillDescriptions: Record<string, string> = {
-    grammar: "Trouvez les bons réflexes, une règle à la fois.",
-    vocabulary: "Donnez une nouvelle vie aux mots que vous apprenez.",
-    reading: "Prenez le temps de lire entre les lignes.",
-    listening: "Habituez votre oreille au français de tous les jours.",
-    writing: "Faites passer vos idées, avec les mots justes.",
-    speaking: "Apprenez quoi dire, puis entraînez-vous à voix haute.",
-  };
 
-  const ActivityIcon =
-    {
-      grammar: SpellCheck,
-      vocabulary: Languages,
-      reading: BookOpenText,
-      listening: Headphones,
-      writing: PenLine,
-      speaking: Mic,
-    }[skill] || SpellCheck;
   const selectedFormat =
     skill === "speaking" ? `${speakingTaskSpec({ exam: speakingExam, task: speakingTask }).examLabel} · ${speakingTaskSpec({ exam: speakingExam, task: speakingTask }).label}` : skill === "listening"
       ? listeningPresentationLabels[
@@ -135,44 +129,159 @@ export default function OnDemandActivity({
           .join(" · ")
       : "";
 
+  const listeningHints: Record<string, string> = {
+    details: "Qui, où, quand et combien",
+    chronology: "Retrouvez l’ordre des étapes",
+    comparison: "Repérez les différences",
+    inference: "Déduisez ce qui est sous-entendu",
+    announcement: "Horaires, lieux et consignes",
+    dictation: "Choisissez la transcription exacte",
+  };
+  const listeningIcons: Record<string, LucideIcon> = {
+    details: SearchIcon,
+    chronology: SequenceIcon,
+    comparison: CompareIcon,
+    inference: InferenceIcon,
+    announcement: AnnouncementIcon,
+    dictation: skillIcons.writing,
+  };
+  const skillChoices: { id: SkillId; hint: string }[] = [
+    { id: "grammar", hint: "Les règles en action" },
+    { id: "vocabulary", hint: "Des mots à réutiliser" },
+    { id: "reading", hint: "Lire et comprendre" },
+    { id: "listening", hint: "Écouter et comprendre" },
+    { id: "writing", hint: "Les tâches d’examen" },
+    { id: "speaking", hint: "Apprendre quoi dire" },
+  ];
+  /** One option card: its mark, its name over its hint, and a circle that holds a check once chosen.
+   * Every option has the same box; the chosen one is softly tinted with the competence's colour. */
+  const formatRow = (
+    key: string,
+    Icon: LucideIcon,
+    label: string,
+    hint: string,
+    selected: boolean,
+    onPick: () => void,
+    extra: { disabled?: boolean; title?: string } = {},
+  ) => (
+    <SurfaceButton
+      key={key}
+      className={`${s.format} ${selected ? s.formatSelected : ""}`}
+      aria-pressed={selected}
+      disabled={extra.disabled}
+      title={extra.title}
+      onClick={onPick}
+    >
+      <span className={s.formatMark} aria-hidden="true">
+        <Icon size={iconSize.md} />
+      </span>
+      <span className={s.formatText}>
+        <span className={s.formatName}>{label}</span>
+        <span className={s.formatHint}>{hint}</span>
+      </span>
+      {selected ? (
+        <SelectedIcon size={iconSize.lg} aria-hidden="true" className={s.chosenMark} />
+      ) : (
+        <span className={s.indicator} aria-hidden="true" />
+      )}
+    </SurfaceButton>
+  );
+  const formId = useId();
+  const close = () => {
+    if (busy) return;
+    setOpen(false);
+    setError("");
+    onDismiss?.();
+  };
+
   return (
     <>
       {!hideTrigger && (
-        <TooltipButton
+        <ControlButton
+          variant="primary"
+          size="row"
           className={buttonClass}
-          tooltip="Créer une activité pour aujourd’hui"
+          icon={<AddIcon size={iconSize.md} />}
           aria-label="Créer une activité pour aujourd’hui"
           onClick={() => {
             setStep(1);
             setOpen(true);
           }}
         >
-          <AddIcon size={20} />
-          {triggerLabel}
-        </TooltipButton>
+          {triggerLabel || "Créer une activité"}
+        </ControlButton>
       )}
-      {open && (
-        <PlannerDialog
-          className={s.dialog}
-          wide
-          title="Une activité pour aujourd’hui"
-          onClose={() => {
-            if (!busy) {
-              setOpen(false);
-              setError("");
-              onDismiss?.();
-            }
+      <Dialog
+        open={open}
+        size="large"
+        title="Une activité pour aujourd’hui"
+        description={formatDate(today)}
+        dismissible={!busy}
+        closeButton
+        scrollBody
+        onClose={close}
+        actions={
+      <div className={s.launchBar}>
+        <span className={s.summary} aria-live="polite" aria-label={`Votre parenthèse du jour : ${skillNames[skill]}, ${selectedFormat}, ${level}, ${minutes} min`}>
+          <SkillMark skill={skill as SkillId} size="md" />
+          <span className={s.summaryText} aria-hidden="true">
+            <span className={s.summaryName}>
+              {skillNames[skill]} · {selectedFormat}
+            </span>
+            <span className={s.summaryMarks}>
+              <span className={s.summaryMark}>
+                <LevelIcon size={iconSize.sm} />
+                {level}
+              </span>
+              <span className={s.summaryMark}>
+                <DurationIcon size={iconSize.sm} />
+                {minutes} min
+              </span>
+              {skill === "listening" && (
+                <span className={s.summaryMark}>
+                  <SearchIcon size={iconSize.sm} />
+                  {listeningObjectives.length} objectif{listeningObjectives.length > 1 ? "s" : ""}
+                </span>
+              )}
+            </span>
+          </span>
+        </span>
+        <span className={s.footerActions}>
+          {step === 2 && (
+            <ControlButton variant="secondary" size="row" icon={<BackIcon size={iconSize.md} />} disabled={busy} onClick={() => setStep(1)}>
+              Retour
+            </ControlButton>
+          )}
+          {step === 1 ? (
+            <ControlButton key="continue" variant="primary" size="row" className={s.launch} icon={<ContinueIcon size={iconSize.md} />} onClick={() => setStep(2)}>
+              Continuer
+            </ControlButton>
+          ) : (
+            <ControlButton
+              key="create"
+              type="submit"
+              form={formId}
+              variant="primary"
+              className={s.launch}
+              size="row"
+              disabled={busy}
+              icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : <ContinueIcon size={iconSize.md} />}
+            >
+              {busy ? "Création de l’activité…" : "Créer et commencer"}
+            </ControlButton>
+          )}
+        </span>
+      </div>
+        }
+        className={`${s.dialog} ${s[`tone_${skill}`] || ""}`}
+      >
+        <form
+          id={formId}
+          className={s.form}
+          onChange={() => {
+            requestId.current = null;
           }}
-        >
-          <form
-            className={s.form}
-            style={
-              { "--activity-color": skillColorFor(skill) } as CSSProperties
-            }
-            onChange={() => {
-              requestId.current = null;
-            }}
-            onSubmit={async (event) => {
+          onSubmit={async (event) => {
               event.preventDefault();
               if (step === 1) {
                 setStep(2);
@@ -238,563 +347,248 @@ export default function OnDemandActivity({
                 setBusy(false);
               }
             }}
+        >
+          <Tabs<"1" | "2">
+            label="Étapes de création"
+            value={step === 1 ? "1" : "2"}
+            onChange={(next) => {
+              if (!busy) setStep(next === "1" ? 1 : 2);
+            }}
+            items={[
+              { id: "1", label: "L’activité", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "2", label: "À votre rythme", icon: <DurationIcon size={iconSize.md} aria-hidden="true" /> },
+            ]}
+          />
+          <ErrorMessage message={error} />
+          <fieldset
+            disabled={busy}
+            className={s.fields}
+            onClickCapture={(event) => {
+              if ((event.target as Element).closest("button")) requestId.current = null;
+            }}
           >
-            <div className={s.intro}>
-              <span className={s.date}>
-                <CalendarDays size={13} />
-                {formatDate(today)}
-              </span>
-              <h3>Composez votre activité.</h3>
-              <nav className={s.steps} aria-label="Étapes de création">
-                {[
-                  { id: 1, label: "L’activité" },
-                  { id: 2, label: "À votre rythme" },
-                ].map(({ id, label }) => (
-                  <button
+            <div className={s.skillsBlock} hidden={step !== 1}>
+              <div role="group" aria-label="Compétence" className={s.chips}>
+                {skillChoices.map(({ id, hint }) => (
+                  <Chip
                     key={id}
-                    type="button"
-                    disabled={busy}
-                    aria-current={step === id ? "step" : undefined}
-                    onClick={() => setStep(id)}
+                    selected={skill === id}
+                    aria-label={`${skillNames[id]} ${hint}`}
+                    icon={<SkillMark skill={id} size="sm" />}
+                    onClick={() => setSkill(id)}
                   >
-                    <span>{id}</span>
-                    {label}
-                  </button>
+                    {skillNames[id]}
+                  </Chip>
                 ))}
-              </nav>
+              </div>
             </div>
-            <ErrorMessage message={error} />
-            <fieldset
-              disabled={busy}
-              className={s.fields}
-              onClickCapture={(event) => {
-                if ((event.target as Element).closest("button"))
-                  requestId.current = null;
-              }}
-            >
-              <div
-                role="group"
-                aria-label="Compétence"
-                className={s.skillPicker}
-                hidden={step !== 1}
-              >
-                <span className={s.railLabel}>À explorer</span>
-                <div className={s.skills}>
-                  {[
-                    {
-                      id: "grammar",
-                      label: "Grammaire",
-                      hint: "Les règles en action",
-                      icon: SpellCheck,
-                    },
-                    {
-                      id: "vocabulary",
-                      label: "Vocabulaire",
-                      hint: "Des mots à réutiliser",
-                      icon: Languages,
-                    },
-                    {
-                      id: "reading",
-                      label: "Lecture",
-                      hint: "Lire et comprendre",
-                      icon: BookOpenText,
-                    },
-                    {
-                      id: "listening",
-                      label: "Écoute",
-                      hint: "Écouter et comprendre",
-                      icon: Headphones,
-                    },
-                    {
-                      id: "writing",
-                      label: "Écriture",
-                      hint: "Les tâches d’examen",
-                      icon: PenLine,
-                    },
-                    { id: "speaking", label: "Expression orale", hint: "Apprendre quoi dire", icon: Mic },
-                  ].map(({ id, label, hint, icon: Icon }) => (
-                    <button
-                      type="button"
-                      key={id}
-                      className={`${s.skill} ${skill === id ? s.selected : ""}`}
-                      style={{ "--choice": skillColorFor(id) } as CSSProperties}
-                      aria-pressed={skill === id}
-                      aria-label={`${label} ${hint}`}
-                      onClick={() => setSkill(id)}
-                    >
-                      <span className={s.skillIcon}>
-                        <Icon size={24} />
-                      </span>
-                      <strong>{label}</strong>
-                      <small>{hint}</small>
-                    </button>
+            {/* The chosen tile names the competence; its choices follow (Écoute's two per row). */}
+            <div className={`${s.workspace} motion-fade-in`} hidden={step !== 1} key={skill} data-skill={skill}>
+              {skill === "listening" && (
+                <div className={s.group} role="group" aria-label="Document à écouter">
+                  <span className={t.label}>Le document à écouter</span>
+                  <div className={`${s.formats} ${s.formatsTwo}`}>
+                    {[
+                      { id: "dialogue", Icon: ConversationIcon, label: "Conversation", hint: "Un échange entre plusieurs personnes" },
+                      { id: "news", Icon: NewsIcon, label: "Bulletin d’actualité", hint: "Un fait réel, récent ou archivé, raconté simplement" },
+                      { id: "explainer", Icon: LessonIcon, label: "Comprendre un sujet", hint: "On explique un sujet réel, comment et pourquoi" },
+                      { id: "argument", Icon: ArgumentIcon, label: "Point de vue argumenté", hint: "Un avis, ses raisons et une réponse aux objections" },
+                    ].map((item) =>
+                      formatRow(item.id, item.Icon, item.label, item.hint, listeningPresentation === item.id, () => {
+                        setListeningPresentation(item.id);
+                        // Keep only objectives this document can carry.
+                        const fits = listeningObjectivesByPresentation[item.id as ListeningPresentation] as readonly string[];
+                        setListeningObjectives((previous) => {
+                          const kept = previous.filter((id) => fits.includes(id));
+                          return kept.length ? kept : ["details"];
+                        });
+                      }),
+                    )}
+                  </div>
+                  {listeningPresentation !== "dialogue" && (
+                    <span className={t.meta}>
+                      Une voix principale, parfois relancée par une question ou une objection, comme à l’examen. Faits
+                      tirés d’une source réelle (Wikipédia ou l’actualité). Une archive conserve sa date d’origine.
+                    </span>
+                  )}
+                </div>
+              )}
+              {skill === "speaking" && (
+                <div className={s.group} role="group" aria-label="Type d’oral">
+                  <span className={t.label}>Votre tâche orale</span>
+                  <div className={s.chips}>
+                    {(Object.keys(speakingTaskCatalog) as SpeakingExam[]).map((exam) => (
+                      <Chip
+                        key={exam}
+                        selected={speakingExam === exam}
+                        icon={<ExamIcon size={iconSize.sm} aria-hidden="true" />}
+                        onClick={() => {
+                          setSpeakingExam(exam);
+                          setSpeakingTask(speakingTaskCatalog[exam].tasks[0].id);
+                        }}
+                      >
+                        {speakingTaskCatalog[exam].label}
+                      </Chip>
+                    ))}
+                  </div>
+                  <div className={s.formats}>
+                    {speakingTaskCatalog[speakingExam].tasks.map((task) =>
+                      formatRow(
+                        task.id,
+                        task.mode === "interaction" ? DialogueIcon : skillIcons.speaking,
+                        task.label,
+                        `${task.hint} · ${task.mode === "interaction" ? "en dialogue" : "seul"}, ${Math.round((task.timeSec / 60) * 10) / 10} min`,
+                        speakingTask === task.id,
+                        () => setSpeakingTask(task.id),
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
+              {skill === "writing" && (
+                <div className={s.group} role="group" aria-label="Type d’écrit">
+                  <span className={t.label}>Votre type d’écrit</span>
+                  <div className={s.chips}>
+                    {(Object.keys(writingTaskCatalog) as WritingExam[]).map((exam) => (
+                      <Chip
+                        key={exam}
+                        selected={writingExam === exam}
+                        icon={<ExamIcon size={iconSize.sm} aria-hidden="true" />}
+                        onClick={() => {
+                          setWritingExam(exam);
+                          setWritingTask(writingTaskCatalog[exam].tasks[0].id);
+                        }}
+                      >
+                        {writingTaskCatalog[exam].label}
+                      </Chip>
+                    ))}
+                  </div>
+                  <div className={s.formats}>
+                    {writingTaskCatalog[writingExam].tasks.map((task) =>
+                      formatRow(
+                        task.id,
+                        task.documents ? LessonIcon : skillIcons.writing,
+                        task.label,
+                        `${task.hint}${task.documents ? ` · ${task.documents} document${task.documents > 1 ? "s" : ""} à lire` : ""}`,
+                        writingTask === task.id,
+                        () => setWritingTask(task.id),
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
+              {skill !== "writing" && skill !== "speaking" && (
+                <div role="group" aria-label="Type d’activité" className={s.group}>
+                  <span className={t.label}>
+                    {skill === "listening" ? "Vos objectifs d’écoute · plusieurs choix possibles" : "Votre façon de pratiquer"}
+                  </span>
+                  <div className={`${s.formats} ${skill === "listening" ? s.formatsTwo : ""}`}>
+                    {(skill === "listening"
+                      ? listeningTypes.map((id) => ({ id, label: listeningTypeLabels[id], hint: listeningHints[id], icon: listeningIcons[id], count: 0 }))
+                      : skill === "reading"
+                        ? [
+                            { id: "reading-single", label: "Un texte et quiz", hint: "Comprenez un document", icon: ReadingSheetIcon, count: 1 },
+                            { id: "reading-pair", label: "Deux textes et quiz", hint: "Comparez, repérez, déduisez", icon: LessonIcon, count: 2 },
+                          ]
+                        : [
+                            { id: "interactive", label: "Quiz ciblé", hint: "Des questions pour s’entraîner", icon: ActivityListIcon, count: 0 },
+                            { id: "writing", label: "Production écrite", hint: "Vos idées, vos propres phrases", icon: skillIcons.writing, count: 0 },
+                          ]
+                    ).map(({ id, label, hint, icon, count }) => {
+                      const unfit =
+                        skill === "listening" &&
+                        !(listeningObjectivesByPresentation[listeningPresentation as ListeningPresentation] as readonly string[]).includes(id);
+                      const mismatch = unfit
+                        ? listeningObjectiveMismatch[id as keyof typeof listeningObjectiveMismatch] || "Ne convient pas à ce document."
+                        : undefined;
+                      const selected =
+                        skill === "listening" ? listeningObjectives.includes(id) : skill === "reading" ? readingCount === count : format === id;
+                      return formatRow(
+                        id,
+                        icon,
+                        label,
+                        mismatch || hint,
+                        selected,
+                        () => {
+                          if (skill === "listening")
+                            setListeningObjectives((previous) =>
+                              previous.includes(id) ? (previous.length > 1 ? previous.filter((value) => value !== id) : previous) : [...previous, id],
+                            );
+                          else if (skill === "reading") setReadingCount(count as 1 | 2);
+                          else setFormat(id);
+                        },
+                        { disabled: unfit, title: mismatch },
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className={s.preferences} hidden={step !== 2}>
+              <section className={s.recap} aria-label="Vos choix de l’étape 1">
+                <SkillMark skill={skill as SkillId} size="md" />
+                <span className={s.recapText}>
+                  <span className={t.label}>Votre activité</span>
+                  <span className={t.body}>
+                    <strong>{skillNames[skill]}</strong> · {selectedFormat}
+                  </span>
+                  {selectedObjectives && <span className={t.meta}>{selectedObjectives}</span>}
+                </span>
+                <ControlButton variant="quiet" size="row" icon={<EditIcon size={iconSize.md} />} disabled={busy} onClick={() => setStep(1)}>
+                  Modifier
+                </ControlButton>
+              </section>
+              <TextField
+                label={skill === "listening" || skill === "writing" ? "Sujet · facultatif" : "Sujet ou notion · facultatif"}
+                aria-label="Sujet ou notion"
+                value={topic}
+                onChange={(event) => setTopic(event.target.value)}
+                maxLength={250}
+                placeholder={
+                  skill === "grammar"
+                    ? "Ex. opposition et concession"
+                    : skill === "writing"
+                      ? "Ex. logement, télétravail, vie de quartier"
+                      : skill === "listening" && listeningPresentation !== "dialogue"
+                        ? "Ex. l’intelligence artificielle, le télétravail"
+                        : "Ex. mobilité et environnement"
+                }
+              />
+              <span className={t.meta}>
+                {skill === "listening" && listeningPresentation !== "dialogue"
+                  ? "Laissez vide pour un sujet réel choisi par l’IA. Un sujet en anglais est aussi recherché en français."
+                  : "Laissez vide pour découvrir un sujet choisi au hasard."}
+              </span>
+              <div role="group" aria-label="Niveau" className={s.group}>
+                <span className={s.groupLabel}>
+                  <LevelIcon size={iconSize.sm} aria-hidden="true" />
+                  Votre niveau
+                </span>
+                <div className={s.chips}>
+                  {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
+                    <Chip key={value} selected={level === value} onClick={() => setLevel(value)}>
+                      {value}
+                    </Chip>
                   ))}
                 </div>
               </div>
-              <div className={s.workspace}>
-                <div
-                  className={s.workspaceHeading}
-                  key={skill}
-                  hidden={step !== 1}
-                >
-                  <span className={s.activityDot} />
-                  <h4>{skillNames[skill]}</h4>
-                  <p>{skillDescriptions[skill]}</p>
-                </div>
-                <div
-                  className={`${s.options} ${skill === "listening" ? s.listeningOptions : ""}`}
-                  hidden={step !== 1}
-                >
-                  {skill === "listening" && (
-                    <div
-                      className={s.group}
-                      role="group"
-                      aria-label="Document à écouter"
-                    >
-                      <span className={s.sectionLabel}>
-                        <b>Le document à écouter</b>
-                      </span>
-                      <div className={s.documentFormats}>
-                        {[
-                          {
-                            id: "dialogue",
-                            Icon: MessageCircle,
-                            label: "Conversation",
-                            hint: "Un échange entre plusieurs personnes",
-                          },
-                          {
-                            id: "news",
-                            Icon: Newspaper,
-                            label: "Bulletin d’actualité",
-                            hint: "Un fait réel, récent ou archivé, raconté simplement",
-                          },
-                          {
-                            id: "explainer",
-                            Icon: BookOpenText,
-                            label: "Comprendre un sujet",
-                            hint: "On explique un sujet réel, comment et pourquoi",
-                          },
-                          {
-                            id: "argument",
-                            Icon: Megaphone,
-                            label: "Point de vue argumenté",
-                            hint: "Un avis, ses raisons et une réponse à ceux qui pensent autrement",
-                          },
-                        ].map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            className={`${s.format} ${listeningPresentation === item.id ? s.formatSelected : ""}`}
-                            aria-pressed={listeningPresentation === item.id}
-                            onClick={() => {
-                              setListeningPresentation(item.id);
-                              // Keep only objectives this document can carry.
-                              const fits = listeningObjectivesByPresentation[
-                                item.id as ListeningPresentation
-                              ] as readonly string[];
-                              setListeningObjectives((previous) => {
-                                const kept = previous.filter((id) =>
-                                  fits.includes(id),
-                                );
-                                return kept.length ? kept : ["details"];
-                              });
-                            }}
-                          >
-                            <item.Icon size={20} />
-                            <span>
-                              <strong>{item.label}</strong>
-                              <small>{item.hint}</small>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                      {listeningPresentation !== "dialogue" && (
-                        <small className={s.topicHint}>
-                          Une voix principale, parfois relancée par une question
-                          ou une objection, comme à l’examen. Faits tirés d’une
-                          source réelle (Wikipédia ou l’actualité). Une archive
-                          conserve sa date d’origine.
-                        </small>
-                      )}
-                    </div>
-                  )}
-                  {skill === "speaking" && (
-                    <div
-                      className={s.group}
-                      role="group"
-                      aria-label="Type d’oral"
-                    >
-                      <span className={s.sectionLabel}>
-                        <b>Votre tâche orale</b>
-                      </span>
-                      <div className={s.exams}>
-                        {(Object.keys(speakingTaskCatalog) as SpeakingExam[]).map(
-                          (exam) => (
-                            <Chip
-                              key={exam}
-                              selected={speakingExam === exam}
-                              onClick={() => {
-                                setSpeakingExam(exam);
-                                setSpeakingTask(speakingTaskCatalog[exam].tasks[0].id);
-                              }}
-                            >
-                              {speakingTaskCatalog[exam].label}
-                            </Chip>
-                          ),
-                        )}
-                      </div>
-                      <div className={s.formats}>
-                        {speakingTaskCatalog[speakingExam].tasks.map((task) => (
-                          <button
-                            key={task.id}
-                            type="button"
-                            className={`${s.format} ${speakingTask === task.id ? s.formatSelected : ""}`}
-                            aria-pressed={speakingTask === task.id}
-                            onClick={() => setSpeakingTask(task.id)}
-                          >
-                            {task.mode === "interaction" ? (
-                              <MessagesSquare size={21} />
-                            ) : (
-                              <Mic size={21} />
-                            )}
-                            <span>
-                              <strong>{task.label}</strong>
-                              <small>
-                                {task.hint} ·{" "}
-                                {task.mode === "interaction"
-                                  ? "en dialogue"
-                                  : "seul"}
-                                , {Math.round((task.timeSec / 60) * 10) / 10} min
-                              </small>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {skill === "writing" && (
-                    <div
-                      className={s.group}
-                      role="group"
-                      aria-label="Type d’écrit"
-                    >
-                      <span className={s.sectionLabel}>
-                        <b>Votre type d’écrit</b>
-                      </span>
-                      <div className={s.exams}>
-                        {(Object.keys(writingTaskCatalog) as WritingExam[]).map(
-                          (exam) => (
-                            <Chip
-                              key={exam}
-                              selected={writingExam === exam}
-                              onClick={() => {
-                                setWritingExam(exam);
-                                setWritingTask(writingTaskCatalog[exam].tasks[0].id);
-                              }}
-                            >
-                              {writingTaskCatalog[exam].label}
-                            </Chip>
-                          ),
-                        )}
-                      </div>
-                      <div className={s.formats}>
-                        {writingTaskCatalog[writingExam].tasks.map((task) => (
-                          <button
-                            key={task.id}
-                            type="button"
-                            className={`${s.format} ${writingTask === task.id ? s.formatSelected : ""}`}
-                            aria-pressed={writingTask === task.id}
-                            onClick={() => setWritingTask(task.id)}
-                          >
-                            {task.documents ? (
-                              <BookOpenText size={21} />
-                            ) : (
-                              <PenLine size={21} />
-                            )}
-                            <span>
-                              <strong>{task.label}</strong>
-                              <small>
-                                {task.hint}
-                                {task.documents
-                                  ? ` · ${task.documents} document${task.documents > 1 ? "s" : ""} à lire`
-                                  : ""}
-                              </small>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {skill !== "writing" && skill !== "speaking" && (
-                    <div
-                      role="group"
-                      aria-label="Type d’activité"
-                      className={s.group}
-                    >
-                      <span className={s.sectionLabel}>
-                        <b>
-                          {skill === "listening"
-                            ? "Vos objectifs d’écoute · plusieurs choix possibles"
-                            : "Votre façon de pratiquer"}
-                        </b>
-                      </span>
-                      <div
-                        className={`${s.formats} ${skill === "listening" ? s.listeningFormats : ""}`}
-                      >
-                        {(skill === "listening"
-                          ? listeningTypes.map((id) => ({
-                              id,
-                              label: listeningTypeLabels[id],
-                              hint: {
-                                details: "Qui, où, quand et combien",
-                                chronology: "Retrouvez l’ordre des étapes",
-                                comparison: "Repérez les différences",
-                                inference: "Déduisez ce qui est sous-entendu",
-                                announcement: "Horaires, lieux et consignes",
-                                dictation: "Choisissez la transcription exacte",
-                              }[id],
-                              icon: {
-                                details: Search,
-                                chronology: ListOrdered,
-                                comparison: GitCompare,
-                                inference: Brain,
-                                announcement: Megaphone,
-                                dictation: PenLine,
-                              }[id],
-                              count: 0,
-                            }))
-                          : skill === "reading"
-                            ? [
-                                {
-                                  id: "reading-single",
-                                  label: "Un texte et quiz",
-                                  hint: "Comprenez un document",
-                                  icon: BookOpenText,
-                                  count: 1,
-                                },
-                                {
-                                  id: "reading-pair",
-                                  count: 2,
-                                  label: "Deux textes et quiz",
-                                  hint: "Comparez, repérez, déduisez",
-                                  icon: BookOpenText,
-                                },
-                              ]
-                            : [
-                                {
-                                  id: "interactive",
-                                  label: "Quiz ciblé",
-                                  hint: "Des questions pour s’entraîner",
-                                  icon: ListChecks,
-                                  count: 0,
-                                },
-                                {
-                                  id: "writing",
-                                  label: "Production écrite",
-                                  hint: "Vos idées, vos propres phrases",
-                                  icon: PenLine,
-                                  count: 0,
-                                },
-                              ]
-                        ).map(({ id, label, hint, icon: Icon, count }) => {
-                          const unfit =
-                            skill === "listening" &&
-                            !(
-                              listeningObjectivesByPresentation[
-                                listeningPresentation as ListeningPresentation
-                              ] as readonly string[]
-                            ).includes(id);
-                          return (
-                            <button
-                              key={id}
-                              type="button"
-                              disabled={unfit}
-                              title={
-                                unfit
-                                  ? listeningObjectiveMismatch[
-                                      id as keyof typeof listeningObjectiveMismatch
-                                    ]
-                                  : undefined
-                              }
-                              className={`${s.format} ${(skill === "listening" ? listeningObjectives.includes(id) : skill === "reading" ? readingCount === count : format === id) ? s.formatSelected : ""}`}
-                              aria-pressed={
-                                skill === "listening"
-                                  ? listeningObjectives.includes(id)
-                                  : skill === "reading"
-                                    ? readingCount === count
-                                    : format === id
-                              }
-                              onClick={() => {
-                                if (skill === "listening") {
-                                  setListeningObjectives((previous) =>
-                                    previous.includes(id)
-                                      ? previous.length > 1
-                                        ? previous.filter(
-                                            (value) => value !== id,
-                                          )
-                                        : previous
-                                      : [...previous, id],
-                                  );
-                                } else if (skill === "reading")
-                                  setReadingCount(count);
-                                else setFormat(id);
-                              }}
-                            >
-                              <Icon size={21} />
-                              <span>
-                                <strong>{label}</strong>
-                                <small>
-                                  {unfit
-                                    ? listeningObjectiveMismatch[
-                                        id as keyof typeof listeningObjectiveMismatch
-                                      ] || "Ne convient pas à ce document."
-                                    : hint}
-                                </small>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className={s.preferences} hidden={step !== 2}>
-                  <section
-                    className={s.selectionRecap}
-                    aria-label="Vos choix de l’étape 1"
-                  >
-                    <div className={s.recapTop}>
-                      <span>Votre activité</span>
-                      <ControlButton
-                        variant="quiet"
-                        size="row"
-                        icon={<EditIcon size={iconSize.md} />}
-                        disabled={busy}
-                        onClick={() => setStep(1)}
-                      >
-                        Modifier
-                      </ControlButton>
-                    </div>
-                    <h4>
-                      <span className={s.recapIcon} aria-hidden="true">
-                        <ActivityIcon size={20} />
-                      </span>
-                      <span className={s.recapTitle}>
-                        <strong>{skillNames[skill]}</strong> <span>·</span>{" "}
-                        {selectedFormat}
-                      </span>
-                    </h4>
-                    {selectedObjectives && <p>{selectedObjectives}</p>}
-                  </section>
-                  <label className={s.topic}>
-                    <span className={s.sectionLabel}>
-                      <b>
-                        {skill === "listening" || skill === "writing"
-                          ? "Sujet · facultatif"
-                          : "Sujet ou notion · facultatif"}
-                      </b>
-                    </span>
-                    <input
-                      aria-label="Sujet ou notion"
-                      value={topic}
-                      onChange={(event) => setTopic(event.target.value)}
-                      maxLength={250}
-                      placeholder={
-                        skill === "grammar"
-                          ? "Ex. opposition et concession"
-                          : skill === "writing"
-                            ? "Ex. logement, télétravail, vie de quartier"
-                            : skill === "listening" &&
-                                listeningPresentation !== "dialogue"
-                              ? "Ex. l’intelligence artificielle, le télétravail"
-                              : "Ex. mobilité et environnement"
-                      }
-                    />
-                    <small className={s.topicHint}>
-                      {skill === "listening" &&
-                      listeningPresentation !== "dialogue"
-                        ? "Laissez vide pour un sujet réel choisi par l’IA. Un sujet en anglais est aussi recherché en français."
-                        : "Laissez vide pour découvrir un sujet choisi au hasard."}
-                    </small>
-                  </label>
-                  <div className={s.parameters}>
-                    <div role="group" aria-label="Niveau" className={s.group}>
-                      <span className={s.sectionLabel}>
-                        <AiIcon size={14} />
-                        <b>Votre niveau</b>
-                      </span>
-                      <div className={s.levels}>
-                        {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
-                          <Chip key={value} selected={level === value} onClick={() => setLevel(value)}>
-                            {value}
-                          </Chip>
-                        ))}
-                      </div>
-                    </div>
-                    <div role="group" aria-label="Durée" className={s.group}>
-                      <span className={s.sectionLabel}>
-                        <DurationIcon size={14} />
-                        <b>Votre temps · minutes</b>
-                      </span>
-                      <div className={s.durations}>
-                        {[5, 10, 15, 20, 30, 45, 60].map((value) => (
-                          <Chip key={value} aria-label={`${value} min`} selected={minutes === value} onClick={() => setMinutes(value)}>
-                            {value}
-                          </Chip>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+              <div role="group" aria-label="Durée" className={s.group}>
+                <span className={s.groupLabel}>
+                  <DurationIcon size={iconSize.sm} aria-hidden="true" />
+                  Votre temps · minutes
+                </span>
+                <div className={s.chips}>
+                  {[5, 10, 15, 20, 30, 45, 60].map((value) => (
+                    <Chip key={value} aria-label={`${value} min`} selected={minutes === value} onClick={() => setMinutes(value)}>
+                      {value}
+                    </Chip>
+                  ))}
                 </div>
               </div>
-            </fieldset>
-            <footer className={s.launchBar}>
-              <div className={s.summary} aria-live="polite">
-                <span className={s.summaryLabel}>Votre parenthèse du jour</span>
-                <strong>
-                  {skillNames[skill]} <span>·</span> {level} <span>·</span>{" "}
-                  {minutes} min
-                </strong>
-              </div>
-              <div className={s.footerActions}>
-                {step === 2 && (
-                  <ControlButton
-                    variant="secondary"
-                    size="row"
-                    icon={<BackIcon size={iconSize.md} />}
-                    disabled={busy}
-                    onClick={() => setStep(1)}
-                  >
-                    Retour
-                  </ControlButton>
-                )}
-                {step === 1 ? (
-                  <ControlButton
-                    key="continue"
-                    variant="primary"
-                    size="row"
-                    icon={<ContinueIcon size={iconSize.md} />}
-                    onClick={() => setStep(2)}
-                  >
-                    Continuer
-                  </ControlButton>
-                ) : (
-                  <ControlButton
-                    key="create"
-                    type="submit"
-                    variant="primary"
-                    size="row"
-                    disabled={busy}
-                    icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : <ContinueIcon size={iconSize.md} />}
-                  >
-                    {busy ? "Création de l’activité…" : "Créer et commencer"}
-                  </ControlButton>
-                )}
-              </div>
-            </footer>
-          </form>
-        </PlannerDialog>
-      )}
+            </div>
+          </fieldset>
+        </form>
+      </Dialog>
     </>
   );
 }

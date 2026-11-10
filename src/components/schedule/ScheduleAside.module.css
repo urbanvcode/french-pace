@@ -68,6 +68,8 @@
   width: min(100%, calc(var(--space-6) + var(--space-1)));
   height: calc(var(--stack-share) * 100%);
   min-height: var(--space-2);
+  /* 12.2's motion-rise grows from the middle; a column grows from its foot. */
+  transform-origin: center bottom;
 }
 .part {
   position: relative;

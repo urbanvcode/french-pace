@@ -10,6 +10,14 @@ import { isLevel, levels } from "./breakdown";
 import { insufficient, provisional } from "./estimate";
 import type { Expression, ExamName, LevelEstimate } from "./types";
 
+/**
+ * M.2 (practice-ability-v4): tasks this many bands apart or more widen the range to reach from the lowest
+ * task's anchor to the highest's. Re-marking one text moved its level by at most one band in M.2's
+ * measure, so a one-band spread can be the marker's own noise and keeps the usual range; two or more
+ * is the learner's own unevenness, which a range around the average would hide.
+ */
+export const disagreementBands = 2;
+
 /** Half-width of the range on each exam's scale. App's choice, not an exam fact. */
 export const expressionHalfWidth: Record<ExamName, number> = {
   tcf: 2,
@@ -56,12 +64,20 @@ export function estimateExpression(
     anchors[index] +
     fraction * (anchors[Math.min(5, index + 1)] - anchors[index]);
   const half = expressionHalfWidth[exam];
+  const indices = bands.map((b) =>
+    levels.indexOf(b as (typeof levels)[number]),
+  );
+  const lowest = Math.min(...indices),
+    highest = Math.max(...indices);
+  const uneven = highest - lowest >= disagreementBands;
   const estimate = provisional(
     exam,
     skill,
-    centre - half,
-    centre + half,
-    "Projection indicative de la grille CECR sur l’échelle de cet examen. Évaluation IA formative, sans calibration officielle.",
+    uneven ? Math.min(centre - half, anchors[lowest]) : centre - half,
+    uneven ? Math.max(centre + half, anchors[highest]) : centre + half,
+    uneven
+      ? `Projection indicative de la grille CECR sur l’échelle de cet examen. Vos tâches ne montrent pas le même niveau (de ${levels[lowest]} à ${levels[highest]}) : l’intervalle couvre cet écart. Évaluation IA formative, sans calibration officielle.`
+      : "Projection indicative de la grille CECR sur l’échelle de cet examen. Évaluation IA formative, sans calibration officielle.",
     centre,
   );
   estimate.breakdown = {

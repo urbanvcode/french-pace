@@ -27,7 +27,7 @@ export const ANSWER_ANALYSIS_RECIPE = "answer-analysis";
 export const QUESTIONS_AT_ONCE = 3;
 
 export const answerAnalysisJobInputSchema = z.object({
-  source: z.enum(["activity", "practice", "reading_exam", "competency_exam", "quiz"]),
+  source: z.enum(["activity", "practice", "reading_exam", "competency_exam", "quiz", "writing"]),
   id: z.string().min(1),
   questionIds: z.array(z.string()).min(1),
   learnerAddress: z.enum(["feminine", "masculine"]).nullable().optional(),

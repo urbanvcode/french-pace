@@ -14,6 +14,7 @@ export default function SkillMark({
   icon,
   title,
   className = "",
+  quiet = false,
 }: {
   skill: SkillId;
   size?: "sm" | "md" | "lg";
@@ -22,12 +23,14 @@ export default function SkillMark({
   /** Give it when no visible label sits beside the mark. */
   title?: string;
   className?: string;
+  /** In the quiet ink instead of the competence's colour, for work that is done (12.15). */
+  quiet?: boolean;
 }) {
   const Icon = icon ?? skillIcons[skill];
   return (
     <span
       className={`${s.mark} ${s[size]} ${className}`}
-      style={{ "--mark-colour": `var(--skill-${skill})` } as CSSProperties}
+      style={{ "--mark-colour": quiet ? "var(--ink-muted)" : `var(--skill-${skill})` } as CSSProperties}
       role={title ? "img" : undefined}
       aria-label={title ?? undefined}
       aria-hidden={title ? undefined : true}

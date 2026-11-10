@@ -32,13 +32,13 @@ for (const viewport of [
     const fits = async () => {
       await expect
         .poll(() =>
-          dialog.evaluate((el) => {
-            const body = el.querySelector(".pl-dialog-body")!;
-            return (
-              body.scrollHeight <= body.clientHeight + 1 &&
-              el.scrollWidth <= el.clientWidth
-            );
-          }),
+          // 12.15: the creator is the shared Dialog; its body is the region that scrolls. On a desktop
+          // both steps fit without it; on a phone the body scrolls (the old frame scrolled there too,
+          // as a whole), and nothing runs sideways.
+          dialog.evaluate((el, desktop) => {
+            const body = el.querySelector("[role=region]")!;
+            return (!desktop || body.scrollHeight <= body.clientHeight + 1) && el.scrollWidth <= el.clientWidth && body.scrollWidth <= body.clientWidth;
+          }, viewport.width > 700),
         )
         .toBe(true);
     };
@@ -76,7 +76,9 @@ for (const viewport of [
         .click();
     }
     const selected = dialog.getByRole("button", { name: /^Conversation/ });
+    // No separate tick badge; the user asked (10 Nov) for the chosen option's circle to hold a check.
     await expect(selected.locator("svg.lucide-check")).toHaveCount(0);
+    await expect(selected.locator("svg.lucide-circle-check")).toHaveCount(1);
     await expect(selected).not.toHaveCSS(
       "background-color",
       "rgba(0, 0, 0, 0)",

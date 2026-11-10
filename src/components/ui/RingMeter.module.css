@@ -34,6 +34,13 @@
   stroke-linecap: round;
   stroke-dasharray: var(--ring-share) 100;
   transition: stroke-dasharray var(--motion-slow-reveal) var(--motion-ease-out);
+  /* Draws itself once on arrival (its own keyframes: 12.2's motion-draw works by dash offset). */
+  animation: ring-draw var(--motion-slow-reveal) var(--motion-ease-out) both;
+}
+@keyframes ring-draw {
+  from {
+    stroke-dasharray: 0 100;
+  }
 }
 .inside {
   position: relative;
@@ -54,8 +61,10 @@
 @media (prefers-reduced-motion: reduce) {
   .fill {
     transition: none;
+    animation: none;
   }
 }
 :global(html[data-reduced-motion="true"]) .fill {
   transition: none;
+  animation: none;
 }

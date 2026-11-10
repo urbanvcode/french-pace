@@ -163,14 +163,9 @@ export default function ActivityBrief({
       ) : (
         <div className={s.recallNotice}>
           <span>Rappel sans notes</span>
-          <TooltipButton
-            className={s.icon}
-            tooltip="Afficher l’aide"
-            aria-label="Afficher l’aide"
-            onClick={onHelp}
-          >
-            <HintIcon size={18} />
-          </TooltipButton>
+          <ControlButton variant="icon" tooltip="Afficher l’aide" aria-label="Afficher l’aide" onClick={onHelp}>
+            <HintIcon size={iconSize.md} />
+          </ControlButton>
         </div>
       )}
     </div>

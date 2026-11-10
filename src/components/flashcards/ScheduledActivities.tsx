@@ -34,14 +34,6 @@ import { activityDraftKey } from "./activity-quiz";
 import type { QuizViewChange } from "@/components/quiz-system";
 import { AiIcon, BackIcon, LoadingIcon, MinimizeIcon, RestartIcon, RevealIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
-import {
-  BookOpenText,
-  Languages,
-  SpellCheck,
-  Headphones,
-  PenLine,
-  Mic,
-} from "lucide-react";
 import { ErrorMessage, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
 import PracticeAudioButton from "@/components/PracticeAudioButton";

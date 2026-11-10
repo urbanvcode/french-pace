@@ -360,7 +360,14 @@ export default function ActivityCollection({
             )}
           </ControlGroup>
         )}
-        <ControlButton variant="icon" emphasis tooltip={launch} aria-label={`${launch} : ${title}`} onClick={() => router.push(linkOf(task))}>
+        <ControlButton
+          variant="icon"
+          size="row"
+          className={task.activity.checked ? s.rowQuiet : s.rowRound}
+          tooltip={launch}
+          aria-label={`${launch} : ${title}`}
+          onClick={() => router.push(linkOf(task))}
+        >
           {task.resumeAttemptId ? <ContinueIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
         </ControlButton>
       </span>
@@ -385,6 +392,7 @@ export default function ActivityCollection({
       <div className={s.bar}>
         <Tabs<Range>
           label="Date et statut"
+          size="row"
           className={s.ranges}
           value={range}
           onChange={filter(setRange)}
@@ -445,6 +453,7 @@ export default function ActivityCollection({
           </ControlGroup>
           <Tabs<"cards" | "list">
             label="Affichage"
+            size="row"
             value={view}
             onChange={setLayout}
             items={[
@@ -622,7 +631,7 @@ export default function ActivityCollection({
             }}
             actions={rowActions}
             rowId={(task) => `activity-row-${task.scheduleId}-${task.activity.id}`}
-            rowData={(task) => ({ "data-state": cardState(task, today) })}
+            rowData={(task) => ({ "data-state": cardState(task, today), "data-skill": skillOf(task.activity.skill) })}
             empty={null}
           />
         </Surface>

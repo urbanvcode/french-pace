@@ -38,12 +38,32 @@ export type ExpressionEvaluation = {
     id: string;
     cefr: string;
     criteria: {
+      /** Since M.2, written tasks: the fixed criterion this is, so labels never drift between reads. */
+      key?: string;
       label: string;
       band: string;
       feedback: string;
       evidence: string;
     }[];
     summary: string;
+    /** Since M.2, written tasks only: the one writing judgement's corrections, next steps and head. */
+    corrections?: {
+      original: string;
+      corrected: string;
+      explanation: string;
+      kind: "error" | "suggestion";
+      category?: string;
+      span?: { start: number; end: number };
+    }[];
+    nextSteps?: string[];
+    judgement?: {
+      judgementVersion: string;
+      onTopic: { verdict: string; reason: string };
+      languageLevel: { cefr: string; evidence: string };
+      level: string;
+      offTopicNote: string | null;
+      droppedQuotes: number;
+    };
   }[];
   audioAssessed: boolean;
 };

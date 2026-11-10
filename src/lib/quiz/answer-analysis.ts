@@ -79,7 +79,7 @@ export type AnalysisQuestion = {
   evidence: AnalysisEvidence[];
   documentIds: string[];
 };
-export type AnalysisSource = "activity" | "practice" | "reading_exam" | "competency_exam" | "quiz";
+export type AnalysisSource = "activity" | "practice" | "reading_exam" | "competency_exam" | "quiz" | "writing";
 export type AnswerAnalysis = {
   source: AnalysisSource;
   id: string;

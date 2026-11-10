@@ -4,6 +4,13 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  CircleCheck,
+  GraduationCap,
+  Megaphone,
+  MessagesSquare,
+  ListOrdered,
+  GitCompare,
+  Brain,
   ClipboardCheck,
   Shapes,
   FileBadge,
@@ -84,7 +91,6 @@ import {
   Ellipsis,
   FlaskConical,
   Palette,
-  GraduationCap,
   PlugZap,
   Database,
   Stethoscope,
@@ -287,6 +293,17 @@ export const AccessibilityIcon = Accessibility;
 export const WritingAidIcon = TextCursorInput;
 export const VoiceIcon = AudioWaveform;
 export const TextSizeIcon = Type;
+
+/* 12.15, the activity creator: what a listening or speaking task is about. */
+export const ArgumentIcon = Megaphone;
+export const AnnouncementIcon = Megaphone;
+export const DialogueIcon = MessagesSquare;
+export const SequenceIcon = ListOrdered;
+export const CompareIcon = GitCompare;
+export const InferenceIcon = Brain;
+
+/** A choice that is chosen, in a list of choices (12.15, the activity creator). */
+export const SelectedIcon = CircleCheck;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

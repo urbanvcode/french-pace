@@ -22,6 +22,7 @@ import {
   PlayIcon,
   InfoIcon,
   ReportIcon,
+  RevealIcon as ReviewIcon,
   RestartIcon,
   TodayIcon,
   UpcomingIcon,
@@ -130,7 +131,7 @@ export default function ActivityCard({
   const open = task.resumeAttemptId ? `${href}&attempt=${encodeURIComponent(task.resumeAttemptId)}` : href;
   const summary = copy.objective || (a.guidance !== copy.heading && a.guidance !== copy.context ? a.guidance : "");
   const action = planifier
-    ? { label: state === "done" ? "Revoir" : planifier.launch.resumed ? "Reprendre" : "Commencer", icon: state === "done" ? OpenIcon : planifier.launch.resumed ? ContinueIcon : PlayIcon }
+    ? { label: state === "done" ? "Revoir" : planifier.launch.resumed ? "Reprendre" : "Commencer", icon: state === "done" ? ReviewIcon : planifier.launch.resumed ? ContinueIcon : PlayIcon }
     : state === "failed"
       ? { label: "Réessayer", icon: RestartIcon }
       : state === "generating"
@@ -138,7 +139,7 @@ export default function ActivityCard({
         : state === "progress"
           ? { label: "Reprendre", icon: ContinueIcon }
           : state === "done"
-            ? { label: "Revoir", icon: OpenIcon }
+            ? { label: "Revoir", icon: ReviewIcon }
             : { label: "Commencer", icon: PlayIcon };
   const recent =
     task.lastAttemptedAt && (!task.checkedAt || task.lastAttemptedAt > task.checkedAt)
@@ -153,7 +154,7 @@ export default function ActivityCard({
   const ActionIcon = action.icon;
   const toggleLabel = a.checked ? "Marquer comme non terminée" : "Marquer comme terminée";
   // In the Planifier the day is known: its own state marks stay quiet unless they say something.
-  const showBadge = !planifier || !["today", "planned", "overdue"].includes(state);
+  const showBadge = state !== "done" && (!planifier || !["today", "planned", "overdue"].includes(state));
   const go = planifier ? planifier.onLaunch : () => router.push(open);
   return (
     // The arrival is on the wrapper: motion-enter's fill holds a transform that would cancel the lift.
@@ -180,7 +181,7 @@ export default function ActivityCard({
     >
       <Motif className={s.motif} aria-hidden="true" />
       <div className={s.top}>
-        <SkillMark skill={skill} size="md" />
+        <SkillMark skill={skill} size="md" quiet={state === "done"} />
         <span className={s.kind}>
           <span className={t.label}>{skills[skill].shortLabel}</span>
           <span className={t.meta}>{a.cefrLevel || "Français général"}</span>
@@ -221,10 +222,11 @@ export default function ActivityCard({
       {summary && <p className={`${t.body} ${s.summary}`}>{summary}</p>}
       {(showBadge || task.custom || recent) && (
       <div className={s.state}>
+        {/* Done: the filled tick and the quieter card say it; no « Validée » pill as well (12.15). */}
         {showBadge && (
-        <Badge tone={badge.tone} icon={<Icon size={iconSize.sm} className={state === "generating" ? s.turning : undefined} aria-hidden="true" />}>
-          {badge.label}
-        </Badge>
+          <Badge tone={badge.tone} icon={<Icon size={iconSize.sm} className={state === "generating" ? s.turning : undefined} aria-hidden="true" />}>
+            {badge.label}
+          </Badge>
         )}
         {task.custom && (
           <Badge icon={<AddIcon size={iconSize.sm} aria-hidden="true" />}>À la demande</Badge>
@@ -281,15 +283,16 @@ export default function ActivityCard({
               )}
             </ControlGroup>
           )}
+          {/* The user's pick (12.15): a round button in the competence's colour; the quiet one when done. */}
           <ControlButton
-            variant={state === "done" ? "secondary" : "primary"}
+            variant="icon"
             size="row"
-            icon={<ActionIcon size={iconSize.md} />}
+            className={state === "done" ? s.actionQuiet : s.actionRound}
+            tooltip={action.label}
             aria-label={planifier ? planifier.launch.label : `${action.label} : ${copy.heading}`}
-            tooltip={planifier ? planifier.launch.label : undefined}
             onClick={go}
           >
-            {action.label}
+            <ActionIcon size={iconSize.md} />
           </ControlButton>
         </span>
       </footer>

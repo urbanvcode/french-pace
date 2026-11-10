@@ -113,7 +113,7 @@ Built in chunks 9.1a to 9.1c, before Stage 12. One way to do each thing, so the 
 | Need | Use |
 |---|---|
 | Things arriving | `motion-enter` with `--motion-order`, `motion-fade-in`, `motion-step-forward`, `motion-settle` |
-| Marks and growth | `motion-mark`, `motion-grow`, `motion-rise` (a column from its foot), `motion-draw` (a ring draws itself), `motion-unfold`, `motion-level`; `ProgressBar arrive` grows a bar once |
+| Marks and growth | `motion-mark`, `motion-grow`, `RingMeter` (a share as a ring that draws itself), `SkillMeter` (a competence's done against planned), `motion-unfold`, `motion-level`; `ProgressBar arrive` grows a bar once |
 | The selected item in a group moves | `SelectionGlide`: one outline glides from the old choice to the new (`src/components/ui/SelectionGlide.tsx`) |
 | Work marked done | `TickBloom`: two rings in flag colours, once |
 | A right answer | `LottieMark name="correct"`, the green Éclosion. **Right answers only** |
