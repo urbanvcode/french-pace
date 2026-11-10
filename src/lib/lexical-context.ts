@@ -14,6 +14,9 @@ const determiners = new Set(
     " ",
   ),
 );
+const gerundClitics = new Set(
+  "me m' te t' se s' le la les l' lui leur nous vous y en".split(" "),
+);
 const subjects = new Set("je j' tu il elle on nous vous ils elles".split(" "));
 const verbModifiers = new Set(
   "ne n' me m' te t' se s' le la les l' lui leur nous vous y en souvent toujours déjà encore bien vraiment parfois".split(
@@ -83,6 +86,20 @@ export async function contextualPartOfSpeech(
         )
           break;
       }
+    }
+    // The gérondif: « en » + a participe présent, clitics between (« en courant », « en se levant »).
+    if (
+      !category &&
+      analyses.some(
+        (entry) =>
+          entry.partOfSpeech === "verbe" &&
+          entry.features.includes("participe") &&
+          entry.features.includes("présent"),
+      )
+    ) {
+      let previous = before.length - 1;
+      while (previous > 0 && gerundClitics.has(before[previous])) previous--;
+      if (before[previous] === "en") category = "verbe";
     }
     // Subject + optional negation, pronouns or common adverbs: “tu les dépenses”.
     for (let start = before.length - 1; !category && start >= 0; start--) {

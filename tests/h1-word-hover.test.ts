@@ -161,3 +161,16 @@ test("kept card details are re-read when a card's details change", async () => {
   assert.deepEqual(lexicalMatches("vit", [card]), []);
   assert.deepEqual(lexicalMatches("vécu", [card]), [card]);
 });
+
+test("the person is the subject right before the verb, a noun subject is 3rd person, and « en » + -ant is the verb", async () => {
+  const { frenchFormLabel } = await import("../src/lib/french-morphology");
+  const { contextualPartOfSpeech } = await import("../src/lib/lexical-context");
+  const fassent = (await analyzeFrenchForm("fassent")).find((reading) => reading.partOfSpeech === "verbe")!;
+  assert.match(frenchFormLabel(fassent.features, "je suis content que les jeunes se fassent entendre", "fassent"), /3e personne du pluriel/u);
+  const puisse = (await analyzeFrenchForm("puisse")).find((reading) => reading.partOfSpeech === "verbe")!;
+  assert.match(frenchFormLabel(puisse.features, "Il s'inquiète que le RN puisse exercer le pouvoir", "puisse"), /3e personne du singulier/u);
+  assert.match(frenchFormLabel(puisse.features, "Il faut que je puisse partir", "puisse"), /1re personne du singulier/u);
+  assert.match(frenchFormLabel(puisse.features, "Il faut que je ne le puisse pas", "puisse"), /1re personne/u);
+  assert.equal(await contextualPartOfSpeech("courant", "Ils s'enfuient en courant vers la gare"), "verbe");
+  assert.notEqual(await contextualPartOfSpeech("courant", "Le courant passe mal"), "verbe");
+});

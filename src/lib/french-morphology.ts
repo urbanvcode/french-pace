@@ -1,5 +1,6 @@
 import { COMMON_WRITING_WORDS } from "./writing/suggestion-phrases";
 import { nearFoldedPrefix } from "./writing/typo-match";
+import { findWord } from "./hover-sentence";
 type LefffAnalysis = { type: string; lemma: string; mode: string };
 type LefffApi = {
   getLefffMlex: () => Record<string, LefffAnalysis[]>;
@@ -1015,16 +1016,30 @@ export function frenchFormLabel(
     );
     if (mood && tense) label = `${mood} ${tenseLabels[tense]}`;
   }
-  const normalizedContext = context.replace(/\bj['’]/giu, "je ");
-  const contextualPronoun = features.some((feature) =>
+  const finite = features.some((feature) =>
     ["indicatif", "subjonctif", "conditionnel", "impératif"].includes(feature),
-  )
-    ? normalizedContext
-        .match(
-          /(?:^|\b)(?:que\s+|qu['’])?(je|tu|il|elle|on|nous|vous|ils|elles)\b/iu,
-        )?.[1]
-        ?.toLocaleLowerCase("fr")
-    : undefined;
+  );
+  // The subject is the pronoun right before the form (clitics and « ne » between), not the
+  // first pronoun of the sentence: « je suis content que les jeunes se fassent entendre ».
+  const at = surfaceForm ? findWord(context, surfaceForm) : -1;
+  const contextualPronoun = !finite
+    ? undefined
+    : (at >= 0
+        ? context
+            .slice(0, at)
+            .replace(/\bj['’]/giu, "je ")
+            .match(
+              /(?:^|[^\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles)(?:\s+(?:ne|me|te|se|le|la|les|lui|leur|y|en|nous|vous)|\s*[nmtsl]['’])*\s*$/iu,
+            )?.[1]
+        : context
+            .replace(/\bj['’]/giu, "je ")
+            .match(
+              /(?:^|\b)(?:que\s+|qu['’])?(je|tu|il|elle|on|nous|vous|ils|elles)\b/iu,
+            )?.[1]
+      )?.toLocaleLowerCase("fr");
+  // No pronoun before a form found in its sentence: its subject is a noun, so 3rd person.
+  const nounSubject =
+    finite && at >= 0 && !contextualPronoun && features.includes("3e personne");
   const pronounPerson: Record<string, string> = {
     je: "1re personne",
     nous: "1re personne",
@@ -1041,6 +1056,7 @@ export function frenchFormLabel(
     : undefined;
   const person =
     contextualPerson ||
+    (nounSubject ? "3e personne" : undefined) ||
     features.find((feature) =>
       ["1re personne", "2e personne", "3e personne"].includes(feature),
     );
