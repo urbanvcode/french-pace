@@ -72,12 +72,13 @@ function copyVocabulary(source: string) {
   return { rows: rows.length, saved: rows.filter((row) => Number(row.saved) === 1).length };
 }
 
-const [{ GET: searchRoute }, { POST: contextRoute }, text, { frenchHoverParts }, { frenchFunctionGloss }, { frenchQuantity, splitFrenchQuantities }, { englishFormGloss }, { normalizeWord }, { onGenerationCall }, { isLimitError }, { db }] =
+const [{ GET: searchRoute }, { POST: contextRoute }, text, { frenchHoverParts, reflexiveVerbLookup }, { hoveredSentence, sentenceContext, findWord }, { frenchFunctionGloss }, { frenchQuantity, splitFrenchQuantities }, { englishFormGloss }, { normalizeWord }, { onGenerationCall }, { isLimitError }, { db }] =
   await Promise.all([
     import("../src/app/api/vocabulary/search/route"),
     import("../src/app/api/vocabulary/context/route"),
     import("../src/lib/french-expression-text"),
     import("../src/lib/french-elision"),
+    import("../src/lib/hover-sentence"),
     import("../src/lib/french-function-gloss"),
     import("../src/lib/french-quantities"),
     import("../src/lib/english-form-gloss"),
@@ -88,40 +89,32 @@ const [{ GET: searchRoute }, { POST: contextRoute }, text, { frenchHoverParts },
   ]);
 const { cleanLexicalText, commonFrenchExpressions, commonFrenchExpressionGlosses, createExpressionTokenizer } = text;
 
-// --- Copied from InteractiveText.tsx (10 Nov 2026, ce7a5c87). Keep in step if the component changes. ---
+// --- Copied from InteractiveText.tsx (H.1 part 2). Keep in step if the component changes.
+// The first run (part 1) used the copy at commit fc327c98, with the old first-match sentence. ---
 const HOVER_WAIT_MS = 180;
-function sentenceContext(context: string, word: string) {
-  const source = context.replace(/\r/g, "");
-  const lower = source.toLocaleLowerCase("fr");
-  const needle = word.toLocaleLowerCase("fr");
-  const index = lower.indexOf(needle);
-  if (index < 0) return source;
-  const before = source.slice(0, index);
-  const after = source.slice(index + word.length);
-  const start = Math.max(before.lastIndexOf("."), before.lastIndexOf("!"), before.lastIndexOf("?"), before.lastIndexOf("\n")) + 1;
-  const ends = [".", "!", "?", "\n"].map((mark) => after.indexOf(mark)).filter((at) => at >= 0);
-  const end = ends.length ? Math.min(...ends) : after.length;
-  return source.slice(start, index + word.length + end).trim() || source;
-}
 const tokenize = createExpressionTokenizer(commonFrenchExpressions);
 /** The word the popup sends for each hoverable part of a sentence (renderPlainTokens). */
 function hoverWords(sentence: string) {
   const tokens = splitFrenchQuantities(sentence).flatMap((part) => (part.quantity ? [part.text] : tokenize(part.text)));
-  return tokens
-    .flatMap((token) => frenchHoverParts(token))
-    .map(({ text: token, lookup }) => {
+  const parts = tokens.flatMap((token) => frenchHoverParts(token));
+  let offset = 0;
+  return parts
+    .map(({ text: token, lookup }, index) => {
+      const at = offset;
+      offset += token.length;
       const quantity = frenchQuantity(token);
       const isWord = !!lookup || !!quantity || /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
       if (!isWord) return null;
-      return { token, word: lookup || (quantity ? token.trim() : cleanLexicalText(token).toLocaleLowerCase("fr").replace(/^(?:l|d)['’]/, "").replace(/['’]$/, "").trim()) };
+      const cleaned = lookup || (quantity ? token.trim() : cleanLexicalText(token).toLocaleLowerCase("fr").replace(/^(?:l|d)['’]/, "").replace(/['’]$/, "").trim());
+      return { token, offset: at, word: reflexiveVerbLookup(parts, index) || cleaned };
     })
-    .filter((part): part is { token: string; word: string } => !!part);
+    .filter((part): part is { token: string; offset: number; word: string } => !!part);
 }
 type Shown = { translation?: string; contextLabel?: string; formLabel?: string; canonical?: string; partOfSpeech?: string; source: string };
 /** handleMouseEnterWord after its wait: built-ins, then the GET, then the popup's choice of line. */
-async function hover(word: string, block: string): Promise<{ shown: Shown; getMs: number | null; localMs: number; status?: number; raw?: unknown; error?: string }> {
+async function hover(word: string, sentence: string): Promise<{ shown: Shown; getMs: number | null; localMs: number; status?: number; raw?: unknown; error?: string }> {
   const started = performance.now();
-  const lexicalContext = sentenceContext(block, word);
+  const lexicalContext = sentence; // wordSentence(): the hovered token's own sentence
   const staticGloss = commonFrenchExpressionGlosses[cleanLexicalText(word).toLocaleLowerCase("fr")];
   const number = frenchQuantity(word);
   if (number) return { shown: { canonical: number.text, translation: number.spoken, contextLabel: number.label, source: "number" }, getMs: null, localMs: performance.now() - started };
@@ -176,23 +169,26 @@ function hoveredWord(item: Item) {
   const parts = hoverWords(item.sentence);
   const target = norm(item.target).replace(/^(?:l|d)'/, "");
   return (
-    parts.find((part) => part.word === target) ||
+    parts.find((part) => part.word === target || norm(part.token) === target) ||
     parts.find((part) => norm(part.token).includes(target)) ||
     // « c'est-à-dire » is split by elision: the learner points at « est-à-dire ».
-    parts.filter((part) => part.word.length > 2 && target.includes(part.word)).sort((a, b) => b.word.length - a.word.length)[0] || { token: item.target, word: target, unmatched: true }
+    parts.filter((part) => part.word.length > 2 && target.includes(part.word)).sort((a, b) => b.word.length - a.word.length)[0] || { token: item.target, offset: Math.max(0, findWord(item.sentence, target)), word: target, unmatched: true }
   );
 }
 const record = (line: object) => appendFileSync(recordsFile, JSON.stringify({ at: new Date().toISOString(), ...line }) + "\n");
 const plan = items.map((item) => {
   const hovered = hoveredWord(item);
-  const chosen = sentenceContext(item.block || item.sentence, hovered.word);
+  // Where the learner points: the token's place in its sentence, and the sentence's in the block.
+  const block = item.block || item.sentence;
+  const inBlock = Math.max(0, block.indexOf(item.sentence));
+  const chosen = hoveredSentence({ rendered: block, offset: inBlock + hovered.offset, token: hovered.token });
   // The app cuts at the next mark and drops it, so "the right sentence" means a part of it.
   return { item, word: hovered.word, token: hovered.token, unmatched: "unmatched" in hovered, chosen, sentenceOk: norm(item.sentence).includes(norm(chosen)) };
 });
 
 async function hoverPass(phase: string, pass: number) {
   for (const entry of plan) {
-    const result = await hover(entry.word, entry.item.block || entry.item.sentence);
+    const result = await hover(entry.word, entry.chosen);
     record({ phase, pass, id: entry.item.id, word: entry.word, token: entry.token, unmatched: entry.unmatched, sentenceOk: entry.sentenceOk, chosen: entry.chosen, waitMs: HOVER_WAIT_MS, ...result, renderReadyMs: HOVER_WAIT_MS + result.localMs + (result.getMs ?? 0) });
   }
 }
@@ -227,7 +223,7 @@ const stopped = () => {
   return stopReason;
 };
 async function ask(entry: (typeof plan)[number], askNumber: number) {
-  const sentence = sentenceContext(entry.item.block || entry.item.sentence, entry.word).slice(0, 1200);
+  const sentence = entry.chosen.slice(0, 1200);
   const started = performance.now();
   sent++;
   try {
@@ -280,7 +276,7 @@ if (phases.has("profile")) {
     return performance.now() - started;
   };
   for (const entry of plan) {
-    const context = sentenceContext(entry.item.block || entry.item.sentence, entry.word).slice(0, 1200);
+    const context = entry.chosen.slice(0, 1200);
     let words: Awaited<ReturnType<typeof db.vocabularyItem.findMany>> = [];
     record({
       phase: "profile",

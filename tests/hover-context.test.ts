@@ -50,3 +50,25 @@ test("failed context resolution can be retried", async () => {
       Response.json({ help: {} })) as typeof fetch),
   );
 });
+
+test("H.1: a check says why it failed, gives up waiting after its limit, and reports a recheck", async () => {
+  invalidateHoverLookups();
+  const { CONTEXT_CHECK_WAIT_MESSAGE } = await import("../src/lib/hover-context");
+  await assert.rejects(
+    hoverContextMeaning("vient", "Il vient.", "gemini", (async () =>
+      Response.json({ error: "La vérification a pris trop de temps." }, { status: 400 })) as typeof fetch),
+    /La vérification a pris trop de temps\./u,
+  );
+  invalidateHoverLookups();
+  const hanging = ((_url: unknown, init?: RequestInit) =>
+    new Promise((_resolve, reject) =>
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))),
+    )) as typeof fetch;
+  await assert.rejects(hoverContextMeaning("vient", "Il vient.", "gemini", hanging, false, 30), (error: Error) => error.message === CONTEXT_CHECK_WAIT_MESSAGE);
+  invalidateHoverLookups();
+  const help = { construction: "vient", role: "verbe", meaning: "comes", explanation: "Venir au présent." };
+  const result = await hoverContextMeaning("vient", "Il vient.", "gemini", (async () =>
+    Response.json({ help, recheck: "changed", previous: { ...help, meaning: "is coming" } })) as typeof fetch, true);
+  assert.equal(result.recheck, "changed");
+  assert.equal(result.previous?.meaning, "is coming");
+});
