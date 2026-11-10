@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+7 — 2026-11-10 · Development
+
+- Compréhension orale, Compréhension écrite and Expression écrite open on what to do next: your draft, or the newest session you haven't done, with one button to continue.
+- Each competence has its own drawing that traces itself as the page opens: a sound wave, lines of a page, « Bonjour » written by hand.
+- Your library shows where each item stands (to do, your score, your draft's words, how many corrections), in À faire, Faites and Tout, with filters that say what they filter: exam, level (with its badge and name, « B1 · Seuil »), task and format.
+- A lesson still being prepared says so and updates by itself; one whose preparation stopped can be resumed from the list.
+
 ## 1.7.16+6 — 2026-11-10 · Development
 
 - Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
