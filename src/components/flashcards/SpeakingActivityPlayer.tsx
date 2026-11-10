@@ -20,6 +20,10 @@ import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Surface from "@/components/ui/Surface";
 import PageWash from "@/components/ui/PageWash";
+import SoundBars from "@/components/ui/SoundBars";
+import t from "@/components/ui/Type.module.css";
+import { useReviewLook } from "@/lib/review-look";
+import { SpeakingHeadDetail } from "./speaking/SpeakingHeadDetail";
 import QuotedText from "@/components/ui/QuotedText";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { premiumSpend } from "@/lib/audio/premium-flow";
@@ -88,6 +92,7 @@ export default function SpeakingActivityPlayer({
   onUpdate: (attempt: Attempt) => void;
 }) {
   const { provider } = useAIProvider();
+  const look = useReviewLook();
   const completed = attempt.status === "completed";
   const [progress, setProgress] = useState<SpeakingProgress>(
     attempt.speakingProgress || emptySpeakingProgress(exercise),
@@ -506,6 +511,33 @@ export default function SpeakingActivityPlayer({
       ? "Bilan"
       : steps.find((step) => step.id === view)?.label;
 
+  const partnerSpeaking =
+    live.audio?.speaker === partnerName ||
+    (audio.active !== null && script[audio.active]?.speakerId === "partner");
+  // Looks b and c: the person in the scene as one row at the top of the rail's one panel.
+  const personaRow = (
+    <div className={s.personaRow}>
+      <span className={`${s.personaSmall} ${exercise.partner ? "" : s.personaSolo}`}>
+        {exercise.partner ? (
+          <ListeningAvatar small seed={`${attempt.id}:partner`} gender={partnerGender} speaking={partnerSpeaking} />
+        ) : (
+          <RecordIcon size={iconSize.lg} aria-hidden="true" />
+        )}
+      </span>
+      <span className={s.personaRowText}>
+        <span className={t.label}>{exercise.partner ? "Dans la scène" : "Prise de parole seule"}</span>
+        <strong className={s.personaName}>
+          {exercise.partner ? partnerName : "Vous"}
+          {exercise.partner && partnerSpeaking && <SoundBars />}
+        </strong>
+        <span className={t.meta}>
+          {exercise.partner
+            ? exercise.partner.role || "Votre interlocuteur"
+            : `${duration(spec.timeSec)} pour développer votre propos`}
+        </span>
+      </span>
+    </div>
+  );
   return (
     <ConversationContext.Provider
       value={{
@@ -538,23 +570,13 @@ export default function SpeakingActivityPlayer({
       <section className={s.oral} aria-label="Atelier d’expression orale">
         {/* The open activity is one competence, so its wash covers the list's flag wash (the user, 12.6). */}
         <PageWash skill="speaking" />
-        <header className={s.top}>
-          <div className={s.heading}>
-            <div className={s.chips}>
-              <RecordIcon size={iconSize.sm} aria-hidden="true" />
-              <span>
-                {spec.examLabel} · {spec.label}
-              </span>
-              <span className={s.chip}>{attempt.activity.cefrLevel || "B1"}</span>
-              <span className={s.chip}>
-                <DurationIcon size={iconSize.xs} aria-hidden="true" /> {duration(spec.timeSec)}{" "}
-                de parole
-              </span>
+        <header className={s.top} data-look={look}>
+          {/* Look a keeps the task line and mission here; b shows them in the head, c in the rail. */}
+          {look === "a" && (
+            <div className={s.heading}>
+              <SpeakingHeadDetail exercise={exercise} level={attempt.activity.cefrLevel || "B1"} />
             </div>
-            <p>
-              <QuotedText text={exercise.activityMission} />
-            </p>
-          </div>
+          )}
           <div className={s.steps}>
           <Surface
             as="ol"
@@ -959,38 +981,32 @@ export default function SpeakingActivityPlayer({
           </Surface>
 
           <aside className={s.rail} aria-label="Repères de la scène">
-            <Surface material="panel" padding="none" className={`${s.railCard} ${s.persona}`}>
-              <div
-                className={`${s.personaStage} ${exercise.partner ? "" : s.personaSolo}`}
-              >
-                <span className={s.personaLabel}>
+            {look === "a" ? (
+              <Surface material="panel" padding="none" className={`${s.railCard} ${s.persona}`} data-look="a">
+                <span className={`${t.label} ${s.personaLabel}`}>
                   {exercise.partner ? "Dans la scène" : "Prise de parole seule"}
                 </span>
-                {exercise.partner ? (
-                  <ListeningAvatar
-                    seed={`${attempt.id}:partner`}
-                    gender={partnerGender}
-                    speaking={
-                      live.audio?.speaker === partnerName ||
-                      (audio.active !== null &&
-                        script[audio.active]?.speakerId === "partner")
-                    }
-                  />
-                ) : (
-                  <RecordIcon aria-hidden="true" />
-                )}
-              </div>
-              <div className={s.personaText}>
-                <strong>{exercise.partner ? partnerName : "Vous"}</strong>
-                <span>
-                  {exercise.partner
-                    ? exercise.partner.role || "Votre interlocuteur"
-                    : `${duration(spec.timeSec)} pour développer votre propos`}
+                <span className={`${s.personaHalo} ${exercise.partner ? "" : s.personaSolo}`}>
+                  {exercise.partner ? (
+                    <ListeningAvatar seed={`${attempt.id}:partner`} gender={partnerGender} speaking={partnerSpeaking} />
+                  ) : (
+                    <RecordIcon aria-hidden="true" />
+                  )}
                 </span>
-              </div>
-            </Surface>
-
+                <div className={s.personaText}>
+                  <strong>{exercise.partner ? partnerName : "Vous"}</strong>
+                  <span>
+                    {exercise.partner
+                      ? exercise.partner.role || "Votre interlocuteur"
+                      : `${duration(spec.timeSec)} pour développer votre propos`}
+                  </span>
+                </div>
+              </Surface>
+            ) : null}
             <SideCard
+              look={look}
+              persona={look === "a" ? undefined : personaRow}
+              intro={look === "c" ? <SpeakingHeadDetail exercise={exercise} level={attempt.activity.cefrLevel || "B1"} /> : undefined}
               exercise={exercise}
               tab={railTab}
               onTab={setRailTab}

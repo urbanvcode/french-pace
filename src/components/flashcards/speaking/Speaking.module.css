@@ -1469,3 +1469,196 @@
     margin-right: 0;
   }
 }
+
+/* A speaking activity's facts (12.6 review): in the head (b), above the stepper (a), in the rail (c). */
+.detailMarks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.detailMission {
+  max-width: 72ch;
+  color: var(--ink-muted);
+}
+
+/* ---- TEMPORARY (12.6 review): three versions of the top row and the rail ---- */
+
+/* a, restyle: the persona on the panel itself, its portrait in a soft circle of the competence. */
+.persona[data-look="a"] {
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  text-align: center;
+}
+.persona[data-look="a"] .personaLabel {
+  position: static;
+  justify-self: start;
+}
+.personaHalo {
+  display: grid;
+  place-items: end center;
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--oral-accent) 12%, var(--surface-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oral-accent) 22%, transparent);
+}
+.personaHalo > svg {
+  width: 92px;
+  height: 104px;
+}
+.persona[data-look="a"] .personaText {
+  padding: 0;
+}
+/* a and b: the four kinds as one segmented capsule inside the panel, not a table header. */
+.tabbedCard[data-look] .cardTabs {
+  gap: var(--space-1);
+  margin: var(--space-4) var(--space-4) 0;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.oral.oral .tabbedCard[data-look] .cardTabs > button.cardTab.cardTab {
+  min-height: var(--control-capsule-icon);
+  margin: 0;
+  border: 0 !important;
+  border-radius: var(--r-pill);
+  box-shadow: none !important;
+}
+.oral.oral .tabbedCard[data-look] .cardTabs > button.cardTab.cardTab[aria-selected="true"] {
+  background: var(--surface-card) !important;
+  color: var(--tab) !important;
+  box-shadow: var(--shadow-1) !important;
+}
+.tabbedCard[data-look] .tabPanel {
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+.tabbedCard[data-look] .facts {
+  gap: var(--space-4);
+}
+
+/* b and c: the person in the scene as the rail panel's first row. */
+.personaRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.personaSmall {
+  display: grid;
+  place-items: end center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--oral-accent) 12%, var(--surface-card));
+}
+.personaSmall.personaSolo {
+  place-items: center;
+}
+.personaRowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.personaName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* b: the stepper alone under the head, on the left. */
+.top[data-look="b"] .steps,
+.top[data-look="c"] .steps {
+  justify-items: start;
+  width: 100%;
+}
+.top[data-look="b"] .stepsHint,
+.top[data-look="c"] .stepsHint {
+  text-align: left;
+}
+/* c: the stepper is a bar across the page, its four stages sharing the width. */
+.top[data-look="c"] .stepper.stepper {
+  width: 100%;
+}
+.top[data-look="c"] .stepper > li {
+  flex: 1 1 0;
+}
+.top[data-look="c"] .stepper button {
+  justify-content: center;
+  width: 100%;
+}
+
+/* c: the rail is one panel of sections that open one at a time. */
+.railIntro {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.railIntro .detailMission {
+  font-size: var(--type-sm);
+}
+.sections {
+  display: grid;
+}
+.section + .section {
+  border-top: 1px solid var(--line);
+}
+.section .tabPanel {
+  padding: 0 var(--space-5) var(--space-5);
+}
+.section .panelHead {
+  display: none;
+}
+.sectionToggle.sectionToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+  color: var(--ink);
+  text-align: start;
+}
+.sectionToggle.sectionToggle:hover {
+  background: var(--surface-soft);
+}
+.sectionIcon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tab) 12%, var(--surface-card));
+  color: var(--tab);
+}
+.sectionName {
+  flex: 1;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.sectionCount {
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sectionChevron {
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+[aria-expanded="true"] > .sectionChevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sectionChevron {
+    transition: none;
+  }
+}

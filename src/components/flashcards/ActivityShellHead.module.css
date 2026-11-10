@@ -80,3 +80,46 @@
     transition: none;
   }
 }
+
+/* TEMPORARY (12.6 review): looks b and c. The brief unfolds inside the panel, below a line, and
+ * spans the panel's width; the panel's fold control stays above it only. */
+.brief {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 100%;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  cursor: auto;
+}
+.detail {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+/* c: one compact row, the competence's mark leading the title and a quiet line under it. */
+.head[data-look="c"] {
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+}
+.compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.compactText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.compactMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.stageInline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

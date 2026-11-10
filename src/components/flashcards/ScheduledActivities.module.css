@@ -669,9 +669,10 @@
 .loadingPopup p { margin: 0; line-height: 1.6; }
 .loadingPopup small { color: var(--muted); }
 @keyframes activityLoading { from { transform: translateX(0); } to { transform: translateX(185%); } }
-.activityIntro { border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+/* The open activity's head and brief: no white box round them (12.6); the back row sits on the wash. */
+.activityIntro { display: grid; gap: var(--space-3); }
 .activityIntro .heading { border: 0; background: transparent; }
-.introBrief { margin: 0 24px; padding: 22px 0 24px; border-top: 1px solid var(--line); }
+.introBrief.introBrief { padding: var(--space-5); border-radius: var(--r-xl); }
 .helpDetails { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .helpDetails summary { padding: 14px 16px; font-weight: 600; color: var(--ink); list-style: none; }
 .helpDetails summary::-webkit-details-marker { display: none; }
