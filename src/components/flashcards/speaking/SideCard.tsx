@@ -1,15 +1,13 @@
 "use client";
 
 import { useContext, useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import {
-  ChevronDown,
-  ChevronUp,
-  Languages,
-  MessageSquareQuote,
-  SpellCheck,
-  Target,
-} from "lucide-react";
-import {
+  CollapseIcon,
+  DisclosureIcon,
+  MissionIcon,
+  PhrasesIcon,
+  iconSize,
   CorrectIcon,
   LoadingIcon,
   AddIcon,
@@ -18,6 +16,8 @@ import {
 } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import Surface from "@/components/ui/Surface";
+import { skillIcons } from "@/components/ui/skill-icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import QuotedText from "@/components/ui/QuotedText";
 import ConversationText, {
@@ -35,21 +35,21 @@ const tabs: {
   id: SideTab;
   label: string;
   title: string;
-  Icon: typeof Target;
+  Icon: LucideIcon;
 }[] = [
-  { id: "mission", label: "Mission", title: "Votre mission", Icon: Target },
+  { id: "mission", label: "Mission", title: "Votre mission", Icon: MissionIcon },
   {
     id: "phrases",
     label: "Expressions",
     title: "Expressions utiles",
-    Icon: MessageSquareQuote,
+    Icon: PhrasesIcon,
   },
-  { id: "grammar", label: "Grammaire", title: "Grammaire", Icon: SpellCheck },
+  { id: "grammar", label: "Grammaire", title: "Grammaire", Icon: skillIcons.grammar },
   {
     id: "vocabulary",
     label: "Vocabulaire",
     title: "Vocabulaire",
-    Icon: Languages,
+    Icon: skillIcons.vocabulary,
   },
 ];
 
@@ -148,7 +148,7 @@ export default function SideCard({
     ) || exercise.situation;
 
   return (
-    <div className={`${s.railCard} ${s.tabbedCard}`}>
+    <Surface material="panel" padding="none" className={`${s.railCard} ${s.tabbedCard}`}>
       <div className={s.cardTabs} role="tablist" aria-label="Repères">
         {tabs.map(({ id, label, Icon }) => (
           <TooltipButton
@@ -284,7 +284,7 @@ export default function SideCard({
               <ControlButton
                 variant="quiet"
                 aria-expanded={more}
-                icon={more ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                icon={more ? <CollapseIcon size={iconSize.sm} /> : <DisclosureIcon size={iconSize.sm} />}
                 onClick={() => setMore(!more)}
               >
                 {more
@@ -365,6 +365,6 @@ export default function SideCard({
           </div>
         )}
       </div>
-    </div>
+    </Surface>
   );
 }

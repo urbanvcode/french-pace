@@ -236,7 +236,10 @@ export default function ExamStage({
                 >
                   {checks[index] && <CorrectIcon size={12} />}
                 </span>
-                <QuotedText text={item} />
+                {/* One span, so the cited words stay in the sentence instead of becoming flex items. */}
+                <span>
+                  <QuotedText text={item} />
+                </span>
               </SurfaceButton>
             ))}
           </div>

@@ -5,6 +5,11 @@
   --oral-trap: var(--state-incorrect);
   --grammar-mark: var(--skill-grammar);
   --word-mark: var(--skill-vocabulary);
+  /* No charcoal in the activity (12.6, as 12.15's creator): ControlButton paints its primary
+   * actions from these, so « Continuer », « Jouer la scène » and play are soft fills of purple. */
+  --action: color-mix(in srgb, var(--skill-speaking) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-speaking) 24%, var(--surface-card));
+  --on-action: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 22px;
@@ -75,16 +80,15 @@
   line-height: 1.5;
   text-align: right;
 }
-.stepper {
+/* A glass capsule (Surface material="panel"); the current step is marked in the competence's
+ * colour, never charcoal, and a finished one keeps its filled tick (12.6). */
+.stepper.stepper {
   display: flex;
   gap: 4px;
   margin: 0;
   padding: 5px;
   list-style: none;
-  border: 1px solid var(--line);
   border-radius: var(--r-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-capsule);
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -134,12 +138,15 @@
   background: var(--paper);
 }
 [aria-current="step"] > .stepNumber {
-  background: var(--ink);
-  border-color: transparent;
-  color: var(--paper);
+  background: color-mix(in srgb, var(--oral-accent) 16%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--oral-accent) 40%, transparent);
+  color: var(--ink);
+  font-weight: 600;
 }
 .stepDone {
-  color: var(--oral-accent);
+  border-color: transparent;
+  background: var(--oral-accent);
+  color: var(--on-skill);
 }
 
 /* Workspace */
@@ -149,13 +156,11 @@
   gap: 22px;
   align-items: start;
 }
-.card {
+/* The stage's panel: Surface material="panel" paints it (12.6). */
+.card.card {
   min-width: 0;
-  border: 1px solid var(--line);
   border-radius: var(--r-xl);
-  background: var(--paper);
   overflow: hidden;
-  box-shadow: var(--shadow-1);
 }
 .cardHead {
   display: flex;
@@ -402,24 +407,21 @@
 }
 
 /* A moment to learn */
+/* One moment of the scene: a section of the stage's panel, not a card inside it (12.6). */
 .moment {
   display: grid;
   gap: 16px;
-  padding: 20px 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--soft) 18%, var(--paper));
   animation: rise var(--motion-enter) var(--motion-ease-out) both;
 }
+/* A short name above a part of a stage, in the label role (12.6: no uppercase eyebrows). */
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  line-height: 1.4;
 }
 .intent {
   display: grid;
@@ -642,8 +644,9 @@
   width: 40px !important;
   height: 40px !important;
   min-height: 40px !important;
-  background: var(--ink) !important;
-  color: var(--paper) !important;
+  border-color: color-mix(in srgb, var(--skill-speaking) 30%, transparent) !important;
+  background: var(--action) !important;
+  color: var(--skill-speaking) !important;
 }
 .oral.oral .toggles button[aria-pressed="true"],
 .oral.oral .toggles button[aria-pressed="true"]:hover {
@@ -744,9 +747,9 @@
   gap: 14px;
   padding: 26px 22px;
   text-align: center;
-  border: 1px solid var(--line);
+  /* A soft field of the competence's colour, not a bordered card inside the panel (12.6). */
   border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--soft) 18%, var(--paper));
+  background: color-mix(in srgb, var(--oral-accent) 6%, transparent);
   animation: rise var(--motion-enter) var(--motion-ease-out) both;
 }
 .yourTurn h3 {
@@ -809,9 +812,15 @@
   justify-items: center;
   gap: 12px;
   padding: 24px 20px;
-  border: 1px solid var(--line);
+  /* The timer leads the simulation: a soft field of the competence's colour, not a card (12.6). */
   border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--oral-accent) 6%, transparent);
   text-align: center;
+}
+/* Beside the clock, the partner's prompts need no dividing line above them. */
+.examGrid > .panel {
+  padding-top: 0;
+  border-top: 0;
 }
 .clock .ring {
   width: 150px;
@@ -825,12 +834,12 @@
   color: var(--muted);
   font-size: var(--type-xxs);
 }
+/* A part of the simulation: a section divided by a line, not a card inside the panel (12.6). */
 .panel {
   display: grid;
   gap: 10px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 .panel h3 {
   display: flex;
@@ -942,12 +951,15 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+/* Three figures side by side, divided by lines, not three cards (12.6). */
 .stat {
   display: grid;
+  align-content: start;
   gap: 4px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  padding: var(--space-1) var(--space-4);
+}
+.stat + .stat {
+  border-left: 1px solid var(--line);
 }
 .stat strong {
   font-size: var(--type-3xl);
@@ -963,9 +975,8 @@
 .reviewList {
   display: grid;
   gap: 6px;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 .summaryNote {
   margin: 0;
@@ -979,18 +990,17 @@
   gap: 16px;
   min-width: 0;
 }
-.railCard {
+/* The rail's panels: Surface material="panel" paints them (12.6). */
+.railCard.railCard {
   display: grid;
   gap: 12px;
   padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--paper);
+  border-radius: var(--r-xl);
   min-width: 0;
 }
 /* Mission, expressions, grammar and vocabulary: an icon tab bar that is part
  * of the card itself. */
-.tabbedCard {
+.tabbedCard.tabbedCard {
   padding: 0;
   gap: 0;
   overflow: hidden;
@@ -1292,11 +1302,9 @@
   gap: 3px;
 }
 .facts dt {
-  color: var(--muted);
-  font-size: var(--type-xxs);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 .facts dd {
   margin: 0;
