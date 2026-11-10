@@ -16,7 +16,10 @@ import {
   WrongIcon,
   iconSize,
 } from "@/components/ui/icons";
+import MomentMark from "@/components/ui/MomentMark";
+import RingMeter from "@/components/ui/RingMeter";
 import Surface from "@/components/ui/Surface";
+import type { SkillId } from "@/lib/skill-appearance";
 import type { AnalysisSource } from "@/lib/quiz/answer-analysis";
 import { choicePromptLayout } from "@/lib/quiz-question-text";
 import { French, Sentence } from "./ChoiceQuestion";
@@ -181,8 +184,11 @@ export default function QuizResults({
   analysisAction,
   itemActions,
   views,
+  skill,
 }: {
   items: ReviewItem[];
+  /** The competence the quiz belongs to: the score's ring takes its colour. Flag colours otherwise. */
+  skill?: SkillId;
   /** Hand over the shell's whole results context. */
   controls: Pick<
     QuizResultsContext<QuizQuestionBase, unknown, QuizGradeBase, unknown>,
@@ -204,6 +210,8 @@ export default function QuizResults({
   views?: Partial<ReviewViews>;
 }) {
   const [filter, setFilter] = useState<ResultsFilter>(() => startingFilter(items, controls.resultsView));
+  // The « results » mark plays once when the results first open, not on coming back from the questions.
+  const [moment] = useState(() => (controls.resultsView === null ? 1 : 0));
   const summary = summarize(items);
   const note = unscoredNote(summary);
   const shown = visibleItems(items, filter);
@@ -221,47 +229,51 @@ export default function QuizResults({
 
   return (
     <section className={s.results} aria-labelledby="quiz-results-title">
-      <Surface padding="roomy" className={s.summary}>
+      <Surface material="panel" padding="roomy" className={s.summary} data-skill={skill}>
+        <MomentMark name="results" trigger={moment} size="lg" />
         <h2 id="quiz-results-title" className={s.summaryTitle}>
           Résultats
         </h2>
-        {summary.scored > 0 ? (
-          <p className={s.score} data-results-score>
-            <span className={s.scoreMark} data-none={summary.right === 0 || undefined} aria-hidden="true">
-              <CorrectIcon size={iconSize.lg} />
-            </span>
-            <strong className={s.scoreValue}>
-              {summary.right} <span className={s.scoreTotal}>sur {summary.scored}</span>
-            </strong>
-            <span className={s.scoreCaption}>{wording?.caption ?? scoreCaption(summary)}</span>
+        {/* The score element holds the ring, the count and its caption only; the headline and the
+            other counts sit beside it in the same grid (the score wrapper is display: contents). */}
+        <div className={s.score}>
+          {summary.scored > 0 ? (
+            <div className={s.scoreParts} data-results-score>
+              {/* The share as a ring with nothing in it: the count beside it says the number. */}
+              <span className={s.ring} data-none={summary.right === 0 || undefined}>
+                <RingMeter share={summary.right / summary.scored} tone={skill ?? "flag-1"} size="lg" />
+              </span>
+              <strong className={s.scoreValue}>
+                {summary.right} <span className={s.scoreTotal}>sur {summary.scored}</span>
+              </strong>
+              <span className={s.scoreCaption}>{wording?.caption ?? scoreCaption(summary)}</span>
+            </div>
+          ) : (
+            <div className={s.scoreParts} data-results-score="none">
+              <span className={`${s.ring} ${s.scoreMark}`} data-none aria-hidden="true">
+                <NotRecordedIcon size={iconSize.xl} />
+              </span>
+              <strong className={s.scoreCaption}>Score indisponible</strong>
+            </div>
+          )}
+          <p className={s.headline} data-results-headline>
+            {wording?.headline ?? headline(summary)}
+            {note && ` ${note}`}
           </p>
-        ) : (
-          <p className={s.score} data-results-score="none">
-            <span className={s.scoreMark} data-none aria-hidden="true">
-              <NotRecordedIcon size={iconSize.lg} />
-            </span>
-            <strong className={s.scoreCaption}>Score indisponible</strong>
-          </p>
-        )}
-        <Meter summary={summary} />
-        <p className={s.headline} data-results-headline>
-          {wording?.headline ?? headline(summary)}
-          {note && ` ${note}`}
-        </p>
-        {summaryBadges(summary).length > 0 && (
-          <ul className={s.badges} aria-label="Le reste en détail">
-            {summaryBadges(summary).map(({ look, count, word }) => (
-              <li key={look}>
-                <Badge tone={looks[look].tone} icon={<LookIcon look={look} />} data-results-count={look}>
-                  <strong>{count}</strong> {word}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        )}
+          {summaryBadges(summary).length > 0 && (
+            <ul className={s.badges} aria-label="Le reste en détail">
+              {summaryBadges(summary).map(({ look, count, word }) => (
+                <li key={look}>
+                  <Badge tone={looks[look].tone} icon={<LookIcon look={look} />} data-results-count={look}>
+                    <strong>{count}</strong> {word}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <div className={s.actions}>
           <ControlButton
-            variant="primary"
             size="row"
             icon={<OpenIcon size={iconSize.md} aria-hidden="true" />}
             onClick={() => controls.startReview()}
@@ -299,7 +311,7 @@ export default function QuizResults({
       </Surface>
 
       {sections.length > 0 && (
-        <Surface padding="regular" className={s.sections} data-results-sections>
+        <Surface material="panel" padding="regular" className={s.sections} data-results-sections>
           <h3 className={s.sectionTitle}>Par partie</h3>
           <ul className={s.sectionList}>
             {sections.map(({ name, summary: part }) => (
@@ -333,7 +345,7 @@ export default function QuizResults({
           {plural(shown.length, "question")} {shown.length > 1 ? "affichées" : "affichée"}
         </p>
         {shown.length ? (
-          <Surface padding="none">
+          <Surface material="panel" padding="none">
             <ul key={filter} className={`${s.list} motion-fade-in-quick`} data-results-list>
               {shown.map((item) => (
                 <ReviewRow
@@ -356,7 +368,7 @@ export default function QuizResults({
             </ul>
           </Surface>
         ) : (
-          <Surface padding="regular" className={s.empty} data-results-empty>
+          <Surface material="panel" padding="regular" className={s.empty} data-results-empty>
             <CorrectIcon size={iconSize.md} aria-hidden="true" />
             Rien à revoir : toutes vos réponses sont justes.
           </Surface>

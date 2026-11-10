@@ -72,15 +72,21 @@ export default function Tabs<T extends string>({
   useEffect(() => {
     const el = element;
     if (!el) return;
+    // Inside the scroller the bar is narrower than its room (the two buttons take some), so whether
+    // the options fit is judged against the scroller: when the room grows again, as in a panel
+    // that opens with a slide (12.4), the bar goes back to plain.
+    const scroller = el.parentElement?.hasAttribute("data-tabs-scroller") ? el.parentElement : null;
     const measure = () => {
-      const start = el.scrollLeft > 1;
-      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      const fits = el.scrollWidth <= (scroller ? scroller.clientWidth : el.clientWidth) + 1;
+      const start = !fits && el.scrollLeft > 1;
+      const end = !fits && el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
       setCut((was) => (was.start === start && was.end === end ? was : { start, end }));
     };
     measure();
     el.addEventListener("scroll", measure, { passive: true });
     const observer = new ResizeObserver(measure);
     observer.observe(el);
+    if (scroller) observer.observe(scroller);
     return () => {
       el.removeEventListener("scroll", measure);
       observer.disconnect();
@@ -140,7 +146,7 @@ export default function Tabs<T extends string>({
   // Fits: the bar alone, exactly as before. Cut: the bar between two scroll buttons.
   if (!overflowing) return tablist;
   return (
-    <div className={`${s.scroller} ${className}`}>
+    <div className={`${s.scroller} ${className}`} data-tabs-scroller>
       <ControlButton variant="icon" size={size} tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
         <PreviousIcon size={iconSize.md} />
       </ControlButton>

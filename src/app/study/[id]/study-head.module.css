@@ -1,0 +1,35 @@
+/* The lesson's head (12.4): the ways out, the competence and level, then the title, on the wash. */
+.head {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.kicker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* On the wash, not on glass: full ink. */
+.kicker > :nth-child(2),
+.head h1 {
+  color: var(--ink);
+}
+.head h1 {
+  overflow-wrap: anywhere;
+}

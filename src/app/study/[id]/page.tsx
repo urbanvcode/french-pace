@@ -1,5 +1,12 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Badge from "@/components/ui/Badge";
+import { ControlLink } from "@/components/ui/ControlButton";
+import PageWash from "@/components/ui/PageWash";
+import SkillMark from "@/components/ui/SkillMark";
+import t from "@/components/ui/Type.module.css";
+import { BackIcon, GoIcon, LessonIcon, ListenIcon, iconSize } from "@/components/ui/icons";
+import { skills, type SkillId } from "@/lib/skill-appearance";
+import h from "./study-head.module.css";
 import { db } from "@/lib/db";
 import StudyDesk from "@/components/study/StudyDesk";
 import QuizPlayer from "@/components/quiz/QuizPlayer";
@@ -27,6 +34,7 @@ export default async function Study({
     mode?: string;
     attempt?: string;
     view?: string;
+    desk?: string;
   }>;
 }) {
   const { id } = await params;
@@ -35,6 +43,7 @@ export default async function Study({
     mode: requestedMode,
     attempt: initialAttemptId,
     view,
+    desk,
   } = await searchParams;
   const [lesson, attempts] = await Promise.all([
     db.lesson.findUnique({
@@ -104,6 +113,7 @@ export default async function Study({
         : lesson.audioUrl || lesson.sourceType === "youtube"
           ? "listening"
           : "reading";
+  const skill: SkillId = mode === "listening" ? "listening" : "reading";
   let videoId: string | undefined;
   if (lesson.sourceType === "youtube" && lesson.sourceUrl) {
     try {
@@ -114,34 +124,40 @@ export default async function Study({
   }
   return (
     <>
-      <Link
-        href={mode === "listening" ? "/listening" : "/reading"}
-        className="small muted"
-      >
-        ← {mode === "listening" ? "Écoute" : "Lecture"}
-      </Link>
-      <div className="page-heading" style={{ marginTop: 18 }}>
-        <div className="row" style={{ marginBottom: 10 }}>
-          <span className="eyebrow">{lesson.sourceType} · ESPACE D’ÉTUDE</span>
-          <span className="badge">Niveau {lesson.cefrLevel}</span>
-          <Link
-            className="source-link"
+      <PageWash skill={skill} />
+      <div className={h.head} data-lesson-head>
+        <nav className={h.back} aria-label="Navigation de la leçon">
+          <ControlLink
+            href={mode === "listening" ? "/listening" : "/reading"}
+            icon={<BackIcon size={iconSize.md} />}
+          >
+            {mode === "listening" ? "Écoute" : "Lecture"}
+          </ControlLink>
+          <ControlLink
             href={`/study/${id}?mode=${mode === "listening" ? "reading" : "listening"}`}
+            icon={mode === "listening" ? <LessonIcon size={iconSize.md} /> : <ListenIcon size={iconSize.md} />}
           >
             Passer en mode {mode === "listening" ? "lecture" : "écoute"}
-          </Link>
+          </ControlLink>
           {lesson.sourceUrl && (
             <a
               href={lesson.sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="source-link"
+              className={h.source}
             >
-              Source originale ↗
+              <GoIcon size={iconSize.sm} aria-hidden="true" /> Source originale
             </a>
           )}
-        </div>
-        <h1 style={{ fontSize: 30, maxWidth: 1000 }}>{lesson.title}</h1>
+        </nav>
+        <span className={h.kicker}>
+          <SkillMark skill={skill} size="md" />
+          <span className={t.label}>
+            {skills[skill].label} · Espace d’étude
+          </span>
+          <Badge>Niveau {lesson.cefrLevel}</Badge>
+        </span>
+        <h1 className={t.pageTitle}>{lesson.title}</h1>
       </div>
       <div className="stack">
         {notice && <p className="notice">{notice}</p>}
@@ -194,6 +210,7 @@ export default async function Study({
           words={lesson.vocabularies}
           connectors={lesson.connectors}
           missingParts={missingParts}
+          layout={mode === "reading" && desk !== "classic" ? "focus" : "desk"}
         />
         )}
         {lesson.quizQuestions.length > 0 && (

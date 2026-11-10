@@ -17,9 +17,11 @@ import {
 import { ErrorMessage, post } from "@/components/ui";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AiIcon, DurationIcon, LoadingIcon, PauseIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import { AiIcon, DurationIcon, LoadingIcon, PauseIcon, PlayIcon, QuestionsIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Progress";
+import { RowMark } from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
+import t from "@/components/ui/Type.module.css";
 import { contextTitle, openTutor } from "@/lib/tutor/open";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import LessonQuizHistory from "./LessonQuizHistory";
@@ -231,7 +233,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
     <>
       <LessonQuizClock seconds={seconds} running={active && !stopped} onTick={touch} />
       <ControlButton variant="icon" tooltip="Arrêter le test" onClick={() => pause(true)}>
-        <PauseIcon size={16} />
+        <PauseIcon size={iconSize.md} />
       </ControlButton>
       <ControlButton
         variant="icon"
@@ -241,7 +243,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
           if (provider !== "manual") void generate();
         }}
       >
-        {generating ? <LoadingIcon size={16} className="motion-turn" /> : <AiIcon size={16} />}
+        {generating ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} />}
       </ControlButton>
     </>
   );
@@ -268,13 +270,21 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
 
   return (
     <>
-      <Surface as="section" padding="roomy" className={s.stack} aria-label="Testez votre compréhension" data-lesson-quiz>
+      <Surface
+        as="section"
+        material={phase === "finished" ? undefined : "panel"}
+        padding={phase === "finished" ? "none" : "roomy"}
+        className={`${s.stack} ${phase === "finished" ? s.bare : ""}`}
+        aria-label="Testez votre compréhension"
+        data-lesson-quiz
+      >
         {phase !== "finished" && (
           <header className={s.head}>
             <div className={s.headRow}>
+              <RowMark icon={QuestionsIcon} tone="reading" size="lg" />
               <div className={s.headText}>
-                <span className={s.eyebrow}>Compréhension TCF / TEF</span>
-                <h2 className={s.title}>Testez votre compréhension</h2>
+                <h2 className={t.panelTitle}>Testez votre compréhension</h2>
+                <span className={t.meta}>Compréhension TCF / TEF</span>
               </div>
               {tools && (
                 <ControlGroup aria-label="Outils du test" className={s.tools}>
@@ -283,7 +293,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
               )}
             </div>
             {!stopped && (
-              <p className={s.lead}>
+              <p className={`${t.meta} ${s.lead}`}>
                 Choisissez une réponse, puis vérifiez-la : la correction s’affiche tout de suite. Vous pouvez encore changer
                 d’avis avant de terminer.
               </p>
@@ -343,27 +353,31 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
                   <QuizResults
                     items={context.result.results.review}
                     controls={context}
+                    skill="reading"
                     actions={resultActions}
                     analysisAttempt={context.result.attemptId ? { source: "quiz", id: context.result.attemptId } : undefined}
                   />
                 ) : (
-                  <div className={s.fallback} data-results-fallback>
-                    <h2 className={s.title}>Résultats</h2>
-                    <p className={s.lead}>
+                  <Surface material="panel" padding="roomy" className={s.fallback} data-results-fallback>
+                    <h2 className={t.panelTitle}>Résultats</h2>
+                    <p className={t.meta}>
                       {context.result.score === null ? "Cette tentative est enregistrée." : `${context.result.score} sur ${context.result.total} : cette tentative est enregistrée.`}
                     </p>
                     <div className={s.actions}>{resultActions}</div>
-                  </div>
+                  </Surface>
                 )
               }
             />
           </div>
         )}
         {stopped && (
-          <div className={s.paused} data-quiz-paused>
-            <span className={s.eyebrow}>Test arrêté</span>
-            <h3 className={s.pausedTitle}>Votre progression est enregistrée.</h3>
-            <p className={s.pausedText}>
+          <div className={`${s.paused} motion-enter`} data-quiz-paused>
+            <span className={s.pausedHead}>
+              <RowMark icon={PauseIcon} tone="reading" />
+              <span className={t.label}>Test arrêté</span>
+            </span>
+            <h3 className={t.panelTitle}>Votre progression est enregistrée.</h3>
+            <p className={t.meta}>
               Vos réponses et le temps écoulé ({formatElapsedTime(seconds.current)}) sont conservés sur cet appareil. Vous
               pouvez reprendre là où vous vous êtes arrêté ou recommencer.
             </p>
@@ -377,7 +391,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
             </div>
           </div>
         )}
-        {provider === "manual" && over && <p className={s.lead}>{noProvider}</p>}
+        {provider === "manual" && over && <p className={t.meta}>{noProvider}</p>}
         <ErrorMessage message={error} />
       </Surface>
       {confirmDialog}

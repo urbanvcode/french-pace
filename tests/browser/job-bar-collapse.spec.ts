@@ -182,6 +182,7 @@ test.describe("the first word-save button stays clickable after a reload with a 
       const bar = queueOf(page);
       await expect(bar).toBeVisible();
       await expect(bar).toHaveAttribute("data-expanded", "false");
+      await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
       const save = page.getByRole("button", { name: /^Retenir /u }).first();
       await expect(save).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));

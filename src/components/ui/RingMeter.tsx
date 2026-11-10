@@ -17,7 +17,8 @@ export default function RingMeter({
   /** From 0 to 1. */
   share: number;
   tone?: "flag-1" | "flag-3" | SkillId;
-  size?: "sm" | "md";
+  /** "lg" leads a screen, such as a finished test's score (quiz results catch-up). */
+  size?: "sm" | "md" | "lg";
   children?: ReactNode;
   className?: string;
 }) {

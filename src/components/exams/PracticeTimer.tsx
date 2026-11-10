@@ -7,8 +7,8 @@
 // hidden or throttled tab can't lose or gain time, and each reply corrects the drift.
 import { useEffect, useRef, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
+import TimerCapsule from "@/components/ui/TimerCapsule";
 import {
-  DurationIcon,
   iconSize,
   PauseIcon,
   PlayIcon,
@@ -20,7 +20,6 @@ import {
   type PauseReason,
   type PracticeTimer as ServerTimer,
 } from "@/lib/exams/practice-timer";
-import s from "./PracticeTimer.module.css";
 
 const LEGACY_KEY = (attemptId: string) => `frenchprep:practice-clock:${attemptId}`;
 
@@ -231,42 +230,38 @@ function PracticeClock({
     }
   }
   return (
-    <div
-      className={s.timer}
+    <TimerCapsule
       data-exam-timer="practice"
-      data-tone={over ? "over" : mark ? "soon" : "calm"}
-      data-paused={paused || undefined}
+      timerLabel={t.practice}
+      tone={over ? "over" : mark ? "soon" : "calm"}
+      paused={paused}
+      figures={formatClock(elapsed)}
+      detail={
+        paused
+          ? t.paused
+          : over
+            ? t.over
+            : `${t.of} ${formatClock(recommendedSeconds)}`
+      }
+      action={
+        <ControlButton
+          variant="icon"
+          tooltip={label}
+          disabled={pending || !timer}
+          onClick={() => void toggle()}
+        >
+          {manualPause ? (
+            <PlayIcon size={iconSize.md} aria-hidden="true" />
+          ) : (
+            <PauseIcon size={iconSize.md} aria-hidden="true" />
+          )}
+        </ControlButton>
+      }
     >
-      <DurationIcon size={iconSize.md} aria-hidden="true" />
-      <span className={s.reading}>
-        <span role="timer" aria-label={t.practice} className={s.figures}>
-          {formatClock(elapsed)}
-        </span>
-        <span className={s.detail}>
-          {paused
-            ? t.paused
-            : over
-              ? t.over
-              : `${t.of} ${formatClock(recommendedSeconds)}`}
-        </span>
-      </span>
-      <ControlButton
-        variant="icon"
-        size="row"
-        tooltip={label}
-        disabled={pending || !timer}
-        onClick={() => void toggle()}
-      >
-        {manualPause ? (
-          <PlayIcon size={iconSize.md} aria-hidden="true" />
-        ) : (
-          <PauseIcon size={iconSize.md} aria-hidden="true" />
-        )}
-      </ControlButton>
       <span className="visually-hidden-text" aria-live="polite">
         {announced}
       </span>
-    </div>
+    </TimerCapsule>
   );
 }
 
@@ -294,21 +289,16 @@ function SimulationClock({
         : passedMark(left, span.current?.total ?? 0, t.left);
   const announced = useAnnouncement(mark);
   return (
-    <div
-      className={s.timer}
+    <TimerCapsule
       data-exam-timer="simulation"
-      data-tone={left === 0 ? "over" : mark ? "soon" : "calm"}
+      timerLabel={label ?? t.simulation}
+      tone={left === 0 ? "over" : mark ? "soon" : "calm"}
+      figures={left === null ? t.noLimit : formatClock(left)}
+      detail={label ?? t.simulation}
     >
-      <DurationIcon size={iconSize.md} aria-hidden="true" />
-      <span className={s.reading}>
-        <span role="timer" aria-label={label ?? t.simulation} className={s.figures}>
-          {left === null ? t.noLimit : formatClock(left)}
-        </span>
-        <span className={s.detail}>{label ?? t.simulation}</span>
-      </span>
       <span className="visually-hidden-text" aria-live="polite">
         {announced}
       </span>
-    </div>
+    </TimerCapsule>
   );
 }
