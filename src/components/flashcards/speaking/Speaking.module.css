@@ -5,6 +5,11 @@
   --oral-trap: var(--state-incorrect);
   --grammar-mark: var(--skill-grammar);
   --word-mark: var(--skill-vocabulary);
+  /* No charcoal in the activity (12.6, as 12.15's creator): ControlButton paints its primary
+   * actions from these, so « Continuer », « Jouer la scène » and play are soft fills of purple. */
+  --action: color-mix(in srgb, var(--skill-speaking) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-speaking) 24%, var(--surface-card));
+  --on-action: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 22px;
@@ -19,46 +24,6 @@
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-}
-.heading {
-  min-width: 0;
-  max-width: 760px;
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.chips > svg {
-  color: var(--oral-accent);
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  padding: 3px 10px;
-  font-size: var(--type-xxs);
-  color: var(--ink);
-  background: var(--paper);
-}
-.heading h2 {
-  margin: 0;
-  font-size: clamp(26px, 3.4vw, 36px);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
-}
-.heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-sm);
-  line-height: 1.7;
 }
 
 /* Stepper */
@@ -75,16 +40,15 @@
   line-height: 1.5;
   text-align: right;
 }
-.stepper {
+/* A glass capsule (Surface material="panel"); the current step is marked in the competence's
+ * colour, never charcoal, and a finished one keeps its filled tick (12.6). */
+.stepper.stepper {
   display: flex;
   gap: 4px;
   margin: 0;
   padding: 5px;
   list-style: none;
-  border: 1px solid var(--line);
   border-radius: var(--r-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-capsule);
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -134,12 +98,15 @@
   background: var(--paper);
 }
 [aria-current="step"] > .stepNumber {
-  background: var(--ink);
-  border-color: transparent;
-  color: var(--paper);
+  background: color-mix(in srgb, var(--oral-accent) 16%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--oral-accent) 40%, transparent);
+  color: var(--ink);
+  font-weight: 600;
 }
 .stepDone {
-  color: var(--oral-accent);
+  border-color: transparent;
+  background: var(--oral-accent);
+  color: var(--on-skill);
 }
 
 /* Workspace */
@@ -149,13 +116,11 @@
   gap: 22px;
   align-items: start;
 }
-.card {
+/* The stage's panel: Surface material="panel" paints it (12.6). */
+.card.card {
   min-width: 0;
-  border: 1px solid var(--line);
   border-radius: var(--r-xl);
-  background: var(--paper);
   overflow: hidden;
-  box-shadow: var(--shadow-1);
 }
 .cardHead {
   display: flex;
@@ -402,24 +367,21 @@
 }
 
 /* A moment to learn */
+/* One moment of the scene: a section of the stage's panel, not a card inside it (12.6). */
 .moment {
   display: grid;
   gap: 16px;
-  padding: 20px 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--soft) 18%, var(--paper));
   animation: rise var(--motion-enter) var(--motion-ease-out) both;
 }
+/* A short name above a part of a stage, in the label role (12.6: no uppercase eyebrows). */
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  line-height: 1.4;
 }
 .intent {
   display: grid;
@@ -638,12 +600,11 @@
   align-items: center;
   gap: 10px;
 }
+/* The play button keeps the capsule's icon size, so the bar's capsules share one height (12.6). */
 .oral.oral .repeatBar .playButton.playButton {
-  width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  background: var(--ink) !important;
-  color: var(--paper) !important;
+  border-color: color-mix(in srgb, var(--skill-speaking) 30%, transparent) !important;
+  background: var(--action) !important;
+  color: var(--skill-speaking) !important;
 }
 .oral.oral .toggles button[aria-pressed="true"],
 .oral.oral .toggles button[aria-pressed="true"]:hover {
@@ -744,9 +705,9 @@
   gap: 14px;
   padding: 26px 22px;
   text-align: center;
-  border: 1px solid var(--line);
+  /* A soft field of the competence's colour, not a bordered card inside the panel (12.6). */
   border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--soft) 18%, var(--paper));
+  background: color-mix(in srgb, var(--oral-accent) 6%, transparent);
   animation: rise var(--motion-enter) var(--motion-ease-out) both;
 }
 .yourTurn h3 {
@@ -809,9 +770,15 @@
   justify-items: center;
   gap: 12px;
   padding: 24px 20px;
-  border: 1px solid var(--line);
+  /* The timer leads the simulation: a soft field of the competence's colour, not a card (12.6). */
   border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--oral-accent) 6%, transparent);
   text-align: center;
+}
+/* Beside the clock, the partner's prompts need no dividing line above them. */
+.examGrid > .panel {
+  padding-top: 0;
+  border-top: 0;
 }
 .clock .ring {
   width: 150px;
@@ -825,12 +792,12 @@
   color: var(--muted);
   font-size: var(--type-xxs);
 }
+/* A part of the simulation: a section divided by a line, not a card inside the panel (12.6). */
 .panel {
   display: grid;
   gap: 10px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 .panel h3 {
   display: flex;
@@ -942,12 +909,15 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+/* Three figures side by side, divided by lines, not three cards (12.6). */
 .stat {
   display: grid;
+  align-content: start;
   gap: 4px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  padding: var(--space-1) var(--space-4);
+}
+.stat + .stat {
+  border-left: 1px solid var(--line);
 }
 .stat strong {
   font-size: var(--type-3xl);
@@ -963,9 +933,8 @@
 .reviewList {
   display: grid;
   gap: 6px;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 .summaryNote {
   margin: 0;
@@ -979,45 +948,20 @@
   gap: 16px;
   min-width: 0;
 }
-.railCard {
+/* The rail's panels: Surface material="panel" paints them (12.6). */
+.railCard.railCard {
   display: grid;
   gap: 12px;
   padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--paper);
+  border-radius: var(--r-xl);
   min-width: 0;
 }
 /* Mission, expressions, grammar and vocabulary: an icon tab bar that is part
  * of the card itself. */
-.tabbedCard {
+.tabbedCard.tabbedCard {
   padding: 0;
   gap: 0;
   overflow: hidden;
-}
-.cardTabs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border-bottom: 1px solid var(--line);
-}
-.cardTab {
-  display: grid;
-  place-items: center;
-  min-height: 48px;
-  margin-bottom: -1px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-  transition: color var(--motion-base), border-color var(--motion-base);
-}
-.cardTab + .cardTab {
-  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--line) 70%, transparent) !important;
-}
-.cardTab:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -4px;
 }
 .tab_mission {
   --tab: var(--ink);
@@ -1032,19 +976,6 @@
   --tab: var(--word-mark);
 }
 /* Doubled classes outrank the legacy dark :hover rule on every button. */
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab,
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab:hover {
-  background: transparent !important;
-  color: var(--muted) !important;
-}
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab:hover {
-  color: var(--tab) !important;
-}
-.oral.oral .tabbedCard .cardTabs > button.cardTab.cardTab[aria-selected="true"] {
-  color: var(--tab) !important;
-  border-bottom-color: var(--tab) !important;
-  background: color-mix(in srgb, var(--tab) 5%, transparent) !important;
-}
 .tabPanel {
   display: grid;
   gap: 10px;
@@ -1158,9 +1089,6 @@
   grid-column: 1 / -1;
 }
 .oral.oral .wordRow > .addWord.addWord {
-  width: 26px !important;
-  height: 26px !important;
-  min-height: 26px !important;
   margin-top: 1px;
   border: 1px solid var(--line) !important;
   background: var(--paper) !important;
@@ -1235,53 +1163,6 @@
 .railCard h3 > svg {
   color: var(--muted);
 }
-.persona {
-  overflow: hidden;
-  padding: 0;
-  gap: 0;
-}
-.personaStage {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  height: 132px;
-  background: color-mix(in srgb, var(--oral-accent) var(--tint-share), var(--paper));
-}
-.personaStage > svg {
-  width: 104px;
-  height: 120px;
-}
-.personaSolo {
-  place-items: center;
-  color: var(--oral-accent);
-}
-.personaSolo > svg {
-  width: 46px;
-  height: 46px;
-  stroke-width: 1.4;
-}
-.personaLabel {
-  position: absolute;
-  top: 14px;
-  left: 18px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.personaText {
-  display: grid;
-  gap: 4px;
-  padding: 16px 20px 18px;
-}
-.personaText strong {
-  font-size: var(--type-xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.personaText span {
-  color: var(--muted);
-  font-size: var(--type-xs);
-  line-height: 1.5;
-}
 .facts {
   display: grid;
   gap: 12px;
@@ -1292,11 +1173,9 @@
   gap: 3px;
 }
 .facts dt {
-  color: var(--muted);
-  font-size: var(--type-xxs);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
 }
 .facts dd {
   margin: 0;
@@ -1332,11 +1211,6 @@
 }
 .phraseText [role="group"] {
   padding: 0 !important;
-}
-.phraseText [role="group"] > button {
-  width: 26px !important;
-  height: 26px !important;
-  min-height: 26px !important;
 }
 /* The translation reads as English, never as the usage note below it. */
 .phraseText [id$="-translation"] {
@@ -1459,5 +1333,170 @@
   }
   .toolbar > :first-child {
     margin-right: 0;
+  }
+}
+
+/* A speaking activity's facts (12.6 review): in the head (b), above the stepper (a), in the rail (c). */
+.detailMarks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.detailMission {
+  max-width: 72ch;
+  color: var(--ink-muted);
+}
+
+/* ---- The scene rail and the stage bar (12.6, the user's pick « C ») ---- */
+
+/* The stages as one bar across the page, sharing its width. */
+.top .steps {
+  justify-items: start;
+  width: 100%;
+}
+.top .stepsHint {
+  text-align: left;
+}
+.stepper.stepper {
+  width: 100%;
+}
+.stepper > li {
+  flex: 1 1 0;
+}
+.stepper button {
+  justify-content: center;
+  width: 100%;
+}
+
+/* A phone can't hold four labelled stages: the others keep their number, the current one its name;
+ * the names stay for screen readers. */
+@media (max-width: 560px) {
+  .stepper button:not([aria-current="step"]) .stepLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .stepper > li {
+    flex: 0 0 auto;
+  }
+  .stepper > li:has([aria-current="step"]) {
+    flex: 1 1 auto;
+  }
+}
+
+/* The person in the scene: the rail panel's first row. */
+.personaRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.personaSmall {
+  display: grid;
+  place-items: end center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--oral-accent) 12%, var(--surface-card));
+  color: var(--oral-accent);
+}
+.personaSolo {
+  place-items: center;
+}
+.personaRowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.personaName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* The task line and mission, then four sections that open one at a time. */
+.railIntro {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.railIntro .detailMission {
+  font-size: var(--type-sm);
+}
+.sections {
+  display: grid;
+}
+.section + .section {
+  border-top: 1px solid var(--line);
+}
+.section .tabPanel {
+  padding: 0 var(--space-5) var(--space-5);
+}
+.section .facts {
+  gap: var(--space-4);
+}
+/* The section's name is on its toggle; the head row stays only for « Refaire l'analyse ». */
+.section .panelHead h3 {
+  display: none;
+}
+.section .panelHead:not(:has(button)) {
+  display: none;
+}
+.section .panelHead {
+  justify-content: flex-end;
+  min-height: 0;
+}
+.sectionToggle.sectionToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+  color: var(--ink);
+  text-align: start;
+}
+.sectionToggle.sectionToggle:hover {
+  background: var(--surface-soft);
+}
+.sectionIcon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tab) 12%, var(--surface-card));
+  color: var(--tab);
+}
+.sectionName {
+  flex: 1;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.sectionCount {
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sectionChevron {
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+[aria-expanded="true"] > .sectionChevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sectionChevron {
+    transition: none;
   }
 }

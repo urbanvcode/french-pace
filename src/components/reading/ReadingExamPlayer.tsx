@@ -303,8 +303,7 @@ export default function ReadingExamPlayer({
   const offset = useRef(0);
   const { confirm, confirmDialog } = useConfirmDialog();
   // Counts hand-ins in this visit, so the bilan's « results » moment plays once after finishing and
-  // never when a finished attempt is reopened. ExamResults takes it as `moment` (the quiz-results
-  // session's change, joined at the merge).
+  // never when a finished attempt is reopened. ExamResults takes it as `moment`.
   const [handIns, setHandIns] = useState(0);
   const storageKey = `reading-exam-attempt:${lessonId}`;
   useEffect(() => {
@@ -826,7 +825,7 @@ export default function ReadingExamPlayer({
         {result && (
           <div className={`${s.resultSection} motion-enter`}>
             <ExamResults
-              {...{ moment: handIns }}
+              moment={handIns}
               elapsedSeconds={session.meta.completedDurationSeconds}
               exam={exam.config.exam}
               skill="reading"

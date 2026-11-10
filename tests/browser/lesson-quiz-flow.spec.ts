@@ -75,12 +75,22 @@ async function seedSeries(lessonId: string) {
 
 /** The page sets its French spaces as it likes; the question is the same words. */
 const squash = (text: string) => text.replace(/\s+/gu, " ").trim();
-/** Anything of the quiz, or the page, that reaches past the window's edge. */
+/**
+ * Anything of the quiz, or the page, that reaches past the window's edge. The page's colour wash
+ * (PageWash, 12.4) parks its blobs past the edge on purpose and clips them: it is checked to stay
+ * clipped, fixed and out of reach, then left out, as activites-sweep does.
+ */
 const overflowing = (page: Page) =>
   page.evaluate(() => {
     const found: string[] = [];
     if (document.documentElement.scrollWidth > innerWidth) found.push(`page ${document.documentElement.scrollWidth} > ${innerWidth}`);
+    for (const wash of document.querySelectorAll<HTMLElement>(".page-wash")) {
+      const style = getComputedStyle(wash);
+      if (style.position !== "fixed" || style.overflow !== "hidden" || style.pointerEvents !== "none")
+        found.push(`page-wash not clipped: ${style.position} ${style.overflow} ${style.pointerEvents}`);
+    }
     for (const element of document.querySelectorAll("main *")) {
+      if (element.closest(".page-wash")) continue;
       const box = element.getBoundingClientRect();
       if (box.width && box.right > innerWidth + 1) found.push(`${element.tagName.toLowerCase()}.${String(element.className).slice(0, 50)} right ${Math.round(box.right)}`);
     }

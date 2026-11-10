@@ -6,6 +6,8 @@ import { isBuilding } from "@/lib/lesson-build";
 import { lessonStanding } from "@/lib/landing-library";
 
 export type LandingSkill = "listening" | "reading" | "writing";
+/** A competence whose landing shows the shared library: the three above, and speaking (12.6). */
+export type LibrarySkill = LandingSkill | "speaking";
 
 /**
  * Where an item stands for the learner. The app records a finished quiz and a writing draft or
@@ -73,7 +75,7 @@ function writingTask(promptType: string) {
 const examName = (examType: string) =>
   examType === "general" ? "Français général" : `${examType.toUpperCase()} Canada`;
 
-async function examItems(skill: LandingSkill): Promise<LandingItem[]> {
+async function examItems(skill: LibrarySkill): Promise<LandingItem[]> {
   return (await getExamLibraryItems(skill)).map((item) => ({
     id: `exam:${item.id}`,
     title: item.title,
@@ -199,4 +201,74 @@ export async function getSkillLanding(skill: LandingSkill, { lessonId }: { lesso
   const examIds = new Set(exams.map((item) => item.id.replace(/^exam:/, "")));
   const own = skill === "writing" ? await writingItems(lessonId) : await lessonItems(skill, examIds);
   return { skill, items: [...exams, ...own] };
+}
+
+function speakingTask(promptType: string) {
+  const type = promptType.toLowerCase();
+  for (const [key, label] of [
+    ["task1", "Tâche 1"], ["task2", "Tâche 2"], ["task3", "Tâche 3"],
+    ["sectiona", "Section A"], ["sectionb", "Section B"], ["opinion", "Monologue d’opinion"],
+  ] as const)
+    if (type.includes(key)) return label;
+  return "Dialogue naturel";
+}
+
+function speakingExam(promptType: string) {
+  const type = promptType.toLowerCase();
+  if (type.startsWith("tcf") || type.startsWith("task")) return "TCF Canada";
+  if (type.startsWith("tef") || type.startsWith("section")) return "TEF Canada";
+  return "Français général";
+}
+
+/** Words a search should find for each speaking task, as the older library searched. */
+const speakingSearch: Record<string, string> = {
+  "Tâche 1": "entretien interview se presenter questions personnelles",
+  "Tâche 2": "interaction renseignements poser des questions information telephone",
+  "Tâche 3": "opinion argumentation monologue point de vue",
+  "Section A": "telephone petite annonce demande renseignements information",
+  "Section B": "convaincre persuasion argumenter objection",
+  "Monologue d’opinion": "opinion argumentation point de vue",
+  "Dialogue naturel": "dialogue conversation echange",
+};
+
+/**
+ * The speaking landing's library (12.6): the exam sets and the guided lessons. A lesson is « done »
+ * once a practice session was saved for it; the app keeps no other trace of where one stopped.
+ */
+export async function getSpeakingLibrary(excludedKinds: string[]): Promise<LandingItem[]> {
+  const exams = await examItems("speaking");
+  const prompts = await db.speakingPrompt.findMany({
+    where: { generated: true },
+    orderBy: { createdAt: "desc" },
+    include: {
+      submissions: {
+        where: { kind: { notIn: excludedKinds } },
+        select: { submittedAt: true },
+        orderBy: { submittedAt: "desc" },
+      },
+    },
+  });
+  const own = prompts.map((prompt): LandingItem => {
+    const task = speakingTask(prompt.promptType);
+    const exam = speakingExam(prompt.promptType);
+    const sessions = prompt.submissions.length;
+    return {
+      id: prompt.id,
+      title: prompt.title,
+      href: `/speaking?mode=lesson&promptId=${encodeURIComponent(prompt.id)}`,
+      kind: task,
+      format: "lesson",
+      exam,
+      task,
+      level: prompt.targetCefr,
+      detail: `${task} · ${prompt.speakMinutes ?? 3} min de parole`,
+      status: sessions ? "done" : "new",
+      progress: sessions ? `${sessions} séance${sessions === 1 ? "" : "s"}` : undefined,
+      ring: sessions ? { value: 1, max: 1 } : undefined,
+      createdAt: iso(prompt.createdAt),
+      touchedAt: iso(prompt.submissions[0]?.submittedAt ?? prompt.createdAt),
+      searchText: `${exam} ${task} ${speakingSearch[task]} ${prompt.scenario}`,
+    };
+  });
+  return [...exams, ...own];
 }

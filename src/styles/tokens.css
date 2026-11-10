@@ -166,6 +166,8 @@
   /* Controls in one row share one height: a capsule (ControlGroup) is its icon, twice its
      padding and its border, and a pill or round icon beside it takes size="row" to match. */
   --control-capsule-icon: 34px;
+  /* An icon tool set inside a line of text, such as « Écouter » and « Traduire » beside a reply (12.6). */
+  --control-inline-icon: 28px;
   --control-capsule-pad: 5px;
   --control-capsule-border: 1px;
   --control-capsule-gap: 3px;

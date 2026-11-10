@@ -11,6 +11,7 @@ import {
   PlayIcon,
   RestartIcon,
   ListenIcon,
+  iconSize,
 } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import ConversationText from "@/components/daily-french/ConversationText";
@@ -309,6 +310,7 @@ export default function SceneStage({
       <div className={s.foot}>
         <ControlButton
           variant="icon"
+          size="row"
           tooltip="Moment précédent"
           disabled={phase === "ready" || moment === 0}
           onClick={() => go(moment - 1)}
@@ -317,6 +319,7 @@ export default function SceneStage({
         </ControlButton>
         <ControlButton
           variant="icon"
+          size="row"
           tooltip="Rejouer ce moment"
           disabled={phase === "ready"}
           onClick={() => go(moment)}
@@ -325,20 +328,22 @@ export default function SceneStage({
         </ControlButton>
         <span>Dites votre réplique avant de la voir.</span>
         {phase === "compare" && followUp ? (
-          <ControlButton variant="primary" onClick={() => void askFollowUp()}>
-            {partnerName} relance <ContinueIcon size={16} />
+          <ControlButton variant="primary" size="row" icon={<ContinueIcon size={iconSize.md} />} onClick={() => void askFollowUp()}>
+            {partnerName} relance
           </ControlButton>
         ) : (phase === "compare" || phase === "followDone") && last ? (
-          <ControlButton variant="primary" onClick={onDone}>
-            Passer à la simulation <ContinueIcon size={16} />
+          <ControlButton variant="primary" size="row" icon={<ContinueIcon size={iconSize.md} />} onClick={onDone}>
+            Passer à la simulation
           </ControlButton>
         ) : (
           <ControlButton
             variant="primary"
+            size="row"
+            icon={<ContinueIcon size={iconSize.md} />}
             disabled={phase !== "compare" && phase !== "followDone"}
             onClick={() => go(moment + 1)}
           >
-            Moment suivant <ContinueIcon size={16} />
+            Moment suivant
           </ControlButton>
         )}
       </div>
