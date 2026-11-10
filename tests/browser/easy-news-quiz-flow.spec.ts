@@ -89,7 +89,7 @@ const count = (page: Page) => page.locator("[data-quiz-count]");
 const progress = async (id: string) => db.newsProgress.findUniqueOrThrow({ where: { storyId: id } });
 async function open(page: Page, id: string) {
   await page.goto(`/easy-news/${id}`);
-  const tabs = page.getByRole("navigation", { name: "Rubriques de l’analyse" });
+  const tabs = page.getByRole("toolbar", { name: "Outils de l’article" });
   await expect(tabs).toBeVisible();
   await tabs.getByRole("button", { name: /Questions/ }).click();
   await expect(shell(page)).toBeVisible();
@@ -130,7 +130,7 @@ test("a click marks the question at once, saves it, and the quiz ends on the sha
   expect([done.quizScore, done.quizTotal]).toEqual([2, 3]);
   // Back on the page later, a finished article opens on its results.
   await page.reload();
-  await page.getByRole("navigation", { name: "Rubriques de l’analyse" }).getByRole("button", { name: /Questions/ }).click();
+  await page.getByRole("toolbar", { name: "Outils de l’article" }).getByRole("button", { name: /Questions/ }).click();
   await expect(page.locator("[data-quiz-results]")).toContainText("2 sur 3");
 });
 

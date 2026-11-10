@@ -2,6 +2,24 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+4 — 2026-11-11 · Development
+
+- Daily French has a new look on the flag colours: situation cards in their colour, a calmer « Une situation à essayer ? », and « Vos conversations » cards that show where you are, with one round button to go on.
+- A Daily French conversation is cleaner: your replies in the scene's colour, and the person you talk to, your challenge and the coach on glass panels.
+- Actualités opens on the day's edition: the date, « Le résumé du jour » with its headlines, the lead story, and the other articles as easy-to-scan rows.
+- An article reads like a page: the photo as a banner, the text on its own, and Mots, Verbes, Grammaire, Connecteurs, Locutions and Questions opening beside it from a small rail.
+- « Le résumé du jour » plays like a radio journal: the subject being heard with its photo, every subject listed beside it, and a player bar to move between them.
+- Analyse de texte has a new look: your text on its own with its highlights and the explanation beside it, a cleaner place to paste a text, and a history you can search and tidy several at a time.
+
+## 1.7.17+3 — 2026-11-11 · Development
+
+- A saved speaking lesson has a new layout: speaking leads, and the instructions, preparation clock, outline and tips wait in a side panel whose sections open one at a time.
+- The preparation clock is a purple ring that empties as it runs, and it stays in sight at the top of the lesson.
+- The microphone is one large round purple button, with pause and cancel beside it, a clock, and a glow that follows your voice; the recorded length now comes through correctly.
+- The conversation is redesigned: your attempts, the chat and the coach in three columns; the suggestions sit on their own panel, and you can click a whole suggestion to use it.
+- Your message, the microphone and « Envoyer » sit in a floating bar under the chat.
+- « Audio et voix » opens a cleaner popup for the partner's voice and the playback speed.
+
 ## 1.7.17+2 — 2026-11-11 · Development
 
 - Listening lessons have a new player in the listening colour: a round play button, a seek bar with times, speeds as one row, and Karaoké as a pill.

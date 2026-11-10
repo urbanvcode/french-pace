@@ -24,7 +24,20 @@ import {
   Quote,
   PanelLeftClose,
 } from "lucide-react";
-import { AddIcon, CloseIcon, ContinueIcon, CorrectIcon, DeleteIcon, EditIcon, HistoryIcon, ListenIcon, LoadingIcon, PlayIcon, RefreshIcon, StopIcon } from "@/components/ui/icons";
+import {
+  AddIcon,
+  CloseIcon,
+  ContinueIcon,
+  CorrectIcon,
+  DeleteIcon,
+  EditIcon,
+  HistoryIcon,
+  ListenIcon,
+  LoadingIcon,
+  PlayIcon,
+  RefreshIcon,
+  StopIcon,
+} from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import TooltipButton from "@/components/ui/TooltipButton";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
@@ -46,6 +59,22 @@ import {
   type SourceSentence,
 } from "@/lib/text-analysis";
 import s from "./TextAnalysisWorkspace.module.css";
+import d from "./TextAnalysisDesk.module.css";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
+import Tabs from "@/components/ui/Tabs";
+import {
+  AllCategoriesIcon,
+  AnalyseIcon,
+  ConnectorIcon,
+  ConstructionIcon,
+  ExpressionIcon,
+  SaveWordIcon,
+  TranslateIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import { useSideGlide } from "@/lib/use-glide";
 import AnchoredPopover from "./AnchoredPopover";
 import FreeWriting, { type FreeWritingHandle } from "./FreeWriting";
 import TextComposer from "./TextComposer";
@@ -248,6 +277,11 @@ export default function TextAnalysisWorkspace() {
     [cardResponse, setCardResponse] = useState(""),
     [notice, setNotice] = useState("");
   const vocabularyAnchor = useRef<HTMLButtonElement>(null);
+  // « Le bureau » (12.17, the user's pick): the paragraph's explanation is a panel beside the text,
+  // closed with its own button and opened again from the rail or a paragraph.
+  const [detailOpen, setDetailOpen] = useState(true);
+  const passageCard = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const [vocabularyOpen, setVocabularyOpen] = useState(false);
   const run = useRef(0),
     cardRun = useRef(0),
@@ -310,6 +344,30 @@ export default function TextAnalysisWorkspace() {
   const [pointPage, setPointPage] = useState(0);
   const completed = record?.chunks.filter((c) => c.resultJson).length || 0;
   const generating = busy || record?.status === "processing";
+  const railItems: [Category | "all", string, ReactNode][] = [
+    ["all", "Tout", <AllCategoriesIcon key="all" size={iconSize.md} />],
+    [
+      "vocabulary",
+      labels.vocabulary,
+      <WordIcon key="vocabulary" size={iconSize.md} />,
+    ],
+    [
+      "grammar",
+      labels.grammar,
+      <ConstructionIcon key="grammar" size={iconSize.md} />,
+    ],
+    [
+      "connectors",
+      labels.connectors,
+      <ConnectorIcon key="connectors" size={iconSize.md} />,
+    ],
+    [
+      "expressions",
+      labels.expressions,
+      <ExpressionIcon key="expressions" size={iconSize.md} />,
+    ],
+  ];
+  useSideGlide([passageCard, railRef], detailOpen);
   // Reopening a running analysis attaches to its saved progress instead of
   // attempting a competing generation request.
   useEffect(() => {
@@ -790,7 +848,11 @@ export default function TextAnalysisWorkspace() {
             </Icon>
             <Icon
               label="Écouter le paragraphe"
-              onClick={() => void playFrenchAudio(source.text, { source: { title: "Votre texte" } })}
+              onClick={() =>
+                void playFrenchAudio(source.text, {
+                  source: { title: "Votre texte" },
+                })
+              }
             >
               <ListenIcon size={16} />
             </Icon>
@@ -1225,65 +1287,69 @@ export default function TextAnalysisWorkspace() {
     selectMode(workspaceMode, true);
   }
   return (
-    <div className={s.workspace}>
-      <header className={s.hero}>
-        <div>
-          <span className={s.kicker}>
-            <T text="VOTRE ATELIER" />
+    <div className={`${s.workspace} ${d.page}`} data-screen="text-analysis">
+      <PageWash />
+      <header className={d.head}>
+        <div className={d.headCopy}>
+          <span className={d.headLabel}>
+            <AnalyseIcon size={iconSize.md} aria-hidden="true" /> Analyse de
+            texte
           </span>
           <h1>
-            <T text="Analyse de texte" />
+            <T
+              text={
+                workspaceMode === "writing"
+                  ? "Écrire et affiner votre français"
+                  : record
+                    ? "Votre lecture"
+                    : "Que souhaitez-vous comprendre ?"
+              }
+            />
           </h1>
-          <p>
-            <T text="Un même espace pour comprendre, écrire et affiner votre français." />
-          </p>
         </div>
-        <span className={s.heroMark} aria-hidden="true">
-          <BookOpen size={27} strokeWidth={1.25} />
-          <span />
-          <EditIcon size={25} strokeWidth={1.25} />
-        </span>
+        <div className={d.headTools}>
+          <Tabs
+            label="Mode de texte"
+            size="row"
+            value={workspaceMode}
+            onChange={(next) => selectMode(next)}
+            items={[
+              {
+                id: "reading",
+                label: "Comprendre un texte",
+                icon: <AnalyseIcon size={iconSize.md} aria-hidden="true" />,
+              },
+              {
+                id: "writing",
+                label: "Écriture libre",
+                icon: <EditIcon size={iconSize.md} aria-hidden="true" />,
+              },
+            ]}
+          />
+          <ControlGroup aria-label="Actions du texte">
+            <ControlButton
+              variant="icon"
+              tooltip="Afficher ou masquer l’historique"
+              aria-expanded={historyOpen}
+              disabled={generating || writingBusy}
+              onClick={() => {
+                setVocabularyOpen(false);
+                setHistoryOpen(!historyOpen);
+              }}
+            >
+              <HistoryIcon size={iconSize.md} />
+            </ControlButton>
+            <ControlButton
+              variant="icon"
+              tooltip="Nouveau texte"
+              disabled={generating || cardBusy || writingBusy}
+              onClick={() => void newDocument()}
+            >
+              <AddIcon size={iconSize.md} />
+            </ControlButton>
+          </ControlGroup>
+        </div>
       </header>
-      <div className={s.commandBar}>
-        <nav className={s.modeTabs} aria-label="Mode de texte">
-          <ControlButton
-            size="row"
-            icon={<BookOpen size={16} />}
-            aria-pressed={workspaceMode === "reading"}
-            onClick={() => selectMode("reading")}
-          >
-            Comprendre un texte
-          </ControlButton>
-          <ControlButton
-            size="row"
-            icon={<EditIcon size={16} />}
-            aria-pressed={workspaceMode === "writing"}
-            onClick={() => selectMode("writing")}
-          >
-            Écriture libre
-          </ControlButton>
-        </nav>
-        <ControlGroup className={s.iconToolbar} aria-label="Actions du texte">
-          <Icon
-            label="Afficher ou masquer l’historique"
-            aria-expanded={historyOpen}
-            disabled={generating || writingBusy}
-            onClick={() => {
-              setVocabularyOpen(false);
-              setHistoryOpen(!historyOpen);
-            }}
-          >
-            <HistoryIcon size={17} />
-          </Icon>
-          <Icon
-            label="Nouveau texte"
-            disabled={generating || cardBusy || writingBusy}
-            onClick={() => void newDocument()}
-          >
-            <AddIcon size={18} />
-          </Icon>
-        </ControlGroup>
-      </div>
       {historyOpen && (
         <TextHistory
           revision={historyRevision}
@@ -1296,8 +1362,50 @@ export default function TextAnalysisWorkspace() {
             if (item.mode === "reading") void open(item.id);
             else void writingRef.current?.open(item.id);
           }}
+          onDeleteMany={async (items) => {
+            setError("");
+            if (
+              !(await confirm({
+                title: `Supprimer ${items.length} texte${items.length > 1 ? "s" : ""} ?`,
+                message:
+                  "Les analyses et les écrits choisis seront supprimés définitivement. Les mots ajoutés au vocabulaire et votre brouillon sont conservés.",
+                destructive: true,
+              }))
+            )
+              return;
+            let failed = 0;
+            for (const item of items) {
+              try {
+                if (item.mode === "reading") {
+                  await request(`/api/text-analysis/${item.id}`, "DELETE");
+                  if (recordId.current === item.id) {
+                    run.current++;
+                    cardRun.current++;
+                    recordId.current = null;
+                    setRecord(null);
+                    setJob(null);
+                    setPrompt("");
+                  }
+                } else {
+                  await request(
+                    `/api/writing/submissions/${item.id}`,
+                    "DELETE",
+                  );
+                  if (writingId === item.id)
+                    writingRef.current?.dismissResult();
+                }
+              } catch {
+                failed++;
+              }
+            }
+            await refreshHistory();
+            if (failed)
+              setError(
+                `${failed} texte${failed > 1 ? "s n’ont" : " n’a"} pas pu être supprimé${failed > 1 ? "s" : ""}.`,
+              );
+          }}
           onDelete={async (item) => {
-            setHistoryOpen(false);
+            // The history stays open: deleting is part of tidying it (12.17).
             setError("");
             try {
               if (item.mode === "reading") await remove(item.id);
@@ -1356,26 +1464,21 @@ export default function TextAnalysisWorkspace() {
         />
       </div>
       <div hidden={workspaceMode !== "reading"}>
-        <div className={s.readingToolbar}>
-          <span>
-            <BookOpen size={14} /> {record ? "Votre lecture" : "Compréhension"}
-          </span>
-          <div className={s.language}>
-            <Languages size={15} />
-            <span>Langue d’aide</span>
-            <div>
-              {(["en", "fr"] as const).map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  aria-pressed={language === lang}
-                  onClick={() => setLanguage(lang)}
-                >
-                  {lang.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className={d.languageRow}>
+          <Tabs
+            label="Langue d’aide"
+            size="row"
+            value={language}
+            onChange={setLanguage}
+            items={[
+              {
+                id: "en",
+                label: "Aide en anglais",
+                icon: <TranslateIcon size={iconSize.md} aria-hidden="true" />,
+              },
+              { id: "fr", label: "Aide en français" },
+            ]}
+          />
         </div>
         {notice && <p role="status">{notice}</p>}
         {vocabularyOpen && record && (
@@ -1507,8 +1610,8 @@ export default function TextAnalysisWorkspace() {
                     </form>
                   ) : (
                     <div>
-                      <span className="eyebrow">
-                        <T text="VOTRE TEXTE" />
+                      <span className={d.headLabel}>
+                        <T text="Votre texte" />
                       </span>
                       <h2>
                         <T
@@ -1649,74 +1752,15 @@ export default function TextAnalysisWorkspace() {
                     </Disclosure>
                   </section>
                 )}
-                <div className={s.filters}>
-                  <TooltipButton
-                    tooltip="Toutes les catégories"
-                    aria-label="Surligner : Tout"
-                    aria-pressed={combined}
-                    className={`${s.filter} ${combined ? s.chosen : ""}`}
-                    onClick={() => {
-                      setCombined(true);
-                      setOverlap(null);
-                      setSelectedWord(null);
-                      setFeatureIndex(null);
-                      setReveal(true);
-                      setDetailTab("points");
-                    }}
+                <div className={`${d.desk} ${detailOpen ? d.deskOpen : ""}`}>
+                  <Surface
+                    as="section"
+                    material="panel"
+                    padding="none"
+                    className={`${s.passage} ${d.passage}`}
+                    ref={passageCard}
                   >
-                    Tout
-                  </TooltipButton>
-                  {(Object.keys(labels) as Category[]).map((key) => (
-                    <TooltipButton
-                      key={key}
-                      tooltip={labels[key]}
-                      aria-label={`Surligner : ${labels[key]}`}
-                      aria-pressed={!combined && category === key}
-                      className={`${s.filter} ${!combined && category === key ? s.chosen : ""}`}
-                      onClick={() => {
-                        setCombined(false);
-                        setOverlap(null);
-                        setCategory(key);
-                        setSelectedWord(null);
-                        setDetailTab("points");
-                        setPointPage(0);
-                        setFeatureIndex(null);
-                        setReveal(false);
-                      }}
-                    >
-                      {key === "vocabulary" ? (
-                        <BookOpen size={15} />
-                      ) : key === "grammar" ? (
-                        <SpellCheck size={15} />
-                      ) : key === "connectors" ? (
-                        <Link2 size={15} />
-                      ) : (
-                        <Quote size={15} />
-                      )}
-                      {labels[key]}
-                    </TooltipButton>
-                  ))}
-                  {!!vocabulary.length && (
-                    <Icon
-                      label={`Vocabulaire à retenir (${vocabulary.length})`}
-                      buttonRef={vocabularyAnchor}
-                      aria-expanded={vocabularyOpen}
-                      onClick={() => {
-                        setHistoryOpen(false);
-                        setVocabularyOpen(!vocabularyOpen);
-                      }}
-                    >
-                      <BookPlus size={17} />
-                      <span className={s.countBadge}>{vocabulary.length}</span>
-                    </Icon>
-                  )}
-                </div>
-                <div className={s.reading}>
-                  <section className={s.passage}>
-                    <h3>
-                      <T text="Texte original" />
-                    </h3>
-                    <p className={s.readingHint}>
+                    <p className={d.hint}>
                       <T text="Cliquez sur un surlignage pour son explication. Survolez les mots ; clic droit pour leurs options." />
                     </p>
                     <div className={s.original}>
@@ -1731,52 +1775,134 @@ export default function TextAnalysisWorkspace() {
                       ))}
                       {record.source.slice(sources.at(-1)?.end || 0)}
                     </div>
-                  </section>
-                  <section
-                    className={s.details}
-                    aria-label="Détail de l’analyse"
-                  >
-                    {activeResult ? (
-                      paragraphDetail(activeResult)
-                    ) : (
-                      <div className={s.detailEmpty}>
-                        {generating ? (
-                          <LoadingIcon size={28} className="spin" />
-                        ) : (
-                          <ScanText size={28} />
-                        )}
-                        <h3>
-                          <T
-                            text={
-                              busy
-                                ? "Votre première explication arrive"
-                                : "Choisissez un paragraphe"
+                  </Surface>
+                  <ControlGroup className={d.rail} ref={railRef} role="toolbar" aria-orientation="vertical" aria-label="Surligner">
+                    {railItems.map(([key, label, icon]) => {
+                      const pressed =
+                        key === "all"
+                          ? combined
+                          : !combined && category === key;
+                      return (
+                        <ControlButton
+                          variant="icon"
+                          key={key}
+                          tooltip={
+                            key === "all" ? "Toutes les catégories" : label
+                          }
+                          aria-label={`Surligner : ${label}`}
+                          aria-pressed={pressed}
+                          tinted={pressed}
+                          className={d.railButton}
+                          data-kind={key}
+                          onClick={() => {
+                            setDetailOpen(true);
+                            setOverlap(null);
+                            setSelectedWord(null);
+                            setFeatureIndex(null);
+                            setDetailTab("points");
+                            if (key === "all") {
+                              setCombined(true);
+                              setReveal(true);
+                            } else {
+                              setCombined(false);
+                              setCategory(key);
+                              setPointPage(0);
+                              setReveal(false);
                             }
-                          />
-                        </h3>
-                        <p>
-                          <T
-                            text={
-                              busy
-                                ? "Le sens, la traduction et la grammaire apparaîtront ici, section par section."
-                                : selected
-                                  ? "Ce paragraphe n’a pas encore été analysé. Reprenez la génération pour découvrir son sens."
-                                  : "Les numéros du texte ouvrent les points utiles de chaque paragraphe."
-                            }
-                          />
-                        </p>
-                        {record.status !== "complete" && !busy && (
-                          <Icon
-                            label="Reprendre l’analyse"
-                            disabled={cardBusy}
-                            onClick={() => void advance(record)}
-                          >
-                            <PlayIcon size={18} />
-                          </Icon>
-                        )}
-                      </div>
+                          }}
+                        >
+                          {icon}
+                        </ControlButton>
+                      );
+                    })}
+                    {!!vocabulary.length && (
+                      <ControlButton
+                        variant="icon"
+                        ref={vocabularyAnchor}
+                        tooltip={`Vocabulaire à retenir (${vocabulary.length})`}
+                        aria-label={`Vocabulaire à retenir (${vocabulary.length})`}
+                        aria-expanded={vocabularyOpen}
+                        className={d.railButton}
+                        onClick={() => {
+                          setHistoryOpen(false);
+                          setVocabularyOpen(!vocabularyOpen);
+                        }}
+                      >
+                        <SaveWordIcon size={iconSize.md} />
+                        <span className={d.railCount}>{vocabulary.length}</span>
+                      </ControlButton>
                     )}
-                  </section>
+                    {!detailOpen && (
+                      <ControlButton
+                        variant="icon"
+                        tooltip="Ouvrir l’explication"
+                        aria-label="Ouvrir l’explication"
+                        className={d.railButton}
+                        onClick={() => setDetailOpen(true)}
+                      >
+                        <AnalyseIcon size={iconSize.md} />
+                      </ControlButton>
+                    )}
+                  </ControlGroup>
+                  {detailOpen && (
+                    <Surface
+                      as="section"
+                      material="panel"
+                      padding="none"
+                      className={`${s.details} ${d.panel} motion-fade-in`}
+                      aria-label="Détail de l’analyse"
+                    >
+                      <div className={d.panelClose}>
+                        <ControlButton
+                          variant="icon"
+                          tooltip="Fermer l’explication"
+                          onClick={() => setDetailOpen(false)}
+                        >
+                          <CloseIcon size={iconSize.md} />
+                        </ControlButton>
+                      </div>
+                      {activeResult ? (
+                        paragraphDetail(activeResult)
+                      ) : (
+                        <div className={s.detailEmpty}>
+                          {generating ? (
+                            <LoadingIcon size={iconSize.xl} className="spin" />
+                          ) : (
+                            <AnalyseIcon size={iconSize.xl} />
+                          )}
+                          <h3>
+                            <T
+                              text={
+                                busy
+                                  ? "Votre première explication arrive"
+                                  : "Choisissez un paragraphe"
+                              }
+                            />
+                          </h3>
+                          <p>
+                            <T
+                              text={
+                                busy
+                                  ? "Le sens, la traduction et la grammaire apparaîtront ici, section par section."
+                                  : selected
+                                    ? "Ce paragraphe n’a pas encore été analysé. Reprenez la génération pour découvrir son sens."
+                                    : "Les numéros du texte ouvrent les points utiles de chaque paragraphe."
+                              }
+                            />
+                          </p>
+                          {record.status !== "complete" && !busy && (
+                            <Icon
+                              label="Reprendre l’analyse"
+                              disabled={cardBusy}
+                              onClick={() => void advance(record)}
+                            >
+                              <PlayIcon size={iconSize.md} />
+                            </Icon>
+                          )}
+                        </div>
+                      )}
+                    </Surface>
+                  )}
                 </div>
                 {job && (
                   <section className={s.cardJob} role="status">

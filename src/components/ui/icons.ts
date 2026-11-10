@@ -4,6 +4,12 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  BriefcaseBusiness,
+  Coffee,
+  House,
+  Plane,
+  Shuffle,
+  Utensils,
   Minus,
   Snail,
   Rabbit,
@@ -137,6 +143,12 @@ import {
   PanelRightClose,
   PanelRightOpen,
   BookmarkPlus,
+  SquareCheck,
+  CheckCheck,
+  ExternalLink,
+  Video,
+  Headphones,
+  Zap,
 } from "lucide-react";
 
 export {
@@ -361,6 +373,30 @@ export const HidePanelIcon = PanelRightClose;
 export const ShowPanelIcon = PanelRightOpen;
 /** Keep a word of the lesson in my vocabulary; once kept it shows SavedWordIcon. */
 export const SaveWordIcon = BookmarkPlus;
+
+/** The conversation's topics (12.8): free talk, daily life, settling in, travel, work, leisure. */
+export const TopicFreeIcon = Shuffle;
+export const TopicDailyIcon = Coffee;
+export const TopicSettleIcon = House;
+export const TopicTravelIcon = Plane;
+export const TopicWorkIcon = BriefcaseBusiness;
+export const TopicLeisureIcon = Utensils;
+
+/* 12.17, Daily French: browse the situations, the cards view of a list, choosing several items
+ * of a list to act on them, and choosing all of them. */
+export const ExploreIcon = Compass;
+export const CardsViewIcon = LayoutGrid;
+export const SelectManyIcon = SquareCheck;
+export const SelectAllIcon = CheckCheck;
+
+/* 12.17, Actualités: open the original article at its publisher, a story with a video, and a story
+ * whose publisher gives its own audio. */
+export const SourceIcon = ExternalLink;
+export const VideoIcon = Video;
+export const SourceAudioIcon = Headphones;
+/** A verb as it is used in a text (an action word), and the questions that check a text was understood. */
+export const VerbIcon = Zap;
+export const ComprehensionIcon = CircleHelp;
 
 /* 12.3, listening: the player's timing, a sentence or exchange on repeat, the transcript, going back
  * one line, showing only the line being spoken, and listening notes. */

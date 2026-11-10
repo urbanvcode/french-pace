@@ -64,7 +64,8 @@ for (const viewport of [desktop, phone])
     await page.goto("/text-analysis");
     await expect(page.getByRole("group", { name: "Actions du texte" })).toBeVisible();
     if (viewport.width > 600) await expectControlRowsMatch(page, 1);
-    const pills = page.getByRole("navigation", { name: "Mode de texte" }).getByRole("button");
-    for (const pill of await pills.all()) expect((await pill.boundingBox())!.height).toBeCloseTo(46, 0);
+    // 12.17: the modes are a Tabs bar; the bar stands in the row at the capsule's height.
+    const modes = page.getByRole("tablist", { name: "Mode de texte" });
+    expect((await modes.boundingBox())!.height).toBeCloseTo(46, 0);
     expect(await overflow(page), "no sideways scroll").toBeLessThanOrEqual(0);
   });
