@@ -4,9 +4,13 @@ import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { openTutor } from "@/lib/tutor/open";
 
 import VisualSelect from "@/components/ui/VisualSelect";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { Sentence, VocabularyItem, LessonConnector } from "@prisma/client-frenchprep-v4";
+import type {
+  Sentence,
+  VocabularyItem,
+  LessonConnector,
+} from "@prisma/client-frenchprep-v4";
 import {
   AudioLines,
   BookmarkPlus,
@@ -44,6 +48,37 @@ import { useTrackedAudio } from "@/lib/now-playing";
 import { sentencesTimedToVoice } from "@/lib/audio/lesson-script";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import LessonVoice from "./LessonVoice";
+import Badge from "@/components/ui/Badge";
+import Chip, { ChipRow } from "@/components/ui/Chip";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import SearchField from "@/components/ui/SearchField";
+import Slider from "@/components/ui/Slider";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import TextArea from "@/components/ui/TextArea";
+import Toggle from "@/components/ui/Toggle";
+import t from "@/components/ui/Type.module.css";
+import {
+  AiIcon,
+  CloseIcon,
+  NoteIcon,
+  WordIcon,
+  ListenIcon,
+  SavedWordIcon,
+  SaveWordIcon,
+  ConnectorIcon,
+  HidePanelIcon,
+  KeywordIcon,
+  LessonIcon,
+  LibraryIcon,
+  NumbersIcon,
+  ShowPanelIcon,
+  TranslateIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import d from "./StudyDesk.module.css";
+import { useSideGlide } from "@/lib/use-glide";
 import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 import type { LessonPartName } from "@/lib/lesson-parts";
@@ -76,6 +111,34 @@ function sourceSentenceExcerpt(context: string, phrase: string): string {
   const end = Math.min(context.length, index + phrase.length + 130);
   return `${start ? "…" : ""}${context.slice(start, end).trim()}${end < context.length ? "…" : ""}`;
 }
+/** A tool's panel: its own glass beside the text, or plain inside the focus take's panel (12.4), so
+ * there is never glass inside glass. */
+function SidePanel({
+  focus,
+  className = "",
+  children,
+  ...props
+}: { focus: boolean; className?: string; children: ReactNode } & Record<
+  string,
+  unknown
+>) {
+  return focus ? (
+    <div className={className} {...props}>
+      {children}
+    </div>
+  ) : (
+    <Surface material="panel" padding="none" className={className} {...props}>
+      {children}
+    </Surface>
+  );
+}
+function categoryLabel(cat: string) {
+  return cat === "consequence"
+    ? "Conséquence"
+    : cat === "but"
+      ? "But"
+      : cat.charAt(0).toUpperCase() + cat.slice(1);
+}
 const categories = [
   "cause",
   "consequence",
@@ -94,7 +157,14 @@ export default function StudyDesk({
   mode = "reading",
   videoId,
   missingParts = [],
+  layout = "desk",
 }: {
+  /**
+   * "focus" (12.4, the user's pick for reading): the text leads alone, and the tools sit on a rail
+   * beside it, each opening its panel next to the text, which slides left to make room. "desk": the
+   * study app's layout, text and tools side by side, kept for listening.
+   */
+  layout?: "desk" | "focus";
   /** Parts a partial lesson doesn't have yet, so an empty panel doesn't claim there is nothing. */
   missingParts?: LessonPartName[];
   mode?: "listening" | "reading";
@@ -145,7 +215,7 @@ export default function StudyDesk({
     [error, setError] = useState(""),
     [looping, setLooping] = useState<number | null>(null),
     [pending, setPending] = useState(false),
-    [sideOpen, setSideOpen] = useState(true),
+    [sideOpen, setSideOpen] = useState(layout === "desk"),
     [sideWidth, setSideWidth] = useState(340),
     [sideTab, setSideTab] = useState<
       "words" | "connectors" | "analysis" | "notes"
@@ -154,6 +224,7 @@ export default function StudyDesk({
     [loadingAnalysis, setLoadingAnalysis] = useState(false),
     [wordFilter, setWordFilter] = useState<"all" | "learning" | "saved">("all"),
     [wordSearch, setWordSearch] = useState(""),
+    [openWord, setOpenWord] = useState<string | null>(null),
     [connectorSearch, setConnectorSearch] = useState(""),
     [wordFocusRequest, setWordFocusRequest] = useState<{
       term: string;
@@ -164,6 +235,14 @@ export default function StudyDesk({
       sequence: number;
     } | null>(null),
     [notes, setNotes] = useState("");
+  // The reading card and the rail slide aside as a tool's panel opens beside them (12.4).
+  const textColumn = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
+  useSideGlide([textColumn, railRef], sideOpen);
+  // A tool chosen in the sheet starts at its own top, not where the last tool was scrolled to.
+  useEffect(() => {
+    document.getElementById("study-tools-panel")?.scrollTo({ top: 0 });
+  }, [sideTab]);
   const lessonId = sentences[0]?.lessonId || "lesson";
   useTrackedAudio(audio, audioUrl, {
     title: "Écoute de la leçon",
@@ -273,9 +352,13 @@ export default function StudyDesk({
       const key = normalizeForSearch(wordFocusRequest.term);
       const card = Array.from(
         document.querySelectorAll<HTMLElement>(
-          ".workspace-side .word-bank-card",
+          ".workspace-side [data-word-key]",
         ),
       ).find((item) => item.dataset.wordKey === key);
+      const match = filteredWords.find(
+        (w) => normalizeForSearch(w.french) === key,
+      );
+      if (match) setOpenWord(match.id || match.french);
       card?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -287,20 +370,15 @@ export default function StudyDesk({
       const key = normalizeForSearch(connectorFocusRequest.connector);
       const cards = Array.from(
         document.querySelectorAll<HTMLElement>(
-          ".workspace-side .connector-card[data-connector-key]",
+          ".workspace-side [data-connector-key]",
         ),
       );
       const card = cards.find(
         (item) => normalizeForSearch(item.dataset.connectorKey || "") === key,
       );
-      const list = card?.closest<HTMLElement>(".connector-items-scroll");
-      if (card && list) {
-        const cardTop = card.getBoundingClientRect().top;
-        const listTop = list.getBoundingClientRect().top;
-        list.scrollTo({
-          top: list.scrollTop + cardTop - listTop - 8,
-          behavior: "smooth",
-        });
+      if (card) {
+        setOpenWord(`link:${card.dataset.connectorText || ""}`);
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -633,54 +711,125 @@ export default function StudyDesk({
     nodes.push(...plain(text.slice(last), text, last));
     return nodes;
   }
-  return formatQuotedNodes((
-    <div className="adaptive-workspace">
-      <div className="workspace-toolbar">
-        <div className="workspace-mode">
-          <span className="active">
-            {mode === "listening" ? "1 · Écouter" : "1 · Lire"}
-          </span>
-          <span>{mode === "listening" ? "2 · Vérifier" : "2 · Analyser"}</span>
-          <span>3 · Pratiquer</span>
-        </div>
-        <div className="row">
-          {sideOpen && (
-            <label className="panel-size small muted">
-              Panneau{" "}
-              <input
-                type="range"
-                min="280"
-                max="480"
-                value={sideWidth}
-                onChange={(event) => setSideWidth(Number(event.target.value))}
-              />
-            </label>
-          )}
-          <button
-            type="button"
-            className="button small"
-            aria-expanded={sideOpen}
+  /** The four tools' round buttons, on the rail beside the text and, on a phone, in the open sheet. */
+  const railButtons = (
+    <>
+      {(
+        [
+          [
+            "words",
+            "Mots de la leçon",
+            <WordIcon key="words" size={iconSize.md} />,
+          ],
+          [
+            "connectors",
+            "Liens logiques",
+            <ConnectorIcon key="links" size={iconSize.md} />,
+          ],
+          [
+            "analysis",
+            "Analyse du texte",
+            <AiIcon key="analysis" size={iconSize.md} />,
+          ],
+          ["notes", "Mes notes", <NoteIcon key="notes" size={iconSize.md} />],
+        ] as const
+      ).map(([tool, name, icon]) => {
+        const current = sideOpen && sideTab === tool;
+        return (
+          <ControlButton
+            key={tool}
+            variant="icon"
+            tooltip={current ? `Fermer : ${name}` : name}
+            aria-label={name}
+            aria-pressed={current}
             aria-controls="study-tools-panel"
-            onClick={() => setSideOpen((value) => !value)}
+            onClick={() => {
+              if (current) return setSideOpen(false);
+              setSideTab(tool);
+              setSideOpen(true);
+              if (tool === "analysis" && !deepAnalysis && !loadingAnalysis)
+                void fetchDeepAnalysis();
+            }}
           >
-            {sideOpen ? (
-              <PanelRightClose size={15} />
-            ) : (
-              <PanelRightOpen size={15} />
-            )}{" "}
-            {sideOpen ? "Masquer les outils" : "Afficher les outils"}
-          </button>
-        </div>
-      </div>
-      <div
-        className="study-grid"
-        style={{
-          gridTemplateColumns: sideOpen
-            ? `minmax(0, 1fr) ${sideWidth}px`
-            : "minmax(0, 1fr)",
-        }}
+            {icon}
+          </ControlButton>
+        );
+      })}
+    </>
+  );
+
+  return formatQuotedNodes(
+    <div
+      className={`adaptive-workspace ${d.desk}`}
+      data-mode={mode}
+      data-layout={layout}
+      data-side-open={sideOpen || undefined}
+    >
+      <Surface
+        material="panel"
+        padding="none"
+        tint={mode === "listening" ? "listening" : "reading"}
+        className={`workspace-toolbar ${d.toolbar} motion-fade-in`}
       >
-        <div className="stack">
+        <ol className={d.steps} aria-label="Étapes de la leçon">
+          <li aria-current="step">
+            <span className={d.stepNumber}>1</span>
+            {mode === "listening" ? "Écouter" : "Lire"}
+          </li>
+          <li>
+            <span className={d.stepNumber}>2</span>
+            {mode === "listening" ? "Vérifier" : "Analyser"}
+          </li>
+          <li>
+            <span className={d.stepNumber}>3</span>
+            Pratiquer
+          </li>
+        </ol>
+        <div className={d.toolbarActions}>
+          {sideOpen && layout === "desk" && (
+            <Slider
+              compact
+              className={d.panelSize}
+              label="Panneau"
+              min={280}
+              max={480}
+              step={10}
+              value={sideWidth}
+              onChange={setSideWidth}
+            />
+          )}
+          {layout === "desk" && (
+            <ControlButton
+              size="row"
+              aria-expanded={sideOpen}
+              aria-controls="study-tools-panel"
+              icon={
+                sideOpen ? (
+                  <HidePanelIcon size={iconSize.md} />
+                ) : (
+                  <ShowPanelIcon size={iconSize.md} />
+                )
+              }
+              onClick={() => setSideOpen((value) => !value)}
+            >
+              {sideOpen ? "Masquer les outils" : "Afficher les outils"}
+            </ControlButton>
+          )}
+        </div>
+      </Surface>
+      <div
+        className={`study-grid ${d.grid}`}
+        style={
+          layout === "focus"
+            ? undefined
+            : {
+                gridTemplateColumns: sideOpen
+                  ? `minmax(0, 1fr) ${sideWidth}px`
+                  : "minmax(0, 1fr)",
+              }
+        }
+      >
+        <div className="stack" ref={textColumn}>
           {mode === "listening" && videoId && (
             <div className="panel">
               <iframe
@@ -708,11 +857,14 @@ export default function StudyDesk({
               }}
             />
           )}
-          {mode === "listening" && !audioUrl && !videoId && !lessonSentences.length && (
-            <p className="notice">
-              Cette leçon ne contient aucun média lisible.
-            </p>
-          )}
+          {mode === "listening" &&
+            !audioUrl &&
+            !videoId &&
+            !lessonSentences.length && (
+              <p className="notice">
+                Cette leçon ne contient aucun média lisible.
+              </p>
+            )}
           {audioUrl && mode === "listening" && (
             <section className="player">
               <div className="study-player-header">
@@ -803,14 +955,19 @@ export default function StudyDesk({
                 {timingSource === "voice"
                   ? "Minutage issu de la voix."
                   : timingSource === "none"
-                  ? "Cette source ne fournit pas de minutage vérifié."
-                  : timingSource === "ai-estimated"
-                    ? "Minutage estimé par IA : vérifiez-le avec l’audio."
-                    : "Minutage issu des sous-titres."}
+                    ? "Cette source ne fournit pas de minutage vérifié."
+                    : timingSource === "ai-estimated"
+                      ? "Minutage estimé par IA : vérifiez-le avec l’audio."
+                      : "Minutage issu des sous-titres."}
               </p>
             </section>
           )}
-          <section className="panel">
+          <Surface
+            as="section"
+            material="panel"
+            padding="none"
+            className={d.textPanel}
+          >
             {mode === "listening" && (
               <div
                 className="stack"
@@ -845,22 +1002,15 @@ export default function StudyDesk({
             )}
             {showTranscript && (
               <>
-                <div className="transcript-toolbar">
-                  <h2>Lire entre les mots</h2>
-                  <div
+                <div className={`transcript-toolbar ${d.textHead}`}>
+                  <h2 className={t.panelTitle}>Lire entre les mots</h2>
+                  <ControlGroup
                     className="transcript-actions"
-                    role="group"
                     aria-label="Outils de lecture"
                   >
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${translation ? "active" : ""}`}
-                      data-tooltip={
-                        translation
-                          ? "Masquer la traduction"
-                          : "Afficher la traduction"
-                      }
-                      aria-label={
+                    <ControlButton
+                      variant="icon"
+                      tooltip={
                         translation
                           ? "Masquer la traduction"
                           : "Afficher la traduction"
@@ -868,17 +1018,11 @@ export default function StudyDesk({
                       aria-pressed={translation}
                       onClick={() => setTranslation((value) => !value)}
                     >
-                      <Languages size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${highlight ? "active" : ""}`}
-                      data-tooltip={
-                        highlight
-                          ? "Masquer les connecteurs"
-                          : "Surligner les connecteurs"
-                      }
-                      aria-label={
+                      <TranslateIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip={
                         highlight
                           ? "Masquer les connecteurs"
                           : "Surligner les connecteurs"
@@ -886,27 +1030,20 @@ export default function StudyDesk({
                       aria-pressed={highlight}
                       onClick={() => setHighlight((value) => !value)}
                     >
-                      <Workflow size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${highlightKeyWords ? "active" : ""}`}
-                      data-tooltip={`Mots clés (${words.length})`}
+                      <ConnectorIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip={`Mots clés (${words.length})`}
                       aria-label={`Surligner les mots clés (${words.length})`}
                       aria-pressed={highlightKeyWords}
                       onClick={() => setHighlightKeyWords((value) => !value)}
                     >
-                      <Tag size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`study-icon-button app-tooltip-trigger ${highlightNumbers ? "active" : ""}`}
-                      data-tooltip={
-                        highlightNumbers
-                          ? "Masquer les chiffres et repères"
-                          : "Surligner les chiffres et repères"
-                      }
-                      aria-label={
+                      <KeywordIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip={
                         highlightNumbers
                           ? "Masquer les chiffres et repères"
                           : "Surligner les chiffres et repères"
@@ -914,12 +1051,11 @@ export default function StudyDesk({
                       aria-pressed={highlightNumbers}
                       onClick={() => setHighlightNumbers((value) => !value)}
                     >
-                      <Hash size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      className="study-icon-button app-tooltip-trigger"
-                      data-tooltip="Analyse du texte"
+                      <NumbersIcon size={iconSize.md} />
+                    </ControlButton>
+                    <ControlButton
+                      variant="icon"
+                      tooltip="Analyse du texte"
                       aria-label="Ouvrir l’analyse du texte"
                       onClick={() => {
                         setSideTab("analysis");
@@ -929,11 +1065,11 @@ export default function StudyDesk({
                         if (!sideOpen) setSideOpen(true);
                       }}
                     >
-                      <Sparkles size={16} />
-                    </button>
-                  </div>
+                      <AiIcon size={iconSize.md} />
+                    </ControlButton>
+                  </ControlGroup>
                 </div>
-                <p className="small muted transcript-help">
+                <p className={`${t.meta} transcript-help`}>
                   Survolez un mot pour ses options. Sélectionnez une expression,
                   une phrase ou un passage pour l’expliquer simplement dans son
                   contexte.
@@ -1069,11 +1205,76 @@ export default function StudyDesk({
                 </div>
               </>
             )}
-          </section>
+          </Surface>
           <ErrorMessage message={error} />
         </div>
+        {layout === "focus" && showTranscript && (
+          <ControlGroup
+            ref={railRef}
+            className={d.rail}
+            aria-label="Outils de la leçon"
+          >
+            {railButtons}
+          </ControlGroup>
+        )}
         {sideOpen && (
-          <aside id="study-tools-panel" className="stack sticky workspace-side">
+          <aside
+            id="study-tools-panel"
+            className={`stack sticky workspace-side ${layout === "focus" ? `${d.sheet} material-panel motion-fade-in` : ""}`}
+            aria-label={layout === "focus" ? "Outils de la leçon" : undefined}
+            onKeyDown={(event) => {
+              if (layout === "focus" && event.key === "Escape")
+                setSideOpen(false);
+            }}
+          >
+            {layout === "focus" && (
+              <header className={d.sheetHead}>
+                <span className={d.sheetMark} aria-hidden="true">
+                  {sideTab === "words" ? (
+                    <WordIcon size={iconSize.lg} />
+                  ) : sideTab === "connectors" ? (
+                    <ConnectorIcon size={iconSize.lg} />
+                  ) : sideTab === "analysis" ? (
+                    <AiIcon size={iconSize.lg} />
+                  ) : (
+                    <NoteIcon size={iconSize.lg} />
+                  )}
+                </span>
+                <div className={d.sheetTitle}>
+                  <h2 className={t.panelTitle}>
+                    {sideTab === "words"
+                      ? "Mots de la leçon"
+                      : sideTab === "connectors"
+                        ? "Liens logiques"
+                        : sideTab === "analysis"
+                          ? "Analyse du texte"
+                          : "Mes notes"}
+                  </h2>
+                  <span className={t.meta}>
+                    {sideTab === "words"
+                      ? `${words.length} mots clés du texte, à écouter et à retenir`
+                      : sideTab === "connectors"
+                        ? "Les mots charnières qui enchaînent les idées"
+                        : sideTab === "analysis"
+                          ? "Le fil du texte, la grammaire utile et les pièges"
+                          : "Elles restent sur cet appareil"}
+                  </span>
+                </div>
+                <ControlButton
+                  variant="icon"
+                  tooltip="Fermer le panneau"
+                  onClick={() => setSideOpen(false)}
+                >
+                  <CloseIcon size={iconSize.md} />
+                </ControlButton>
+                <ControlGroup
+                  className={d.sheetRail}
+                  aria-label="Outils de la leçon"
+                >
+                  {railButtons}
+                </ControlGroup>
+              </header>
+            )}
             {!showTranscript ? (
               <div className="practice-card">
                 <span className="eyebrow">STRATÉGIE D’ÉCOUTE</span>
@@ -1089,105 +1290,71 @@ export default function StudyDesk({
               </div>
             ) : (
               <>
-                <div className="inspector-tabs">
-                  <button
-                    className={sideTab === "words" ? "active" : ""}
-                    onClick={() => setSideTab("words")}
-                  >
-                    <Languages size={14} /> Mots
-                  </button>
-                  <button
-                    className={sideTab === "connectors" ? "active" : ""}
-                    onClick={() => setSideTab("connectors")}
-                  >
-                    <Workflow size={14} /> Liens
-                  </button>
-                  <button
-                    className={sideTab === "analysis" ? "active" : ""}
-                    onClick={() => {
-                      setSideTab("analysis");
-                      if (!deepAnalysis && !loadingAnalysis)
+                {layout !== "focus" && (
+                  <Tabs
+                    className={d.sideTabs}
+                    label="Outils de la leçon"
+                    idPrefix="study-side"
+                    fill
+                    value={sideTab}
+                    onChange={(next) => {
+                      setSideTab(next);
+                      if (
+                        next === "analysis" &&
+                        !deepAnalysis &&
+                        !loadingAnalysis
+                      )
                         void fetchDeepAnalysis();
                     }}
-                  >
-                    <Sparkles size={14} /> Analyse
-                  </button>
-                  <button
-                    className={sideTab === "notes" ? "active" : ""}
-                    onClick={() => setSideTab("notes")}
-                  >
-                    <NotebookPen size={14} /> Notes
-                  </button>
-                </div>
+                    items={[
+                      { id: "words", label: "Mots" },
+                      { id: "connectors", label: "Liens" },
+                      { id: "analysis", label: "Analyse" },
+                      { id: "notes", label: "Notes" },
+                    ]}
+                  />
+                )}
                 {sideTab === "words" && (
-                  <div
-                    className="panel lesson-word-bank"
-                    style={{ padding: 19 }}
+                  <SidePanel
+                    focus={layout === "focus"}
+                    className={`lesson-word-bank ${d.sidePanel}`}
                     aria-live="polite"
                   >
-                    <div
-                      className="row between"
-                      style={{ alignItems: "center" }}
-                    >
-                      <div className="word-bank-header">
-                        <span className="eyebrow">
-                          VOCABULAIRE · FLASHCARDS
-                        </span>
-                        <h3 style={{ margin: "2px 0 0" }}>Mots de la leçon</h3>
-                      </div>
-                      <span className="badge small">
+                    <div className={d.sideHead}>
+                      <h3 className={t.panelTitle}>Mots de la leçon</h3>
+                      <Badge>
                         {filteredWords.length} / {words.length} mots
-                      </span>
+                      </Badge>
                     </div>
-
-                    {/* Search bar */}
-                    <div className="word-bank-search-bar">
-                      <Search size={14} color="var(--muted)" />
-                      <input
-                        type="text"
-                        placeholder="Rechercher un mot, une définition…"
-                        value={wordSearch}
-                        onChange={(e) => setWordSearch(e.target.value)}
-                      />
-                      {wordSearch && (
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="Effacer la recherche"
-                          onClick={() => setWordSearch("")}
-                          style={{ padding: 2 }}
-                        >
-                          <X size={13} />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Status Filter Chips */}
-                    <div className="row wrap gap-xs" style={{ marginTop: 2 }}>
-                      <button
-                        type="button"
-                        className={`filter-chip-btn ${wordFilter === "all" ? "active" : ""}`}
+                    <SearchField
+                      label="Rechercher un mot, une définition…"
+                      placeholder="Rechercher un mot, une définition…"
+                      value={wordSearch}
+                      onChange={(e) => setWordSearch(e.target.value)}
+                    />
+                    <ChipRow label="Filtrer les mots">
+                      <Chip
+                        selected={wordFilter === "all"}
+                        count={words.length}
                         onClick={() => setWordFilter("all")}
                       >
-                        Tous ({words.length})
-                      </button>
-                      <button
-                        type="button"
-                        className={`filter-chip-btn ${wordFilter === "learning" ? "active" : ""}`}
+                        Tous
+                      </Chip>
+                      <Chip
+                        selected={wordFilter === "learning"}
+                        count={words.filter((w) => !saved.has(w.id)).length}
                         onClick={() => setWordFilter("learning")}
                       >
-                        À apprendre (
-                        {words.filter((w) => !saved.has(w.id)).length})
-                      </button>
-                      <button
-                        type="button"
-                        className={`filter-chip-btn ${wordFilter === "saved" ? "active" : ""}`}
+                        À apprendre
+                      </Chip>
+                      <Chip
+                        selected={wordFilter === "saved"}
+                        count={words.filter((w) => saved.has(w.id)).length}
                         onClick={() => setWordFilter("saved")}
                       >
-                        Mémorisés ({words.filter((w) => saved.has(w.id)).length}
-                        )
-                      </button>
-                    </div>
+                        Mémorisés
+                      </Chip>
+                    </ChipRow>
 
                     {/* Active Selection Banner if learner clicked a word or phrase in transcript */}
                     {selected && (
@@ -1375,7 +1542,9 @@ export default function StudyDesk({
                                 className="selection-icon-action"
                                 aria-label={`Écouter ${selected.french}`}
                                 onClick={() =>
-                                  void playFrenchAudio(selected.french, { source: { title: "Mot de la leçon" } })
+                                  void playFrenchAudio(selected.french, {
+                                    source: { title: "Mot de la leçon" },
+                                  })
                                 }
                               >
                                 <Volume2 size={16} />
@@ -1408,7 +1577,8 @@ export default function StudyDesk({
                                     context: {
                                       kind: "word",
                                       title: `Mot : ${selected.french}`,
-                                      text: selected.contextSentence || undefined,
+                                      text:
+                                        selected.contextSentence || undefined,
                                     },
                                     draft: `Expliquez-moi « ${selected.french} » dans cette phrase, avec des équivalents pour le TCF ou le TEF.`,
                                   })
@@ -1423,23 +1593,26 @@ export default function StudyDesk({
                     )}
 
                     {/* Full Word Bank List */}
-                    <div className="word-bank-list" style={{ marginTop: 6 }}>
-                      {filteredWords.map((w) => {
+                    <ul className={d.wordList}>
+                      {filteredWords.map((w, wordIndex) => {
                         const isSaved = saved.has(w.id);
                         const sourceSentence = w.contextSentence
                           ? findSentenceForQuote(w.contextSentence)
                           : undefined;
+                        const key = w.id || w.french;
+                        const open = openWord === key;
                         return (
-                          <div
-                            key={w.id || w.french}
-                            className="word-bank-card"
+                          <li
+                            key={key}
+                            className={`${d.wordRow} motion-enter`}
+                            style={
+                              {
+                                "--motion-order": Math.min(wordIndex, 8),
+                              } as React.CSSProperties
+                            }
                             data-word-key={normalizeForSearch(w.french)}
-                            onClick={() => {
-                              if (w.contextSentence)
-                                scrollToSentenceOrQuote(w.contextSentence);
-                              else scrollToSentenceOrQuote(w.french);
-                            }}
-                            style={{ cursor: "pointer" }}
+                            data-open={open || undefined}
+                            data-saved={isSaved || undefined}
                             onMouseEnter={() =>
                               setHoveredPassageTerm(
                                 sourceSentence
@@ -1452,479 +1625,406 @@ export default function StudyDesk({
                             }
                             onMouseLeave={() => setHoveredPassageTerm(null)}
                           >
-                            <div className="word-bank-card-header">
-                              <div
-                                className="row"
-                                style={{ gap: 6, alignItems: "center" }}
-                              >
-                                <strong lang="fr" style={{ fontSize: 14 }}>
-                                  <InteractiveText
-                                    text={w.french}
-                                    showVocabularyLink={false}
-                                  />
-                                </strong>
-                                {w.cefrLevel && (
-                                  <span className="badge small">
-                                    {w.cefrLevel}
-                                  </span>
-                                )}
-                                {w.partOfSpeech && (
-                                  <span className="small muted">
-                                    {w.partOfSpeech}
-                                  </span>
-                                )}
-                              </div>
-                              <div
-                                className="word-bank-actions"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <button
-                                  type="button"
-                                  className="word-bank-action"
-                                  aria-label={`Écouter ${w.french}`}
-                                  onClick={() => void playFrenchAudio(w.french, { source: { title: "Mot de la leçon" } })}
-                                >
-                                  <Volume2 size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className={`word-bank-action ${isSaved ? "is-saved" : ""}`}
-                                  aria-label={
-                                    isSaved
-                                      ? `${w.french} est déjà enregistré`
-                                      : `Retenir ${w.french}`
-                                  }
-                                  aria-pressed={isSaved}
-                                  disabled={isSaved || pending}
-                                  onClick={() => save(w.id)}
-                                >
-                                  {isSaved ? (
-                                    <Check size={15} />
-                                  ) : (
-                                    <BookmarkPlus size={15} />
-                                  )}
-                                </button>
-                              </div>
-                            </div>
-
-                            {w.definitionFrench && (
-                              <p className="word-bank-def">
+                            <SurfaceButton
+                              className={d.wordToggle}
+                              aria-expanded={open}
+                              aria-label={`${w.french} : ${open ? "replier" : "voir dans le texte et en détail"}`}
+                              onClick={() => {
+                                setOpenWord(open ? null : key);
+                                if (!open)
+                                  scrollToSentenceOrQuote(
+                                    w.contextSentence || w.french,
+                                  );
+                              }}
+                            />
+                            <div className={d.wordHead}>
+                              <span className={d.wordTerm} lang="fr">
                                 <InteractiveText
-                                  text={w.definitionFrench}
+                                  text={w.french}
                                   showVocabularyLink={false}
                                 />
-                              </p>
-                            )}
-
-                            {w.english && (
-                              <details
-                                className="word-bank-english"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <summary>Anglais</summary>
-                                <p lang="en">{w.english}</p>
-                              </details>
-                            )}
-
-                            {w.contextSentence && (
-                              <div className="word-bank-context">
-                                <span className="word-bank-context-label">
-                                  {sourceSentence
-                                    ? mode === "reading"
-                                      ? "Dans le texte"
-                                      : "Dans la transcription"
-                                    : "Exemple d’usage"}
-                                </span>
-                                <p lang="fr">
-                                  «{" "}
-                                  <InteractiveText
-                                    text={w.contextSentence}
-                                    targetWord={w.french}
-                                    showVocabularyLink={false}
-                                  />{" "}
-                                  »
-                                </p>
-                              </div>
-                            )}
-
-                            <div
-                              className="word-bank-footer"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <span className="small muted">
-                                {w.grammarFrench ||
-                                  w.notes ||
-                                  "Vocabulaire clé"}
                               </span>
-                              <button
-                                type="button"
-                                className="word-bank-action"
-                                aria-label={`Demander au tuteur IA à propos de ${w.french}`}
+                              {w.cefrLevel && <Badge>{w.cefrLevel}</Badge>}
+                              {w.partOfSpeech && (
+                                <span className={t.meta}>{w.partOfSpeech}</span>
+                              )}
+                            </div>
+                            <ControlGroup
+                              bare
+                              className={d.wordActions}
+                              aria-label={`Actions pour ${w.french}`}
+                            >
+                              <ControlButton
+                                variant="icon"
+                                tooltip={`Écouter ${w.french}`}
                                 onClick={() =>
-                                  openTutor({
-                                    context: {
-                                      kind: "word",
-                                      title: `Mot : ${w.french}`,
-                                      text: w.contextSentence || undefined,
-                                    },
-                                    draft: `Expliquez-moi « ${w.french} » dans cette phrase, avec des astuces pour l’utiliser aux examens.`,
+                                  void playFrenchAudio(w.french, {
+                                    source: { title: "Mot de la leçon" },
                                   })
                                 }
                               >
-                                <Sparkles size={15} />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-
-                      {!filteredWords.length && (
-                        <p
-                          className="small muted"
-                          style={{ textAlign: "center", padding: "16px 0" }}
-                        >
-                          {words.length === 0
-                            ? missingParts.includes("vocabulary")
-                              ? "Le vocabulaire n’est pas encore disponible. Survolez le texte pour enregistrer des expressions."
-                              : "Aucun mot-clé répertorié pour cette leçon. Survolez le texte pour enregistrer des expressions."
-                            : "Aucun mot ne correspond à ce filtre."}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-                {sideTab === "connectors" && (
-                  <div className="panel" style={{ padding: 19 }}>
-                    <div
-                      className="row between"
-                      style={{ alignItems: "center" }}
-                    >
-                      <div>
-                        <span className="eyebrow">ARTICULATIONS LOGIQUES</span>
-                        <h3 style={{ margin: "2px 0 0" }}>
-                          Connecteurs logiques
-                        </h3>
-                        <p className="small muted">
-                          Mots charnières organisant le raisonnement.
-                        </p>
-                      </div>
-                      <span className="badge small">
-                        {filteredConnectors.length} affiché
-                        {filteredConnectors.length > 1 ? "s" : ""}
-                      </span>
-                    </div>
-
-                    {/* Scope selector: Dans ce document vs Tout le référentiel */}
-                    <div
-                      className="connector-scope-filters"
-                      role="group"
-                      aria-label="Portée des connecteurs"
-                    >
-                      <button
-                        type="button"
-                        className={`connector-scope-btn ${connectorScope === "text" ? "active" : ""}`}
-                        onClick={() => {
-                          setConnectorScope("text");
-                          setSelectedCategory(null);
-                          setConnectorSearch("");
-                        }}
-                      >
-                        <Sparkles size={13} /> <span>Dans ce document</span>
-                        <small>{inTextConnectors.length}</small>
-                      </button>
-                      <button
-                        type="button"
-                        className={`connector-scope-btn ${connectorScope === "all" ? "active" : ""}`}
-                        onClick={() => {
-                          setConnectorScope("all");
-                          setSelectedCategory(null);
-                          setConnectorSearch("");
-                        }}
-                      >
-                        <Workflow size={13} /> <span>Tout le référentiel</span>
-                        <small>{allMergedConnectors.length}</small>
-                      </button>
-                    </div>
-
-                    <div className="word-bank-search-bar connector-search-bar">
-                      <Search size={14} color="var(--muted)" />
-                      <input
-                        type="text"
-                        placeholder="Rechercher un connecteur…"
-                        value={connectorSearch}
-                        onChange={(event) =>
-                          setConnectorSearch(event.target.value)
-                        }
-                        aria-label="Rechercher un connecteur"
-                      />
-                      {connectorSearch && (
-                        <button
-                          type="button"
-                          className="icon-button"
-                          aria-label="Effacer la recherche"
-                          onClick={() => setConnectorSearch("")}
-                          style={{ padding: 2 }}
-                        >
-                          <X size={13} />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Category filter badges */}
-                    <div
-                      className="connector-category-filters"
-                      role="group"
-                      aria-label="Filtrer par catégorie"
-                    >
-                      <button
-                        type="button"
-                        className={`filter-chip-btn ${!selectedCategory ? "active" : ""}`}
-                        onClick={() => {
-                          setSelectedCategory(null);
-                          setConnectorSearch("");
-                        }}
-                      >
-                        Tous <small>{baseConnectors.length}</small>
-                      </button>
-                      {categories
-                        .filter((cat) =>
-                          baseConnectors.some((x) => x.category === cat),
-                        )
-                        .map((cat) => {
-                          const count = baseConnectors.filter(
-                            (x) => x.category === cat,
-                          ).length;
-                          return (
-                            <button
-                              type="button"
-                              key={cat}
-                              className={`filter-chip-btn category-${cat} ${selectedCategory === cat ? "active" : ""}`}
-                              onClick={() => {
-                                setSelectedCategory(
-                                  selectedCategory === cat ? null : cat,
-                                );
-                                setConnectorSearch("");
-                              }}
-                            >
-                              <span>
-                                {cat === "consequence"
-                                  ? "Conséquence"
-                                  : cat.charAt(0).toUpperCase() + cat.slice(1)}
-                              </span>
-                              <small>{count}</small>
-                            </button>
-                          );
-                        })}
-                    </div>
-
-                    <div
-                      className="connector-items-scroll"
-                      style={{ marginTop: 14 }}
-                    >
-                      {filteredConnectors.map((c) => {
-                        const occurrences = sentences.filter((s) =>
-                          normalizeForSearch(s.frenchText).includes(
-                            normalizeForSearch(c.connector),
-                          ),
-                        );
-                        const isHovered =
-                          activeConnector &&
-                          normalizeForSearch(activeConnector) ===
-                            normalizeForSearch(c.connector);
-                        const isSaved = saved.has(c.connector);
-                        const contextExcerpt = occurrences[0]?.frenchText
-                          ? connectorExcerpt(
-                              occurrences[0].frenchText,
-                              c.connector,
-                            )
-                          : "";
-
-                        return (
-                          <div
-                            className={`connector-card interactive ${isHovered ? "active-hover" : ""}`}
-                            key={c.connector}
-                            data-connector-key={normalizeForSearch(c.connector)}
-                            onMouseEnter={() => setActiveConnector(c.connector)}
-                            onMouseLeave={() => setActiveConnector(null)}
-                            onClick={() => scrollToSentenceOrQuote(c.connector)}
-                          >
-                            {/* Top: The word is the HERO, buttons on the right */}
-                            <div
-                              className="row between connector-card-header"
-                              style={{ alignItems: "flex-start" }}
-                            >
-                              <div
-                                style={{
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: 3,
-                                }}
+                                <ListenIcon size={iconSize.md} />
+                              </ControlButton>
+                              <ControlButton
+                                variant="icon"
+                                tooltip={
+                                  isSaved
+                                    ? `${w.french} est déjà enregistré`
+                                    : `Retenir ${w.french}`
+                                }
+                                aria-pressed={isSaved}
+                                disabled={isSaved || pending}
+                                onClick={() => save(w.id)}
                               >
-                                <div
-                                  className="row"
-                                  style={{ gap: 8, alignItems: "center" }}
-                                >
-                                  <h4 className="connector-term" lang="fr">
-                                    <InteractiveText
-                                      text={c.connector}
-                                      showVocabularyLink={false}
-                                    />
-                                  </h4>
-                                  <span
-                                    className={`badge connector-${c.category}`}
-                                  >
-                                    {c.category}
-                                  </span>
-                                </div>
-                                <div
-                                  className="row"
-                                  style={{ gap: 6, alignItems: "center" }}
-                                >
-                                  <span
-                                    className={`occurrence-pill ${occurrences.length > 0 ? "in-text" : "general"}`}
-                                  >
-                                    {occurrences.length > 0
-                                      ? `${occurrences.length}× dans le texte`
-                                      : "Référentiel B1-C2"}
-                                  </span>
-                                  <span className="muted-badge">
-                                    {c.register}
-                                  </span>
-                                </div>
-                              </div>
-                              <div
-                                className="word-bank-actions"
-                                onClick={(e) => e.stopPropagation()}
+                                {isSaved ? (
+                                  <SavedWordIcon size={iconSize.md} />
+                                ) : (
+                                  <SaveWordIcon size={iconSize.md} />
+                                )}
+                              </ControlButton>
+                            </ControlGroup>
+                            {(w.definitionFrench || w.english) && (
+                              <span
+                                className={`${t.meta} ${d.wordMeaning}`}
+                                lang={w.definitionFrench ? "fr" : "en"}
                               >
-                                <button
-                                  type="button"
-                                  className="word-bank-action"
-                                  aria-label={`Prononcer « ${c.connector} »`}
-                                  onClick={() => {
-                                    void playFrenchAudio(c.connector, { source: { title: "Connecteur de la leçon" } });
-                                  }}
-                                >
-                                  <Volume2 size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className={`word-bank-action ${isSaved ? "is-saved" : ""}`}
-                                  aria-label={
-                                    isSaved
-                                      ? `« ${c.connector} » est déjà enregistré`
-                                      : `Retenir « ${c.connector} »`
-                                  }
-                                  aria-pressed={isSaved}
-                                  disabled={isSaved || pending}
-                                  onClick={() => {
-                                    save(c.connector, "connector");
-                                  }}
-                                >
-                                  {isSaved ? (
-                                    <Check size={15} />
-                                  ) : (
-                                    <BookmarkPlus size={15} />
-                                  )}
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Second Priority: The Explanation */}
-                            <p className="connector-card-explanation">
-                              <InteractiveText
-                                text={c.explanation}
-                                showVocabularyLink={false}
-                              />
-                            </p>
-
-                            {/* Third Priority: Real quote from the text if it appears in the lesson */}
-                            {contextExcerpt && (
-                              <div
-                                className="connector-text-quote"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  scrollToSentenceOrQuote(c.connector);
-                                }}
-                              >
-                                <span className="connector-text-quote-label">
-                                  Dans le texte
-                                </span>
-                                <p lang="fr">
-                                  «{" "}
+                                {w.definitionFrench ? (
                                   <InteractiveText
-                                    text={contextExcerpt}
-                                    targetWord={c.connector}
+                                    text={w.definitionFrench}
                                     showVocabularyLink={false}
-                                  />{" "}
-                                  »
-                                </p>
+                                  />
+                                ) : (
+                                  w.english
+                                )}
+                              </span>
+                            )}
+                            {open && (
+                              <div className={`${d.wordDetail} motion-unfold`}>
+                                {w.contextSentence && (
+                                  <div className={d.wordContext}>
+                                    <span className={t.label}>
+                                      {sourceSentence
+                                        ? mode === "reading"
+                                          ? "Dans le texte"
+                                          : "Dans la transcription"
+                                        : "Exemple d’usage"}
+                                    </span>
+                                    <span className={d.wordQuote} lang="fr">
+                                      «{" "}
+                                      <InteractiveText
+                                        text={w.contextSentence}
+                                        targetWord={w.french}
+                                        showVocabularyLink={false}
+                                      />{" "}
+                                      »
+                                    </span>
+                                  </div>
+                                )}
+                                {w.english && w.definitionFrench && (
+                                  <span
+                                    className={`${t.meta} ${d.wordEnglish}`}
+                                    lang="en"
+                                  >
+                                    <TranslateIcon
+                                      size={iconSize.xs}
+                                      aria-hidden="true"
+                                    />{" "}
+                                    {w.english}
+                                  </span>
+                                )}
+                                <div className={d.wordFoot}>
+                                  <span className={t.meta}>
+                                    {w.grammarFrench ||
+                                      w.notes ||
+                                      "Vocabulaire clé"}
+                                  </span>
+                                  <ControlButton
+                                    variant="icon"
+                                    tooltip={`Demander au tuteur IA à propos de ${w.french}`}
+                                    onClick={() =>
+                                      openTutor({
+                                        context: {
+                                          kind: "word",
+                                          title: `Mot : ${w.french}`,
+                                          text: w.contextSentence || undefined,
+                                        },
+                                        draft: `Expliquez-moi « ${w.french} » dans cette phrase, avec des astuces pour l’utiliser aux examens.`,
+                                      })
+                                    }
+                                  >
+                                    <AiIcon size={iconSize.md} />
+                                  </ControlButton>
+                                </div>
                               </div>
                             )}
-
-                            {/* Footer: AI Tutor button */}
-                            <div
-                              className="row between connector-card-footer"
-                              style={{ marginTop: 8 }}
-                            >
-                              <span className="small muted">
-                                {occurrences.length > 0
-                                  ? `${occurrences.length} occurrence${occurrences.length === 1 ? "" : "s"}`
-                                  : "Référentiel TCF/TEF"}
-                              </span>
-                              <button
-                                type="button"
-                                className="word-bank-action"
-                                aria-label={`Demander au tuteur IA à propos de ${c.connector}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openTutor({
-                                    context: {
-                                      kind: "lesson-sentence",
-                                      title: `Connecteur : ${c.connector}`,
-                                      text: contextExcerpt || c.explanation,
-                                    },
-                                    draft: `Expliquez-moi l’usage de « ${c.connector} » (${c.category}), avec des équivalents et des exemples d’examen.`,
-                                  });
-                                }}
-                              >
-                                <Sparkles size={15} />
-                              </button>
-                            </div>
-                          </div>
+                          </li>
                         );
                       })}
-                      {!filteredConnectors.length && (
-                        <p
-                          className="small muted"
-                          style={{ marginTop: 12, textAlign: "center" }}
-                        >
-                          {connectorScope === "text" &&
-                          inTextConnectors.length === 0
-                            ? missingParts.includes("connectors")
-                              ? "Les connecteurs de ce document ne sont pas encore disponibles. Consultez « Tout le référentiel » pour explorer."
-                              : "Aucun connecteur explicite détecté dans ce document. Consultez « Tout le référentiel » pour explorer."
-                            : "Aucun connecteur trouvé pour ce filtre."}
-                        </p>
-                      )}
+                    </ul>
+                    {!filteredWords.length && (
+                      <p className={`${t.meta} ${d.empty}`}>
+                        {words.length === 0
+                          ? missingParts.includes("vocabulary")
+                            ? "Le vocabulaire n’est pas encore disponible. Survolez le texte pour enregistrer des expressions."
+                            : "Aucun mot-clé répertorié pour cette leçon. Survolez le texte pour enregistrer des expressions."
+                          : "Aucun mot ne correspond à ce filtre."}
+                      </p>
+                    )}
+                  </SidePanel>
+                )}
+                {sideTab === "connectors" && (
+                  <SidePanel focus={layout === "focus"} className={d.sidePanel}>
+                    <div className={d.sideHead}>
+                      <div className={d.sideHeadCopy}>
+                        <h3 className={t.panelTitle}>Liens logiques</h3>
+                        <span className={t.meta}>
+                          Les mots charnières qui enchaînent les idées de ce
+                          texte.
+                        </span>
+                      </div>
+                      <Badge>{filteredConnectors.length}</Badge>
                     </div>
-                  </div>
+                    <SearchField
+                      label="Rechercher un connecteur"
+                      placeholder="Rechercher un connecteur…"
+                      value={connectorSearch}
+                      onChange={(event) =>
+                        setConnectorSearch(event.target.value)
+                      }
+                    />
+                    {categories
+                      .filter((cat) =>
+                        filteredConnectors.some((x) => x.category === cat),
+                      )
+                      .map((cat) => {
+                        const group = filteredConnectors.filter(
+                          (x) => x.category === cat,
+                        );
+                        return (
+                          <section
+                            key={cat}
+                            className={d.linkGroup}
+                            aria-label={categoryLabel(cat)}
+                          >
+                            <h4 className={`${t.label} ${d.linkGroupHead}`}>
+                              {categoryLabel(cat)}
+                              <span className={t.meta}>{group.length}</span>
+                            </h4>
+                            <ul className={d.wordList}>
+                              {group.map((c, index) => {
+                                const occurrences = sentences.filter((s) =>
+                                  normalizeForSearch(s.frenchText).includes(
+                                    normalizeForSearch(c.connector),
+                                  ),
+                                );
+                                const isSaved = saved.has(c.connector);
+                                const key = `link:${c.connector}`;
+                                const open = openWord === key;
+                                const contextExcerpt = occurrences[0]
+                                  ?.frenchText
+                                  ? connectorExcerpt(
+                                      occurrences[0].frenchText,
+                                      c.connector,
+                                    )
+                                  : "";
+                                return (
+                                  <li
+                                    key={c.connector}
+                                    className={`${d.wordRow} motion-enter`}
+                                    data-connector-text={c.connector}
+                                    style={
+                                      {
+                                        "--motion-order": Math.min(index, 8),
+                                      } as React.CSSProperties
+                                    }
+                                    data-connector-key={normalizeForSearch(
+                                      c.connector,
+                                    )}
+                                    data-open={open || undefined}
+                                    onMouseEnter={() =>
+                                      setActiveConnector(c.connector)
+                                    }
+                                    onMouseLeave={() =>
+                                      setActiveConnector(null)
+                                    }
+                                  >
+                                    <SurfaceButton
+                                      className={d.wordToggle}
+                                      aria-expanded={open}
+                                      aria-label={`${c.connector} : ${open ? "replier" : "voir dans le texte et en détail"}`}
+                                      onClick={() => {
+                                        setOpenWord(open ? null : key);
+                                        if (!open)
+                                          scrollToSentenceOrQuote(c.connector);
+                                      }}
+                                    />
+                                    <div className={d.wordHead}>
+                                      <span className={d.wordTerm} lang="fr">
+                                        <InteractiveText
+                                          text={c.connector}
+                                          showVocabularyLink={false}
+                                        />
+                                      </span>
+                                      <span className={t.meta}>
+                                        {occurrences.length > 0
+                                          ? `${occurrences.length}× dans le texte`
+                                          : "Référentiel"}
+                                        {c.register ? ` · ${c.register}` : ""}
+                                      </span>
+                                    </div>
+                                    <ControlGroup
+                                      bare
+                                      className={d.wordActions}
+                                      aria-label={`Actions pour ${c.connector}`}
+                                    >
+                                      <ControlButton
+                                        variant="icon"
+                                        tooltip={`Prononcer « ${c.connector} »`}
+                                        onClick={() =>
+                                          void playFrenchAudio(c.connector, {
+                                            source: {
+                                              title: "Connecteur de la leçon",
+                                            },
+                                          })
+                                        }
+                                      >
+                                        <ListenIcon size={iconSize.md} />
+                                      </ControlButton>
+                                      <ControlButton
+                                        variant="icon"
+                                        tooltip={
+                                          isSaved
+                                            ? `« ${c.connector} » est déjà enregistré`
+                                            : `Retenir « ${c.connector} »`
+                                        }
+                                        aria-pressed={isSaved}
+                                        disabled={isSaved || pending}
+                                        onClick={() =>
+                                          save(c.connector, "connector")
+                                        }
+                                      >
+                                        {isSaved ? (
+                                          <SavedWordIcon size={iconSize.md} />
+                                        ) : (
+                                          <SaveWordIcon size={iconSize.md} />
+                                        )}
+                                      </ControlButton>
+                                    </ControlGroup>
+                                    <span
+                                      className={`${t.meta} ${d.wordMeaning}`}
+                                    >
+                                      <InteractiveText
+                                        text={c.explanation}
+                                        showVocabularyLink={false}
+                                      />
+                                    </span>
+                                    {open && (
+                                      <div
+                                        className={`${d.wordDetail} motion-unfold`}
+                                      >
+                                        {contextExcerpt && (
+                                          <div className={d.wordContext}>
+                                            <span className={t.label}>
+                                              Dans le texte
+                                            </span>
+                                            <span
+                                              className={d.wordQuote}
+                                              lang="fr"
+                                            >
+                                              «{" "}
+                                              <InteractiveText
+                                                text={contextExcerpt}
+                                                targetWord={c.connector}
+                                                showVocabularyLink={false}
+                                              />{" "}
+                                              »
+                                            </span>
+                                          </div>
+                                        )}
+                                        <div className={d.wordFoot}>
+                                          <span className={t.meta}>
+                                            {occurrences.length > 0
+                                              ? `${occurrences.length} occurrence${occurrences.length === 1 ? "" : "s"}`
+                                              : "Référentiel TCF/TEF"}
+                                          </span>
+                                          <ControlButton
+                                            variant="icon"
+                                            tooltip={`Demander au tuteur IA à propos de ${c.connector}`}
+                                            onClick={() =>
+                                              openTutor({
+                                                context: {
+                                                  kind: "lesson-sentence",
+                                                  title: `Connecteur : ${c.connector}`,
+                                                  text:
+                                                    contextExcerpt ||
+                                                    c.explanation,
+                                                },
+                                                draft: `Expliquez-moi l’usage de « ${c.connector} » (${c.category}), avec des équivalents et des exemples d’examen.`,
+                                              })
+                                            }
+                                          >
+                                            <AiIcon size={iconSize.md} />
+                                          </ControlButton>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </section>
+                        );
+                      })}
+                    {!filteredConnectors.length && (
+                      <p className={`${t.meta} ${d.empty}`}>
+                        {connectorScope === "text" &&
+                        inTextConnectors.length === 0
+                          ? missingParts.includes("connectors")
+                            ? "Les connecteurs de ce document ne sont pas encore disponibles."
+                            : "Aucun connecteur explicite détecté dans ce document."
+                          : "Aucun connecteur ne correspond à cette recherche."}
+                      </p>
+                    )}
+                    <Toggle
+                      layout="row"
+                      label="Tout le référentiel"
+                      hint={`Ajouter les ${allMergedConnectors.length} connecteurs utiles au TCF / TEF, au-delà de ce texte.`}
+                      checked={connectorScope === "all"}
+                      onChange={(event) => {
+                        setConnectorScope(
+                          event.target.checked ? "all" : "text",
+                        );
+                        setSelectedCategory(null);
+                        setConnectorSearch("");
+                      }}
+                    />
+                  </SidePanel>
                 )}
                 {sideTab === "analysis" && (
-                  <FullAnalysisView
-                    analysis={deepAnalysis}
-                    loading={loadingAnalysis}
-                    onRefresh={() => void fetchDeepAnalysis(true)}
-                    skill={mode}
-                    onSelectSentence={scrollToSentenceOrQuote}
-                  />
+                  <SidePanel focus={layout === "focus"} className={d.sidePanel}>
+                    <FullAnalysisView
+                      analysis={deepAnalysis}
+                      loading={loadingAnalysis}
+                      onRefresh={() => void fetchDeepAnalysis(true)}
+                      skill={mode}
+                      onSelectSentence={scrollToSentenceOrQuote}
+                    />
+                  </SidePanel>
                 )}
                 {sideTab === "notes" && (
-                  <div className="panel lesson-notes">
-                    <h3>Mes notes</h3>
-                    <p className="small muted">
-                      Vos notes restent sur cet appareil.
-                    </p>
-                    <textarea
+                  <SidePanel
+                    focus={layout === "focus"}
+                    className={`lesson-notes ${d.sidePanel}`}
+                  >
+                    <div className={d.sideHeadCopy}>
+                      <h3 className={t.panelTitle}>Mes notes</h3>
+                      <span className={t.meta}>
+                        Vos notes restent sur cet appareil.
+                      </span>
+                    </div>
+                    <TextArea
+                      label="Notes de la leçon"
+                      status="Enregistré automatiquement"
                       value={notes}
                       onChange={(event) => {
                         setNotes(event.target.value);
@@ -1935,16 +2035,13 @@ export default function StudyDesk({
                       }}
                       placeholder="Idées principales, mots à revoir, questions…"
                     />
-                    <span className="small muted">
-                      Enregistré automatiquement
-                    </span>
-                  </div>
+                  </SidePanel>
                 )}
               </>
             )}
           </aside>
         )}
       </div>
-    </div>
-  ));
+    </div>,
+  );
 }

@@ -109,6 +109,16 @@ import {
   Info,
   AudioWaveform,
   Type,
+  Eraser,
+  CircleHelp,
+  Quote,
+  Crosshair,
+  Workflow,
+  Tag,
+  Hash,
+  PanelRightClose,
+  PanelRightOpen,
+  BookmarkPlus,
 } from "lucide-react";
 
 export {
@@ -304,6 +314,23 @@ export const InferenceIcon = Brain;
 
 /** A choice that is chosen, in a list of choices (12.15, the activity creator). */
 export const SelectedIcon = CircleCheck;
+
+/* 12.4, the reading series: finish the test, clear a choice, a question with no answer, the proof
+ * in the document, and a task to train on next. */
+export const FinishIcon = ClipboardCheck;
+export const ClearChoiceIcon = Eraser;
+export const UnansweredIcon = CircleHelp;
+export const EvidenceIcon = Quote;
+export const TrainTaskIcon = Crosshair;
+
+/* 12.4, the lesson desk: the reading tools (connectors, key words, numbers) and the side panel. */
+export const ConnectorIcon = Workflow;
+export const KeywordIcon = Tag;
+export const NumbersIcon = Hash;
+export const HidePanelIcon = PanelRightClose;
+export const ShowPanelIcon = PanelRightOpen;
+/** Keep a word of the lesson in my vocabulary; once kept it shows SavedWordIcon. */
+export const SaveWordIcon = BookmarkPlus;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

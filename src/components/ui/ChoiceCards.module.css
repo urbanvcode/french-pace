@@ -48,10 +48,12 @@
   opacity: 0.6;
   cursor: wait;
 }
+/* A screen of one competence sets --choice-accent to its colour (12.4): the chosen card then takes a
+ * soft tint and a ring of that colour instead of charcoal. Unset, it stays as before. */
 .selected {
-  border-color: var(--ink);
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  border-color: var(--choice-accent, var(--ink));
+  background: var(--choice-accent-fill, var(--surface-raised));
+  box-shadow: inset 0 0 0 1px var(--choice-accent, var(--ink));
 }
 .indicator {
   flex-shrink: 0;
@@ -63,9 +65,9 @@
   border-radius: var(--r-circle);
 }
 .selected .indicator {
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--on-action);
+  background: var(--choice-accent, var(--action));
+  border-color: var(--choice-accent, var(--action));
+  color: var(--choice-on-accent, var(--on-action));
 }
 .copy {
   display: grid;
