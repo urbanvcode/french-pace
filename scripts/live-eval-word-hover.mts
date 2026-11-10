@@ -8,6 +8,8 @@
 //   --phases list       hover-new,hover-learner,model,hover-after (default: all)
 //   --only id,id        only these items (the smoke test)
 //   --jobs N  --max-calls N  --max-minutes N   (model phase; required when it runs)
+//   --asks N            asks per item in the model phase, 1 to 3 (default 3)
+//   phases also: profile (the GET step by step, no model)
 //
 // Hover goes through the real GET /api/vocabulary/search handler, with the browser's own steps around it
 // (tokens, elision, sentence choice, built-ins, the popup's choice of line) copied from InteractiveText.tsx.
@@ -28,6 +30,7 @@ const vocabFile = arg("--vocab");
 const phases = new Set((arg("--phases") ?? "hover-new,hover-learner,model,hover-after").split(","));
 const only = new Set((arg("--only") ?? "").split(",").filter(Boolean));
 const parallel = Number(arg("--jobs") ?? 6);
+const askCount = Math.min(3, Math.max(1, Number(arg("--asks") ?? 3))); // 1: only the first click, for single-call timing
 const maxCalls = Number(arg("--max-calls") ?? 0);
 const deadline = Date.now() + Number(arg("--max-minutes") ?? 0) * 60_000;
 if (!setFile || !outDir) throw new Error("--set and --out are required.");
@@ -250,7 +253,7 @@ if (phases.has("model")) {
   const worker = async () => {
     while (queue.length && !stopped()) {
       const entry = queue.shift()!;
-      for (const askNumber of [1, 2, 3]) {
+      for (const askNumber of [1, 2, 3].slice(0, askCount)) {
         if (stopped()) break;
         await ask(entry, askNumber);
       }
@@ -261,6 +264,36 @@ if (phases.has("model")) {
   run.models = [...new Set(calls.map((call) => call.model))];
   run.reasoning = [...new Set(calls.map((call) => call.reasoning))];
   run.stopReason = stopReason || null;
+}
+if (phases.has("profile")) {
+  // Where the GET's time goes, step by step, on the same items (no model).
+  const [{ analyzeFrenchForm }, { contextualPartOfSpeech }, { findSavedLexicalMatches }, { vocabularyCatalog }, { cachedContextHelp }] = await Promise.all([
+    import("../src/lib/french-morphology"),
+    import("../src/lib/lexical-context"),
+    import("../src/lib/lexical-lookup"),
+    import("../src/lib/vocabulary-catalog"),
+    import("../src/lib/server/word-context-help"),
+  ]);
+  const time = async <T,>(work: () => Promise<T> | T) => {
+    const started = performance.now();
+    await work();
+    return performance.now() - started;
+  };
+  for (const entry of plan) {
+    const context = sentenceContext(entry.item.block || entry.item.sentence, entry.word).slice(0, 1200);
+    let words: Awaited<ReturnType<typeof db.vocabularyItem.findMany>> = [];
+    record({
+      phase: "profile",
+      id: entry.item.id,
+      word: entry.word,
+      morphologyMs: await time(() => analyzeFrenchForm(entry.word)),
+      partOfSpeechMs: await time(() => contextualPartOfSpeech(entry.word, context)),
+      readCardsMs: await time(async () => (words = await db.vocabularyItem.findMany({ where: { saved: true } }))),
+      catalogMs: await time(() => vocabularyCatalog(words)),
+      savedMatchesMs: await time(() => findSavedLexicalMatches(entry.word, undefined, false, false, context)),
+      contextHelpMs: await time(() => cachedContextHelp(entry.word, context)),
+    });
+  }
 }
 if (phases.has("hover-after")) {
   await hoverPass("hover-after", 1);

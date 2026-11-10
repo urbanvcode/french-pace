@@ -7405,3 +7405,72 @@ What a learner feels: a popup that answers before the eye moves on (reading a wo
 | Second pass served from cache | ≥ 99%, server ≤ 50 ms | |
 
 **How it's run.** `scripts/live-eval-word-hover.mts` through `scripts/live-eval.mjs --word-hover`, on a throwaway database. Hover goes through the real GET route handler, with the browser's steps (tokens, elision, `sentenceContext` on the block, built-ins, the popup's choice of line) copied from `InteractiveText.tsx`, in two states: a new learner (no saved words), and the learner's saved vocabulary (the saved cards copied from the study app into the throwaway database only, never into the repo). The model goes through the real `/api/vocabulary/context` route on Codex `gpt-6-luna` only, with the Luna lock, up to 6 at once: ask 1 as the click does it, asks 2 and 3 with `force`, then hover again to read the saved answer. Times per stage: browser built-ins, the GET (lookup, morphology, database), the model call, and render-ready (180 ms plus the rest; no browser paint is measured).
+
+### H.1 results: today's hover against the targets (10 Nov 2026)
+
+**In short.** Hover never asks a model, and there is no dictionary behind it. A new learner gets no meaning for 115 of 123 words. With the learner's own 759 saved cards, 50 of 123 get no meaning and 23 get a sense that's wrong for the sentence, because a card lists every sense and the first one shows. Once « Vérifier le sens » has been clicked for that word in that sentence, hover shows the model's answer, and it's right 91% of the time. Most of what's left wrong comes from one bug: the app sends the sentence holding the **first** match of the word in the text block, by substring, so « fin » finds « enfin » and « a » finds « la ».
+
+Three states were measured on the same 123 items: **new learner** (no saved words), **learner** (the 759 saved cards copied from the study app into the throwaway database), and **after a check** (the learner state once « Vérifier le sens » has run for each item, as a learner who clicked it would see on the next hover).
+
+| Measure | Target | New learner | Learner | After a check | Model check (ask 1) |
+|---|---|---:|---:|---:|---:|
+| First meaning, cold, median / p95 | ≤ 450 / ≤ 900 ms | 181 / 181 ms, but empty | **345 / 741 ms** | 360 / 795 ms | **12.1 / 16.4 s** at 6 at once; 6.3 s median, 15.6 s max one at a time (10 checks) |
+| First meaning, warm, median / p95 | ≤ 250 / ≤ 350 ms | 181 ms | 180 ms within 60 s (browser cache, by the code); **392 / 887 ms** after 60 s | 376 / 817 ms after 60 s | — |
+| Right or acceptable | ≥ 90% | **8 (7%)** | **50 (41%)** | 117 (95%) | 113 (92%) |
+| Right | ≥ 80% | **4 (3%)** | **34 (28%)** | 112 (91%) | 109 (89%) |
+| Wrong for the context | ≤ 5% | 0 | **21 (17%)** | 4 (3%) | 5 (4%) |
+| Wrong outright | ≤ 1% | 0 | **2 (1.6%)** | 0 | **2 (1.6%)** |
+| No meaning shown | ≤ 3% | **115 (93%)** | **50 (41%)** | 2 (1.6%) | **3 (2.4%)**, refusals on a sentence without the word |
+| Errors | ≤ 2% | 0 | 0 | 0 | 0 of 377 calls |
+| Steady over 3 asks (same judgement and lemma) | ≥ 95% | deterministic | deterministic | — | **98 of 123 (80%)**; same judgement 116 (94%) |
+| Second pass from cache, server | ≥ 99%, ≤ 50 ms | — | — | 117 of 117 from the saved answer, **197 ms** median | — |
+
+Bold misses a target. Times are in-process: the real route handler, no HTTP, no Next.js, no browser paint; render-ready is 180 ms of wait plus the handler. Hover is identical on its second pass, as nothing in it varies.
+
+**Steadiness, read by hand.** Of the 25 items the fixed rule calls unsteady, 18 changed only the lemma's spelling (« suite à » or « suite », a blank lemma, « en feu » or « feu »). A real change of sense: 7, and 5 of those were on items given the wrong sentence (« a », « en », « y », « si », « bien que »); the other two are « titres » (headlines, then titles) and « il faut s'attendre » (must, then to be expected).
+
+**By kind, learner state** (right / acceptable / wrong for context / wrong / empty): several senses 7/3/12/0/12 of 34; verbs 11/2/1/0/1 of 15; pronominal 5/2/2/0/3 of 12; idioms 1/3/4/0/8 of 16; elided 1/1/0/0/4 of 6; names 0/0/0/0/6 of 6; numbers 1/0/0/0/4 of 5; faux amis 2/1/0/0/9 of 12; sentence start 2/1/1/0/2 of 6; common 4/3/1/2/1 of 11. Faux amis were never shown wrong: they were mostly shown nothing.
+
+**The 10 clearest wrong-for-context hovers (learner state).**
+1. « Les **cours** de la Bourse de Sao Paulo s'envolent » → "courtyard; yard" (share prices).
+2. « diffuser des **cours** » → "courtyard; yard" (classes).
+3. « pourra frapper à **plus** de 800 kilomètres » → "pleased / appealed to": the morphology reads « plus » as plaire's passé simple and finds the plaire card. Judged wrong outright; the same for « ne soit **plus** respecté ».
+4. « Il s'**agit** d'une diplomate » → "acted / took action": the elision split drops « s' », so it's agir (labelled passé simple).
+5. « une **pièce** d'identité » → "a room".
+6. « Donald Trump **compte** téléphoner » → "account; bill; calculation…" (intends to).
+7. « le plus gros **volet** de sanctions » → "shutter; window shutter".
+8. « **faute** de quoi les fichiers seront purgés » → "a mistake; an error" (otherwise).
+9. « On voit **bien** que… » → the word is taken into the connector « bien que » → "although". The model then gets « bien que » too and says "that" or "although".
+10. « L'État de **droit** » → "straight, right, just"; the check, sent another sentence of the block, says "human rights".
+
+Also: « car » at the start of a sentence → "coach; bus"; « remis » (a prize) → "put back"; « ce qui se **passe** » → "pass / spend"; « quand **même** » → "same; even"; « **eu** égard à » → "had".
+
+**The wrong sentence, the cause of most model misses.** 11 of 123 items (9%) get another sentence from a five-sentence block; in a whole news story it can only be more. Of the model's 14 answers at ask 1 that weren't right, 11 were on those items: 3 were « no meaning in this sentence », 2 were nonsense (« si » → "attached" from « ci-joint », « en » → "for Pedro Sanchez"), 2 were acceptable, and 4 were right for the sentence it was given (« plus » → "most", « fin » → "finally" from « enfin », « même » → "even"). On the 112 items given the right sentence, the check was right or acceptable on 111; the miss is « bien que » (fix 4).
+
+**Where the time goes.**
+- Hover: a fixed 180 ms wait, then one GET. With no saved words the GET takes about 1 ms; the first one in a process takes 680 ms to load `node-lefff`.
+- With 759 saved cards the GET takes 165 ms median, up to 730 ms: about 80 ms reading every saved card (the 2 s snapshot runs out between two hovers), about 80 ms rebuilding the catalog, and the rest matching and preparing cards, 190–580 ms in all for the card step (`profile` phase). The saved answer is about 1 ms, the morphology under 1 ms once loaded.
+- The model: one call per check, 377 calls for 369 checks (8 re-asks or repairs). About 6 s alone, 12 s when 6 run at once. Today it only runs on a click, and its answer shows on the next hover.
+
+### H.1 proposed fixes, ranked (nothing built; waiting for the manager's go)
+
+| # | Fix | Should gain | Risk |
+|---|---|---|---|
+| 1 | **Send the hovered word's own sentence**: the position of the token, not the first substring match in the block (`sentenceContext`, every hover and menu caller in `InteractiveText.tsx`) | the 11 wrong-sentence items; 11 of the model's 14 misses; part of the hover misses | low; one function, used by hover, the menu and the check |
+| 2 | **A meaning in context on hover, without the click**: show the local answer at once, then ask the model once per word + sentence after a short rest on the word (about 600 ms), save it as today, and replace the line when it arrives | hover right from 28% (learner) and 3% (new) towards the 91% seen after a check | Luna load: one call per new word and sentence hovered, so it needs a rest threshold, no duplicates, a cap per minute and a place in the queue ahead of long jobs; the refined line takes 6–12 s; the line mustn't jump while being read; on paid keys it would cost |
+| 3 | **A first answer for words not saved**: a small built-in French–English list by frequency, labelled as a dictionary answer | new learner: no meaning from 93% to low | the list's licence and size; first senses can be wrong for the context, so it leans on 2 |
+| 4 | **Keep pronominal verbs and fixed expressions whole**: send « s'agit », « se passe », and look up « en train de », « quand même », « peu à peu », « faute de quoi », « loin du compte » as one; don't swallow « bien » into « bien que » after « voir » | about 8 items in the set | the tokenizer also counts words for karaoke and highlights |
+| 5 | **Morphology: prefer the likely reading** (« plus » after « à », « de », « ne » is the adverb; present before passé simple; « vit » the verb) | 3–4 items, including both wrong-outright ones | low |
+| 6 | **Faster lookup**: keep the saved-card catalog in memory and rebuild it when vocabulary changes, instead of re-reading it every 2 s | GET from 165–730 ms to a few ms: warm and cold hover near 200 ms | low; the vocabulary-changed event already exists |
+| 7 | **Steadiness**: keep the first answer for a word + sentence (as today), normalise the lemma, and show a recheck as a change, not a silent swap | the 7 real sense changes; most go with 1 | low |
+| 8 | **A deadline and a fallback for the check** (today 300 s with no message until then) | nothing measured here: 0 failures in 377 calls | low |
+
+Fixes 1, 5 and 6 are small and safe; 2 is the one that moves hover's quality, and it needs the user's view on load and on what the popup shows while it waits.
+
+**Limits.** One judge (me), with patterns written before the run; the rule for lists of senses (the first sense decides « right », the right sense later in the list is « acceptable ») was set while judging run 1, before the model's answers were read. One learner's vocabulary. Blocks of up to five sentences. Timing in-process, without HTTP or a browser; the check's timing at 6 at once is slower than a single click. The new-learner and learner states share one throwaway database, in that order.
+
+**Run.** 369 checks on 377 calls, then 10 single checks on 11 calls, all `gpt-6-luna` at `medium`, from the app's own call records; no other model, no Sol, Gemini or paid credits. The Luna lock was held from 11:46 to 12:04 (+05:30) and released. Raw data in `E:\Generation\fp-work\H.1-data\`: `run-1\records.jsonl` (every hover and check), `judged.jsonl`, `summary.json`, `run-single\` (single checks and the profile), `manual.json` (30 hand judgements), the set and its source. The saved cards were copied only into the throwaway database, not into the repo or the data folder.
+
+**Re-run.** `FRENCHPREP_LIVE_EVAL=1 node scripts/live-eval.mjs --word-hover --set <set> --out <dir> --vocab <a copy of a database> --jobs 6 --max-calls 480 --max-minutes 60` with the Luna lock, then `node scripts/h1-hover-score.mjs --set <set> --run <dir> --manual <manual.json> --review <review.json>`. Hover-only phases (`--phases hover-new,hover-learner,profile`) make no model call.
+
+**Added:** `scripts/live-eval-word-hover.mts`, `scripts/h1-hover-score.mjs`, `--word-hover` in `scripts/live-eval.mjs`. No app code changed; no tests run, as nothing in the app moved.
