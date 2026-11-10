@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test } from "./fixtures";
-import { seedProgress } from "./progress-fixture";
+import { clearProgress, seedProgress } from "./progress-fixture";
 
 /**
  * Review evidence for « Mes progrès » (12.14). Runs only when FRENCHPREP_PROGRESS_SHOTS_DIR is set:
@@ -17,11 +17,11 @@ for (const theme of ["light", "dark"] as const)
       await page.addInitScript((value) => localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" })), theme);
       const shot = (name: string) =>
         page.screenshot({ path: path.join(dir!, `${name}-${theme}-${width}.png`), fullPage: true });
-      await page.goto("/");
-      await page.locator("summary", { hasText: "Mes progrès" }).click();
-      await page.waitForTimeout(700);
-      await shot("old-home-fold");
-          await page.goto("/progress");
+      await page.goto("/progress");
       await page.waitForTimeout(900);
       await shot("progress");
+      await clearProgress();
+      await page.goto("/progress");
+      await page.waitForTimeout(900);
+      await shot("progress-empty");
     });

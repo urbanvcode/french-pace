@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { JobMark, type JobMarkState } from "@/components/ui/ActivityMarks";
 import ControlButton, {
   ControlGroup,
@@ -90,6 +90,13 @@ export default function JobQueueRow({
   onOpen: (open: boolean) => void;
 }) {
   const [manual, setManual] = useState(false);
+  // Finished while its row was in view: the mark blooms once. A row already done stays still.
+  const seen = useRef(job.status);
+  const [justDone, setJustDone] = useState(false);
+  useEffect(() => {
+    if (job.status === "completed" && seen.current !== "completed") setJustDone(true);
+    seen.current = job.status;
+  }, [job.status]);
   const [response, setResponse] = useState("");
   const act = (action: string) => {
     // The learner's own action settles the row. A job only moving on by itself leaves it open.
@@ -109,6 +116,7 @@ export default function JobQueueRow({
         <JobMark
           state={MARKS[job.status] ?? "queued"}
           progress={jobProgress(job)}
+          fresh={justDone}
         />
         <span className={s.rowText}>
           {job.onOpen ? (

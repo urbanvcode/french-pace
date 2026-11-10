@@ -16,9 +16,12 @@ import {
   ContinueIcon,
   CorrectIcon,
   DurationIcon,
+  PlanIcon,
+  PlannerIcon,
   TodayIcon,
   iconSize,
 } from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import t from "@/components/ui/Type.module.css";
 import s from "./ScheduleSetup.module.css";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
@@ -239,7 +242,9 @@ export default function ScheduleSetup({
   return (
     <div className={s.wizard} data-part="setup">
       <header className={s.head}>
-        <span className={t.label}>Votre prochain chapitre</span>
+        <SectionHeading as="span" icon={PlanIcon} tone="flag-1">
+          Votre prochain chapitre
+        </SectionHeading>
         <h1 className={t.pageTitle}>Un objectif. Votre rythme.</h1>
         <p className={t.meta}>Construisez un parcours de français qui trouve sa place dans votre quotidien.</p>
       </header>
@@ -396,7 +401,7 @@ export default function ScheduleSetup({
                 {route.phases.map((phase, i) => (
                   <li key={i}>
                     <span className={t.label}>Phase {i + 1}</span>
-                    <span className={t.body}>{phase.name}</span>
+                    <span className={`${t.body} ${s.phaseName}`}>{phase.name}</span>
                     <span className={t.meta}>{phase.focus}</span>
                   </li>
                 ))}
@@ -418,7 +423,9 @@ export default function ScheduleSetup({
           )}
         </Surface>
         <Surface as="aside" material="panel" padding="none" className={s.summary} aria-live="polite" aria-label="Votre parcours en direct">
-          <span className={t.label}>Votre parcours en direct</span>
+          <SectionHeading as="span" icon={PlannerIcon} tone="flag-3">
+            Votre parcours en direct
+          </SectionHeading>
           <p className={s.route}>
             {currentLevel} <span aria-hidden="true">→</span> {targetLevel}
           </p>

@@ -35,6 +35,21 @@ async function seed() {
           cefrLevel: "A2",
           guidance: "Une consigne.",
           checked: past,
+          // The day's thread, so « Fil du jour » is checked too (12.13b).
+          brief: {
+            version: "brief-v1",
+            threadId: `thread-${index}`,
+            dayRole: (["input", "grammar", "output"] as const)[n],
+            theme: "Le logement",
+            mission:
+              n === 0
+                ? { topic: "Trouver un logement", situation: "Vous visitez un appartement et posez vos questions au propriétaire." }
+                : undefined,
+            targets: { words: ["un loyer", "les charges", "un bail"], grammarTitle: "Les questions avec est-ce que" },
+            operation: "discover",
+            sourceActivityIds: [],
+            successEvidence: "Trois questions posées.",
+          },
         }));
     return {
       dateKey,
@@ -350,7 +365,8 @@ for (const theme of ["light", "dark"])
     // User, 2026-11-08, dark: an inner box in the search field and grey boxes behind every title.
     await open(page, theme, 1440);
     await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
-    await expect(page.locator("input[type=search]")).toBeVisible();
+    // Scoped to the Planifier: 12.18 made the global search an input[type=search] too.
+    await expect(page.locator("[data-part=planifier] input[type=search]")).toBeVisible();
     // The search field and the titles, as reported. The status pills, date buttons and native date
     // inputs in the same table are stage 4's (PROGRESS, 12.13 remake).
     expect(await readPaintedBoxes(page, ["label[class*=search]", "td[class*=activity]"])).toEqual([]);
@@ -370,6 +386,118 @@ for (const theme of ["light", "dark"])
     // Today is marked with a badge, not an underline.
     await expect(page.locator("[data-part=week] [aria-current=date]").getByText("Aujourd’hui")).toBeVisible();
   });
+
+// The readability pass (10 Nov): heading icons in colour, one lead per panel, names over quieter
+// meta, long explanations behind an info tip, the popup's headings in its competence, nothing idle.
+// No sideways scroll at 1440, 1024, 768 and 390 is the last test of this file, light and dark.
+test.describe("readability", () => {
+  async function studyDay(p: Page) {
+    await p.getByRole("button", { name: "Semaine suivante", exact: true }).first().click();
+    await p.locator("[data-part=week-day]").first().click();
+  }
+
+  for (const theme of ["light", "dark"])
+    test(`the design language holds with the info tips open: ${theme}`, async ({ page }) => {
+      await open(page, theme, 1440);
+      await expectConformance(page, ["[data-part=planifier]"], [
+        { name: "path card's tip", open: async (p) => p.locator("[data-part=planifier] [data-info-tip]").first().focus() },
+        { name: "a study day", open: studyDay },
+      ]);
+    });
+
+  for (const theme of ["light", "dark"])
+    test(`each panel's heading has an icon in colour: ${theme}`, async ({ page }) => {
+      await open(page, theme, 1440);
+      await studyDay(page);
+      const regions = [
+        page.getByRole("region", { name: "Mon parcours" }),
+        page.locator("section[aria-label^='Semaine ']").first(),
+        page.getByRole("region", { name: "Vos compétences" }),
+        page.getByRole("region", { name: "Séance" }),
+        page.getByRole("region", { name: "Fil du jour" }),
+      ];
+      for (const region of regions) {
+        const heading = region.locator("[data-tone]").first();
+        await expect(heading.locator("svg")).toBeVisible();
+        const [icon, words] = await heading.evaluate((el) => [
+          getComputedStyle(el.querySelector("svg")!).color,
+          getComputedStyle(el).color,
+        ]);
+        expect(icon, (await region.getAttribute("aria-label")) || "panel").not.toBe(words);
+      }
+      for (const [view, name] of [["Semaine", "week-agenda"], ["Mois", "calendar"]] as const) {
+        await page.getByRole("tab", { name: view, exact: true }).click();
+        await expect(page.locator(`[data-part=${name}] [data-tone] svg`).first(), view).toBeVisible();
+      }
+    });
+
+  test("one thing leads: the validated time over the planned, a day's name over its meta", async ({ page }) => {
+    await open(page, "light", 1440);
+    const summary = page.locator("[data-part=skill-summary]");
+    const [lead, rest] = await Promise.all(
+      [summary.locator("strong"), summary.locator("span")].map((el) =>
+        el.evaluate((node) => ({ size: parseFloat(getComputedStyle(node).fontSize), colour: getComputedStyle(node).color })),
+      ),
+    );
+    expect(lead.size).toBeGreaterThan(rest.size * 1.2);
+    expect(rest.colour).not.toBe(lead.colour);
+    const row = page.locator("[data-part=week-day]").first();
+    const [name, meta] = await row.evaluate((button) =>
+      [...button.querySelectorAll(":scope > span:first-child > span")].map((node) => {
+        const s = getComputedStyle(node);
+        const r = node.getBoundingClientRect();
+        return { weight: Number(s.fontWeight), colour: s.color, top: r.top, bottom: r.bottom };
+      }),
+    );
+    expect(name.weight).toBe(500);
+    expect(meta.top).toBeGreaterThanOrEqual(name.bottom - 1);
+    expect(meta.colour).not.toBe(name.colour);
+  });
+
+  test("long explanations sit behind an info tip, reachable by keyboard", async ({ page }) => {
+    await open(page, "light", 1440);
+    const journey = page.getByRole("region", { name: "Mon parcours" });
+    await expect(journey.getByText("pas un temps chronométré", { exact: false })).toHaveCount(0);
+    await journey.locator("[data-info-tip]").focus();
+    await expect(page.getByRole("tooltip")).toContainText("pas une certification CECR");
+  });
+
+  for (const theme of ["light", "dark"])
+    test(`an activity's popup: headings in its competence, readable: ${theme}`, async ({ page }) => {
+      await open(page, theme, 1440);
+      await studyDay(page);
+      await page.getByRole("button", { name: /^Voir les consignes/ }).first().click();
+      const dialog = page.locator("dialog:modal");
+      await expect(dialog).toBeVisible();
+      for (const name of ["Votre mission", "La méthode", "À la fin de l’activité"]) {
+        const heading = dialog.getByRole("heading", { name, exact: true });
+        await expect(heading).toHaveAttribute("data-tone", /^(listening|speaking|reading|writing|grammar|vocabulary)$/);
+        await expect(heading.locator("svg")).toBeVisible();
+      }
+      // The shelf moves into an open modal; its count badge isn't the popup's text (as in 12.18).
+      await page.addStyleTag({ content: "[data-shelf] { visibility: hidden !important; }" });
+      await page.waitForTimeout(400);
+      const readings = await measure(page, ["dialog[open]"]);
+      expect(readings.length).toBeGreaterThan(5);
+      expect(readings.filter((r) => r.ratio < r.needs), "text below its minimum").toEqual([]);
+    });
+
+  test("the panels arrive in order, and nothing runs while idle", async ({ page }) => {
+    await open(page, "light", 1440);
+    const order = await page
+      .locator("[data-part=planifier] section.motion-enter")
+      .evaluateAll((all) => all.map((el) => Number(getComputedStyle(el).getPropertyValue("--motion-order") || 0)));
+    expect(order.slice(0, 3)).toEqual([0, 1, 2]);
+    await page.waitForTimeout(2000);
+    const running = await page.evaluate(() =>
+      document.getAnimations().filter((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
+        return a.playState === "running" && !!target?.closest("[data-part=planifier]");
+      }).length,
+    );
+    expect(running).toBe(0);
+  });
+});
 
 test("every width and theme: no sideways scroll, every feature reachable", async ({ page }) => {
   test.setTimeout(180_000);

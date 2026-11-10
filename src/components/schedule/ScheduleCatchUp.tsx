@@ -3,7 +3,9 @@ import { useState } from "react";
 import Chip from "@/components/ui/Chip";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
-import { CorrectIcon, DurationIcon, iconSize } from "@/components/ui/icons";
+import { CorrectIcon, DurationIcon, LaterIcon, iconSize } from "@/components/ui/icons";
+import InfoTip from "@/components/ui/InfoTip";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { skillIdOf } from "@/lib/schedule/week-blocks";
 import { ActivityCards, skills } from "./PlannerPrimitives";
@@ -53,12 +55,17 @@ export default function ScheduleCatchUp({
       aria-busy={pending}
     >
       <header className={s.head}>
-        <span className={t.label}>À votre rythme</span>
+        <SectionHeading as="span" icon={LaterIcon} tone="flag-1">
+          À votre rythme
+        </SectionHeading>
         <h2 className={t.panelTitle}>À rattraper</h2>
-        <p className={t.meta}>
+        <p className={`${t.meta} ${s.metaLine}`}>
           {entries.length
-            ? `${entries.length} activité${entries.length > 1 ? "s" : ""} des jours passés · ${formatMinutes(total)}, à reprendre quand vous avez un moment.`
+            ? `${entries.length} activité${entries.length > 1 ? "s" : ""} des jours passés · ${formatMinutes(total)}`
             : "Rien à rattraper."}
+          {entries.length > 0 && (
+            <InfoTip text="À reprendre quand vous avez un moment. Validez après votre pratique : l’activité quitte cette liste et sa séance d’origine est mise à jour." />
+          )}
         </p>
       </header>
       {entries.length > 0 ? (
@@ -111,9 +118,6 @@ export default function ScheduleCatchUp({
           {!visible.length && (
             <p className={t.meta}>Aucune activité avec ces filtres. Essayez une autre compétence ou durée.</p>
           )}
-          <p className={t.meta}>
-            Validez après votre pratique : l’activité quitte cette liste et sa séance d’origine est mise à jour.
-          </p>
         </>
       ) : (
         <div className={s.empty}>

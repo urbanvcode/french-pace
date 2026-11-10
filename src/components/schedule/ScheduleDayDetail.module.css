@@ -49,32 +49,106 @@
   gap: var(--space-3);
   padding-bottom: 0;
 }
-/* « Fil du jour »: the reason for the day, between the header and the rows. */
+/* « Fil du jour » (12.13b): the day's anchor. The topic leads, the situation reads as the scenario
+ * with a thin flag mark, the words have presence, the grammar point is named. */
 .thread {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   padding: var(--space-5) 0;
   border-top: 1px solid var(--line);
 }
 .threadLabel {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+.threadTheme {
+  font-weight: 400;
+}
+.threadTopic {
+  margin: 0;
 }
 .threadTopic::first-letter {
   text-transform: uppercase;
 }
-.threadPart {
+.scenario {
+  position: relative;
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--type-lg);
+  line-height: 1.55;
+  color: var(--ink);
+}
+/* A thin mark in the flag colours, beside the text: not a border on a card. */
+.scenario::before {
+  content: "";
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  width: 3px;
+  border-radius: var(--r-pill);
+  background: var(--flag-1);
+}
+/* Today's agenda (user, 2026-11-08: "it's like today's agenda: words and then grammar"): numbered
+ * steps, each a row with a quiet mark that becomes a tick when its activity is done. */
+.agenda {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.stepMark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.step[data-done] .stepMark {
+  border-color: var(--surface-strong);
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+.stepBody {
   display: grid;
   gap: var(--space-2);
+  min-width: 0;
+  padding-top: 2px;
+}
+.stepTitle {
+  font-weight: 500;
 }
 .words {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.grammar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  color: var(--ink);
+}
+.grammarName {
+  font-weight: 500;
 }
 .threadNext {
   justify-self: start;
