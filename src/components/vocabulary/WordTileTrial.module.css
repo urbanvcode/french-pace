@@ -1,0 +1,159 @@
+/*
+ * A TRIAL of the mini word card on the design language (12.9, the user: "can u restyle this mini
+ * card, i just want to see"). The card itself is chunk 12.19's; this only restyles the tiles inside
+ * « Vos fiches » on /vocabulary, over the legacy rules in WordCardRefresh.css (hence !important),
+ * and can be dropped by removing the one class from the grid. Tokens only.
+ */
+:global(html) :global(body) .tiles :global(.word-tile.word-tile-modern) {
+  padding: var(--space-5) var(--space-5) 0 !important;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent) !important;
+  border-radius: var(--r-xl) !important;
+  /* The page's glass: the tile carries material-panel, whose fill the legacy !important hides. */
+  background: color-mix(in srgb, var(--surface-card) var(--material-fill), transparent) !important;
+  box-shadow: var(--shadow-2), inset 0 1px 0 var(--material-rim) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(html) :global(body) .tiles :global(.word-tile.word-tile-modern:hover) {
+    transform: translateY(-2px) !important;
+    border-color: color-mix(in srgb, var(--skill-vocabulary) 30%, var(--line)) !important;
+  }
+}
+
+/* Head: the level as a small rose badge, the kind in quiet ink. */
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-meta > .badge) {
+  padding: 0 var(--space-2) !important;
+  border-radius: var(--r-sm) !important;
+  background: color-mix(in srgb, var(--skill-vocabulary) 14%, var(--surface-card)) !important;
+  color: var(--ink) !important;
+  font-size: var(--type-xs) !important;
+  font-weight: 600 !important;
+  line-height: 1.8 !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-kind) {
+  color: var(--ink-muted) !important;
+  font-size: var(--type-xs) !important;
+}
+/* Favourite and listen: round utilities with a subtle edge, like every icon button. */
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-quick-actions) {
+  gap: var(--space-1) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-quick-actions button) {
+  width: var(--control-inline-icon) !important;
+  height: var(--control-inline-icon) !important;
+  min-width: var(--control-inline-icon) !important;
+  min-height: var(--control-inline-icon) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--r-pill) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-quick-actions button:hover) {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 35%, var(--line)) !important;
+  color: var(--skill-vocabulary) !important;
+}
+
+/* The word leads; its sound and meaning follow in one quiet line each. */
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-title) {
+  margin: var(--space-1) 0 var(--space-1) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .pronunciation-value) {
+  color: var(--ink-muted) !important;
+  font-size: var(--type-xs) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-translation) {
+  color: var(--ink-muted) !important;
+  font-size: var(--type-sm) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-def) {
+  margin: var(--space-3) 0 !important;
+  font-size: var(--type-sm) !important;
+  line-height: 1.6 !important;
+}
+
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-title h2) {
+  font-size: var(--type-2xl) !important;
+}
+
+/* « En contexte »: no grey box, a line above and the sentence; the label in sentence case. */
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-example) {
+  padding: var(--space-3) 0 0 !important;
+  border-top: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-example > span) {
+  display: inline-block !important;
+  color: var(--ink-muted) !important;
+  font-size: var(--type-xs) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: lowercase !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-example > span::first-letter) {
+  text-transform: uppercase;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-example blockquote) {
+  margin: var(--space-1) 0 0 !important;
+  font-size: var(--type-sm) !important;
+  line-height: 1.6 !important;
+}
+
+/* Themes: quiet rose chips, readable. */
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tags-row) {
+  margin: var(--space-3) 0 !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tag-chip) {
+  padding: 0 var(--space-2) !important;
+  border: 1px solid color-mix(in srgb, var(--skill-vocabulary) 22%, transparent) !important;
+  background: color-mix(in srgb, var(--skill-vocabulary) 8%, var(--surface-card)) !important;
+  color: var(--ink-muted) !important;
+  font-size: var(--type-xs) !important;
+  line-height: 1.8 !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-tag-count) {
+  color: var(--ink-muted) !important;
+  font-size: var(--type-xs) !important;
+}
+
+/* Foot: the status with its mark in rose, the way in as the round rose button (12.15's pick). */
+:global(html) :global(body) .tiles :global(.word-tile-modern footer) {
+  padding: var(--space-3) 0 !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-status-pill) {
+  gap: var(--space-1) !important;
+  color: var(--ink) !important;
+  font-size: var(--type-sm) !important;
+  font-weight: 500 !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-status-pill svg) {
+  color: var(--skill-vocabulary) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-progress small) {
+  color: var(--ink-muted) !important;
+  font-size: var(--type-xs) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-explore) {
+  width: var(--control-row-h) !important;
+  height: var(--control-row-h) !important;
+  min-width: var(--control-row-h) !important;
+  min-height: var(--control-row-h) !important;
+  border: 1px solid color-mix(in srgb, var(--skill-vocabulary) 30%, transparent) !important;
+  background: color-mix(in srgb, var(--skill-vocabulary) 14%, var(--surface-card)) !important;
+  color: var(--skill-vocabulary) !important;
+  transition: transform var(--motion-base) var(--motion-ease) !important;
+}
+:global(html) :global(body) .tiles :global(.word-tile-modern:hover .word-tile-explore) {
+  transform: translateX(var(--space-1));
+}
+
+/* A learned word recedes: quiet ink and its filled tick, never a faded card. */
+:global(html) :global(body) .tiles :global(.word-tile-modern:has(.status-mastered) .word-tile-title h2) {
+  color: var(--ink-muted) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html) :global(body) .tiles :global(.word-tile-modern .word-tile-explore) {
+    transition: none !important;
+  }
+  :global(html) :global(body) .tiles :global(.word-tile-modern:hover .word-tile-explore) {
+    transform: none;
+  }
+}

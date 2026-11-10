@@ -1442,7 +1442,7 @@ export default function WordCard({
     <>
       {!modalOnly && (
         <article
-          className={`word-tile word-tile-modern ${compact ? "word-tile-compact" : ""}`}
+          className={`word-tile word-tile-modern material-panel ${compact ? "word-tile-compact" : ""}`}
           onClick={() => setOpen(true)}
           tabIndex={0}
           onKeyDown={(e) => {
