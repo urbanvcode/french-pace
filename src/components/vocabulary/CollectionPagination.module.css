@@ -77,12 +77,16 @@
     transition: none;
   }
 }
+/* On a narrow screen the pages lead, centred, and the jump takes its own line below. */
 @media (max-width: 760px) {
-  .jump,
-  .top .summary {
+  .summary {
     display: none;
   }
   .frame {
+    justify-content: center;
+  }
+  .jump {
+    flex-basis: 100%;
     justify-content: center;
   }
 }

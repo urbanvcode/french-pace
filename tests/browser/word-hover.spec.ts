@@ -72,7 +72,7 @@ test("hover stays local and explicit verification saves a reusable sentence mean
   });
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("convenir");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const word = page
@@ -183,7 +183,7 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
   });
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("découverte");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const word = page
@@ -376,7 +376,7 @@ test.describe("Épuré reading aids", () => {
     });
     await page.goto("/vocabulary?mode=dictionary");
     await page
-      .getByRole("textbox", { name: "Mot à chercher", exact: true })
+      .getByRole("searchbox", { name: "Mot à chercher", exact: true })
       .fill("découverte");
     await page.getByRole("button", { name: "Rechercher", exact: true }).click();
     await page
@@ -457,7 +457,7 @@ async function openUnsavedWordPage(page: import("@playwright/test").Page) {
     }),
   );
   await page.goto("/vocabulary?mode=dictionary");
-  await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("voisin");
+  await page.getByRole("searchbox", { name: "Mot à chercher", exact: true }).fill("voisin");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   return page.locator("dialog .interactive-word").filter({ hasText: /^arrose$/ }).first();
 }

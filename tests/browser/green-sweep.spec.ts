@@ -19,9 +19,9 @@ const surfaces = [
   ["word-card", "/vocabulary?q=aller", ".word-tile"],
   ["planifier", "/schedule", "main h1"],
   ["dashboard", "/", ".home-dashboard"],
-  ["vocabulary", "/vocabulary", ".vocabulary-workspace"],
+  ["vocabulary", "/vocabulary", '[data-page="vocabulary"]'],
   ["revision-flashcard", "/flashcards?tab=revision", ".revision-studio"],
-  ["essentials-colours", "/vocabulary?mode=essentials", ".essentials-topic-list"],
+  ["essentials-colours", "/vocabulary?mode=essentials&topic=couleurs-base", '[aria-label="Toutes les notions"]'],
 ] as const;
 
 for (const theme of ["light", "dark"] as const) {

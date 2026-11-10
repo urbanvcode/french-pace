@@ -342,7 +342,7 @@ function TopicPage({ topic, progress, busy, practiceBlocked, aiReady, aiCount, s
   const learned = !!progress?.learnedAt;
   return (
     <>
-      <Surface as="header" material="panel" padding="none" tint="vocabulary" className={`${s.topicHead} motion-enter`} style={order(0)}>
+      <Surface as="header" material="panel" padding="none" tint="vocabulary" className={`${s.topicHead} motion-enter`} style={order(0)} data-topic-head>
         <div className={s.topicTitle}>
           <RowMark icon={Icon} tone="vocabulary" size="lg" />
           <div className={s.stack}>
@@ -361,6 +361,9 @@ function TopicPage({ topic, progress, busy, practiceBlocked, aiReady, aiCount, s
               <>Dernier entraînement · {formatDate(progress.lastPracticeAt)}</>
             ) : (
               <>Apprenez d’abord, puis vérifiez vos acquis.</>
+            )}
+            {progress?.lastScore !== null && progress?.lastScore !== undefined && (
+              <> · Dernier résultat : {progress.lastScore}/{progress.lastQuestionCount ?? 0}</>
             )}
             {practiceBlocked && <> · Une autre séance est en cours : terminez-la avant de commencer.</>}
           </span>

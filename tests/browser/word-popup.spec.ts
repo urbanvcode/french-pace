@@ -73,7 +73,7 @@ test("dictionary preview words queue cards without trapping the preview dialog",
   );
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("à mi-chemin");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   await page

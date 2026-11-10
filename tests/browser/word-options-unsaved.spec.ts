@@ -121,7 +121,7 @@ test("quick translation stays available until a complete personal card is saved"
   });
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("affiches");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const word = page

@@ -91,7 +91,7 @@ test("word options use coloured action rows, animate from the word and keep smal
   );
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("spectacle");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const word = page
