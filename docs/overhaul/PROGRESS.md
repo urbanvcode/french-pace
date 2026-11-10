@@ -7977,4 +7977,86 @@ The user asked whether hover identifies words better: nouns, verbs, adjectives, 
 - **Labels written first** in `E:\Generation\fp-work\H.1-data\labels-source.mjs` (sha256 `0d1f1774…35868`). That covers the 149 items of parts 1 and 3, plus 78 new short sentences I wrote, each with one target. The new ones by kind: verbs by tense 8, adjectives 8 (participles used as adjectives among them), adverbs 6, pronoun or determiner look-alikes 8 (« tout », « leur », « ce », « est »), articles and determiners 23 (definite, indefinite, partitive, contracted « au, aux, du, des », « de » after a negation or before an adjective, « le, la, les, l' » as object pronouns, « un » as a numeral, « dès », « son, cet, ces »), prepositions 14 (simple ones, and look-alikes: « sous » as a noun, « en » as a pronoun, « devant » as an adverb, « depuis que » and « pour que »), locutions 11 (prepositional ones kept whole or not, conjunctive and adverbial ones).
 - **Set:** `sentence-set-labels.json` (sha256 `82948746…aa02c9`), 227 items.
 - **Rules,** in `scripts/h1-label-score.mjs`. Right: the part of speech, and for a verb its tense, plus its person when given. Partly: the right part of speech with the wrong form, a label offering several parts of speech (« … ou … ») with the right one among them, a participle used as an adjective shown as a participle, or an alternative written as partly right (« ~ »). Wrong: another part of speech. None: no part of speech shown. A word inside a locution is right with its own part of speech or with the locution's.
-- **A held-out set, written after the rules but before any run on it:** `labels-heldout.mjs` (sha256 below), 36 items, 22 real sentences from the study app and 14 written by me, so the rules are also judged on sentences they weren't made from. `sentence-set-heldout.json`.
+- **A held-out set, written after the rules but before any run on it:** `labels-heldout.mjs` (sha256 `9b0a4d0c…5d6f92f`), 36 items, 22 real sentences from the study app and 14 written by me, so the rules are also judged on sentences they weren't made from. `sentence-set-heldout.json`.
+
+**Results: the grammar label** (right / partly / wrong / none; hover in the learner state, no model call). « Before H.1 » ran part 1's code (`fc327c98`'s `src`, restored after); « after part 4 » is the code at this section's commit.
+
+| Kind | Items | Before H.1 | After parts 2–3 | After part 4 |
+|---|---:|---|---|---|
+| Noun | 54 | 52/0/2/0 | 49/0/3/2 | 53/0/1/0 |
+| Proper noun | 6 | 0/0/0/6 | 0/0/0/6 | **6/0/0/0** |
+| Verb, all | 68 | 47/17/4/0 | 61/5/2/0 | **66/1/1/0** |
+| · present | 20 | 10/7/3/0 | 18/0/2/0 | 19/0/1/0 |
+| · past participle | 20 | 17/3/0/0 | 17/3/0/0 | 20/0/0/0 |
+| · conditional, subjunctive | 10 | 6/4/0/0 | 9/1/0/0 | 9/1/0/0 |
+| · imparfait, futur, passé simple | 5 | 3/2/0/0 | 5/0/0/0 | 5/0/0/0 |
+| · participe présent, gérondif | 5 | 4/0/1/0 | 5/0/0/0 | 5/0/0/0 |
+| · infinitive | 7 | 7/0/0/0 | 7/0/0/0 | 7/0/0/0 |
+| · imperative | 1 | 0/1/0/0 | 0/1/0/0 | 1/0/0/0 |
+| Adjective (participles used as adjectives included) | 14 | 4/3/7/0 | 4/3/7/0 | **10/3/1/0** |
+| Adverb | 17 | 9/0/8/0 | 11/0/6/0 | **17/0/0/0** |
+| Locution | 16 | 7/1/3/5 | 10/1/2/3 | **16/0/0/0** |
+| Article | 14 | 2/12/0/0 | 2/12/0/0 | **14/0/0/0** |
+| Determiner | 6 | 3/2/1/0 | 3/2/1/0 | 6/0/0/0 |
+| Pronoun | 13 | 2/8/2/1 | 2/8/2/1 | **13/0/0/0** |
+| Preposition | 11 | 10/1/0/0 | 10/1/0/0 | 11/0/0/0 |
+| Conjunction | 6 | 0/2/3/1 | 2/2/1/1 | 6/0/0/0 |
+| Number | 2 | 1/1/0/0 | 1/1/0/0 | 1/1/0/0 |
+| **All** | **227** | **137/47/30/13** | **155/35/24/13** | **219/5/3/0** |
+| · the 149 earlier items | 149 | 106/17/16/10 | 122/7/10/10 | 143/3/3/0 |
+| · the 78 new items | 78 | 31/30/14/3 | 33/28/14/3 | 76/2/0/0 |
+| **Held-out, 36 items, written before their run** | 36 | **14/13/9/0** | | **33/2/1/0** |
+
+New items per kind: verbs by tense 8, adjectives 8, adverbs 6, pronoun and determiner look-alikes 8, articles and determiners 23 (pronoun look-alikes included), prepositions and their look-alikes 14, locutions 11. Then 36 held-out ones: 22 real sentences, 14 written.
+
+**Read with care.** The rules were made from the 78 new items' misses, so 76 of 78 there is close to fitting. The fair figure is the held-out set: 14 right before H.1, 33 after (34 with the two misses it showed, « jusqu' » and « même si », added afterwards). One scorer fix came after the first look: a label naming « article indéfini … ou contraction de + les » offers two parts of speech, which the rule written first counts as partly; the code had dropped « article » and called it wrong. Fixed in `h1-label-score.mjs`, applied to every run, before and after alike.
+
+**Partly mattered.** « article défini ou pronom complément direct », the old label for every « le », counted as partly right: the learner was left to choose. Most of the gain on articles and pronouns is that choice now being made from the sentence.
+
+**What was added, as local data and rules.** One place: `src/lib/french-local-grammar.ts`. I wrote it all from ordinary French grammar; nothing is copied from a dictionary. Content words' meanings still come only from the learner's cards and « Vérifier le sens ».
+- **Function words in their sentence** (`functionWordInContext`, 31 cases):
+  - le / la / les / l' as article, or as object pronoun after a subject, « ne » or a clitic;
+  - leur as determiner or pronoun; ce as determiner or pronoun (« ce que », « ce qui »);
+  - un as article, or as numeral or pronoun;
+  - des and du: indefinite or partitive, or contracted after a noun or a verb built with « de »;
+  - de as reduced article after a negation or before a prenominal adjective, partitive « de la », otherwise preposition;
+  - en as pronoun, gérondif marker or preposition;
+  - si as conjunction before a subject; personne with « ne »; bien as adverb;
+  - tout as determiner, pronoun or adverb; même as adjective after an article, otherwise adverb;
+  - est as the noun « l'est »; devant and derrière as adverb or preposition;
+  - puisque, lorsque, quand, dès, jusque, and 10 emphatic pronouns (« lui-même »).
+  - They use the hovered word's own neighbours, read from the text as shown.
+- **65 locutions with their kind and a gloss** (21 prepositional, 17 conjunctive, 24 adverbial, 3 verbal), merged into the tokenizer and glosses: 144 phrases are now kept whole and 117 have a gloss. The elided « qu' » is part of the expression (« parce qu'il », « depuis qu'elle »). Every expression shows its kind as the label (« locution prépositive »), and unlisted ones get a kind from their shape.
+- **Proper nouns:** a capitalised word that doesn't start its sentence, or an acronym, is « nom propre » when nothing else says what it is.
+- **Constructions** (`lexical-context.ts`, `french-likely-reading.ts`):
+  - after être, rester, devenir, sembler or paraître, an adjective — not after « été », not in a pronominal past, not for verbs whose past takes être;
+  - determiner + prenominal adjective + noun (« la dernière attaque »); noun + participle (« les policiers engagés »);
+  - verb + infinitive (« compte téléphoner »);
+  - a participle after an auxiliary (« a été remis » isn't passé simple: the old code picked « indicatif » first);
+  - an imperative at a sentence's start (not after a comma: « …, explique Pierre »).
+  - An adjectival participle with no adjective card shows its verb's card as « taken (to take) » with « Participe passé de « prendre », employé ici comme adjectif ».
+- **Two fixes found on the way.** « d'ailleurs » used to lose its « d' » in the component, so its gloss never showed. And a phrase ending in « qu' » would have been plain text (not hoverable), which I caught before it shipped.
+
+**Effect on meaning, the same runs.**
+- On the 123: learner state right 44 → 48, wrong for context 16 → 14; new learner right 13 → 19. Items moved: « eu égard à », « d'ailleurs », « personne », « puisque », « lui-même », « bien », « compte » (wrong → acceptable).
+- On the 26: « vis-à-vis de » now kept whole and glossed; learner right 13 → 14.
+- Nothing got worse once « prise » was fixed (it lost its meaning to the adjective label for one run).
+- The check was re-run on the three items whose hovered unit changed (« eu égard à », « d'ailleurs », « vis-à-vis de »): 9 Luna calls plus 1, all right, both rechecks « same » and the same wording each time.
+
+**Limits.** A noun subject before an object pronoun (« Le chat le voit ») still reads « le » as an article: the browser has no lexicon to see « voit » is a verb. « du » after a verb not in the short « de » list stays partitive. « si » before an adjective keeps its open label. Participles that the lexicon lists only as verbs stay « verbe · participe passé » (partly) after a copula. The tests use my own sentences, so real-text coverage is what the held-out run shows, not more.
+
+**Tests.**
+- `tests/h1-local-grammar.test.ts`, 8 tests on every rule and list.
+- `tests/h1-word-hover.test.ts` adds the participle fallback.
+- `word-hover-sentence.spec.ts` adds a browser test (« Le » article, « le » pronoun after « je », « à côté de » as a locution with its gloss, « Lula » as a proper noun). Broken on purpose: the neighbours not passed, and the kind dropped; both caught.
+- `lexical-context.test.ts` caught one regression of mine (« un rendu précis »: « un » is a noun in the lexicon), fixed before the commit.
+
+**Checks.** Typecheck 0; `check:design` 0; `check-green` 0; `npm test` 3,066 tests, 3,065 passed, 0 failed, 1 known TODO (7.1); `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off, the same 12 specs as part 2: 32 passed, 1 failed (`selection-help.spec.ts:36`, older than H.1, cause above), 1 skipped; then `word-hover-sentence` with the new test, 2 of 2.
+
+**Changelog bullets** (learner-visible, part 4):
+- The word popup now tells articles from pronouns by the sentence: « le » in « je le vois » is a pronoun, in « le chat » an article; the same for « la, les, l', leur, ce, un, en ».
+- « des, du, de » say what they are: indefinite, partitive, « de + le » contracted, or « de » after a negation.
+- About 65 more fixed expressions are recognised as one, each labelled (« locution prépositive », « conjonctive », « adverbiale »), including « près de », « afin de », « au sein de », « parce qu'il », « depuis qu'elle ».
+- Names such as « Lula » or « RN » are labelled as proper nouns instead of showing nothing.
+- Adjectives after « être » or « rester », and before a noun (« la dernière attaque »), are labelled as adjectives; « a été remis » is a past participle, and « Prenez… » an imperative.
+- « bien », « tout », « même », « personne » and « devant » show what they do in the sentence (adverb, determiner, pronoun…).
