@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+1 — 2026-11-11 · Development
+
+- The writing workshop has a new look: an orange wash and glass panels, a clear title, and the task panel's tools each named by their icon, with tiles that say which aids are ready.
+- Each writing aid (ideas, plan, model answer, set phrases) shows one item at a time with numbered stops, and its extras open from rows that say what they reveal.
+- The accent keys sit under your text, grouped by letter: type « e » then click « é » and it replaces the letter; a capitals switch is there too.
+- « Mon évaluation » puts your marked copy first, with your score, level, criteria, corrections and priorities in a column beside it.
+- The suggestions popup now holds every autocomplete setting for the editor: on or off, the types, the explanations and a link to all settings.
+
 ## 1.7.16+13 — 2026-11-10 · Development
 
 - Expression orale has a new look in its purple: the three ways to practise as cards with one round button, and your library with what's left, what's done, search and filters, like the other competences.
