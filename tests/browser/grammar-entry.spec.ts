@@ -1,14 +1,15 @@
 import { test, expect } from "./fixtures";
 import { grammarLaunchLink } from "../../src/lib/schedule/lesson-draft";
+import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
 
 test("activity creation link prefills both si patterns and selects the B1 catalogue topic", async ({ page }) => {
   await page.goto(grammarLaunchLink({ grammarTopicId: "si-hypotheses-1-2" }));
-  await expect(page.getByRole("heading", {
-    name: "Si + présent / futur et Si + imparfait / conditionnel", exact: true,
-  })).toBeVisible();
+  // The chosen notion shows under its catalogue title (12.11), its concept goes to the generator.
+  const notion = GRAMMAR_TOPICS.find((t) => t.id === "si-hypotheses-1-2")!;
+  await expect(page.getByRole("heading", { level: 3, name: notion.title.replace(/[«»]\s?|\s?[«»]/g, "") })).toBeVisible();
   await expect(page.getByRole("tablist", { name: "Votre niveau" })
     .getByRole("tab", { name: "B1", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("Exprimer une hypothèse réalisable ou imaginaire dans le présent.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Créer une leçon" }).getByText("Exprimer une hypothèse réalisable ou imaginaire dans le présent.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Créer|Ouvrir) ma leçon$/ })).toBeEnabled();
 });
 
