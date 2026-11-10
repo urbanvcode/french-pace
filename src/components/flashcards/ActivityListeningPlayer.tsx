@@ -118,6 +118,7 @@ type Preferences = {
   ambienceLevel?: number;
 };
 export type ListeningLayout = "dock" | "stacked";
+const DOCK_KEY = "frenchprep:listening:dock-open";
 type Phase = "preparing" | "ready" | "playing" | "paused" | "error";
 /** Speakers take the voice colours --voice-0 to --voice-3 (tokens.css), by their order. */
 const VOICE_COUNT = 4;
@@ -228,7 +229,21 @@ export default function ActivityListeningPlayer({
     [revealed, setRevealed] = useState(false),
     [revealing, setRevealing] = useState(false);
   const [currentOnly, setCurrentOnly] = useState(false);
-  const [dockOpen, setDockOpen] = useState(false);
+  // The bar stays as the learner left it, on this device.
+  const [dockOpen, setDockOpenState] = useState(false);
+  useEffect(() => {
+    try {
+      setDockOpenState(localStorage.getItem(DOCK_KEY) === "1");
+    } catch {}
+  }, []);
+  const setDockOpen = (next: (open: boolean) => boolean) =>
+    setDockOpenState((open) => {
+      const value = next(open);
+      try {
+        localStorage.setItem(DOCK_KEY, value ? "1" : "0");
+      } catch {}
+      return value;
+    });
   const [loop, setLoop] = useState<{ start: number; end: number } | null>(null);
   const loopRef = useRef(loop);
   loopRef.current = loop;
@@ -638,11 +653,11 @@ export default function ActivityListeningPlayer({
     label: string,
     icon: React.ReactNode,
     onClick: () => void,
-    extra: Record<string, unknown> & { disabled?: boolean } = {},
+    // Inside a capsule a tool takes the capsule's size; pass size "row" where it stands alone.
+    extra: Record<string, unknown> & { disabled?: boolean; size?: "row" } = {},
   ) => (
     <ControlButton
       variant="icon"
-      size="row"
       tooltip={label}
       aria-label={label}
       onClick={onClick}
@@ -941,7 +956,7 @@ export default function ActivityListeningPlayer({
               "Recommencer l’écoute",
               <RestartIcon size={iconSize.md} />,
               () => void play(0),
-              { disabled: !ready },
+              { disabled: !ready, size: "row" },
             )}
             after={tool(
               revealed ? "Masquer la transcription" : "Afficher la transcription",
@@ -958,6 +973,7 @@ export default function ActivityListeningPlayer({
               },
               {
                 disabled: revealing,
+                size: "row",
                 "aria-expanded": revealed,
                 "aria-pressed": revealed,
               },
@@ -1206,6 +1222,7 @@ export default function ActivityListeningPlayer({
             open={settingsOpen}
             title="Réglages de l’écoute"
             icon={<SettingsIcon size={iconSize.lg} />}
+            closeButton
             onClose={() => setSettingsOpen(false)}
             actions={
               <>
@@ -1302,7 +1319,7 @@ export default function ActivityListeningPlayer({
                       "Écouter le décor sonore",
                       <PlayIcon size={iconSize.md} />,
                       previewScene,
-                      { disabled: !sceneHasSound },
+                      { disabled: !sceneHasSound, size: "row" },
                     )}
                   </div>
                   <div className={s.tileGrid} role="group" aria-label="Fond sonore">

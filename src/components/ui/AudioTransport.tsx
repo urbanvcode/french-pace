@@ -109,10 +109,11 @@ export default function AudioTransport({
       )}
     </ControlButton>
   );
+  // In the row's capsule a step takes the capsule's size; centred, it stands at the row height.
   const stepButton = (direction: -1 | 1) => (
     <ControlButton
       variant="icon"
-      size="row"
+      size={layout === "centred" ? "row" : "default"}
       tooltip={direction < 0 ? `Reculer de ${step} secondes` : `Avancer de ${step} secondes`}
       disabled={disabled || !known}
       onClick={() => onSeek(Math.max(0, Math.min(duration, time + direction * step)))}

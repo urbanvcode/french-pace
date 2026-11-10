@@ -558,8 +558,9 @@
   gap: var(--space-1);
 }
 .sentenceTime.sentenceTime {
-  min-height: 0;
-  padding: 2px var(--space-2);
+  min-height: var(--space-6);
+  height: var(--space-6);
+  padding: 0 var(--space-2);
   gap: var(--space-1);
   border-color: transparent;
   background: transparent;

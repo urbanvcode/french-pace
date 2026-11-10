@@ -25,7 +25,7 @@ export default function ListeningDesk({
   questions?: ReactNode;
 }) {
   return (
-    <div className={s.desk} data-layout={layout} data-pinned={pinned || undefined}>
+    <div className={s.desk} data-listening-desk data-layout={layout} data-pinned={pinned || undefined}>
       {/* An open listening activity is one competence's screen: listening's wash, not the flags of the
           Activités list (as the speaking activity does since 12.6). */}
       <PageWash skill="listening" />
