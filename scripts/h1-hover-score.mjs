@@ -12,14 +12,15 @@ const runDir = arg("--run");
 const manual = arg("--manual") && fs.existsSync(arg("--manual")) ? JSON.parse(fs.readFileSync(arg("--manual"), "utf8")) : {};
 const records = fs.readFileSync(path.join(runDir, "records.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
 const byId = Object.fromEntries(set.map((item) => [item.id, item]));
-const NONE = "Sens non disponible dans le dictionnaire local.";
+// No meaning shown: the line before H.1 part 2, and the one after it.
+const NONE = new Set(["Sens non disponible dans le dictionnaire local.", "Pas encore dans votre dictionnaire"]);
 const clean = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
 const test = (pattern, text) => !!pattern && new RegExp(pattern, "iu").test(text);
 
 export function judge(item, text, error) {
   text = clean(text);
   if (error) return { verdict: "error", by: "rule" };
-  if (!text || text === NONE) return { verdict: "empty", by: "rule" };
+  if (!text || NONE.has(text)) return { verdict: "empty", by: "rule" };
   const key = `${item.id}|${text}`;
   if (manual[key]) return { verdict: manual[key], by: "hand" };
   // A card's English is often a list of senses. The first sense is what a learner reads as the meaning:

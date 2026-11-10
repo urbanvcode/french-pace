@@ -148,7 +148,7 @@ async function hover(word: string, sentence: string): Promise<{ shown: Shown; ge
   const source = data.contextHelp?.meaning ? "context-help" : data.contextualWord ? "card-by-sentence" : data.word ? "card" : data.matches?.length ? "cards" : staticGloss ? "expression" : "none";
   return {
     shown: {
-      translation: (formMeaning ? `${formMeaning} (${baseMeaning})` : tr) || staticGloss || "Sens non disponible dans le dictionnaire local.",
+      translation: (formMeaning ? `${formMeaning} (${baseMeaning})` : tr) || staticGloss || "Pas encore dans votre dictionnaire",
       contextLabel: data.contextHelp?.explanation || data.formAnalysis?.note || (data.contextualWord ? "Sens probable dans cette phrase" : staticGloss ? "Sens de l'expression" : data.matches?.length > 1 ? "Sens du dictionnaire ; vérification de la phrase disponible dans les options du mot." : undefined),
       formLabel,
       partOfSpeech: data.formAnalysis?.partOfSpeech || data.contextualWord?.partOfSpeech || data.word?.partOfSpeech,

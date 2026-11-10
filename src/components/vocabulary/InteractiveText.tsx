@@ -36,6 +36,11 @@ import { createPortal } from "react-dom";
 import { formLabelWithPronouns, type WordForm } from "./WordFormAnalysis";
 import { englishFormGloss } from "@/lib/english-form-gloss";
 import { useWordHoverStyle } from "@/lib/word-hover-style";
+import {
+  notSavedLine,
+  notSavedNextStep,
+  touchOnly,
+} from "@/lib/word-hover-copy";
 import WordHoverFocus from "./WordHoverFocus";
 import dynamic from "next/dynamic";
 import { normalizeWord } from "@/lib/vocabulary";
@@ -725,11 +730,13 @@ export default function InteractiveText({
           hoverVersion.current === version && prev && prev.word === word
             ? {
                 ...prev,
-                translation:
-                  tr ||
-                  staticGloss ||
-                  "Sens non disponible dans le dictionnaire local.",
+                // No saved card and no built-in meaning: the learner's words are the
+                // dictionary, so say it isn't in theirs yet and what to do next.
+                translation: tr || staticGloss || notSavedLine(),
                 contextLabel:
+                  (!tr && !staticGloss && clickToOpen
+                    ? notSavedNextStep(touchOnly())
+                    : undefined) ||
                   data.contextHelp?.explanation ||
                   data.formAnalysis?.note ||
                   (formLabel?.startsWith("gérondif")
