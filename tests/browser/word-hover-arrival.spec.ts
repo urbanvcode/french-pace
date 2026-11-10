@@ -5,7 +5,6 @@ import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
 import { addDays, localDate } from "../../src/lib/schedule/planner";
-import { measureTextContrast } from "./text-contrast";
 
 test.skip(
   process.env.NODE_ENV !== "test" || !process.env.FRENCHPREP_TEST_DATABASE_URL,
@@ -150,8 +149,69 @@ async function frame(page: Page, ms: number): Promise<Frame> {
   return { ms, inTopLayer: facts.inTopLayer, onTop: facts.onTop, fillAlpha: facts.fillAlpha, ancestorFade: facts.ancestorFade, faders: facts.faders, bleed };
 }
 
-for (const theme of ["light", "dark"] as const)
-  test(`the popup is above everything and opaque from its first frame, in the activity popup (${theme})`, async ({ page }) => {
+/**
+ * The popup's text against the real pixels behind it, over the busy page. measureTextContrast
+ * scrolls the page first, which closes the popup, so this reads it in place: the popup's text is
+ * hidden, the popup is shot, and each line is compared with its worst pixel.
+ */
+async function popupContrast(page: Page) {
+  const lines = await page.evaluate(() => {
+    const tooltip = document.querySelector(".interactive-word-hover-tooltip")!;
+    const found: { text: string; rect: number[]; color: string }[] = [];
+    const walker = document.createTreeWalker(tooltip, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim();
+      if (!text || !node.parentElement) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rect = range.getBoundingClientRect();
+      if (rect.width && rect.height) found.push({ text: text.slice(0, 40), rect: [rect.left, rect.top, rect.width, rect.height], color: getComputedStyle(node.parentElement).color });
+    }
+    return found;
+  });
+  const hide = await page.addStyleTag({ content: ".interactive-word-hover-tooltip * { color: transparent !important; -webkit-text-fill-color: transparent !important; }" });
+  const shot = (await page.screenshot()).toString("base64");
+  await hide.evaluate((element) => (element as Element).remove());
+  return page.evaluate(async ([data, lines]) => {
+    const image = await new Promise<HTMLImageElement>((resolve) => {
+      const element = new Image();
+      element.onload = () => resolve(element);
+      element.src = `data:image/png;base64,${data}`;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const scale = image.width / innerWidth;
+    const luminance = (r: number, g: number, b: number) => {
+      const channel = (value: number) => ((value /= 255) <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    };
+    const probe = document.createElement("canvas").getContext("2d")!;
+    return lines.map(({ text, rect, color }) => {
+      probe.fillStyle = "#000";
+      probe.fillStyle = color;
+      probe.fillRect(0, 0, 1, 1);
+      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+      const ink = luminance(r, g, b);
+      const [x, y, width, height] = rect.map((value) => Math.round(value * scale));
+      const pixels = context.getImageData(x, y, Math.max(1, width), Math.max(1, height)).data;
+      let worst = Infinity;
+      for (let index = 0; index < pixels.length; index += 4) {
+        const back = luminance(pixels[index], pixels[index + 1], pixels[index + 2]);
+        worst = Math.min(worst, (Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05));
+      }
+      return { text, ratio: Math.round(worst * 100) / 100 };
+    });
+  }, [shot, lines] as const);
+}
+
+for (const style of ["focus", "classic"] as const)
+  test.describe(`${style} popup`, () => {
+  test.use({ readingStyle: style });
+  for (const theme of ["light", "dark"] as const)
+  test(`the popup is above everything and opaque from its first frame, in the activity popup (${style}, ${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript((theme) => localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme })), theme);
     await openActivity(page);
@@ -171,9 +231,11 @@ for (const theme of ["light", "dark"] as const)
     for (const shot of frames) expect(shot.bleed, `${shot.ms} ms: text behind`).toBeLessThan(40);
     // Settled, its own text has the contrast reading text needs, over the busy page.
     await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
-    const readings = await measureTextContrast(page, [".interactive-word-hover-tooltip"]);
-    expect(readings.length).toBeGreaterThan(0);
-    for (const reading of readings) expect(reading.ratio, reading.text).toBeGreaterThanOrEqual(reading.needs);
+    const readings = await popupContrast(page);
+    test.info().annotations.push({ type: "contrast", description: JSON.stringify(readings) });
+    expect(readings.length).toBeGreaterThanOrEqual(2);
+    for (const reading of readings) expect(reading.ratio, reading.text).toBeGreaterThanOrEqual(4.5);
+  });
   });
 
 test("one calm arrival, a glide from word to word, no blink across a gap, nothing looping", async ({ page }) => {
@@ -205,7 +267,8 @@ test("one calm arrival, a glide from word to word, no blink across a gap, nothin
   await words.nth(1).hover();
   await expect.poll(async () => (await popup(page).boundingBox())?.x).not.toBe(before?.x);
   expect(await popup(page).evaluate((element) => (element as HTMLElement & { _probe?: boolean })._probe === true)).toBe(true);
-  expect(await box(page).evaluate((element) => element.getAnimations().filter((animation) => (animation as CSSAnimation).animationName === "motion-pop").length)).toBe(0);
+  // No new arrival: the first one, kept by fill-mode « both », stays finished.
+  expect(await box(page).evaluate((element) => element.getAnimations().filter((animation) => (animation as CSSAnimation).animationName === "motion-pop" && animation.playState !== "finished").length)).toBe(0);
   // Across a gap it stays a moment, then goes.
   await page.mouse.move(2, 2);
   await page.waitForTimeout(40);
