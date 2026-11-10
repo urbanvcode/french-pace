@@ -7435,3 +7435,39 @@ The list is one panel: label, title and count line, one filter row, then the tab
 - Practice exam time is now saved with your attempt, so it carries over between browsers and after a reload, and a paused practice stays paused.
 - The exam timer has a new look, warns you quietly at 5 minutes and 1 minute left, and its pause button always says what it will do.
 - A timed simulation can't be paused, as in the real exam.
+
+## One writing judgement: Chunk M.2 (2026-11-10, branch `claude/overhaul-m2-writing-judgement`, cut from `cf60d5d2` at `1.7.16+1`, version left alone)
+
+### Stage 1: map and design (written before building)
+
+**The four markers today.**
+
+| Marker | Where | Prompt | Stores | Screen shows |
+|---|---|---|---|---|
+| Practice | `api/writing/route.ts`, `writing/evaluation.ts`, `generate-evaluation.ts` | `writingPrompt` in `ai/prompts.ts`, told the task's **target level** | `WritingSubmission.feedbackJson`, schemaVersion 2: level, NCLC, 5 criteria /20, requirements, corrections (error/suggestion), next steps, rewrite, length, assignment | `WritingEvaluation`: level, total /100, 5 criteria, corrections on the text, rewrite; `WritingEditor` history: level and /100 |
+| Free | `api/writing/free/route.ts`, `free-writing.ts` | `freeWritingPrompt`, no task, no target | same table, legacy shape + `levelEvidence`, 3 scores /100 | `FreeWriting`: level, evidence, 3 dimensions, corrections |
+| Activity | `api/writing/route.ts` when the prompt belongs to a grammar or vocabulary mission, `activity-evaluation.ts` | `activityEvaluationPrompt`, given the mission's level; told the level fields are only "compatibility" | schemaVersion 3: `activityAssessment` + legacy fields, so a **level** it was told not to give (it stores the mission's level) | mission result and targets; the level reaches the history list and the tutor |
+| Exam | `api/exams/evaluate/route.ts` | an inline prompt holding all tasks together, free-form criteria | `practiceSession.metaJson` → `state.evaluation.tasks[]` (level, 5 to 8 criteria with free labels and bands, summary), `state.result.estimate` via `estimateExpression` | `CompetencyExamPlayer`: per-task level and criteria, the overall estimate |
+
+The oral exam goes through the same exam route with its own prompt (and Gemini audio when available).
+
+**The core: `src/lib/writing/judgement/`.** One entry point, `judgeWriting(input, generate)`, versioned `writing-judgement-v1`, pure apart from the `generate` function it's given (tests pass fakes).
+- **Input:** the text; an optional task (instructions, documents, exam and task type, word limits); an optional extension (Activity's mission block). **No target level: the input type has no field for one,** and a test checks the prompt never contains the target.
+- **One prompt, Practice's structure, Free's way of judging level.** The level is "the level the language shows", judged from observable language only, with evidence and Free's caution on short texts. Criteria: the same 5 fixed keys and labels everywhere (task, register, coherence, vocabulary, accuracy), each 0–20 with a CEFR band, explanation and evidence; task and register drop out when there's no task. Requirements when there's a task. Corrections with `kind` and a **category** from a fixed list (agreement, tense, gender, accent, elision, spelling, connector, register, vocabulary, syntax, punctuation, other). Each logical connector is checked explicitly (Exam's 1 of 8). Summary, next steps 1 to 3, rewrite, connector audit.
+- **On topic:** the reply says `on_topic`, `partly` or `off_topic` (or `no_task`). **Off-topic, as the user chose:** the shown level drops to A1 and every criterion to at most 4/20, as an exam would; the language level is kept, and a plain line says so: « Ce texte ne répond pas à la consigne. Sa langue montre un niveau B2. » Partly on topic changes nothing by rule: the task criterion and requirements carry it.
+- **Faults with spans:** each correction's quote is found in the text by a tolerant match (apostrophes, case, spacing; a quote of several parts joined by « ; » or « … » is split), and gets `start` and `end`. One repair round for quotes that can't be found, then those corrections are dropped rather than the whole reply refused (Activity's 26 repairs in 32 reads, Exam's refusals).
+- **NCLC** is no longer asked of the model: it is read from the level through the TCF writing anchors and NCLC table (13.4's data), so the same level always gives the same NCLC.
+- **Checks and repair:** schema, quote spans, fixed criteria present; one repair prompt, at most 3 rounds, through `generateValidatedJson`.
+
+**Adapters, each screen shows what it needs (the stored shapes stay the ones the screens already read, with the core's result added as `judgement`).**
+- **Practice:** stores schemaVersion 2's shape from the core, plus `judgement` and `judgementVersion`. The target is worked out afterwards as a gap (« Objectif du sujet : B2. Votre texte : B1, un niveau en dessous. ») and shown in the header line that exists today.
+- **Free:** the core without a task; stores Free's shape, `levelEvidence` from the core's level evidence, scores /100 = criterion × 5.
+- **Activity:** the core with the mission block as an extension, so one call still gives both; stores schemaVersion 3 with `activityAssessment`, and the **level is the core's**, never the mission's.
+- **Exam (writing):** one core call per task, so a task's level isn't pulled by the others and is the same judgement as on the other screens. Each task stores the fixed criteria with fixed labels (the task criterion named for its task: TCF tâche 3 « Comparaison des documents et opinion », TEF A « Suite de l'article », TEF B « Argumentation »), its band, the summary, and now corrections and next steps (13.6 uses them). Manual mode asks for all tasks in one prompt, each checked by the core.
+- **Exam (speaking):** unchanged, same prompt and path, with its own test.
+
+**Old saved results.** Every shape stays readable: legacy (v1), v2, v3, Free's, old exam evaluations, and the new ones. A row that can't be read no longer breaks the Free list: it drops out alone. Tests open stored samples of each shape.
+
+**Recurring writing mistakes.** A new Analyser source, `writing`, opens one `WritingSubmission` (Practice, Free and Activity): each `kind=error` correction is a question with verdict `incorrect`, the category as its target, and the original and fix as the sentence body, so the existing Analyser and Mes tendances views show it without a new design. Exam writing tasks add theirs to the exam attempt the same way. "Recurring" for writing: the same category in at least 2 different texts (the existing `RECURRING_ATTEMPTS`); the same text resubmitted counts once. Old saved results have no category and stay out: no category is invented.
+
+**What changes for a learner.** Practice no longer pulls the level towards the task's target: an A2 text should read A2, a C1 text C1. Activity's stored level is the text's, not the mission's. An off-topic text gets A1 and a low score with a plain line naming the language's level. Exam criteria keep the same names on every read, exam tasks get corrections and next steps, and a reply with a bad quote no longer fails the exam's evaluation. Writing mistakes appear in Analyser and Mes tendances.
