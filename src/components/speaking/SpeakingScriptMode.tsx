@@ -1,22 +1,32 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Link from "next/link";
+import { useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Clock3,
-  Drama,
-  Ear,
-  LoaderCircle,
-  MessagesSquare,
-  Mic,
-  Sparkles,
-  Timer,
-} from "lucide-react";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+  AiIcon,
+  BackIcon,
+  DialogueIcon,
+  DurationIcon,
+  LevelIcon,
+  ListenIcon,
+  LoadingIcon,
+  SelectedIcon,
+  StageIcon,
+  TaskIcon,
+  ConversationIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import PageWash from "@/components/ui/PageWash";
+import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
+import SkillMark from "@/components/ui/SkillMark";
+import { skillIcons } from "@/components/ui/skill-icons";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import TextField from "@/components/ui/TextField";
+import t from "@/components/ui/Type.module.css";
 import {
   speakingTaskCatalog,
   type SpeakingExam,
@@ -24,24 +34,28 @@ import {
 import s from "./SpeakingScriptMode.module.css";
 
 const levels = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
-const journey = [
+const durations = ["15", "20", "30"] as const;
+const order = (n: number) => ({ "--motion-order": n }) as CSSProperties;
+
+/** The four stages the activity player walks through, named as its stepper names them. */
+const journey: Array<{ icon: LucideIcon; title: string; text: string }> = [
   {
-    icon: MessagesSquare,
+    icon: DialogueIcon,
     title: "Apprendre",
     text: "Choisissez comment dire chaque moment, comprenez la nuance et retenez l’expression clé.",
   },
   {
-    icon: Ear,
+    icon: ListenIcon,
     title: "Répéter",
     text: "Écoutez ligne par ligne, redites pendant la pause, puis masquez peu à peu le texte.",
   },
   {
-    icon: Drama,
+    icon: ConversationIcon,
     title: "Jouer la scène",
     text: "Votre partenaire parle, vous répondez avec l’intention seule, puis vous comparez.",
   },
   {
-    icon: Timer,
+    icon: DurationIcon,
     title: "Simuler",
     text: "Le minuteur de l’épreuve, vos relances et une fiche pour pratiquer avec une personne.",
   },
@@ -52,6 +66,13 @@ function today() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+const minutesOf = (seconds: number) => `${Math.round((seconds / 60) * 10) / 10} min`;
+
+/**
+ * « Préparer ce que je dis » (12.6, kept layout, restyled): the head, the composer (route, task,
+ * theme, level and length, then « Préparer mon atelier »), and the four stages it leads to.
+ * Nothing is recorded; the activity it creates opens in Activités.
+ */
 export default function SpeakingScriptMode({
   exam: initialExam,
   level: initialLevel = "B1",
@@ -62,10 +83,10 @@ export default function SpeakingScriptMode({
   const router = useRouter();
   const [exam, setExam] = useState<SpeakingExam>(initialExam);
   const [task, setTask] = useState(speakingTaskCatalog[initialExam].tasks[0].id);
-  const [level, setLevel] = useState(
+  const [level, setLevel] = useState<string>(
     levels.includes(initialLevel as (typeof levels)[number]) ? initialLevel : "B1",
   );
-  const [minutes, setMinutes] = useState(20);
+  const [minutes, setMinutes] = useState<(typeof durations)[number]>("20");
   const [topic, setTopic] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,6 +94,11 @@ export default function SpeakingScriptMode({
   const selected =
     speakingTaskCatalog[exam].tasks.find((item) => item.id === task) ||
     speakingTaskCatalog[exam].tasks[0];
+  /** Any change makes a new request, so a second click after a change creates a new activity. */
+  const change = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value);
+    requestId.current = null;
+  };
 
   async function create() {
     if (busy) return;
@@ -91,7 +117,7 @@ export default function SpeakingScriptMode({
           speakingExam: exam,
           speakingTask: selected.id,
           level,
-          minutes,
+          minutes: Number(minutes),
           topic: topic.trim(),
         }),
       });
@@ -109,190 +135,198 @@ export default function SpeakingScriptMode({
   }
 
   return (
-    <div className={s.page}>
-      <Link href="/speaking" className={s.back}>
-        <ArrowLeft size={14} /> Expression orale
-      </Link>
-      <header className={s.hero}>
-        <div>
-          <span className={s.eyebrow}>Expression orale</span>
-          <h1>
-            Préparer ce que je dis<span>.</span>
-          </h1>
-          <p>
-            Apprenez quoi dire et ce que cela veut dire, puis entraînez-vous à
-            voix haute. Rien n’est enregistré : l’application vous prépare,
-            la vraie conversation se fait avec une personne.
+    <div className={s.page} data-page="speaking-script" data-skill="speaking">
+      <PageWash skill="speaking" />
+      <span className={s.bar}>
+        <ControlLink href="/speaking" variant="quiet" size="row" icon={<BackIcon size={iconSize.md} />}>
+          Expression orale
+        </ControlLink>
+      </span>
+
+      <Surface
+        as="header"
+        material="panel"
+        padding="none"
+        tint="speaking"
+        className={`${s.hero} motion-enter`}
+        style={order(0)}
+      >
+        <div className={s.heroText}>
+          <span className={s.titleRow}>
+            <SkillMark skill="speaking" size="lg" />
+            <span className={t.label}>Expression orale</span>
+          </span>
+          <h1 className={t.pageTitle}>Préparer ce que je dis.</h1>
+          <p className={`${t.body} ${s.lede}`}>
+            Apprenez quoi dire et ce que cela veut dire, puis entraînez-vous à voix haute. Rien n’est enregistré :
+            l’application vous prépare, la vraie conversation se fait avec une personne.
           </p>
         </div>
-        <div className={s.heroArt} aria-hidden="true">
-          <span className={s.bubbleA}>Pourriez-vous préciser… ?</span>
-          <span className={s.heroIcon}>
-            <Mic size={30} />
+        {/* Two lines of a scene, the partner's and yours, around the competence's mark. */}
+        <div className={s.scene} aria-hidden="true">
+          <span className={`${s.bubble} ${s.partner} motion-enter`} style={order(2)}>
+            Pourriez-vous préciser… ?
           </span>
-          <span className={s.bubbleB}>À vous de parler.</span>
+          <RowMark icon={skillIcons.speaking} tone="speaking" size="lg" />
+          <span className={`${s.bubble} ${s.yours} motion-enter`} style={order(4)}>
+            À vous de parler.
+          </span>
         </div>
-      </header>
+      </Surface>
 
-      <section className={s.composer} aria-labelledby="speaking-task-title">
+      <Surface
+        as="section"
+        material="panel"
+        padding="none"
+        className={`${s.composer} motion-enter`}
+        style={order(1)}
+        aria-labelledby="speaking-task-title"
+      >
         <div className={s.composerHead}>
-          <div>
-            <span className={s.eyebrow}>Votre tâche</span>
-            <h2 id="speaking-task-title">Que voulez-vous préparer ?</h2>
-          </div>
-          <ControlGroup aria-label="Parcours">
-            {(Object.keys(speakingTaskCatalog) as SpeakingExam[]).map(
-              (value) => (
-                <ControlButton
-                  key={value}
-                  aria-pressed={exam === value}
-                  onClick={() => {
-                    setExam(value);
-                    setTask(speakingTaskCatalog[value].tasks[0].id);
-                    requestId.current = null;
-                  }}
-                >
-                  {speakingTaskCatalog[value].label}
-                </ControlButton>
-              ),
-            )}
-          </ControlGroup>
+          <SectionHeading icon={TaskIcon} tone="speaking">
+            <span id="speaking-task-title">Que voulez-vous préparer ?</span>
+          </SectionHeading>
+          <Tabs
+            label="Parcours"
+            size="row"
+            value={exam}
+            onChange={(value) => {
+              setExam(value);
+              setTask(speakingTaskCatalog[value].tasks[0].id);
+              requestId.current = null;
+            }}
+            items={(Object.keys(speakingTaskCatalog) as SpeakingExam[]).map((value) => ({
+              id: value,
+              label: speakingTaskCatalog[value].label,
+            }))}
+          />
         </div>
 
         <div className={s.tasks} role="group" aria-label="Tâche orale">
-          {speakingTaskCatalog[exam].tasks.map((item) => {
-            const Icon = item.mode === "interaction" ? MessagesSquare : Mic;
+          {speakingTaskCatalog[exam].tasks.map((item, index) => {
+            const Icon = item.mode === "interaction" ? DialogueIcon : skillIcons.speaking;
             const active = item.id === selected.id;
             return (
-              <button
-                type="button"
-                key={item.id}
-                className={`${s.task} ${active ? s.taskActive : ""}`}
+              <SurfaceButton
+                key={`${exam}-${item.id}`}
+                className={`${s.task} motion-enter`}
+                style={order(index)}
+                data-selected={active || undefined}
                 aria-pressed={active}
-                onClick={() => {
-                  setTask(item.id);
-                  requestId.current = null;
-                }}
+                onClick={() => change(setTask)(item.id)}
               >
                 <span className={s.taskTop}>
-                  <span className={s.taskIcon}>
-                    <Icon size={20} />
+                  <span className={s.taskMark} aria-hidden="true">
+                    <Icon size={iconSize.md} />
                   </span>
-                  {active && (
-                    <Check size={16} className={s.taskCheck} aria-hidden="true" />
+                  {active ? (
+                    <SelectedIcon size={iconSize.lg} aria-hidden="true" className={s.chosen} />
+                  ) : (
+                    <span className={s.indicator} aria-hidden="true" />
                   )}
                 </span>
-                <strong>{item.label}</strong>
-                <span className={s.taskHint}>{item.hint}</span>
+                <span className={s.taskName}>{item.label}</span>
+                <span className={t.meta}>{item.hint}</span>
                 <span className={s.taskMeta}>
-                  <span>
-                    {item.mode === "interaction" ? "En dialogue" : "Seul"}
+                  <span>{item.mode === "interaction" ? "En dialogue" : "Seul"}</span>
+                  <span className={s.time}>
+                    <DurationIcon size={iconSize.xs} aria-hidden="true" /> {minutesOf(item.timeSec)}
                   </span>
-                  <span>
-                    <Clock3 size={11} aria-hidden="true" />{" "}
-                    {Math.round((item.timeSec / 60) * 10) / 10} min
-                  </span>
-                  {item.prepSec > 0 && (
-                    <span>{item.prepSec / 60} min de préparation</span>
-                  )}
+                  {item.prepSec > 0 && <span>{item.prepSec / 60} min de préparation</span>}
                 </span>
-              </button>
+              </SurfaceButton>
             );
           })}
         </div>
 
         <div className={s.settings}>
-          <label className={s.topic}>
-            <span>Un thème (facultatif)</span>
-            <input
-              value={topic}
-              maxLength={250}
-              placeholder="Ex. inscrire mon enfant à un club de sport"
-              onChange={(event) => {
-                setTopic(event.target.value);
-                requestId.current = null;
-              }}
-            />
-          </label>
+          <TextField
+            className={s.topic}
+            label="Un thème (facultatif)"
+            value={topic}
+            maxLength={250}
+            placeholder="Ex. inscrire mon enfant à un club de sport"
+            onChange={(event) => change(setTopic)(event.target.value)}
+          />
           <div className={s.setting}>
-            <span>Niveau</span>
-            <ControlGroup aria-label="Niveau">
-              {levels.map((value) => (
-                <ControlButton
-                  key={value}
-                  aria-pressed={level === value}
-                  onClick={() => {
-                    setLevel(value);
-                    requestId.current = null;
-                  }}
-                >
-                  {value}
-                </ControlButton>
-              ))}
-            </ControlGroup>
+            <span className={`${t.label} ${s.settingName}`}>
+              <LevelIcon size={iconSize.sm} aria-hidden="true" /> Niveau
+            </span>
+            <Tabs
+              label="Niveau"
+              size="row"
+              value={level}
+              onChange={change(setLevel)}
+              items={levels.map((value) => ({ id: value, label: value }))}
+            />
           </div>
           <div className={s.setting}>
-            <span>Durée</span>
-            <ControlGroup aria-label="Durée">
-              {[15, 20, 30].map((value) => (
-                <ControlButton
-                  key={value}
-                  aria-pressed={minutes === value}
-                  onClick={() => {
-                    setMinutes(value);
-                    requestId.current = null;
-                  }}
-                >
-                  {value} min
-                </ControlButton>
-              ))}
-            </ControlGroup>
+            <span className={`${t.label} ${s.settingName}`}>
+              <DurationIcon size={iconSize.sm} aria-hidden="true" /> Durée
+            </span>
+            <Tabs
+              label="Durée"
+              size="row"
+              value={minutes}
+              onChange={change(setMinutes)}
+              items={durations.map((value) => ({ id: value, label: `${value} min` }))}
+            />
           </div>
         </div>
 
-        <div className={s.composerFoot}>
-          <p>
-            <strong>
+        <div className={s.foot}>
+          <span className={s.summary}>
+            <span className={`${t.body} ${s.summaryName}`}>
               {speakingTaskCatalog[exam].label} · {selected.label}
-            </strong>
-            <span>
+            </span>
+            <span className={t.meta}>
               {level} · {minutes} min · retrouvée ensuite dans Activités
             </span>
-          </p>
+          </span>
           <ControlButton
             variant="primary"
+            size="comfortable"
+            className={s.create}
             disabled={busy}
+            icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : <AiIcon size={iconSize.md} />}
             onClick={() => void create()}
           >
-            {busy ? (
-              <LoaderCircle size={15} className="spin" />
-            ) : (
-              <Sparkles size={15} />
-            )}
             {busy ? "Préparation de votre atelier…" : "Préparer mon atelier"}
-            {!busy && <ArrowRight size={15} />}
           </ControlButton>
         </div>
         {error && (
-          <p className={s.error} role="alert">
+          <p className={`${t.meta} error`} role="alert">
             {error}
           </p>
         )}
-      </section>
+      </Surface>
 
       <section className={s.journey} aria-labelledby="speaking-journey-title">
-        <span className={s.eyebrow}>Comment ça marche</span>
-        <h2 id="speaking-journey-title">Quatre étapes, de la page à la voix</h2>
-        <ol>
-          {journey.map(({ icon: Icon, title, text }, index) => (
-            <li key={title}>
-              <span className={s.journeyIcon}>
-                <Icon size={18} />
+        <SectionHeading icon={StageIcon} tone="speaking" className={s.onWash}>
+          <span id="speaking-journey-title">Quatre étapes, de la page à la voix</span>
+        </SectionHeading>
+        <ol className={s.steps}>
+          {journey.map(({ icon, title, text }, index) => (
+            <Surface
+              as="li"
+              key={title}
+              material="panel"
+              padding="none"
+              className={`${s.step} motion-enter`}
+              style={order(index + 2)}
+            >
+              <span className={s.stepTop}>
+                <RowMark icon={icon} tone="speaking" />
+                <span className={s.stepNumber} aria-hidden="true">
+                  {index + 1}
+                </span>
               </span>
-              <span className={s.journeyStep}>Étape {index + 1}</span>
-              <strong>{title}</strong>
-              <p>{text}</p>
-            </li>
+              <span className={`${t.body} ${s.stepName}`}>
+                <span className="visually-hidden-text">Étape {index + 1} : </span>
+                {title}
+              </span>
+              <span className={t.meta}>{text}</span>
+            </Surface>
           ))}
         </ol>
       </section>
