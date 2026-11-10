@@ -39,8 +39,7 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
-import { GRAMMAR_TOPICS, type GrammarCategory, type GrammarTopic } from "@/lib/grammar-topics";
-import SelectionGlide from "@/components/ui/SelectionGlide";
+import { GRAMMAR_TOPICS, type GrammarTopic } from "@/lib/grammar-topics";
 import {
   GRAMMAR_CATEGORIES,
   LAB_LEVELS,
@@ -64,12 +63,9 @@ const categoryName = (id: string) =>
 export default function LabWorkspace({
   initialHistory,
   references,
-  take,
 }: {
   initialHistory: LabHistoryPage;
   references: Reference[];
-  /** Design takes for the top of the page, compared live with the user (12.11): ?take=a or b. */
-  take?: "a" | "b";
 }) {
   const router = useRouter(),
     { provider, ready } = useAIProvider(),
@@ -255,26 +251,6 @@ export default function LabWorkspace({
   }
   const SelectedMark = selected ? grammarTypeIcon(selected.type) : AiIcon;
   const levelBadge = (l: string) => <span className={s.levelTag}>{l}</span>;
-  const pageHead = (
-      <header className={s.pageHead}>
-        <div className={s.headCopy}>
-          <span className={s.kicker}>
-            <SkillMark skill="grammar" size="md" />
-            <span className={`${t.label} ${s.onWash}`}>Votre atelier</span>
-            <Badge>Aperçu</Badge>
-          </span>
-          <h1 className={t.pageTitle}>Grammaire</h1>
-          <p className={t.meta}>Une notion à explorer. Une leçon à garder.</p>
-        </div>
-        <ControlLink
-          href="#mes-lecons"
-          icon={<MyLessonsIcon size={iconSize.md} aria-hidden="true" />}
-        >
-          Mes leçons
-          <span className={s.count}>{history.allTotal}</span>
-        </ControlLink>
-      </header>
-  );
   const topicField = (
     <>
 <SearchField
@@ -291,7 +267,7 @@ export default function LabWorkspace({
               maxLength={300}
               required
             >
-              {topic && (
+              {topic && !selected && (
                 <ControlButton
                   variant="icon"
                   size="inline"
@@ -303,78 +279,6 @@ export default function LabWorkspace({
                 </ControlButton>
               )}
             </SearchField>
-    </>
-  );
-  const selectionBlock = (
-    <>
-<div
-              className={`${s.selection} motion-fade-in`}
-              key={selected?.id || (topic.trim().length >= 2 ? "custom" : "empty")}
-              aria-live="polite"
-            >
-              {topic.trim().length >= 2 ? (
-                <>
-                  <span className={s.selectionLabel}>
-                    <RowMark icon={SelectedMark} tone="grammar" />
-                    <span className={t.label}>
-                      {selected ? "Notion choisie" : "Sujet personnalisé"}
-                    </span>
-                    {selected && <span className={s.levelTag}>{selected.level}</span>}
-                  </span>
-                  <h3 className={s.selectionTitle}>
-                    <QuotedText text={selected?.title || topic} />
-                  </h3>
-                  {selected ? (
-                    <>
-                      <p className={t.meta}>{selected.description}</p>
-                      <div className={s.tags}>
-                        {topicTags(selected).map((tg) => (
-                          <Badge key={tg}>{tg}</Badge>
-                        ))}
-                      </div>
-                    </>
-                  ) : (
-                    <p className={t.meta}>
-                      Votre leçon sera construite autour de cette question, même
-                      si elle ne figure pas au catalogue.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <div className={s.emptySelection}>
-                  <RowMark icon={NotionIcon} tone="grammar" size="lg" />
-                  <strong className={s.emptyTitle}>
-                    Un point de départ, à votre rythme.
-                  </strong>
-                  <p className={t.meta}>
-                    Explorez les notions à droite ou partez d’une phrase qui
-                    vous pose question.
-                  </p>
-                </div>
-              )}
-            </div>
-    </>
-  );
-  const levelBlock = (
-    <>
-<div className={s.levelControl}>
-              <span className={t.label} id="lab-level-label">
-                Niveau de la leçon
-              </span>
-              <div className={s.levelChoices} role="group" aria-labelledby="lab-level-label">
-                {LAB_LEVELS.map((l) => (
-                  <Chip
-                    key={l}
-                    selected={level === l}
-                    disabled={creating}
-                    aria-label={`Niveau ${l}`}
-                    onClick={() => setLevel(l)}
-                  >
-                    {l}
-                  </Chip>
-                ))}
-              </div>
-            </div>
     </>
   );
   const contextBlock = (
@@ -617,203 +521,118 @@ export default function LabWorkspace({
     e.preventDefault();
     void create();
   };
+  const hasTopic = topic.trim().length >= 2;
   return (
-    <div className={s.workspace} data-grammar-lab="workspace" data-take={take || undefined}>
+    <div className={s.workspace} data-grammar-lab="workspace">
       <PageWash skill="grammar" />
-      {take !== "a" && pageHead}
-      {take === "a" ? (
-        <>
-          <Surface
-            as="section"
-            id="lab-composer"
-            material="panel"
-            padding="none"
-            tint="grammar"
-            className={`${s.ask} motion-enter`}
-          >
-            <form className={s.askForm} onSubmit={submit}>
-              <div className={s.askTop}>
-                <span className={s.kicker}>
-                  <SkillMark skill="grammar" size="md" />
-                  <h1 className={s.askBrand}>Grammaire</h1>
-                  <Badge>Aperçu</Badge>
-                </span>
-                <ControlLink
-                  href="#mes-lecons"
-                  icon={<MyLessonsIcon size={iconSize.md} aria-hidden="true" />}
-                >
-                  Mes leçons
-                  <span className={s.count}>{history.allTotal}</span>
-                </ControlLink>
-              </div>
-              <div className={s.askHead}>
-                <h2 className={s.askTitle}>Que souhaitez-vous éclaircir ?</h2>
-                <p className={t.meta}>
-                  Choisissez une notion dans le catalogue ou décrivez votre propre sujet.
-                </p>
-              </div>
-              <div className={s.askRow}>
-                <div className={s.askField}>{topicField}</div>
-                <div className={s.askLevel}>
-                  <Tabs
-                    label="Votre niveau"
-                    value={level}
-                    onChange={(l) => !creating && setLevel(l)}
-                    size="row"
-                    items={LAB_LEVELS.map((l) => ({ id: l, label: l }))}
-                  />
-                </div>
-                <div className={s.askCreate}>{createBlock}</div>
-              </div>
-              {topic.trim().length >= 2 && (
-                <div className={s.askSelection}>{selectionBlock}</div>
-              )}
-              {contextBlock}
-            </form>
-          </Surface>
-          <Surface
-            as="div"
-            material="panel"
-            padding="none"
-            className={`${s.catalogue} ${s.catalogueWide} motion-enter`}
-            style={{ "--motion-order": 1 } as CSSProperties}
-          >
-            <header className={s.catalogueHead}>
-              <h2 className={t.panelTitle}>Explorer les notions</h2>
-              <Badge>{GRAMMAR_TOPICS.length} notions</Badge>
-            </header>
-            {categoryChips}
-            {catalogueTools}
-            {catalogueResults}
-          </Surface>
-        </>
-      ) : take === "b" ? (
-        <>
-          <div
-            className={s.categoryTiles}
-            role="group"
-            aria-label="Catégories de grammaire"
-          >
-            <SelectionGlide watch={category} />
-            {[
-              {
-                id: "all",
-                shortTitle: "Tout",
-                description: "Toutes les notions du catalogue, de A1 à C2.",
-              },
-              ...GRAMMAR_CATEGORIES,
-            ].map((c, i) => {
-              const Icon =
-                c.id === "all"
-                  ? AllCategoriesIcon
-                  : grammarCategoryIcons[c.id as GrammarCategory];
-              return (
-                <SurfaceButton
-                  key={c.id}
-                  aria-pressed={category === c.id}
-                  className={`${s.categoryTile} motion-enter`}
-                  style={{ "--motion-order": i } as CSSProperties}
-                  onClick={() => setCategory(c.id)}
-                >
-                  <span className={s.tileTop}>
-                    <RowMark icon={Icon} tone="grammar" />
-                    <span className={s.tileName}>{c.shortTitle}</span>
-                    <span className={s.tileCount}>
-                      {c.id === "all"
-                        ? GRAMMAR_TOPICS.length
-                        : GRAMMAR_TOPICS.filter((tp) => tp.category === c.id).length}
-                    </span>
-                  </span>
-                  <span className={s.tileText}>{c.description}</span>
-                </SurfaceButton>
-              );
-            })}
+      <Surface
+        as="section"
+        id="lab-composer"
+        material="panel"
+        padding="none"
+        tint="grammar"
+        className={`${s.ask} motion-enter`}
+        aria-label="Préparer une leçon"
+      >
+        <form className={s.askForm} onSubmit={submit}>
+          <div className={s.askTop}>
+            <span className={s.kicker}>
+              <SkillMark skill="grammar" size="md" />
+              <h1 className={s.askBrand}>Grammaire</h1>
+              <Badge>Aperçu</Badge>
+            </span>
+            <ControlLink
+              href="#mes-lecons"
+              icon={<MyLessonsIcon size={iconSize.md} aria-hidden="true" />}
+            >
+              Mes leçons
+              <span className={s.count}>{history.allTotal}</span>
+            </ControlLink>
           </div>
-          <section
-            className={s.explorerB}
-            aria-label="Préparer et explorer une leçon"
-          >
-            <Surface
-              as="div"
-              material="panel"
-              padding="none"
-              className={`${s.catalogue} motion-enter`}
-              style={{ "--motion-order": 2 } as CSSProperties}
-            >
-              <div className={s.toolbarB}>
-                <div className={s.askField}>{topicField}</div>
-                {catalogueTools}
-              </div>
-              {catalogueResults}
-            </Surface>
-            <Surface
-              as="aside"
-              id="lab-composer"
-              material="panel"
-              padding="none"
-              tint="grammar"
-              className={`${s.composer} motion-enter`}
-              style={{ "--motion-order": 3 } as CSSProperties}
-            >
-              <div className={s.panelHead}>
-                <h2 className={t.panelTitle}>Votre leçon</h2>
-                <p className={t.meta}>
-                  Une notion du catalogue, ou le sujet tapé dans la recherche.
-                </p>
-              </div>
-              <form className={s.form} onSubmit={submit}>
-                {selectionBlock}
-                {levelBlock}
-                {contextBlock}
-                {createBlock}
-              </form>
-            </Surface>
-          </section>
-        </>
-      ) : (
-        <section
-          className={s.explorer}
-          aria-label="Préparer et explorer une leçon"
-        >
-          <Surface
-            as="aside"
-            id="lab-composer"
-            material="panel"
-            padding="none"
-            tint="grammar"
-            className={`${s.composer} motion-enter`}
-          >
-            <div className={s.panelHead}>
-              <h2 className={t.panelTitle}>Que souhaitez-vous éclaircir ?</h2>
-              <p className={t.meta}>
-                Choisissez une notion ou décrivez votre propre sujet.
-              </p>
+          <div className={s.askHead}>
+            <h2 className={s.askTitle}>Que souhaitez-vous éclaircir ?</h2>
+            <p className={t.meta}>
+              Choisissez une notion dans le catalogue ou décrivez votre propre sujet.
+            </p>
+          </div>
+          <div className={s.askRow}>
+            <div className={s.askField}>{topicField}</div>
+            <div className={s.askLevel}>
+              <Tabs
+                label="Votre niveau"
+                value={level}
+                onChange={(l) => !creating && setLevel(l)}
+                size="row"
+                items={LAB_LEVELS.map((l) => ({ id: l, label: l }))}
+              />
             </div>
-            <form className={s.form} onSubmit={submit}>
-              {topicField}
-              {selectionBlock}
-              {levelBlock}
-              {contextBlock}
-              {createBlock}
-            </form>
-          </Surface>
-          <Surface
-            as="div"
-            material="panel"
-            padding="none"
-            className={`${s.catalogue} motion-enter`}
-            style={{ "--motion-order": 1 } as CSSProperties}
-          >
-            <header className={s.catalogueHead}>
-              <h2 className={t.panelTitle}>Explorer les notions</h2>
-              <Badge>{GRAMMAR_TOPICS.length} notions</Badge>
-            </header>
-            {categoryChips}
-            {catalogueTools}
-            {catalogueResults}
-          </Surface>
-        </section>
-      )}
+            <div className={s.askCreate}>{createBlock}</div>
+          </div>
+          {hasTopic && (
+            <div
+              className={`${s.picked} motion-enter`}
+              key={selected?.id || "custom"}
+              aria-live="polite"
+            >
+              <RowMark icon={SelectedMark} tone="grammar" size="lg" />
+              <div className={s.pickedCopy}>
+                <span className={s.pickedLabel}>
+                  <span className={t.label}>
+                    {selected ? "Notion choisie" : "Sujet personnalisé"}
+                  </span>
+                  {selected && (
+                    <>
+                      {levelBadge(selected.level)}
+                      <span className={t.meta}>{categoryName(selected.category)}</span>
+                    </>
+                  )}
+                </span>
+                <h3 className={s.pickedTitle}>
+                  <QuotedText text={selected?.title || topic} />
+                </h3>
+                <p className={t.meta}>
+                  {selected
+                    ? selected.description
+                    : "Votre leçon sera construite autour de cette question, même si elle ne figure pas au catalogue."}
+                </p>
+                {selected && (
+                  <div className={s.tags}>
+                    {topicTags(selected).map((tg) => (
+                      <Badge key={tg}>{tg}</Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <ControlButton
+                variant="icon"
+                tooltip={selected ? "Retirer la notion" : "Effacer le sujet"}
+                disabled={creating}
+                className={s.pickedClear}
+                onClick={clearTopic}
+              >
+                <CloseIcon size={iconSize.md} />
+              </ControlButton>
+            </div>
+          )}
+          {contextBlock}
+        </form>
+      </Surface>
+      <Surface
+        as="section"
+        material="panel"
+        padding="none"
+        className={`${s.catalogue} ${s.catalogueWide} motion-enter`}
+        style={{ "--motion-order": 1 } as CSSProperties}
+        aria-labelledby="lab-catalogue-title"
+      >
+        <header className={s.catalogueHead}>
+          <h2 id="lab-catalogue-title" className={t.panelTitle}>Explorer les notions</h2>
+          <Badge>{GRAMMAR_TOPICS.length} notions</Badge>
+        </header>
+        {categoryChips}
+        {catalogueTools}
+        {catalogueResults}
+      </Surface>
       <Surface
         as="section"
         material="panel"

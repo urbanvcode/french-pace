@@ -8,15 +8,9 @@ export const metadata: Metadata = {
   title: "Grammaire Lab · FrenchPrep",
   robots: { index: false, follow: false },
 };
-export default async function GrammarLab({
-  searchParams,
-}: {
-  searchParams: Promise<{ take?: string }>;
-}) {
-  const { take } = await searchParams;
+export default async function GrammarLab() {
   return (
     <LabWorkspace
-      take={take === "a" || take === "b" ? take : undefined}
       initialHistory={await readLabHistory()}
       references={LAB_DEMOS.map((d) => ({
         id: d.id,
