@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+10 — 2026-11-10 · Development
+
+- The reading series has a new look in the reading colour: the start panel, the questions beside their text, answer cards with a letter tile, and a question map you can read at a glance; your attempts show their score as a ring.
+- The exam clock now sits at the same height as the buttons beside it, with its pause button neatly inside.
+- Reading a lesson is calmer: the text leads on its own, and Mots, Liens, Analyse and Notes open from a small rail beside it, right next to the text, with one scroll for the page.
+- The lesson's words and links are easy-to-read rows that open in place; the analysis reads as one guide from the text's thread to the traps to watch.
+
 ## 1.7.16+9 — 2026-11-10 · Development
 
 - Activités has a new look: each activity is a card in its competence's colour, showing its state (to do, in progress, being prepared, interrupted) with one round button to start it; finished activities step back quietly and come forward when you point at them.
