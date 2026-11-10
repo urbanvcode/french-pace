@@ -176,6 +176,10 @@ function main(root, mode) {
     const { map, items } = JSON.parse(fs.readFileSync(path.join(root, "sealed", "panel-map.json"), "utf8"));
     const known = new Set(items.map((item) => item.signature));
     const unique = new Map();
+    // Earlier runs' extra items, so one panel file covers them all (paths after "extra").
+    for (const earlier of process.argv.slice(4))
+      for (const item of JSON.parse(fs.readFileSync(earlier, "utf8")).items)
+        if (!known.has(item.signature) && !unique.has(item.signature)) unique.set(item.signature, { signature: item.signature, base: item.base, original: item.original, corrected: item.corrected, explanation: item.explanation });
     for (const entry of toJudge) {
       const signature = `${entry.base}|${norm(entry.item.original)}|${norm(entry.item.corrected)}`;
       if (!known.has(signature) && !unique.has(signature)) unique.set(signature, { signature, base: entry.base, original: entry.item.original, corrected: entry.item.corrected, explanation: entry.item.explanation });
@@ -346,17 +350,20 @@ function main(root, mode) {
     const [fable, opus] = panelPaths.map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
     const { map, items } = JSON.parse(fs.readFileSync(path.join(root, "sealed", "panel-map.json"), "utf8"));
     const verdicts = new Map(items.map((item) => [item.signature, [fable, opus].map((panel) => panel.corrections.find((row) => row.n === item.n)?.verdict)]));
-    // M.2: one judge's rulings on corrections M.1's panel never saw. They count as both judges here, and say so.
+    // M.2: rulings on corrections M.1's panel never saw, from results/panel-extra-<judge>.json (one file per
+    // judge, all on sealed/panel-extra-map.json), or the single results/panel-extra.json of M.2's first run.
     const extraMap = path.join(root, "sealed", "panel-extra-map.json");
-    const extraPanel = path.join(root, "results", "panel-extra.json");
+    const extraFiles = fs.existsSync(path.join(root, "results"))
+      ? fs.readdirSync(path.join(root, "results")).filter((name) => /^panel-extra(-[a-z]+)?\.json$/.test(name)).sort()
+      : [];
+    const extraJudges = extraFiles.map((name) => JSON.parse(fs.readFileSync(path.join(root, "results", name), "utf8")));
     let extraRuled = 0;
-    if (fs.existsSync(extraMap) && fs.existsSync(extraPanel)) {
+    if (fs.existsSync(extraMap) && extraJudges.length) {
       const { items: extra } = JSON.parse(fs.readFileSync(extraMap, "utf8"));
-      const ruled = JSON.parse(fs.readFileSync(extraPanel, "utf8"));
       for (const item of extra) {
-        const verdict = ruled.corrections.find((row) => row.n === item.n)?.verdict;
-        if (verdict && !verdicts.has(item.signature)) {
-          verdicts.set(item.signature, [verdict]);
+        const ruled = extraJudges.map((judge) => judge.corrections.find((row) => row.n === item.n)?.verdict);
+        if (ruled.every(Boolean) && !verdicts.has(item.signature)) {
+          verdicts.set(item.signature, ruled);
           extraRuled++;
         }
       }
@@ -368,7 +375,7 @@ function main(root, mode) {
       return pair && pair.includes("not_error") && !pair.every((verdict) => verdict === "not_error");
     };
     say("## 3. False corrections\n");
-    if (extraRuled) say(`${extraRuled} corrections M.1's panel never saw were ruled on by one judge (${JSON.parse(fs.readFileSync(extraPanel, "utf8")).judge ?? "one judge"}); for those, "both judges" means that one.\n`);
+    if (extraRuled) say(`${extraRuled} corrections M.1's panel never saw were ruled on by ${extraJudges.map((judge) => judge.judge ?? "a judge").join(" and ")}${extraJudges.length === 1 ? '; for those, "both judges" means that one' : ", in place of M.1's two"}.\n`);
     say("| Marker | Clean reads | Clean reads with a false error, both judges | Also counting split rulings | Target at most 15% | False flags outside the plants, planted copies, both judges |\n|---|---:|---:|---:|---|---:|");
     for (const marker of ["practice", "free", "activity", "exam"]) {
       const cleanReads = of(marker).filter((read) => clean.has(read.id));
