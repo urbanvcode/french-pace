@@ -173,7 +173,7 @@ export default function FrequencyBrowser({ savedWords }: { savedWords: { id: str
           const id = saved.get(normalizeCatalogueWord(w.french));
           const busyKey = w.rank || -(page * PAGE + index + 1);
           return (
-            <div key={`${page}-${w.rank}-${w.french}`} className="motion-enter" style={order(Math.min(index, 10))}>
+            <div key={`${page}-${w.rank}-${w.french}`} className="motion-enter motion-release" style={order(Math.min(index, 10))}>
               <Surface as="article" material="panel" padding="none" className={`${s.word} ${id ? s.saved : ""} motion-lift`}>
                 <span className={s.wordTop}>
                   <Badge icon={<FrequencyIcon size={iconSize.xs} aria-hidden="true" />}>

@@ -974,7 +974,7 @@ export default async function Vocabulary({
                     {collectionRows.map((word, index) => (
                       <div
                         key={word.id}
-                        className={`${v.gridItem} motion-enter`}
+                        className={`${v.gridItem} motion-enter motion-release`}
                         style={order(Math.min(index, 8))}
                       >
                         <WordCard
