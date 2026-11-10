@@ -116,6 +116,7 @@ export default function SettingsTabsView({
         className={s.nav}
         label={en ? "Settings categories" : "Catégories des réglages"}
         idPrefix="settings"
+        scrollLabels={en ? ["Scroll left", "Scroll right"] : undefined}
         value={activeTab}
         onChange={selectTab}
         items={tabs.map(({ id, icon: Icon, fr, en: english }) => ({

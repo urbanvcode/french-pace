@@ -179,3 +179,40 @@ test("theme and Réglages stay reachable from Profil", async ({ page }) => {
   await expect(page.locator("[data-theme-switch]")).toBeVisible();
   await expect(page.getByRole("link", { name: /réglages/i }).first()).toHaveAttribute("href", "/settings");
 });
+
+for (const theme of ["light", "dark"]) {
+  test(`every section tab is reachable and fully visible, FR and EN, at every width: ${theme}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    for (const language of ["fr", "en"]) {
+      await page.addInitScript((language) => localStorage.setItem("frenchprep:settings-language", language), language);
+      for (const width of [1440, 1024, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, theme, "appearance");
+        const bar = page.locator("[data-page=settings] [role=tablist]").nth(1);
+        const tabs = bar.getByRole("tab");
+        await expect(tabs).toHaveCount(8);
+        for (let index = 0; index < 8; index++) {
+          // Reach it as a learner would: the scroll buttons when the row is cut, else directly.
+          const tab = tabs.nth(index);
+          const next = page.getByRole("button", { name: /^(Défiler vers la droite|Scroll right)$/ });
+          for (let tries = 0; tries < 6; tries++) {
+            const box = await tab.boundingBox();
+            const frame = await bar.boundingBox();
+            if (box && frame && box.x >= frame.x - 1 && box.x + box.width <= frame.x + frame.width + 1) break;
+            await next.click();
+            await page.waitForTimeout(400);
+          }
+          await tab.click();
+          await page.waitForTimeout(300);
+          const shown = await tab.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            const frame = el.closest("[role=tablist]")!.getBoundingClientRect();
+            return box.left >= frame.left - 1 && box.right <= frame.right + 1 && box.right <= innerWidth;
+          });
+          expect(shown, `${language} at ${width}: tab ${index + 1} fully visible once selected`).toBe(true);
+          await expect(tab).toHaveAttribute("aria-selected", "true");
+        }
+      }
+    }
+  });
+}
