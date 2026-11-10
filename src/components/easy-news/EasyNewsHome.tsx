@@ -1148,7 +1148,7 @@ export default function EasyNewsHome({
         onClose={() => setDigestOpen(false)}
         labelledBy={broadcastOpen ? "news-broadcast-title" : "easy-news-digest-title"}
         describedBy={broadcastOpen ? undefined : "easy-news-digest-description"}
-        className={`easy-news-digest-dialog ${legacy.digest} ${n.journal} ${audioPanelOpen ? legacy.withAudioPanel : ""} ${broadcastOpen ? legacy.withBroadcast : ""}`}
+        className={`easy-news-digest-dialog ${legacy.digest} ${n.journal} ${audioPanelOpen || broadcastOpen ? "" : n.fit} ${audioPanelOpen ? legacy.withAudioPanel : ""} ${broadcastOpen ? legacy.withBroadcast : ""}`}
       >
         {(closeDigest) => {
           const sections = digestData?.sections || [];

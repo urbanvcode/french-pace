@@ -729,6 +729,11 @@
   width: min(1180px, calc(100vw - var(--space-6)));
   max-height: calc(100dvh - var(--space-6));
 }
+/* The old dialog's fixed height steps aside: the journal is as tall as what it shows (the user,
+ * 12.17). The broadcast and the audio panel keep their full frame. */
+.fit.fit.fit {
+  height: fit-content;
+}
 .journalPane {
   display: flex;
   flex: 1;
