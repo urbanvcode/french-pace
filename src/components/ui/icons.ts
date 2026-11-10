@@ -321,8 +321,6 @@ export const ModelAnswerIcon = FileText;
 export const FormulaIcon = MessageSquareText;
 /** Capital letters on the accent keys (« Majuscules »). */
 export const CapitalsIcon = ArrowBigUp;
-/** The connectors found in a text (« Connecteurs repérés »). */
-export const ConnectorIcon = Link2;
 
 /** A choice that is chosen, in a list of choices (12.15, the activity creator). */
 export const SelectedIcon = CircleCheck;
@@ -335,7 +333,8 @@ export const UnansweredIcon = CircleHelp;
 export const EvidenceIcon = Quote;
 export const TrainTaskIcon = Crosshair;
 
-/* 12.4, the lesson desk: the reading tools (connectors, key words, numbers) and the side panel. */
+/* 12.4, the lesson desk: the reading tools (connectors, key words, numbers) and the side panel.
+ * ConnectorIcon also marks the connectors found in a text in the writing workshop (12.5). */
 export const ConnectorIcon = Workflow;
 export const KeywordIcon = Tag;
 export const NumbersIcon = Hash;
