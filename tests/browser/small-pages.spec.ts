@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
+import appPackage from "../../package.json";
 import { measureTextContrast as measure, type Reading } from "./text-contrast";
 import { expectConformance, type ConformanceState } from "./design-conformance";
 import { mockApp, settle, openSearch, closeSearch, palette, selectText, type SearchMode } from "./small-pages-fixture";
@@ -57,6 +58,21 @@ for (const theme of ["light", "dark"]) {
     await expect(error.getByRole("link", { name: "Ouvrir le Planifier" })).toHaveAttribute("href", "/schedule");
     await expectConformance(page, ["[data-page=error]"], [{ name: "error" }]);
     report(await measure(page, ["[data-page=error]"]));
+  });
+
+  test(`the footer: wordmark, quiet links and the version, no exam notice: ${theme}`, async ({ page }) => {
+    await open(page, theme, "/no-such-page");
+    const footer = page.locator("[data-footer]");
+    await expect(footer).toContainText("Un peu de français, chaque jour.");
+    await expect(footer).not.toContainText(/TCF|TEF/);
+    await expect(footer.locator(".footer-version")).toHaveText(`Version ${appPackage.version.replace("+", ".")}`);
+    for (const [name, href] of [["Planifier", "/schedule"], ["Mes progrès", "/progress"], ["Réglages", "/settings"]])
+      await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+    await expectConformance(page, ["[data-footer]"], [
+      { name: "footer" },
+      { name: "a link hovered", open: async (p) => p.locator("[data-footer]").getByRole("link", { name: "Réglages" }).hover() },
+    ]);
+    report(await measure(page, ["[data-footer]"]), 4);
   });
 
   test(`search: every state on the design language: ${theme}`, async ({ page }) => {
@@ -195,7 +211,7 @@ for (const width of [1440, 1024, 768, 390])
         await new Promise((resolve) => setTimeout(resolve, 200));
         const shelf = document.querySelector("[data-shelf-capsule]")?.getBoundingClientRect();
         const underRow = shelf
-          ? [...document.querySelectorAll("main [data-page] :is(a[href], button)")]
+          ? [...document.querySelectorAll("main [data-page] :is(a[href], button), [data-footer] a[href]")]
               .filter((el) => {
                 const b = el.getBoundingClientRect();
                 return b.width && b.left < shelf.right && shelf.left < b.right && b.top < shelf.bottom && shelf.top < b.bottom;

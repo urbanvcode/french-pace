@@ -1,0 +1,134 @@
+/* Réglages' sections (12.10): one panel, rows with dividers, the control on the right. */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-2);
+}
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The rows' own inline padding (below) brings their text in line with the title. */
+  padding: 0 calc(var(--space-5) - var(--space-2)) var(--space-2);
+}
+/* Each row keeps a little inline room of its own, inside the panel (12.10): a hovered row's fill
+ * stays within the panel and never reaches a scroller's edge or its bar. */
+.rows > * {
+  margin: 0;
+  padding: var(--space-5) var(--space-2);
+}
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.rows > .group {
+  padding: 0;
+}
+.group > * {
+  margin: 0;
+  padding: var(--space-5) var(--space-2);
+}
+.group > * + * {
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+.stack {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+/* The name in body at medium weight, its line in meta: two clear steps, never two bold lines. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.icon,
+.rowIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.icon {
+  color: var(--flag-1);
+}
+:global(html[data-theme="dark"]) .icon {
+  color: var(--flag-1-bright);
+}
+.rowIcon {
+  color: var(--ink-muted);
+}
+.info {
+  margin-block: calc(var(--space-2) * -1);
+}
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.stack .control {
+  justify-content: flex-start;
+}
+.body {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.note {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 560px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .control {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 520px) {
+  .head {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+  .rows {
+    padding: 0 calc(var(--space-4) - var(--space-2)) var(--space-1);
+  }
+}

@@ -4,7 +4,8 @@ import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Badge from "@/components/ui/Badge";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { CorrectIcon, NextIcon, PreviousIcon, iconSize } from "@/components/ui/icons";
+import { CorrectIcon, NextIcon, PreviousIcon, TodayIcon, iconSize } from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { activitiesFor, formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { ActivityCards } from "./PlannerPrimitives";
 import { longDate } from "./ScheduleDayDetail";
@@ -61,7 +62,9 @@ export default function ScheduleWeek({
     >
       <header className={s.head}>
         <div className={s.titles}>
-          <span className={t.label}>Semaine {week}</span>
+          <SectionHeading as="span" icon={TodayIcon} tone="flag-1">
+            Semaine {week}
+          </SectionHeading>
           <h2 className={t.panelTitle}>{weekRange(weekDays)}</h2>
           <p className={t.meta}>{formatMinutes(planned)} prévues</p>
         </div>

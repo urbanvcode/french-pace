@@ -84,6 +84,25 @@ import {
   FileAudio,
   Ellipsis,
   FlaskConical,
+  Palette,
+  PlugZap,
+  Database,
+  Stethoscope,
+  Download,
+  Upload,
+  KeyRound,
+  EyeOff,
+  Sun,
+  Moon,
+  Monitor,
+  HardDrive,
+  LifeBuoy,
+  Terminal,
+  Accessibility,
+  TextCursorInput,
+  Info,
+  AudioWaveform,
+  Type,
 } from "lucide-react";
 
 export {
@@ -224,6 +243,29 @@ export const AllCategoriesIcon = LayoutGrid;
 export const ActivityListIcon = ListChecks;
 export const ListIcon = List;
 export const PlaceIcon = Compass;
+/* Readability pass (Planifier, Mes progrès): a longer explanation kept behind a small info mark. */
+export const InfoIcon = Info;
+
+/* 12.10, Réglages: each section's mark and the settings' own actions. */
+export const AppearanceIcon = Palette;
+export const LearningIcon = GraduationCap;
+export const ConnectionIcon = PlugZap;
+export const DataIcon = Database;
+export const DiagnosticIcon = Stethoscope;
+export const DownloadIcon = Download;
+export const UploadIcon = Upload;
+export const KeyIcon = KeyRound;
+export const ConcealIcon = EyeOff;
+export const LightThemeIcon = Sun;
+export const DarkThemeIcon = Moon;
+export const SystemThemeIcon = Monitor;
+export const StorageIcon = HardDrive;
+export const GuideIcon = LifeBuoy;
+export const CommandIcon = Terminal;
+export const AccessibilityIcon = Accessibility;
+export const WritingAidIcon = TextCursorInput;
+export const VoiceIcon = AudioWaveform;
+export const TextSizeIcon = Type;
 
 /* What a filter is about, on its pill (FilterGroup, 12.15). FilterIcon is only for « all filters »;
  * a sort shows SortIcon. */

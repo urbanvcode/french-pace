@@ -1,37 +1,56 @@
+/* The exam timer (13.3): a quiet capsule. A warning changes its tone once, with no flashing; reduced
+   motion turns the tone change into a cut through the shared motion tokens. */
 .timer {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
+  gap: var(--space-2);
+  min-height: var(--control-row-h);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
   color: var(--ink);
-  background: var(--paper);
-  font-size: 0.85rem;
+  transition:
+    color var(--motion-slow) var(--motion-ease),
+    border-color var(--motion-slow) var(--motion-ease),
+    background-color var(--motion-slow) var(--motion-ease);
+}
+.timer:not(:has(button)) {
+  padding-right: var(--space-3);
+}
+.timer > svg {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+.reading {
+  display: grid;
+  line-height: 1.2;
+}
+.figures {
+  font-size: var(--type-md);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.timer small {
-  color: var(--muted);
-  font-size: 0.72rem;
+.detail {
+  font-size: var(--type-xxs);
+  color: var(--ink-muted);
 }
-.timer button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
+.timer[data-paused] .figures {
+  color: var(--ink-muted);
 }
-.timer.overtime {
-  color: #b64d45;
-  border-color: #b64d45;
-  background: color-mix(in srgb, #b64d45 8%, var(--paper));
+.timer[data-tone="soon"] {
+  border-color: var(--state-warn);
 }
-:global(html[data-theme="dark"]) .timer.overtime {
-  color: #f3b8af;
-  border-color: #a06960;
+.timer[data-tone="soon"] > svg,
+.timer[data-tone="over"] > svg {
+  color: var(--state-warn);
+}
+.timer[data-tone="over"] {
+  border-color: var(--state-warn);
+  background: var(--state-warn-soft);
+  color: var(--state-warn-ink);
+}
+.timer[data-tone="over"] .detail,
+.timer[data-tone="over"] .figures {
+  color: var(--state-warn-ink);
 }

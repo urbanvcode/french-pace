@@ -10,11 +10,17 @@ import {
 import VisualSelect from "@/components/ui/VisualSelect";
 import { invalidateExpressionCatalog } from "@/lib/expression-catalog-client";
 import { useEffect, useState } from "react";
-export async function post<T = any>(url: string, body: unknown): Promise<T> {
+export async function post<T = any>(
+  url: string,
+  body: unknown,
+  /** `keepalive` lets a request sent as the page is hidden or closed still arrive. */
+  init: { keepalive?: boolean } = {},
+): Promise<T> {
   const r = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    keepalive: init.keepalive,
   });
   const raw = await r.text();
   let result: any = {};

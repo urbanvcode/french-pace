@@ -7370,6 +7370,71 @@ The list is one panel: label, title and count line, one filter row, then the tab
 - « Mes progrès » is now in the menu under « Votre espace », and the Planifier's path card links to it.
 - Home's « Mes progrès » link now opens the page instead of reloading home.
 
+## One timer: Chunk 13.3 (2026-11-10, branch `claude/overhaul-13.3-timer`, cut from `ce7a5c87` at `1.7.15+16`, version left alone, no schema change)
+
+**Before, per mode (read from the code before changing it).**
+- **Practice:** the browser counted time in `localStorage` (`frenchprep:practice-clock:<attempt>`) with `performance.now()`, stopped it on a hidden tab, on `pagehide` and on the pause button, and sent its own total as `activePracticeSeconds` with each request. The server stored whatever it was sent and used it as the finished attempt's duration. On a reload the browser's copy came back. On another browser, or after clearing site data, the time restarted from the server's last stored count. A server restart changed nothing, because the server didn't own the time. Practice has no deadline, so nothing expired.
+- **Simulation:** the server set `deadlineAt` at start and decided expiry on every request (13.2). The players counted down from `serverNow`. On a hidden tab the time kept running, as it should. There was no pause.
+- **The stale label:** the pause button's `aria-label` read a ref, so after a click the accessible name could stay on the old state while the icon changed.
+
+**Now.**
+- **`src/lib/exams/practice-timer.ts`** is pure, and sits outside the server-only `session/` folder so the browser can import it under 13.2's key rule. A practice attempt stores `timer: { activeMs, runningSince, pauseReason? }` in its existing JSON. Shown time is `activeMs + (now − runningSince)`, from the server's clock.
+- **The rules:**
+  - A manual pause outranks a hidden one, and coming back to the page never lifts the learner's own pause.
+  - Pausing or resuming twice changes nothing.
+  - A server clock set back can't take time away.
+  - **A simulation refuses pause and resume** in words (« Une simulation ne se met pas en pause. », 400), and the attempt is left untouched.
+- **The engine:** two new actions on both routes, `pause` and `resume`, with `pauseReason: "manual" | "hidden"`. They skip the track's `act`, so they never touch answers, place or phases. Any request closes an expired simulation, a pause included: expiry is the server's call. A finished practice attempt's duration is now its server time minus its pauses. A simulation's is still the wall clock up to the deadline.
+- **The one-time copy:** a practice attempt stored before 13.3 has no `timer`.
+  - It gets one at its **first write**, never at a read. This keeps 13.2's rule that opening an attempt doesn't write it.
+  - The starting time is the larger of the browser's old `localStorage` count (sent as `legacyClock`) and the server's last stored `activePracticeSeconds`. If the old clock was paused, the timer starts paused.
+  - After that the server ignores both. The browser deletes its old key once it sees the server's timer, so the key is never read again.
+  - A page from before 13.3 that sends only `activePracticeSeconds` is read the same way, once.
+- **`PracticeTimer`** is one component with two modes.
+  - **Practice:** elapsed time against the recommended time, and a round `ControlButton` with a tooltip for pause and resume. Its name follows the server's state on the same render, so the stale label is gone. It shows « En pause » when stopped. Hiding the tab or closing the page sends a hidden pause (`keepalive`, through each player's request queue so it can't race a save), and coming back resumes it.
+  - **Simulation:** time left, with the player's phase label (Préparation, Écoute…) and no pause control.
+  - **Both** read the time from the server's state and clock on each tick, so a throttled or hidden tab can't drift, and every reply corrects the offset.
+  - **Warnings:** quiet marks at 5 minutes and 1 minute left (before the recommended time in practice), then « Temps conseillé atteint » or « Temps écoulé ». Each is one tone change in the `--state-warn` tokens: no flashing, no sound. A polite live region speaks only at those marks.
+  - **Look:** tabular figures, tokens only, `data-exam-timer` on the root, light and dark. Reduced motion turns the tone change into a cut, through the shared motion tokens. `check:design` is at 0 for both files (baseline lowered by 3).
+- **Players:** `CompetencyExamPlayer` and `ReadingExamPlayer` only swap their timer markup for the component, and pass it the server's timer, the clock offset and two callbacks. The reading player takes only the clock from a pause reply, so a pause can't bring back older answers. The shared `post` gained an optional `keepalive`. 13.7 and 13.8 rebuild the players around this.
+- **Strings:** the app has no translation mechanism: the UI is French, with `<html lang="fr">`. The timer keeps its strings in one French and English table and reads `<html lang>`, so a later mechanism can take it over. The players' phase labels stay in French, in the players.
+
+**What a learner would notice.** Practice time is now stored with the attempt, so it follows the attempt across browsers and survives cleared site data. A paused practice stays paused after a reload. The timer looks like the other controls, turns amber near the end, and tells a screen reader once. Old attempts in progress keep their time. No score, exam rule or finished attempt changes.
+
+**Tests.**
+- **`tests/exam-timer.test.ts`, 19 new.**
+  - The rules, without a database: running, paused, a clock set back, manual over hidden, repeated calls, a simulation refused, the copy taken once from the larger count, a paused old clock, closing.
+  - Through both routes: pause and resume in practice; a simulation refused in words, its attempt left byte-identical and its deadline unmoved; the same for reading; a hidden tab pausing and resuming; a hidden tab not lifting a manual pause; a simulation running to its deadline while hidden; a reload not writing and showing the same time; expiry on a late pause; a restart carrying on from the stored row.
+  - Attempts stored before 13.3: the copy taken once, the server's count kept, a paused old clock, a pre-13.3 page finishing, a reading attempt, a simulation in progress.
+- **`tests/exam-session.test.ts`: 4 tests rewritten for the intended change.** The browser's `activePracticeSeconds` used to set the time and is now ignored once there is a server timer. Their expected durations are now the server's: 33 s after a 67 s pause, and 61 s for the reading finish.
+- **`tests/browser/exam-timer.spec.ts`, 11 new:**
+  - practice pause and resume, with the button's name following, kept over a reload;
+  - a hidden tab pausing and resuming, and not lifting a manual pause;
+  - a reload mid-run showing the server's time;
+  - the old clock copied once and its key removed;
+  - a simulation with no pause control, where a hidden tab sends nothing, the server refuses a pause, and the attempt ends at its deadline;
+  - writing practice pausing, with a draft still saved;
+  - `expectConformance` and text contrast ≥ 4.5 on the running, near-time and paused-past-time states, light and dark;
+  - a simulation's timer;
+  - reduced motion.
+- **`tests/browser/exam-session.spec.ts`: the writing reload test hung for 60 s.** Cause: after the reload the page restores the attempt by itself, which removes the start button. The test's optional click raced that restore and waited for a button that was gone. The test now waits for the restore's request. The app was right.
+
+**The deliberate break.** With a good copy committed (`527940dd`), `pausePractice` was changed to let a simulation pause. It was caught by 3 unit tests (the rule, the competency route, the reading route) and by the browser spec (400 expected, 200 received). The good copy was put back with `git checkout`, and the tree was clean.
+
+**Results.** Typecheck 0 errors. `check:design` 0 violations, baseline lowered by 3 (both PracticeTimer files now 0). `check-green` 0. `npm test`: 3,002 tests, 3,001 passed, 0 failed, 0 skipped, 1 known `todo`. Exam unit files alone: 111 of 111. Browser, retries off, 1 worker: `exam-timer` 11 passed; `exam-session` and `exam-stored-scores` 11 passed after the writing reload test fix (it failed once, traced above, then passed alone). `FRENCHPREP_BLOCK_AI=1 npm run build` passes; its one warning (dynamic file access in the news audio code) is older than this chunk. The build rewrote `next-env.d.ts`, which was put back.
+
+**Not verified.**
+- A real hidden tab or closed window in a real browser: the spec fakes `document.hidden` and fires `visibilitychange`.
+- If the page dies before its `keepalive` pause leaves (a crash, a killed browser), practice time keeps counting until the next visit, because there is no heartbeat. A computer asleep with the page visible also counts as running.
+- Listening audio wasn't played, because the fixtures have no audio (as in 13.2). A pause during a listening practice's audio phase is covered by the rules, not by a browser.
+- English strings are only chosen by `<html lang="en">`, which the app never sets today.
+- The study app's real attempts weren't looked at.
+- `[WebServer] Error: aborted (ECONNRESET)` lines appear in the browser logs after tests that end with a request in flight. They appear after a simulation-only test that sends no pause too, so they come from closing pages, not from this chunk. They don't fail anything.
+
+**Changelog bullets** (learner-visible):
+- Practice exam time is now saved with your attempt, so it carries over between browsers and after a reload, and a paused practice stays paused.
+- The exam timer has a new look, warns you quietly at 5 minutes and 1 minute left, and its pause button always says what it will do.
+- A timed simulation can't be paused, as in the real exam.
 ### 12.18 Import, search, the selection toolbar, the error page and the 404 (2026-11-08, branch `claude/overhaul-12.18-small-pages`, cut from `6e4fb1db`, version left for the manager, review gate)
 
 **Audit first** (`f83cc5f8`, `tests/browser/small-pages-audit.spec.ts` with `FRENCHPREP_SMALL_AUDIT_DIR`): every state light and dark, 1440 and 390, with notes, in `E:\Generation\fp-work\12.18-data\audit\` (`NOTES.md`). The old pages: the 404 and error page were legacy dashed `.empty` boxes in English (« Check that the local database is initialized », « Try again », « Back to your lessons »), one way out; the search had a hand-made trigger, ten icon-only category tiles, uppercase eyebrows, card-look rows, four native selects and a violet full-width button; the selection toolbar was a hand-made popover of raw buttons with hex icon colours and an uppercase « TRADUCTION RAPIDE ».
@@ -7410,6 +7475,11 @@ The list is one panel: label, title and count line, one filter row, then the tab
 
 **Addition on this branch: the finished job mark** (`2a78aa43`, the user's choice through the manager). A finished job's mark was a solid charcoal disc with a white tick, read as a button. The shared `JobMark` now rests on a light glass circle (`--surface-raised` at 72 % with a rim and edge from `materials.css`) with the tick drawn in the flag colours (`--flag-1` to `--flag-3`, their `-bright` versions in dark). When a job finishes, `TickBloom` plays once in the drawn look: in the bottom row (the queue panel's `fresh`) and on a « Vos générations » row that finishes while in view (`JobQueueRow`). The colourful set keeps Goutte, and reduced motion plays nothing. No green. New `job-done-mark.spec.ts` (drawn light and dark: glass not charcoal, two flag stops, no green, the bloom plays and goes, Historique matches; colourful: Goutte, no bloom; reduced motion: no bloom). Break: the charcoal fill put back, « no charcoal disc » caught it; restored. Run, retries off (`job-done-mark`, `small-pages`, `shelf`, `dark-boxes`, `job-details`, `animation-look`, `job-bar-collapse`, `design-dock`): 166 passed, 4 skipped, 9 failed. All 9 are in `animation-look` ("nothing moves unless something changed", and the hidden tab test): the page asks for animation frames while idle on `/vocabulary`. The same 9 fail on `6e4fb1db` with `src` restored to it, so they come from before this chunk. Not traced further here; a likely source is a frame loop left running by a piece on that page, such as the 12.21 liquid glass lens.
 
+**The 9 `animation-look` failures, traced and fixed.** Cause: `useTextBehind` in `src/components/ui/useLiquidLens.tsx` (12.21) kept a `setInterval(soon, 1000)` backstop for every bending piece, and each tick asked for an animation frame, so an idle page requested frames forever (about four a second with the row's pieces and the menu circle). Fix: no interval. A real change (scroll, resize, the page or root changing, an animation or transition ending) is checked on the next frame, then once more a second later, and again only while the answer keeps changing; when two checks agree it stops. Run, retries off: `animation-look` and `liquid-bend` 19 passed, 1 skipped, 1 failed; `shelf` and `small-pages` 58 passed, 1 skipped. The one failure, `liquid-bend.spec.ts:134` « row on the right », also fails on `6e4fb1db` and with the old lens. The guard held: nothing bent over text at any scroll position. What fails is the test's check that the reading text really passed under a right-side row (`heldSeen`), so the test text doesn't reach that corner. Left for the manager.
+
+**Production build.** `/design/problem` threw at build time, so `FRENCHPREP_BLOCK_AI=1 next build` failed while prerendering. The page is now `force-dynamic`, returns `notFound()` in production (as the `/design` layout already does), and throws only when requested in development. `FRENCHPREP_BLOCK_AI=1 next build` passes (exit 0, the route listed as `ƒ`, rendered on demand). The error-page and width tests in `small-pages` pass again in development (6 passed). The build is now part of this chunk's final checks.
+
+**The footer** (the user: "a proper nicer footer, let's remove the tcf et tef reference"). The root layout's footer is now one quiet row on the design language: the shared `Brand` wordmark with « Un peu de français, chaque jour. », three quiet links (Planifier, Mes progrès, Réglages) and « Version 1.7.x.y » as meta (no pill), over a single `--line` rule. Type roles and tokens only. It stacks on phones. The « Entraînement indépendant au TCF et au TEF Canada… » line is gone; the exam pages keep their own estimate notes. « Nouveautés » is left out: the bell's update list has no way to be opened from outside its button yet. The legacy `.footer` and `.footer-version` rules in `globals.css` (a hex grey, 10 px) and `.footer` in a dark colour rule are removed; the class name stays, as the contrast specs scope by it. `small-pages` checks the footer in both themes: conformance at rest and with a link hovered, contrast ≥ 4.5, the version matching `package.json`, no TCF or TEF, the links' targets, and the links clear of the bottom row at 1440, 1024, 768 and 390. Run, retries off: `small-pages`, `brand-logo`, `home-contrast`, `page-wash`: 62 passed, 9 skipped (existing skips).
 ## Home readability pass (2026-11-08, branch `claude/overhaul-home-readability`, cut from 12.18 at `84ecc9c1`, merged with the overhaul tip `ce7a5c87`, version left for the manager)
 
 In plain words: home keeps its layout and its calm, but each card now has one thing that leads, a small coloured icon on its heading, and quieter details. The user asked for this after saying the cards felt like "one block of text". Later rounds, from the user through the manager: the Vocabulaire card earns its space, À la une shows the source's pictures, word chips are quieter, and no card is stretched to match its neighbour.
@@ -7445,3 +7515,98 @@ In plain words: home keeps its layout and its calm, but each card now has one th
 - Home: each card's heading has a small coloured icon, headlines and sessions read as a name with a quieter detail beneath, and vocabulary cards carry a faint rose tint.
 - Home: the Vocabulaire card leads with the count and shows the words waiting longest, each opening its card.
 - Home: À la une shows the source's pictures again, and word chips are softer and easier to spot.
+
+## Readability pass: Planifier and Mes progrès (2026-11-10, branch `claude/overhaul-readability-planifier-progress`, cut from the home readability pass at `57e15400`, version left for the manager)
+
+In plain words: the same pass home got. Layouts stay. Each panel has a small coloured icon on its heading, one thing leads, names read as a name over a quieter detail, and long explanations sit behind a small info mark. The user, 8 Nov, on home and these two screens: cards felt like "one block of text", "quite plain", and "that doesnt mean we add icons to everything".
+
+**Audit first.** Every state, light and dark, 1440 and 390, in `E:\Generation\fp-work\read-pm-data\audit\` with `NOTES.md` (what leads per card, what reads as a block, where an icon helps). `planifier-audit.spec.ts` now shoots both widths, the day's thread and the wizard's three steps; `progress-audit.spec.ts` shoots the empty page too. After-shots in `read-pm-data\after\`.
+
+**Stage 1, the Planifier's main views** (`d6d7280d`).
+- Heading icons (`SectionHeading`, flag tones): « Mon parcours » (PlannerIcon), the week (TodayIcon), « Vos compétences » (ChartIcon), « Prochaine étape » (ContinueIcon), the day (TodayIcon), « Fil du jour » (ThreadIcon, flag-3), « Note » (NoteIcon), Semaine, Mois, « À rattraper » (LaterIcon) and « Toutes les activités » (AllActivitiesIcon).
+- « Vos compétences » had three lines saying the same thing; it now leads with the validated time (« 5 h 30 validées », `--type-xl`) and « sur 21 h 40 planifiées » quieter beside it.
+- Day names, step titles and skill names at 500 instead of 600, so the panel title leads.
+- The CECR disclaimer and the catch-up's how-to sentences moved behind an info tip; the visible lines are short.
+
+**Stage 2, Mes progrès** (`0bb9d0ea`).
+- Heading icons on the three panels; « Au total » and « Dernières séances » now head with `SectionHeading` instead of a panel title, so their rows lead.
+- The competences' helper sentence behind an info tip; names at 500 over their meta; totals' numbers at 600, tabular.
+- Each latest session leads with a `RowMark` in its competence's colour (by its label or kind), or a conversation, revision or lesson mark in flag-1.
+- Whole-row links carry `.motion-lift`; their own background transition was dropped so the lift's transition carries both.
+- No tint: none of these panels is one competence.
+
+**Stage 3, the popups and wizard** (`4eea1e97`). The activity popup's « Votre mission », « La méthode » and « À la fin de l’activité » are `SectionHeading`s in the activity's competence colour. The wizard's head and live summary take heading icons; phase names at 500. Historique, Adapter and Régénérer read well already and are unchanged.
+
+**Added to the shared system** (all at 0 in `check:design`).
+- `ui/InfoTip` (+ `InfoTip.module.css`): a small focusable info mark whose `Tooltip` holds a longer explanation; its text is also its accessible name.
+- `InfoIcon` in `icons.ts`.
+- **Found:** `InfoTip` must be a client component of its own. Used from the server-rendered `/progress`, `Tooltip`'s `cloneElement` got an element from across the server/client boundary and threw in SSR (« Cannot read properties of undefined (reading 'aria-describedby') »). The specs loaded the page and caught it; typecheck and `check:design` did not.
+
+**Specs.** A « readability » group in both specs.
+- `planifier.spec.ts`: `expectConformance` light and dark with the info tip open and on a study day; heading icons present and in colour on the path card, the week, the competences, the day and its thread, Semaine and Mois; the lead (validated time ≥ 1.2× its meta) and a day's name (500) above its quieter meta; the info tip by keyboard; the activity popup's headings in its competence and its contrast, light and dark; arrival order and nothing running while idle. No sideways scroll at 1440, 1024, 768 and 390 stays covered by the file's last test, light and dark.
+- `progress.spec.ts`: conformance with the tip open, light and dark; heading icons in colour; name over a smaller, quieter meta (recent and competence rows); the session marks (vocabulary and writing tones); the info tip; the lift on hover and none with reduced motion; arrival order and nothing idle.
+- Changed with a reason. `planifier.spec:364` scopes `input[type=search]` to `[data-part=planifier]`, since 12.18's global search matched too (strict mode). `progress.spec`'s « nothing under the row » now applies where the shelf sits at the foot (`data-shelf-place=corner`): on a phone the shelf is a top strip (12.20), and the taller rows put a link under it after scrolling to the end, which is ordinary scrolling. The popup contrast check hides the shelf, whose count badge moves into an open modal (as in 12.18).
+- Also found while building: the recent rows' meta first clipped to one line with an ellipsis, and the contrast check read the clipped date's pixels (2.4). The meta now wraps instead.
+
+**The deliberate break.** I removed `color: var(--tone)` from `SectionHeading`'s icon. « each panel's heading has an icon in colour » failed four times: Planifier light and dark (« Mon parcours ») and Mes progrès light and dark (« Vos compétences »). I restored the file from `4eea1e97`.
+
+**Results, retries off, 1 worker.**
+- Typecheck 0, `check:design` 0, `check-green` 0.
+- `npm test`: 2,983 tests, 2,982 passed, 0 failed, 1 known TODO.
+- Browser (`planifier`, `progress`, `planner`, `dashboard`, `home-contrast`, `dark-boxes`, `sidebar`): **205 passed, 0 failed**.
+- `FRENCHPREP_BLOCK_AI=1 next build` compiles, then stops at prerender on 12.18's `/design/problem`, which throws on purpose (not fixed here).
+
+**Not verified.** How it looks to the user on 3100: the manager syncs it, and I only have test shots. Firefox, Safari and a screen reader. The other flag sets: German flag-3 is yellow, faint as an icon on a light page, as noted for home. With the AI provider set to manual, the wizard's manual exchange isn't restyled.
+
+**Changelog bullets (draft).**
+- Planifier: each part of the page has a small coloured icon on its heading, and « Vos compétences » leads with the time you've validated.
+- Planifier: shorter helper text; the longer explanations are behind a small « i » you can hover or reach with the keyboard.
+- Mes progrès: your latest sessions each show a small mark in their competence's colour, and the totals' numbers stand out.
+- In an activity's details, « Votre mission », « La méthode » and « À la fin de l’activité » carry the activity's colour.
+
+### 12.10
+
+Réglages (`app/settings`, every tab, `AudioSettingsPanel`, the audio lab's basics), on branch `claude/overhaul-12.10-reglages`, cut from 12.18's `d943c811` so the two merge together. Version and `CHANGELOG.md` not changed.
+
+**Audit first.** `tests/browser/settings-audit.spec.ts` (set `FRENCHPREP_SETTINGS_AUDIT_DIR`) shot every tab, sub-tab and dialog light and dark on the old code: 34 shots and `NOTES.md` in `E:\Generation\fp-work\12.10-data\audit\`. What was old: uppercase eyebrows on every intro, an intro card per tab, a two-row grid of legacy tab buttons, three choice styles on one page (tiles, Tabs, chips), hand-coded hex swatches, native number, checkbox, range and select inputs, VisualSelect, a legacy `modal-backdrop` for keys and resets, cards inside cards (Données, Expérimental), about 200 inline styles with hex fallbacks in the audio panel, emoji in buttons, `<pre>` boxes with inline sizes.
+
+**What changed.**
+- New shared pieces, all at zero in `check:design`: `ui/SettingsPanel` (one glass panel per section: an icon, a panel title and one meta line, then rows with dividers), `SettingRow` (name and meta on the left, the control on the right, `stack` for wide controls, `info` for the rest of a long explanation behind a round info button with a tooltip, an optional icon), `SettingRows` (a group of rows, `label` makes it a named group), `SettingNote`, and `ui/TextField` (a one-line field that owns its surface; the API key and the « EFFACER » confirmation). `Toggle` gained `layout="row"` (text first, switch at the end, the whole row clickable with a subtle hover), its name is now the label alone with the hint as its description, and its real checkbox covers the whole label. `ChoiceCards` options take an accessible `name`. New icon names in `icons.ts` for the sections and actions.
+- The page: `PageWash` (flag wash), the title « Réglages » and one meta line in the type roles, FR/EN as the shared `Tabs`, and the eight sections as the shared `Tabs` with icons (keyboard: arrows, Home, End), still kept in the URL and on the device. Each section's panels arrive with `motion-enter`.
+- Apparence: Affichage (theme as Tabs, accent as Chips with swatches from existing tokens), Verre et couleur (the preview, the frost slider, « Verre et voile de couleur », the wash slider, « Verre qui courbe le fond »), Menu et boutons, Mots et lecture (word-card colours as a Toggle row, reading aids as Tabs), File des générations (the queue's own settings as rows, also in the job panel).
+- Apprentissage: level, address, text size as Tabs; the three aids and the writing types as Toggle rows; « Réinitialiser les préférences apprises » is a danger button with ConfirmDialog.
+- IA et connexions: 2.5's connection keeps its test, its change list (now ChoiceCards), its status line and its Diagnostic lines; concurrency is a Slider; API keys in the shared Dialog with TextField and a ConfirmDialog to remove; provider status, local accounts and MCP clients as rows (Toggle rows, no checkboxes).
+- Audio et voix: one head panel (the lab link, the three parts as Tabs, reset to defaults), then Synthèse vocale (engines and voices as ChoiceCards, Chatterbox sliders, speed Chips and Slider, the voice test with TextArea), Reconnaissance vocale (models as ChoiceCards, accent and latency as Tabs, punctuation Toggle; the mic test opens on request), Stockage (figures, a ProgressBar for the quota, three rows, « Tout vider » with ConfirmDialog), and the floating-button Toggles. The premium voice is a SettingsPanel.
+- Données: backup and restore as rows (FilePicker, ConfirmDialog to replace), live figures as plain numbers, the fifteen rubrics as a wrapping Chip row, each reset a row with ConfirmDialog, « Tout réinitialiser » in a Dialog with TextField. Expérimental, Diagnostic (the hardware card is now rows) and Guides on the same rows.
+- Every setting kept its key and behaviour. Theme and Réglages stay reachable from Profil (unchanged, now tested).
+- Manager's rules from home, applied: a plain `icons.ts` icon in `--flag-1` (`--flag-1-bright` in dark) on each section heading, through SettingsPanel's `icon` prop, the one place to swap in home's heading-with-icon pattern at merge; row icons only where they say what the setting is (theme, backup download and restore, the voice lab); names in body at medium weight over meta; long helpers cut to one line with the rest in an info tooltip; rows at `--space-5`.
+- `design-conformance` has a new rule: a bare checkbox, radio, range, file or number input outside Toggle, Slider and FilePicker is a « native input ».
+
+**Tests.** `tests/browser/settings.spec.ts`: the conformance check on all eight sections, the change list, the API key dialog, the audio sub-tabs, the Données confirmations and the learned-suggestions confirmation, light and dark; contrast at 4.5 or more on every section, light and dark; no sideways scroll at 1440, 1024, 768 and 390 with the title clear of the menu's circle and the last panel clear of the bottom row; every setting kept across a reload (and its keys present for the backup); Profil. Fixtures in `settings-fixture.ts` fake every network call: no paid AI or audio call runs. Old specs updated where markup changed, each with a comment: `data-controls` (rubrics are Chips, the reset asks through an alertdialog), `visual-options` and `tutor-settings` (level and text size are Tabs, the « Aa » tiles are gone, the tab is « Apprentissage »), `writing-suggestion-controls` (Toggle uses a hidden real checkbox, sizes are tabs), `job-queue-settings` (the track is compared with its row), `tutor-settings` (the Tuteur IA rubric is a Chip).
+
+**Results.** Typecheck 0 errors. `check:design` 0 violations, baseline lowered (every file this chunk rewrote at zero; AudioLab, ElevenLabsLab and the voice browser left for 12.10b). `check-green` 0. `npm test`: 2,983 tests, 2,981 passed, 1 failed, 1 known TODO; the failure was « tokens stay under 40 colours », caused by this chunk's accent swatch tokens, fixed in `7dfb8be4` (the swatches use existing tokens) and passing since. Browser, retries off, 1 worker (config): `settings`, `ai-provider-settings`, `data-controls`, `audio-lab`, `page-wash`, `liquid-bend`, `sidebar`, `job-queue-settings`, `premium-voice`, `visual-options`, `writing-suggestion-controls`, `tutor-settings`, `dark-boxes`, `small-pages`: 167 passed, 8 failed, 3 skipped (existing skips). Each failure traced: the AI status line held a default hint and the « Enregistré sur le serveur » row showed during an error (fixed); a queue width test compared the track with its own cell (updated); the Tuteur IA rubric is now a Chip (updated); the writing types lost their named group (restored through `SettingRows label`); the Toggle's name took its hint and its 1 px checkbox sat under the track (fixed in Toggle); `liquid-bend:134` is the home test traced by 12.18. Re-runs of the fixed specs: 23 passed, then 15 passed (`writing-suggestion-controls`, `settings`, `visual-options`, `data-controls`). Before that, `settings.spec` itself caught the 15 rubric tabs clipping « Écoute » at 1.45 contrast (now a wrapping Chip row) and the legacy hardware card's 8 to 10 px text (now rows).
+
+**Resumed 2026-11-10 (new manager), in order.**
+- **Section tabs never cut off** (`ce9a2171`). The user saw « Diagnostic » cut off at the right edge (English, dark; then about 800 px, French, light). The shared `Tabs` now scrolls when its options don't fit: a fade at each cut edge, two small scroll buttons (`scrollLabels` names them, English in Réglages) and the selected tab kept in view, measured from the boxes. When the options fit it renders exactly as before; a first version always wrapped the bar, and `job-queue-settings:157` caught the bar's parent changing. `settings.spec` proves every section tab can be reached and ends fully visible, FR and EN, at 1440, 1024, 768 and 390, light and dark, and that the selected tab is whole on arrival.
+- **English** (`d5732826`, `81cfa6ac`). With Réglages in English every setting reads in English: the queue settings (an `en` prop, since the same piece stays French in the job panel), the mark look, the premium voice (its steps, credits and account errors), Diagnostic and the hardware rows, the AI connection's errors, the concurrency errors, the speed slider's ends, the ASR latency, and every confirmation's buttons and group name (`ConfirmDialog` and `Confirmation` take `choiceLabel`). `settings-english.spec` walks every section, the audio sub-tabs, the AI change list, Diagnostic and key dialog, and the Données, audio and learning confirmations in English, and fails on any French word left in text, aria labels, titles or placeholders. Text French on purpose is marked `lang="fr"` (the glass preview's paragraph), and the spec first proves it does catch that paragraph.
+- **The queue panel's Réglages tab** (`deb8399e`). The sideways bar and the switches under the vertical bar came from Toggle rows widened past their box with negative margins. Each settings row now keeps its own inline room inside the panel; the bar's lane is a shared `.scroll-gutter` rule in `src/styles/scrollbars.css`, which the queue panel uses instead of its own `scrollbar-gutter`. `job-queue-settings.spec` checks no sideways scroll and no switch under the bar, light and dark, 1440 and 390.
+
+**Break.** On `deb8399e`, the old negative margins put back in `Toggle.module.css` for one time-limited run: the new queue-panel test failed in all four states (16 px of sideways scroll), and the file was restored from the commit (`git status` clean).
+
+**Final results, after merging the overhaul tip `44ae27ae` (1.7.16+4) as `20ba31f1`.** Conflicts: `icons.ts` (both added `Info` and `InfoIcon`; one kept) and this file (both sections kept). Typecheck 0 errors. `check:design` 0 violations. `check-green` 0. `npm test`: 3,002 tests, 3,001 passed, 0 failed, 1 known TODO. Browser, retries off, 1 worker (config): `settings`, `settings-english`, `ai-provider-settings`, `data-controls`, `audio-lab`, `page-wash`, `liquid-bend`, `sidebar`, `job-queue-settings`, `premium-voice`, `visual-options`, `writing-suggestion-controls`, `tutor-settings`, `dark-boxes`, `small-pages`, `planifier`: 215 passed, 2 failed, 3 skipped (existing skips). Both failures traced to the merged tip, not this chunk: `liquid-bend:134` (12.18's trace); and `page-wash:101` on home in dark, where the new tinted panel (`.material-panel[data-tint]` in `materials.css`, at specificity 0,2,0) beats the reduced-transparency rule's solid fill (0,1,0), so a tinted panel stays see-through when the system asks for less transparency. A one-line fix in `materials.css` (add `.material-panel[data-tint]` to that rule); left to the manager, since it's the readability pass's file. The Planifier list test (`planifier:364` after the merge) passed in this run, with the narrower locator the tip brought. `FRENCHPREP_BLOCK_AI=1 npm run build`: passes (exit 0, 132 pages); `/design/problem` no longer stops prerender after the merge. Only an existing tracing warning in `news-audio.ts`.
+
+**French-only text outside Réglages, for the manager** (not fixed here): the audio lab and the ElevenLabs panels (12.10b); the voice catalogue's descriptions and accents in `src/lib/audio-options.ts`, shown in Réglages in English as data (the English spec lists them as known); the shared defaults in `Tabs` (« Défiler vers… »), `Dialog` (« Fermer »), `Confirmation` and `FilePicker` (« Retirer le fichier »), used in French elsewhere; the hook `use-ai-provider`'s error text, replaced in Réglages; the job panel, French by design.
+
+**Left to do.** 12.10b only: the audio lab's studio controls (below).
+
+**Not verified / left.**
+- **12.10b, the audio lab's studio controls** (manager, 2026-11-08): the scenario tiles, engine rows, sample rows, star ratings and their raw buttons, the native checkbox and textarea in « Ce que vous entendez », the ElevenLabs panel and voice browser. This chunk gave the lab the wash, no eyebrows or uppercase, token type sizes and panel material only. Audit notes and shots: `12.10-data\audit\*-audio-lab.png`. Baseline still counts AudioLab, ElevenLabsLab, ElevenVoiceBrowser and ElevenVoicePreview.
+- The mic test's `VoiceRecorder` is the speaking activities' legacy recorder (20 raw buttons); it shows only after « Commencer l’essai », so the conformance state doesn't open it. For 14.0.
+- `liquid-bend:134` (row on the right, on home) fails here as on `6e4fb1db`; traced by 12.18, not this chunk.
+- Not shot for the user: the review copy is the manager's.
+
+**Changelog bullets.**
+- Réglages is rebuilt: each section is one calm panel with its settings as rows, the choice on the right, and every section in one row of tabs that scrolls instead of cutting a tab off.
+- Switches, sliders and choices are the app's own everywhere in Réglages; resets and restores always ask first.
+- Réglages reads fully in English when you choose English, confirmations included.
+- The audio settings are split into voice, recognition and storage, the microphone test opens only when you start it, and the queue's settings panel no longer scrolls sideways.

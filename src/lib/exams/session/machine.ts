@@ -12,6 +12,14 @@ import type {
   ExamAnswers,
   SessionClock,
 } from "./state";
+import {
+  closePractice,
+  ensurePracticeTimer,
+  pausePractice,
+  resumePractice,
+  type LegacyClock,
+  type PauseReason,
+} from "../practice-timer";
 
 export type SessionAction =
   | "start"
@@ -23,7 +31,19 @@ export type SessionAction =
   | "audio-ended"
   | "interrupt"
   | "finish"
-  | "correct";
+  | "correct"
+  | "pause"
+  | "resume";
+
+/** What every request may carry about time. */
+type TimeInput = {
+  action: SessionAction;
+  pauseReason?: PauseReason;
+  /** The old browser clock, read once if the attempt has no server timer yet. */
+  legacyClock?: LegacyClock;
+  /** Sent by pages from before 13.3: their own count, read the same way as `legacyClock`. */
+  activePracticeSeconds?: number;
+};
 
 export type StepOutcome = {
   /** The attempt has to be written back. */
@@ -32,12 +52,10 @@ export type StepOutcome = {
   finish: boolean;
 };
 
-type Track<State, Input extends { action: SessionAction }> = {
+type Track<State, Input extends TimeInput> = {
   clock(state: State): SessionClock;
   isExpired(state: State, now: number): boolean;
-  /** Runs on every step of an open attempt, even an expired one. */
-  beforeAction?(state: State, input: Input, outcome: StepOutcome): void;
-  /** The learner's action, on an open attempt with time left. */
+  /** The learner's action, on an open attempt with time left. Pause and resume never reach it. */
   act(state: State, input: Input, now: number, outcome: StepOutcome): void;
   /** Phase time running out. */
   tick?(state: State, now: number, outcome: StepOutcome): void;
@@ -49,7 +67,10 @@ type Track<State, Input extends { action: SessionAction }> = {
 const readsOnly = (action: SessionAction) =>
   action === "start" || action === "sync";
 
-function step<State, Input extends { action: SessionAction }>(
+const timeAction = (action: SessionAction) =>
+  action === "pause" || action === "resume";
+
+function step<State, Input extends TimeInput>(
   track: Track<State, Input>,
   state: State,
   input: Input,
@@ -57,8 +78,22 @@ function step<State, Input extends { action: SessionAction }>(
 ): StepOutcome {
   const outcome: StepOutcome = { changed: false, finish: false };
   const expired = track.isExpired(state, now);
-  track.beforeAction?.(state, input, outcome);
-  if (!expired && !readsOnly(input.action)) {
+  const clock = track.clock(state);
+  // A practice attempt from before 13.3 gets its server timer at its first write, as reads never
+  // write. The browser's old count comes with it, once; after that the server's timer is the time.
+  const legacy =
+    input.legacyClock ??
+    (input.activePracticeSeconds !== undefined
+      ? { elapsedMs: input.activePracticeSeconds * 1000, paused: false }
+      : undefined);
+  if (!readsOnly(input.action) && ensurePracticeTimer(clock, legacy, now))
+    outcome.changed = true;
+  if (!expired && timeAction(input.action)) {
+    const reason = input.pauseReason ?? "manual";
+    if (input.action === "pause") pausePractice(clock, reason, now);
+    else resumePractice(clock, reason, now);
+    outcome.changed = true;
+  } else if (!expired && !readsOnly(input.action)) {
     track.act(state, input, now, outcome);
     outcome.changed = true;
   }
@@ -68,13 +103,11 @@ function step<State, Input extends { action: SessionAction }>(
     outcome.changed = true;
   }
   if (outcome.finish) {
-    const clock = track.clock(state);
-    clock.completedDurationSeconds =
-      clock.mode === "practice" && clock.activePracticeSeconds !== undefined
-        ? clock.activePracticeSeconds
-        : Math.floor(
-            (Math.min(now, clock.deadlineAt ?? now) - clock.startedAt) / 1000,
-          );
+    clock.completedDurationSeconds = clock.timer
+      ? closePractice(clock.timer, now)
+      : Math.floor(
+          (Math.min(now, clock.deadlineAt ?? now) - clock.startedAt) / 1000,
+        );
     track.close(state);
   }
   return outcome;
@@ -82,14 +115,12 @@ function step<State, Input extends { action: SessionAction }>(
 
 // ----- listening, writing, speaking -----
 
-export type CompetencyInput = {
-  action: SessionAction;
+export type CompetencyInput = TimeInput & {
   draft?: string;
   answers?: Record<string, number>;
   flags?: string[];
   index?: number;
   target?: number;
-  activePracticeSeconds?: number;
 };
 
 export function phaseFor(
@@ -157,12 +188,6 @@ function competencyTrack(
     clock: (state) => state,
     isExpired: (state, now) =>
       state.deadlineAt !== null && now >= state.deadlineAt,
-    beforeAction(state, input, outcome) {
-      if (state.mode === "practice" && input.activePracticeSeconds !== undefined) {
-        state.activePracticeSeconds = input.activePracticeSeconds;
-        outcome.changed = true;
-      }
-    },
     act(state, b, now, outcome) {
       if (b.index !== undefined && b.index !== state.index)
         throw new Error(
@@ -290,12 +315,10 @@ export function stepCompetency(
 
 // ----- reading -----
 
-export type ReadingInput = {
-  action: SessionAction;
+export type ReadingInput = TimeInput & {
   answers?: ExamAnswers;
   flags?: string[];
   index?: number;
-  activePracticeSeconds?: number;
 };
 
 export type ReadingSession = { meta: AttemptMeta; answers: ExamAnswers };
@@ -326,8 +349,6 @@ function readingTrack(
       const { meta } = session;
       meta.flags = b.flags ?? meta.flags;
       meta.index = Math.min(b.index ?? meta.index, questionIds.length - 1);
-      if (meta.mode === "practice" && b.activePracticeSeconds !== undefined)
-        meta.activePracticeSeconds = b.activePracticeSeconds;
       if (b.action === "finish") outcome.finish = true;
     },
     close(session) {

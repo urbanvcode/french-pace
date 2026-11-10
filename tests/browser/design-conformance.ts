@@ -7,7 +7,7 @@ import { expect, type Page } from "./fixtures";
  *  - every button-like element is a shared control (ControlButton, ControlGroup, TooltipButton through
  *    ControlButton, Tabs, Chip, ChoiceCards or SurfaceButton for a row) at a shared size step;
  *  - text uses only the token type scale;
- *  - no native date inputs or selects;
+ *  - no native date inputs or selects, and no bare checkbox, radio, range, file or number input;
  *  - no glass panel inside another one (rows and dividers inside a card, not cards in cards);
  *  - no uppercase eyebrows;
  *  - no painted inner box: a field's input or a table cell's content drawn in a fill of its own;
@@ -93,6 +93,10 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
         // belongs only to a control that opens all the filters, never to a filter's pill or option.
         for (const el of rootEl.querySelectorAll('[aria-label^="Filtrer :"] svg.lucide-list-filter, [role=radiogroup] svg.lucide-list-filter, [data-filter-option] svg.lucide-list-filter'))
           if (visible(el)) found.push({ rule: "generic filter icon", what: name(el.closest("button") || el) });
+        // 12.10: switches, sliders and file choices only through Toggle, Slider and FilePicker.
+        for (const el of rootEl.querySelectorAll("input[type=checkbox], input[type=radio], input[type=range], input[type=file], input[type=number]"))
+          if (visible(el) && !el.closest("[class*=Toggle-module__], [class*=Slider-module__], [class*=FilePicker-module__]"))
+            found.push({ rule: "native input", what: `${name(el)} (${el.getAttribute("type")})` });
         for (const el of rootEl.querySelectorAll(".material-panel .material-panel"))
           if (visible(el)) found.push({ rule: "card in a card", what: name(el) });
         const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);

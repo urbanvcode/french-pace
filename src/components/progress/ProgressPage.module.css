@@ -62,10 +62,10 @@
   gap: var(--space-1) var(--space-3);
   width: 100%;
   margin: var(--space-1) 0;
-  padding: var(--space-2);
+  padding: var(--space-3) var(--space-2);
   border-radius: var(--r-md);
-  transition: background var(--motion-fast) var(--motion-ease);
 }
+/* The rows that link also carry .motion-lift, whose transition moves the fill and the lift together. */
 a.skillRow:hover,
 a.rowCompact:hover,
 a.recentRow:hover {
@@ -85,10 +85,35 @@ a.recentRow:hover {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .recentRow {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.recentText {
+  display: grid;
+  min-width: 0;
+}
+.recentTitle {
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* The detail is quiet; it wraps rather than hide its date behind an ellipsis. */
+.recentMeta {
+  margin-top: 2px;
+}
+.value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.metaLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .name {
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -97,7 +122,7 @@ a.recentRow:hover {
 .streak {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .foot {
   display: flex;
@@ -118,12 +143,5 @@ a.recentRow:hover {
 @media (max-width: 560px) {
   .panel.panel {
     padding: var(--space-4);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .skillRow,
-  .rowCompact,
-  .recentRow {
-    transition: none;
   }
 }

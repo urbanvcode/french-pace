@@ -105,3 +105,24 @@
   color: var(--ink);
   box-shadow: inset 0 -2px 0 var(--action);
 }
+/* A row too long for its place (12.10): scroll buttons either side, a fade at each cut edge. */
+.scroller {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-width: 0;
+}
+.scroller > .bar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bar[data-cut-end] {
+  mask-image: linear-gradient(to right, var(--ink) calc(100% - 32px), transparent);
+}
+.bar[data-cut-start] {
+  mask-image: linear-gradient(to left, var(--ink) calc(100% - 32px), transparent);
+}
+.bar[data-cut-start][data-cut-end] {
+  mask-image: linear-gradient(to right, transparent, var(--ink) 32px, var(--ink) calc(100% - 32px), transparent);
+}

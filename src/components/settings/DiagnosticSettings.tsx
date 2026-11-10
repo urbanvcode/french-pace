@@ -1,7 +1,16 @@
 "use client";
 
-import { Stethoscope } from "lucide-react";
-import { DeleteIcon, RefreshIcon } from "@/components/ui/icons";
+import {
+  DeleteIcon,
+  DiagnosticIcon,
+  HistoryIcon,
+  RefreshIcon,
+  WarningIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import SettingsPanel, { SettingNote, SettingRow } from "@/components/ui/SettingsPanel";
+import Tabs from "@/components/ui/Tabs";
+import s from "./SettingsPage.module.css";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 import { useCallback, useEffect, useState } from "react";
 import SpeechHardwareStatus from "@/components/speaking/SpeechHardwareStatus";
@@ -62,7 +71,7 @@ export default function DiagnosticSettings() {
           })),
           ...(data.jobs ?? []).map((job: any) => ({
             id: job.id,
-            title: job.label || "Tâche IA",
+            title: job.label || "IA",
             status: job.status,
             detail: [job.provider, job.model, job.reasoning].filter(Boolean).join(" · "),
             error: job.error || "",
@@ -84,95 +93,90 @@ export default function DiagnosticSettings() {
   }, [refresh]);
 
   const model = AVAILABLE_ASR_MODELS.find((item) => item.id === asr.model);
+  const deviceLabel = en ? "Inference processor" : "Processeur d’inférence";
   return (
-    <div className="stack settings-content" data-testid="diagnostic-settings">
-      <section className="panel stack settings-intro">
-        <span className="eyebrow">
-          <Stethoscope size={15} /> DIAGNOSTIC
-        </span>
-        <h2>Détails techniques</h2>
-        <p className="muted">
-          Ces informations servent à comprendre un problème. Les écrans d’apprentissage n’en ont pas besoin.
-        </p>
-      </section>
-
-      <section className="panel stack">
-        <h2>Reconnaissance vocale</h2>
-        <SpeechHardwareStatus />
-        <div className="row between align-center" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
-          <span>
-            <strong>Processeur d’inférence</strong>
-            <br />
-            <small className="muted">GPU utilise explicitement CUDA pour les modèles locaux.</small>
-          </span>
-          <div className="row gap-sm" role="group" aria-label="Processeur d’inférence">
-            {(["gpu", "auto", "cpu"] as const).map((device) => (
-              <ControlButton
-                key={device}
-                aria-pressed={asr.device === device}
-                onClick={() => setAsr(saveAsrSettings({ device }))}
-              >
-                {device === "gpu" ? "GPU · CUDA" : device === "auto" ? "Automatique" : "CPU"}
-              </ControlButton>
-            ))}
-          </div>
-        </div>
-        <p className="small muted">
-          Modèle de transcription actif : <b>{model?.name ?? asr.model}</b>. Il se change dans Réglages › Audio et voix.
-        </p>
-      </section>
-
-      <section className="panel stack">
-        <div className="row between align-center">
-          <h2>Tâches IA récentes</h2>
-          <ControlButton variant="icon" tooltip="Actualiser" aria-label="Actualiser" onClick={() => void refresh()}>
-            <RefreshIcon size={15} />
+    <div className={s.contents} data-testid="diagnostic-settings">
+      <SettingsPanel
+      icon={<DiagnosticIcon size={iconSize.md} />}
+        title={en ? "Speech recognition" : "Reconnaissance vocale"}
+        meta={en ? "Details for understanding a problem. Learning screens don’t need them." : "Ces détails servent à comprendre un problème. Les écrans d’apprentissage n’en ont pas besoin."}
+      >
+        <SpeechHardwareStatus en={en} />
+        <SettingRow
+          label={deviceLabel}
+          meta={
+            en
+              ? `GPU uses CUDA for local models. Active model: ${model?.name ?? asr.model}, changed in Audio & speech.`
+              : `GPU utilise CUDA pour les modèles locaux. Modèle actif : ${model?.name ?? asr.model}, à changer dans Audio et voix.`
+          }
+          control={
+            <Tabs
+              label={deviceLabel}
+              value={asr.device}
+              onChange={(device: "gpu" | "auto" | "cpu") => setAsr(saveAsrSettings({ device }))}
+              items={[
+                { id: "gpu", label: "GPU · CUDA" },
+                { id: "auto", label: en ? "Automatic" : "Automatique" },
+                { id: "cpu", label: "CPU" },
+              ]}
+            />
+          }
+        />
+      </SettingsPanel>
+      <SettingsPanel
+      icon={<HistoryIcon size={iconSize.md} />}
+        title={en ? "Recent AI jobs" : "Tâches IA récentes"}
+        meta={en ? "The last twenty, with their connection and error." : "Les vingt dernières, avec leur connexion et leur erreur."}
+        actions={
+          <ControlButton variant="icon" tooltip={en ? "Refresh" : "Actualiser"} onClick={() => void refresh()}>
+            <RefreshIcon size={iconSize.md} />
           </ControlButton>
-        </div>
-        {loaded && tasks.length === 0 && <p className="small muted">Aucune tâche récente.</p>}
-        <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-          {tasks.map((task) => (
-            <li key={task.id}>
-              <strong>{task.title}</strong> <span className="small muted">· {en ? task.status : STATUS_FR[task.status] ?? task.status}</span>
-              {task.detail && <div className="small muted">{task.detail}</div>}
-              {task.error && <pre className="small" style={{ whiteSpace: "pre-wrap" }}>{task.error}</pre>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="panel stack">
-        <div className="row between align-center">
-          <h2>Erreurs de requêtes</h2>
+        }
+      >
+        {loaded && tasks.length === 0 && <SettingNote>{en ? "No recent jobs." : "Aucune tâche récente."}</SettingNote>}
+        {tasks.map((task) => (
+          <SettingRow
+            key={task.id}
+            label={task.title}
+            meta={[en ? task.status : STATUS_FR[task.status] ?? task.status, task.detail].filter(Boolean).join(" · ")}
+          >
+            {task.error && <pre className={s.code}>{task.error}</pre>}
+          </SettingRow>
+        ))}
+      </SettingsPanel>
+      <SettingsPanel
+      icon={<WarningIcon size={iconSize.md} />}
+        title={en ? "Request errors" : "Erreurs de requêtes"}
+        meta={
+          en
+            ? "Saved on this device, with the full analyses: regenerating one replaces it and uses AI credits."
+            : "Enregistrées sur cet appareil. Les analyses complètes y sont aussi : en régénérer une la remplace et utilise des crédits IA."
+        }
+        actions={
           <ControlButton
             variant="icon"
-            tooltip="Effacer la liste"
-            aria-label="Effacer la liste"
+            danger
+            tooltip={en ? "Clear the list" : "Effacer la liste"}
             onClick={() => {
               clearDiagnosticLog();
               setLog([]);
             }}
           >
-            <DeleteIcon size={15} />
+            <DeleteIcon size={iconSize.md} />
           </ControlButton>
-        </div>
-        {log.length === 0 && <p className="small muted">Aucune erreur enregistrée sur cet appareil.</p>}
-        <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-          {log.map((entry) => (
-            <li key={entry.at + entry.where}>
-              <small className="muted">{new Date(entry.at).toLocaleString("fr-FR")} · {entry.where}</small>
-              <pre className="small" style={{ whiteSpace: "pre-wrap" }}>{entry.detail}</pre>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="panel stack">
-        <h2>Analyses enregistrées</h2>
-        <p className="small muted">
-          Les analyses complètes sont enregistrées sur cet appareil. Régénérer une analyse la remplace et utilise des crédits IA.
-        </p>
-      </section>
+        }
+      >
+        {log.length === 0 && <SettingNote>{en ? "No error saved on this device." : "Aucune erreur enregistrée sur cet appareil."}</SettingNote>}
+        {log.map((entry) => (
+          <SettingRow
+            key={entry.at + entry.where}
+            label={entry.where}
+            meta={new Date(entry.at).toLocaleString(en ? "en-GB" : "fr-FR")}
+          >
+            <pre className={s.code}>{entry.detail}</pre>
+          </SettingRow>
+        ))}
+      </SettingsPanel>
     </div>
   );
 }

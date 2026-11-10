@@ -9,7 +9,7 @@
   gap: 8px;
   align-items: center;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--type-md);
   text-decoration: none;
   margin-bottom: 20px;
 }
@@ -18,18 +18,9 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 32px 38px;
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--accent) 9%, var(--paper)),
-    var(--paper) 70%
-  );
-  overflow: hidden;
 }
 .hero h1 {
-  font-size: clamp(1.65rem, 3vw, 2.5rem);
+  font-size: var(--type-2xl);
   margin: 6px 0;
   letter-spacing: -0.045em;
 }
@@ -56,10 +47,9 @@
   pointer-events: none;
 }
 .eyebrow {
-  font-size: 0.68rem;
-  letter-spacing: 0.15em;
-  font-weight: 750;
-  color: var(--accent);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 .notice {
   display: flex;
@@ -67,15 +57,13 @@
   gap: 14px;
   padding: 18px 10px;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
 }
 .notice svg {
   flex-shrink: 0;
   color: var(--accent);
 }
 .section {
-  background: var(--paper);
-  border: 1px solid var(--line);
   border-radius: 26px;
   padding: clamp(20px, 3vw, 34px);
   margin: 16px 0 26px;
@@ -88,14 +76,14 @@
   margin-bottom: 22px;
 }
 .sectionHeading h2 {
-  font-size: 1.35rem;
+  font-size: var(--type-xl);
   letter-spacing: -0.025em;
   margin: 3px 0 0;
 }
 .sectionHeading p {
   color: var(--muted);
   margin: 3px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 .sectionHeading > svg {
   color: var(--accent);
@@ -121,7 +109,7 @@
   color: var(--accent);
 }
 .scenario strong {
-  font-size: 0.95rem;
+  font-size: var(--type-base);
   line-height: 1.4;
 }
 .scenario small {
@@ -144,7 +132,7 @@
   gap: 12px;
   align-items: center;
   margin: 22px 0 16px;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
 }
 .method > small {
   color: var(--muted);
@@ -153,7 +141,7 @@
 }
 .scene {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
   line-height: 1.65;
   margin: 0 0 14px;
 }
@@ -174,7 +162,7 @@
   display: grid;
   grid-template-columns: 65px 1fr;
   gap: 12px;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
 }
 .script strong {
   color: var(--accent);
@@ -184,7 +172,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 14px;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
   margin-bottom: 12px;
   color: var(--muted);
 }
@@ -236,7 +224,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 0.86rem;
+  font-size: var(--type-sm);
   width: 100%;
 }
 .engineTitle > svg {
@@ -250,14 +238,14 @@
   margin-top: auto;
   padding-top: 3px;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: var(--type-xs);
 }
 .setup {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 8px;
-  font-size: 0.65rem;
+  font-size: var(--type-xs);
   background: color-mix(in srgb, var(--ink) 3%, var(--paper));
   border-radius: 0 0 10px 10px;
 }
@@ -274,7 +262,7 @@
 }
 .launch p {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   max-width: 700px;
   margin: 0;
 }
@@ -361,10 +349,10 @@
   gap: 3px;
 }
 .runSelect strong {
-  font-size: 0.9rem;
+  font-size: var(--type-md);
 }
 .runSelect small {
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .runSelect > svg {
@@ -372,7 +360,7 @@
   flex-shrink: 0;
 }
 .sampleNumber {
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, var(--paper));
   width: 37px;
@@ -390,7 +378,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 0.7rem;
+  font-size: var(--type-xs);
 }
 .runProgress progress {
   width: 100%;
@@ -398,7 +386,7 @@
   accent-color: var(--accent);
 }
 .runProgress small {
-  font-size: 0.65rem;
+  font-size: var(--type-xs);
 }
 .empty {
   display: grid;
@@ -412,7 +400,7 @@
   opacity: 0.5;
 }
 .empty p {
-  font-size: 0.9rem;
+  font-size: var(--type-md);
 }
 .listening {
   border-top: 1px solid var(--line);
@@ -431,12 +419,12 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 5%, var(--paper));
   padding: 10px 16px;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .cast strong {
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 .player {
   max-width: 850px;
@@ -461,7 +449,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: var(--type-xs);
 }
 .transcript {
   max-height: 330px;
@@ -485,19 +473,19 @@
   display: grid;
   gap: 3px;
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 .turn:nth-child(even) > strong {
   color: #bc784e;
 }
 .turn > strong small {
   color: var(--muted);
-  font-size: 0.65rem;
+  font-size: var(--type-xs);
   font-weight: 400;
 }
 .turn p {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--type-md);
 }
 .currentTurn {
   background: color-mix(in srgb, var(--accent) 6%, var(--paper));
@@ -508,7 +496,7 @@
 }
 .review > p {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 .metric {
   display: flex;
@@ -523,10 +511,10 @@
   gap: 3px;
 }
 .metric strong {
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
 }
 .metric small {
-  font-size: 0.7rem;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .stars {
@@ -547,7 +535,7 @@
   gap: 12px;
   padding: 17px 0;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
 }
 .accentFlag input {
   accent-color: var(--accent);
@@ -557,7 +545,7 @@
 .notes {
   display: grid;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
 }
 .notes textarea {
   width: 100%;
@@ -577,7 +565,7 @@
 }
 .reviewActions small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
 }
 .rejected {
   color: var(--danger);
@@ -589,7 +577,7 @@
   border-radius: 12px;
   color: var(--danger);
   background: var(--paper);
-  font-size: 0.85rem;
+  font-size: var(--type-sm);
   overflow-wrap: anywhere;
 }
 .run > .error {
@@ -637,7 +625,7 @@
     width: 27px;
   }
   .hero h1 {
-    font-size: 1.6rem;
+    font-size: var(--type-2xl);
   }
   .engines {
     grid-template-columns: 1fr;

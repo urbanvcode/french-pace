@@ -1,11 +1,12 @@
 "use client";
 
+import { AccessibilityIcon, LearningIcon, iconSize } from "@/components/ui/icons";
+
 import WritingSuggestionsSettings from "./WritingSuggestionsSettings";
-import PreferenceToggle from "./PreferenceToggle";
 import LearnerAddressChoice from "./LearnerAddressChoice";
-import LearningChoices from "./LearningChoices";
-import s from "./LearningControls.module.css";
-import { Accessibility, BookOpen, Languages, Volume2 } from "lucide-react";
+import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
+import Tabs from "@/components/ui/Tabs";
+import Toggle from "@/components/ui/Toggle";
 import { useEffect, useState } from "react";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 
@@ -46,9 +47,15 @@ function applyPreferences(value: LearningPreferencesValue) {
     new CustomEvent("frenchprep:learning-preferences", { detail: value }),
   );
 }
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+const LEVEL_NOTES = {
+  fr: ["Premiers pas", "Au quotidien", "Autonome", "À l’aise", "Avancé", "Maîtrise"],
+  en: ["First steps", "Everyday basics", "Independent", "Confident", "Advanced", "Proficient"],
+};
+
+/** Réglages, Apprentissage: study defaults, writing help, and reading and accessibility. */
 export default function LearningPreferences() {
-  const language = useSettingsLanguage();
-  const en = language === "en";
+  const en = useSettingsLanguage() === "en";
   const [prefs, setPrefs] = useState<LearningPreferencesValue>(
     DEFAULT_LEARNING_PREFERENCES,
   );
@@ -66,10 +73,9 @@ export default function LearningPreferences() {
     setPrefs(next);
     applyPreferences(next);
   }
-  const rows = [
+  const toggles = [
     {
       key: "reducedMotion" as const,
-      icon: Accessibility,
       title: en ? "Reduce motion" : "Réduire les animations",
       help: en
         ? "Keep non-essential movement and transitions to a minimum."
@@ -77,7 +83,6 @@ export default function LearningPreferences() {
     },
     {
       key: "translationHints" as const,
-      icon: Languages,
       title: en ? "Translation hints" : "Aides à la traduction",
       help: en
         ? "Show English hints in activities that support them."
@@ -85,131 +90,77 @@ export default function LearningPreferences() {
     },
     {
       key: "audioAutoplay" as const,
-      icon: Volume2,
       title: en ? "Audio autoplay" : "Lecture audio automatique",
       help: en
         ? "Play French audio automatically when an activity offers it."
         : "Lancer l’audio français automatiquement lorsque l’activité le propose.",
     },
   ];
+  const levelLabel = en ? "Default CEFR level" : "Niveau CECR par défaut";
+  const sizeLabel = en ? "Text size" : "Taille du texte";
+  const levelIndex = Math.max(0, LEVELS.indexOf(prefs.defaultLevel as (typeof LEVELS)[number]));
   return (
-    <div className="settings-content stack">
-      <section className="panel settings-intro">
-        <span className="eyebrow">
-          {en ? "LEARN YOUR WAY" : "APPRENEZ À VOTRE RYTHME"}
-        </span>
-        <h2>
-          {en ? "Learning & accessibility" : "Apprentissage et accessibilité"}
-        </h2>
-        <p>
-          {en
-            ? "Set comfortable defaults. Activities can still override them when needed."
-            : "Définissez vos préférences. Chaque activité peut toujours les remplacer si nécessaire."}
-        </p>
-      </section>
-      <section className="panel settings-option-section">
-        <div className={s.heading}>
-          <span className={s.icon}>
-            <BookOpen size={20} />
-          </span>
-          <div>
-            <h3>{en ? "Study defaults" : "Préférences d’étude"}</h3>
-            <p>
-              {en
-                ? "Choose a starting point for new activities."
-                : "Choisissez votre point de départ pour les nouvelles activités."}
-            </p>
-          </div>
-        </div>
-        <LearningChoices
-          label={en ? "Default CEFR level" : "Niveau CECR par défaut"}
-          value={prefs.defaultLevel}
-          onChange={(value) => update("defaultLevel", value)}
-          options={["A1", "A2", "B1", "B2", "C1", "C2"].map((level, index) => ({
-            value: level,
-            label: level,
-            description: (en
-              ? [
-                  "First steps",
-                  "Everyday basics",
-                  "Independent",
-                  "Confident",
-                  "Advanced",
-                  "Proficient",
-                ]
-              : [
-                  "Premiers pas",
-                  "Au quotidien",
-                  "Autonome",
-                  "À l’aise",
-                  "Avancé",
-                  "Maîtrise",
-                ])[index],
-          }))}
+    <>
+      <SettingsPanel
+      icon={<LearningIcon size={iconSize.md} />}
+        title={en ? "Study defaults" : "Préférences d’étude"}
+        meta={
+          en
+            ? "A starting point for new activities. Each activity can still change it."
+            : "Le point de départ des nouvelles activités. Chaque activité peut toujours le changer."
+        }
+      >
+        <SettingRow
+          label={levelLabel}
+          meta={`${prefs.defaultLevel} · ${LEVEL_NOTES[en ? "en" : "fr"][levelIndex]}`}
+          control={
+            <Tabs
+              label={levelLabel}
+              value={prefs.defaultLevel}
+              onChange={(value: string) => update("defaultLevel", value)}
+              items={LEVELS.map((level) => ({ id: level, label: level }))}
+            />
+          }
         />
         <LearnerAddressChoice en={en} />
-      </section>
+      </SettingsPanel>
       <WritingSuggestionsSettings />
-      <section className="panel settings-option-section">
-        <div className={s.heading}>
-          <span className={s.icon}>
-            <Accessibility size={20} />
-          </span>
-          <div>
-            <h3>
-              {en
-                ? "Accessibility and study aids"
-                : "Accessibilité et aides à l’étude"}
-            </h3>
-            <p>
-              {en
-                ? "Make reading and practice comfortable for you."
-                : "Adaptez la lecture et les aides à vos habitudes."}
-            </p>
-          </div>
-        </div>
-        <LearningChoices
-          size
-          columns={3}
-          label={en ? "Text size" : "Taille du texte"}
-          value={prefs.textSize}
-          onChange={(value) => update("textSize", value as LearningPreferencesValue["textSize"])}
-          options={[
-            {
-              value: "default",
-              label: en ? "Default" : "Normal",
-              description: en
-                ? "Standard reading size"
-                : "Taille de lecture habituelle",
-            },
-            {
-              value: "large",
-              label: en ? "Larger" : "Plus grand",
-              description: en
-                ? "More comfortable reading"
-                : "Une lecture plus confortable",
-            },
-            {
-              value: "largest",
-              label: en ? "Largest" : "Encore plus grand",
-              description: en ? "The largest reading size" : "La plus grande taille de lecture",
-            },
-          ]}
-        />
-        <div className={s.stack}>
-          {rows.map(({ key, icon: Icon, title, help }) => (
-            <PreferenceToggle
-              key={key}
-              en={en}
-              title={title}
-              description={help}
-              icon={<Icon size={18} />}
-              checked={prefs[key]}
-              onChange={(value) => update(key, value)}
+      <SettingsPanel
+      icon={<AccessibilityIcon size={iconSize.md} />}
+        title={en ? "Reading and accessibility" : "Lecture et accessibilité"}
+        meta={
+          en
+            ? "Make reading and practice comfortable for you."
+            : "Adaptez la lecture et les aides à vos habitudes."
+        }
+      >
+        <SettingRow
+          label={sizeLabel}
+          meta={en ? "For every page, at once." : "Pour toutes les pages, aussitôt."}
+          control={
+            <Tabs
+              label={sizeLabel}
+              value={prefs.textSize}
+              onChange={(value: LearningPreferencesValue["textSize"]) => update("textSize", value)}
+              items={[
+                { id: "default", label: en ? "Default" : "Normal" },
+                { id: "large", label: en ? "Larger" : "Plus grand" },
+                { id: "largest", label: en ? "Largest" : "Encore plus grand" },
+              ]}
             />
-          ))}
-        </div>
-      </section>
-    </div>
+          }
+        />
+        {toggles.map(({ key, title, help }) => (
+          <Toggle
+            key={key}
+            layout="row"
+            label={title}
+            hint={help}
+            checked={prefs[key]}
+            onChange={(event) => update(key, event.target.checked)}
+          />
+        ))}
+      </SettingsPanel>
+    </>
   );
 }

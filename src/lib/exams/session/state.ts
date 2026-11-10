@@ -8,14 +8,20 @@
 import type { ExamResult } from "./marking";
 import type { LevelEstimate } from "@/lib/exam-scoring";
 import type { Letter } from "@/lib/reading-exam";
+import type { PracticeTimer } from "../practice-timer";
 
 export const SESSION_STATE_VERSION = 1;
 
-/** Time fields both kinds of attempt share. */
+/**
+ * Time fields both kinds of attempt share. `timer` (13.3) is practice time kept by the server; an
+ * attempt stored before it gets one at its next request, so it stays version 1 (an added field).
+ * `activePracticeSeconds` is the browser's count from before 13.3, read once to fill `timer`.
+ */
 export type SessionClock = {
   mode: "practice" | "simulation";
   startedAt: number;
   activePracticeSeconds?: number;
+  timer?: PracticeTimer;
   completedDurationSeconds?: number;
   deadlineAt: number | null;
 };

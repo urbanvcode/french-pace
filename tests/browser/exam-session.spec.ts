@@ -124,10 +124,11 @@ test("writing simulation: a draft survives a reload, and the set's page has no h
   const saved = page.waitForResponse((r) => r.url().includes("/api/exams/session") && r.request().postDataJSON().draft === "Mon brouillon");
   await editor.fill("Mon brouillon");
   await saved;
+  // The page brings back the saved session by itself, which removes the start button: clicking
+  // that button raced the restore (13.3 traced a 60 s hang to it), so wait for the restore instead.
+  const restored = page.waitForResponse((r) => r.url().includes("/api/exams/session") && r.request().postDataJSON().action === "start");
   await page.reload();
-  // The start button brings back the saved session with its draft.
-  const resume = page.getByRole("button", { name: /Commencer ou reprendre/ });
-  if (await resume.isVisible().catch(() => false)) await resume.click();
+  await restored;
   await expect(page.locator("textarea").first()).toHaveValue("Mon brouillon");
   expect(await responses.withKeys()).toEqual([]);
 });
