@@ -7369,3 +7369,69 @@ The list is one panel: label, title and count line, one filter row, then the tab
 - Click a competence on « Mes progrès » to open it; your totals, streak and latest sessions sit beside them.
 - « Mes progrès » is now in the menu under « Votre espace », and the Planifier's path card links to it.
 - Home's « Mes progrès » link now opens the page instead of reloading home.
+
+## One timer: Chunk 13.3 (2026-11-10, branch `claude/overhaul-13.3-timer`, cut from `ce7a5c87` at `1.7.15+16`, version left alone, no schema change)
+
+**Before, per mode (read from the code before changing it).**
+- **Practice:** the browser counted time in `localStorage` (`frenchprep:practice-clock:<attempt>`) with `performance.now()`, stopped it on a hidden tab, on `pagehide` and on the pause button, and sent its own total as `activePracticeSeconds` with each request. The server stored whatever it was sent and used it as the finished attempt's duration. On a reload the browser's copy came back. On another browser, or after clearing site data, the time restarted from the server's last stored count. A server restart changed nothing, because the server didn't own the time. Practice has no deadline, so nothing expired.
+- **Simulation:** the server set `deadlineAt` at start and decided expiry on every request (13.2). The players counted down from `serverNow`. On a hidden tab the time kept running, as it should. There was no pause.
+- **The stale label:** the pause button's `aria-label` read a ref, so after a click the accessible name could stay on the old state while the icon changed.
+
+**Now.**
+- **`src/lib/exams/practice-timer.ts`** is pure, and sits outside the server-only `session/` folder so the browser can import it under 13.2's key rule. A practice attempt stores `timer: { activeMs, runningSince, pauseReason? }` in its existing JSON. Shown time is `activeMs + (now − runningSince)`, from the server's clock.
+- **The rules:**
+  - A manual pause outranks a hidden one, and coming back to the page never lifts the learner's own pause.
+  - Pausing or resuming twice changes nothing.
+  - A server clock set back can't take time away.
+  - **A simulation refuses pause and resume** in words (« Une simulation ne se met pas en pause. », 400), and the attempt is left untouched.
+- **The engine:** two new actions on both routes, `pause` and `resume`, with `pauseReason: "manual" | "hidden"`. They skip the track's `act`, so they never touch answers, place or phases. Any request closes an expired simulation, a pause included: expiry is the server's call. A finished practice attempt's duration is now its server time minus its pauses. A simulation's is still the wall clock up to the deadline.
+- **The one-time copy:** a practice attempt stored before 13.3 has no `timer`.
+  - It gets one at its **first write**, never at a read. This keeps 13.2's rule that opening an attempt doesn't write it.
+  - The starting time is the larger of the browser's old `localStorage` count (sent as `legacyClock`) and the server's last stored `activePracticeSeconds`. If the old clock was paused, the timer starts paused.
+  - After that the server ignores both. The browser deletes its old key once it sees the server's timer, so the key is never read again.
+  - A page from before 13.3 that sends only `activePracticeSeconds` is read the same way, once.
+- **`PracticeTimer`** is one component with two modes.
+  - **Practice:** elapsed time against the recommended time, and a round `ControlButton` with a tooltip for pause and resume. Its name follows the server's state on the same render, so the stale label is gone. It shows « En pause » when stopped. Hiding the tab or closing the page sends a hidden pause (`keepalive`, through each player's request queue so it can't race a save), and coming back resumes it.
+  - **Simulation:** time left, with the player's phase label (Préparation, Écoute…) and no pause control.
+  - **Both** read the time from the server's state and clock on each tick, so a throttled or hidden tab can't drift, and every reply corrects the offset.
+  - **Warnings:** quiet marks at 5 minutes and 1 minute left (before the recommended time in practice), then « Temps conseillé atteint » or « Temps écoulé ». Each is one tone change in the `--state-warn` tokens: no flashing, no sound. A polite live region speaks only at those marks.
+  - **Look:** tabular figures, tokens only, `data-exam-timer` on the root, light and dark. Reduced motion turns the tone change into a cut, through the shared motion tokens. `check:design` is at 0 for both files (baseline lowered by 3).
+- **Players:** `CompetencyExamPlayer` and `ReadingExamPlayer` only swap their timer markup for the component, and pass it the server's timer, the clock offset and two callbacks. The reading player takes only the clock from a pause reply, so a pause can't bring back older answers. The shared `post` gained an optional `keepalive`. 13.7 and 13.8 rebuild the players around this.
+- **Strings:** the app has no translation mechanism: the UI is French, with `<html lang="fr">`. The timer keeps its strings in one French and English table and reads `<html lang>`, so a later mechanism can take it over. The players' phase labels stay in French, in the players.
+
+**What a learner would notice.** Practice time is now stored with the attempt, so it follows the attempt across browsers and survives cleared site data. A paused practice stays paused after a reload. The timer looks like the other controls, turns amber near the end, and tells a screen reader once. Old attempts in progress keep their time. No score, exam rule or finished attempt changes.
+
+**Tests.**
+- **`tests/exam-timer.test.ts`, 19 new.**
+  - The rules, without a database: running, paused, a clock set back, manual over hidden, repeated calls, a simulation refused, the copy taken once from the larger count, a paused old clock, closing.
+  - Through both routes: pause and resume in practice; a simulation refused in words, its attempt left byte-identical and its deadline unmoved; the same for reading; a hidden tab pausing and resuming; a hidden tab not lifting a manual pause; a simulation running to its deadline while hidden; a reload not writing and showing the same time; expiry on a late pause; a restart carrying on from the stored row.
+  - Attempts stored before 13.3: the copy taken once, the server's count kept, a paused old clock, a pre-13.3 page finishing, a reading attempt, a simulation in progress.
+- **`tests/exam-session.test.ts`: 4 tests rewritten for the intended change.** The browser's `activePracticeSeconds` used to set the time and is now ignored once there is a server timer. Their expected durations are now the server's: 33 s after a 67 s pause, and 61 s for the reading finish.
+- **`tests/browser/exam-timer.spec.ts`, 11 new:**
+  - practice pause and resume, with the button's name following, kept over a reload;
+  - a hidden tab pausing and resuming, and not lifting a manual pause;
+  - a reload mid-run showing the server's time;
+  - the old clock copied once and its key removed;
+  - a simulation with no pause control, where a hidden tab sends nothing, the server refuses a pause, and the attempt ends at its deadline;
+  - writing practice pausing, with a draft still saved;
+  - `expectConformance` and text contrast ≥ 4.5 on the running, near-time and paused-past-time states, light and dark;
+  - a simulation's timer;
+  - reduced motion.
+- **`tests/browser/exam-session.spec.ts`: the writing reload test hung for 60 s.** Cause: after the reload the page restores the attempt by itself, which removes the start button. The test's optional click raced that restore and waited for a button that was gone. The test now waits for the restore's request. The app was right.
+
+**The deliberate break.** With a good copy committed (`527940dd`), `pausePractice` was changed to let a simulation pause. It was caught by 3 unit tests (the rule, the competency route, the reading route) and by the browser spec (400 expected, 200 received). The good copy was put back with `git checkout`, and the tree was clean.
+
+**Results.** Typecheck 0 errors. `check:design` 0 violations, baseline lowered by 3 (both PracticeTimer files now 0). `check-green` 0. `npm test`: 3,002 tests, 3,001 passed, 0 failed, 0 skipped, 1 known `todo`. Exam unit files alone: 111 of 111. Browser, retries off, 1 worker: `exam-timer` 11 passed; `exam-session` and `exam-stored-scores` 11 passed after the writing reload test fix (it failed once, traced above, then passed alone). `FRENCHPREP_BLOCK_AI=1 npm run build` passes; its one warning (dynamic file access in the news audio code) is older than this chunk. The build rewrote `next-env.d.ts`, which was put back.
+
+**Not verified.**
+- A real hidden tab or closed window in a real browser: the spec fakes `document.hidden` and fires `visibilitychange`.
+- If the page dies before its `keepalive` pause leaves (a crash, a killed browser), practice time keeps counting until the next visit, because there is no heartbeat. A computer asleep with the page visible also counts as running.
+- Listening audio wasn't played, because the fixtures have no audio (as in 13.2). A pause during a listening practice's audio phase is covered by the rules, not by a browser.
+- English strings are only chosen by `<html lang="en">`, which the app never sets today.
+- The study app's real attempts weren't looked at.
+- `[WebServer] Error: aborted (ECONNRESET)` lines appear in the browser logs after tests that end with a request in flight. They appear after a simulation-only test that sends no pause too, so they come from closing pages, not from this chunk. They don't fail anything.
+
+**Changelog bullets** (learner-visible):
+- Practice exam time is now saved with your attempt, so it carries over between browsers and after a reload, and a paused practice stays paused.
+- The exam timer has a new look, warns you quietly at 5 minutes and 1 minute left, and its pause button always says what it will do.
+- A timed simulation can't be paused, as in the real exam.

@@ -157,15 +157,19 @@ test("sync: with nothing to do, writes nothing", async () => {
   assert.equal((await row(sessionId)).metaJson, before.metaJson);
 });
 
-test("practice time: stored from any action in practice, ignored in a simulation", async () => {
+// 13.3: practice time is the server's. Before, the browser sent its own count with every request.
+test("practice time: kept by the server; a count the browser sends is ignored in either mode", async () => {
   const practice = await startListening("practice");
-  const synced = await exam({ setId: practice.setId, sessionId: practice.sessionId, action: "sync", activePracticeSeconds: 42 });
-  assert.equal(synced.state.activePracticeSeconds, 42);
-  const started = await exam({ setId: practice.setId, sessionId: practice.sessionId, action: "start", activePracticeSeconds: 50 });
-  assert.equal(started.state.activePracticeSeconds, 50);
+  assert.deepEqual(practice.started.state.timer, { activeMs: 0, runningSince: T0 });
+  clockAt(T0 + 5 * SECOND);
+  const saved = await exam({ setId: practice.setId, sessionId: practice.sessionId, action: "save", activePracticeSeconds: 42 });
+  assert.deepEqual(saved.state.timer, { activeMs: 0, runningSince: T0 });
+  assert.equal(saved.state.activePracticeSeconds, undefined);
   const simulation = await startListening();
-  const ignored = await exam({ setId: simulation.setId, sessionId: simulation.sessionId, action: "sync", activePracticeSeconds: 42 });
+  assert.equal(simulation.started.state.timer, undefined);
+  const ignored = await exam({ setId: simulation.setId, sessionId: simulation.sessionId, action: "save", activePracticeSeconds: 42 });
   assert.equal(ignored.state.activePracticeSeconds, undefined);
+  assert.equal(ignored.state.timer, undefined);
 });
 
 // ----- competency: save -----
@@ -508,12 +512,17 @@ test("finish: listening is marked at once and stored with the attempt", async ()
   assert.deepEqual(JSON.parse(saved.metaJson!).result, done.state.result);
 });
 
-test("finish: practice time wins over the wall clock", async () => {
+test("finish: practice time, without its pauses, wins over the wall clock", async () => {
   const { setId, sessionId } = await startListening("practice");
+  clockAt(T0 + 10 * SECOND);
+  await exam({ setId, sessionId, action: "pause", pauseReason: "manual" });
+  clockAt(T0 + 77 * SECOND);
+  await exam({ setId, sessionId, action: "resume", pauseReason: "manual" });
   clockAt(T0 + 100 * SECOND);
-  const done = await exam({ setId, sessionId, action: "finish", activePracticeSeconds: 33 });
+  const done = await exam({ setId, sessionId, action: "finish", activePracticeSeconds: 5 });
   assert.equal(done.state.completedDurationSeconds, 33);
   assert.equal((await row(sessionId)).durationSeconds, 33);
+  assert.deepEqual(done.state.timer, { activeMs: 33 * SECOND, runningSince: null });
 });
 
 test("finish: writing has no marks until it is evaluated, and no review needs keys", async () => {
@@ -695,13 +704,16 @@ test("reading save: the place is held within the exam, and bad ids are refused",
   await readingRefused({ lessonId, sessionId, action: "save", answers: { u1q1: "Z" } }, /answers/);
 });
 
-test("reading save: practice time in practice only", async () => {
+test("reading save: practice time is the server's, in practice only", async () => {
   const practice = await startReading();
+  assert.deepEqual(practice.started.meta.timer, { activeMs: 0, runningSince: T0 });
   const saved = await reading({ lessonId: practice.lessonId, sessionId: practice.sessionId, action: "save", activePracticeSeconds: 12 });
-  assert.equal(saved.meta.activePracticeSeconds, 12);
+  assert.equal(saved.meta.activePracticeSeconds, undefined);
+  assert.deepEqual(saved.meta.timer, { activeMs: 0, runningSince: T0 });
   const simulation = await startReading("simulation");
   const ignored = await reading({ lessonId: simulation.lessonId, sessionId: simulation.sessionId, action: "save", activePracticeSeconds: 12 });
   assert.equal(ignored.meta.activePracticeSeconds, undefined);
+  assert.equal(ignored.meta.timer, undefined);
 });
 
 // ----- reading: finish -----
@@ -714,7 +726,6 @@ test("reading finish: graded with its corrections, with one quiz attempt", async
     sessionId,
     action: "finish",
     answers: { u1q1: "B", u2q1: "A" },
-    activePracticeSeconds: 44,
   });
   assert.equal(done.result.score, 1);
   assert.equal(done.result.total, 12);
@@ -722,7 +733,7 @@ test("reading finish: graded with its corrections, with one quiz attempt", async
   assert.equal(done.result.corrections.length, 12);
   assert.equal(done.result.corrections[0].correctOption, "B");
   assert.equal(done.result.estimate.status, "insufficient");
-  assert.equal(done.meta.completedDurationSeconds, 44);
+  assert.equal(done.meta.completedDurationSeconds, 61);
   const attempts = await db.quizAttempt.findMany({ where: { lessonId } });
   assert.equal(attempts.length, 1);
   assert.equal(attempts[0].score, 1);
@@ -732,7 +743,7 @@ test("reading finish: graded with its corrections, with one quiz attempt", async
   const saved = await row(sessionId);
   assert.equal(saved.status, "completed");
   assert.equal(saved.score, 1);
-  assert.equal(saved.durationSeconds, 44);
+  assert.equal(saved.durationSeconds, 61);
   assert.ok(saved.completedAt);
   assert.equal(JSON.parse(saved.metaJson!).quizAttemptId, attempts[0].id);
   assert.deepEqual(JSON.parse(saved.metaJson!).result, done.result);
