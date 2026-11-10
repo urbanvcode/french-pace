@@ -681,12 +681,8 @@ export default function ScheduledActivities({
           busy={busy}
           ready={ready}
           saveStatus={saveStatus}
+          brief={brief}
         />
-        {!attempt?.writingPrompt && !showQuizResults && (
-          <div id={`activity-brief-${a.id}`} className={s.introBrief} hidden={expandedBriefId !== a.id}>
-            {brief}
-          </div>
-        )}
       </div>
       {attempt?.status === "failed" && !attempt.exercise && !busy && (
         <Surface material="panel" padding="none" className={s.notice} role="alert" data-preparation-failed>

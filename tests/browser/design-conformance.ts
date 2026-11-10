@@ -54,7 +54,7 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
         return Math.round(h * 10) / 10;
       };
       // The shared size steps: the label sizes and round icons, and the capsule's row height.
-      const steps = new Set([32, 34, 38, 40, 44, px("var(--control-row-h)"), px("var(--control-capsule-icon)")]);
+      const steps = new Set([32, 34, 38, 40, 44, px("var(--control-row-h)"), px("var(--control-capsule-icon)"), px("var(--control-inline-icon)")]);
       const typeScale = new Set(
         ["xxs", "xs", "sm", "base", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "8xl"]
           .map((step) => root.getPropertyValue(`--type-${step}`).trim())
@@ -74,7 +74,8 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           if (seen.has(el) || !visible(el)) continue;
           seen.add(el);
           // Words in text have their own shared menu; they aren't controls of the screen.
-          if (el.closest(".interactive-word, .global-word-menu, .tutor-word-menu")) continue;
+          // A highlighted target phrase that opens its word card is a word too (12.6).
+          if (el.closest(".interactive-word, .word-highlight, .global-word-menu, .tutor-word-menu")) continue;
           const own = `${el.className} ${el.parentElement?.className || ""}`;
           if (!sharedClass.test(own)) {
             found.push({ rule: "shared control", what: name(el) });

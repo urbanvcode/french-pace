@@ -7,6 +7,8 @@ import {
   CircleCheck,
   GraduationCap,
   Megaphone,
+  MessageSquareQuote,
+  ChevronUp,
   MessagesSquare,
   ListOrdered,
   GitCompare,
@@ -311,6 +313,11 @@ export const DialogueIcon = MessagesSquare;
 export const SequenceIcon = ListOrdered;
 export const CompareIcon = GitCompare;
 export const InferenceIcon = Brain;
+
+/* 12.6, the speaking activity's side card: its mission, its useful expressions, and a part folding up. */
+export const MissionIcon = Target;
+export const PhrasesIcon = MessageSquareQuote;
+export const CollapseIcon = ChevronUp;
 
 /** A choice that is chosen, in a list of choices (12.15, the activity creator). */
 export const SelectedIcon = CircleCheck;

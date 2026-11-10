@@ -72,7 +72,7 @@ Built in chunks 9.1a to 9.1c, before Stage 12. One way to do each thing, so the 
 
 **Buttons**
 - `ControlButton` has four labelled kinds: `primary` (charcoal, the screen's main action), `secondary`, `quiet`, `danger`, plus `variant="icon"` for circular utilities.
-- Sizes: `default`, `comfortable`, `row`. Related utilities sit in one `ControlGroup` capsule, without a tile for each icon.
+- Sizes: `default`, `comfortable`, `row`, and for round icons `inline` (12.6): an icon tool set inside a line of text, such as « Écouter » and « Traduire » beside a reply. Related utilities sit in one `ControlGroup` capsule, without a tile for each icon.
 - Keep visible text on the main action. Use icon-only for familiar utilities: refresh, settings, history, add, copy, delete.
 - Confirmation dialogs are the exception: `ConfirmDialog`, with icon-only X and tick.
 - Selected, hover, focus, disabled and dark states come with the component. Don't restyle them.

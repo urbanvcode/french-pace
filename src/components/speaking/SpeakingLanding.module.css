@@ -1,0 +1,185 @@
+/* Expression orale's landing (12.6). Tokens only, so light and dark come from one rule set. */
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+  color: var(--ink);
+}
+
+/* The head: the title and its line on the left, the oral activity on the right, one panel. */
+.hero.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 0.7fr);
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-6) var(--space-7);
+  border-radius: var(--r-xl);
+}
+.heroText {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.slogan {
+  margin-top: var(--space-2);
+}
+.lede {
+  max-width: 58ch;
+  color: var(--ink-muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+}
+
+/* The activity: two figures, divided from the text by a line, not a card of their own. */
+.stats {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--line);
+}
+.statsHead {
+  display: flex;
+}
+.stat {
+  display: grid;
+  gap: var(--space-1);
+}
+.statName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.statName svg {
+  color: var(--skill-speaking);
+}
+.value {
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* The three ways to practise: each its own panel, the whole card the link. */
+.modesSection {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.onWash {
+  padding-left: var(--space-2);
+  color: var(--ink);
+}
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.mode.mode {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: start;
+  color: var(--ink);
+}
+.modeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.modeText {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.modeTitle {
+  font-size: var(--type-lg);
+}
+.modeFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.modeAction {
+  font-weight: 500;
+}
+/* The card's round mark in the competence's colour, as Activités' cards (12.15). */
+.round {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-row-h);
+  height: var(--control-row-h);
+  border: 1px solid color-mix(in srgb, var(--skill-speaking) 30%, transparent);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-speaking) 14%, var(--surface-card));
+  color: var(--skill-speaking);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.mode:hover .round,
+.mode:focus-visible .round {
+  background: color-mix(in srgb, var(--skill-speaking) 22%, var(--surface-card));
+  transform: translateX(var(--space-1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round {
+    transition: none;
+  }
+  .mode:hover .round,
+  .mode:focus-visible .round {
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .modes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mode.mode {
+    grid-template-rows: auto;
+    padding: var(--space-4);
+  }
+}
+@media (max-width: 760px) {
+  .hero.hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-5);
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--space-4) 0 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .statsHead {
+    grid-column: 1 / -1;
+  }
+}
