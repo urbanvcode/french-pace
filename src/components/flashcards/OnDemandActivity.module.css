@@ -32,12 +32,11 @@ dialog.dialog[open] {
   border: 0;
   background: transparent;
 }
+/* The frame's title is a quiet label above the step's own title (12.15: no uppercase eyebrow). */
 .dialog > header h2 {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .dialog > header > button {
   width: 32px;
