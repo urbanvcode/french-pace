@@ -143,6 +143,12 @@ test("saved cards are kept between hovers and re-read when they change; pronomin
     await db.vocabularyItem.create({ data: { french: "plaire", english: "to please", partOfSpeech: "verbe", saved: true, normalizedKey: "plaire" } });
     const more = await search("plus", "Il pourra frapper à plus de 800 kilomètres");
     assert.notEqual(more.word?.french, "plaire");
+    // « Décision prise »: labelled as the adjective it is, with its verb's card for the meaning.
+    await db.vocabularyItem.create({ data: { french: "prendre", english: "to take", partOfSpeech: "verbe", saved: true, normalizedKey: "prendre" } });
+    const taken = await search("prise", "Décision prise aujourd'hui par les chefs de la diplomatie");
+    assert.equal(taken.formAnalysis?.partOfSpeech, "adjectif");
+    assert.match(taken.contextualWord?.english ?? "", /^taken/u);
+    assert.match(taken.formAnalysis?.note ?? "", /Participe passé de « prendre »/u);
     const noLonger = await search("plus", "Que l'acte de vote ne soit plus respecté, ça veut dire beaucoup");
     assert.notEqual(noLonger.word?.french, "plaire");
     assert.notEqual(noLonger.formAnalysis?.canonical, "plaire");

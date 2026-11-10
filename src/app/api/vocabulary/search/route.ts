@@ -1,4 +1,5 @@
 import { verifiedContextForm } from "@/lib/word-context-result";
+import { englishFormGloss } from "@/lib/english-form-gloss";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { cleanLexicalText } from "@/lib/french-expression-text";
 import { engineFor } from "@/lib/generation/flags";
@@ -334,14 +335,50 @@ export async function GET(request: Request) {
     }
     const contextHelp = context ? await cachedContextHelp(query, context) : null;
     formAnalysis = verifiedContextForm(formAnalysis, contextHelp, query) ?? null;
+    // « Décision prise »: a participle used as an adjective, with no adjective card. Its verb's
+    // card gives the meaning, named as that verb's, and the label stays « adjectif ».
+    let verbOfParticiple: SavedCard | null = null;
+    if (requestedPartOfSpeech === "adjectif" && !matches.length && !contextualWord) {
+      const participle = analyses.find(
+        (analysis) =>
+          analysis.partOfSpeech === "verbe" &&
+          analysis.features.includes("participe") &&
+          analysis.features.includes("passé"),
+      );
+      const cards = participle
+        ? await findSavedLexicalMatches(
+            participle.lemma,
+            "verbe",
+            false,
+            new URL(request.url).searchParams.get("fresh") !== "1",
+            context,
+          )
+        : [];
+      if (cards.length === 1) {
+        verbOfParticiple = cards[0];
+        if (formAnalysis && !contextHelp)
+          formAnalysis = {
+            ...formAnalysis,
+            note: `Participe passé de « ${cards[0].french} », employé ici comme adjectif.`,
+          };
+      }
+    }
+    const participleEnglish = verbOfParticiple
+      ? englishFormGloss(verbOfParticiple.english, "participe passé")
+      : undefined;
+    const shownBeside = contextualWord || verbOfParticiple;
     return Response.json({
       matches: matches.length > 1 ? matches : [],
       contextHelp,
-      contextualWord: contextualWord
+      contextualWord: shownBeside
         ? {
-            french: contextualWord.french,
-            english: contextualWord.english,
-            partOfSpeech: contextualWord.partOfSpeech,
+            french: shownBeside.french,
+            // « taken (to take) »: the participle's meaning first, then its verb's.
+            english:
+              !contextualWord && participleEnglish
+                ? `${participleEnglish} (${shownBeside.english})`
+                : shownBeside.english,
+            partOfSpeech: shownBeside.partOfSpeech,
           }
         : null,
       formAnalysis,

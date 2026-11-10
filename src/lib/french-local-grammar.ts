@@ -153,6 +153,9 @@ export function functionWordInContext(word: string, around: Around): Gloss | und
       return gloss("lorsque", "conjonction de subordination · temps", "when");
     case "quand":
       return gloss("quand", "conjonction ou adverbe interrogatif", "when");
+    case "jusque":
+    case "jusqu'":
+      return gloss("jusque", "préposition · limite (jusqu'à, jusqu'en)", "until / as far as / up to");
     case "dès":
       return gloss("dès", "préposition · point de départ", "from / as early as (dès demain: from tomorrow)");
     default:
@@ -207,6 +210,8 @@ export const EXPRESSIONS: Record<string, [ExpressionKind, string]> = {
   "à condition que": ["locution conjonctive", "provided that · condition, suivi du subjonctif"],
   "de sorte que": ["locution conjonctive", "so that · conséquence ou but"],
   "d'autant plus que": ["locution conjonctive", "all the more so as · cause renforcée"],
+  "même si": ["locution conjonctive", "even if · concession"],
+  "comme si": ["locution conjonctive", "as if · comparaison hypothétique"],
   "d'abord": ["locution adverbiale", "first, first of all · ordre"],
   "tout d'abord": ["locution adverbiale", "first of all · ordre"],
   "à peine": ["locution adverbiale", "hardly, barely · quantité ou temps"],
