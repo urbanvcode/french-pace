@@ -7369,3 +7369,39 @@ The list is one panel: label, title and count line, one filter row, then the tab
 - Click a competence on « Mes progrès » to open it; your totals, streak and latest sessions sit beside them.
 - « Mes progrès » is now in the menu under « Votre espace », and the Planifier's path card links to it.
 - Home's « Mes progrès » link now opens the page instead of reloading home.
+
+## Word hover, measured: Chunk H.1 part 1 (10 Nov 2026, branch `claude/overhaul-h1-word-hover`, cut from `ce7a5c87`, version left for the manager)
+
+**Measure only. No change to how hover works.** The map, the set and the targets below were committed before any measured run.
+
+### H.1 map: how hover works today
+
+1. **Trigger, browser** (`src/components/vocabulary/InteractiveText.tsx`). Every French text is split into tokens (`createExpressionTokenizer` in `src/lib/french-expression-text.ts`, which keeps about 60 fixed expressions and the learner's saved ones whole), then `frenchHoverParts` (`src/lib/french-elision.ts`) splits elisions: « s'agit » is hovered as `agit`, with `s'` its own part. The word sent is lower-cased, `l'`/`d'` dropped. `onMouseEnter` → `handleMouseEnterWord`: a fixed **180 ms** wait (each new hover cancels the last), no touch path. The context sent is the **whole text block** (`contextText || text`), cut by `sentenceContext()` to the sentence holding the **first** match of the word anywhere in the block, by plain substring, so a second « cours », or the « a » inside « la », can get another sentence.
+2. **Built-ins, in the browser, no request.** Numbers (`frenchQuantity`, `src/lib/french-quantities.ts`), about 70 function words (`frenchFunctionGloss`, `src/lib/french-function-gloss.ts`), and the fixed-expression glosses (`commonFrenchExpressionGlosses`), shown at once while the lookup runs.
+3. **Lookup, one GET** `/api/vocabulary/search?query&context` (`src/app/api/vocabulary/search/route.ts`), cached in the browser for 60 s by word + sentence (`src/lib/hover-lookup-cache.ts`, 500 entries, cleared when vocabulary changes). The server: morphology from `node-lefff` (`src/lib/french-morphology.ts`), hyphenated pronouns (`src/lib/french-clitics.ts`), part of speech from the words around it (`src/lib/lexical-context.ts`), then **the learner's saved cards only** (`findSavedLexicalMatches`, `src/lib/lexical-lookup.ts`, a 2 s snapshot of saved words). With several cards it picks one by word overlap with the cards' example sentences (`bestContextualMatch`). There is **no general dictionary**: a word not saved gets only its form (lemma, tense) and the line « Sens non disponible dans le dictionnaire local. »
+4. **Sentence meaning, from the database only.** The same GET reads a saved « Dans cette phrase » answer for this word + sentence (`cachedContextHelp`, `src/lib/server/word-context-help.ts`, `PracticeSession` rows of kind `word_context_help`, keyed by a hash of word and sentence). **Hover never calls a model.** If a saved answer exists its `meaning` is shown first, over the card.
+5. **The model, only on a click.** In the word's menu, « Vérifier le sens dans cette phrase » (`WordMeaningCheck.tsx` → `hoverContextMeaning`, `src/lib/hover-context.ts`) posts to `/api/vocabulary/context` (`src/app/api/vocabulary/context/route.ts`), which goes through the AI job queue (`withAIQueue`, `src/lib/ai/request-queue.ts`), then `wordContextHelp`: one French prompt with the word and the sentence only (no lesson, no level, no text around it), a JSON schema (construction, role, meaning in English, explanation, grammar). `generateValidatedJson`: up to 3 rounds, plus 2 re-asks on an empty reply. Codex `gpt-6-luna`, `study-content` → `analysis` stage, reasoning `medium`, 300 s timeout, 240 s soft limit, no provider retry (`src/lib/generation/config/defaults.ts`). The answer is saved (step 4), so later hovers on the same word in the same sentence show it.
+6. **While waiting, and on failure.** Hover shows the word with a spinner (and the expression gloss, if any); on a failed GET the spinner stops with no meaning; nothing is retried. The menu's check shows « Vérification… », and on failure « Vérification indisponible. Réessayez. »
+
+### H.1 sentence set (fixed before any run)
+
+123 items in `E:\Generation\fp-work\H.1-data\sentence-set.json` (sha256 `747cfa09…bbddf887`), written from `items-source.mjs` (sha256 `30d5a943…04e551ba`), outside the repo. Real sentences read from the study app's database, read-only: public news from RFI « Journal en français facile » and franceinfo (most), the lesson and exam-style reading texts, one dialogue; nothing the learner wrote. Each item has its surrounding block (up to two sentences either side, as the reader passes a block), the word as hovered, the expected meaning in context, and three patterns written with it: right; acceptable (the word's meaning but not this sense, such as « hunger » for « laissés sur leur faim »); wrong for this context (such as « avocado », « saw » for « vit », « forty » for a quarantine). Kinds: several senses 34, verbs far from the infinitive 15, pronominal 12, idioms and fixed expressions 16, elided and hyphenated 6, names 6, numbers 5, faux amis 12, sentence start 6, very common words 11. Judging: a pattern match decides right, acceptable or wrong for context; anything else, and anything matching two classes, is judged by hand from the expected line, as right, acceptable, wrong for context, wrong outright (not a meaning of this word at all), empty, or error.
+
+### H.1 targets (written before any result was read)
+
+What a learner feels: a popup that answers before the eye moves on (reading a word takes about a quarter of a second, so under half a second feels instant and over a second feels like waiting), a meaning that fits the sentence, and the same answer each time.
+
+| Measure | Target | Why |
+|---|---|---|
+| First meaning on hover, cold (first hover of that word in that sentence), median / 95th centile | ≤ 450 ms / ≤ 900 ms, the 180 ms wait included | instant while reading; the slow tail still under a second |
+| First meaning on hover, warm (hovered before), median / 95th centile | ≤ 250 ms / ≤ 350 ms | a repeat must feel instant |
+| A sentence-checked meaning (where a model refines it), median / 95th centile | ≤ 6 s / ≤ 15 s | arrives while the learner is still looking |
+| Meaning shown on hover wrong for the context | ≤ 5% of items | one in twenty misleads; more and a learner stops trusting it |
+| Wrong outright | ≤ 1% | never a meaning the word doesn't have |
+| Right or acceptable on hover | ≥ 90%, right alone ≥ 80% | most hovers should settle the question |
+| No meaning shown (empty, « non disponible ») or an error | ≤ 3% | a hover that shows nothing is a failure |
+| Model check failures (error, timeout, refused) | ≤ 2% of calls | |
+| Steady: one item asked 3 times gives the same sense (same judgement and lemma) | ≥ 95% of items | the same word in the same sentence must not change meaning |
+| Second pass served from cache | ≥ 99%, server ≤ 50 ms | |
+
+**How it's run.** `scripts/live-eval-word-hover.mts` through `scripts/live-eval.mjs --word-hover`, on a throwaway database. Hover goes through the real GET route handler, with the browser's steps (tokens, elision, `sentenceContext` on the block, built-ins, the popup's choice of line) copied from `InteractiveText.tsx`, in two states: a new learner (no saved words), and the learner's saved vocabulary (the saved cards copied from the study app into the throwaway database only, never into the repo). The model goes through the real `/api/vocabulary/context` route on Codex `gpt-6-luna` only, with the Luna lock, up to 6 at once: ask 1 as the click does it, asks 2 and 3 with `force`, then hover again to read the saved answer. Times per stage: browser built-ins, the GET (lookup, morphology, database), the model call, and render-ready (180 ms plus the rest; no browser paint is measured).
