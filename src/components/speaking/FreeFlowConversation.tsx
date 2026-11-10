@@ -7,14 +7,13 @@ import Popover from "@/components/ui/Popover";
 import Surface from "@/components/ui/Surface";
 import {
   AddIcon,
-  AiIcon,
   HidePanelIcon,
   HistoryIcon,
   SettingsIcon,
   ShowPanelIcon,
   iconSize,
 } from "@/components/ui/icons";
-import RailSections, { type RailSection } from "./RailSections";
+import RailSections from "./RailSections";
 import {
   CoachRefresh,
   Composer,
@@ -41,33 +40,17 @@ export type {
   UserCorrection,
 } from "./conversation/conversation-model";
 
-/** How the conversation is arranged; the user is comparing three live (12.8). */
-export type ConversationArrangement = "columns" | "rail" | "popups";
-
 /**
  * The conversation (12.8, which took 12.7 in at the user's word): talk with a partner by voice or
  * text, with corrections, suggestions and a coach. Inside a dialogue lesson and as Conversation libre.
- * Its behaviour is `useConversation`; this file only arranges the parts.
+ * The user compared three arrangements live and kept « Three columns »: attempts, the room, the
+ * coach. Its behaviour is `useConversation`; this file only arranges the parts.
  */
-export default function FreeFlowConversation({
-  arrangement = "rail",
-  railSections = [],
-  ...props
-}: ConversationProps & {
-  arrangement?: ConversationArrangement;
-  /** The lesson's own sections (consigne, preparation…), put first in the rail arrangement. */
-  railSections?: RailSection[];
-}) {
+export default function FreeFlowConversation(props: ConversationProps) {
   const c = useConversation(props);
   return formatQuotedNodes(
-    <div className={s.conversation} data-arrangement={arrangement} suppressHydrationWarning>
-      {arrangement === "columns" ? (
-        <Columns c={c} />
-      ) : arrangement === "popups" ? (
-        <Popups c={c} />
-      ) : (
-        <Rail c={c} lessonSections={railSections} />
-      )}
+    <div className={s.conversation} suppressHydrationWarning>
+      <Columns c={c} />
       <NewConversationDialog c={c} />
     </div>,
   );
@@ -122,15 +105,17 @@ function setHistory(c: Conversation, next: boolean) {
   } catch {}
 }
 
-/** « Keep three columns »: attempts, the room, the coach; each side can be hidden. */
+/** Attempts, the room, the coach; each side can be hidden. */
 function Columns({ c }: { c: Conversation }) {
+  // A lesson's attempts column waits for its first attempt; « + » in the room starts one.
+  const history = c.showConversationHistory && (!c.guidedLesson || c.visibleSessions.length > 0);
   return (
     <div
       className={s.columns}
-      data-history={c.showConversationHistory || undefined}
+      data-history={history || undefined}
       data-coach={c.showConversationCoach || undefined}
     >
-      {c.showConversationHistory && (
+      {history && (
         <Surface as="aside" material="panel" padding="none" className={`${s.side} motion-enter`} aria-label="Historique">
           <header className={s.sideHead}>
             <span className={s.sideTitle}>
@@ -181,82 +166,5 @@ function Columns({ c }: { c: Conversation }) {
         </div>
       )}
     </div>
-  );
-}
-
-/** « Chat leads + one rail »: the lesson's sections, the coach and the attempts in one rail. */
-function Rail({ c, lessonSections }: { c: Conversation; lessonSections: RailSection[] }) {
-  const sections: RailSection[] = [
-    ...lessonSections,
-    ...coachSections(c),
-    {
-      id: "history",
-      title: c.guidedLesson ? "Vos essais" : "Vos conversations",
-      icon: HistoryIcon,
-      count: c.visibleSessions.length,
-      body: <HistoryList c={c} />,
-    },
-  ];
-  return (
-    <div className={s.railGrid}>
-      <Room
-        c={c}
-        tools={
-          <>
-            <SettingsPopover c={c} />
-            <NewButton c={c} />
-          </>
-        }
-      />
-      <div className={s.coachColumn}>
-        <CoachRefresh c={c} />
-        <RailSections sections={sections} initial={lessonSections[0]?.id ?? "natural"} label="Consigne, coach et essais" />
-      </div>
-    </div>
-  );
-}
-
-/** « Chat only, tools in popups »: the room alone; attempts, coach and settings open from its head. */
-function Popups({ c }: { c: Conversation }) {
-  return (
-    <Room
-      c={c}
-      tools={
-        <>
-          <SettingsPopover c={c} />
-          <Popover
-            label={c.guidedLesson ? "Vos essais" : "Vos conversations"}
-            className={s.sidePopover}
-            trigger={(props) => (
-              <ControlButton {...props} variant="icon" tooltip={c.guidedLesson ? "Vos essais de la leçon" : "Vos conversations"}>
-                <HistoryIcon size={iconSize.md} />
-              </ControlButton>
-            )}
-          >
-            <HistoryList c={c} />
-          </Popover>
-          <Popover
-            label="Votre coach"
-            className={s.sidePopover}
-            trigger={(props) => (
-              <ControlButton {...props} variant="icon" tooltip="Votre coach">
-                <AiIcon size={iconSize.md} />
-              </ControlButton>
-            )}
-          >
-            <div className={s.popoverCoach}>
-              <CoachRefresh c={c} />
-              <RailSections
-                sections={coachSections(c)}
-                initial={c.correctionMode ? "natural" : "coach-tips"}
-                label="Votre coach"
-                className={s.flatRail}
-              />
-            </div>
-          </Popover>
-          <NewButton c={c} />
-        </>
-      }
-    />
   );
 }

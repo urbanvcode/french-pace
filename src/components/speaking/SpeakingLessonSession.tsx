@@ -13,7 +13,6 @@ import {
   TaskIcon,
   iconSize,
 } from "@/components/ui/icons";
-import type { ConversationArrangement } from "./FreeFlowConversation";
 import RailSections, { type RailSection } from "./RailSections";
 import {
   LessonBrief,
@@ -33,18 +32,10 @@ import s from "./lesson/Lesson.module.css";
  * recorder for a monologue; the situation, the preparation clock and the advice wait in a rail beside
  * it, in sections that open one at a time. The user saw three arrangements live and chose this one
  * (« Side rail »). On a dialogue whose conversation keeps its own columns, the rail starts folded
- * away (« Rail folds away »); in the conversation's rail arrangement, the lesson's sections join the
- * conversation's rail instead.
+ * away (« Rail folds away »).
  */
-export default function SpeakingLessonSession({
-  task,
-  arrangement = "rail",
-}: {
-  task: SpeakingTask;
-  arrangement?: ConversationArrangement;
-}) {
+export default function SpeakingLessonSession({ task }: { task: SpeakingTask }) {
   const lesson = useSpeakingLesson(task);
-  const shared = lesson.isInteractive && arrangement === "rail";
   const [railOpen, setRailOpen] = useState(!lesson.isInteractive);
   const hasPrep = task.prepMinutes > 0;
 
@@ -59,7 +50,7 @@ export default function SpeakingLessonSession({
       ? [{ id: "tips", title: "Conseils", icon: HintIcon, body: <LessonTips lesson={lesson} />, count: task.tips.length }]
       : []),
   ];
-  const showRail = !shared && railOpen;
+  const showRail = railOpen;
 
   return formatQuotedNodes(
     <div className={s.lesson} data-page="speaking-lesson">
@@ -67,18 +58,16 @@ export default function SpeakingLessonSession({
         <LessonHead lesson={lesson} />
         <span className={s.row}>
           {hasPrep && <PrepCapsule lesson={lesson} />}
-          {!shared && (
-            <ControlButton
-              variant="icon"
-              size="row"
-              tooltip={railOpen ? "Masquer la consigne et les conseils" : "Afficher la consigne et les conseils"}
-              aria-expanded={railOpen}
-              aria-controls="lesson-rail"
-              onClick={() => setRailOpen((open) => !open)}
-            >
-              {railOpen ? <HidePanelIcon size={iconSize.md} /> : <ShowPanelIcon size={iconSize.md} />}
-            </ControlButton>
-          )}
+          <ControlButton
+            variant="icon"
+            size="row"
+            tooltip={railOpen ? "Masquer la consigne et les conseils" : "Afficher la consigne et les conseils"}
+            aria-expanded={railOpen}
+            aria-controls="lesson-rail"
+            onClick={() => setRailOpen((open) => !open)}
+          >
+            {railOpen ? <HidePanelIcon size={iconSize.md} /> : <ShowPanelIcon size={iconSize.md} />}
+          </ControlButton>
         </span>
       </Surface>
 
@@ -87,7 +76,7 @@ export default function SpeakingLessonSession({
           {lesson.isInteractive ? (
             // The conversation brings its own panels, so nothing wraps it (no glass inside glass).
             <section className={s.bare}>
-              <SpeakArea lesson={lesson} arrangement={arrangement} railSections={shared ? sections : undefined} />
+              <SpeakArea lesson={lesson} />
             </section>
           ) : (
             <Surface as="section" material="panel" padding="none" className={s.stagePanel}>

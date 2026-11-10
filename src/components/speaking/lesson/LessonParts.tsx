@@ -24,8 +24,7 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import VoiceRecorder from "../VoiceRecorder";
-import FreeFlowConversation, { type ConversationArrangement } from "../FreeFlowConversation";
-import type { RailSection } from "../RailSections";
+import FreeFlowConversation from "../FreeFlowConversation";
 import {
   formatClock,
   formatMinutes,
@@ -222,15 +221,7 @@ export function SpeakClock({ lesson }: { lesson: SpeakingLesson }) {
 }
 
 /** The speaking part: the conversation for a dialogue, the recorder and transcript for a monologue. */
-export function SpeakArea({
-  lesson,
-  arrangement,
-  railSections,
-}: {
-  lesson: SpeakingLesson;
-  arrangement?: ConversationArrangement;
-  railSections?: RailSection[];
-}) {
+export function SpeakArea({ lesson }: { lesson: SpeakingLesson }) {
   const { task, speak, answer } = lesson;
   return (
     <div className={s.speak}>
@@ -270,8 +261,6 @@ export function SpeakArea({
           <div className={s.conversation}>
             <FreeFlowConversation
               key={task.id}
-              arrangement={arrangement}
-              railSections={railSections}
               targetLevel={task.level}
               guidedLesson={{
                 promptId: task.id,

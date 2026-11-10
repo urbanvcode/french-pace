@@ -432,8 +432,20 @@ export function Suggestions({ c }: C) {
       {c.showChatboxGuide && (
         <ol className={`${s.suggestionList} motion-unfold`}>
           {c.activeSuggestions.map((sug, idx) => (
-            <li key={`${sug.french}-${idx}`} className={s.suggestion}>
-              <span className={s.suggestionNumber}>{idx + 1}</span>
+            <li
+              key={`${sug.french}-${idx}`}
+              className={s.suggestion}
+              data-chosen={c.textInput.trim() === sug.french.trim() || undefined}
+              onClick={(event) => {
+                // The whole row puts the phrase in your message; its buttons and words keep their own.
+                if ((event.target as HTMLElement).closest("button, a, [role='button']")) return;
+                c.stopActiveAudioAndKaraoke();
+                c.setTextInput(sug.french);
+              }}
+            >
+              <span className={s.suggestionNumber}>
+                {c.textInput.trim() === sug.french.trim() ? <SelectedIcon size={iconSize.sm} aria-label="choisie" /> : idx + 1}
+              </span>
               <span className={s.suggestionText}>
                 <span className={s.tags} aria-label="Type de suggestion">
                   {(sug.tags?.length ? sug.tags : defaultSuggestionTags(c.taskMode)[idx]).map((tag) => (
@@ -733,15 +745,18 @@ export function coachSections(c: Conversation): RailSection[] {
             onChange={(event) => c.setCustomIntentInput(event.target.value)}
             placeholder="Idée personnalisée (ex : refuser poliment)…"
             disabled={c.isRefreshingSuggestions}
+            end={
+              <ControlButton
+                type="submit"
+                variant="icon"
+                size="inline"
+                tooltip="Générer des réponses avec cette idée"
+                disabled={!c.customIntentInput.trim() || c.isRefreshingSuggestions}
+              >
+                <AiIcon size={iconSize.sm} />
+              </ControlButton>
+            }
           />
-          <ControlButton
-            type="submit"
-            size="row"
-            icon={<AiIcon size={iconSize.md} />}
-            disabled={!c.customIntentInput.trim() || c.isRefreshingSuggestions}
-          >
-            Générer
-          </ControlButton>
         </form>
       </>
     ),

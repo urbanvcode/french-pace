@@ -108,10 +108,11 @@
 }
 
 /* ---- The room ---- */
+/* The room grows with your turn's suggestions; the exchange keeps a steady height and scrolls on
+ * its own, so nothing squeezes it. */
 .room.room {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  height: var(--room-h);
+  grid-template-rows: auto auto auto;
   min-width: 0;
   border-radius: var(--r-xl);
   overflow: hidden;
@@ -217,7 +218,7 @@
 /* ---- The exchange ---- */
 .timelineWrap {
   position: relative;
-  min-height: 0;
+  height: clamp(18rem, 48vh, 34rem);
 }
 .timeline {
   display: flex;
@@ -390,10 +391,8 @@
 .suggestionList {
   display: grid;
   gap: 0;
-  max-height: 14rem;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 .suggestion {
@@ -407,6 +406,30 @@
 }
 .suggestion + .suggestion {
   border-top: 1px solid var(--line);
+}
+/* The whole row is the choice: a soft lift on hover, the chosen one in the speaking tint. */
+.suggestion {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background-color var(--motion-base) var(--motion-ease);
+}
+.suggestion:hover {
+  background: var(--surface-soft);
+}
+.suggestion[data-chosen] {
+  background: var(--talk-soft);
+}
+.suggestion[data-chosen] .suggestionNumber {
+  border-color: transparent;
+  background: var(--talk-accent);
+  color: var(--on-skill);
+}
+@media (prefers-reduced-motion: reduce) {
+  .suggestion {
+    transition: none;
+  }
 }
 .suggestionNumber,
 .number {
