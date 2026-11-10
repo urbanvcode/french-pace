@@ -905,6 +905,8 @@ export default function StudyDesk({
                     <span className={d.speedLabel}>Vitesse</span>
                     <Tabs
                       size="row"
+                      fill
+                      className={d.speedTabs}
                       label="Vitesse de lecture audio"
                       idPrefix="lesson-speed"
                       value={speed}

@@ -505,6 +505,10 @@
   font-size: var(--type-sm);
   font-weight: 500;
 }
+.speedTabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .speed :global([role="tab"][aria-selected="true"]) {
   color: var(--desk-accent);
 }
@@ -627,5 +631,18 @@
   .player.player,
   .strategy.strategy {
     padding: var(--space-4);
+  }
+  /* On a phone the speeds take the panel's width, under Karaoké. */
+  .playerOptions,
+  .speed {
+    width: 100%;
+  }
+  .speedLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
