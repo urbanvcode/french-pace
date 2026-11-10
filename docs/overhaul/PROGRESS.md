@@ -7935,3 +7935,38 @@ Before is part 1's run on `ce7a5c87`. After is the hover passes on the merged co
 ### H.1 part 3: tenses, compound forms, the gérondif and hyphenated words (set fixed before any run)
 
 The user asked whether hover handles these better; the 123 items had no such group. 26 items in `E:\Generation\fp-work\H.1-data\sentence-set-tenses.json` (sha256 `5564766d…80935a5a5`), from `items-tenses.mjs` (sha256 `6642849a…e7bd7e32ba`), written before any run, same fields and judging as the 123: gérondif 5 (« en courant », « en attendant », « en prenant soin », « en ayant fini »), compound tenses 9 (« avait été signé », « auraient pu », « aurait dû », « se sont rencontrés », « s'est réveillé », « ait été blessé »), participe présent 2 (« ayant pris », « ayant imposé »), subjunctive 5 (« aient », « se fassent », « puisse », « ait », and « viennent de » + a country, which is not « have just »), hyphenated 5 (« peut-être », « après-midi », « vis-à-vis », « c'est-à-dire », « après-demain »). 21 sentences are real (news and texts in the study app, read-only); 5 are written by me (G04, G05, G10, G11, G24) for forms the corpus lacks. Traps written with them: « été » as summer, « dû » as due, « courant » as current.
+
+**Results on the 26 items (10 Nov 2026).** Right / acceptable / wrong for context / wrong / no meaning, per kind:
+
+| State | Gérondif (5) | Compound tenses (9) | Participe présent (2) | Subjunctive (5) | Hyphenated (5) |
+|---|---|---|---|---|---|
+| Hover, learner, before H.1 (`fc327c98`) | 2/2/1/0/0 | 3/1/0/0/5 | 1/0/0/0/1 | 4/1/0/0/0 | 1/0/0/0/4 |
+| Hover, learner, after part 2 | 2/2/1/0/0 | 3/1/0/0/5 | 1/0/0/0/1 | 4/1/0/0/0 | 2/0/0/0/3 |
+| Hover, learner, after this part's two fixes | **3/2/0/0/0** | 3/1/0/0/5 | 1/0/0/0/1 | 4/1/0/0/0 | 2/0/0/0/3 |
+| Hover, new learner (no saved words) | 0/0/0/0/5 | 0/0/0/0/9 | 0/0/0/0/2 | 0/0/0/0/5 | 1/0/0/0/4 |
+| « Vérifier le sens », first answer | 5/0/0/0/0 | 9/0/0/0/0 | 2/0/0/0/0 | 5/0/0/0/0 | 5/0/0/0/0 |
+| Hover after a check | 5/0/0/0/0 | 9/0/0/0/0 | 2/0/0/0/0 | 5/0/0/0/0 | 5/0/0/0/0 |
+
+**What this says.**
+- **The form is read well already.** Hover's grammar line was right for every gérondif (« gérondif présent »), participle and subjunctive the lexicon knows. « été » is « been », never summer, and « dû » is never « due » alone. The check was right on all 26, and steady over 3 asks on 26 of 26 (78 asks, 79 calls, median 12.9 s with 6 at once, no failures).
+- **What hover misses is the meaning of words the learner hasn't saved.** 9 of the 26 show « Pas encore dans votre dictionnaire »: « signé », « censurée », « rencontrés », « réveillé », « multiplié », « imposé », « après-midi », « vis-à-vis », « après-demain ». That is fix 3's ground (no built-in dictionary), and not a morphology fault.
+- **Part 2 already helped here.** « c'est-à-dire » used to be split by its elision and showed nothing; it's now kept whole, with its gloss.
+
+**Fixed in this part, both small and of fix 5's kind:**
+- **« en » + participe présent is the verb** (`lexical-context.ts`). « s'enfuient en courant » showed the noun card « electric current; draft »; it now shows « running (to run) », gérondif présent. Clitics between are allowed (« en se levant »).
+- **The person is the subject right before the verb** (`frenchFormLabel` in `french-morphology.ts`, and the order of readings in `french-likely-reading.ts`). The label used to take the first subject pronoun anywhere in the sentence. « je suis content que les jeunes se fassent entendre » said 1re personne du singulier; it now says 3e personne du pluriel. Where Lefff lists a form twice by person (« puisse » as 1st and as 3rd), the reading that agrees with the subject comes first. With no pronoun before, the subject is a noun, so the 3rd person: « le RN puisse » now reads 3e personne du singulier.
+- Both have tests in `tests/h1-word-hover.test.ts`, each broken on purpose and caught (the gérondif rule removed; the reading order off; the noun-subject person off; the first pronoun of the sentence). On the 123 items nothing moved: the same 44 / 17 / 16 / 0 / 46 in the learner state.
+
+**Not fixed, as not small or not this kind.**
+- « aurait dû » still shows the card's « had to / owed » (acceptable): turning a compound form into « should have » is a conditional-past rule, more than a reading choice.
+- Participles without a card stay empty (no dictionary).
+
+**The interface-language switch from 12.10.** It's « Langue des réglages », the language of Réglages itself, per device (`localStorage` `frenchprep:settings-language`, read with `useSettingsLanguage()` in `src/components/settings/`; 12.10's notes list everything outside Réglages as French on purpose for now). The popup's strings in `word-hover-copy.ts` already take `"fr" | "en"`, so wiring them to that hook is one line. **I didn't**: it would make a Réglages-only switch change the word popup alone, while the popup's grammar lines, « Recherche… », the menu and the cards stay French. That's a half-English popup, and an app-wide interface language isn't decided. It belongs with the one design language (12.19) or the app-wide language work, when the user picks one.
+
+**Run.** On the merged code (`ac24034b` in), 79 Luna calls under the lock, 16:32 to 16:36 (+05:30), released. The hover passes before and after the fixes made no model call; the « before H.1 » row ran the old `src` and script (`fc327c98`), then everything was restored from the commit. Raw data in `E:\Generation\fp-work\H.1-data\`: `tenses-1\` (hover and checks), `tenses-hover-after-fix\`, `tenses-before-h1\`, `main-hover-after-fix\`.
+
+**Checks after part 3, on the merged code.** Typecheck 0 errors; `check:design` 0; `check-green` 0; `npm test` 3,058 tests, 3,057 passed, 0 failed, 1 known TODO (7.1); `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser specs weren't re-run for this part: it changed no component, only the reading of forms and the grammar label's person.
+
+**Changelog bullets** (learner-visible, part 3):
+- Hovering a gérondif such as « en courant » now shows the verb (running), not a noun with the same spelling.
+- The grammar line under a verb gives the person of its own subject: « que les jeunes se fassent » is 3e personne du pluriel, « que le RN puisse » 3e personne du singulier.
