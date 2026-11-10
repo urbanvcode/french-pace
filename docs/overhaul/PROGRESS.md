@@ -8352,3 +8352,32 @@ A design session with the user live on its own preview (`localhost:3101`, the wo
 - The exam clock now sits at the same height as the buttons beside it, with its pause button neatly inside.
 - Reading a lesson is calmer: the text leads on its own, and Mots, Liens, Analyse and Notes open from a small rail beside it, right next to the text, with one scroll for the page.
 - The lesson's words and links are easy-to-read rows that open in place; the analysis reads as one guide from the text's thread to the traps to watch.
+
+### 12.5 Expression écrite, the writing workshop (2026-11-10, branch `claude/overhaul-12-5-writing-e55035`, cut from `cc0dd92a`, merged with the overhaul tip `87b5671b` (1.7.16+11), version left for the manager)
+
+**The user's direction, live on 3103.** First "keep layout, restyle" (`533c9bd0`); then, after stage 1: "restyle properly the side bar too, each tab … maybe rethink this page too … if i like it we keep it", and "i like rethink keep working on it", "would like to rethink … the accent helper, we use this alot". The first evaluation rethink: "dont like … completely redesign it"; three takes were built on the real route and the user picked **A** (marked copy with a column). Last note: "settings are missing for autocomplete". Final: "Yes, it's right".
+
+**What changed.**
+- Page: `PageWash skill="writing"`, frosted panels, title with `SkillMark` and the facts as quiet marks (no « VOTRE ATELIER D'ÉCRITURE »), « Rédiger / Mon évaluation » on shared `Tabs`. New `WritingWorkshop.module.css`.
+- Task panel (`WritingAssistance`, new `WritingGuide.module.css`): the tool strip on `Tabs` with icon-only tabs that each name their tool (tooltip, saved dot); no eyebrows, no cards in cards; « Vos aides pour écrire » tiles under the brief (each aid named, « Prête » / « À préparer »); folds for « Consigne complète » and « Vérifier avant d'envoyer »; sticky beside the editor from 1100.
+- Aids (Idées, Plan, Exemple, Formules; new `AidParts.tsx` and `WritingAids.module.css`): one pattern, numbered round stops and a capsule, one soft sheet, fold rows named by what they reveal; translation on the shared `Popover`. `WritingAssistance.module.css` keeps only `.aidTool` (ScheduledActivities borrows it).
+- Editor: the page with the accent keys docked at its foot; connectors appear as written; one bar with a length `RingMeter`, the save state and the drafts popover; « Évaluer mon texte » a soft orange fill, never charcoal.
+- Accent keys (`AccentKeyboard` `look="workshop"`, additive; other screens keep the row look): grouped by letter, the group of the letter just typed lights up and its accent replaces it (« e » then « é » → « é », the typed case kept), a capitals switch.
+- « Mon évaluation » (`WritingEvaluation`, new `WritingEvaluation.module.css`; `CorrectionHighlight`): the marked copy leads; a column holds the score ring, level, summary, five criteria with bars that open on their justification, the list of corrections (one opens with « Appliquer dans l'atelier »), the priorities; « Version améliorée » and « Réécrire » as tabs above the copy. Marking unchanged.
+- History: rows with number, date, score ring, open arrow, round delete; « Comparer » round toggles, compare and refresh in one capsule.
+- Suggestions popup (`WritingSuggestionOptions`): every autocomplete setting for the editor (on or off here, the three types, explanations, reset, « Tous les réglages »), on frost and tokens.
+
+**Shared pieces.** `ui/Tabs`: optional `tooltip` (icon-only tab) and `marked` (dot), additive. `icons.ts`: `ModelAnswerIcon`, `FormulaIcon`, `CapitalsIcon`; connectors use 12.4's `ConnectorIcon`. `AccentKeyboard`: `look="workshop"` plus its own module. `WritingTranslation` now on `Popover` (also used by `ReadingPassageTranslation`).
+
+**Results, retries off, 1 worker, on the merged tree.** Typecheck 0. `check:design` 0, baseline lowered (22 counts); every file rewritten or created is at zero. `npm test`: 3,070 tests, 3,069 passed, 0 failed, 1 known TODO. `FRENCHPREP_BLOCK_AI=1 next build` passes. Browser: `writing-workshop` (new: conformance light and dark over 7 states, contrast ≥ 4.5 at 1440, 1024, 768, 664, 390 light and dark, no sideways scroll, accent replacement, the evaluation column, reduced motion), `writing-workspace`, `writing-suggestion-controls`, `free-writing`, `scheduled-activities`, `planner-writing-handoff`, `lesson-desk`, `reading-series`, `grammar-studio`, `landings`: 131 passed, 0 failed. Earlier run before the merge with `planner-creation-recovery` and `dark-boxes` too: 98 passed.
+
+**For the manager / 14.0.** `WritingWorkspace.module.css` is no longer imported by anything (25 colour literals); left in place because the brief says delete nothing. Still counted, touched lightly or not at all: `WritingGenerator.tsx` (3 raw buttons), `WritingSuggestions.tsx` (1 raw button), `AccentKeyboard.tsx` (its row look's 1 raw button, and that look's rules in `globals.css`, for the other screens).
+
+**Not verified.** A real AI evaluation or aid generation (Luna lock held elsewhere; stored attempts and routed replies only). Firefox, Safari, a screen reader. No video of the motion.
+
+**Changelog bullets** (learner-visible):
+- The writing workshop has a new look: an orange wash and glass panels, a clear title, and the task panel's tools each named by their icon, with tiles that say which aids are ready.
+- Each writing aid (ideas, plan, model answer, set phrases) shows one item at a time with numbered stops, and its extras open from rows that say what they reveal.
+- The accent keys sit under your text, grouped by letter: type « e » then click « é » and it replaces the letter; a capitals switch is there too.
+- « Mon évaluation » puts your marked copy first, with your score, level, criteria, corrections and priorities in a column beside it.
+- The suggestions popup now holds every autocomplete setting for the editor: on or off, the types, the explanations and a link to all settings.
