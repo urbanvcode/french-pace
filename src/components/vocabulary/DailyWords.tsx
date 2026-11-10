@@ -22,15 +22,15 @@ import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import TextArea from "@/components/ui/TextArea";
 import TextField from "@/components/ui/TextField";
-import Toggle from "@/components/ui/Toggle";
+import FilterGroup from "@/components/ui/FilterGroup";
 import t from "@/components/ui/Type.module.css";
 import {
+  AddIcon,
   AiIcon,
   AllCategoriesIcon,
   CancelIcon,
   CloseIcon,
   CopyIcon,
-  DateIcon,
   DeleteIcon,
   DisclosureIcon,
   EditIcon,
@@ -40,7 +40,6 @@ import {
   ListIcon,
   LoadingIcon,
   MissionIcon,
-  RandomIcon,
   SaveIcon,
   SearchIcon,
   SelectedIcon,
@@ -955,6 +954,7 @@ export default function DailyWords({
     if (plannedTheme) {
       setTheme(plannedTheme.slice(0, 150));
       setUseTheme(true);
+      setCreating(true);
     }
     setInstructions(
       new URLSearchParams(window.location.search)
@@ -1072,6 +1072,10 @@ export default function DailyWords({
 
   const [draftId, setDraftId] = useState<string | undefined>();
   const [progressOpen, setProgressOpen] = useState(false);
+  /** The creator's window on the vocabulary page (the user's pick: a button opens a window). */
+  const [creating, setCreating] = useState(false);
+  /** The themes and situations, shown only when asked for. */
+  const [browsing, setBrowsing] = useState(false);
   const [generationPhase, setGenerationPhase] = useState<"words" | "families">("words");
   const [generationProgress, setGenerationProgress] = useState({
     completed: 0,
@@ -1206,6 +1210,7 @@ export default function DailyWords({
       });
       if (onCreated) { await onCreated(result.id); return; }
       setPreview([]);
+      setCreating(false);
       router.push(
         `/vocabulary?mode=daily&set=${encodeURIComponent(result.id)}`,
         { scroll: false },
@@ -1310,255 +1315,277 @@ export default function DailyWords({
       : configuredProvider === "manual"
         ? "Préparer ma demande IA"
         : "Générer les mots";
-  return formatQuotedNodes((
-    <div className={`${d.page} ${activityDraft ? activityStyles.activity : ""}`} data-series-page>
-      <Surface as="section" material="panel" padding="none" tint="vocabulary" className={`${d.builder} motion-enter`} style={{ "--motion-order": 5 } as CSSProperties} aria-labelledby="series-builder-title">
-        {!activityDraft && !preview.length && (
-          <header className={d.head}>
-            <RowMark icon={SeriesIcon} tone="vocabulary" size="lg" />
-            <span className={d.stack}>
-              <h2 id="series-builder-title" className={t.panelTitle}>Quels mots voulez-vous apprendre ?</h2>
-              <p className={`${t.meta} ${d.muted}`}>
-                Choisissez un thème si vous le souhaitez. L’IA compose votre série et attribue à chaque mot son propre niveau.
-              </p>
-            </span>
-            <Badge icon={<AiIcon size={iconSize.xs} aria-hidden="true" />}>Généré par l’IA</Badge>
-          </header>
-        )}
-
-        {!preview.length && (
-          <>
-            <div className={d.topic}>
-              {activityDraft ? (
-                <div className={activityStyles.context}>
-                  <div className={activityStyles.hero} aria-hidden="true"><GenerationSparkles variant="task" active={busy} /></div>
-                  <span className={t.label}>Votre atelier de vocabulaire</span>
-                  <h3 className={t.panelTitle}>Une série pour votre activité</h3>
-                  <p className={activityStyles.theme}>{activityDraft.theme}</p>
-                  <div className={activityStyles.words} aria-label="Mots de l’activité">{activityDraft.words.map((word) => <Badge key={word} tone="word">{word}</Badge>)}</div>
-                  <p className={`${t.meta} ${d.muted}`}>Les fiches déjà enregistrées seront réutilisées.</p>
-                  {activityDraft.instructions && <details className={d.details}><summary><MissionIcon size={iconSize.sm} aria-hidden="true" /> Objectif de l’activité</summary><p className={t.meta}>{activityDraft.instructions}</p></details>}
-                </div>
-              ) : (
-                <>
-                  <Toggle
-                    layout="row"
-                    checked={useTheme}
-                    onChange={(e) => {
-                      setUseTheme(e.target.checked);
-                      clearDraft();
-                    }}
-                    label="Choisir un thème · facultatif"
-                    hint="Sans sélection, l’IA invente un sujet original hors des thèmes prédéfinis."
-                  />
-                  {instructions && (
-                    <TextArea label="Mots et objectif de votre programme" value={instructions} onChange={(event) => setInstructions(event.target.value)} rows={3} />
-                  )}
-                  {useTheme && (
-                    <div className={`${d.themeArea} motion-unfold`}>
-                      <TextField
-                        id="series-theme"
-                        label="Thème ou situation"
-                        value={theme}
-                        onChange={(event) => {
-                          setTheme(event.target.value);
-                          setTopicSearch(event.target.value);
-                          setTopicGroup("all");
-                          setShowAllTopics(false);
-                          clearDraft();
-                        }}
-                        placeholder="Ex. me présenter, parler de ma famille, commander un repas…"
-                        maxLength={150}
-                        autoComplete="off"
-                        end={
-                          <>
-                            {theme && (
-                              <ControlButton variant="icon" size="inline" tooltip="Effacer le thème" onClick={() => chooseTheme("")}>
-                                <CloseIcon size={iconSize.sm} />
-                              </ControlButton>
-                            )}
-                            <ControlButton variant="icon" size="inline" tooltip="Laisser l’IA inventer un sujet inédit" aria-label="Au hasard" onClick={randomizeTheme}>
-                              <RandomIcon size={iconSize.sm} />
-                            </ControlButton>
-                          </>
-                        }
-                      />
-                      <ChipRow label="Catégories de thèmes" className={d.chips}>
-                        <Chip selected={topicGroup === "all"} icon={<AllCategoriesIcon size={iconSize.sm} aria-hidden="true" />} onClick={() => chooseTopicGroup("all")}>
-                          Tous
-                        </Chip>
-                        {SERIES_CATEGORIES.map(({ id, label }) => {
-                          const Icon = vocabularyThemeIcons[id] || ThemeIcon;
-                          return (
-                            <Chip key={id} selected={topicGroup === id} icon={<Icon size={iconSize.sm} aria-hidden="true" />} count={themeCounts[id] || 0} onClick={() => chooseTopicGroup(id)}>
-                              {label}
-                            </Chip>
-                          );
-                        })}
-                      </ChipRow>
-                      {topicGroup !== "all" && SERIES_CATEGORIES.find((category) => category.id === topicGroup)?.broadTheme && (
-                        <p className={`${t.meta} ${d.muted}`}>
-                          Thème utilisé par défaut : <strong className={d.ink}>{SERIES_CATEGORIES.find((category) => category.id === topicGroup)?.broadTheme}</strong>. Choisissez une situation ci-dessous pour le préciser.
-                        </p>
-                      )}
-                      <div className={d.situations} aria-label="Situations et idées" role="group">
-                        {topics.length ? (
-                          topics.map((topic, index) => (
-                            <SurfaceButton
-                              key={topic}
-                              className={`${d.situation} motion-enter`}
-                              style={{ "--motion-order": Math.min(index, 10) } as CSSProperties}
-                              aria-pressed={theme === topic}
-                              onClick={() => chooseTheme(topic)}
-                            >
-                              {theme === topic ? <SelectedIcon size={iconSize.md} aria-hidden="true" className={d.situationTick} /> : <span className={d.circle} aria-hidden="true" />}
-                              <span>{topic}</span>
-                            </SurfaceButton>
-                          ))
-                        ) : (
-                          <span className={`${t.meta} ${d.muted}`}>Aucune situation trouvée. Votre texte libre sera utilisé comme thème.</span>
-                        )}
-                      </div>
-                      {matchingTopics.length > 8 && (
-                        <ControlButton variant="quiet" size="row" className={d.more} icon={<DisclosureIcon size={iconSize.md} className={showAllTopics ? d.flip : ""} />} onClick={() => setShowAllTopics((value) => !value)}>
-                          {showAllTopics ? "Afficher moins" : `Afficher les ${matchingTopics.length - topics.length} autres situations`}
-                        </ControlButton>
-                      )}
-                      {!theme.trim() && (
-                        <ChipRow label="Pour commencer" className={d.chips}>
-                          <span className={`${t.meta} ${d.muted}`}>Pour commencer</span>
-                          {STARTER_TOPICS.map((topic) => (
-                            <Chip key={topic} icon={<ThemeIcon size={iconSize.sm} aria-hidden="true" />} onClick={() => chooseTheme(topic)}>
-                              {topic}
-                            </Chip>
-                          ))}
-                        </ChipRow>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
+  const focusTitle = focus ? FOCUSES.find((item) => item.id === focus)?.title : null;
+  const recap = [generationTheme || "Sujet au choix de l’IA", `${count} mots`, focusTitle || "Tous types"].join(" · ");
+  const builder = (
+    <div className={d.builderBody}>
+      {!preview.length && (
+        <>
+          {activityDraft ? (
+            <div className={activityStyles.context}>
+              <div className={activityStyles.hero} aria-hidden="true"><GenerationSparkles variant="task" active={busy} /></div>
+              <span className={t.label}>Votre atelier de vocabulaire</span>
+              <h3 className={t.panelTitle}>Une série pour votre activité</h3>
+              <p className={activityStyles.theme}>{activityDraft.theme}</p>
+              <div className={activityStyles.words} aria-label="Mots de l’activité">{activityDraft.words.map((word) => <Badge key={word} tone="word">{word}</Badge>)}</div>
+              <p className={`${t.meta} ${d.muted}`}>Les fiches déjà enregistrées seront réutilisées.</p>
+              {activityDraft.instructions && <details className={d.details}><summary><MissionIcon size={iconSize.sm} aria-hidden="true" /> Objectif de l’activité</summary><p className={t.meta}>{activityDraft.instructions}</p></details>}
             </div>
-
-            <div className={d.controls}>
-              {!activityDraft && (
-                <div className={d.field} role="group" aria-labelledby="series-focus-label">
-                  <span id="series-focus-label" className={t.label}>
-                    Type de vocabulaire{" "}
-                    <span className={`${t.meta} ${d.muted}`}>
-                      {focus ? `· filtre : ${FOCUSES.find((item) => item.id === focus)?.title}` : "· aucun filtre, tous les types utiles au thème"}
-                    </span>
-                  </span>
-                  <ChipRow label="Type de vocabulaire" className={d.chips}>
-                    {FOCUSES.map((item) => (
-                      <Chip
-                        key={item.id}
-                        selected={focus === item.id}
-                        icon={focusIcon(item.id)}
-                        onClick={() => {
-                          setFocus((current) => (current === item.id ? null : item.id));
-                          clearDraft();
-                        }}
-                      >
-                        {item.title}
-                      </Chip>
-                    ))}
+          ) : (
+            <section className={d.step} aria-labelledby="series-subject-label">
+              <span id="series-subject-label" className={d.stepTitle}>
+                <span className={d.stepNumber} aria-hidden="true">1</span> Sur quel sujet ?
+              </span>
+              {instructions && (
+                <TextArea label="Mots et objectif de votre programme" value={instructions} onChange={(event) => setInstructions(event.target.value)} rows={3} />
+              )}
+              <TextField
+                id="series-theme"
+                label="Thème ou situation · facultatif"
+                hint="Laissez vide : l’IA invente un sujet original."
+                value={theme}
+                onChange={(event) => {
+                  setTheme(event.target.value);
+                  setUseTheme(!!event.target.value.trim() || topicGroup !== "all");
+                  setTopicSearch(event.target.value);
+                  setShowAllTopics(false);
+                  clearDraft();
+                }}
+                placeholder="Ex. me présenter, commander un repas…"
+                maxLength={150}
+                autoComplete="off"
+                end={
+                  theme ? (
+                    <ControlButton variant="icon" size="inline" tooltip="Effacer le thème" onClick={() => randomizeTheme()}>
+                      <CloseIcon size={iconSize.sm} />
+                    </ControlButton>
+                  ) : undefined
+                }
+              />
+              {!browsing && (
+                <ChipRow label="Idées de sujets" className={d.chips}>
+                  {STARTER_TOPICS.map((topic) => (
+                    <Chip key={topic} selected={theme === topic} icon={<ThemeIcon size={iconSize.sm} aria-hidden="true" />} onClick={() => { chooseTheme(topic); setUseTheme(true); }}>
+                      {topic}
+                    </Chip>
+                  ))}
+                </ChipRow>
+              )}
+              <ControlButton
+                variant="quiet"
+                size="row"
+                className={d.more}
+                aria-expanded={browsing}
+                icon={<DisclosureIcon size={iconSize.md} className={browsing ? d.flip : ""} />}
+                onClick={() => setBrowsing((value) => !value)}
+              >
+                {browsing ? "Masquer les thèmes" : "Parcourir les thèmes et situations"}
+              </ControlButton>
+              {browsing && (
+                <div className={`${d.themeArea} motion-unfold`}>
+                  <ChipRow label="Catégories de thèmes" className={d.chips}>
+                    <Chip selected={topicGroup === "all"} icon={<AllCategoriesIcon size={iconSize.sm} aria-hidden="true" />} onClick={() => { chooseTopicGroup("all"); setUseTheme(!!theme.trim()); }}>
+                      Tous
+                    </Chip>
+                    {SERIES_CATEGORIES.map(({ id, label }) => {
+                      const Icon = vocabularyThemeIcons[id] || ThemeIcon;
+                      return (
+                        <Chip key={id} selected={topicGroup === id} icon={<Icon size={iconSize.sm} aria-hidden="true" />} count={themeCounts[id] || 0} onClick={() => { chooseTopicGroup(id); setUseTheme(true); }}>
+                          {label}
+                        </Chip>
+                      );
+                    })}
                   </ChipRow>
+                  {topicGroup !== "all" && SERIES_CATEGORIES.find((category) => category.id === topicGroup)?.broadTheme && (
+                    <p className={`${t.meta} ${d.muted}`}>
+                      Sans situation choisie : <strong className={d.ink}>{SERIES_CATEGORIES.find((category) => category.id === topicGroup)?.broadTheme}</strong>.
+                    </p>
+                  )}
+                  <div className={d.situations} aria-label="Situations et idées" role="group">
+                    {topics.length ? (
+                      topics.map((topic, index) => (
+                        <SurfaceButton
+                          key={topic}
+                          className={`${d.situation} motion-enter`}
+                          style={{ "--motion-order": Math.min(index, 10) } as CSSProperties}
+                          aria-pressed={theme === topic}
+                          onClick={() => { chooseTheme(topic); setUseTheme(true); }}
+                        >
+                          {theme === topic ? <SelectedIcon size={iconSize.md} aria-hidden="true" className={d.situationTick} /> : <span className={d.circle} aria-hidden="true" />}
+                          <span>{topic}</span>
+                        </SurfaceButton>
+                      ))
+                    ) : (
+                      <span className={`${t.meta} ${d.muted}`}>Aucune situation trouvée. Votre texte libre sera utilisé comme thème.</span>
+                    )}
+                  </div>
+                  {matchingTopics.length > 8 && (
+                    <ControlButton variant="quiet" size="row" className={d.more} icon={<DisclosureIcon size={iconSize.md} className={showAllTopics ? d.flip : ""} />} onClick={() => setShowAllTopics((value) => !value)}>
+                      {showAllTopics ? "Afficher moins" : `Afficher les ${matchingTopics.length - topics.length} autres situations`}
+                    </ControlButton>
+                  )}
                 </div>
               )}
-              <div className={d.field} role="group" aria-labelledby="series-count-label">
-                <span id="series-count-label" className={t.label}>{activityDraft ? "Taille de la série" : "Nombre de mots"}</span>
-                <Tabs<string>
-                  label={activityDraft ? "Taille de la série" : "Nombre de mots"}
-                  size="row"
-                  value={String(count)}
+            </section>
+          )}
+
+          <section className={d.step} aria-labelledby="series-words-label">
+            <span id="series-words-label" className={d.stepTitle}>
+              <span className={d.stepNumber} aria-hidden="true">{activityDraft ? 1 : 2}</span> {activityDraft ? "Taille de la série" : "Quels mots ?"}
+            </span>
+            <div className={d.wordChoices}>
+              <Tabs<string>
+                label={activityDraft ? "Taille de la série" : "Nombre de mots"}
+                size="row"
+                value={String(count)}
+                onChange={(next) => {
+                  setCount(Number(next));
+                  clearDraft();
+                }}
+                items={[...new Set([...SIZES, ...(activityDraft ? [Math.max(1, activityDraft.words.length)] : []), count])]
+                  .sort((a, b) => a - b)
+                  .map((size) => ({ id: String(size), label: `${size}`, ariaLabel: `${size} mots`, disabled: !!activityDraft && size < activityDraft.words.length }))}
+              />
+              {!activityDraft && (
+                <FilterGroup
+                  label="Type de mots"
+                  allLabel="Tous types"
+                  icon={<WordKindIcon size={iconSize.md} aria-hidden="true" />}
+                  value={focus || ""}
                   onChange={(next) => {
-                    setCount(Number(next));
+                    setFocus((next || null) as Focus | null);
                     clearDraft();
                   }}
-                  items={[...new Set([...SIZES, ...(activityDraft ? [Math.max(1, activityDraft.words.length)] : []), count])]
-                    .sort((a, b) => a - b)
-                    .map((size) => ({ id: String(size), label: String(size), ariaLabel: `${size} mots`, disabled: !!activityDraft && size < activityDraft.words.length }))}
+                  options={FOCUSES.map((item) => ({ value: item.id, label: item.title, icon: focusIcon(item.id) }))}
                 />
-              </div>
-              {activityDraft && <p className={`${t.meta} ${d.muted}`}>Les mots de l’activité sont toujours inclus. Une série plus grande ajoute des mots du même thème.</p>}
+              )}
             </div>
+            {activityDraft && <p className={`${t.meta} ${d.muted}`}>Les mots de l’activité sont toujours inclus. Une série plus grande ajoute des mots du même thème.</p>}
+          </section>
 
+          {configuredProvider === "manual" && (
+            <p className={`${t.meta} ${d.muted}`}>Aucun fournisseur IA direct n’est configuré. Vous pouvez utiliser votre assistant habituel en copiant la demande générée.</p>
+          )}
+        </>
+      )}
+      <ErrorMessage message={error} />
+
+      {prompt && (
+        <section className={d.manual} aria-label="Génération manuelle">
+          <span className={d.stack}>
+            <span className={t.label}>Votre demande est prête</span>
+            <span className={`${t.meta} ${d.muted}`}>Copiez-la dans votre assistant IA puis collez sa réponse ici.</span>
+          </span>
+          <ControlButton variant="secondary" size="row" icon={<CopyIcon size={iconSize.md} />} onClick={() => void copyPrompt()}>
+            Copier la demande
+          </ControlButton>
+          <details className={d.details}>
+            <summary>Afficher la demande complète</summary>
+            <TextArea label="Demande à copier" value={prompt} readOnly rows={7} />
+          </details>
+          <TextArea label="Réponse de l’IA" value={response} onChange={(event) => setResponse(event.target.value)} placeholder="Collez la réponse complète…" rows={5} />
+          <ControlButton variant="primary" size="comfortable" icon={<AiIcon size={iconSize.md} />} disabled={!response.trim() || busy} onClick={() => void generate()}>
+            Créer l’aperçu
+          </ControlButton>
+        </section>
+      )}
+
+      {(busy || draftId) && !progressOpen && (
+        <ControlButton variant="secondary" size="row" className={d.more} icon={<LoadingIcon size={iconSize.md} className={busy ? "motion-turn" : ""} />} onClick={() => setProgressOpen(true)}>
+          Voir la progression
+        </ControlButton>
+      )}
+      {progressOpen && (
+        <VocabularyProgressDialog
+          busy={busy}
+          error={error}
+          waiting={!!prompt && configuredProvider === "manual"}
+          completed={generationProgress.completed}
+          total={generationProgress.total || count}
+          words={generationProgress.preparedWords}
+          families={generationProgress.preparedFamilies}
+          phase={generationPhase}
+          onClose={() => setProgressOpen(false)}
+          onResume={() => void generate()}
+        />
+      )}
+      {!!preview.length && (
+        <ActivitySeriesPreview
+          words={preview}
+          selected={selected}
+          requiredWords={activityDraft?.words || []}
+          theme={activityDraft?.theme || generationTheme}
+          busy={busy}
+          activity={!!activityDraft}
+          onSelect={setSelected}
+          onGenerate={() => void generate()}
+          onSave={() => void savePreview()}
+        />
+      )}
+    </div>
+  );
+  const generateButton = (
+    <ControlButton
+      variant="primary"
+      size="comfortable"
+      icon={activityDraft && busy ? <GenerationSparkles variant="task" /> : busy ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} />}
+      disabled={!ready || !providerOptionsReady || busy || (useTheme && generationTheme.length < 2)}
+      onClick={() => void generate()}
+    >
+      {generateLabel}
+    </ControlButton>
+  );
+  return formatQuotedNodes((
+    <div className={`${d.page} ${activityDraft ? activityStyles.activity : ""}`} data-series-page>
+      {activityDraft ? (
+        <Surface as="section" material="panel" padding="none" className={d.builder} aria-label="Créer une série">
+          {builder}
+          {!preview.length && (
             <div className={d.foot}>
               <p className={`${t.meta} ${d.muted} ${d.footLine}`}>
-                <SelectedIcon size={iconSize.sm} aria-hidden="true" className={d.tick} />
-                {activityDraft ? "Fiches existantes réutilisées · aucun doublon" : "Niveau attribué mot par mot · vous pourrez choisir quoi enregistrer"}
+                <SelectedIcon size={iconSize.sm} aria-hidden="true" className={d.tick} /> Fiches existantes réutilisées · aucun doublon
               </p>
-              <ControlButton
-                variant="primary"
-                size="comfortable"
-                icon={activityDraft && busy ? <GenerationSparkles variant="task" /> : busy ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} />}
-                disabled={!ready || !providerOptionsReady || busy || (useTheme && generationTheme.length < 2)}
-                onClick={() => void generate()}
-              >
-                {generateLabel}
-              </ControlButton>
+              {generateButton}
             </div>
-            {configuredProvider === "manual" && (
-              <p className={`${t.meta} ${d.muted}`}>Aucun fournisseur IA direct n’est configuré. Vous pouvez utiliser votre assistant habituel en copiant la demande générée.</p>
-            )}
-          </>
-        )}
-        <ErrorMessage message={error} />
-
-        {prompt && (
-          <section className={d.manual} aria-label="Génération manuelle">
+          )}
+        </Surface>
+      ) : (
+        <>
+          <Surface as="header" material="panel" padding="none" tint="vocabulary" className={`${d.hero} motion-enter`} style={{ "--motion-order": 5 } as CSSProperties}>
+            <RowMark icon={SeriesIcon} tone="vocabulary" size="lg" />
             <span className={d.stack}>
-              <span className={t.label}>Votre demande est prête</span>
-              <span className={`${t.meta} ${d.muted}`}>Copiez-la dans votre assistant IA puis collez sa réponse ici.</span>
+              <h2 id="series-builder-title" className={t.panelTitle}>Vos séries de mots</h2>
+              <span className={`${t.meta} ${d.muted}`}>Un sujet, quelques mots nouveaux : l’IA compose une série et attribue à chaque mot son niveau. Vous choisissez ce que vous gardez.</span>
             </span>
-            <ControlButton variant="secondary" size="row" icon={<CopyIcon size={iconSize.md} />} onClick={() => void copyPrompt()}>
-              Copier la demande
+            <ControlButton variant="primary" size="comfortable" icon={<AddIcon size={iconSize.md} />} onClick={() => setCreating(true)} aria-haspopup="dialog">
+              Créer une série
             </ControlButton>
-            <details className={d.details}>
-              <summary>Afficher la demande complète</summary>
-              <TextArea label="Demande à copier" value={prompt} readOnly rows={7} />
-            </details>
-            <TextArea label="Réponse de l’IA" value={response} onChange={(event) => setResponse(event.target.value)} placeholder="Collez la réponse complète…" rows={5} />
-            <ControlButton variant="primary" size="comfortable" icon={<AiIcon size={iconSize.md} />} disabled={!response.trim() || busy} onClick={() => void generate()}>
-              Créer l’aperçu
-            </ControlButton>
-          </section>
-        )}
-
-        {(busy || draftId) && !progressOpen && (
-          <ControlButton variant="secondary" size="row" icon={<LoadingIcon size={iconSize.md} className={busy ? "motion-turn" : ""} />} onClick={() => setProgressOpen(true)}>
-            Voir la progression
-          </ControlButton>
-        )}
-        {progressOpen && (
-          <VocabularyProgressDialog
-            busy={busy}
-            error={error}
-            waiting={!!prompt && configuredProvider === "manual"}
-            completed={generationProgress.completed}
-            total={generationProgress.total || count}
-            words={generationProgress.preparedWords}
-            families={generationProgress.preparedFamilies}
-            phase={generationPhase}
-            onClose={() => setProgressOpen(false)}
-            onResume={() => void generate()}
-          />
-        )}
-        {!!preview.length && (
-          <ActivitySeriesPreview
-            words={preview}
-            selected={selected}
-            requiredWords={activityDraft?.words || []}
-            theme={activityDraft?.theme || generationTheme}
-            busy={busy}
-            activity={!!activityDraft}
-            onSelect={setSelected}
-            onGenerate={() => void generate()}
-            onSave={() => void savePreview()}
-          />
-        )}
-      </Surface>
+          </Surface>
+          <Dialog
+            open={creating}
+            onClose={() => setCreating(false)}
+            size="large"
+            closeButton
+            scrollBody
+            className={d.dialog}
+            icon={<RowMark icon={SeriesIcon} tone="vocabulary" size="lg" />}
+            title={preview.length ? "Choisissez les mots à garder" : "Créer une série"}
+            description={preview.length ? undefined : "L’IA compose votre série et attribue à chaque mot son propre niveau."}
+            actions={
+              preview.length ? undefined : (
+                <>
+                  <span className={`${t.meta} ${d.muted} ${d.recap}`}>
+                    <SeriesIcon size={iconSize.sm} aria-hidden="true" className={d.tick} /> {recap}
+                  </span>
+                  {generateButton}
+                </>
+              )
+            }
+          >
+            {builder}
+          </Dialog>
+        </>
+      )}
 
       {!activityDraft && (
         <>
@@ -1608,27 +1635,31 @@ export default function DailyWords({
                 {visibleSeries.map((item, index) => (
                   <div key={item.id} className="motion-enter motion-release" style={{ "--motion-order": Math.min(index, 10) } as CSSProperties}>
                     <Surface as="article" material="panel" padding="none" className={`${d.series} motion-lift`} data-series-item>
-                      <Link href={`/vocabulary?mode=daily&set=${encodeURIComponent(item.id)}`} scroll={false} className={d.seriesOpen} data-series-open>
-                        <RowMark icon={SeriesIcon} tone="vocabulary" />
-                        <span className={d.seriesText}>
-                          <span className={d.seriesTitle} title={item.title || item.theme} data-series-title>{item.title || item.theme}</span>
-                          {!!item.words?.length && <span className={`${t.meta} ${d.muted} ${d.clamp}`} lang="fr">{item.words.slice(0, 5).join(" · ")}</span>}
-                          <span className={`${t.meta} ${d.seriesMeta}`}>
-                            <span><DateIcon size={iconSize.xs} aria-hidden="true" /> {new Date(item.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span>
-                            <span>Série n°{item.seriesNumber}</span>
-                            <span><WordIcon size={iconSize.xs} aria-hidden="true" /> {item.wordCount} mots</span>
+                      <Link href={`/vocabulary?mode=daily&set=${encodeURIComponent(item.id)}`} scroll={false} className={d.seriesOpen} data-series-open aria-label={`Ouvrir la série ${item.title || item.theme}`}>
+                        <span className={d.seriesTitle} title={item.title || item.theme} data-series-title>{item.title || item.theme}</span>
+                        {!!item.words?.length && (
+                          <span className={d.seriesWords} lang="fr">
+                            {item.words.slice(0, 4).map((word) => (
+                              <Badge key={word} tone="word">{word}</Badge>
+                            ))}
+                            {item.wordCount > 4 && <span className={`${t.meta} ${d.muted}`}>+{item.wordCount - 4}</span>}
                           </span>
-                        </span>
+                        )}
                       </Link>
-                      <ControlGroup className={d.seriesActions} aria-label={`Actions pour ${item.title || item.theme}`}>
-                        <CardUpdates count={item.wordCount} seriesId={item.id} iconOnly grouped />
-                        <ControlButton variant="icon" tooltip="Renommer cette série" aria-label={`Renommer la série ${item.title || item.theme}`} onClick={() => { setRenaming(item); setSeriesName(item.title || item.theme); setRenameError(""); }}>
-                          <EditIcon size={iconSize.md} />
-                        </ControlButton>
-                        <ControlButton variant="icon" danger tooltip="Supprimer cette série" aria-label={`Supprimer la série ${item.theme} · série n°${item.seriesNumber}`} onClick={() => void deleteSeries(item)}>
-                          <DeleteIcon size={iconSize.md} />
-                        </ControlButton>
-                      </ControlGroup>
+                      <span className={d.seriesFoot}>
+                        <span className={`${t.meta} ${d.seriesMeta}`}>
+                          <WordIcon size={iconSize.xs} aria-hidden="true" /> {item.wordCount} mots · {new Date(item.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                        </span>
+                        <ControlGroup className={d.seriesActions} aria-label={`Actions pour ${item.title || item.theme}`}>
+                          <CardUpdates count={item.wordCount} seriesId={item.id} iconOnly grouped />
+                          <ControlButton variant="icon" tooltip="Renommer cette série" aria-label={`Renommer la série ${item.title || item.theme}`} onClick={() => { setRenaming(item); setSeriesName(item.title || item.theme); setRenameError(""); }}>
+                            <EditIcon size={iconSize.md} />
+                          </ControlButton>
+                          <ControlButton variant="icon" danger tooltip="Supprimer cette série" aria-label={`Supprimer la série ${item.theme} · série n°${item.seriesNumber}`} onClick={() => void deleteSeries(item)}>
+                            <DeleteIcon size={iconSize.md} />
+                          </ControlButton>
+                        </ControlGroup>
+                      </span>
                     </Surface>
                   </div>
                 ))}
