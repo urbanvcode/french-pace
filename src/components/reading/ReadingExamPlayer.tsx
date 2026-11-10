@@ -38,7 +38,7 @@ import ExamResults from "@/components/exams/ExamResults";
 import PracticeTimer, {
   legacyPracticeClock,
 } from "@/components/exams/PracticeTimer";
-import type { PauseReason } from "@/lib/exams/session/timer";
+import type { PauseReason } from "@/lib/exams/practice-timer";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import AttemptHistory from "@/components/exams/AttemptHistory";
 

@@ -8,7 +8,7 @@
 import type { ExamResult } from "./marking";
 import type { LevelEstimate } from "@/lib/exam-scoring";
 import type { Letter } from "@/lib/reading-exam";
-import type { PracticeTimer } from "./timer";
+import type { PracticeTimer } from "../practice-timer";
 
 export const SESSION_STATE_VERSION = 1;
 

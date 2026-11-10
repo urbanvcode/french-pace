@@ -19,7 +19,7 @@ import {
   resumePractice,
   type LegacyClock,
   type PauseReason,
-} from "./timer";
+} from "../practice-timer";
 
 export type SessionAction =
   | "start"
@@ -79,13 +79,15 @@ function step<State, Input extends TimeInput>(
   const outcome: StepOutcome = { changed: false, finish: false };
   const expired = track.isExpired(state, now);
   const clock = track.clock(state);
-  // A practice attempt from before 13.3 gets its server timer on its first request, read or not.
+  // A practice attempt from before 13.3 gets its server timer at its first write, as reads never
+  // write. The browser's old count comes with it, once; after that the server's timer is the time.
   const legacy =
     input.legacyClock ??
     (input.activePracticeSeconds !== undefined
       ? { elapsedMs: input.activePracticeSeconds * 1000, paused: false }
       : undefined);
-  if (ensurePracticeTimer(clock, legacy, now)) outcome.changed = true;
+  if (!readsOnly(input.action) && ensurePracticeTimer(clock, legacy, now))
+    outcome.changed = true;
   if (!expired && timeAction(input.action)) {
     const reason = input.pauseReason ?? "manual";
     if (input.action === "pause") pausePractice(clock, reason, now);

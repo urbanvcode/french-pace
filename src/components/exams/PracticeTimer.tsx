@@ -19,7 +19,7 @@ import {
   type LegacyClock,
   type PauseReason,
   type PracticeTimer as ServerTimer,
-} from "@/lib/exams/session/timer";
+} from "@/lib/exams/practice-timer";
 import s from "./PracticeTimer.module.css";
 
 const LEGACY_KEY = (attemptId: string) => `frenchprep:practice-clock:${attemptId}`;
