@@ -143,6 +143,13 @@ import {
   PanelRightClose,
   PanelRightOpen,
   BookmarkPlus,
+  Clock3,
+  GitBranch,
+  UsersRound,
+  MapPin,
+  Tags,
+  ArrowDownAZ,
+  Layers3,
 } from "lucide-react";
 
 export {
@@ -394,6 +401,21 @@ export const RemoveIcon = Minus;
 /** Where a loop starts and ends, on a line of the transcript. */
 export const LoopStartIcon = FlagTriangleLeft;
 export const LoopEndIcon = FlagTriangleRight;
+
+/* 12.11, grammar: what a notion is about (tenses, moods, verbs, pronouns, agreements, sentences,
+ * determiners, prepositions), a notion of the catalogue, the alphabetical order and my lessons. */
+export const TenseIcon = Clock3;
+export const MoodIcon = Compass;
+export const VerbIcon = GitBranch;
+export const PronounIcon = UsersRound;
+export const AgreementIcon = ListChecks;
+export const AgreementLinkIcon = Link2;
+export const SentenceIcon = MessageSquareText;
+export const DeterminerIcon = Tags;
+export const PrepositionIcon = MapPin;
+export const NotionIcon = BookOpen;
+export const AlphabeticalIcon = ArrowDownAZ;
+export const MyLessonsIcon = Layers3;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

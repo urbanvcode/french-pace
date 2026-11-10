@@ -1,45 +1,45 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowDownAZ,
-  ArrowRight,
-  BookOpen,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Compass,
-  GitBranch,
-  Layers3,
-  Link2,
-  ListChecks,
-  LoaderCircle,
-  MapPin,
-  MessageSquareText,
-  Plus,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-  SpellCheck,
-  Tags,
-  Trash2,
-  UsersRound,
-  X,
-  type LucideIcon,
-} from "lucide-react";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { post } from "@/components/ui";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import QuotedText from "@/components/ui/QuotedText";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import SkillMark from "@/components/ui/SkillMark";
+import Badge from "@/components/ui/Badge";
+import Chip from "@/components/ui/Chip";
+import Tabs from "@/components/ui/Tabs";
+import SearchField from "@/components/ui/SearchField";
+import TextArea from "@/components/ui/TextArea";
+import FilterGroup from "@/components/ui/FilterGroup";
+import { RowMark } from "@/components/ui/SectionHeading";
 import {
-  GRAMMAR_TOPICS,
-  type GrammarCategory,
-  type GrammarTopic,
-} from "@/lib/grammar-topics";
+  AiIcon,
+  AllCategoriesIcon,
+  AlphabeticalIcon,
+  CloseIcon,
+  DeleteIcon,
+  DisclosureIcon,
+  GoIcon,
+  KeywordIcon,
+  LevelIcon,
+  LoadingIcon,
+  MyLessonsIcon,
+  NextIcon,
+  NotionIcon,
+  OptionsIcon,
+  PreviousIcon,
+  RefreshIcon,
+  SelectedIcon,
+  SortIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import t from "@/components/ui/Type.module.css";
+import { GRAMMAR_TOPICS, type GrammarTopic } from "@/lib/grammar-topics";
 import {
   GRAMMAR_CATEGORIES,
   LAB_LEVELS,
@@ -47,33 +47,19 @@ import {
   topicTags,
 } from "@/lib/grammar-lab/catalogue";
 import type { LabHistoryPage, LabHistoryItem } from "@/lib/grammar-lab/history";
-import { skillColors } from "@/lib/skill-appearance";
+import { grammarCategoryIcons, grammarTypeIcon } from "./grammar-marks";
 import s from "./LabWorkspace.module.css";
-const categoryIcons: Record<GrammarCategory, LucideIcon> = {
-  temps: Clock3,
-  modes: Compass,
-  verbes: GitBranch,
-  pronoms: UsersRound,
-  accords: ListChecks,
-  phrases: MessageSquareText,
-};
-const typeIcons: Record<string, LucideIcon> = {
-  tense: Clock3,
-  mood: Compass,
-  verb: GitBranch,
-  pronoun: UsersRound,
-  structure: MessageSquareText,
-  determiner: Tags,
-  agreement: Link2,
-  preposition: MapPin,
-  other: BookOpen,
-};
+
 type Reference = {
   id: string;
   title: string;
   level: string;
-  category: GrammarCategory;
+  category: (typeof GRAMMAR_CATEGORIES)[number]["id"];
 };
+
+const categoryName = (id: string) =>
+  GRAMMAR_CATEGORIES.find((c) => c.id === id)?.shortTitle;
+
 export default function LabWorkspace({
   initialHistory,
   references,
@@ -88,16 +74,18 @@ export default function LabWorkspace({
     [selected, setSelected] = useState<GrammarTopic | null>(null),
     [level, setLevel] = useState("B1"),
     [context, setContext] = useState(""),
+    [contextOpen, setContextOpen] = useState(false),
     [query, setQuery] = useState(""),
     [category, setCategory] = useState("all"),
     [catalogueLevel, setCatalogueLevel] = useState("all"),
     [sort, setSort] = useState<"level" | "az">("level"),
     [creating, setCreating] = useState(false),
-    [createError, setCreateError] = useState("");
+    [createError, setCreateError] = useState(""),
+    [shelfOpen, setShelfOpen] = useState(false);
   const [history, setHistory] = useState(initialHistory),
     [historyQuery, setHistoryQuery] = useState(""),
-    [historyCategory, setHistoryCategory] = useState("all"),
-    [historyLevel, setHistoryLevel] = useState("all"),
+    [historyCategory, setHistoryCategory] = useState(""),
+    [historyLevel, setHistoryLevel] = useState(""),
     [tag, setTag] = useState(""),
     [historySort, setHistorySort] = useState("recent"),
     [page, setPage] = useState(1),
@@ -125,8 +113,8 @@ export default function LabWorkspace({
         try {
           const params = new URLSearchParams({
             q: historyQuery,
-            category: historyCategory,
-            level: historyLevel,
+            category: historyCategory || "all",
+            level: historyLevel || "all",
             tag,
             sort: historySort,
             page: String(page),
@@ -180,6 +168,11 @@ export default function LabWorkspace({
             : "smooth",
         }),
       );
+  }
+  function clearTopic() {
+    setTopic("");
+    setSelected(null);
+    setQuery("");
   }
   async function create() {
     setCreating(true);
@@ -256,107 +249,108 @@ export default function LabWorkspace({
       });
     }
   }
-  const SelectedIcon = selected
-    ? typeIcons[selected.type] || BookOpen
-    : Sparkles;
+  const SelectedMark = selected ? grammarTypeIcon(selected.type) : AiIcon;
+  const levelBadge = (l: string) => <span className={s.levelTag}>{l}</span>;
   return (
-    <div
-      className={s.workspace}
-      style={{ "--grammar": skillColors.grammar } as CSSProperties}
-      data-grammar-lab="workspace"
-    >
-      <header className={s.pageHeader}>
-        <span className={s.pageIcon}>
-          <SpellCheck size={27} />
-        </span>
-        <div>
-          <div className={s.eyebrow}>
-            VOTRE ATELIER <span>Aperçu</span>
-          </div>
-          <h1>Grammaire</h1>
-          <p>Une notion à explorer. Une leçon à garder.</p>
+    <div className={s.workspace} data-grammar-lab="workspace">
+      <PageWash skill="grammar" />
+      <header className={s.pageHead}>
+        <div className={s.headCopy}>
+          <span className={s.kicker}>
+            <SkillMark skill="grammar" size="md" />
+            <span className={`${t.label} ${s.onWash}`}>Votre atelier</span>
+            <Badge>Aperçu</Badge>
+          </span>
+          <h1 className={t.pageTitle}>Grammaire</h1>
+          <p className={t.meta}>Une notion à explorer. Une leçon à garder.</p>
         </div>
-        <a className={s.historyShortcut} href="#mes-lecons">
-          <Layers3 size={16} />
-          Mes leçons<span>{history.allTotal}</span>
-          <ArrowRight size={15} />
-        </a>
+        <ControlLink
+          href="#mes-lecons"
+          icon={<MyLessonsIcon size={iconSize.md} aria-hidden="true" />}
+        >
+          Mes leçons
+          <span className={s.count}>{history.allTotal}</span>
+        </ControlLink>
       </header>
       <section
         className={s.explorer}
         aria-label="Préparer et explorer une leçon"
       >
-        <aside id="lab-composer" className={s.composer}>
-          <div className={s.sectionLabel}>
-            <Plus size={15} />
-            UNE NOUVELLE LEÇON
+        <Surface
+          as="aside"
+          id="lab-composer"
+          material="panel"
+          padding="none"
+          tint="grammar"
+          className={`${s.composer} motion-enter`}
+        >
+          <div className={s.panelHead}>
+            <h2 className={t.panelTitle}>Que souhaitez-vous éclaircir ?</h2>
+            <p className={t.meta}>
+              Choisissez une notion ou décrivez votre propre sujet.
+            </p>
           </div>
-          <h2>Que souhaitez-vous éclaircir ?</h2>
-          <p className={s.description}>
-            Choisissez une notion ou décrivez votre propre sujet.
-          </p>
           <form
+            className={s.form}
             onSubmit={(e) => {
               e.preventDefault();
               void create();
             }}
           >
-            <label className={s.searchField}>
-              <Search size={18} />
-              <span className={s.srOnly}>Votre sujet</span>
-              <input
-                value={topic}
-                disabled={creating}
-                onChange={(e) => {
-                  setTopic(e.target.value);
-                  setSelected(null);
-                  setQuery(e.target.value);
-                }}
-                placeholder="Chercher ou décrire un sujet…"
-                minLength={2}
-                maxLength={300}
-                required
-              />
+            <SearchField
+              label="Votre sujet"
+              value={topic}
+              disabled={creating}
+              onChange={(e) => {
+                setTopic(e.target.value);
+                setSelected(null);
+                setQuery(e.target.value);
+              }}
+              placeholder="Chercher ou décrire un sujet…"
+              minLength={2}
+              maxLength={300}
+              required
+            >
               {topic && (
-                <button
-                  type="button"
-                  aria-label="Effacer le sujet"
+                <ControlButton
+                  variant="icon"
+                  size="inline"
+                  tooltip="Effacer le sujet"
                   disabled={creating}
-                  onClick={() => {
-                    setTopic("");
-                    setSelected(null);
-                    setQuery("");
-                  }}
+                  onClick={clearTopic}
                 >
-                  <X size={14} />
-                </button>
+                  <CloseIcon size={iconSize.sm} />
+                </ControlButton>
               )}
-            </label>
-            <div className={s.selection} key={selected?.id || "custom"}>
+            </SearchField>
+            <div
+              className={`${s.selection} motion-fade-in`}
+              key={selected?.id || (topic.trim().length >= 2 ? "custom" : "empty")}
+              aria-live="polite"
+            >
               {topic.trim().length >= 2 ? (
                 <>
-                  <div className={s.selectionHeading}>
-                    <span className={s.selectionIcon}>
-                      <SelectedIcon size={21} />
+                  <span className={s.selectionLabel}>
+                    <RowMark icon={SelectedMark} tone="grammar" />
+                    <span className={t.label}>
+                      {selected ? "Notion choisie" : "Sujet personnalisé"}
                     </span>
-                    <small>
-                      {selected ? "NOTION SÉLECTIONNÉE" : "SUJET PERSONNALISÉ"}
-                    </small>
-                  </div>
-                  <h3>
+                    {selected && <span className={s.levelTag}>{selected.level}</span>}
+                  </span>
+                  <h3 className={s.selectionTitle}>
                     <QuotedText text={selected?.title || topic} />
                   </h3>
                   {selected ? (
                     <>
-                      <p>{selected.description}</p>
+                      <p className={t.meta}>{selected.description}</p>
                       <div className={s.tags}>
-                        {topicTags(selected).map((t) => (
-                          <span key={t}>{t}</span>
+                        {topicTags(selected).map((tg) => (
+                          <Badge key={tg}>{tg}</Badge>
                         ))}
                       </div>
                     </>
                   ) : (
-                    <p>
+                    <p className={t.meta}>
                       Votre leçon sera construite autour de cette question, même
                       si elle ne figure pas au catalogue.
                     </p>
@@ -364,63 +358,86 @@ export default function LabWorkspace({
                 </>
               ) : (
                 <div className={s.emptySelection}>
-                  <span>
-                    <BookOpen size={26} />
-                  </span>
-                  <strong>Un point de départ, à votre rythme.</strong>
-                  <p>
+                  <RowMark icon={NotionIcon} tone="grammar" size="lg" />
+                  <strong className={s.emptyTitle}>
+                    Un point de départ, à votre rythme.
+                  </strong>
+                  <p className={t.meta}>
                     Explorez les notions à droite ou partez d’une phrase qui
                     vous pose question.
                   </p>
                 </div>
               )}
             </div>
-            <label className={s.levelControl}>
-              Niveau de la leçon
-              <select
-                aria-label="Votre niveau"
-                value={level}
-                disabled={creating}
-                onChange={(e) => setLevel(e.target.value)}
-              >
+            <div className={s.levelControl}>
+              <span className={t.label} id="lab-level-label">
+                Niveau de la leçon
+              </span>
+              <div className={s.levelChoices} role="group" aria-labelledby="lab-level-label">
                 {LAB_LEVELS.map((l) => (
-                  <option key={l}>{l}</option>
+                  <Chip
+                    key={l}
+                    selected={level === l}
+                    disabled={creating}
+                    aria-label={`Niveau ${l}`}
+                    onClick={() => setLevel(l)}
+                  >
+                    {l}
+                  </Chip>
                 ))}
-              </select>
-            </label>
-            <details className={s.context}>
-              <summary>
-                <SlidersHorizontal size={15} />
+              </div>
+            </div>
+            <div className={s.context}>
+              <ControlButton
+                variant="quiet"
+                size="row"
+                icon={<OptionsIcon size={iconSize.md} aria-hidden="true" />}
+                aria-expanded={contextOpen}
+                aria-controls="lab-context-panel"
+                className={s.contextToggle}
+                onClick={() => setContextOpen((o) => !o)}
+              >
                 Préciser mon besoin
-                <ChevronDown size={14} />
-              </summary>
-              <label htmlFor="lab-context">
-                Une situation ou une difficulté précise
-              </label>
-              <textarea
-                id="lab-context"
-                disabled={creating}
-                value={context}
-                onChange={(e) => setContext(e.target.value)}
-                maxLength={1200}
-                rows={3}
-                placeholder="Ex. : choisir un pronom avec deux verbes…"
-              />
-            </details>
-            <button
-              className={s.createButton}
+                <DisclosureIcon
+                  size={iconSize.sm}
+                  aria-hidden="true"
+                  className={s.disclosure}
+                  data-open={contextOpen || undefined}
+                />
+              </ControlButton>
+              {contextOpen && (
+                <div id="lab-context-panel" className="motion-unfold">
+                  <TextArea
+                    id="lab-context"
+                    label="Une situation ou une difficulté précise"
+                    disabled={creating}
+                    value={context}
+                    onChange={(e) => setContext(e.target.value)}
+                    maxLength={1200}
+                    rows={3}
+                    placeholder="Ex. : choisir un pronom avec deux verbes…"
+                  />
+                </div>
+              )}
+            </div>
+            <ControlButton
+              type="submit"
+              variant="primary"
+              size="comfortable"
+              className={s.create}
               disabled={!ready || creating || topic.trim().length < 2}
+              icon={
+                creating ? (
+                  <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" />
+                ) : (
+                  <AiIcon size={iconSize.md} aria-hidden="true" />
+                )
+              }
             >
-              {creating ? (
-                <LoaderCircle size={17} className={s.spinner} />
-              ) : (
-                <Sparkles size={17} />
-              )}{" "}
               {creating ? "Préparation de la leçon…" : "Créer ma leçon"}
-              <ArrowRight size={16} />
-            </button>
+            </ControlButton>
             {creating && (
-              <p role="status" className={s.status}>
+              <p role="status" className={t.meta}>
                 Rédaction et relecture en cours. Retrouvez l’avancement dans la
                 file IA.
               </p>
@@ -431,102 +448,89 @@ export default function LabWorkspace({
               </p>
             )}
           </form>
-        </aside>
-        <div className={s.catalogue}>
-          <header className={s.catalogueHeader}>
-            <div>
-              <small>LE CATALOGUE</small>
-              <h2>Explorer les notions</h2>
-            </div>
-            <span>{GRAMMAR_TOPICS.length} notions</span>
+        </Surface>
+        <Surface
+          as="div"
+          material="panel"
+          padding="none"
+          className={`${s.catalogue} motion-enter`}
+          style={{ "--motion-order": 1 } as CSSProperties}
+        >
+          <header className={s.catalogueHead}>
+            <h2 className={t.panelTitle}>Explorer les notions</h2>
+            <Badge>{GRAMMAR_TOPICS.length} notions</Badge>
           </header>
           <div
             className={s.categories}
             role="group"
             aria-label="Catégories de grammaire"
           >
-            <button
-              aria-pressed={category === "all"}
+            <Chip
+              selected={category === "all"}
+              icon={<AllCategoriesIcon size={iconSize.sm} aria-hidden="true" />}
               onClick={() => setCategory("all")}
             >
-              <Layers3 size={15} />
               Tout
-            </button>
+            </Chip>
             {GRAMMAR_CATEGORIES.map((c) => {
-              const Icon = categoryIcons[c.id];
+              const Icon = grammarCategoryIcons[c.id];
               return (
-                <button
+                <Chip
                   key={c.id}
-                  aria-pressed={category === c.id}
+                  selected={category === c.id}
+                  icon={<Icon size={iconSize.sm} aria-hidden="true" />}
+                  count={GRAMMAR_TOPICS.filter((tp) => tp.category === c.id).length}
                   onClick={() => setCategory(c.id)}
                 >
-                  <Icon size={16} />
                   {c.shortTitle}
-                  <small>
-                    {GRAMMAR_TOPICS.filter((t) => t.category === c.id).length}
-                  </small>
-                </button>
+                </Chip>
               );
             })}
           </div>
-          <div className={s.catalogueTools}>
-            <div
-              className={s.levels}
-              role="group"
-              aria-label="Niveau des notions"
-            >
-              {["all", ...LAB_LEVELS].map((l) => (
-                <button
-                  key={l}
-                  aria-pressed={catalogueLevel === l}
-                  onClick={() => setCatalogueLevel(l)}
-                >
-                  {l === "all" ? "Tous" : l}
-                </button>
-              ))}
-            </div>
-            <div
-              className={s.sortSwitch}
-              role="group"
-              aria-label="Ordre des notions"
-              data-sort={sort}
-            >
-              <button
-                aria-pressed={sort === "level"}
-                onClick={() => setSort("level")}
-              >
-                Par niveau
-              </button>
-              <button
-                aria-pressed={sort === "az"}
-                onClick={() => setSort("az")}
-              >
-                <ArrowDownAZ size={14} />
-                A–Z
-              </button>
-            </div>
+          <div className={s.tools}>
+            <Tabs
+              label="Niveau des notions"
+              value={catalogueLevel}
+              onChange={setCatalogueLevel}
+              size="row"
+              items={[
+                { id: "all", label: "Tous", icon: <LevelIcon size={iconSize.sm} aria-hidden="true" /> },
+                ...LAB_LEVELS.map((l) => ({ id: l, label: l })),
+              ]}
+            />
+            <Tabs
+              label="Ordre des notions"
+              value={sort}
+              onChange={setSort}
+              size="row"
+              items={[
+                { id: "level", label: "Par niveau", icon: <LevelIcon size={iconSize.sm} aria-hidden="true" /> },
+                { id: "az", label: "A–Z", ariaLabel: "Ordre alphabétique", icon: <AlphabeticalIcon size={iconSize.sm} aria-hidden="true" /> },
+              ]}
+            />
           </div>
-          <div className={s.resultsHeading}>
-            <span>
+          <div className={s.resultsHead}>
+            <span className={t.label}>
               {category === "all"
                 ? "Toutes les notions"
                 : GRAMMAR_CATEGORIES.find((c) => c.id === category)?.title}
             </span>
-            <small>
+            <span className={`${t.meta} ${s.resultCount}`}>
               {topics.length} résultat{topics.length === 1 ? "" : "s"}
               {query && (
                 <>
-                  {" "}
-                  pour <strong>{query}</strong>{" "}
-                  <button
-                    aria-label="Réinitialiser la recherche de notions"
+                  {" "}pour <strong className={s.query}>{query}</strong>
+                  <ControlButton
+                    variant="icon"
+                    size="inline"
+                    tooltip="Réinitialiser la recherche de notions"
                     onClick={() => setQuery("")}
                   >
-                    <X size={12} />
-                  </button>
+                    <CloseIcon size={iconSize.xs} />
+                  </ControlButton>
                 </>
               )}
-            </small>
+            </span>
           </div>
           <div
             className={s.topicScroller}
@@ -541,62 +545,65 @@ export default function LabWorkspace({
               {groups.map((group) => (
                 <section key={group.level || "az"} className={s.topicGroup}>
                   {group.level && (
-                    <h3>
-                      <span>{group.level}</span>
-                      <small>{group.topics.length} notions</small>
+                    <h3 className={s.groupHead}>
+                      {levelBadge(group.level)}
+                      <span className={t.meta}>{group.topics.length} notions</span>
                     </h3>
                   )}
                   <div className={s.topicGrid}>
                     {group.topics.map((item, i) => {
-                      const Icon = typeIcons[item.type] || BookOpen;
+                      const Icon = grammarTypeIcon(item.type);
+                      const chosen = selected?.id === item.id;
                       return (
-                        <button
+                        <SurfaceButton
                           key={item.id}
                           data-topic-id={item.id}
-                          className={s.topicCard}
-                          aria-pressed={selected?.id === item.id}
+                          className={`${s.topic} motion-enter`}
+                          aria-pressed={chosen}
                           disabled={creating}
-                          style={{ "--item": Math.min(i, 8) } as CSSProperties}
+                          style={{ "--motion-order": Math.min(i, 8) } as CSSProperties}
                           onClick={() => choose(item)}
                         >
-                          <span className={s.topicIcon}>
-                            <Icon size={19} />
-                          </span>
-                          <div className={s.topicCopy}>
-                            <h4>{item.title}</h4>
-                            <p>{item.description}</p>
-                            <div className={s.topicMeta}>
-                              <span>
-                                {
-                                  GRAMMAR_CATEGORIES.find(
-                                    (c) => c.id === item.category,
-                                  )?.shortTitle
-                                }
+                          <RowMark icon={Icon} tone="grammar" />
+                          <span className={s.topicCopy}>
+                            <span className={s.topicTitle}>{item.title}</span>
+                            <span className={s.topicText}>{item.description}</span>
+                            <span className={s.topicMeta}>
+                              <span className={s.topicCategory}>
+                                {categoryName(item.category)}
                               </span>
-                              {sort === "az" && <span>{item.level}</span>}
+                              {sort === "az" && levelBadge(item.level)}
                               {topicTags(item)
                                 .slice(0, 2)
-                                .map((t) => (
-                                  <small key={t}>{t}</small>
+                                .map((tg) => (
+                                  <span key={tg} className={s.tag}>{tg}</span>
                                 ))}
-                            </div>
-                          </div>
-                          <ChevronRight className={s.topicArrow} size={16} />
-                        </button>
+                            </span>
+                          </span>
+                          <span className={s.topicGo} aria-hidden="true">
+                            {chosen ? (
+                              <SelectedIcon size={iconSize.md} />
+                            ) : (
+                              <NextIcon size={iconSize.md} />
+                            )}
+                          </span>
+                        </SurfaceButton>
                       );
                     })}
                   </div>
                 </section>
               ))}
               {topics.length === 0 && (
-                <div className={s.noTopics}>
-                  <Sparkles size={27} />
-                  <h3>Votre sujet sort du catalogue ?</h3>
-                  <p>
+                <div className={s.empty}>
+                  <RowMark icon={AiIcon} tone="grammar" size="lg" />
+                  <h3 className={s.emptyTitle}>Votre sujet sort du catalogue ?</h3>
+                  <p className={t.meta}>
                     Créez une leçon personnalisée depuis le panneau de
                     préparation.
                   </p>
-                  <button
+                  <ControlButton
+                    size="row"
+                    icon={<AllCategoriesIcon size={iconSize.md} aria-hidden="true" />}
                     onClick={() => {
                       setCategory("all");
                       setCatalogueLevel("all");
@@ -604,199 +611,208 @@ export default function LabWorkspace({
                     }}
                   >
                     Revoir toutes les notions
-                  </button>
+                  </ControlButton>
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </Surface>
       </section>
-      <section
+      <Surface
+        as="section"
+        material="panel"
+        padding="none"
         id="mes-lecons"
-        className={s.history}
+        className={`${s.history} motion-enter`}
+        style={{ "--motion-order": 2 } as CSSProperties}
         aria-labelledby="lab-history-title"
       >
-        <header className={s.historyHeader}>
-          <span className={s.historyIcon}>
-            <Layers3 size={23} />
-          </span>
-          <div>
-            <small>VOTRE BIBLIOTHÈQUE</small>
-            <h2 id="lab-history-title">
-              Mes leçons <span>{history.allTotal}</span>
+        <header className={s.historyHead}>
+          <RowMark icon={MyLessonsIcon} tone="grammar" size="lg" />
+          <div className={s.historyTitle}>
+            <h2 id="lab-history-title" className={t.panelTitle}>
+              Mes leçons <span className={s.count}>{history.allTotal}</span>
             </h2>
+            <p className={t.meta}>Vos créations et leurs versions, au même endroit.</p>
           </div>
-          <p>Vos créations et leurs versions, au même endroit.</p>
         </header>
-        <div className={s.historyFilters}>
-          <label className={s.historySearch}>
-            <Search size={16} />
-            <input
-              aria-label="Rechercher dans mes leçons"
-              value={historyQuery}
-              onChange={(e) => {
-                setHistoryQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Titre, sujet ou tag…"
-            />
-          </label>
-          <select
-            aria-label="Catégorie des leçons"
+        <div className={s.filters}>
+          <SearchField
+            label="Rechercher dans mes leçons"
+            className={s.historySearch}
+            value={historyQuery}
+            onChange={(e) => {
+              setHistoryQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Titre, sujet ou tag…"
+          />
+          <FilterGroup
+            label="Catégorie"
+            allLabel="Toutes les catégories"
+            icon={<AllCategoriesIcon size={iconSize.md} aria-hidden="true" />}
             value={historyCategory}
-            onChange={(e) => {
-              setHistoryCategory(e.target.value);
+            onChange={(v) => {
+              setHistoryCategory(v);
               setPage(1);
             }}
-          >
-            <option value="all">Toutes les catégories</option>
-            {GRAMMAR_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.shortTitle}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Niveau des leçons"
+            options={GRAMMAR_CATEGORIES.map((c) => {
+              const Icon = grammarCategoryIcons[c.id];
+              return {
+                value: c.id,
+                label: c.shortTitle,
+                icon: <Icon size={iconSize.md} aria-hidden="true" />,
+                colour: "var(--skill-grammar)",
+              };
+            })}
+          />
+          <FilterGroup
+            label="Niveau"
+            allLabel="Tous les niveaux"
+            icon={<LevelIcon size={iconSize.md} aria-hidden="true" />}
             value={historyLevel}
-            onChange={(e) => {
-              setHistoryLevel(e.target.value);
+            onChange={(v) => {
+              setHistoryLevel(v);
               setPage(1);
             }}
-          >
-            <option value="all">Tous les niveaux</option>
-            {LAB_LEVELS.map((l) => (
-              <option key={l}>{l}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Tag des leçons"
+            options={LAB_LEVELS.map((l) => ({ value: l, label: l, icon: levelBadge(l) }))}
+          />
+          <FilterGroup
+            label="Tag"
+            allLabel="Tous les tags"
+            icon={<KeywordIcon size={iconSize.md} aria-hidden="true" />}
             value={tag}
-            onChange={(e) => {
-              setTag(e.target.value);
+            onChange={(v) => {
+              setTag(v);
               setPage(1);
             }}
-          >
-            <option value="">Tous les tags</option>
-            {tag && !history.tags.some((t) => t.label === tag) && (
-              <option>{tag}</option>
-            )}
-            {history.tags.map((t) => (
-              <option key={t.label} value={t.label}>
-                {t.label} ({t.count})
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Trier les leçons"
-            value={historySort}
-            onChange={(e) => {
-              setHistorySort(e.target.value);
+            options={[
+              ...(tag && !history.tags.some((tg) => tg.label === tag)
+                ? [{ value: tag, label: tag }]
+                : []),
+              ...history.tags.map((tg) => ({
+                value: tg.label,
+                label: `${tg.label} (${tg.count})`,
+              })),
+            ]}
+          />
+          <FilterGroup
+            label="Ordre"
+            allLabel="Plus récentes"
+            icon={<SortIcon size={iconSize.md} aria-hidden="true" />}
+            value={historySort === "recent" ? "" : historySort}
+            onChange={(v) => {
+              setHistorySort(v || "recent");
               setPage(1);
             }}
-          >
-            <option value="recent">Plus récentes</option>
-            <option value="oldest">Plus anciennes</option>
-            <option value="az">Titre A–Z</option>
-          </select>
+            options={[
+              { value: "oldest", label: "Plus anciennes" },
+              { value: "az", label: "Titre A–Z" },
+            ]}
+          />
         </div>
         {historyError && (
           <p role="alert" className={s.error}>
             {historyError}
-            <button onClick={() => setRefresh((n) => n + 1)}>Actualiser</button>
+            <ControlButton
+              size="row"
+              variant="quiet"
+              icon={<RefreshIcon size={iconSize.md} aria-hidden="true" />}
+              onClick={() => setRefresh((n) => n + 1)}
+            >
+              Actualiser
+            </ControlButton>
           </p>
         )}
-        <div className={s.historyRows} aria-busy={loading}>
+        <div className={s.rows} aria-busy={loading}>
           {history.items.map((item, i) => {
-            const Icon = categoryIcons[item.category];
+            const Icon = grammarCategoryIcons[item.category];
             return (
               <article
-                className={s.historyRow}
+                className={`${s.row} motion-enter`}
                 key={`${item.id}-${item.revisionId}`}
                 data-history-lesson={item.id}
-                style={{ "--item": i } as CSSProperties}
+                style={{ "--motion-order": Math.min(i, 8) } as CSSProperties}
               >
-                <Link className={s.lessonLink} href={`/grammar-lab/${item.id}`}>
-                  <span className={s.savedIcon}>
-                    <Icon size={20} />
-                  </span>
-                  <div>
-                    <h3>{item.title}</h3>
-                    <div className={s.savedMeta}>
-                      <span>{item.level}</span>
-                      <span>
-                        {
-                          GRAMMAR_CATEGORIES.find((c) => c.id === item.category)
-                            ?.shortTitle
-                        }
-                      </span>
+                <SurfaceButton className={s.rowLink} href={`/grammar-lab/${item.id}`}>
+                  <RowMark icon={Icon} tone="grammar" />
+                  <span className={s.rowCopy}>
+                    <span className={s.rowTitle}>{item.title}</span>
+                    <span className={s.rowMeta}>
+                      {levelBadge(item.level)}
+                      <span>{categoryName(item.category)}</span>
                       <span>Version {item.number}</span>
                       {item.tags[0] && (
                         <span className={s.mobileTag}>{item.tags[0]}</span>
                       )}
-                    </div>
-                  </div>
-                </Link>
-                <div className={s.savedTags}>
-                  {item.tags.slice(0, 2).map((t) => (
-                    <button
-                      key={t}
-                      title={t}
-                      aria-label={`Filtrer par le tag ${t}`}
+                    </span>
+                  </span>
+                </SurfaceButton>
+                <div className={s.rowTags}>
+                  {item.tags.slice(0, 2).map((tg) => (
+                    <Chip
+                      key={tg}
+                      className={s.rowTag}
+                      selected={tag === tg}
+                      title={tg}
+                      aria-label={`Filtrer par le tag ${tg}`}
                       onClick={() => {
-                        setTag(t);
+                        setTag(tg);
                         setPage(1);
                       }}
                     >
-                      {t}
-                    </button>
+                      {tg}
+                    </Chip>
                   ))}
                   {item.tags.length > 2 && (
-                    <small title={item.tags.slice(2).join(", ")}>
+                    <span className={t.meta} title={item.tags.slice(2).join(", ")}>
                       +{item.tags.length - 2}
-                    </small>
+                    </span>
                   )}
                 </div>
-                <time dateTime={item.updatedAt}>
+                <time className={`${t.meta} ${s.rowDate}`} dateTime={item.updatedAt}>
                   {new Date(item.updatedAt).toLocaleDateString("fr-FR", {
                     day: "numeric",
                     month: "short",
                   })}
                 </time>
-                <div className={s.rowActions}>
-                  <TooltipButton
+                <ControlGroup className={s.rowActions} aria-label={`Actions pour ${item.title}`}>
+                  <ControlButton
+                    variant="icon"
                     tooltip="Régénérer la leçon"
                     aria-label={`Régénérer ${item.title}`}
                     disabled={!ready || !!working[item.id]}
                     onClick={() => void regenerate(item)}
                   >
                     {working[item.id] === "regenerate" ? (
-                      <LoaderCircle size={16} className={s.spinner} />
+                      <LoadingIcon size={iconSize.md} className="motion-turn" />
                     ) : (
-                      <RefreshCw size={16} />
+                      <RefreshIcon size={iconSize.md} />
                     )}
-                  </TooltipButton>
-                  <TooltipButton
+                  </ControlButton>
+                  <ControlButton
+                    variant="icon"
+                    danger
                     tooltip="Supprimer la leçon"
                     aria-label={`Supprimer ${item.title}`}
                     disabled={!!working[item.id]}
                     onClick={() => void remove(item)}
                   >
-                    <Trash2 size={16} />
-                  </TooltipButton>
-                </div>
+                    <DeleteIcon size={iconSize.md} />
+                  </ControlButton>
+                </ControlGroup>
               </article>
             );
           })}
           {!history.items.length && !loading && (
-            <div className={s.emptyHistory}>
-              <BookOpen size={25} />
-              <h3>
+            <div className={s.empty}>
+              <RowMark icon={NotionIcon} tone="grammar" size="lg" />
+              <h3 className={s.emptyTitle}>
                 {history.allTotal
                   ? "Aucune leçon pour ces filtres."
                   : "Vos leçons prendront place ici."}
               </h3>
-              <p>
+              <p className={t.meta}>
                 {history.allTotal
                   ? "Modifiez la recherche, la catégorie ou les tags."
                   : "Choisissez une notion ou créez votre propre sujet pour commencer."}
@@ -804,55 +820,84 @@ export default function LabWorkspace({
             </div>
           )}
         </div>
-        <footer className={s.historyFooter}>
-          <span role="status">
+        <footer className={s.historyFoot}>
+          <span role="status" className={t.meta}>
             {loading
               ? "Actualisation…"
               : `${history.total} leçon${history.total === 1 ? "" : "s"}`}
           </span>
-          <nav aria-label="Pages des leçons">
-            <button
-              aria-label="Page précédente"
+          <ControlGroup aria-label="Pages des leçons" className={s.pager}>
+            <ControlButton
+              variant="icon"
+              tooltip="Page précédente"
               disabled={loading || history.page <= 1}
               onClick={() => setPage(history.page - 1)}
             >
-              <ChevronLeft size={16} />
-            </button>
-            <span>
+              <PreviousIcon size={iconSize.md} />
+            </ControlButton>
+            <span className={`${t.meta} ${s.pageNumber}`}>
               {history.page} / {history.pageCount}
             </span>
-            <button
-              aria-label="Page suivante"
+            <ControlButton
+              variant="icon"
+              tooltip="Page suivante"
               disabled={loading || history.page >= history.pageCount}
               onClick={() => setPage(history.page + 1)}
             >
-              <ChevronRight size={16} />
-            </button>
-          </nav>
+              <NextIcon size={iconSize.md} />
+            </ControlButton>
+          </ControlGroup>
         </footer>
-      </section>
-      <details className={s.referenceShelf}>
-        <summary>
-          <BookOpen size={17} />
-          <span>Parcours de démonstration</span>
-          <small>{references.length}</small>
-          <ChevronDown size={15} />
-        </summary>
-        <p>
-          Des exemples prêts à ouvrir pour découvrir les différents formats de
-          leçon.
-        </p>
-        <div>
-          {references.map((r) => (
-            <Link key={r.id} href={`/grammar-lab/${r.id}`}>
-              <span>{r.level}</span>
-              {r.title}
-              <ArrowRight size={14} />
-            </Link>
-          ))}
-        </div>
-      </details>
+      </Surface>
+      <Surface
+        as="section"
+        material="panel"
+        padding="none"
+        className={s.shelf}
+        aria-labelledby="lab-shelf-title"
+      >
+        <SurfaceButton
+          className={s.shelfHead}
+          aria-expanded={shelfOpen}
+          aria-controls="lab-shelf-list"
+          onClick={() => setShelfOpen((o) => !o)}
+        >
+          <RowMark icon={NotionIcon} tone="grammar" />
+          <span id="lab-shelf-title" className={s.shelfTitle}>
+            Parcours de démonstration
+          </span>
+          <span className={s.count}>{references.length}</span>
+          <DisclosureIcon
+            size={iconSize.md}
+            aria-hidden="true"
+            className={s.disclosure}
+            data-open={shelfOpen || undefined}
+          />
+        </SurfaceButton>
+        {shelfOpen && (
+          <div id="lab-shelf-list" className={`${s.shelfBody} motion-unfold`}>
+            <p className={t.meta}>
+              Des exemples prêts à ouvrir pour découvrir les différents formats de
+              leçon.
+            </p>
+            <div className={s.shelfList}>
+              {references.map((r) => {
+                const Icon = grammarCategoryIcons[r.category];
+                return (
+                  <SurfaceButton key={r.id} href={`/grammar-lab/${r.id}`} className={s.shelfItem}>
+                    <Icon size={iconSize.sm} aria-hidden="true" className={s.shelfIcon} />
+                    {levelBadge(r.level)}
+                    <span className={s.shelfName}>{r.title}</span>
+                    <GoIcon size={iconSize.sm} aria-hidden="true" className={s.shelfGo} />
+                  </SurfaceButton>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </Surface>
       {confirmDialog}
     </div>
   );
 }
+
