@@ -1,0 +1,476 @@
+/* An Actualités article (12.17), « Le bureau », the user's pick: the photo as a banner with the
+ * title on a glass panel, then the article alone in one column; an upright rail of tools beside it
+ * opens one panel right next to the text, which glides left. Flag wash; the rubric's colour is
+ * --news-category-ink. Tokens only. */
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-1) var(--space-7);
+  color: var(--ink);
+}
+
+/* The head. */
+.head {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 24rem;
+  padding: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  isolation: isolate;
+}
+.headPlain {
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+}
+.banner {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.headTop {
+  display: flex;
+}
+.headPlain .headTop {
+  margin-bottom: var(--space-4);
+}
+.headPanel {
+  align-self: end;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: 52rem;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.headPlain .headPanel {
+  max-width: none;
+}
+.rubric {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--news-category-ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.headMeta {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.headPanel h1 {
+  margin: 0;
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.studied {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.studied svg {
+  color: var(--news-category-ink);
+}
+.notice,
+.noticeOk {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.notice svg {
+  color: var(--state-warn);
+}
+.notice > span {
+  flex: 1;
+}
+.noticeOk svg {
+  color: var(--state-correct);
+}
+.messages {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The desk: the text alone, the rail, and one panel when a tool is open. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 46rem) auto;
+  justify-content: center;
+  align-items: start;
+  gap: var(--space-3);
+}
+.deskOpen {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 25rem);
+  justify-content: stretch;
+}
+.reader {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+}
+.readingBar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.readingBar > :last-child {
+  margin-left: auto;
+}
+.toned {
+  --control-tint: var(--news-category-ink);
+}
+.listening {
+  color: var(--news-category-ink);
+}
+.reading {
+  padding: var(--space-5) var(--space-6) var(--space-3);
+  font-size: var(--type-lg);
+  line-height: 1.85;
+}
+.reading > p {
+  margin: 0 0 var(--space-4);
+}
+.numbered {
+  display: grid;
+  grid-template-columns: var(--row-mark-size) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.number {
+  padding-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.waiting {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-7) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+  text-align: center;
+}
+.manual {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.manual > :not(button) {
+  justify-self: stretch;
+}
+.inlineError {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.readerFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.readerFoot a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+/* The rail: one round button per tool on an upright capsule. */
+.rail {
+  position: sticky;
+  top: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-capsule);
+}
+.railButton {
+  display: grid;
+  place-items: center;
+  width: var(--control-row-h);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
+}
+.railButton:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.railButton[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--news-category-ink) 16%, var(--surface-card));
+  color: var(--news-category-ink);
+}
+.railButton:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+
+/* The panel beside the text. */
+.panel {
+  position: sticky;
+  top: var(--space-5);
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.panelMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--news-category-ink) 14%, var(--surface-card));
+  color: var(--news-category-ink);
+}
+.panelTitles {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.panelTitles strong {
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.count {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 400;
+}
+.panelWaiting {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.panelWaiting p {
+  margin: 0;
+}
+.panelStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+.quiet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.quiz {
+  min-width: 0;
+}
+
+/* A row of the panel: the term and its level, its kind, one line; it opens in place for its quote. */
+.rows {
+  display: grid;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.rowHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.rowButton {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+}
+.rowButton:hover {
+  background: var(--surface-soft);
+}
+.term {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.kind {
+  grid-column: 1;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.line {
+  grid-column: 1;
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+.disclosure {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.row[data-open] .disclosure {
+  transform: rotate(180deg);
+}
+.saveWord {
+  --control-tint: var(--news-category-ink);
+  margin-top: var(--space-2);
+}
+.quote {
+  display: block;
+  margin: 0 var(--space-2) var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line-strong);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-style: italic;
+  line-height: 1.55;
+}
+.video {
+  width: 100%;
+  border-radius: var(--r-lg);
+}
+
+@media (max-width: 1100px) {
+  .deskOpen {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .deskOpen .panel {
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 760px) {
+  .head {
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .banner {
+    position: static;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--r-xl);
+  }
+  .headTop {
+    order: -1;
+    margin-bottom: var(--space-3);
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .headPanel {
+    padding: var(--space-4);
+  }
+  .headPanel h1 {
+    font-size: var(--type-2xl);
+  }
+  .desk,
+  .deskOpen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    position: sticky;
+    top: auto;
+    bottom: var(--space-4);
+    z-index: 2;
+    grid-auto-flow: column;
+    justify-self: center;
+    grid-row: 2;
+  }
+  /* On a phone the panel rises as a sheet above the rail, with the popover's near-opaque fill. */
+  .deskOpen .panel {
+    position: fixed;
+    right: var(--space-3);
+    bottom: calc(var(--control-row-h) + var(--space-6));
+    left: var(--space-3);
+    z-index: 3;
+    max-height: 62vh;
+    overflow-y: auto;
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-3);
+  }
+  .reading {
+    padding: var(--space-4);
+  }
+  .readingBar {
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .railButton,
+  .disclosure {
+    transition: none;
+  }
+}

@@ -1,31 +1,51 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-
-import Link from "next/link";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import s from "./EasyNews.module.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  BookOpen,
-  CheckCircle2,
-  CircleHelp,
-  ExternalLink,
-  FileText,
-  Headphones,
-  Languages,
-  MessageCircle,
-  Newspaper,
-  Tag,
-  Workflow,
-} from "lucide-react";
-import { AddIcon, AiIcon, BackIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon, SaveIcon } from "@/components/ui/icons";
+  AiIcon,
+  BackIcon,
+  CloseIcon,
+  ComprehensionIcon,
+  ConnectorIcon,
+  ConstructionIcon,
+  DisclosureIcon,
+  ExpressionIcon,
+  ListenIcon,
+  LoadingIcon,
+  NewsIcon,
+  PauseIcon,
+  PlayIcon,
+  RefreshIcon,
+  SaveIcon,
+  SaveWordIcon,
+  SavedWordIcon,
+  SelectedIcon,
+  SourceAudioIcon,
+  SourceIcon,
+  VerbIcon,
+  VideoIcon,
+  WarningIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import { EasyNewsCategory } from "@/components/easy-news/EasyNewsCategory";
+import { EasyNewsCategoryIcon, easyNewsCategoryStyle } from "@/components/easy-news/EasyNewsCategory";
+import Badge from "@/components/ui/Badge";
+import Dialog from "@/components/ui/Dialog";
+import PageWash from "@/components/ui/PageWash";
+import SoundBars from "@/components/ui/SoundBars";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import TooltipButton from "@/components/ui/TooltipButton";
+import { useSideGlide } from "@/lib/use-glide";
 import NewsQuiz from "./NewsQuiz";
 import { readNewsAnswers } from "./news-quiz";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
+import n from "./EasyNewsStudy.module.css";
 import {
   getKaraokeProgress,
   KaraokeProgress,
@@ -105,6 +125,12 @@ function InteractiveFrench({
 export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
   const { provider, ready } = useAIProvider();
   const [analysisTab, setAnalysisTab] = useState<AnalysisTab>("words");
+  // The tools wait on the rail until one is chosen: the text leads alone (12.17, « Le bureau »).
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const readerCard = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  useSideGlide([readerCard, railRef], panelOpen ? analysisTab : null);
   const [readerMode, setReaderMode] = useState<"easy" | "source">("easy");
   const [readerAudioMode, setReaderAudioMode] = useState<ReaderVersion | null>(
     null,
@@ -599,247 +625,244 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
   const wordEntries = (pack?.keyVocabulary || []).filter(
     (item) => !/verbe/i.test(item.partOfSpeech),
   );
-  const tabs: {
-    id: AnalysisTab;
-    label: string;
-    icon: typeof BookOpen;
-    count: number;
-  }[] = [
-    { id: "words", label: "Mots", icon: Languages, count: wordEntries.length },
-    { id: "verbs", label: "Verbes", icon: Workflow, count: verbs.length },
-    {
-      id: "grammar",
-      label: "Grammaire",
-      icon: BookOpen,
-      count: grammarPoints.length,
-    },
-    {
-      id: "connectors",
-      label: "Connecteurs",
-      icon: MessageCircle,
-      count: pack?.connectors.length || 0,
-    },
-    {
-      id: "phrases",
-      label: "Locutions",
-      icon: Tag,
-      count: pack?.keyPhrases.length || 0,
-    },
-    {
-      id: "questions",
-      label: "Questions",
-      icon: CircleHelp,
-      count: pack?.questions.length || 0,
-    },
+  const tools: { id: AnalysisTab; label: string; note: string; icon: ReactNode; count: number }[] = [
+    { id: "words", label: "Mots", note: "Les mots utiles du texte", icon: <WordIcon size={iconSize.md} />, count: wordEntries.length },
+    { id: "verbs", label: "Verbes", note: "Les verbes et leurs temps", icon: <VerbIcon size={iconSize.md} />, count: verbs.length },
+    { id: "grammar", label: "Grammaire", note: "Les structures à remarquer", icon: <ConstructionIcon size={iconSize.md} />, count: grammarPoints.length },
+    { id: "connectors", label: "Connecteurs", note: "Comment le texte s’enchaîne", icon: <ConnectorIcon size={iconSize.md} />, count: pack?.connectors.length || 0 },
+    { id: "phrases", label: "Locutions", note: "Les expressions toutes faites", icon: <ExpressionIcon size={iconSize.md} />, count: pack?.keyPhrases.length || 0 },
+    { id: "questions", label: "Questions", note: "Vérifier votre compréhension", icon: <ComprehensionIcon size={iconSize.md} />, count: pack?.questions.length || 0 },
   ];
+  const activeTool = panelOpen ? tools.find((tool) => tool.id === analysisTab) : undefined;
+  const readerListening = readerAudioMode === readerMode;
+
+  function chooseTool(id: AnalysisTab) {
+    if (panelOpen && analysisTab === id) setPanelOpen(false);
+    else {
+      setAnalysisTab(id);
+      setPanelOpen(true);
+    }
+  }
+
+  function rows(): ToolRowData[] {
+    if (!pack) return [];
+    if (analysisTab === "words")
+      return wordEntries.map((item) => ({
+        id: item.french,
+        term: item.french,
+        level: item.cefrLevel,
+        kind: `${item.partOfSpeech} · ${item.english}`,
+        version: sourceVersionLabel(item.sourceVersion),
+        line: item.definitionFrench,
+        quote: item.context,
+        action: (
+          <ControlButton
+            variant="icon"
+            tinted={!savedNewsWords[item.french]}
+            className={n.saveWord}
+            tooltip={
+              savedNewsWords[item.french]
+                ? `Fiche complète créée pour ${item.french}`
+                : `Créer une fiche complète pour ${item.french}`
+            }
+            disabled={savingWord === item.french || !!savedNewsWords[item.french] || !ready}
+            onClick={() => void addVocabulary(item)}
+          >
+            {savingWord === item.french ? (
+              <LoadingIcon size={iconSize.sm} className="spin" />
+            ) : savedNewsWords[item.french] ? (
+              <SavedWordIcon size={iconSize.md} />
+            ) : (
+              <SaveWordIcon size={iconSize.md} />
+            )}
+          </ControlButton>
+        ),
+      }));
+    if (analysisTab === "verbs")
+      return verbs.map((item, index) => ({
+        id: `${item.verb}-${index}`,
+        term: item.verb,
+        level: item.cefrLevel,
+        kind: item.tense,
+        version: sourceVersionLabel(item.sourceVersion),
+        line: item.explanation,
+        quote: item.quote,
+      }));
+    if (analysisTab === "grammar")
+      return grammarPoints.map((item, index) => ({
+        id: `${item.point}-${index}`,
+        term: item.point,
+        level: item.cefrLevel,
+        kind: "Grammaire",
+        version: sourceVersionLabel(item.sourceVersion),
+        line: item.explanation,
+        quote: item.quote,
+      }));
+    if (analysisTab === "connectors")
+      return pack.connectors.map((item, index) => ({
+        id: `${item.connector}-${index}`,
+        term: item.connector,
+        level: item.cefrLevel,
+        kind: item.category,
+        version: sourceVersionLabel(item.sourceVersion),
+        line: item.explanation,
+        quote: item.quote,
+      }));
+    if (analysisTab === "phrases")
+      return pack.keyPhrases.map((item) => ({
+        id: item.phrase,
+        term: item.phrase,
+        level: item.cefrLevel,
+        kind: "Locution",
+        version: sourceVersionLabel(item.sourceVersion),
+        line: item.explanation,
+      }));
+    return [];
+  }
+
+  const emptyLine: Record<AnalysisTab, string> = {
+    words: "Aucun mot repéré dans cet article.",
+    verbs: "Aucun verbe repéré dans cet article.",
+    grammar: "Aucun point de grammaire repéré dans cet article.",
+    connectors: "Aucun connecteur repéré dans cet article.",
+    phrases: "Aucune locution repérée dans cet article.",
+    questions: "Aucune question pour cet article.",
+  };
 
   return formatQuotedNodes(
-    <div className={`${s.studio} ${s.reader} easy-news-study-page`}>
-      <Link href="/easy-news" className="easy-news-back">
-        <BackIcon size={15} /> Toutes les actualités
-      </Link>
-      <div className={s.readerIntro}>
-        <header className="easy-news-story-heading">
-          <div className="easy-news-story-meta">
-            <EasyNewsCategory category={story.category} />
-            <span>{story.sourceName}</span>
-            <span>{dateLabel(story.publishedAt)}</span>
-          </div>
+    <div className={n.page} style={easyNewsCategoryStyle(story.category)}>
+      <PageWash />
+      <header className={`${n.head} ${imageUrl ? "" : n.headPlain}`}>
+        {imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageUrl}
+            alt={`Image de l’article : ${story.title}`}
+            className={n.banner}
+            decoding="async"
+          />
+        )}
+        <div className={n.headTop}>
+          <ControlLink href="/easy-news" icon={<BackIcon size={iconSize.sm} />}>
+            Toutes les actualités
+          </ControlLink>
+        </div>
+        <Surface material="panel" padding="none" className={`${n.headPanel} motion-enter`}>
+          <span className={n.rubric}>
+            <EasyNewsCategoryIcon category={story.category} size={iconSize.sm} />
+            {story.category}
+            <span className={n.headMeta}>
+              {story.sourceName} · {dateLabel(story.publishedAt)}
+            </span>
+          </span>
           <h1>
             <InteractiveFrench text={story.title} />
           </h1>
-          <a
-            className="source-link"
-            href={story.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Lire la source originale <ExternalLink size={14} />
-          </a>
-        </header>
-
-        {(imageUrl || videoUrl) && (
-          <section
-            className="easy-news-media panel"
-            aria-label="Médias de la source"
-          >
-            {imageUrl && (
-              <figure>
-                <img
-                  src={imageUrl}
-                  alt={`Image de l’article : ${story.title}`}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption>Image publiée par {story.sourceName}</figcaption>
-              </figure>
-            )}
+          <div className={n.headActions}>
+            <ControlLink
+              href={story.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              icon={<SourceIcon size={iconSize.sm} />}
+            >
+              Lire la source originale
+            </ControlLink>
             {videoUrl && (
-              <figure>
-                <video
-                  controls
-                  playsInline
-                  preload="metadata"
-                  poster={imageUrl || undefined}
-                >
-                  <source src={videoUrl} />
-                  Votre navigateur ne prend pas en charge la vidéo.
-                </video>
-                <figcaption>Vidéo publiée par {story.sourceName}</figcaption>
-              </figure>
+              <ControlButton size="row" icon={<VideoIcon size={iconSize.md} />} onClick={() => setVideoOpen(true)}>
+                Regarder la vidéo
+              </ControlButton>
             )}
-          </section>
-        )}
-      </div>
+            {story.completedAt && (
+              <span className={n.studied}>
+                <SelectedIcon size={iconSize.sm} aria-hidden="true" /> Étudié
+              </span>
+            )}
+          </div>
+        </Surface>
+      </header>
       {sourceWarning && (
-        <div className="easy-news-notice" role="status">
+        <p className={n.notice} role="status">
+          <WarningIcon size={iconSize.sm} aria-hidden="true" />
           <span>{sourceWarning}</span>
           <ControlButton
-            type="button"
+            size="row"
+            variant="quiet"
+            icon={loadingSource ? <LoadingIcon size={iconSize.md} className="spin" /> : <RefreshIcon size={iconSize.md} />}
             onClick={() => void loadSource()}
             disabled={loadingSource}
           >
-            {loadingSource ? (
-              <LoadingIcon size={15} className="spin" />
-            ) : (
-              <RefreshIcon size={15} />
-            )}
             {loadingSource ? "Chargement…" : "Réessayer"}
           </ControlButton>
-        </div>
+        </p>
       )}
-
-      <div className="easy-news-study-grid">
-        <main className="easy-news-transcript panel">
-          <div className="easy-news-section-head">
-            <div>
-              <span className="eyebrow">
-                {readerMode === "easy"
-                  ? "L’ARTICLE EXPLIQUÉ"
-                  : "TEXTE ORIGINAL"}
-              </span>
-              <h2>
-                {readerMode === "easy"
-                  ? "Comprendre l’article"
-                  : "Lire l’article original"}
-                <span className="easy-news-language-badge">
-                  {readerMode === "easy" ? "Français facile" : "Source"}
-                </span>
-              </h2>
-              <p className="muted">
-                {readerMode === "easy"
-                  ? "L’article entier, réécrit en plusieurs paragraphes avec un français plus simple."
-                  : "Le texte de la source, nettoyé des recommandations et éléments de navigation. Sélectionnez un passage pour l’explorer."}
-              </p>
-            </div>
-            <div className="easy-news-reader-actions">
-              <ControlGroup aria-label="Audio de l’article">
-                {audioUrl && (
-                  <>
-                    <audio
-                      ref={publisherAudioRef}
-                      src={audioUrl}
-                      preload="none"
-                      onEnded={() => setPlayingPublisherAudio(false)}
-                    />
-                    <ControlButton
-                      variant="icon"
-                      tooltip={
-                        playingPublisherAudio
-                          ? "Arrêter l’audio original"
-                          : "Écouter l’audio original"
-                      }
-                      type="button"
-                      className="easy-news-tts-button"
-                      aria-label={
-                        playingPublisherAudio
-                          ? "Arrêter l’audio original"
-                          : "Écouter l’audio original"
-                      }
-                      aria-pressed={playingPublisherAudio}
-                      onClick={togglePublisherAudio}
-                    >
-                      <Headphones size={17} />
-                    </ControlButton>
-                  </>
-                )}
-                <ControlButton
-                  variant="icon"
-                  tooltip={
-                    readerAudioMode === readerMode
-                      ? readerAudioPaused
-                        ? "Reprendre la lecture de cette version"
-                        : "Mettre en pause la lecture de cette version"
-                      : readerMode === "easy"
-                        ? "Écouter l’article en français facile"
-                        : "Écouter le texte original"
-                  }
-                  type="button"
-                  className={`easy-news-tts-button${readerAudioMode === readerMode ? " active" : ""}`}
-                  aria-label={
-                    readerAudioMode === readerMode
-                      ? readerAudioPaused
-                        ? "Reprendre la lecture de cette version"
-                        : "Mettre en pause la lecture de cette version"
-                      : readerMode === "easy"
-                        ? "Écouter l’article en français facile"
-                        : "Écouter le texte original"
-                  }
-                  aria-pressed={readerAudioMode === readerMode}
-                  disabled={
-                    readerMode === "easy"
-                      ? !explanation.trim()
-                      : !sourceReady || !sourceText.trim()
-                  }
-                  onClick={() =>
-                    void listen(
-                      readerMode === "easy" ? explanation : sourceText,
-                      readerMode,
-                    )
-                  }
-                >
-                  {readerAudioMode === readerMode && !readerAudioPaused ? (
-                    <PauseIcon size={17} fill="currentColor" />
-                  ) : readerAudioMode === readerMode && readerAudioPaused ? (
-                    <PlayIcon size={17} fill="currentColor" />
-                  ) : (
-                    <ListenIcon size={17} />
-                  )}
-                </ControlButton>
-              </ControlGroup>
-              <div
-                className="easy-news-reader-tabs"
-                role="group"
-                aria-label="Version de l’article"
+      <div className={`${n.desk} ${activeTool ? n.deskOpen : ""}`}>
+        <Surface as="main" material="panel" padding="none" className={n.reader} ref={readerCard}>
+          <div className={n.readingBar}>
+            <ControlGroup aria-label="Audio de l’article">
+              <ControlButton
+                variant="icon"
+                tinted={readerListening}
+                className={n.toned}
+                tooltip={
+                  readerListening
+                    ? readerAudioPaused
+                      ? "Reprendre la lecture de cette version"
+                      : "Mettre en pause la lecture de cette version"
+                    : readerMode === "easy"
+                      ? "Écouter l’article en français facile"
+                      : "Écouter le texte original"
+                }
+                aria-pressed={readerListening}
+                disabled={readerMode === "easy" ? !explanation.trim() : !sourceReady || !sourceText.trim()}
+                onClick={() => void listen(readerMode === "easy" ? explanation : sourceText, readerMode)}
               >
-                <ControlButton
-                  type="button"
-                  size="row"
-                  icon={<AiIcon size={14} />}
-                  aria-pressed={readerMode === "easy"}
-                  className={readerMode === "easy" ? "active" : ""}
-                  onClick={() => selectReaderMode("easy")}
-                >
-                  Français facile
-                </ControlButton>
-                <ControlButton
-                  type="button"
-                  size="row"
-                  icon={<FileText size={14} />}
-                  aria-pressed={readerMode === "source"}
-                  disabled={loadingSource && !sourceReady}
-                  className={readerMode === "source" ? "active" : ""}
-                  onClick={() => selectReaderMode("source")}
-                >
-                  Original
-                </ControlButton>
-              </div>
-            </div>
+                {readerListening && !readerAudioPaused ? (
+                  <PauseIcon size={iconSize.md} />
+                ) : readerListening ? (
+                  <PlayIcon size={iconSize.md} />
+                ) : (
+                  <ListenIcon size={iconSize.md} />
+                )}
+              </ControlButton>
+              {audioUrl && (
+                <>
+                  <audio
+                    ref={publisherAudioRef}
+                    src={audioUrl}
+                    preload="none"
+                    onEnded={() => setPlayingPublisherAudio(false)}
+                  />
+                  <ControlButton
+                    variant="icon"
+                    tooltip={playingPublisherAudio ? "Arrêter l’audio original" : "Écouter l’audio original"}
+                    aria-pressed={playingPublisherAudio}
+                    onClick={togglePublisherAudio}
+                  >
+                    <SourceAudioIcon size={iconSize.md} />
+                  </ControlButton>
+                </>
+              )}
+            </ControlGroup>
+            {readerListening && !readerAudioPaused && (
+              <span className={n.listening}>
+                <SoundBars />
+              </span>
+            )}
+            <Tabs
+              label="Version de l’article"
+              size="row"
+              value={readerMode}
+              onChange={selectReaderMode}
+              items={[
+                { id: "easy", label: "Français facile" },
+                { id: "source", label: "Original", disabled: loadingSource && !sourceReady },
+              ]}
+            />
           </div>
-          {readerMode === "easy" ? (
-            explanationParagraphs.length ? (
-              <div className="easy-news-explanation" lang="fr">
-                {explanationParagraphs.map((paragraph, index) => (
+          <div className={n.reading} lang="fr">
+            {readerMode === "easy" ? (
+              explanationParagraphs.length ? (
+                explanationParagraphs.map((paragraph, index) => (
                   <p key={`${index}-${paragraph.slice(0, 28)}`}>
                     <InteractiveText
                       text={paragraph}
@@ -847,518 +870,334 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                       highlightConnectors
                       keyWords={activeKeywordItems}
                       highlightKeyWords
-                      {...karaokePropsForParagraph(
-                        explanationParagraphs,
-                        index,
-                        "easy",
-                      )}
+                      {...karaokePropsForParagraph(explanationParagraphs, index, "easy")}
                     />
                   </p>
-                ))}
+                ))
+              ) : explanationPrompt ? (
+                <div className={n.manual}>
+                  <p className={n.quiet}>
+                    Copiez cette demande dans votre assistant IA, puis collez sa réponse. Demandez bien une
+                    explication complète en plusieurs paragraphes.
+                  </p>
+                  <ManualExchange
+                    prompt={explanationPrompt}
+                    response={manualExplanation}
+                    setResponse={setManualExplanation}
+                    placeholder="Collez ici l’article expliqué en plusieurs paragraphes…"
+                  />
+                  <ControlButton
+                    variant="primary"
+                    size="row"
+                    disabled={loadingExplanation || !manualExplanation.trim()}
+                    icon={loadingExplanation ? <LoadingIcon size={iconSize.md} className="spin" /> : <SaveIcon size={iconSize.md} />}
+                    onClick={() => void requestExplanation(manualExplanation)}
+                  >
+                    {loadingExplanation ? "Validation…" : "Enregistrer l’explication"}
+                  </ControlButton>
+                </div>
+              ) : (
+                <div className={n.waiting} role="status">
+                  {loadingExplanation || loadingSource ? (
+                    <>
+                      <LoadingIcon size={iconSize.lg} className="spin" aria-hidden="true" />
+                      <span>L’article complet est expliqué en français facile…</span>
+                    </>
+                  ) : (
+                    <>
+                      <NewsIcon size={iconSize.lg} aria-hidden="true" />
+                      <span>L’explication complète sera affichée ici.</span>
+                      <ControlButton
+                        size="row"
+                        disabled={!ready || !sourceReady}
+                        icon={<AiIcon size={iconSize.md} />}
+                        onClick={() => {
+                          explanationStarted.current = true;
+                          void requestExplanation();
+                        }}
+                      >
+                        Réessayer
+                      </ControlButton>
+                    </>
+                  )}
+                </div>
+              )
+            ) : loadingSource && !sourceReady ? (
+              <div className={n.waiting} role="status">
+                <LoadingIcon size={iconSize.lg} className="spin" aria-hidden="true" />
+                <span>Chargement du texte de la source…</span>
               </div>
-            ) : explanationPrompt ? (
-              <div className="easy-news-manual easy-news-explanation-manual">
-                <p className="easy-news-manual-intro">
-                  Copiez cette demande dans votre assistant IA, puis collez sa
-                  réponse. Demandez bien une explication complète en plusieurs
-                  paragraphes.
+            ) : paragraphs.length ? (
+              paragraphs.map((paragraph, index) => (
+                <p key={`${index}-${paragraph.slice(0, 24)}`} className={n.numbered}>
+                  <span className={n.number} aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <InteractiveText
+                    text={paragraph}
+                    connectors={activeConnectorItems}
+                    highlightConnectors
+                    keyWords={activeKeywordItems}
+                    highlightKeyWords
+                    {...karaokePropsForParagraph(paragraphs, index, "source")}
+                  />
                 </p>
+              ))
+            ) : (
+              <div className={n.waiting}>
+                <NewsIcon size={iconSize.lg} aria-hidden="true" />
+                <span>Le texte de cet article n’est pas encore disponible.</span>
+                <ControlLink href={story.sourceUrl} target="_blank" rel="noreferrer" icon={<SourceIcon size={iconSize.sm} />}>
+                  Ouvrir la source originale
+                </ControlLink>
+              </div>
+            )}
+            {readerMode === "easy" && explanationError && (
+              <div className={n.inlineError}>
+                <ErrorMessage message={explanationError} />
+                <ControlButton
+                  size="row"
+                  disabled={loadingExplanation || !ready}
+                  icon={loadingExplanation ? <LoadingIcon size={iconSize.md} className="spin" /> : <RefreshIcon size={iconSize.md} />}
+                  onClick={() => {
+                    explanationStarted.current = true;
+                    void requestExplanation();
+                  }}
+                >
+                  {loadingExplanation ? "Nouvel essai…" : "Réessayer l’explication"}
+                </ControlButton>
+              </div>
+            )}
+          </div>
+          <footer className={n.readerFoot}>
+            <span>
+              Source :{" "}
+              <a href={story.sourceUrl} target="_blank" rel="noreferrer">
+                {story.sourceName}
+              </a>
+            </span>
+            {pack && (
+              <ControlButton
+                size="row"
+                tinted
+                className={n.toned}
+                icon={<ComprehensionIcon size={iconSize.md} />}
+                onClick={() => chooseTool("questions")}
+              >
+                Vérifier ma compréhension
+              </ControlButton>
+            )}
+          </footer>
+        </Surface>
+        <div className={n.rail} ref={railRef} role="toolbar" aria-label="Outils de l’article" aria-orientation="vertical">
+          {tools.map((tool) => (
+            <TooltipButton
+              key={tool.id}
+              tooltip={pack ? `${tool.label} · ${tool.count}` : tool.label}
+              aria-label={`${tool.label}${pack ? `, ${tool.count}` : ""}`}
+              aria-pressed={!!activeTool && analysisTab === tool.id}
+              className={n.railButton}
+              onClick={() => chooseTool(tool.id)}
+            >
+              {!pack && loadingAnalysis && tool.id === "words" ? <LoadingIcon size={iconSize.md} className="spin" /> : tool.icon}
+            </TooltipButton>
+          ))}
+        </div>
+        {activeTool && (
+          <Surface as="aside" material="panel" padding="none" className={`${n.panel} motion-fade-in`} aria-label={activeTool.label}>
+            <header className={n.panelHead}>
+              <span className={n.panelMark}>{activeTool.icon}</span>
+              <span className={n.panelTitles}>
+                <strong>
+                  {activeTool.label} {pack && <span className={n.count}>{activeTool.count}</span>}
+                </strong>
+                <span>{activeTool.note}</span>
+              </span>
+              <ControlButton variant="icon" tooltip="Fermer le panneau" onClick={() => setPanelOpen(false)}>
+                <CloseIcon size={iconSize.md} />
+              </ControlButton>
+            </header>
+            {!pack && !analysisPrompt && (
+              <div className={n.panelWaiting} aria-live="polite">
+                <p>
+                  Le vocabulaire, les verbes, la grammaire, les connecteurs et les expressions du texte, chacun avec son
+                  niveau. La fiche est créée au premier passage, puis gardée.
+                </p>
+                <span className={n.panelStatus}>
+                  {loadingAnalysis || loadingSource ? (
+                    <LoadingIcon size={iconSize.sm} className="spin" aria-hidden="true" />
+                  ) : (
+                    <AiIcon size={iconSize.sm} aria-hidden="true" />
+                  )}
+                  {loadingSource
+                    ? "Chargement du texte…"
+                    : loadingAnalysis
+                      ? "Création de votre analyse…"
+                      : analysisError
+                        ? "L’analyse automatique a échoué."
+                        : loadingExplanation || !explanation.trim()
+                          ? "Création de la version facile avant l’analyse…"
+                          : "Préparation automatique de votre analyse…"}
+                </span>
+                {analysisError && (
+                  <div className={n.inlineError} role="alert">
+                    <span>{analysisError}</span>
+                    <ControlButton
+                      size="row"
+                      disabled={!ready || loadingAnalysis}
+                      icon={<RefreshIcon size={iconSize.md} />}
+                      onClick={() => void prepareAnalysis()}
+                    >
+                      Réessayer
+                    </ControlButton>
+                  </div>
+                )}
+              </div>
+            )}
+            {analysisPrompt && (
+              <div className={n.manual}>
                 <ManualExchange
-                  prompt={explanationPrompt}
-                  response={manualExplanation}
-                  setResponse={setManualExplanation}
-                  placeholder="Collez ici l’article expliqué en plusieurs paragraphes…"
+                  prompt={analysisPrompt}
+                  response={manualAnalysis}
+                  setResponse={setManualAnalysis}
+                  placeholder="Collez la réponse complète avec les mots, verbes, grammaire, connecteurs, locutions et questions…"
                 />
                 <ControlButton
                   variant="primary"
-
-                  type="button"
-                  disabled={loadingExplanation || !manualExplanation.trim()}
-                  onClick={() => void requestExplanation(manualExplanation)}
+                  size="row"
+                  disabled={loadingAnalysis || !manualAnalysis.trim()}
+                  icon={loadingAnalysis ? <LoadingIcon size={iconSize.md} className="spin" /> : <SaveIcon size={iconSize.md} />}
+                  onClick={() => void prepareAnalysis(manualAnalysis)}
                 >
-                  {loadingExplanation ? (
-                    <LoadingIcon size={15} className="spin" />
-                  ) : (
-                    <SaveIcon size={15} />
-                  )}
-                  {loadingExplanation
-                    ? "Validation…"
-                    : "Enregistrer l’explication"}
+                  {loadingAnalysis ? "Validation…" : "Enregistrer l’analyse"}
                 </ControlButton>
               </div>
-            ) : (
-              <div className="easy-news-loading">
-                {loadingExplanation || loadingSource ? (
-                  <>
-                    <LoadingIcon size={17} className="spin" /> L’article
-                    complet est expliqué en français facile…
-                  </>
-                ) : (
-                  <>
-                    <Newspaper size={20} />
-                    <span>L’explication complète sera affichée ici.</span>
-                    <ControlButton
-                      type="button"
-                      disabled={!ready || !sourceReady}
-                      onClick={() => {
-                        explanationStarted.current = true;
-                        void requestExplanation();
-                      }}
-                    >
-                      <AiIcon size={14} /> Réessayer
-                    </ControlButton>
-                  </>
-                )}
-              </div>
-            )
-          ) : loadingSource && !sourceReady ? (
-            <div className="easy-news-loading">
-              <LoadingIcon size={17} className="spin" /> Chargement du texte de
-              la source…
-            </div>
-          ) : paragraphs.length ? (
-            <div className="easy-news-paragraphs" lang="fr">
-              {paragraphs.map((paragraph, index) => (
-                <section
-                  className="easy-news-paragraph"
-                  key={`${index}-${paragraph.slice(0, 24)}`}
-                >
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <div>
-                    <InteractiveText
-                      text={paragraph}
-                      connectors={activeConnectorItems}
-                      highlightConnectors
-                      keyWords={activeKeywordItems}
-                      highlightKeyWords
-                      {...karaokePropsForParagraph(paragraphs, index, "source")}
-                    />
-                  </div>
-                </section>
-              ))}
-            </div>
-          ) : (
-            <div className="easy-news-empty">
-              <Newspaper size={20} />
-              <p>Le texte de cet article n’est pas encore disponible.</p>
-              <a href={story.sourceUrl} target="_blank" rel="noreferrer">
-                Ouvrir la source originale <ExternalLink size={13} />
-              </a>
-            </div>
-          )}
-          {readerMode === "easy" && explanationError && (
-            <div className="easy-news-explanation-error">
-              <ErrorMessage message={explanationError} />
-              <ControlButton
-                type="button"
-                disabled={loadingExplanation || !ready}
-                onClick={() => {
-                  explanationStarted.current = true;
-                  void requestExplanation();
-                }}
-              >
-                {loadingExplanation ? (
-                  <LoadingIcon size={15} className="spin" />
-                ) : (
-                  <RefreshIcon size={15} />
-                )}
-                {loadingExplanation
-                  ? "Nouvel essai…"
-                  : "Réessayer l’explication"}
-              </ControlButton>
-            </div>
-          )}
-          <div className="easy-news-source-credit">
-            Source :{" "}
-            <a href={story.sourceUrl} target="_blank" rel="noreferrer">
-              {story.sourceName} <ExternalLink size={12} />
-            </a>
-          </div>
-        </main>
-
-        <aside className="easy-news-coach easy-news-analysis panel">
-          <div className="easy-news-coach-title">
-            <span>
-              <AiIcon size={17} />
-            </span>
-            <div>
-              <span className="eyebrow">VOTRE ANALYSE</span>
-              <h2>Mots et structures</h2>
-            </div>
-          </div>
-          <p className="easy-news-analysis-scope">
-            Analyse croisée du texte original et du français facile. Chaque
-            élément reçoit son propre niveau CECR.
-          </p>
-          {!pack && !analysisPrompt && (
-            <div className="easy-news-analysis-intro">
-              <p>
-                Explorez le vocabulaire, les verbes, la grammaire, les
-                connecteurs et les expressions du texte. La fiche est créée au
-                premier passage, puis réutilisée depuis le cache.
-              </p>
-              <div className="easy-news-analysis-status" aria-live="polite">
-                {loadingAnalysis || loadingSource ? (
-                  <LoadingIcon size={15} className="spin" />
-                ) : (
-                  <AiIcon size={15} />
-                )}
-                {loadingSource
-                  ? "Chargement du texte…"
-                  : loadingAnalysis
-                    ? "Création de votre analyse…"
-                    : analysisError
-                      ? "L’analyse automatique a échoué."
-                      : loadingExplanation || !explanation.trim()
-                        ? "Création de la version facile avant l’analyse…"
-                        : "Préparation automatique de votre analyse…"}
-              </div>
-              {analysisError && (
-                <div className="easy-news-analysis-error" role="alert">
-                  <p>{analysisError}</p>
-                  <ControlButton
-                    type="button"
-                    disabled={!ready || loadingAnalysis}
-                    onClick={() => void prepareAnalysis()}
-                  >
-                    <RefreshIcon size={15} />
-                    Réessayer
-                  </ControlButton>
+            )}
+            {pack && analysisTab === "questions" ? (
+              pack.questions.length ? (
+                <div className={n.quiz}>
+                  <NewsQuiz
+                    storyId={story.id}
+                    questions={pack.questions}
+                    answers={answers}
+                    completed={!!story.completedAt}
+                    onError={setError}
+                  />
                 </div>
-              )}
-            </div>
-          )}
-          {analysisPrompt && (
-            <div className="easy-news-manual">
-              <ManualExchange
-                prompt={analysisPrompt}
-                response={manualAnalysis}
-                setResponse={setManualAnalysis}
-                placeholder="Collez la réponse complète avec les mots, verbes, grammaire, connecteurs, locutions et questions…"
-              />
-              <ControlButton
-                variant="primary"
-
-                type="button"
-                disabled={loadingAnalysis || !manualAnalysis.trim()}
-                onClick={() => void prepareAnalysis(manualAnalysis)}
-              >
-                {loadingAnalysis ? (
-                  <LoadingIcon size={15} className="spin" />
-                ) : (
-                  <SaveIcon size={15} />
-                )}
-                {loadingAnalysis ? "Validation…" : "Enregistrer l’analyse"}
-              </ControlButton>
-            </div>
-          )}
-          {pack && (
-            <>
-              <nav
-                className="easy-news-analysis-tabs"
-                aria-label="Rubriques de l’analyse"
-              >
-                {tabs.map(({ id, label, icon: Icon, count }) => (
-                  <ControlButton
-                    key={id}
-                    type="button"
-                    aria-pressed={analysisTab === id}
-                    className={analysisTab === id ? "active" : ""}
-                    onClick={() => setAnalysisTab(id)}
-                  >
-                    <Icon size={13} />
-                    <span>{label}</span>
-                    <small>{count}</small>
-                  </ControlButton>
-                ))}
-              </nav>
-              <div className="easy-news-analysis-content">
-                {analysisTab === "words" && (
-                  <section className="easy-news-vocab">
-                    <div className="easy-news-subheading">
-                      <h3>Mots utiles</h3>
-                      <small>{wordEntries.length}</small>
-                    </div>
-                    {wordEntries.length ? (
-                      wordEntries.map((item) => (
-                        <article key={item.french}>
-                          <div>
-                            <b>
-                              <InteractiveFrench text={item.french} />
-                            </b>
-                            <div className="easy-news-analysis-item-meta">
-                              <small>
-                                <InteractiveFrench text={item.partOfSpeech} /> ·{" "}
-                                {item.english}
-                              </small>
-                              <span className="easy-news-item-level">
-                                {item.cefrLevel}
-                              </span>
-                              <span className="easy-news-item-source">
-                                {sourceVersionLabel(item.sourceVersion)}
-                              </span>
-                            </div>
-                            <p>
-                              <InteractiveFrench text={item.definitionFrench} />
-                            </p>
-                            <q>
-                              <InteractiveFrench text={item.context} />
-                            </q>
-                          </div>
-                          <ControlButton
-                            variant="icon"
-                            tooltip={
-                              savedNewsWords[item.french]
-                                ? `Fiche complète créée pour ${item.french}`
-                                : `Créer une fiche complète pour ${item.french}`
-                            }
-                            type="button"
-                            className="easy-news-add-word"
-                            title={
-                              savedNewsWords[item.french]
-                                ? `Fiche complète créée pour ${item.french}`
-                                : `Créer une fiche complète pour ${item.french}`
-                            }
-                            aria-label={
-                              savedNewsWords[item.french]
-                                ? `Fiche complète créée pour ${item.french}`
-                                : `Créer une fiche complète pour ${item.french}`
-                            }
-                            disabled={
-                              savingWord === item.french ||
-                              !!savedNewsWords[item.french] ||
-                              !ready
-                            }
-                            onClick={() => void addVocabulary(item)}
-                          >
-                            {savingWord === item.french ? (
-                              <LoadingIcon size={14} className="spin" />
-                            ) : savedNewsWords[item.french] ? (
-                              <CheckCircle2 size={15} />
-                            ) : (
-                              <AddIcon size={15} />
-                            )}
-                          </ControlButton>
-                        </article>
-                      ))
+              ) : (
+                <p className={n.quiet}>{emptyLine.questions}</p>
+              )
+            ) : pack ? (
+              rows().length ? (
+                <ToolRows rows={rows()} key={analysisTab} />
+              ) : (
+                <p className={n.quiet}>{emptyLine[analysisTab]}</p>
+              )
+            ) : null}
+            {analysisTab === "words" && wordCardPrompt && (
+              <div className={n.manual}>
+                <strong>Créer une fiche complète{pendingWordCard ? ` : ${pendingWordCard.french}` : ""}</strong>
+                <ManualExchange
+                  prompt={wordCardPrompt}
+                  response={wordCardResponse}
+                  setResponse={setWordCardResponse}
+                  placeholder="Collez la réponse complète de la fiche lexicale…"
+                />
+                <ControlButton
+                  variant="primary"
+                  size="row"
+                  disabled={!pendingWordCard || !wordCardResponse.trim() || savingWord === pendingWordCard?.french}
+                  icon={
+                    savingWord && pendingWordCard?.french === savingWord ? (
+                      <LoadingIcon size={iconSize.md} className="spin" />
                     ) : (
-                      <p className="easy-news-analysis-empty">
-                        Aucun mot repéré dans cet article.
-                      </p>
-                    )}
-                  </section>
-                )}
-                {analysisTab === "words" && wordCardPrompt && (
-                  <section className="easy-news-word-card-manual">
-                    <h3>Créer une fiche complète</h3>
-                    {pendingWordCard && (
-                      <p>
-                        Mot :{" "}
-                        <InteractiveFrench text={pendingWordCard.french} />
-                      </p>
-                    )}
-                    <ManualExchange
-                      prompt={wordCardPrompt}
-                      response={wordCardResponse}
-                      setResponse={setWordCardResponse}
-                      placeholder="Collez la réponse complète de la fiche lexicale…"
-                    />
-                    <ControlButton
-                      variant="primary"
-
-                      type="button"
-                      disabled={
-                        !pendingWordCard ||
-                        !wordCardResponse.trim() ||
-                        savingWord === pendingWordCard?.french
-                      }
-                      onClick={() =>
-                        pendingWordCard &&
-                        void addVocabulary(pendingWordCard, wordCardResponse)
-                      }
-                    >
-                      {savingWord && pendingWordCard?.french === savingWord ? (
-                        <LoadingIcon size={15} className="spin" />
-                      ) : (
-                        <SaveIcon size={15} />
-                      )}
-                      {savingWord && pendingWordCard?.french === savingWord
-                        ? "Création de la fiche…"
-                        : "Enregistrer la fiche complète"}
-                    </ControlButton>
-                  </section>
-                )}
-                {analysisTab === "verbs" && (
-                  <section className="easy-news-vocab">
-                    <div className="easy-news-subheading">
-                      <h3>Verbes en contexte</h3>
-                      <small>{verbs.length}</small>
-                    </div>
-                    {verbs.length ? (
-                      verbs.map((item, index) => (
-                        <article key={`${item.verb}-${index}`}>
-                          <div>
-                            <b>
-                              <InteractiveFrench text={item.verb} />
-                            </b>
-                            <div className="easy-news-analysis-item-meta">
-                              <small>
-                                <InteractiveFrench text={item.tense} />
-                              </small>
-                              <span className="easy-news-item-level">
-                                {item.cefrLevel}
-                              </span>
-                              <span className="easy-news-item-source">
-                                {sourceVersionLabel(item.sourceVersion)}
-                              </span>
-                            </div>
-                            <p>
-                              <InteractiveFrench text={item.explanation} />
-                            </p>
-                            <q>
-                              <InteractiveFrench text={item.quote} />
-                            </q>
-                          </div>
-                        </article>
-                      ))
-                    ) : (
-                      <p className="easy-news-analysis-empty">
-                        Aucun verbe repéré dans cet article.
-                      </p>
-                    )}
-                  </section>
-                )}
-                {analysisTab === "grammar" && (
-                  <section className="easy-news-phrases">
-                    <div className="easy-news-subheading">
-                      <h3>Grammaire en contexte</h3>
-                      <small>{grammarPoints.length}</small>
-                    </div>
-                    {grammarPoints.length ? (
-                      grammarPoints.map((item, index) => (
-                        <article key={`${item.point}-${index}`}>
-                          <div className="easy-news-analysis-item-heading">
-                            <b>
-                              <InteractiveFrench text={item.point} />
-                            </b>
-                            <span className="easy-news-item-level">
-                              {item.cefrLevel}
-                            </span>
-                          </div>
-                          <span className="easy-news-item-source">
-                            {sourceVersionLabel(item.sourceVersion)}
-                          </span>
-                          <p>
-                            <InteractiveFrench text={item.explanation} />
-                          </p>
-                          <q>
-                            <InteractiveFrench text={item.quote} />
-                          </q>
-                        </article>
-                      ))
-                    ) : (
-                      <p className="easy-news-analysis-empty">
-                        Aucun point de grammaire repéré dans cet article.
-                      </p>
-                    )}
-                  </section>
-                )}
-                {analysisTab === "connectors" && (
-                  <section className="easy-news-connectors">
-                    <div className="easy-news-subheading">
-                      <h3>Connecteurs logiques</h3>
-                      <small>{pack.connectors.length}</small>
-                    </div>
-                    {pack.connectors.length ? (
-                      pack.connectors.map((item, index) => (
-                        <article key={`${item.connector}-${index}`}>
-                          <div className="easy-news-analysis-item-heading">
-                            <b>
-                              <InteractiveFrench text={item.connector} />
-                            </b>
-                            <span className="easy-news-item-level">
-                              {item.cefrLevel}
-                            </span>
-                          </div>
-                          <span>
-                            <InteractiveFrench text={item.category} />
-                          </span>
-                          <small className="easy-news-item-source">
-                            {sourceVersionLabel(item.sourceVersion)}
-                          </small>
-                          <p>
-                            <InteractiveFrench text={item.explanation} />
-                          </p>
-                          <small>
-                            <strong>
-                              <InteractiveFrench text={item.quote} />
-                            </strong>
-                          </small>
-                        </article>
-                      ))
-                    ) : (
-                      <p className="easy-news-analysis-empty">
-                        Aucun connecteur repéré dans cet article.
-                      </p>
-                    )}
-                  </section>
-                )}
-                {analysisTab === "phrases" && (
-                  <section className="easy-news-phrases">
-                    <div className="easy-news-subheading">
-                      <h3>Locutions et expressions</h3>
-                      <small>{pack.keyPhrases.length}</small>
-                    </div>
-                    {pack.keyPhrases.length ? (
-                      pack.keyPhrases.map((item) => (
-                        <article key={item.phrase}>
-                          <div className="easy-news-analysis-item-heading">
-                            <b>
-                              <strong>
-                                <InteractiveFrench text={item.phrase} />
-                              </strong>
-                            </b>
-                            <span className="easy-news-item-level">
-                              {item.cefrLevel}
-                            </span>
-                          </div>
-                          <span className="easy-news-item-source">
-                            {sourceVersionLabel(item.sourceVersion)}
-                          </span>
-                          <p>
-                            <InteractiveFrench text={item.explanation} />
-                          </p>
-                        </article>
-                      ))
-                    ) : (
-                      <p className="easy-news-analysis-empty">
-                        Aucune locution repérée dans cet article.
-                      </p>
-                    )}
-                  </section>
-                )}
-                {analysisTab === "questions" && (
-                  <section className="easy-news-quiz">
-                    <NewsQuiz
-                      storyId={story.id}
-                      questions={pack.questions}
-                      answers={answers}
-                      completed={!!story.completedAt}
-                      onError={setError}
-                    />
-                  </section>
-                )}
+                      <SaveIcon size={iconSize.md} />
+                    )
+                  }
+                  onClick={() => pendingWordCard && void addVocabulary(pendingWordCard, wordCardResponse)}
+                >
+                  {savingWord && pendingWordCard?.french === savingWord
+                    ? "Création de la fiche…"
+                    : "Enregistrer la fiche complète"}
+                </ControlButton>
               </div>
-            </>
-          )}
+            )}
+          </Surface>
+        )}
+      </div>
+      {(error || notice) && (
+        <div className={n.messages}>
           {error && <ErrorMessage message={error} />}
           {notice && (
-            <p className="easy-news-success" role="status">
-              <CheckCircle2 size={14} /> {notice}
+            <p className={n.noticeOk} role="status">
+              <SelectedIcon size={iconSize.sm} aria-hidden="true" /> {notice}
             </p>
           )}
-        </aside>
-      </div>
+        </div>
+      )}
+      <Dialog
+        open={videoOpen}
+        onClose={() => setVideoOpen(false)}
+        title="La vidéo de l’article"
+        description={`Publiée par ${story.sourceName}`}
+        icon={<VideoIcon size={iconSize.lg} />}
+        size="wide"
+        closeButton
+      >
+        {videoUrl && (
+          <video className={n.video} controls playsInline preload="metadata" poster={imageUrl || undefined}>
+            <source src={videoUrl} />
+            Votre navigateur ne prend pas en charge la vidéo.
+          </video>
+        )}
+      </Dialog>
     </div>,
+  );
+}
+
+type ToolRowData = {
+  id: string;
+  term: string;
+  level: string;
+  kind: string;
+  version: string;
+  line: string;
+  quote?: string;
+  action?: ReactNode;
+};
+
+/** The panel's rows (12.17, as in the lesson desk): a quiet line each, opening in place for its quote. */
+function ToolRows({ rows }: { rows: ToolRowData[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className={n.rows}>
+      {rows.map((row) => {
+        const isOpen = open === row.id;
+        return (
+          <div key={row.id} className={n.row} data-open={isOpen || undefined}>
+            <div className={n.rowHead}>
+              <SurfaceButton className={n.rowButton} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : row.id)}>
+                <span className={n.term}>
+                  <InteractiveFrench text={row.term} /> <Badge>{row.level}</Badge>
+                </span>
+                <span className={n.kind}>
+                  {row.kind} · {row.version}
+                </span>
+                <span className={n.line}>
+                  <InteractiveFrench text={row.line} />
+                </span>
+                {row.quote && <DisclosureIcon size={iconSize.sm} className={n.disclosure} aria-hidden="true" />}
+              </SurfaceButton>
+              {row.action}
+            </div>
+            {isOpen && row.quote && (
+              <q className={`${n.quote} motion-unfold`}>
+                <InteractiveFrench text={row.quote} />
+              </q>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
