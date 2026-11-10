@@ -13,6 +13,7 @@ export async function clearLandings() {
   await db.writingSubmission.deleteMany({});
   await db.writingDraft.deleteMany({});
   await db.writingPrompt.deleteMany({});
+  await db.lessonPart.deleteMany({});
   await db.practiceSession.deleteMany({
     where: { kind: { in: ["competency_exam_set", "competency_exam_attempt", "reading_exam_set", "reading_exam_attempt"] } },
   });
@@ -93,6 +94,38 @@ export async function seedLandings(amount: "many" | "few" | "none" = "many") {
         },
       });
   if (amount === "few") return;
+  // Lessons made through the build (7.6): one stopped before its questions (it can't be studied),
+  // one with its questions but stopped before the rest (ready in part), and a reading lesson with
+  // no text and no build, which the reading landing has always hidden.
+  const stopped = await db.lesson.create({
+    data: {
+      title: "Podcast : les métiers de demain", sourceType: "youtube", primarySkill: "listening", cefrLevel: "B2",
+      rawText: "Un texte.", analysisStatus: "pending", sourceUrl: "https://www.youtube.com/watch?v=x", createdAt: ago(1),
+    },
+  });
+  await db.lessonPart.createMany({
+    data: [
+      { lessonId: stopped.id, part: "source", status: "done" },
+      { lessonId: stopped.id, part: "questions", status: "failed", error: "test" },
+      { lessonId: stopped.id, part: "translations", status: "pending" },
+    ],
+  });
+  const partial = await db.lesson.create({
+    data: {
+      title: "Article : la ville à vélo", sourceType: "url", primarySkill: "reading", cefrLevel: "B1",
+      rawText: "Un texte assez long pour être lu.", analysisStatus: "ready", createdAt: ago(1),
+    },
+  });
+  await db.lessonPart.createMany({
+    data: [
+      { lessonId: partial.id, part: "source", status: "done" },
+      { lessonId: partial.id, part: "questions", status: "done" },
+      { lessonId: partial.id, part: "vocabulary", status: "failed", error: "test" },
+    ],
+  });
+  await db.lesson.create({
+    data: { title: "Brouillon vide", sourceType: "text", primarySkill: "reading", rawText: "", createdAt: ago(0) },
+  });
   for (const [skill, exam, scope, level, count] of [
     ["listening", "tcf", "full", "", 39],
     ["listening", "tef", "series", "B1", 10],

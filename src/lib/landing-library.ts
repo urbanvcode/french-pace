@@ -8,10 +8,12 @@ export type LibraryQuery = {
   level: string;
   task: string;
   format: "" | "lesson" | "exam";
+  /** Exam sets only: a complete exam, or a series or extract. */
+  scope: "" | "full" | "series";
   sort: "newest" | "oldest" | "title";
 };
 
-export const emptyQuery: LibraryQuery = { text: "", exam: "", level: "", task: "", format: "", sort: "newest" };
+export const emptyQuery: LibraryQuery = { text: "", exam: "", level: "", task: "", format: "", scope: "", sort: "newest" };
 
 const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const levelRank = (level: string) => {
@@ -25,7 +27,38 @@ export const statusLabel: Record<LandingStatus, string> = {
   done: "Faite",
   preparing: "En préparation",
   partial: "Prête en partie",
+  failed: "Préparation arrêtée",
 };
+
+/** What the server knows about a lesson's build (7.6): its parts, its text, and whether it runs now. */
+export type BuildFacts = {
+  analysisStatus: string;
+  hasText: boolean;
+  /** Something is running for it right now. */
+  building: boolean;
+  /** Only lessons made through the build have rows; older lessons have none. */
+  parts: Array<{ part: string; status: string }>;
+};
+
+const finished = (status: string) => status === "done" || status === "too_short";
+
+/**
+ * Where a lesson stands (12.2). A lesson made through the build is « en préparation » while it runs;
+ * stopped or failed before its text or questions, it can't be studied, so it is « arrêtée » with a
+ * retry; stopped later, it is « prête en partie » and can still be retried. An older lesson marked
+ * pending is analysed when opened, so it is simply « à faire ».
+ */
+export function lessonStanding(facts: BuildFacts, quizDone: boolean): { status: LandingStatus; retry: boolean } {
+  if (facts.parts.length) {
+    if (facts.building) return { status: "preparing", retry: false };
+    const essential = facts.parts.filter((p) => p.part === "source" || p.part === "questions");
+    if (!facts.hasText || essential.some((p) => !finished(p.status))) return { status: "failed", retry: true };
+    if (facts.parts.some((p) => !finished(p.status)))
+      return { status: quizDone ? "done" : "partial", retry: true };
+  }
+  if (quizDone) return { status: "done", retry: false };
+  return { status: facts.analysisStatus === "partial" ? "partial" : "new", retry: false };
+}
 
 /** The options a filter can offer, from what the library holds. */
 export function libraryOptions(items: LandingItem[]) {
@@ -49,7 +82,8 @@ export function filterLibrary(items: LandingItem[], query: LibraryQuery) {
         (!query.exam || item.exam === query.exam) &&
         (!query.level || item.level.toUpperCase() === query.level.toUpperCase()) &&
         (!query.task || item.task === query.task || !!item.tasks?.includes(query.task)) &&
-        (!query.format || item.format === query.format),
+        (!query.format || item.format === query.format) &&
+        (!query.scope || (item.format === "exam" && (query.scope === "full") === (item.scope === "full"))),
     )
     .sort((a, b) => {
       if (query.sort === "title")
@@ -60,7 +94,7 @@ export function filterLibrary(items: LandingItem[], query: LibraryQuery) {
 }
 
 export const isActive = (query: LibraryQuery) =>
-  !!(query.text.trim() || query.exam || query.level || query.task || query.format);
+  !!(query.text.trim() || query.exam || query.level || query.task || query.format || query.scope);
 
 /** What to pick up first: work in progress, then the newest ready item not yet done. */
 export function resumeList(items: LandingItem[], count = 3) {

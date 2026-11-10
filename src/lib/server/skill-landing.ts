@@ -2,6 +2,8 @@ import "server-only";
 import { db } from "@/lib/db";
 import { examFormatFromTags } from "@/lib/library-search";
 import { getExamLibraryItems } from "@/lib/server/exam-library";
+import { isBuilding } from "@/lib/lesson-build";
+import { lessonStanding } from "@/lib/landing-library";
 
 export type LandingSkill = "listening" | "reading" | "writing";
 
@@ -10,7 +12,7 @@ export type LandingSkill = "listening" | "reading" | "writing";
  * correction; it does not record where someone stopped inside a lesson, so a lesson is « new »
  * until its quiz is answered.
  */
-export type LandingStatus = "new" | "started" | "done" | "preparing" | "partial";
+export type LandingStatus = "new" | "started" | "done" | "preparing" | "partial" | "failed";
 
 export type LandingItem = {
   id: string;
@@ -35,6 +37,8 @@ export type LandingItem = {
   /** When the learner last did something with it, for « Reprendre ». */
   touchedAt: string;
   searchText: string;
+  /** A lesson whose build stopped: the landing offers to try again what isn't done. */
+  retry?: boolean;
 };
 
 export type LandingData = {
@@ -92,8 +96,10 @@ async function examItems(skill: LandingSkill): Promise<LandingItem[]> {
 
 async function lessonItems(skill: "listening" | "reading", exclude: Set<string>): Promise<LandingItem[]> {
   const lessons = await db.lesson.findMany({
-    where: { primarySkill: skill, ...(skill === "reading" ? { rawText: { not: "" } } : {}) },
+    // Reading always hid lessons with no text; one being built (or stopped) has its parts, and shows.
+    where: { primarySkill: skill, ...(skill === "reading" ? { OR: [{ rawText: { not: "" } }, { parts: { some: {} } }] } : {}) },
     orderBy: { createdAt: "desc" },
+    include: { parts: { select: { part: true, status: true } } },
   });
   const shown = lessons.filter((lesson) => !exclude.has(lesson.id));
   const attempts = shown.length
@@ -105,8 +111,10 @@ async function lessonItems(skill: "listening" | "reading", exclude: Set<string>)
   return shown.map((lesson) => {
     const mine = attempts.filter((attempt) => attempt.lessonId === lesson.id);
     const last = mine[0];
-    const status: LandingStatus =
-      lesson.analysisStatus === "pending" ? "preparing" : last ? "done" : lesson.analysisStatus === "partial" ? "partial" : "new";
+    const { status, retry } = lessonStanding(
+      { analysisStatus: lesson.analysisStatus, hasText: !!lesson.rawText.trim(), building: isBuilding(lesson.id), parts: lesson.parts },
+      !!last,
+    );
     const exam = examFormatFromTags(lesson.tagsJson);
     return {
       id: lesson.id,
@@ -123,13 +131,14 @@ async function lessonItems(skill: "listening" | "reading", exclude: Set<string>)
       createdAt: iso(lesson.createdAt),
       touchedAt: iso(last?.createdAt ?? lesson.createdAt),
       searchText: `${lesson.sourceType} ${exam ?? ""}`,
+      ...(retry ? { retry } : {}),
     };
   });
 }
 
-async function writingItems(): Promise<LandingItem[]> {
+async function writingItems(lessonId?: string): Promise<LandingItem[]> {
   const prompts = await db.writingPrompt.findMany({
-    where: { generated: true },
+    where: { generated: true, ...(lessonId ? { lessonId } : {}) },
     orderBy: { createdAt: "desc" },
     include: {
       draft: { select: { text: true, updatedAt: true } },
@@ -181,10 +190,13 @@ async function writingItems(): Promise<LandingItem[]> {
   });
 }
 
-/** Everything a skill landing shows, from the same tables the current pages read. */
-export async function getSkillLanding(skill: LandingSkill): Promise<LandingData> {
+/**
+ * Everything a skill landing shows, from the same tables the older pages read. `lessonId` keeps the
+ * writing landing's « exercises of this lesson » view (`/writing?lesson=`).
+ */
+export async function getSkillLanding(skill: LandingSkill, { lessonId }: { lessonId?: string } = {}): Promise<LandingData> {
   const exams = await examItems(skill);
   const examIds = new Set(exams.map((item) => item.id.replace(/^exam:/, "")));
-  const own = skill === "writing" ? await writingItems() : await lessonItems(skill, examIds);
+  const own = skill === "writing" ? await writingItems(lessonId) : await lessonItems(skill, examIds);
   return { skill, items: [...exams, ...own] };
 }
