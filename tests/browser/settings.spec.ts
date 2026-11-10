@@ -191,15 +191,25 @@ for (const theme of ["light", "dark"]) {
         const bar = page.locator("[data-page=settings] [role=tablist]").nth(1);
         const tabs = bar.getByRole("tab");
         await expect(tabs).toHaveCount(8);
+        // On arrival the selected section's tab is in full view, not cut at either edge.
+        expect(
+          await tabs.first().evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            const frame = el.closest("[role=tablist]")!.getBoundingClientRect();
+            return box.left >= frame.left - 1 && box.right <= frame.right + 1;
+          }),
+          `${language} at ${width}: the selected tab on arrival`,
+        ).toBe(true);
         for (let index = 0; index < 8; index++) {
           // Reach it as a learner would: the scroll buttons when the row is cut, else directly.
           const tab = tabs.nth(index);
-          const next = page.getByRole("button", { name: /^(Défiler vers la droite|Scroll right)$/ });
+          const next = bar.locator("xpath=..").getByRole("button", { name: /^(Défiler vers la droite|Scroll right)$/ });
+          const previous = bar.locator("xpath=..").getByRole("button", { name: /^(Défiler vers la gauche|Scroll left)$/ });
           for (let tries = 0; tries < 6; tries++) {
             const box = await tab.boundingBox();
             const frame = await bar.boundingBox();
             if (box && frame && box.x >= frame.x - 1 && box.x + box.width <= frame.x + frame.width + 1) break;
-            await next.click();
+            await (box && frame && box.x < frame.x ? previous : next).click();
             await page.waitForTimeout(400);
           }
           await tab.click();

@@ -105,9 +105,6 @@
   color: var(--ink);
   box-shadow: inset 0 -2px 0 var(--action);
 }
-.plain {
-  display: contents;
-}
 /* A row too long for its place (12.10): scroll buttons either side, a fade at each cut edge. */
 .scroller {
   display: flex;

@@ -40,13 +40,19 @@ export default function Tabs<T extends string>({
   /** The two scroll buttons' names, shown only when the options don't fit. */
   scrollLabels?: [string, string];
 }) {
-  const bar = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement | null>(null);
+  // The bar moves into a scroller when it overflows, so the effects follow the element itself.
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const setBar = (node: HTMLDivElement | null) => {
+    bar.current = node;
+    setElement(node);
+  };
   const enabled = items.filter((item) => !item.disabled);
   // When the options don't fit (12.10): the row scrolls, fades at a cut edge, shows two small
   // scroll buttons, and keeps the selected tab in view, so every option stays reachable.
   const [cut, setCut] = useState({ start: false, end: false });
   useEffect(() => {
-    const el = bar.current;
+    const el = element;
     if (!el) return;
     const measure = () => {
       const start = el.scrollLeft > 1;
@@ -61,16 +67,16 @@ export default function Tabs<T extends string>({
       el.removeEventListener("scroll", measure);
       observer.disconnect();
     };
-  }, [items.length]);
+  }, [element, items.length]);
   useEffect(() => {
-    const el = bar.current;
+    const el = element;
     const tab = el?.querySelector<HTMLElement>(`[data-tab="${value}"]`);
     if (!el || !tab || el.scrollWidth <= el.clientWidth) return;
-    const left = tab.offsetLeft - el.offsetLeft;
-    if (left < el.scrollLeft) el.scrollLeft = left - 8;
-    else if (left + tab.offsetWidth > el.scrollLeft + el.clientWidth)
-      el.scrollLeft = left + tab.offsetWidth - el.clientWidth + 8;
-  }, [value]);
+    const box = tab.getBoundingClientRect();
+    const frame = el.getBoundingClientRect();
+    if (box.left < frame.left) el.scrollLeft += box.left - frame.left - 8;
+    else if (box.right > frame.right) el.scrollLeft += box.right - frame.right + 8;
+  }, [value, element]);
   const scrollBy = (direction: 1 | -1) =>
     bar.current?.scrollBy({ left: direction * bar.current.clientWidth * 0.7, behavior: "smooth" });
   const overflowing = cut.start || cut.end;
@@ -94,7 +100,7 @@ export default function Tabs<T extends string>({
 
   const tablist = (
     <div
-      ref={bar}
+      ref={setBar}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
@@ -122,20 +128,17 @@ export default function Tabs<T extends string>({
       ))}
     </div>
   );
-  // The wrapper is always there (display: contents when it fits), so the bar is never remounted.
+  // Fits: the bar alone, exactly as before. Cut: the bar between two scroll buttons.
+  if (!overflowing) return tablist;
   return (
-    <div className={overflowing ? `${s.scroller} ${className}` : s.plain}>
-      {overflowing && (
-        <ControlButton variant="icon" size="row" tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
-          <PreviousIcon size={iconSize.md} />
-        </ControlButton>
-      )}
+    <div className={`${s.scroller} ${className}`}>
+      <ControlButton variant="icon" size="row" tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
+        <PreviousIcon size={iconSize.md} />
+      </ControlButton>
       {tablist}
-      {overflowing && (
-        <ControlButton variant="icon" size="row" tooltip={scrollLabels[1]} disabled={!cut.end} tabIndex={-1} onClick={() => scrollBy(1)}>
-          <NextIcon size={iconSize.md} />
-        </ControlButton>
-      )}
+      <ControlButton variant="icon" size="row" tooltip={scrollLabels[1]} disabled={!cut.end} tabIndex={-1} onClick={() => scrollBy(1)}>
+        <NextIcon size={iconSize.md} />
+      </ControlButton>
     </div>
   );
 }
