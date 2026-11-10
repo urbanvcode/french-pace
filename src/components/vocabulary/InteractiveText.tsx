@@ -732,6 +732,8 @@ export default function InteractiveText({
           canonical: builtIn.canonical,
           translation: builtIn.english,
           formLabel: builtIn.label,
+          // What the pronoun stands for (« y = à + une chose, ou un lieu »), under the label.
+          contextLabel: builtIn.note,
           loading: false,
         });
         return;

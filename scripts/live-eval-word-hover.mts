@@ -123,7 +123,7 @@ async function hover(word: string, sentence: string, nearby?: Nearby): Promise<{
   const number = frenchQuantity(word);
   if (number) return { shown: { canonical: number.text, translation: number.spoken, contextLabel: number.label, source: "number" }, getMs: null, localMs: performance.now() - started };
   const builtIn = frenchFunctionGloss(word, lexicalContext, nearby?.around);
-  if (builtIn) return { shown: { canonical: builtIn.canonical, translation: builtIn.english, formLabel: builtIn.label, source: "function-word" }, getMs: null, localMs: performance.now() - started };
+  if (builtIn) return { shown: { canonical: builtIn.canonical, translation: builtIn.english, formLabel: builtIn.label, contextLabel: builtIn.note, source: "function-word" }, getMs: null, localMs: performance.now() - started };
   const localMs = performance.now() - started;
   // lookupWord: the same cut again, then the GET.
   const context = sentenceContext(lexicalContext, word).slice(0, 1200);

@@ -129,3 +129,44 @@ test("the construction orders verb readings: participle after an auxiliary, impe
   const [explique] = await verb("explique", "Nous avons mis en place ce système, explique Pierre");
   assert.ok(!explique.features.includes("impératif") || explique.features.includes("indicatif"));
 });
+
+test("object pronouns: y, en, lui, leur, me, te, se, nous, vous — COD, COI, reflexive, stressed, subject", () => {
+  const read = (sentence: string, word: string) => {
+    const at = sentence.toLocaleLowerCase("fr").search(new RegExp(`(?<![\p{L}])${word.replace(/'/g, "['’]")}${word.endsWith("'") ? "" : "(?![\p{L}])"}`, "u"));
+    return frenchFunctionGloss(word, sentence, aroundOf(sentence.slice(0, at), sentence.slice(at + word.length)));
+  };
+  const label = (sentence: string, word: string) => read(sentence, word)?.label ?? "";
+  // y and en, with what they stand for.
+  assert.equal(label("J'y vais demain.", "y"), "pronom adverbial");
+  assert.match(read("Il y pense souvent.", "y")!.note!, /à \+ une chose, ou un lieu/u);
+  assert.match(read("J'en veux encore.", "en")!.note!, /de \+/u);
+  // lui and leur: COI before a verb, stressed after a preposition, after c'est, alone or with aussi.
+  assert.match(label("Je lui parle chaque semaine.", "lui"), /COI/u);
+  assert.match(label("Cela lui a souvent réussi.", "lui"), /COI/u);
+  assert.match(label("Je pars avec lui.", "lui"), /tonique/u);
+  assert.match(label("C'est lui qui a gagné.", "lui"), /tonique/u);
+  assert.match(label("Lui, il ne dit rien.", "lui"), /tonique/u);
+  assert.match(label("Il a été élu, lui aussi, député.", "lui"), /tonique/u);
+  assert.match(label("Il leur répond tout de suite.", "leur"), /COI/u);
+  assert.match(label("Leur maison est grande.", "leur"), /déterminant possessif/u);
+  // me, te, nous, vous: COI with a verb built with à, COD with a direct verb, honest otherwise.
+  assert.match(label("Il me parle doucement.", "me"), /\(COI\)/u);
+  assert.match(label("Elle me regarde sans rien dire.", "me"), /\(COD\)/u);
+  assert.match(label("Il m'a téléphoné hier.", "m'"), /\(COI\)/u);
+  assert.match(label("Je t'attends devant la gare.", "t'"), /\(COD\)/u);
+  assert.match(label("Il me pèse.", "me"), /COD ou COI/u);
+  assert.match(label("Je me lave.", "me"), /réfléchi/u);
+  assert.match(label("Il se lave les mains.", "se"), /réfléchi/u);
+  assert.match(label("Elle s'habille vite.", "s'"), /réfléchi/u);
+  assert.match(label("Nous partons demain.", "nous"), /sujet/u);
+  assert.match(label("Il nous écrit une lettre.", "nous"), /\(COI\)/u);
+  assert.match(label("Frédéric Charles nous appelle de Tokyo.", "nous"), /\(COD\)/u);
+  assert.match(label("Je ne veux rien ; vous avez trop parlé.", "vous"), /sujet/u);
+  assert.match(label("On vous attend.", "vous"), /\(COD\)/u);
+  assert.match(label("Nous nous levons tôt.", "nous"), /sujet/u);
+  assert.match(label("Il part sans nous.", "nous"), /tonique/u);
+  // le, la, les after a name inside the sentence; not after a preposition, nor before a date.
+  assert.match(label("Hier, Marie le voit encore.", "le"), /complément d'objet direct/u);
+  assert.match(label("Il arrive à Paris le 14 juillet.", "le"), /^article/u);
+  assert.match(label("Paul prend le train.", "le"), /^article/u);
+});

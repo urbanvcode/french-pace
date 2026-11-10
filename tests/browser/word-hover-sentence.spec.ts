@@ -57,7 +57,7 @@ test("hover and the check send the hovered word's own sentence, not its first ma
 test("the popup labels « le » by its sentence, a locution as one, and a capitalised name", async ({ page }) => {
   // After a subject pronoun « le » is the object; after a noun subject the rule can't tell
   // (« Le chat le voit »), a known limit, so the sentence uses « je ».
-  const definition = "Le chat dort ; je le vois à côté de Lula.";
+  const definition = "Le chat dort ; je le vois à côté de Lula. Il lui parle.";
   await page.route("**/api/providers", (route) => route.fulfill({ json: [{ id: "gemini", configured: true }] }));
   await page.route("**/api/vocabulary/search*", (route) =>
     route.request().method() === "POST"
@@ -81,4 +81,9 @@ test("the popup labels « le » by its sentence, a locution as one, and a capita
   await page.mouse.move(0, 0);
   await word(/^Lula$/).hover();
   await expect(hover).toContainText("nom propre");
+  // H.1 part 5: a pronoun says its function, and in one line what it stands for.
+  await page.mouse.move(0, 0);
+  await word(/^lui$/).hover();
+  await expect(hover).toContainText("complément d'objet indirect (COI)");
+  await expect(hover).toContainText("Lui = à + une personne");
 });

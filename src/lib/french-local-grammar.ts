@@ -7,10 +7,21 @@
 // To extend: add a phrase to EXPRESSIONS (with its kind and gloss), or a word to the rules in
 // functionWordInContext. tests/h1-local-grammar.test.ts covers every rule.
 
-export type Gloss = { canonical: string; label: string; english: string };
+/** `note`: one short line on what the word stands for (« y = à + une chose, ou un lieu »). */
+export type Gloss = { canonical: string; label: string; english: string; note?: string };
 
 /** The words around the hovered one in its sentence, lower-cased, nearest first. */
-export type Around = { before: string[]; after: string; afterIsEnd: boolean; next: string[]; afterToken: string };
+export type Around = {
+  before: string[];
+  after: string;
+  afterIsEnd: boolean;
+  next: string[];
+  afterToken: string;
+  /** Nothing before, or punctuation right before: the word opens a clause. */
+  beforeIsStart: boolean;
+  /** The word right before is capitalised and isn't the first of its sentence: a name. */
+  previousIsName: boolean;
+};
 
 const wordPattern = /[\p{L}\p{M}\p{N}]+(?:['’](?=[\p{L}])|['’](?![\p{L}]))?/gu;
 /** Split the text before and after the hovered word into nearby words. */
@@ -21,11 +32,21 @@ export function aroundOf(before: string, after: string): Around {
   return {
     before: words(before).reverse(),
     after: words(afterText)[0] ?? "",
-    next: words(afterText).slice(0, 3),
+    next: words(afterText).slice(0, 5),
     afterIsEnd: /^\s*(?:[.,;:!?»)…]|$)/u.test(afterText),
     // The next word with its hyphens: « as-tu », « a-t-il ».
     afterToken: afterText.match(/^\s*([\p{L}\p{M}'-]+)/u)?.[1] ?? "",
+    beforeIsStart: /(?:^|[.,;:!?«»()\n—–])\s*$/u.test(before),
+    previousIsName: previousIsName(before),
   };
+}
+
+/** « Marie le… »: the last word is capitalised, and something other than a sentence start precedes it. */
+function previousIsName(before: string) {
+  const match = /([\p{Lu}][\p{L}\p{M}-]*)\s*$/u.exec(before);
+  if (!match) return false;
+  const earlier = before.slice(0, match.index);
+  return /[\p{L}\p{M}\p{N},]\s*$/u.test(earlier) && !/[.!?«]\s*$/u.test(earlier);
 }
 
 const subjects = new Set(["je", "j'", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles"]);
@@ -39,7 +60,37 @@ export const PRENOMINAL_ADJECTIVES = new Set(
 /** Verbs built with « de », after which « du, des, de la » are « de » + article: « il revient du travail ». */
 const takesDe = /^(?:vien|vienn|venu|venir|revien|revienn|revenu|revenir|sor[st]?|sortent|sortir|sorti|par[st]|partent|partir|parti|parl|souvien|occup|profit|dépend|rêv|discut|chang|manqu|approch|éloign|méfi|moqu)/u;
 
-const gloss = (canonical: string, label: string, english: string): Gloss => ({ canonical, label, english });
+const gloss = (canonical: string, label: string, english: string, note?: string): Gloss =>
+  note ? { canonical, label, english, note } : { canonical, label, english };
+
+const PREPOSITIONS = new Set("à de d' avec pour sans chez par sur sous vers contre entre après avant devant derrière selon malgré pendant depuis dès envers parmi comme".split(" "));
+const AUXILIARIES = new Set("a ai as avons avez ont avait avais avions aviez avaient aura aurai auras aurons aurez auront aurait auraient est suis es sommes êtes sont était étais étaient sera seront serait".split(" "));
+const OBJECT_CLITICS = new Set(["le", "la", "les", "l'", "lui", "leur", "y", "en", "ne", "n'", "pas"]);
+/** Verbs built with « à » + a person: me, te, nous, vous before them are COI (« il me parle »). */
+const VERBS_WITH_A = /^(?:parl|téléphon|répond|répon[ds]|plai|plaî|demand|dis$|dit$|dites$|dire|disent|disait|dirai|donn|écri|enverr|envoi|envoy|montr|expliqu|offr|offer|prêt|racont|ressembl|obéi|appart|manqu|souri|ment|conseill|permet|permi|promet|promi|propos|apprend|appri|annonc|confi|apport|achet|vend|interdi|pardonn|souhait)/u;
+/** Verbs taking a direct object: me, te, nous, vous before them are COD (« elle me regarde »). */
+const VERBS_DIRECT = /^(?:regard|attend|invit|voi[st]?$|voient|voy|vu$|verr|aim|appel|aid|écout|connai|connu|rencontr|cherch|trouv|laiss|emmèn|emmen|accompagn|remerci|félicit|entend|comprend|compren|compri|suiv|réveill|accueill|préven|prévien|avert|critiqu|soutien|soutenu|défend|protèg|protég|attir|inquièt|inquiét|énerv|ennui|dérang|gên|touch|bless|perd|quitt|retrouv|reconn|surpren|accus|arrêt|interrog|convainc|persuad)/u;
+const NOTE_REFLEXIVE = "Réfléchi : le sujet lui-même, ou l'un l'autre (ils se parlent).";
+const NOTE_COI = "COI : à + la personne (parler à quelqu'un).";
+const NOTE_COD = "COD : la personne visée directement (voir quelqu'un).";
+const NOTE_UNKNOWN = "COD ou COI selon le verbe : COI si l'on dit « verbe à quelqu'un ».";
+const NOTE_STRESSED = "Forme tonique : après une préposition, après « c'est », ou pour insister.";
+
+/** The verb a clitic belongs to: the next word, past other clitics and an auxiliary. */
+function verbAfter(around: Around) {
+  const words = around.next.filter((word) => !OBJECT_CLITICS.has(word));
+  return AUXILIARIES.has(words[0] ?? "") ? (words[1] ?? words[0] ?? "") : (words[0] ?? "");
+}
+/** COD or COI for me, te, nous, vous before a verb, from how the verb is built; honest when unknown. */
+function objectPronoun(word: string, around: Around, english: string): Gloss {
+  const verb = verbAfter(around);
+  const shown = word.replace(/'$/u, "e");
+  if (VERBS_WITH_A.test(verb))
+    return gloss(shown, "pronom personnel complément d'objet indirect (COI)", `(to) ${english}`, NOTE_COI);
+  if (VERBS_DIRECT.test(verb))
+    return gloss(shown, "pronom personnel complément d'objet direct (COD)", english, NOTE_COD);
+  return gloss(shown, "pronom personnel · COD ou COI selon le verbe", `${english} / to ${english}`, NOTE_UNKNOWN);
+}
 
 /** The words around the first whole-word occurrence of `word` in `context`; undefined when it isn't there. */
 export function aroundInContext(context: string, word: string): Around | undefined {
@@ -75,15 +126,53 @@ export function functionWordInContext(word: string, around: Around): Gloss | und
     case "les":
     case "l'": {
       const english = { le: "him / it", la: "her / it", les: "them", "l'": "him / her / it" }[word];
-      if (afterSubjectOrClitic || verbAfterHyphen)
-        return gloss(word, "pronom personnel complément d'objet direct", english);
+      // « Marie le voit »: after a name not after a preposition (« à Paris le 14 » stays an article).
+      const nameSubject = around.previousIsName && !PREPOSITIONS.has(earlier) && !/^\d/u.test(after);
+      if (afterSubjectOrClitic || verbAfterHyphen || nameSubject)
+        return gloss(word, "pronom personnel complément d'objet direct", english, "Le / la / les : le complément direct, déjà nommé.");
       const gender = { le: "masculin singulier", la: "féminin singulier", les: "pluriel", "l'": "élidé devant une voyelle" }[word];
       return gloss(word, `article défini · ${gender}`, "the");
     }
     case "leur":
-      return pronounTrigger.has(previous)
-        ? gloss("leur", "pronom personnel complément indirect", "(to) them")
+      return pronounTrigger.has(previous) || /^(?:cela|ça|qui|on|ce)$/u.test(previous) || AUXILIARIES.has(after)
+        ? gloss("leur", "pronom personnel complément d'objet indirect (COI)", "(to) them", "Leur = à + eux, à + elles.")
         : gloss("leur", "déterminant possessif · nom singulier", "their");
+    case "lui": {
+      // « avec lui », « c'est lui », « Lui, il… », « lui aussi »: the stressed form.
+      if (PREPOSITIONS.has(previous) || (previous === "est" && earlier === "c'") || /^(?:aussi|même|seul|seule|non)$/u.test(after) || (around.beforeIsStart && around.afterIsEnd))
+        return gloss("lui", "pronom personnel tonique", "him / he (stressed)", NOTE_STRESSED);
+      if (pronounTrigger.has(previous) || /^(?:cela|ça|qui|on|ce)$/u.test(previous) || (!around.afterIsEnd && !articles.has(after)))
+        return gloss("lui", "pronom personnel complément d'objet indirect (COI)", "(to) him / (to) her", "Lui = à + une personne (à lui, à elle).");
+      return undefined;
+    }
+    case "y":
+      return gloss("y", "pronom adverbial", "there; to it, about it", "Y = à + une chose, ou un lieu.");
+    case "me":
+    case "te":
+    case "m'":
+    case "t'": {
+      const person = word.startsWith("m") ? "je" : "tu";
+      const english = person === "je" ? "me" : "you";
+      if (previous === person || (person === "je" && previous === "j'"))
+        return gloss(word.replace(/'$/u, "e"), "pronom réfléchi", person === "je" ? "myself" : "yourself", NOTE_REFLEXIVE);
+      return objectPronoun(word, around, english);
+    }
+    case "se":
+    case "s'":
+      return gloss("se", "pronom réfléchi", "himself / herself / itself / themselves; each other", NOTE_REFLEXIVE);
+    case "nous":
+    case "vous": {
+      const english = word === "nous" ? "us" : "you";
+      if (previous === word)
+        return gloss(word, "pronom réfléchi", word === "nous" ? "ourselves; each other" : "yourself, yourselves; each other", NOTE_REFLEXIVE);
+      if (PREPOSITIONS.has(previous)) return gloss(word, "pronom personnel tonique", english, NOTE_STRESSED);
+      // Subject: at a clause's start, after a conjunction, or before a verb that agrees with it.
+      const agrees = word === "nous" ? /(?:ons|sommes)$/u.test(after) : /(?:ez|êtes|dites|faites)$/u.test(after);
+      const afterConjunction = /^(?:et|mais|ou|que|qu'|quand|si|comme|où|car|donc|lorsque|puisque)$/u.test(previous);
+      const object = pronounTrigger.has(previous) || /^(?:cela|ça|qui|ce)$/u.test(previous) || (!around.beforeIsStart && !afterConjunction && !agrees);
+      if (!object) return gloss(word, "pronom personnel sujet", word === "nous" ? "we" : "you");
+      return objectPronoun(word, around, english);
+    }
     case "ce":
       if (/^(?:que|qu'|qui|dont|est|sont|sera|serait|seront|fut|était|étaient|soit|sont|doit|peut|semble)$/u.test(after))
         return gloss("ce", "pronom démonstratif neutre", "it / that / what (ce que, ce qui)");
@@ -112,7 +201,7 @@ export function functionWordInContext(word: string, around: Around): Gloss | und
       return gloss("de", "préposition", "of / from; links nouns and verb complements");
     case "en":
       if (subjects.has(previous) || previous === "ne" || previous === "n'" || previous === "y" || /^(?:m|t|s|l)'$/u.test(previous))
-        return gloss("en", "pronom adverbial", "some / of it / of them; from there");
+        return gloss("en", "pronom adverbial", "some / of it / of them; from there", "En = de + … : une quantité, un complément en « de », ou le lieu d'où l'on vient.");
       if (/ant$/u.test(after) && after.length > 4)
         return gloss("en", "préposition · introduit le gérondif (en + participe présent)", "while / by (+ -ing)");
       return gloss("en", "préposition", "in / to / by / made of");
