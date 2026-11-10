@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { SkillId } from "@/lib/skill-appearance";
 import SurfaceButton from "./SurfaceButton";
@@ -41,6 +41,7 @@ export default function ModeSwitch<T extends string>({
   className?: string;
 }) {
   const bar = useRef<HTMLDivElement>(null);
+  const id = useId();
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const at = Math.max(0, items.findIndex((item) => item.id === value));
   useLayoutEffect(() => {
@@ -88,6 +89,8 @@ export default function ModeSwitch<T extends string>({
             role="tab"
             data-mode={item.id}
             aria-selected={chosen}
+            aria-label={item.label}
+            aria-describedby={item.meta && !compact ? `${id}-${item.id}` : undefined}
             tabIndex={chosen ? 0 : -1}
             className={s.segment}
             onClick={() => onChange(item.id)}
@@ -97,7 +100,11 @@ export default function ModeSwitch<T extends string>({
             </span>
             <span className={s.text}>
               <span className={s.name}>{item.label}</span>
-              {item.meta && !compact && <span className={s.meta}>{item.meta}</span>}
+              {item.meta && !compact && (
+                <span id={`${id}-${item.id}`} className={s.meta}>
+                  {item.meta}
+                </span>
+              )}
             </span>
           </SurfaceButton>
         );

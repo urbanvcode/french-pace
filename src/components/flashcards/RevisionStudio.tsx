@@ -3,6 +3,7 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import PageWash from "@/components/ui/PageWash";
 import Tabs from "@/components/ui/Tabs";
+import ModeSwitch from "@/components/ui/ModeSwitch";
 import Chip from "@/components/ui/Chip";
 import Toggle from "@/components/ui/Toggle";
 import SearchField from "@/components/ui/SearchField";
@@ -194,6 +195,7 @@ export default function RevisionStudio({
   initialActivityId,
   initialAttemptId,
   initialReport,
+  activityCounts,
 }: {
   topics: Topic[];
   series: SeriesOption[];
@@ -207,6 +209,8 @@ export default function RevisionStudio({
   initialActivityId?: string;
   initialAttemptId?: string;
   initialReport?: boolean;
+  /** What waits in Activités, for the mode switch. */
+  activityCounts?: { today: number; late: number };
 }) {
   const { provider, ready } = useAIProvider();
   // Coming back from another page, the router reuses the props from before this page changed its
@@ -214,6 +218,8 @@ export default function RevisionStudio({
   const address = useSearchParams();
   const [openedSessionId] = useState(() => address.get("session"));
   const [openedTab] = useState(() => address.get("tab") ?? initialTab);
+  // Dev only: ?switch=compact shows the smaller take of the mode switch, for the review.
+  const switchTake = process.env.NODE_ENV !== "production" ? address.get("switch") : null;
   const [view, setView] = useState<
     "setup" | "quiz" | "results" | "history" | "detail" | "activities"
   >(
@@ -666,21 +672,12 @@ export default function RevisionStudio({
           <h1 className={t.pageTitle}>Activités & révision</h1>
           <p className={`${t.meta} ${h.onWash}`}>Un peu de pratique. Des acquis qui restent.</p>
         </div>
-        <div className={h.stats} data-head-stats>
-          <span className={h.stat}>
-            <WordIcon size={iconSize.md} aria-hidden="true" />
-            <b>{overview?.savedCount ?? "—"}</b> mots enregistrés
-          </span>
-          <span className={h.stat}>
-            <DurationIcon size={iconSize.md} aria-hidden="true" />
-            <b>{overview?.dueCount ?? "—"}</b> à revoir
-          </span>
-        </div>
       </header>
 
-      <Tabs<"activities" | "revision">
+      <ModeSwitch<"activities" | "revision">
         label="Activités et révision"
         className={h.switch}
+        compact={switchTake === "compact"}
         value={view === "activities" ? "activities" : "revision"}
         onChange={(next) => {
           setError("");
@@ -688,8 +685,22 @@ export default function RevisionStudio({
           else setView(session?.status === "in_progress" ? "quiz" : "setup");
         }}
         items={[
-          { id: "activities", label: "Activités du jour", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
-          { id: "revision", label: "Révision", icon: <RevisionIcon size={iconSize.md} aria-hidden="true" /> },
+          {
+            id: "activities",
+            label: "Activités du jour",
+            icon: ActivityListIcon,
+            tone: "flag-1",
+            meta: activityCounts
+              ? `${activityCounts.today} aujourd’hui · ${activityCounts.late} à rattraper`
+              : undefined,
+          },
+          {
+            id: "revision",
+            label: "Révision",
+            icon: RevisionIcon,
+            tone: "flag-3",
+            meta: overview ? `${overview.dueCount} à revoir · ${overview.savedCount} mots enregistrés` : "…",
+          },
         ]}
       />
       {view !== "activities" && (

@@ -10,7 +10,7 @@ import { expectConformance } from "./design-conformance";
  */
 const GRID = "[data-activity-grid]";
 const LIST = '[aria-label="Activités planifiées"]';
-const SCOPE = [LIST, "[data-activites-head]"];
+const SCOPE = [LIST, "[data-activites-head]", '[role=tablist][aria-label="Activités et révision"]'];
 test.afterAll(clearActivities);
 
 async function open(page: Page, theme: "light" | "dark" = "light", width = 1440) {
@@ -33,7 +33,12 @@ test("one head over the wash, with no eyebrow", async ({ page }) => {
   await expect(page.locator(".page-wash")).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1, name: "Activités & révision", exact: true })).toBeVisible();
   await expect(page.getByText("VOTRE ATELIER DE PRATIQUE")).toHaveCount(0);
-  await expect(page.locator("[data-head-stats] > span")).toHaveCount(2);
+  // The page's two modes, each with its live line (12.15 mode switch).
+  const modes = page.getByRole("tablist", { name: "Activités et révision" });
+  await expect(modes.getByRole("tab")).toHaveCount(2);
+  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toHaveAttribute("aria-selected", "true");
+  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toContainText("aujourd’hui · ");
+  await expect(modes.getByRole("tab", { name: "Révision" })).toContainText("à revoir");
 });
 
 test("each card draws its state", async ({ page }) => {
@@ -360,3 +365,63 @@ for (const view of ["Vue cartes", "Vue liste"])
         : await page.locator("[data-activity-table] tbody tr [data-skill]").evaluateAll((marks) => marks.map((mark) => (mark as HTMLElement).dataset.skill));
     expect(new Set(after)).toEqual(new Set(["listening"]));
   });
+
+const modesOf = (page: Page) => page.getByRole("tablist", { name: "Activités et révision" });
+
+test("the mode switch: whole segments, keyboard as tabs, a thumb that glides, its own icons", async ({ page }) => {
+  await open(page);
+  const modes = modesOf(page);
+  const thumb = modes.locator("span[aria-hidden=true]").first();
+  const before = await thumb.evaluate((el) => getComputedStyle(el).transform);
+  expect(await thumb.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeGreaterThan(0);
+  // A click at the segment's far corner chooses it.
+  const revision = modes.getByRole("tab", { name: "Révision" });
+  const box = (await revision.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
+  await expect(revision).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tablist", { name: "Séances de révision" })).toBeVisible();
+  await expect.poll(() => thumb.evaluate((el) => getComputedStyle(el).transform)).not.toBe(before);
+  // Arrows, Home and End move the choice, and only the chosen one is in the Tab order.
+  await revision.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toHaveAttribute("aria-selected", "true");
+  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(revision).toHaveAttribute("aria-selected", "true");
+  await expect(modes.locator("[tabindex='0']")).toHaveCount(1);
+  // Sparkles mean AI only; Révision has its own mark.
+  await expect(modes.locator("svg.lucide-sparkles")).toHaveCount(0);
+});
+
+for (const theme of ["light", "dark"] as const)
+  for (const width of [1440, 390])
+    test(`the mode switch reads and fits: ${theme} ${width}`, async ({ page }) => {
+      await open(page, theme, width);
+      const modes = modesOf(page);
+      for (const tab of await modes.getByRole("tab").all()) await expect(tab).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const low = (await measureTextContrast(page, ['[role=tablist][aria-label="Activités et révision"]'])).filter((r) => r.ratio < r.needs);
+      expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+      await modes.getByRole("tab", { name: "Révision" }).click();
+      const lowAfter = (await measureTextContrast(page, ['[role=tablist][aria-label="Activités et révision"]'])).filter((r) => r.ratio < r.needs);
+      expect(lowAfter, lowAfter.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+    });
+
+test("the mode switch under reduced motion: the thumb jumps, nothing lifts", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  const modes = modesOf(page);
+  expect(await modes.locator("span[aria-hidden=true]").first().evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBe(0);
+  const other = modes.getByRole("tab", { name: "Révision" });
+  await other.hover();
+  await page.waitForTimeout(200);
+  expect(await other.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+});
+
+test("the compact take, for the review (dev only)", async ({ page }) => {
+  await prepare(page, "light");
+  await page.goto("/flashcards?switch=compact");
+  const modes = modesOf(page);
+  await expect(modes.getByRole("tab")).toHaveCount(2);
+  await expect(modes).not.toContainText("à revoir");
+});
