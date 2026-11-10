@@ -244,3 +244,28 @@
     display: none;
   }
 }
+
+/* A saved pack opened from « Mes leçons »: one tinted panel, its words and its practice. */
+.pack.pack {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.packHead {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.packTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.packPractice {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}

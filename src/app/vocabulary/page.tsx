@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { vocabularySeriesSummaries } from "@/lib/server/vocabulary-series";
@@ -16,7 +15,6 @@ import { ControlLink } from "@/components/ui/ControlButton";
 import t from "@/components/ui/Type.module.css";
 import {
   BackIcon,
-  CloseIcon,
   DictionaryIcon,
   EssentialsIcon,
   ExpressionIcon,
@@ -30,6 +28,7 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import VocabularyLibraryTabs from "@/components/vocabulary/VocabularyLibraryTabs";
+import SeriesDialog from "@/components/vocabulary/SeriesDialog";
 import v from "./Vocabulary.module.css";
 import CardUpdates from "@/components/vocabulary/CardUpdates";
 import CollectionPagination from "@/components/vocabulary/CollectionPagination";
@@ -543,96 +542,48 @@ export default async function Vocabulary({
   const seriesReturn = activityReturn || "/vocabulary?mode=daily";
   const selectedSeriesView =
     activeMode === "daily" && set ? (
-      <div className="vocabulary-series-overlay" role="presentation">
-        <section
-          className="vocabulary-selected-series vocabulary-series-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="vocabulary-series-title"
-        >
-          <header>
-            <div>
-              <Link
-                href={seriesReturn}
-                scroll={false}
-                className="vocabulary-series-back"
-              >
-                <BackIcon size={iconSize.sm} />{" "}
-                {activityReturn ? "Retour à l’activité" : "Toutes les séries"}
-              </Link>
-              <span className="eyebrow">
-                SÉRIE ENREGISTRÉE · SÉRIE N°{selectedSeriesNumber || 1}
-              </span>
-              <h2 id="vocabulary-series-title">
-                {series.find((item) => item.id === set.id)?.title || set.theme}
-              </h2>
-              <p>
-                Créée le{" "}
-                {set.createdAt.toLocaleString("fr-FR", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}{" "}
-                · {words.length} mots · niveaux attribués mot par mot. Ouvrez
-                une fiche pour la consulter.
-              </p>
-            </div>
-            <Link
-              href={seriesReturn}
-              scroll={false}
-              className="vocabulary-series-close"
-              aria-label="Fermer la série"
-            >
-              <CloseIcon size={iconSize.lg} />
-            </Link>
-            <div className="vocabulary-series-count">
-              <SeriesIcon size={iconSize.md} />
-              {words.length} mots
-              {set && (
-                <div className="series-count-refresh">
-                  <CardUpdates
-                    count={words.length}
-                    seriesId={set.id}
-                    iconOnly
-                  />
-                </div>
-              )}
-            </div>
-          </header>
-          <div className="word-grid dictionary-collection-grid">
-            {words.map((w) => {
-              let details = null;
-              try {
-                const parsed = wordDetailsSchema.safeParse(
-                  JSON.parse(w.detailsJson || "null"),
-                );
-                if (parsed.success) details = parsed.data;
-              } catch {}
-              return (
-                <WordCard
-                  key={w.id}
-                  word={{
-                    id: w.id,
-                    french: w.french,
-                    english: w.english,
-                    definitionFrench: w.definitionFrench,
-                    grammarFrench: w.grammarFrench,
-                    cefrLevel: w.cefrLevel,
-                    partOfSpeech: w.partOfSpeech,
-                    notes: w.notes,
-                    contextSentence: w.contextSentence,
-                    repetitions: w.repetitions,
-                    learned: !!w.learnedAt || w.status === "mastered",
-                    status: w.status,
-                    difficulty: w.difficulty,
-                    favorite: w.favorite,
-                    details,
-                  }}
-                />
+      <SeriesDialog
+        title={series.find((item) => item.id === set.id)?.title || set.theme}
+        description={`Créée le ${set.createdAt.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })} · niveaux attribués mot par mot. Ouvrez une fiche pour la consulter.`}
+        number={selectedSeriesNumber || 1}
+        count={words.length}
+        seriesId={set.id}
+        closeHref={seriesReturn}
+      >
+        <div className="word-grid dictionary-collection-grid">
+          {words.map((w) => {
+            let details = null;
+            try {
+              const parsed = wordDetailsSchema.safeParse(
+                JSON.parse(w.detailsJson || "null"),
               );
-            })}
-          </div>
-        </section>
-      </div>
+              if (parsed.success) details = parsed.data;
+            } catch {}
+            return (
+              <WordCard
+                key={w.id}
+                word={{
+                  id: w.id,
+                  french: w.french,
+                  english: w.english,
+                  definitionFrench: w.definitionFrench,
+                  grammarFrench: w.grammarFrench,
+                  cefrLevel: w.cefrLevel,
+                  partOfSpeech: w.partOfSpeech,
+                  notes: w.notes,
+                  contextSentence: w.contextSentence,
+                  repetitions: w.repetitions,
+                  learned: !!w.learnedAt || w.status === "mastered",
+                  status: w.status,
+                  difficulty: w.difficulty,
+                  favorite: w.favorite,
+                  details,
+                }}
+              />
+            );
+          })}
+        </div>
+      </SeriesDialog>
     ) : null;
   return (
     <div className={v.page} data-page="vocabulary" data-skill="vocabulary">
@@ -737,22 +688,33 @@ export default async function Vocabulary({
       )}
       {selectedSeriesView}
       {activeMode === "daily" && pack && (
-        <section className="vocabulary-selected-series" id="serie-active">
-          <header>
-            <div>
-              <Link href="/lessons" className="vocabulary-series-back">
-                <BackIcon size={iconSize.sm} /> Mes leçons
-              </Link>
-              <span className="eyebrow">PARCOURS ENREGISTRÉ</span>
-              <h2>{pack.title}</h2>
-              <p>
-                {words.length} mots · {pack.cefrLevel} · Retrouvez les fiches et
-                entraînez-vous à partir de ce parcours.
-              </p>
-            </div>
-            <span className="vocabulary-series-count">
-              <SeriesIcon size={iconSize.md} />
-              {words.length} mots
+        <Surface
+          as="section"
+          material="panel"
+          padding="none"
+          tint="vocabulary"
+          className={v.pack}
+          id="serie-active"
+          aria-labelledby="vocabulary-pack-title"
+        >
+          <header className={v.packHead}>
+            <ControlLink
+              href="/lessons"
+              size="row"
+              variant="secondary"
+              icon={<BackIcon size={iconSize.md} />}
+            >
+              Mes leçons
+            </ControlLink>
+            <span className={v.packTitle}>
+              <RowMark icon={SeriesIcon} tone="vocabulary" size="lg" />
+              <span className={v.stack}>
+                <span className={`${t.meta} ${v.muted}`}>Parcours enregistré · {pack.cefrLevel}</span>
+                <h2 id="vocabulary-pack-title" className={t.panelTitle}>{pack.title}</h2>
+                <p className={`${t.meta} ${v.muted}`}>
+                  {words.length} mots · retrouvez les fiches et entraînez-vous à partir de ce parcours.
+                </p>
+              </span>
             </span>
           </header>
           <div className="word-grid dictionary-collection-grid">
@@ -788,15 +750,14 @@ export default async function Vocabulary({
               );
             })}
           </div>
-          <div className="vocabulary-series-practice">
-            <div>
-              <span className="eyebrow">PASSER À LA PRATIQUE</span>
-              <h3>Utilisez ces mots en contexte</h3>
-              <p>Générez un exercice IA à partir de ce parcours.</p>
-            </div>
+          <div className={v.packPractice}>
+            <span className={v.stack}>
+              <span className={t.label}>Utilisez ces mots en contexte</span>
+              <span className={`${t.meta} ${v.muted}`}>Générez un exercice à partir de ce parcours.</span>
+            </span>
             <ExerciseStudio key={pack.id} initialSource="set" setId={pack.id} />
           </div>
-        </section>
+        </Surface>
       )}
       {activeMode === "shortcuts" && <ExpressionsWorkspace />}
       {activeMode === "essentials" && <EssentialsHub />}
