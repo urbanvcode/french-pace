@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+3 — 2026-11-11 · Development
+
+- A saved speaking lesson has a new layout: speaking leads, and the instructions, preparation clock, outline and tips wait in a side panel whose sections open one at a time.
+- The preparation clock is a purple ring that empties as it runs, and it stays in sight at the top of the lesson.
+- The microphone is one large round purple button, with pause and cancel beside it, a clock, and a glow that follows your voice; the recorded length now comes through correctly.
+- The conversation is redesigned: your attempts, the chat and the coach in three columns; the suggestions sit on their own panel, and you can click a whole suggestion to use it.
+- Your message, the microphone and « Envoyer » sit in a floating bar under the chat.
+- « Audio et voix » opens a cleaner popup for the partner's voice and the playback speed.
+
 ## 1.7.17+2 — 2026-11-11 · Development
 
 - Listening lessons have a new player in the listening colour: a round play button, a seek bar with times, speeds as one row, and Karaoké as a pill.

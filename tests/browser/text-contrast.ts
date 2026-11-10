@@ -34,6 +34,8 @@ export async function measureTextContrast(
         if (!rect.width || !rect.height || rect.top >= innerHeight || rect.bottom <= 0) continue;
         const style = getComputedStyle(parent);
         if (style.visibility === "hidden") continue;
+        // Inactive controls are exempt from the contrast minimum (WCAG 1.4.3); they read as disabled (12.8).
+        if (parent.closest("button:disabled, [aria-disabled='true']")) continue;
         let opacity = 1;
         for (let el: Element | null = parent; el; el = el.parentElement)
           opacity *= Number(getComputedStyle(el).opacity);

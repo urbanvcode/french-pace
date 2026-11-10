@@ -25,8 +25,11 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
         /** Icon-only: the tooltip is its name. Put the icon in children. */
         variant: "icon";
         tooltip: string;
-        /** "inline" for an icon tool set inside a line of text (listen, translate, add a word). */
-        size?: "default" | "comfortable" | "row" | "inline";
+        /**
+         * "inline" for an icon tool set inside a line of text (listen, translate, add a word);
+         * "hero" for the one large round action of an area, such as the recorder's microphone.
+         */
+        size?: "default" | "comfortable" | "row" | "inline" | "hero";
         icon?: never;
         /** Charcoal, for the one main action of a small area, such as sending. */
         emphasis?: boolean;
@@ -64,13 +67,13 @@ type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 /** The classes of a control, shared by ControlButton and ControlLink so a link looks the same. */
 function controlClass(
   variant: LabelVariant | "icon",
-  size: "default" | "comfortable" | "row" | "inline",
+  size: "default" | "comfortable" | "row" | "inline" | "hero",
   emphasis: boolean,
   className: string,
   danger = false,
   tinted = false,
 ) {
-  return `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${size === "row" ? s.row : ""} ${size === "inline" ? s.inline : ""} ${emphasis ? s.iconPrimary : ""} ${danger ? s.iconDanger : ""} ${tinted ? s.tinted : ""} ${className}`;
+  return `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${size === "row" ? s.row : ""} ${size === "inline" ? s.inline : ""} ${size === "hero" ? s.hero : ""} ${emphasis ? s.iconPrimary : ""} ${danger ? s.iconDanger : ""} ${tinted ? s.tinted : ""} ${className}`;
 }
 
 /** Shared Activities/Planner control language for the app redesign. */

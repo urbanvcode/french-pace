@@ -218,6 +218,14 @@
   min-height: var(--control-inline-icon);
   padding: 0;
 }
+/* Hero size (12.8): the one large round action of an area, such as the recorder's microphone. The
+   caller gives it its colour; its icon is iconSize.xl. */
+.control.icon.hero {
+  width: var(--control-hero-icon);
+  height: var(--control-hero-icon);
+  min-height: var(--control-hero-icon);
+  padding: 0;
+}
 /* A capsule sitting on glass paints nothing of its own, so the glass shows through. */
 .bare {
   padding: 0;

@@ -11,15 +11,18 @@ export default function TextField({
   label,
   hint,
   end,
+  bare = false,
   className = "",
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: ReactNode;
   hint?: ReactNode;
   end?: ReactNode;
+  /** Inside a capsule that draws the surface (12.8, the conversation's message bar): no box of its own. */
+  bare?: boolean;
 }) {
   return (
-    <label className={`${s.field} ${className}`}>
+    <label className={`${s.field} ${bare ? s.bare : ""} ${className}`}>
       <span className={s.label}>{label}</span>
       <span className={s.box}>
         <input {...props} className={s.input} />

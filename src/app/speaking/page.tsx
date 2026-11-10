@@ -204,11 +204,9 @@ export default async function SpeakingPage({
               </span>
             </span>
           </header>
-          {/* FreeFlowConversation is rebuilt in 12.7. */}
           <FreeFlowConversation />
         </>
       ) : task ? (
-        // SpeakingLessonSession is rebuilt in 12.8.
         <SpeakingLessonSession task={task} />
       ) : (
         <>

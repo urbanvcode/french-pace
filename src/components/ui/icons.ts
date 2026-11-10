@@ -4,6 +4,12 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  BriefcaseBusiness,
+  Coffee,
+  House,
+  Plane,
+  Shuffle,
+  Utensils,
   Minus,
   Snail,
   Rabbit,
@@ -367,6 +373,14 @@ export const HidePanelIcon = PanelRightClose;
 export const ShowPanelIcon = PanelRightOpen;
 /** Keep a word of the lesson in my vocabulary; once kept it shows SavedWordIcon. */
 export const SaveWordIcon = BookmarkPlus;
+
+/** The conversation's topics (12.8): free talk, daily life, settling in, travel, work, leisure. */
+export const TopicFreeIcon = Shuffle;
+export const TopicDailyIcon = Coffee;
+export const TopicSettleIcon = House;
+export const TopicTravelIcon = Plane;
+export const TopicWorkIcon = BriefcaseBusiness;
+export const TopicLeisureIcon = Utensils;
 
 /* 12.17, Daily French: browse the situations, the cards view of a list, choosing several items
  * of a list to act on them, and choosing all of them. */
