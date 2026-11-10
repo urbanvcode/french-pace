@@ -90,9 +90,7 @@
   flex-direction: row-reverse;
   justify-content: space-between;
   gap: var(--space-5);
-  width: calc(100% + var(--space-4));
-  margin-inline: calc(var(--space-2) * -1);
-  padding-inline: var(--space-2);
+  width: 100%;
   border-radius: var(--r-md);
   transition: background var(--motion-base) var(--motion-ease);
 }

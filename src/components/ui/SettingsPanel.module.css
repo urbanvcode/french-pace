@@ -24,11 +24,14 @@
 .rows {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: 0 var(--space-5) var(--space-2);
+  /* The rows' own inline padding (below) brings their text in line with the title. */
+  padding: 0 calc(var(--space-5) - var(--space-2)) var(--space-2);
 }
+/* Each row keeps a little inline room of its own, inside the panel (12.10): a hovered row's fill
+ * stays within the panel and never reaches a scroller's edge or its bar. */
 .rows > * {
   margin: 0;
-  padding-block: var(--space-5);
+  padding: var(--space-5) var(--space-2);
 }
 .rows > * + * {
   border-top: 1px solid var(--line);
@@ -39,11 +42,11 @@
   container-type: inline-size;
 }
 .rows > .group {
-  padding-block: 0;
+  padding: 0;
 }
 .group > * {
   margin: 0;
-  padding-block: var(--space-5);
+  padding: var(--space-5) var(--space-2);
 }
 .group > * + * {
   border-top: 1px solid var(--line);
@@ -126,6 +129,6 @@
     padding: var(--space-4) var(--space-4) var(--space-2);
   }
   .rows {
-    padding: 0 var(--space-4) var(--space-1);
+    padding: 0 calc(var(--space-4) - var(--space-2)) var(--space-1);
   }
 }
