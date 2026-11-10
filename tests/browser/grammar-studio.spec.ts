@@ -213,7 +213,8 @@ test("catalogue/custom lessons open in the Studio and refresh without regenerati
       "Leçon personnalisée test",
     );
     expect(calls).toBe(2);
-    await page.getByRole("button", { name: /Exercices/ }).click();
+    // Apprendre and Exercices are the shared mode switch (tabs) since 12.11.
+    await page.getByRole("tab", { name: /Exercices/ }).click();
     await expect(answerRows(page).first()).toBeVisible();
     await expect(
       page.getByRole("group", { name: "Format des exercices", exact: true }),
