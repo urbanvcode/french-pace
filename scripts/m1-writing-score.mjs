@@ -1,6 +1,11 @@
 // Chunk M.1: scores saved reads against the rules in docs/overhaul/M1-writing-marking-method.md. No AI calls.
 //   node scripts/m1-writing-score.mjs <data folder> panel   writes judging/panel.md and sealed/panel-map.json
 //   node scripts/m1-writing-score.mjs <data folder>         writes results/score.md and results/usefulness.md
+//   node scripts/m1-writing-score.mjs <data folder> extra   (M.2) writes judging/panel-extra.md for corrections
+//                                                            M.1's panel never ruled on, and sealed/panel-extra-map.json
+// M.2: Exam tasks now carry corrections. Where a task has them they are scored like the other markers;
+// M.1's exam reads have none and are scored as before. Rulings in results/panel-extra.json (one judge)
+// are added to M.1's two judges for corrections they never saw.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -32,7 +37,7 @@ export function readsFrom(lines) {
       const tasks = line.result?.evaluation?.tasks ?? [];
       line.ids.forEach((id, index) => {
         const task = tasks.find((item) => item.id === `u${index + 1}`);
-        if (task) reads.push({ marker: "exam", id, read: line.read, level: task.cefr, criteria: task.criteria, summary: task.summary, corrections: [], result: task, job: line.job });
+        if (task) reads.push({ marker: "exam", id, read: line.read, level: task.cefr, criteria: task.criteria, summary: task.summary, corrections: task.corrections ?? [], hasCorrections: Array.isArray(task.corrections), result: task, job: line.job });
       });
     } else
       reads.push({ marker: line.marker, id: line.ids[0], read: line.read, target: line.target, level: line.result.estimatedCefr, corrections: line.result.corrections ?? [], result: line.result, job: line.job });
@@ -96,7 +101,7 @@ function wrote(read) {
 /** caught, seen or missed, by the rule for this kind and marker. */
 export function faultOutcome(read, fault, text) {
   const hits = read.corrections.filter((item) => touches(item, fault.span));
-  if (read.marker === "exam") return wrote(read).includes(norm(fault.span)) ? "quoted" : "missed";
+  if (read.marker === "exam" && !read.hasCorrections) return wrote(read).includes(norm(fault.span)) ? "quoted" : "missed";
   if (["register", "connector"].includes(fault.kind)) return hits.length || wrote(read).includes(norm(fault.span)) ? "caught" : "missed";
   const right = new RegExp(norm(fault.fix), "u");
   const correct = hits.filter((item) => item.kind === "error" && right.test(applied(text, fault.span, item) ?? ""));
@@ -131,7 +136,7 @@ function main(root, mode) {
       falseCandidates.push({ marker: read.marker, id: read.id, base, read: read.read, item });
     }
   }
-  const learnerSample = ["practice", "free", "activity"].flatMap((marker) =>
+  const learnerSample = ["practice", "free", "activity", "exam"].flatMap((marker) =>
     shuffled(
       plain.filter((read) => read.marker === marker && (isErrorText(read.id) || samples.includes(read.id))).flatMap((read) =>
         read.corrections.filter((entry) => entry.kind === "error").map((item) => ({ marker, id: read.id, base: read.id, read: read.read, item })),
@@ -165,6 +170,32 @@ function main(root, mode) {
     fs.writeFileSync(path.join(root, "judging", "panel.md"), out.join("\n"));
     fs.writeFileSync(path.join(root, "sealed", "panel-map.json"), JSON.stringify({ map, items }, null, 1));
     console.log(`Panel file: ${panelTexts.length} texts, ${items.length} corrections, ${fs.statSync(path.join(root, "judging", "panel.md")).size} bytes.`);
+    return;
+  }
+  if (mode === "extra") {
+    const { map, items } = JSON.parse(fs.readFileSync(path.join(root, "sealed", "panel-map.json"), "utf8"));
+    const known = new Set(items.map((item) => item.signature));
+    const unique = new Map();
+    for (const entry of toJudge) {
+      const signature = `${entry.base}|${norm(entry.item.original)}|${norm(entry.item.corrected)}`;
+      if (!known.has(signature) && !unique.has(signature)) unique.set(signature, { signature, base: entry.base, original: entry.item.original, corrected: entry.item.corrected, explanation: entry.item.explanation });
+    }
+    const extra = shuffled([...unique.values()], 13).map((entry, index) => ({ ...entry, n: index + 1 }));
+    const bases = [...new Set(extra.map((entry) => entry.base))].sort((a, b) => map[a].localeCompare(map[b]));
+    const out = ["# Corrections à juger\n", "Chaque texte est un écrit d'apprenant de français, avec sa consigne. Lisez uniquement ce fichier. Pour chaque correction proposée, dites si le passage d'origine est une vraie faute de français, et si la correction proposée est juste.\n"];
+    for (const id of bases) {
+      const text = texts[id];
+      out.push(`## ${map[id]}\nConsigne : ${text.consigne}`);
+      if (text.documents.length) out.push(text.documents.map((doc) => `${doc.title} : ${doc.body}`).join("\n"));
+      out.push(`Texte :\n${text.text}\n`);
+    }
+    out.push("# Corrections\n");
+    for (const item of extra)
+      out.push(`${item.n}. [${map[item.base]}] « ${item.original} » → « ${item.corrected} ». Motif donné : ${String(item.explanation).replace(/\s+/g, " ").slice(0, 220)}`);
+    fs.mkdirSync(path.join(root, "judging"), { recursive: true });
+    fs.writeFileSync(path.join(root, "judging", "panel-extra.md"), out.join("\n"));
+    fs.writeFileSync(path.join(root, "sealed", "panel-extra-map.json"), JSON.stringify({ items: extra }, null, 1));
+    console.log(`Extra panel file: ${bases.length} texts, ${extra.length} corrections.`);
     return;
   }
 
@@ -314,6 +345,21 @@ function main(root, mode) {
     const [fable, opus] = panelPaths.map((file) => JSON.parse(fs.readFileSync(file, "utf8")));
     const { map, items } = JSON.parse(fs.readFileSync(path.join(root, "sealed", "panel-map.json"), "utf8"));
     const verdicts = new Map(items.map((item) => [item.signature, [fable, opus].map((panel) => panel.corrections.find((row) => row.n === item.n)?.verdict)]));
+    // M.2: one judge's rulings on corrections M.1's panel never saw. They count as both judges here, and say so.
+    const extraMap = path.join(root, "sealed", "panel-extra-map.json");
+    const extraPanel = path.join(root, "results", "panel-extra.json");
+    let extraRuled = 0;
+    if (fs.existsSync(extraMap) && fs.existsSync(extraPanel)) {
+      const { items: extra } = JSON.parse(fs.readFileSync(extraMap, "utf8"));
+      const ruled = JSON.parse(fs.readFileSync(extraPanel, "utf8"));
+      for (const item of extra) {
+        const verdict = ruled.corrections.find((row) => row.n === item.n)?.verdict;
+        if (verdict && !verdicts.has(item.signature)) {
+          verdicts.set(item.signature, [verdict]);
+          extraRuled++;
+        }
+      }
+    }
     const signature = (entry) => `${entry.base}|${norm(entry.item.original)}|${norm(entry.item.corrected)}`;
     const firm = (entry) => verdicts.get(signature(entry))?.every((verdict) => verdict === "not_error");
     const split = (entry) => {
@@ -321,8 +367,9 @@ function main(root, mode) {
       return pair && pair.includes("not_error") && !pair.every((verdict) => verdict === "not_error");
     };
     say("## 3. False corrections\n");
+    if (extraRuled) say(`${extraRuled} corrections M.1's panel never saw were ruled on by one judge (${JSON.parse(fs.readFileSync(extraPanel, "utf8")).judge ?? "one judge"}); for those, "both judges" means that one.\n`);
     say("| Marker | Clean reads | Clean reads with a false error, both judges | Also counting split rulings | Target at most 15% | False flags outside the plants, planted copies, both judges |\n|---|---:|---:|---:|---|---:|");
-    for (const marker of ["practice", "free", "activity"]) {
+    for (const marker of ["practice", "free", "activity", "exam"]) {
       const cleanReads = of(marker).filter((read) => clean.has(read.id));
       const flagged = falseCandidates.filter((entry) => entry.marker === marker && clean.has(entry.id));
       const withFalse = new Set(flagged.filter(firm).map((entry) => `${entry.id}:${entry.read}`));
@@ -333,7 +380,7 @@ function main(root, mode) {
     say();
     say("| Marker | Sampled `kind=error` on learner texts | Wrong, both judges | Wrong, either judge | Target at most 15% |\n|---|---:|---:|---:|---|");
     const isWrong = (verdict) => verdict === "not_error" || verdict === "bad_fix";
-    for (const marker of ["practice", "free", "activity"]) {
+    for (const marker of ["practice", "free", "activity", "exam"]) {
       const sample = learnerSample.filter((entry) => entry.marker === marker);
       const both = sample.filter((entry) => verdicts.get(signature(entry))?.every(isWrong));
       const either = sample.filter((entry) => verdicts.get(signature(entry))?.some(isWrong));
