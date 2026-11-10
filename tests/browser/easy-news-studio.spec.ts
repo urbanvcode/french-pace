@@ -1,4 +1,6 @@
 import { test, expect, type Locator } from "./fixtures";
+import { expectConformance } from "./design-conformance";
+import { measureTextContrast } from "./text-contrast";
 import { expectControlRowsMatch } from "./control-rows";
 import { db } from "../../src/lib/db";
 import { easyNewsDailyDigestSpeechText } from "../../src/lib/easy-news-digest";
@@ -1647,6 +1649,29 @@ test("shots: the news recording asks its cost first", async ({ page }) => {
       await expect(page.getByRole("alertdialog")).toContainText("environ 321 crédits");
       await page.waitForTimeout(700);
       await page.screenshot({ path: `${newsShots}/news-confirm-${width}-${theme}.png` });
+    }
+  }
+});
+
+test("12.17: easy-news holds the design language in light and dark", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  for (const theme of ["light", "dark"] as const) {
+    for (const path of ["/easy-news", `/easy-news/${ids[1]}`]) {
+      await page.goto(path);
+      if (theme === "dark") await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+      await page.mouse.move(2, 2);
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((animation) => animation.playState !== "running" || animation.effect?.getTiming().iterations === Infinity),
+      );
+      await page.waitForTimeout(400);
+      await expectConformance(page, ['[data-screen="easy-news"]'], [{ name: `${theme} ${path}` }]);
+      // The app's floating bottom row lies over what scrolls under it and has its own checks.
+      const shelf = await page.addStyleTag({ content: "[data-shelf], [data-floating-piece] { visibility: hidden !important; }" });
+      const low = (await measureTextContrast(page, ['[data-screen="easy-news"]'])).filter((reading) => reading.ratio < reading.needs);
+      await shelf.evaluate((element) => (element as Element).remove());
+      expect(low, `${theme} ${path}`).toEqual([]);
     }
   }
 });

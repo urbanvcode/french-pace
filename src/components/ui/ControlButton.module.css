@@ -145,7 +145,8 @@
 .control.tinted {
   border-color: color-mix(in srgb, var(--control-tint) 30%, transparent);
   background: color-mix(in srgb, var(--control-tint) 14%, var(--surface-card));
-  color: var(--control-tint);
+  /* Partly toward the ink, so the label reads at 4.5 on its own tint in both themes. */
+  color: color-mix(in srgb, var(--control-tint) 70%, var(--ink));
 }
 .control.tinted:hover:not(:disabled) {
   background: color-mix(in srgb, var(--control-tint) 22%, var(--surface-card));
@@ -153,7 +154,7 @@
 :global(html[data-theme="dark"]) .control.tinted {
   border-color: color-mix(in srgb, var(--control-tint) 35%, transparent) !important;
   background: color-mix(in srgb, var(--control-tint) 18%, var(--surface-card)) !important;
-  color: var(--control-tint) !important;
+  color: color-mix(in srgb, var(--control-tint) 70%, var(--ink)) !important;
 }
 :global(html[data-theme="dark"]) .control.tinted:hover:not(:disabled) {
   background: color-mix(in srgb, var(--control-tint) 26%, var(--surface-card)) !important;

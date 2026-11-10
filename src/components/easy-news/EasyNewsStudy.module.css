@@ -475,3 +475,12 @@
     transition: none;
   }
 }
+
+/* The rail is a shared capsule; its buttons are ControlButton icons, the chosen one tinted. */
+.rail.rail {
+  display: grid;
+  gap: var(--space-1);
+}
+.railButton {
+  --control-tint: var(--news-category-ink);
+}

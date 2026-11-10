@@ -24,7 +24,20 @@ import {
   Quote,
   PanelLeftClose,
 } from "lucide-react";
-import { AddIcon, CloseIcon, ContinueIcon, CorrectIcon, DeleteIcon, EditIcon, HistoryIcon, ListenIcon, LoadingIcon, PlayIcon, RefreshIcon, StopIcon } from "@/components/ui/icons";
+import {
+  AddIcon,
+  CloseIcon,
+  ContinueIcon,
+  CorrectIcon,
+  DeleteIcon,
+  EditIcon,
+  HistoryIcon,
+  ListenIcon,
+  LoadingIcon,
+  PlayIcon,
+  RefreshIcon,
+  StopIcon,
+} from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import TooltipButton from "@/components/ui/TooltipButton";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
@@ -50,7 +63,17 @@ import d from "./TextAnalysisDesk.module.css";
 import PageWash from "@/components/ui/PageWash";
 import Surface from "@/components/ui/Surface";
 import Tabs from "@/components/ui/Tabs";
-import { AllCategoriesIcon, AnalyseIcon, ConnectorIcon, ConstructionIcon, ExpressionIcon, SaveWordIcon, TranslateIcon, WordIcon, iconSize } from "@/components/ui/icons";
+import {
+  AllCategoriesIcon,
+  AnalyseIcon,
+  ConnectorIcon,
+  ConstructionIcon,
+  ExpressionIcon,
+  SaveWordIcon,
+  TranslateIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { useSideGlide } from "@/lib/use-glide";
 import AnchoredPopover from "./AnchoredPopover";
 import FreeWriting, { type FreeWritingHandle } from "./FreeWriting";
@@ -323,10 +346,26 @@ export default function TextAnalysisWorkspace() {
   const generating = busy || record?.status === "processing";
   const railItems: [Category | "all", string, ReactNode][] = [
     ["all", "Tout", <AllCategoriesIcon key="all" size={iconSize.md} />],
-    ["vocabulary", labels.vocabulary, <WordIcon key="vocabulary" size={iconSize.md} />],
-    ["grammar", labels.grammar, <ConstructionIcon key="grammar" size={iconSize.md} />],
-    ["connectors", labels.connectors, <ConnectorIcon key="connectors" size={iconSize.md} />],
-    ["expressions", labels.expressions, <ExpressionIcon key="expressions" size={iconSize.md} />],
+    [
+      "vocabulary",
+      labels.vocabulary,
+      <WordIcon key="vocabulary" size={iconSize.md} />,
+    ],
+    [
+      "grammar",
+      labels.grammar,
+      <ConstructionIcon key="grammar" size={iconSize.md} />,
+    ],
+    [
+      "connectors",
+      labels.connectors,
+      <ConnectorIcon key="connectors" size={iconSize.md} />,
+    ],
+    [
+      "expressions",
+      labels.expressions,
+      <ExpressionIcon key="expressions" size={iconSize.md} />,
+    ],
   ];
   useSideGlide([passageCard, railRef], detailOpen);
   // Reopening a running analysis attaches to its saved progress instead of
@@ -809,7 +848,11 @@ export default function TextAnalysisWorkspace() {
             </Icon>
             <Icon
               label="Écouter le paragraphe"
-              onClick={() => void playFrenchAudio(source.text, { source: { title: "Votre texte" } })}
+              onClick={() =>
+                void playFrenchAudio(source.text, {
+                  source: { title: "Votre texte" },
+                })
+              }
             >
               <ListenIcon size={16} />
             </Icon>
@@ -1249,14 +1292,19 @@ export default function TextAnalysisWorkspace() {
       <header className={d.head}>
         <div className={d.headCopy}>
           <span className={d.headLabel}>
-            <AnalyseIcon size={iconSize.md} aria-hidden="true" /> Analyse de texte
+            <AnalyseIcon size={iconSize.md} aria-hidden="true" /> Analyse de
+            texte
           </span>
           <h1>
-            {workspaceMode === "writing"
-              ? "Écrire et affiner votre français"
-              : record
-                ? "Votre lecture"
-                : "Que souhaitez-vous comprendre ?"}
+            <T
+              text={
+                workspaceMode === "writing"
+                  ? "Écrire et affiner votre français"
+                  : record
+                    ? "Votre lecture"
+                    : "Que souhaitez-vous comprendre ?"
+              }
+            />
           </h1>
         </div>
         <div className={d.headTools}>
@@ -1266,8 +1314,16 @@ export default function TextAnalysisWorkspace() {
             value={workspaceMode}
             onChange={(next) => selectMode(next)}
             items={[
-              { id: "reading", label: "Comprendre un texte", icon: <AnalyseIcon size={iconSize.md} aria-hidden="true" /> },
-              { id: "writing", label: "Écriture libre", icon: <EditIcon size={iconSize.md} aria-hidden="true" /> },
+              {
+                id: "reading",
+                label: "Comprendre un texte",
+                icon: <AnalyseIcon size={iconSize.md} aria-hidden="true" />,
+              },
+              {
+                id: "writing",
+                label: "Écriture libre",
+                icon: <EditIcon size={iconSize.md} aria-hidden="true" />,
+              },
             ]}
           />
           <ControlGroup aria-label="Actions du texte">
@@ -1331,15 +1387,22 @@ export default function TextAnalysisWorkspace() {
                     setPrompt("");
                   }
                 } else {
-                  await request(`/api/writing/submissions/${item.id}`, "DELETE");
-                  if (writingId === item.id) writingRef.current?.dismissResult();
+                  await request(
+                    `/api/writing/submissions/${item.id}`,
+                    "DELETE",
+                  );
+                  if (writingId === item.id)
+                    writingRef.current?.dismissResult();
                 }
               } catch {
                 failed++;
               }
             }
             await refreshHistory();
-            if (failed) setError(`${failed} texte${failed > 1 ? "s n’ont" : " n’a"} pas pu être supprimé${failed > 1 ? "s" : ""}.`);
+            if (failed)
+              setError(
+                `${failed} texte${failed > 1 ? "s n’ont" : " n’a"} pas pu être supprimé${failed > 1 ? "s" : ""}.`,
+              );
           }}
           onDelete={async (item) => {
             // The history stays open: deleting is part of tidying it (12.17).
@@ -1408,7 +1471,11 @@ export default function TextAnalysisWorkspace() {
             value={language}
             onChange={setLanguage}
             items={[
-              { id: "en", label: "Aide en anglais", icon: <TranslateIcon size={iconSize.md} aria-hidden="true" /> },
+              {
+                id: "en",
+                label: "Aide en anglais",
+                icon: <TranslateIcon size={iconSize.md} aria-hidden="true" />,
+              },
               { id: "fr", label: "Aide en français" },
             ]}
           />
@@ -1686,29 +1753,45 @@ export default function TextAnalysisWorkspace() {
                   </section>
                 )}
                 <div className={`${d.desk} ${detailOpen ? d.deskOpen : ""}`}>
-                  <Surface as="section" material="panel" padding="none" className={`${s.passage} ${d.passage}`} ref={passageCard}>
+                  <Surface
+                    as="section"
+                    material="panel"
+                    padding="none"
+                    className={`${s.passage} ${d.passage}`}
+                    ref={passageCard}
+                  >
                     <p className={d.hint}>
                       <T text="Cliquez sur un surlignage pour son explication. Survolez les mots ; clic droit pour leurs options." />
                     </p>
                     <div className={s.original}>
                       {sources.map((source, i) => (
                         <div key={source.id}>
-                          {record.source.slice(i ? sources[i - 1].end : 0, source.start)}
+                          {record.source.slice(
+                            i ? sources[i - 1].end : 0,
+                            source.start,
+                          )}
                           {passage(source)}
                         </div>
                       ))}
                       {record.source.slice(sources.at(-1)?.end || 0)}
                     </div>
                   </Surface>
-                  <div className={d.rail} ref={railRef} role="toolbar" aria-orientation="vertical" aria-label="Surligner">
+                  <ControlGroup className={d.rail} ref={railRef} role="toolbar" aria-orientation="vertical" aria-label="Surligner">
                     {railItems.map(([key, label, icon]) => {
-                      const pressed = key === "all" ? combined : !combined && category === key;
+                      const pressed =
+                        key === "all"
+                          ? combined
+                          : !combined && category === key;
                       return (
-                        <TooltipButton
+                        <ControlButton
+                          variant="icon"
                           key={key}
-                          tooltip={key === "all" ? "Toutes les catégories" : label}
+                          tooltip={
+                            key === "all" ? "Toutes les catégories" : label
+                          }
                           aria-label={`Surligner : ${label}`}
                           aria-pressed={pressed}
+                          tinted={pressed}
                           className={d.railButton}
                           data-kind={key}
                           onClick={() => {
@@ -1729,11 +1812,12 @@ export default function TextAnalysisWorkspace() {
                           }}
                         >
                           {icon}
-                        </TooltipButton>
+                        </ControlButton>
                       );
                     })}
                     {!!vocabulary.length && (
-                      <TooltipButton
+                      <ControlButton
+                        variant="icon"
                         ref={vocabularyAnchor}
                         tooltip={`Vocabulaire à retenir (${vocabulary.length})`}
                         aria-label={`Vocabulaire à retenir (${vocabulary.length})`}
@@ -1746,19 +1830,20 @@ export default function TextAnalysisWorkspace() {
                       >
                         <SaveWordIcon size={iconSize.md} />
                         <span className={d.railCount}>{vocabulary.length}</span>
-                      </TooltipButton>
+                      </ControlButton>
                     )}
                     {!detailOpen && (
-                      <TooltipButton
+                      <ControlButton
+                        variant="icon"
                         tooltip="Ouvrir l’explication"
                         aria-label="Ouvrir l’explication"
                         className={d.railButton}
                         onClick={() => setDetailOpen(true)}
                       >
                         <AnalyseIcon size={iconSize.md} />
-                      </TooltipButton>
+                      </ControlButton>
                     )}
-                  </div>
+                  </ControlGroup>
                   {detailOpen && (
                     <Surface
                       as="section"
@@ -1768,7 +1853,11 @@ export default function TextAnalysisWorkspace() {
                       aria-label="Détail de l’analyse"
                     >
                       <div className={d.panelClose}>
-                        <ControlButton variant="icon" tooltip="Fermer l’explication" onClick={() => setDetailOpen(false)}>
+                        <ControlButton
+                          variant="icon"
+                          tooltip="Fermer l’explication"
+                          onClick={() => setDetailOpen(false)}
+                        >
                           <CloseIcon size={iconSize.md} />
                         </ControlButton>
                       </div>
@@ -1776,9 +1865,19 @@ export default function TextAnalysisWorkspace() {
                         paragraphDetail(activeResult)
                       ) : (
                         <div className={s.detailEmpty}>
-                          {generating ? <LoadingIcon size={iconSize.xl} className="spin" /> : <AnalyseIcon size={iconSize.xl} />}
+                          {generating ? (
+                            <LoadingIcon size={iconSize.xl} className="spin" />
+                          ) : (
+                            <AnalyseIcon size={iconSize.xl} />
+                          )}
                           <h3>
-                            <T text={busy ? "Votre première explication arrive" : "Choisissez un paragraphe"} />
+                            <T
+                              text={
+                                busy
+                                  ? "Votre première explication arrive"
+                                  : "Choisissez un paragraphe"
+                              }
+                            />
                           </h3>
                           <p>
                             <T
@@ -1792,7 +1891,11 @@ export default function TextAnalysisWorkspace() {
                             />
                           </p>
                           {record.status !== "complete" && !busy && (
-                            <Icon label="Reprendre l’analyse" disabled={cardBusy} onClick={() => void advance(record)}>
+                            <Icon
+                              label="Reprendre l’analyse"
+                              disabled={cardBusy}
+                              onClick={() => void advance(record)}
+                            >
                               <PlayIcon size={iconSize.md} />
                             </Icon>
                           )}

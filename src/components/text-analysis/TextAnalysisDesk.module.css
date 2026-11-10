@@ -82,6 +82,8 @@
 .rail {
   position: sticky;
   top: var(--space-5);
+  /* Above the panel, which can pass under it when it drops below the text on a narrower screen. */
+  z-index: 2;
   display: grid;
   gap: var(--space-1);
   padding: var(--space-1);
@@ -188,4 +190,13 @@
 .page.page [role="tab"]:focus-visible,
 .page.page .railButton:focus-visible {
   outline-offset: -3px;
+}
+
+/* The rail is a shared capsule; its buttons are ControlButton icons, the chosen one tinted. */
+.rail.rail {
+  display: grid;
+  gap: var(--space-1);
+}
+.railButton {
+  --control-tint: var(--kind);
 }

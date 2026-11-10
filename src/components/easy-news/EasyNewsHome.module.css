@@ -105,11 +105,13 @@
   padding: 0;
   overflow: hidden;
   list-style: none;
-  mask-image: linear-gradient(to right, var(--ink) 85%, transparent);
 }
+/* Three headlines that share the strip's room and shorten with an ellipsis: no fade, so every
+ * word that shows can be read. */
 .chapters li {
   display: flex;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: var(--space-2);
   max-width: 16rem;

@@ -1,4 +1,6 @@
 import { test, expect, whenHydrated } from "./fixtures";
+import { expectConformance } from "./design-conformance";
+import { measureTextContrast } from "./text-contrast";
 import { segmentAnalysis } from "../../src/lib/text-analysis";
 import { analysisSentence } from "../fixtures/text-analysis";
 
@@ -148,7 +150,7 @@ test("text analysis explores words, sentences and both languages with persistent
   await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();
   await page.locator("h1 .interactive-word").first().click();
   await expect(
-    page.getByRole("dialog", { name: "Actions pour Analyse" }),
+    page.getByRole("dialog", { name: "Actions pour Que" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Fermer les actions du mot" }).click();
   await page
@@ -178,7 +180,7 @@ test("text analysis explores words, sentences and both languages with persistent
   await expect(history).toBeVisible();
   await expect(history).not.toContainText(record.source);
   await expect(
-    history.getByRole("textbox", { name: "Rechercher dans l’historique" }),
+    history.getByRole("searchbox", { name: "Rechercher dans l’historique" }),
   ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(history).toHaveCount(0);
@@ -201,11 +203,11 @@ test("text analysis explores words, sentences and both languages with persistent
     .click();
   await expect(page.locator(".tutor-word-menu")).toContainText("lecture");
   await page.getByRole("button", { name: "Fermer les actions du mot" }).click();
-  await page.getByRole("button", { name: "FR", exact: true }).click();
+  await page.getByRole("tab", { name: "Aide en français", exact: true }).click();
   await expect(page.getByText("Une personne lit et recommence.")).toBeVisible();
   await page
     .getByRole("button", { name: "Surligner : Vocabulaire", exact: true })
-    .click({ position: { x: 65, y: 18 } });
+    .click();
   await expect(
     page.getByRole("button", { name: "Surligner : Vocabulaire", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -494,7 +496,7 @@ test("French learning labels open a single formatted lesson and all filter text 
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Surligner : Vocabulaire", exact: true })
-    .click({ position: { x: 70, y: 18 } });
+    .click();
   await page
     .getByRole("button", { name: "Vocabulaire à retenir (2)", exact: true })
     .click();
@@ -538,4 +540,30 @@ test("French learning labels open a single formatted lesson and all filter text 
   await expect(
     page.getByRole("heading", { name: expression, exact: true }),
   ).toBeVisible();
+});
+
+test("12.17: text-analysis holds the design language in light and dark", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  for (const theme of ["light", "dark"] as const) {
+    for (const path of ["/text-analysis"]) {
+      await page.goto(path);
+      if (theme === "dark") await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+      // A disabled control is exempt from contrast; a text makes the composer's actions live.
+      await page.getByRole("textbox", { name: "Texte français à analyser" }).fill("Je lis un livre.");
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.mouse.move(2, 2);
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((animation) => animation.playState !== "running" || animation.effect?.getTiming().iterations === Infinity),
+      );
+      await page.waitForTimeout(400);
+      await expectConformance(page, ['[data-screen="text-analysis"]'], [{ name: `${theme} ${path}` }]);
+      // The app's floating bottom row lies over what scrolls under it and has its own checks.
+      const shelf = await page.addStyleTag({ content: "[data-shelf], [data-floating-piece] { visibility: hidden !important; }" });
+      const low = (await measureTextContrast(page, ['[data-screen="text-analysis"]'])).filter((reading) => reading.ratio < reading.needs);
+      await shelf.evaluate((element) => (element as Element).remove());
+      expect(low, `${theme} ${path}`).toEqual([]);
+    }
+  }
 });

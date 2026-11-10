@@ -71,6 +71,7 @@ export default function TextComposer({
             </span>
           }
           className={s.field}
+          aria-label={reading ? "Texte français à analyser" : "Votre texte libre en français"}
           placeholder={reading ? "Collez ou saisissez votre texte en français…" : "Laissez vos idées prendre forme…"}
           lang="fr"
           value={text}
@@ -82,6 +83,7 @@ export default function TextComposer({
           <AccentKeyboard
             scope={scope}
             suggestionsKey={reading ? "text-analysis" : "free-writing"}
+            look="workshop"
             disabled={busy || initializing}
             onInsert={onChange}
           />

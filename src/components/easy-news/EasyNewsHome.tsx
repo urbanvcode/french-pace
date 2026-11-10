@@ -655,7 +655,7 @@ export default function EasyNewsHome({
   const presentRubrics = EASY_NEWS_CATEGORIES.filter(
     (value) => value === category || edition.stories.some((story) => story.category === value),
   );
-  const headlines = edition.stories.slice(0, 6);
+  const headlines = edition.stories.slice(0, 3);
   const editionDay = new Intl.DateTimeFormat("fr-FR", {
     weekday: "long",
     day: "numeric",
