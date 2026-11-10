@@ -635,6 +635,7 @@ export default function AudioSettingsPanel() {
                   language={asrSettings.locale}
                   maxDurationSec={60}
                   uiLang={uiLang}
+                  diagnostics
                 />
                 {asrTestTranscript && (
                   <SettingNote role="status">
