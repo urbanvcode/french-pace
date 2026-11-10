@@ -28,7 +28,14 @@ test("sentence explanations persist, reuse across providers and coalesce concurr
   );
   process.env.FRENCHPREP_TEST_DATABASE_URL = url;
   const { db } = await import("../src/lib/db");
-  const { wordContextHelp, cachedContextHelp, contextHelpKey } =
+  const {
+    wordContextHelp,
+    cachedContextHelp,
+    contextHelpKey,
+    normalizedContextHelp,
+    sameSense,
+    CONTEXT_CHECK_TIMEOUT_MESSAGE,
+  } =
     await import("../src/lib/server/word-context-help");
   const sentence = "Vous économisez en achetant votre billet en ligne.";
   const help = {
@@ -109,7 +116,51 @@ test("sentence explanations persist, reuse across providers and coalesce concurr
     );
     assert.ok("cached" in forced && !forced.cached);
     assert.equal(calls, 2);
-    assert.deepEqual(await cachedContextHelp("achetant", sentence), revised);
+    // H.1: a recheck with the same sense keeps the first answer word for word, and says so.
+    assert.ok("recheck" in forced && forced.recheck === "same");
+    assert.deepEqual(await cachedContextHelp("achetant", sentence), help);
+    const other = { ...help, meaning: "while purchasing goods" };
+    const changed = await wordContextHelp(
+      "achetant",
+      sentence,
+      "gemini",
+      undefined,
+      async () => {
+        calls++;
+        return JSON.stringify(other);
+      },
+      true,
+    );
+    assert.ok("recheck" in changed && changed.recheck === "changed");
+    assert.deepEqual("previous" in changed && changed.previous, help);
+    assert.deepEqual(await cachedContextHelp("achetant", sentence), other);
+    // A check that runs out of time fails with the message saying so, and saves nothing.
+    await assert.rejects(
+      wordContextHelp(
+        "vient",
+        "Il vient de partir.",
+        "gemini",
+        undefined,
+        () => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify(help)), 500)),
+        false,
+        50,
+      ),
+      (error: Error) => error.message === CONTEXT_CHECK_TIMEOUT_MESSAGE,
+    );
+    assert.equal(await cachedContextHelp("vient", "Il vient de partir."), null);
+    // The lemma is the dictionary's: « avocats » is avocat, « s'agit » is s'agir.
+    const lawyers = await normalizedContextHelp("avocats", {
+      ...help,
+      grammar: { partOfSpeech: "nom", canonical: "avocats", label: "masculin pluriel" },
+    });
+    assert.equal(lawyers.grammar?.canonical, "avocat");
+    const agit = await normalizedContextHelp("s'agit", {
+      ...help,
+      grammar: { partOfSpeech: "verbe", canonical: "agir", label: "présent" },
+    });
+    assert.equal(agit.grammar?.canonical, "s'agir");
+    assert.ok(sameSense({ ...help, meaning: "lawyers" }, { ...help, meaning: "The lawyers" }));
+    assert.ok(!sameSense({ ...help, meaning: "lawyers" }, { ...help, meaning: "avocado" }));
   } finally {
     await db.$disconnect();
     delete process.env.FRENCHPREP_TEST_DATABASE_URL;
