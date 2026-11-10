@@ -167,10 +167,14 @@ test("the person is the subject right before the verb, a noun subject is 3rd per
   const { contextualPartOfSpeech } = await import("../src/lib/lexical-context");
   const fassent = (await analyzeFrenchForm("fassent")).find((reading) => reading.partOfSpeech === "verbe")!;
   assert.match(frenchFormLabel(fassent.features, "je suis content que les jeunes se fassent entendre", "fassent"), /3e personne du pluriel/u);
-  const puisse = (await analyzeFrenchForm("puisse")).find((reading) => reading.partOfSpeech === "verbe")!;
-  assert.match(frenchFormLabel(puisse.features, "Il s'inquiète que le RN puisse exercer le pouvoir", "puisse"), /3e personne du singulier/u);
-  assert.match(frenchFormLabel(puisse.features, "Il faut que je puisse partir", "puisse"), /1re personne du singulier/u);
-  assert.match(frenchFormLabel(puisse.features, "Il faut que je ne le puisse pas", "puisse"), /1re personne/u);
+  // « puisse » is two readings in the lexicon, 1st and 3rd person: the sentence picks one.
+  const label = async (sentence: string) => {
+    const [reading] = await likelyFrenchAnalyses("puisse", await analyzeFrenchForm("puisse"), sentence);
+    return frenchFormLabel(reading.features, sentence, "puisse");
+  };
+  assert.match(await label("Il s'inquiète que le RN puisse exercer le pouvoir"), /3e personne du singulier/u);
+  assert.match(await label("Il faut que je puisse partir"), /1re personne du singulier/u);
+  assert.match(await label("Il faut que je ne le puisse pas"), /1re personne/u);
   assert.equal(await contextualPartOfSpeech("courant", "Ils s'enfuient en courant vers la gare"), "verbe");
   assert.notEqual(await contextualPartOfSpeech("courant", "Le courant passe mal"), "verbe");
 });

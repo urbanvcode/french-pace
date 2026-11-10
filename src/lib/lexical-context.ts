@@ -15,7 +15,7 @@ const determiners = new Set(
   ),
 );
 const gerundClitics = new Set(
-  "me m' te t' se s' le la les l' lui leur nous vous y en".split(" "),
+  "me m' te t' se s' le la les l' lui leur nous vous y".split(" "),
 );
 const subjects = new Set("je j' tu il elle on nous vous ils elles".split(" "));
 const verbModifiers = new Set(
