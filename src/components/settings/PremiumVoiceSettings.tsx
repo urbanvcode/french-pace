@@ -104,7 +104,13 @@ export default function PremiumVoiceSettings() {
                 ? "Account connected"
                 : "Compte connecté"
           ) : (
-            problem || (en ? "No account connected yet." : "Aucun compte connecté pour le moment.")
+            problem
+              ? en
+                ? "The account couldn’t be read."
+                : problem
+              : en
+                ? "No account connected yet."
+                : "Aucun compte connecté pour le moment."
           )
         }
         control={

@@ -19,7 +19,7 @@ export default function AIConcurrencySettings() {
       .then(async (response) => {
         const body = await response.json();
         if (!response.ok)
-          throw new Error(body.error || "Unable to load settings.");
+          throw new Error(en ? "Unable to load settings." : "Les réglages n’ont pas pu être lus.");
         if (mounted) {
           setValue(body.settings.maxConcurrent ?? 3);
           setReady(true);
@@ -43,7 +43,7 @@ export default function AIConcurrencySettings() {
       });
       const body = await response.json();
       if (!response.ok)
-        throw new Error(body.error || "Unable to save settings.");
+        throw new Error(en ? "Unable to save settings." : "Les réglages n’ont pas pu être enregistrés.");
       setValue(body.settings.maxConcurrent);
     } catch (cause) {
       setError((cause as Error).message);
