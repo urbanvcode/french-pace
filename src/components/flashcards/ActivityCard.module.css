@@ -1,0 +1,233 @@
+/* One activity card (12.15). Its competence's colour is its identity: the panel's tint (Surface
+ * tint), the SkillMark, and the competence's icon drawn large and faint in the lower corner. Tokens
+ * only, so light and dark come from one rule set. */
+/* The grid the cards sit in, and each card's place in it. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+}
+.place {
+  display: grid;
+  min-width: 0;
+}
+.card.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--card-min-height);
+  padding: var(--space-5);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  cursor: pointer;
+  isolation: isolate;
+}
+.card[data-skill="listening"] { --card-skill: var(--skill-listening); }
+.card[data-skill="speaking"] { --card-skill: var(--skill-speaking); }
+.card[data-skill="reading"] { --card-skill: var(--skill-reading); }
+.card[data-skill="writing"] { --card-skill: var(--skill-writing); }
+.card[data-skill="grammar"] { --card-skill: var(--skill-grammar); }
+.card[data-skill="vocabulary"] { --card-skill: var(--skill-vocabulary); }
+/* The panel's own shadow and rim stay; hover only deepens the shadow. */
+.card:hover,
+.card:focus-within {
+  box-shadow:
+    var(--shadow-3),
+    inset 0 1px 0 var(--material-rim);
+}
+
+/* The motif: the competence's icon, large, faint and turned a little, under everything. */
+.motif {
+  position: absolute;
+  /* Beside the name and its situation, clear of the ring above and the action below. */
+  top: calc(var(--space-7) + var(--space-3));
+  right: calc(var(--space-6) * -1);
+  z-index: -1;
+  width: var(--card-motif-size);
+  height: var(--card-motif-size);
+  color: color-mix(in srgb, var(--card-skill) var(--card-motif-share), transparent);
+  stroke-width: var(--icon-stroke);
+  transform: rotate(-12deg);
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+.card:hover .motif,
+.card:focus-within .motif {
+  transform: rotate(-6deg) scale(1.04);
+}
+
+/* In progress: a ring of its colour round the card, so the one to resume stands out in the grid. */
+.card[data-state="progress"],
+.card[data-state="generating"] {
+  --card-ring: color-mix(in srgb, var(--card-skill) 55%, transparent);
+}
+.card[data-state="failed"] {
+  --card-ring: color-mix(in srgb, var(--state-warn) 45%, transparent);
+}
+.card[data-state="progress"],
+.card[data-state="generating"],
+.card[data-state="failed"] {
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 var(--material-rim),
+    inset 0 0 0 var(--card-ring-width) var(--card-ring);
+}
+.card[data-state="progress"]:hover,
+.card[data-state="progress"]:focus-within,
+.card[data-state="generating"]:hover,
+.card[data-state="generating"]:focus-within,
+.card[data-state="failed"]:hover,
+.card[data-state="failed"]:focus-within {
+  box-shadow:
+    var(--shadow-3),
+    inset 0 1px 0 var(--material-rim),
+    inset 0 0 0 var(--card-ring-width) var(--card-ring);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.kind {
+  display: grid;
+  min-width: 0;
+}
+.kind > :first-child {
+  color: var(--ink);
+}
+.tickPlace {
+  position: relative;
+  display: inline-flex;
+  margin-left: auto;
+}
+/* An empty ring until done, as on home and the Planifier; a tick that's always there would read as done. */
+.tick svg {
+  opacity: 0;
+  transition: opacity var(--motion-base);
+}
+.tick:hover svg,
+.tick:focus-visible svg {
+  opacity: 0.5;
+}
+.card[data-state="done"] .tick {
+  background: var(--surface-strong);
+}
+.card[data-state="done"] .tick svg {
+  opacity: 1;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+.nameLink {
+  display: -webkit-box;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.nameLink:focus-visible {
+  border-radius: var(--r-xs);
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+}
+.card[data-state="done"] .name {
+  color: var(--ink-muted);
+}
+.context,
+.summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.summary {
+  color: var(--ink-muted);
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.turning {
+  animation: card-turn var(--motion-spin) linear infinite;
+}
+@keyframes card-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+/* The marks have their own line, so every card's foot reads the same. */
+.marks {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.markItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+/* The report and delete wait until the card is pointed at or reached by keyboard. */
+.more {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.card:hover .more,
+.card:focus-within .more {
+  opacity: 1;
+}
+@media (hover: none) {
+  .more {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motif,
+  .more,
+  .tick svg {
+    transition: none;
+  }
+  .card:hover .motif,
+  .card:focus-within .motif {
+    transform: rotate(-12deg);
+  }
+  .turning {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .turning {
+  animation: none;
+}
+:global(html[data-reduced-motion="true"]) .card:hover .motif,
+:global(html[data-reduced-motion="true"]) .card:focus-within .motif {
+  transform: rotate(-12deg);
+}

@@ -1,0 +1,40 @@
+/* Activités & révision (12.15): the page's head over the flag wash. Tokens only. */
+.head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-3) 0 var(--space-5);
+}
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+/* Text straight on the wash, not on glass: full ink, as the Planifier measured (12.13). */
+.onWash.onWash {
+  color: var(--ink);
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  white-space: nowrap;
+}
+.stat b {
+  font-size: var(--type-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stat svg {
+  color: var(--ink-muted);
+}

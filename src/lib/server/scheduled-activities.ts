@@ -154,6 +154,8 @@ export async function listScheduledActivities(scheduleId?: string) {
     string,
     {
       resumeAttemptId?: string;
+      /** The resumable attempt's status: a card shows « en préparation » or « interrompue » from it. */
+      resumeStatus?: string;
       preparedAttemptId?: string;
       reportAttemptId?: string;
       lastAttemptedAt?: string;
@@ -185,7 +187,10 @@ export async function listScheduledActivities(scheduleId?: string) {
         attempt.status,
       )
     )
+    {
+      if (!entry.resumeAttemptId) entry.resumeStatus = attempt.status;
       entry.resumeAttemptId ||= attempt.id;
+    }
     latest.set(key, entry);
   }
   return schedules.flatMap((schedule) =>
@@ -203,6 +208,8 @@ export async function listScheduledActivities(scheduleId?: string) {
               resumeAttemptId:
                 latest.get(`${schedule.id}:${activity.id}`)?.resumeAttemptId ||
                 null,
+              resumeStatus:
+                latest.get(`${schedule.id}:${activity.id}`)?.resumeStatus || null,
               preparedAttemptId:
                 latest.get(`${schedule.id}:${activity.id}`)?.preparedAttemptId ||
                 null,

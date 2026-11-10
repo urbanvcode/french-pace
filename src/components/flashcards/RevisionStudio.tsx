@@ -1,6 +1,9 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import PageWash from "@/components/ui/PageWash";
+import t from "@/components/ui/Type.module.css";
+import h from "./RevisionStudio.module.css";
 import ScheduledActivities from "./ScheduledActivities";
 import RevisionQuiz from "./RevisionQuiz";
 import { Skeleton } from "@/components/ui/Progress";
@@ -651,21 +654,19 @@ export default function RevisionStudio({
 
   return formatQuotedNodes(
     <div className="revision-studio practice-workspace">
-      <header className="revision-heading">
-        <div>
-          <span className="revision-eyebrow">VOTRE ATELIER DE PRATIQUE</span>
-          <h1>
-            Activités <span>& révision</span>
-          </h1>
-          <p>Un peu de pratique. Des acquis qui restent.</p>
+      <PageWash />
+      <header className={h.head}>
+        <div className={h.headText}>
+          <h1 className={t.pageTitle}>Activités & révision</h1>
+          <p className={`${t.meta} ${h.onWash}`}>Un peu de pratique. Des acquis qui restent.</p>
         </div>
-        <div className="revision-heading-stats">
-          <span>
-            <WordIcon size={16} />
+        <div className={h.stats} data-head-stats>
+          <span className={h.stat}>
+            <WordIcon size={iconSize.md} aria-hidden="true" />
             <b>{overview?.savedCount ?? "—"}</b> mots enregistrés
           </span>
-          <span>
-            <DurationIcon size={16} />
+          <span className={h.stat}>
+            <DurationIcon size={iconSize.md} aria-hidden="true" />
             <b>{overview?.dueCount ?? "—"}</b> à revoir
           </span>
         </div>

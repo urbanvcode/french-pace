@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -49,20 +49,11 @@ import {
   type Activity,
 } from "@/lib/schedule/planner";
 import { studentActivityCopy } from "@/lib/schedule/student-copy";
+import ActivityCard, { activityCardGrid, type ActivityTask } from "./ActivityCard";
+import { useGlide } from "@/lib/use-glide";
 import s from "./ActivityCollection.module.css";
 
-type Task = {
-  custom?: boolean;
-  scheduleId: string;
-  scheduleTitle?: string;
-  dateKey: string;
-  activity: Activity;
-  resumeAttemptId?: string | null;
-  reportAttemptId?: string | null;
-  lastAttemptedAt?: string | null;
-  lastCorrectedAt?: string | null;
-  checkedAt?: string | null;
-};
+type Task = ActivityTask;
 type Sort =
   "date" | "title" | "skill" | "stage" | "level" | "minutes" | "status";
 const statusLabels: Record<string, string> = {
@@ -205,6 +196,9 @@ export default function ActivityCollection({
     pages = Math.max(1, Math.ceil(sorted.length / size)),
     currentPage = Math.min(page, pages),
     rows = sorted.slice((currentPage - 1) * size, currentPage * size);
+  // Cards glide to their new place when a filter, the sort or the page changes.
+  const grid = useRef<HTMLDivElement>(null);
+  useGlide(grid, "article[id]", rows.map((t) => `${t.scheduleId}:${t.activity.id}`).join("|"));
   const reset = () => {
     setRange("due");
     setSkill("all");
@@ -237,6 +231,37 @@ export default function ActivityCollection({
     });
     setPage(1);
   };
+  async function toggle(task: Task) {
+    setPending(`${task.scheduleId}:${task.activity.id}`);
+    setError("");
+    try {
+      await onToggle(task);
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setPending(null);
+    }
+  }
+  async function remove(task: Task) {
+    if (
+      !(await confirm({
+        title: "Supprimer cette activité ?",
+        message: "Cette activité personnalisée, ses réponses et ses corrections seront supprimées.",
+        confirmLabel: "Supprimer",
+        destructive: true,
+      }))
+    )
+      return;
+    setPending(`${task.scheduleId}:${task.activity.id}`);
+    setError("");
+    try {
+      await onDelete(task);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Suppression impossible.");
+    } finally {
+      setPending(null);
+    }
+  }
   function iconAction(task: Task) {
     const label = task.resumeAttemptId
       ? "Reprendre l’activité"
@@ -629,132 +654,18 @@ export default function ActivityCollection({
             </span>
           </div>
           {view === "cards" ? (
-            <div className={s.grid}>
-              {rows.map((t) => {
-                const a = t.activity,
-                  copy = studentActivityCopy(a),
-                  Icon =
-                    a.skill === "grammar"
-                      ? SpellCheck
-                      : a.skill === "speaking"
-                        ? Mic
-                      : a.skill === "listening"
-                        ? Headphones
-                        : a.skill === "reading"
-                          ? BookOpenText
-                          : a.skill === "writing"
-                            ? PenLine
-                            : Languages;
-                const summary =
-                  copy.objective ||
-                  (a.guidance !== copy.heading && a.guidance !== copy.context
-                    ? a.guidance
-                    : "");
-                return (
-                  <article
-                    key={`${t.scheduleId}:${a.id}`}
-                    className={`${s.activityCard} ${t.custom ? s.customCard : ""}`}
-                    style={
-                      { "--skill": skillColorFor(a.skill) } as CSSProperties
-                    }
-                    onClick={(e) => {
-                      if (
-                        (e.target as Element).closest(
-                          "button,a,.interactive-word,.global-word-menu",
-                        ) ||
-                        window.getSelection()?.toString().trim()
-                      )
-                        return;
-                      router.push(scheduledActivityLink(a, t.scheduleId)!);
-                    }}
-                  >
-                    <div className={s.cardTop}>
-                      <span className={s.skillMark}>
-                        <Icon size={24} />
-                      </span>
-                      <div className={s.cardCategory}>
-                        <span>
-                          {a.skill === "grammar"
-                            ? "Grammaire"
-                            : a.skill === "speaking"
-                              ? "Expression orale"
-                            : a.skill === "listening"
-                              ? "Écoute"
-                              : a.skill === "reading"
-                                ? "Lecture"
-                                : a.skill === "writing"
-                                  ? "Écriture"
-                                  : "Vocabulaire"}
-                        </span>
-                        <small>{a.cefrLevel || "Français général"}</small>
-                      </div>
-                      <div className={s.cardLabels}>
-                        {t.custom && (
-                          <span
-                            className={`${s.status} ${s.customIcon}`}
-                            role="img"
-                            aria-label="Activité à la demande"
-                            title="Activité à la demande"
-                          >
-                            <AddIcon size={12} aria-hidden="true" />
-                          </span>
-                        )}
-                        <span
-                          className={`${s.status} ${state(t) === "done" ? s.done : ""}`}
-                        >
-                          {state(t) === "done" && <CorrectIcon size={12} />}
-                          {statusLabels[state(t)]}
-                        </span>
-                      </div>
-                    </div>
-                    <h3>
-                      <Link href={scheduledActivityLink(a, t.scheduleId)!}>
-                        {copy.heading}
-                      </Link>
-                    </h3>
-                    {copy.context && (
-                      <p className={s.cardContext}>{copy.context}</p>
-                    )}
-                    {summary && (
-                      <div className={s.cardMission}>
-                        <span>Votre mission</span>
-                        <p className={s.summary}>{summary}</p>
-                      </div>
-                    )}
-                    <div className={s.cardFacts}>
-                      <div className={s.cardMeta}>
-                        <span>
-                          <CalendarDays size={15} />
-                          {formatDate(t.dateKey)}
-                        </span>
-                        <span>
-                          <DurationIcon size={15} />
-                          {formatMinutes(a.minutes)}
-                        </span>
-                      </div>
-                      <div
-                        className={s.activityDates}
-                        aria-hidden={!recentEvent(t)}
-                        title={[
-                          t.checkedAt && `Validée le ${eventDate(t.checkedAt)}`,
-                          t.lastAttemptedAt &&
-                            `Essayée le ${eventDate(t.lastAttemptedAt)}`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      >
-                        {recentEvent(t) || "\u00a0"}
-                      </div>
-                    </div>
-                    <footer className={s.cardFooter}>
-                      <span className={s.stage}>
-                        <StageLabel stage={a.learningStage} size={14} />
-                      </span>
-                      {iconAction(t)}
-                    </footer>
-                  </article>
-                );
-              })}
+            <div className={activityCardGrid} ref={grid} data-activity-grid>
+              {rows.map((t, index) => (
+                <ActivityCard
+                  key={`${t.scheduleId}:${t.activity.id}`}
+                  task={t}
+                  today={today}
+                  order={index}
+                  pending={pending !== null}
+                  onToggle={() => void toggle(t)}
+                  onDelete={t.custom ? () => void remove(t) : undefined}
+                />
+              ))}
             </div>
           ) : (
             <div className={s.tableScroll}>

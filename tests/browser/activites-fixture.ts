@@ -80,7 +80,7 @@ export async function seedActivities(amount: "many" | "few" | "none" = "many") {
       days: { create: [{ dateKey: today, weekNumber: 1, dayLabel: "À la demande", totalMinutes: 25, activitiesJson: JSON.stringify(custom) }] },
     },
   });
-  // Today: the second is under way, the third is corrected, the fourth failed.
+  // Today: the second is under way, the third is corrected, the fourth failed, the fifth is being prepared.
   const todays = JSON.parse(days.find((day) => day.dateKey === today)!.activitiesJson) as { id: string }[];
   const attempt = (n: number, status: string, extra: Record<string, unknown> = {}) => ({
     id: `af-attempt-${n}`, requestId: `00000000-0000-4000-8000-00000000000${n}`, scheduleId: SCHEDULE, activityId: todays[n].id,
@@ -91,6 +91,7 @@ export async function seedActivities(amount: "many" | "few" | "none" = "many") {
       attempt(1, "in_progress", { revision: 2 }),
       attempt(2, "completed", { completedAt: new Date(Date.now() - 1800_000) }),
       attempt(3, "failed", { error: "La préparation n’a pas abouti." }),
+      attempt(4, "generating"),
     ],
   });
 }

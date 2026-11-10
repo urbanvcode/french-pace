@@ -1,0 +1,260 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Badge from "@/components/ui/Badge";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import SkillMark from "@/components/ui/SkillMark";
+import Surface from "@/components/ui/Surface";
+import TickBloom from "@/components/ui/TickBloom";
+import t from "@/components/ui/Type.module.css";
+import {
+  AddIcon,
+  CatchUpIcon,
+  ContinueIcon,
+  CorrectIcon,
+  DeleteIcon,
+  DurationIcon,
+  LoadingIcon,
+  OpenIcon,
+  PartialIcon,
+  PlayIcon,
+  ReportIcon,
+  RestartIcon,
+  TodayIcon,
+  UpcomingIcon,
+  WarningIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import { skillIcons } from "@/components/ui/skill-icons";
+import { stageIcons } from "@/components/schedule/StageLabel";
+import { stageLabels } from "@/lib/schedule/engine";
+import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { scheduledActivityLink } from "@/lib/schedule/activity-launch";
+import { formatDate, formatMinutes, type Activity } from "@/lib/schedule/planner";
+import { studentActivityCopy } from "@/lib/schedule/student-copy";
+import { skills, type SkillId } from "@/lib/skill-appearance";
+import s from "./ActivityCard.module.css";
+
+/** The grid of cards, so its spacing lives with the card. */
+export const activityCardGrid = s.grid;
+
+export type ActivityTask = {
+  custom?: boolean;
+  scheduleId: string;
+  scheduleTitle?: string;
+  dateKey: string;
+  activity: Activity;
+  resumeAttemptId?: string | null;
+  resumeStatus?: string | null;
+  reportAttemptId?: string | null;
+  lastAttemptedAt?: string | null;
+  lastCorrectedAt?: string | null;
+  checkedAt?: string | null;
+};
+
+/** What a card shows first, from the most pressing. */
+export type CardState = "done" | "failed" | "generating" | "progress" | "overdue" | "today" | "planned";
+
+export function cardState(task: ActivityTask, today: string): CardState {
+  if (task.activity.checked) return "done";
+  if (task.resumeAttemptId && task.resumeStatus === "failed") return "failed";
+  if (task.resumeAttemptId && ["generating", "pending"].includes(task.resumeStatus || "")) return "generating";
+  if (task.resumeAttemptId) return "progress";
+  return task.dateKey < today ? "overdue" : task.dateKey === today ? "today" : "planned";
+}
+
+const stateBadge = {
+  done: { label: "Validée", icon: CorrectIcon, tone: "neutral" },
+  failed: { label: "Préparation interrompue", icon: WarningIcon, tone: "warn" },
+  generating: { label: "En préparation", icon: LoadingIcon, tone: "neutral" },
+  progress: { label: "En cours", icon: PartialIcon, tone: "neutral" },
+  overdue: { label: "À rattraper", icon: CatchUpIcon, tone: "warn" },
+  today: { label: "Aujourd’hui", icon: TodayIcon, tone: "neutral" },
+  planned: { label: "Planifiée", icon: UpcomingIcon, tone: "neutral" },
+} as const;
+
+const when = (value: string) =>
+  new Date(value).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/**
+ * One activity in the Activités grid (12.15). Its competence gives it its identity: a faint tint,
+ * the SkillMark, and the competence's icon drawn large and faint in a corner. The name leads, its
+ * situation and mission sit quieter beneath, the date, time and stage are small marks at the foot.
+ * Its state is drawn: an empty ring to validate (a tick that blooms once done), a ring round the
+ * card while it is in progress, a mark while it is being prepared or when that failed. One main
+ * action; the last report and delete wait in a capsule that shows on hover and focus.
+ */
+export default function ActivityCard({
+  task,
+  today,
+  order,
+  pending,
+  onToggle,
+  onDelete,
+}: {
+  task: ActivityTask;
+  today: string;
+  order: number;
+  pending: boolean;
+  onToggle: () => void;
+  onDelete?: () => void;
+}) {
+  const router = useRouter();
+  const a = task.activity;
+  const skill = (a.skill in skills ? a.skill : "reading") as SkillId;
+  const copy = studentActivityCopy(a);
+  const state = cardState(task, today);
+  const badge = stateBadge[state];
+  const href = scheduledActivityLink(a, task.scheduleId) || "/flashcards?tab=activities";
+  const open = task.resumeAttemptId ? `${href}&attempt=${encodeURIComponent(task.resumeAttemptId)}` : href;
+  const summary = copy.objective || (a.guidance !== copy.heading && a.guidance !== copy.context ? a.guidance : "");
+  const action =
+    state === "failed"
+      ? { label: "Réessayer", icon: RestartIcon }
+      : state === "generating"
+        ? { label: "Ouvrir", icon: OpenIcon }
+        : state === "progress"
+          ? { label: "Reprendre", icon: ContinueIcon }
+          : state === "done"
+            ? { label: "Revoir", icon: OpenIcon }
+            : { label: "Commencer", icon: PlayIcon };
+  const recent =
+    task.lastAttemptedAt && (!task.checkedAt || task.lastAttemptedAt > task.checkedAt)
+      ? `Essayée le ${when(task.lastAttemptedAt)}`
+      : task.checkedAt
+        ? `Validée le ${when(task.checkedAt)}`
+        : "";
+  // The tick blooms when the card becomes done, after a save that worked.
+  const [blooms, setBlooms] = useState(0);
+  const wasChecked = useRef(!!a.checked);
+  useEffect(() => {
+    if (a.checked && !wasChecked.current) setBlooms((count) => count + 1);
+    wasChecked.current = !!a.checked;
+  }, [a.checked]);
+  const Motif = skillIcons[skill];
+  const Stage = a.learningStage ? stageIcons[a.learningStage] : PlayIcon;
+  const Icon = badge.icon;
+  const ActionIcon = action.icon;
+  const toggleLabel = a.checked ? "Marquer comme non terminée" : "Marquer comme terminée";
+  return (
+    // The arrival is on the wrapper: motion-enter's fill holds a transform that would cancel the lift.
+    <div className={`${s.place} motion-enter`} style={{ "--motion-order": Math.min(order, 11) } as CSSProperties}>
+    <Surface
+      as="article"
+      material="panel"
+      padding="none"
+      tint={skill}
+      id={`activity-card-${task.scheduleId}-${a.id}`}
+      className={`${s.card} motion-lift`}
+      data-skill={skill}
+      data-state={state}
+      data-custom={task.custom || undefined}
+      aria-label={copy.heading}
+      onClick={(event: MouseEvent) => {
+        const target = event.target as Element;
+        if (target.closest("button,a,.interactive-word,.global-word-menu") || window.getSelection()?.toString().trim()) return;
+        router.push(open);
+      }}
+    >
+      <Motif className={s.motif} aria-hidden="true" />
+      <div className={s.top}>
+        <SkillMark skill={skill} size="md" />
+        <span className={s.kind}>
+          <span className={t.label}>{skills[skill].shortLabel}</span>
+          <span className={t.meta}>{a.cefrLevel || "Français général"}</span>
+        </span>
+        <span className={s.tickPlace}>
+          <ControlButton
+            variant="icon"
+            className={s.tick}
+            tooltip={toggleLabel}
+            aria-label={`${toggleLabel} : ${copy.heading}`}
+            aria-pressed={!!a.checked}
+            disabled={pending}
+            onClick={onToggle}
+          >
+            <CorrectIcon size={iconSize.md} className={a.checked ? "motion-mark" : ""} />
+          </ControlButton>
+          <TickBloom trigger={blooms} />
+        </span>
+      </div>
+      <h3 className={`${t.panelTitle} ${s.name}`}>
+        <Link
+          href={open}
+          className={s.nameLink}
+          onClick={(event) => {
+            if ((event.target as Element).closest(".interactive-word,.global-word-menu")) event.preventDefault();
+          }}
+        >
+          <InteractiveText text={copy.heading} />
+        </Link>
+      </h3>
+      {copy.context && <p className={`${t.meta} ${s.context}`}>{copy.context}</p>}
+      {summary && <p className={`${t.body} ${s.summary}`}>{summary}</p>}
+      <div className={s.state}>
+        <Badge tone={badge.tone} icon={<Icon size={iconSize.sm} className={state === "generating" ? s.turning : undefined} aria-hidden="true" />}>
+          {badge.label}
+        </Badge>
+        {task.custom && (
+          <Badge icon={<AddIcon size={iconSize.sm} aria-hidden="true" />}>À la demande</Badge>
+        )}
+        {recent && <span className={t.meta}>{recent}</span>}
+      </div>
+      <footer className={s.foot}>
+        <span className={`${t.meta} ${s.marks}`}>
+          <span className={s.markItem}>{formatDate(task.dateKey)}</span>
+          <span className={s.markItem}>
+            <DurationIcon size={iconSize.sm} aria-hidden="true" />
+            {formatMinutes(a.minutes)}
+          </span>
+          <span className={s.markItem}>
+            <Stage size={iconSize.sm} aria-hidden="true" />
+            {a.learningStage ? stageLabels[a.learningStage] : "Pratique"}
+          </span>
+        </span>
+        <span className={s.actions}>
+          {(task.reportAttemptId || onDelete) && (
+            <ControlGroup className={s.more}>
+              {task.reportAttemptId && (
+                <ControlButton
+                  variant="icon"
+                  size="row"
+                  tooltip="Voir le dernier bilan"
+                  aria-label={`Voir le dernier bilan : ${copy.heading}`}
+                  onClick={() => router.push(`${href}&attempt=${encodeURIComponent(task.reportAttemptId!)}&report=1`)}
+                >
+                  <ReportIcon size={iconSize.md} />
+                </ControlButton>
+              )}
+              {onDelete && (
+                <ControlButton
+                  variant="icon"
+                  size="row"
+                  danger
+                  tooltip="Supprimer l’activité personnalisée"
+                  aria-label={`Supprimer l’activité personnalisée : ${copy.heading}`}
+                  disabled={pending}
+                  onClick={onDelete}
+                >
+                  <DeleteIcon size={iconSize.md} />
+                </ControlButton>
+              )}
+            </ControlGroup>
+          )}
+          <ControlButton
+            variant={state === "done" ? "secondary" : "primary"}
+            size="row"
+            icon={<ActionIcon size={iconSize.md} />}
+            aria-label={`${action.label} : ${copy.heading}`}
+            onClick={() => router.push(open)}
+          >
+            {action.label}
+          </ControlButton>
+        </span>
+      </footer>
+    </Surface>
+    </div>
+  );
+}

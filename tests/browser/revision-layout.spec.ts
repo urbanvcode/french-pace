@@ -44,7 +44,7 @@ test("revision panels do not overlap in any mode and counters stay transparent i
     }
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-  const counters = page.locator(".revision-heading-stats > span");
+  const counters = page.locator("[data-head-stats] > span");
   await expect(counters).toHaveCount(2);
   for (const counter of await counters.all()) {
     await expect(counter).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");

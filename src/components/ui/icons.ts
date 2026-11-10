@@ -5,6 +5,7 @@
  */
 import {
   FileCheck2,
+  CalendarClock,
   CalendarX2,
   AudioLines,
   ArrowDown,
@@ -218,7 +219,7 @@ export const PlaceIcon = Compass;
 /* 12.15, Activités: an activity's last report, what's late and what's coming. */
 export const ReportIcon = FileCheck2;
 export const CatchUpIcon = CalendarX2;
-export const UpcomingIcon = CalendarDays;
+export const UpcomingIcon = CalendarClock;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
