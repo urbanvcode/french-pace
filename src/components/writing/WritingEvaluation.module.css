@@ -1,0 +1,418 @@
+/*
+ * « Mon évaluation » (12.5, take A, the user's pick): the marked copy leads, a column beside it
+ * holds the marks, the correction in view and the priorities. Tokens only. Green only where the copy did what was asked
+ * (Badge's correct tone).
+ */
+.evaluation {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5);
+  color: var(--ink);
+  --eval-colour: var(--skill-writing);
+}
+.evaluation p,
+.evaluation h2,
+.evaluation h3,
+.evaluation blockquote {
+  margin: 0;
+}
+/* Shared parts. */
+.stack {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.stack > .part + .part {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.part {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.titles {
+  display: grid;
+  gap: var(--space-1);
+}
+.partTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.partTitle svg {
+  color: var(--eval-colour);
+}
+.scoreRing.scoreRing {
+  width: 112px;
+  height: 112px;
+}
+.scoreRingSmall.scoreRingSmall {
+  width: 76px;
+  height: 76px;
+}
+.score {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+.score strong {
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.score[data-size="small"] strong {
+  font-size: var(--type-xl);
+}
+.score span {
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.levelHead {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.summary {
+  max-width: 72ch;
+}
+.criterionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.criterionScore {
+  font-size: var(--type-lg);
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.evidence {
+  padding-left: var(--space-3);
+  box-shadow: inset 2px 0 0 var(--line-strong);
+  font-style: italic;
+}
+.length {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.length svg {
+  color: var(--eval-colour);
+}
+.length[data-out] {
+  color: var(--state-warn-ink);
+}
+.number {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--eval-colour) 14%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.requirements {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.requirements li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+.requirementState {
+  justify-self: start;
+}
+.requirementText {
+  display: grid;
+  gap: 2px;
+}
+.requirementText strong {
+  font-weight: 600;
+}
+.paper {
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.change del {
+  color: var(--state-incorrect-ink);
+  text-decoration-color: var(--state-incorrect);
+}
+.change ins {
+  font-weight: 600;
+  text-decoration: none;
+}
+.change svg {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+[data-kind="suggestion"] .change del {
+  color: var(--ink-muted);
+  text-decoration-color: var(--ink-muted);
+}
+.clean {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.clean svg {
+  color: var(--eval-colour);
+}
+.priorities {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.priorities li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.lead.lead {
+  --action: color-mix(in srgb, var(--eval-colour) 20%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--eval-colour) 28%, var(--surface-card));
+  --on-action: var(--ink);
+}
+.lead.lead svg {
+  color: var(--eval-colour);
+}
+.rewrite {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+}
+.rewrite:focus-within {
+  border-color: var(--eval-colour);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--eval-colour) 18%, transparent);
+}
+.rewriteText {
+  display: block;
+  width: 100%;
+  min-height: 300px;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.8;
+  resize: vertical;
+}
+.rewriteText:focus-visible {
+  outline: none;
+}
+.rewriteKeys {
+  padding: var(--space-2);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface-card));
+}
+
+/* A · Copie annotée: the copy leads, a column beside it. */
+.copyTake {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.42fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+.copyMain {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.copySide {
+  position: sticky;
+  top: var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--eval-colour) 6%, var(--surface-card));
+}
+.copySide > .part {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.sideHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.sideCriteria {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sideCriterion {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  text-align: left;
+}
+.sideCriterion:hover,
+.sideCriterion[data-open] {
+  background: var(--surface-card);
+}
+.sideDetail {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.sideCorrection {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.sideCorrection .sideDetail {
+  padding-inline: 0;
+}
+.sideList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sideListRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--r-md);
+}
+.sideListRow:hover {
+  background: var(--surface-card);
+}
+
+/* The corrections marked in the copy, and their popup. */
+.annotation {
+  display: inline;
+  padding: 1px 2px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--state-incorrect) 14%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--state-incorrect) 55%, transparent);
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre-wrap;
+}
+.annotation.optional {
+  background: color-mix(in srgb, var(--eval-colour) 14%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--eval-colour) 55%, transparent);
+}
+.annotation:hover,
+.annotation[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--state-incorrect) 24%, transparent);
+}
+.annotation.optional:hover,
+.annotation.optional[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--eval-colour) 24%, transparent);
+}
+.annotation sup {
+  margin-left: 1px;
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+}
+.popover[popover] {
+  position: fixed;
+  inset: auto;
+  display: grid;
+  gap: var(--space-2);
+  width: min(360px, calc(100vw - 24px));
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+}
+.popover p {
+  margin: 0;
+}
+.popoverHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.popoverKind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.popoverKind svg {
+  color: var(--state-incorrect);
+}
+.popoverKind[data-optional] svg {
+  color: var(--eval-colour);
+}
+
+@media (max-width: 1099px) {
+  .copyTake {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .copySide {
+    position: static;
+    order: -1;
+  }
+}
+@media (max-width: 600px) {
+  .evaluation {
+    padding: var(--space-4);
+  }
+  .requirements li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .paper,
+  .rewriteText {
+    padding: var(--space-4);
+  }
+}

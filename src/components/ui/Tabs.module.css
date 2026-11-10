@@ -144,3 +144,28 @@
 .bar[data-cut-start][data-cut-end] {
   mask-image: linear-gradient(to right, transparent, var(--ink) 32px, var(--ink) calc(100% - 32px), transparent);
 }
+/* Icon-only tabs (12.5): the name is the tooltip and stays for screen readers. */
+.tab.iconOnly {
+  position: relative;
+}
+.hiddenLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Something is kept behind this tab, such as a saved version: a small dot by its icon. */
+.mark {
+  position: absolute;
+  top: 22%;
+  right: calc(50% - var(--icon-md));
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-circle);
+  background: var(--ink-muted);
+}
+.tab:not(.iconOnly) .mark {
+  position: static;
+}
