@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState, type CSSProperties } from "react";
-import { Database, HardDrive } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ProgressBar } from "@/components/ui/Progress";
 import { metric, type DataSectionStats } from "@/lib/data-statistics";
 import { localResetMatches } from "@/lib/data-reset-catalog";
 import styles from "./DataSectionStats.module.css";
@@ -77,60 +77,48 @@ export default function DataSectionStats({
     section === "preferences"
       ? [metric("fichiers audio importés", "uploaded audio files", audioFiles)]
       : stats?.metrics || [];
+  const items = [
+    ...metrics.map((item) => ({ key: item.fr, value: item.value.toLocaleString(en ? "en-US" : "fr-FR"), label: en ? item.en : item.fr, local: false })),
+    ...local.map((item) => ({ key: item.fr, value: String(item.value), label: en ? item.en : item.fr, local: true })),
+  ];
   return (
     <section
       className={styles.stats}
       aria-label={en ? "Section statistics" : "Statistiques de la rubrique"}
     >
-      <div className={styles.metrics}>
-        {metrics.map((item) => (
-          <div className={styles.metric} key={item.fr}>
-            <Database size={13} aria-hidden="true" />
-            <strong>{item.value.toLocaleString(en ? "en-US" : "fr-FR")}</strong>
-            <span>{en ? item.en : item.fr}</span>
-          </div>
-        ))}
-        {local.map((item) => (
-          <div className={`${styles.metric} ${styles.local}`} key={item.fr}>
-            <HardDrive size={13} aria-hidden="true" />
-            <strong>{item.value}</strong>
-            <span>{en ? item.en : item.fr}</span>
-            <small>{en ? "This device" : "Cet appareil"}</small>
-          </div>
-        ))}
-      </div>
+      {items.length > 0 && (
+        <dl className={styles.metrics}>
+          {items.map((item) => (
+            <div className={styles.metric} key={item.key}>
+              <dt className={styles.value}>{item.value}</dt>
+              <dd className={styles.label}>
+                {item.label}
+                {item.local && ` · ${en ? "this device" : "cet appareil"}`}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {progress && (
         <div className={styles.progress}>
-          <div
-            className={styles.ring}
-            style={{ "--percent": `${percent}%` } as CSSProperties}
-            aria-hidden="true"
-          >
-            <span>{progress.total ? `${percent}%` : "—"}</span>
-          </div>
-          <div>
-            <strong>{en ? progress.en : progress.fr}</strong>
-            <p>
+          <span className={styles.progressText}>
+            <span className={styles.progressName}>{en ? progress.en : progress.fr}</span>
+            <span>
               {progress.total
-                ? `${progress.value} / ${progress.total}`
+                ? `${progress.value} / ${progress.total} · ${percent} %`
                 : en
                   ? "No activity recorded yet"
                   : "Aucune activité enregistrée pour le moment"}
-            </p>
-          </div>
-          <progress
-            className={styles.bar}
-            max={Math.max(1, progress.total)}
-            value={progress.value}
-            aria-label={en ? progress.en : progress.fr}
-          />
+            </span>
+          </span>
+          <ProgressBar value={progress.value} max={Math.max(1, progress.total)} label={en ? progress.en : progress.fr} />
         </div>
       )}
-      <p className={styles.source}>
+      <span className={styles.source}>
         {en
-          ? "Database counts · device-only records are labelled separately. Progress reflects saved completion."
-          : "Comptages de la base · les données propres à cet appareil sont indiquées séparément. La progression reflète vos validations enregistrées."}
-      </p>
+          ? "Database counts; device-only records say so. Progress reflects saved completion."
+          : "Comptages de la base ; les données propres à cet appareil l’indiquent. La progression reflète vos validations enregistrées."}
+      </span>
     </section>
   );
 }

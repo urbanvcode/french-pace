@@ -1,17 +1,45 @@
 "use client";
 
-import { Cpu, Gauge, Settings2 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Badge from "@/components/ui/Badge";
+import { SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
 
 type Hardware = { available: boolean; device: string; name?: string; memoryTotalMB?: number; memoryUsedMB?: number; utilization?: number };
 
-export default function SpeechHardwareStatus() {
+/** The speech hardware, as rows of Réglages, Diagnostic (12.10): what runs the transcription and its load. */
+export default function SpeechHardwareStatus({ en = false }: { en?: boolean }) {
   const [hardware, setHardware] = useState<Hardware | null>(null);
-  useEffect(() => { fetch("/api/audio/hardware").then((response)=>response.json()).then(setHardware).catch(()=>setHardware({available:false,device:"cpu"})); }, []);
-  return <div className="speech-hardware-status">
-    <div className="speech-hardware-title"><span><Cpu size={16}/></span><div><small>RECONNAISSANCE VOCALE</small><strong>{hardware ? hardware.available ? "Accélération GPU disponible" : "Traitement sur processeur" : "Vérification du matériel…"}</strong></div><i className={hardware?.available ? "ready" : ""}>{hardware?.available ? "CUDA" : hardware ? "CPU" : "…"}</i></div>
-    {hardware?.available ? <><p>{hardware.name}</p><div className="speech-hardware-metrics"><span><Gauge size={13}/> Charge actuelle <b>{hardware.utilization}%</b></span><span>VRAM <b>{Math.round((hardware.memoryUsedMB||0)/1024)} / {Math.round((hardware.memoryTotalMB||0)/1024)} Go</b></span></div></> : <p>La latence inclut le chargement du modèle lors de la première transcription.</p>}
-    <Link href="/settings"><Settings2 size={13}/> Régler la voix et la transcription</Link>
-  </div>;
+  useEffect(() => {
+    fetch("/api/audio/hardware")
+      .then((response) => response.json())
+      .then(setHardware)
+      .catch(() => setHardware({ available: false, device: "cpu" }));
+  }, []);
+  return (
+    <SettingRows data-speech-hardware>
+      <SettingRow
+        label={
+          hardware
+            ? hardware.available
+              ? en ? "GPU acceleration available" : "Accélération GPU disponible"
+              : en ? "Running on the processor" : "Traitement sur processeur"
+            : en ? "Checking the hardware…" : "Vérification du matériel…"
+        }
+        meta={
+          hardware?.available
+            ? hardware.name
+            : en
+              ? "The first transcription includes loading the model."
+              : "La latence inclut le chargement du modèle lors de la première transcription."
+        }
+        control={<Badge>{hardware?.available ? "CUDA" : hardware ? "CPU" : "…"}</Badge>}
+      />
+      {hardware?.available && (
+        <SettingRow
+          label={en ? "Current load" : "Charge actuelle"}
+          meta={`${hardware.utilization}% · VRAM ${Math.round((hardware.memoryUsedMB || 0) / 1024)} / ${Math.round((hardware.memoryTotalMB || 0) / 1024)} ${en ? "GB" : "Go"}`}
+        />
+      )}
+    </SettingRows>
+  );
 }

@@ -1,0 +1,17 @@
+/* Réglages, Audio et voix (12.10): chips in a row, sliders at a readable width, the play action. */
+.subnav {
+  min-width: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.slider {
+  max-width: 520px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

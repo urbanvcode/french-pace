@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import Surface from "@/components/ui/Surface";
+import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
 import {
   AiIcon,
   ListenIcon,
@@ -21,6 +21,7 @@ import {
 } from "@/lib/audio/premium-flow";
 import { useVoiceDefault } from "@/lib/use-voice-default";
 import s from "./PremiumVoiceSettings.module.css";
+import { useSettingsLanguage } from "./useSettingsLanguage";
 
 /**
  * Everything about the premium voice that is not part of listening to something: the voice a new
@@ -28,6 +29,7 @@ import s from "./PremiumVoiceSettings.module.css";
  * stays short and only shows the cost of one version before asking.
  */
 export default function PremiumVoiceSettings() {
+  const en = useSettingsLanguage() === "en";
   const [voiceDefault, setVoiceDefault] = useVoiceDefault();
   const [account, setAccount] = useState<ElevenLabAccount | null>(null);
   const [problem, setProblem] = useState("");
@@ -58,124 +60,103 @@ export default function PremiumVoiceSettings() {
   }, [check]);
 
   return (
-    <Surface
-      as="section"
-      className={`settings-option-section ${s.section}`}
-      aria-labelledby="premium-voice-title"
+    <SettingsPanel
+      icon={<PremiumVoiceIcon size={iconSize.md} />}
+      title={PREMIUM_VOICE_NAME}
+      meta={en ? "An expressive, paid voice. Nothing is spent without your consent." : "Une voix expressive et payante. Rien n’est dépensé sans votre accord."}
       data-premium-voice-settings
     >
-      <header className={s.head}>
-        <span className={s.mark} aria-hidden="true">
-          <PremiumVoiceIcon size={iconSize.lg} />
-        </span>
-        <div>
-          <h3 id="premium-voice-title">{PREMIUM_VOICE_NAME}</h3>
-          <p className="small muted">
-            Une voix expressive et payante, pour le texte principal d’une
-            activité ou d’une leçon. Toutes les autres voix de l’application
-            restent gratuites. Rien n’est dépensé sans votre confirmation.
-          </p>
-        </div>
-      </header>
-
-      <ChoiceCards<VoiceDefault>
-        label="Voix proposée en premier"
-        value={voiceDefault}
-        onChange={setVoiceDefault}
-        options={[
-          {
-            value: "free",
-            label: "Voix gratuite",
-            detail: "La voix de l’application, sans crédit. C’est le réglage de départ.",
-            icon: <ListenIcon size={iconSize.md} />,
-          },
-          {
-            value: "premium",
-            label: PREMIUM_VOICE_NAME,
-            detail: "Proposée en premier, mais son coût est toujours montré puis confirmé.",
-            icon: <PremiumVoiceIcon size={iconSize.md} />,
-          },
-        ]}
-      />
-      <p className={`small muted ${s.hint}`}>
-        Sur chaque activité ou leçon, vous pouvez choisir l’autre voix.
-      </p>
-
-      <div className={s.account} aria-label="Compte de la voix premium">
-        <div className={s.accountText}>
-          <strong>Crédits</strong>
-          {loading ? (
-            <span role="status" className={s.accountLine}>
+      <SettingRow stack meta={en ? "On each activity or lesson, you can pick the other voice." : "Sur chaque activité ou leçon, vous pouvez choisir l’autre voix."}>
+        <ChoiceCards<VoiceDefault>
+          label={en ? "Voice offered first" : "Voix proposée en premier"}
+          value={voiceDefault}
+          onChange={setVoiceDefault}
+          options={[
+            {
+              value: "free",
+              label: en ? "Free voice" : "Voix gratuite",
+              detail: en ? "The app’s voice, with no credits. The starting setting." : "La voix de l’application, sans crédit. C’est le réglage de départ.",
+              icon: <ListenIcon size={iconSize.md} />,
+            },
+            {
+              value: "premium",
+              label: PREMIUM_VOICE_NAME,
+              detail: en ? "Offered first, but its cost is always shown, then confirmed." : "Proposée en premier, mais son coût est toujours montré puis confirmé.",
+              icon: <PremiumVoiceIcon size={iconSize.md} />,
+            },
+          ]}
+        />
+      </SettingRow>
+      <SettingRow
+        label={en ? "Credits" : "Crédits"}
+        meta={
+          loading ? (
+            <span role="status" className={s.line}>
               <LoadingIcon size={iconSize.sm} className="motion-turn" aria-hidden="true" />
-              Lecture du compte…
+              {en ? "Reading the account…" : "Lecture du compte…"}
             </span>
           ) : account?.configured ? (
-            <span className={s.accountLine}>
-              {typeof account.remaining === "number"
-                ? `${creditsWord(account.remaining)} disponibles`
-                : "Compte connecté"}
-            </span>
+            typeof account.remaining === "number"
+              ? en
+                ? `${account.remaining.toLocaleString("en-US")} credits available`
+                : `${creditsWord(account.remaining)} disponibles`
+              : en
+                ? "Account connected"
+                : "Compte connecté"
           ) : (
-            <span className={s.accountLine}>
-              {problem || "Aucun compte connecté pour le moment."}
-            </span>
-          )}
-        </div>
-        <div className={s.accountActions}>
-          <ControlButton
-            variant="icon"
-            tooltip="Actualiser les crédits"
-            disabled={loading}
-            onClick={() => void check()}
-          >
-            <RefreshIcon size={iconSize.md} />
-          </ControlButton>
-          {!account?.configured && !loading && (
-            <ControlLink
-              href="/settings?tab=ai"
-              size="comfortable"
-              variant="secondary"
-              icon={<SettingsIcon size={iconSize.sm} />}
-            >
-              Connecter un compte
-            </ControlLink>
-          )}
-        </div>
-      </div>
-
-      <div className={s.how}>
-        <h4>Comment une version est préparée</h4>
-        <ol>
-          <li>
-            <strong>Interprétation.</strong> Le réalisateur vocal (une IA) lit
-            le dialogue et ajoute des indications de jeu : émotion, rythme,
-            pauses. Les paroles ne sont jamais modifiées.
-          </li>
-          <li>
-            <strong>Coût.</strong> Le nombre de crédits est calculé avant tout
-            envoi et affiché en toutes lettres. Il ne coûte rien.
-          </li>
-          <li>
-            <strong>Audio.</strong> Après votre confirmation seulement, la voix
-            premium enregistre le texte, bloc par bloc. Un bloc terminé est
-            conservé et n’est jamais payé deux fois.
-          </li>
-        </ol>
-        <p className="small muted">
-          <AiIcon size={iconSize.sm} aria-hidden="true" /> Si une version
-          s’arrête, la reprise vous dit d’abord ce qu’elle coûterait, et
-          signale un bloc qui pourrait être payé une seconde fois.
-        </p>
-      </div>
-
-      <ControlLink
-        href="/settings/audio-lab"
-        size="comfortable"
-        icon={<ListenIcon size={iconSize.sm} />}
-        className={s.lab}
+            problem
+              ? en
+                ? "The account couldn’t be read."
+                : problem
+              : en
+                ? "No account connected yet."
+                : "Aucun compte connecté pour le moment."
+          )
+        }
+        control={
+          <>
+            <ControlButton variant="icon" tooltip={en ? "Refresh credits" : "Actualiser les crédits"} disabled={loading} onClick={() => void check()}>
+              <RefreshIcon size={iconSize.md} />
+            </ControlButton>
+            {!account?.configured && !loading && (
+              <ControlLink href="/settings?tab=ai" variant="secondary" icon={<SettingsIcon size={iconSize.sm} />}>
+                {en ? "Connect an account" : "Connecter un compte"}
+              </ControlLink>
+            )}
+          </>
+        }
+      />
+      <SettingRow
+        stack
+        label={en ? "How a version is prepared" : "Comment une version est préparée"}
+        meta={
+          <span className={s.line}>
+            <AiIcon size={iconSize.sm} aria-hidden="true" />
+            {en
+              ? "If a version stops, resuming first tells you what it would cost, and flags a block that could be paid twice."
+              : "Si une version s’arrête, la reprise vous dit d’abord ce qu’elle coûterait, et signale un bloc qui pourrait être payé une seconde fois."}
+          </span>
+        }
       >
-        Comparer les voix dans l’atelier
-      </ControlLink>
-    </Surface>
+        <ol className={s.steps}>
+          {(en
+            ? [
+                ["Interpretation.", "The voice director (an AI) reads the dialogue and adds acting cues: emotion, pace, pauses. The words are never changed."],
+                ["Cost.", "The number of credits is worked out before anything is sent, and shown in full. That step is free."],
+                ["Audio.", "Only after you confirm does the premium voice record the text, block by block. A finished block is kept and never paid twice."],
+              ]
+            : [
+                ["Interprétation.", "Le réalisateur vocal (une IA) lit le dialogue et ajoute des indications de jeu : émotion, rythme, pauses. Les paroles ne sont jamais modifiées."],
+                ["Coût.", "Le nombre de crédits est calculé avant tout envoi et affiché en toutes lettres. Il ne coûte rien."],
+                ["Audio.", "Après votre confirmation seulement, la voix premium enregistre le texte, bloc par bloc. Un bloc terminé est conservé et n’est jamais payé deux fois."],
+              ]
+          ).map(([step, text]) => (
+            <li key={step}>
+              <span className={s.step}>{step}</span> {text}
+            </li>
+          ))}
+        </ol>
+      </SettingRow>
+    </SettingsPanel>
   );
 }

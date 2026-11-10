@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+5 — 2026-11-10 · Development
+
+- **12.10b, the audio lab's studio controls** (manager, 2026-11-08): the scenario tiles, engine rows, sample rows, star ratings and their raw buttons, the native checkbox and textarea in « Ce que vous entendez », the ElevenLabs panel and voice browser. This chunk gave the lab the wash, no eyebrows or uppercase, token type sizes and panel material only. Audit notes and shots: `12.10-data\audit\*-audio-lab.png`. Baseline still counts AudioLab, ElevenLabsLab, ElevenVoiceBrowser and ElevenVoicePreview.
+- The mic test's `VoiceRecorder` is the speaking activities' legacy recorder (20 raw buttons); it shows only after « Commencer l’essai », so the conformance state doesn't open it. For 14.0.
+- `liquid-bend:134` (row on the right, on home) fails here as on `6e4fb1db`; traced by 12.18, not this chunk.
+- Not shot for the user: the review copy is the manager's.
+- Réglages is rebuilt: each section is one calm panel with its settings as rows, the choice on the right, and every section in one row of tabs that scrolls instead of cutting a tab off.
+- Switches, sliders and choices are the app's own everywhere in Réglages; resets and restores always ask first.
+- Réglages reads fully in English when you choose English, confirmations included.
+- The audio settings are split into voice, recognition and storage, the microphone test opens only when you start it, and the queue's settings panel no longer scrolls sideways.
+
 ## 1.7.16+4 — 2026-11-10 · Development
 
 - Planifier: each part of the page has a small coloured icon on its heading, and « Vos compétences » leads with the time you've validated.

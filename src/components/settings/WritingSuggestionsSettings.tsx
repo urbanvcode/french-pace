@@ -1,147 +1,120 @@
 "use client";
-import {
-  TextCursorInput,
-  RotateCcw,
-  MessageSquareText,
-  SpellCheck,
-} from "lucide-react";
 import { useWritingSuggestionsPreference } from "@/lib/writing/suggestion-preferences";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 import {
   suggestionTypes,
   suggestionTypeLabels,
 } from "@/lib/writing/suggestion-types";
-import PreferenceToggle from "./PreferenceToggle";
-import s from "./LearningControls.module.css";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ControlButton from "@/components/ui/ControlButton";
+import SettingsPanel, { SettingNote, SettingRow, SettingRows } from "@/components/ui/SettingsPanel";
+import Toggle from "@/components/ui/Toggle";
+import {
+  RestartIcon,
+  WritingAidIcon,
+  iconSize,
+} from "@/components/ui/icons";
+
+/** Réglages, Apprentissage: the help offered while writing, and its two resets. */
 export default function WritingSuggestionsSettings() {
-  const en = useSettingsLanguage() === "en",
-    preferences = useWritingSuggestionsPreference();
-  const icons = {
-    word: TextCursorInput,
-    expression: MessageSquareText,
-    construction: SpellCheck,
-  };
+  const en = useSettingsLanguage() === "en";
+  const preferences = useWritingSuggestionsPreference();
+  const { confirm, confirmDialog } = useConfirmDialog();
   return (
-    <section className="panel settings-option-section">
-      <div className={s.heading}>
-        <span className={s.icon}>
-          <TextCursorInput size={20} />
-        </span>
-        <div>
-          <h3>{en ? "Writing assistance" : "Aide à l’écriture"}</h3>
-          <p>
-            {en
-              ? "Choose the help you want while you write."
-              : "Choisissez les aides qui vous accompagnent quand vous écrivez."}
-          </p>
-        </div>
-      </div>
-      <PreferenceToggle
-        pressed
-        en={en}
-        title={
+    <SettingsPanel
+      icon={<WritingAidIcon size={iconSize.md} />}
+      title={en ? "Writing assistance" : "Aide à l’écriture"}
+      meta={
+        en
+          ? "Saved on this device · Inserted only when you choose · Off in exams."
+          : "Enregistré sur cet appareil · Insertion à votre choix · Aucune suggestion dans les examens."
+      }
+    >
+      <Toggle
+        layout="row"
+        label={en ? "Word & phrase suggestions" : "Suggestions de mots et d’expressions"}
+        hint={
           en
-            ? "Word & phrase suggestions"
-            : "Suggestions de mots et d’expressions"
-        }
-        description={
-          en
-            ? "Enable local suggestions by default in writing editors."
+            ? "Local suggestions on by default in writing editors."
             : "Activer les suggestions locales par défaut dans les éditeurs."
         }
         checked={preferences.globalEnabled}
         disabled={!preferences.ready}
-        onChange={preferences.setGlobal}
+        onChange={(event) => preferences.setGlobal(event.target.checked)}
       />
-      <div
-        role="group"
-        aria-label={
-          en ? "Suggestion types by default" : "Types de suggestions par défaut"
-        }
-        className={`${s.grid} ${s.typeGrid}`}
-      >
-        {suggestionTypes.map((type) => {
-          const Icon = icons[type];
-          return (
-            <PreferenceToggle
-              key={type}
-              en={en}
-              title={suggestionTypeLabels[type][en ? "en" : "fr"]}
-              description={
-                suggestionTypeLabels[type][
-                  en ? "englishDescription" : "description"
-                ]
-              }
-              icon={<Icon size={18} />}
-              checked={preferences.globalTypes[type]}
-              disabled={!preferences.ready}
-              onChange={(value) => preferences.setType(type, value)}
-            />
-          );
-        })}
-      </div>
+      <SettingRows label={en ? "Suggestion types by default" : "Types de suggestions par défaut"}>
+      {suggestionTypes.map((type) => (
+        <Toggle
+          key={type}
+          layout="row"
+          label={suggestionTypeLabels[type][en ? "en" : "fr"]}
+          hint={suggestionTypeLabels[type][en ? "englishDescription" : "description"]}
+          checked={preferences.globalTypes[type]}
+          disabled={!preferences.ready}
+          onChange={(event) => preferences.setType(type, event.target.checked)}
+        />
+      ))}
+      </SettingRows>
       {!Object.values(preferences.globalTypes).some(Boolean) && (
-        <p className={s.footnote}>
+        <SettingNote role="status">
           {en
-            ? "All types are off. Enable at least one to receive suggestions."
+            ? "All types are off. Turn one on to receive suggestions."
             : "Tous les types sont désactivés. Activez-en au moins un pour recevoir des suggestions."}
-        </p>
+        </SettingNote>
       )}
-      <div className={s.actions}>
-        <button
-          className={s.actionCard}
-          aria-label={
-            en
-              ? "Apply default to every editor"
-              : "Appliquer le choix général à tous les éditeurs"
-          }
-          disabled={!preferences.ready}
-          onClick={preferences.resetOverrides}
-        >
-          <RotateCcw size={17} />
-          <span>
-            <b>
-              {en
-                ? "Restore defaults in editors"
-                : "Rétablir les choix généraux"}
-            </b>
-            <small>
-              {en
-                ? "Replace individual editor choices with these settings."
-                : "Remplacer les choix individuels des éditeurs par ces réglages."}
-            </small>
-          </span>
-        </button>
-        <button
-          className={s.actionCard}
-          aria-label={
-            en
-              ? "Reset learned suggestions"
-              : "Réinitialiser les suggestions apprises"
-          }
-          disabled={!preferences.ready}
-          onClick={preferences.resetLearning}
-        >
-          <RotateCcw size={17} />
-          <span>
-            <b>
-              {en
-                ? "Reset suggestion preferences"
-                : "Réinitialiser les préférences apprises"}
-            </b>
-            <small>
-              {en
-                ? "Forget accepted and dismissed suggestions. Keep saved vocabulary."
-                : "Oublier les suggestions choisies ou écartées. Conserver votre vocabulaire."}
-            </small>
-          </span>
-        </button>
-      </div>
-      <p className={s.footnote}>
-        {en
-          ? "Saved on this device · Insert only when you choose · Suggestions stay off in exams."
-          : "Enregistré sur cet appareil · Insertion à votre choix · Aucune suggestion dans les examens."}
-      </p>
-    </section>
+      <SettingRow
+        label={en ? "Restore defaults in editors" : "Rétablir les choix généraux"}
+        meta={
+          en
+            ? "Replace each editor’s own choices with these settings."
+            : "Remplacer les choix individuels des éditeurs par ces réglages."
+        }
+        control={
+          <ControlButton
+            size="row"
+            variant="secondary"
+            icon={<RestartIcon size={iconSize.md} />}
+            disabled={!preferences.ready}
+            aria-label={en ? "Apply default to every editor" : "Appliquer le choix général à tous les éditeurs"}
+            onClick={preferences.resetOverrides}
+          >
+            {en ? "Restore" : "Rétablir"}
+          </ControlButton>
+        }
+      />
+      <SettingRow
+        label={en ? "Reset learned suggestions" : "Réinitialiser les préférences apprises"}
+        meta={
+          en
+            ? "Forget accepted and dismissed suggestions. Your saved vocabulary stays."
+            : "Oublier les suggestions choisies ou écartées. Votre vocabulaire est conservé."
+        }
+        control={
+          <ControlButton
+            size="row"
+            variant="danger"
+            icon={<RestartIcon size={iconSize.md} />}
+            disabled={!preferences.ready}
+            aria-label={en ? "Reset learned suggestions" : "Réinitialiser les suggestions apprises"}
+            onClick={async () => {
+              const yes = await confirm({
+                title: en ? "Forget learned suggestions?" : "Oublier les suggestions apprises ?",
+                message: en
+                  ? "Accepted and dismissed suggestions are forgotten. Your saved vocabulary stays."
+                  : "Les suggestions choisies ou écartées sont oubliées. Votre vocabulaire est conservé.",
+                confirmLabel: en ? "Forget" : "Oublier",
+                destructive: true,
+      cancelLabel: en ? "Cancel" : "Annuler",
+      choiceLabel: en ? "Confirm your choice" : "Confirmer votre choix",
+              });
+              if (yes) preferences.resetLearning();
+            }}
+          >
+            {en ? "Reset" : "Réinitialiser"}
+          </ControlButton>
+        }
+      />
+      {confirmDialog}
+    </SettingsPanel>
   );
 }

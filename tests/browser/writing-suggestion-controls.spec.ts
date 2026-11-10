@@ -277,20 +277,21 @@ test("learning panels use full-surface controls, preserve preferences and fit sm
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto("/settings?tab=learning");
-  await expect(page.locator('main input[type="checkbox"]')).toHaveCount(0);
+  // 12.10: switches are the shared Toggle, built on a real checkbox that is never shown.
+  await expect(page.locator('main input[type="checkbox"]:not([role="switch"])')).toHaveCount(0);
   const motion = page.getByRole("switch", {
     name: "Réduire les animations",
     exact: true,
   });
   await motion.click();
   await expect(motion).toBeChecked();
-  const large = page.getByRole("radio", { name: "Plus grand", exact: true });
+  const large = page.getByRole("tab", { name: "Plus grand", exact: true });
   await large.click();
   await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
   await page.reload();
   await expect(motion).toBeChecked();
-  await expect(large).toBeChecked();
-  await page.getByRole("radio", { name: "Normal", exact: true }).click();
+  await expect(large).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Normal", exact: true }).click();
   await page.screenshot({
     path: "test-results/learning-controls-desktop.png",
     fullPage: true,

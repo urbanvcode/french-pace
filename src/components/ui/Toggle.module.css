@@ -10,12 +10,17 @@
 .toggle:has(.input:disabled) {
   cursor: not-allowed;
 }
+/* The real checkbox covers the whole label (12.10), so a click anywhere, by hand or by a test,
+ * lands on the switch itself; it stays invisible. */
 .input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
   margin: 0;
   opacity: 0;
+  cursor: inherit;
 }
 .track {
   position: relative;
@@ -78,4 +83,30 @@
 }
 :global(html[data-theme="dark"]) .input:checked + .track::after {
   background: var(--on-action);
+}
+/* A settings row (12.10): the name and its line on the left, the switch at the end, the whole row clickable. */
+.row {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: var(--space-5);
+  width: 100%;
+  border-radius: var(--r-md);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+/* A subtle hover on the whole clickable row (12.10). */
+.row:hover:not(:has(.input:disabled)) {
+  background: var(--surface-soft);
+}
+.row .text {
+  gap: 2px;
+}
+.row .label {
+  font-size: var(--type-base);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.row .hint {
+  font-size: var(--type-sm);
+  line-height: 1.5;
 }
