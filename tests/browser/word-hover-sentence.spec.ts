@@ -52,3 +52,33 @@ test("hover and the check send the hovered word's own sentence, not its first ma
   await verify.click();
   await expect(page.getByRole("alert").filter({ hasText: "45 secondes" })).toBeVisible();
 });
+
+// H.1 part 4: the grammar line comes from the word's place in its sentence.
+test("the popup labels « le » by its sentence, a locution as one, and a capitalised name", async ({ page }) => {
+  // After a subject pronoun « le » is the object; after a noun subject the rule can't tell
+  // (« Le chat le voit »), a known limit, so the sentence uses « je ».
+  const definition = "Le chat dort ; je le vois à côté de Lula.";
+  await page.route("**/api/providers", (route) => route.fulfill({ json: [{ id: "gemini", configured: true }] }));
+  await page.route("**/api/vocabulary/search*", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ json: { preview: { french: "chat", english: "cat", cefrLevel: "A1", definitionFrench: definition, examples: [] } } })
+      : route.fulfill({ json: { word: null, contextualWord: null, contextHelp: null, matches: [], formAnalysis: null } }),
+  );
+  await page.goto("/vocabulary?mode=dictionary");
+  await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("chat");
+  await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+  const hover = page.locator(".interactive-word-hover-tooltip");
+  const word = (text: RegExp) => page.locator("dialog .interactive-word").filter({ hasText: text });
+  await word(/^Le$/).first().hover();
+  await expect(hover).toContainText("article défini");
+  await page.mouse.move(0, 0);
+  await word(/^le$/).first().hover();
+  await expect(hover).toContainText("pronom personnel complément d'objet direct");
+  await page.mouse.move(0, 0);
+  await word(/^à côté de$/).hover();
+  await expect(hover).toContainText("locution prépositive");
+  await expect(hover).toContainText("next to");
+  await page.mouse.move(0, 0);
+  await word(/^Lula$/).hover();
+  await expect(hover).toContainText("nom propre");
+});
