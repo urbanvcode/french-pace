@@ -145,3 +145,12 @@ test("saved cards are kept between hovers and re-read when they change; pronomin
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("kept card details are re-read when a card's details change", async () => {
+  const { lexicalMatches } = await import("../src/lib/lexical-match");
+  const card = { french: "vivre", partOfSpeech: "verbe", detailsJson: JSON.stringify({ inflections: [{ form: "vit" }] }) };
+  assert.deepEqual(lexicalMatches("vit", [card]), [card]);
+  card.detailsJson = JSON.stringify({ inflections: [{ form: "vécu" }] });
+  assert.deepEqual(lexicalMatches("vit", [card]), []);
+  assert.deepEqual(lexicalMatches("vécu", [card]), [card]);
+});
