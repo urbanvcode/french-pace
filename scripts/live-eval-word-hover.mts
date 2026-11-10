@@ -236,7 +236,7 @@ async function ask(entry: (typeof plan)[number], askNumber: number) {
     );
     const body = (await response.json()) as Record<string, unknown>;
     const ms = performance.now() - started;
-    record({ phase: "model", ask: askNumber, id: entry.item.id, word: entry.word, sentence, sentenceOk: entry.sentenceOk, status: response.status, ms, help: body.help ?? null, cached: body.cached ?? null, error: response.ok ? undefined : String(body.error ?? response.status) });
+    record({ phase: "model", ask: askNumber, id: entry.item.id, word: entry.word, sentence, sentenceOk: entry.sentenceOk, status: response.status, ms, help: body.help ?? null, cached: body.cached ?? null, recheck: body.recheck ?? null, error: response.ok ? undefined : String(body.error ?? response.status) });
     if (!response.ok && /limit|quota|usage/i.test(String(body.error))) stopReason = `Usage limit: ${String(body.error).slice(0, 160)}`;
   } catch (error) {
     record({ phase: "model", ask: askNumber, id: entry.item.id, word: entry.word, sentence, status: 0, ms: performance.now() - started, error: error instanceof Error ? error.message : String(error) });
