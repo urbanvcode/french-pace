@@ -94,7 +94,8 @@ function ListenButton({ text, what }: { text: string; what: string }) {
       <ControlButton
         variant="icon"
         tooltip={phase === "playing" ? "Arrêter" : `Écouter ${what}`}
-        className={s.toolButton}
+        size="inline"
+          className={s.toolButton}
         disabled={phase === "loading"}
         aria-busy={phase === "loading"}
         onClick={async () => {

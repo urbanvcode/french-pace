@@ -245,9 +245,6 @@
   font-size: var(--type-sm);
 }
 .toolButton.toolButton {
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
   border-color: transparent;
   background: transparent;
   color: var(--ink-muted);

@@ -75,6 +75,7 @@ const Composer = forwardRef<
             />
             <ControlButton
               variant="icon"
+              size="comfortable"
               tooltip="Joindre une image"
               data-image-control
               disabled={disabled}
@@ -98,7 +99,7 @@ const Composer = forwardRef<
           onPaste={onPaste}
         />
         {tools}
-        <ControlButton variant="icon" emphasis tooltip="Envoyer" type="submit" disabled={!canSend}>
+        <ControlButton variant="icon" size="comfortable" emphasis tooltip="Envoyer" type="submit" disabled={!canSend}>
           <SendIcon size={iconSize.md} />
         </ControlButton>
       </div>

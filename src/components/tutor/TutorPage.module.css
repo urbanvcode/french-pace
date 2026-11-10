@@ -17,6 +17,13 @@
   --tutor-bar-top: 80px;
 }
 
+/* The tutor's plain page is a shade darker than a card, where --ink-muted falls to 4.3:1: its quiet
+ * text takes the darker ink used on glass (materials.css), measured in tutor-chat.spec.ts. */
+:global(html:not([data-theme="dark"])) .root,
+:global(html:not([data-theme="dark"])) .panel {
+  --ink-muted: var(--material-ink-soft);
+  --muted: var(--material-ink-soft);
+}
 .root {
   --tutor-top: 80px;
   height: calc(100dvh - var(--tutor-top));
@@ -123,9 +130,6 @@
   margin-left: -6px;
 }
 .toolButton.toolButton {
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
   border-color: transparent;
   background: transparent;
   color: var(--ink-muted);
