@@ -138,10 +138,7 @@
   color: var(--ink);
 }
 .topicScroller {
-  max-height: 560px;
-  overflow: auto;
   padding: 0 var(--space-5) var(--space-5);
-  overscroll-behavior: contain;
 }
 .topicScroller:focus-visible {
   outline: 2px solid var(--ink-muted);
@@ -348,9 +345,7 @@
   }
 }
 @media (max-width: 760px) {
-  .topicScroller {
-    max-height: 480px;
-  }
+
 }
 @media (max-width: 620px) {
   .workspace {
@@ -428,9 +423,7 @@
 .catalogueWide .topicGrid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.catalogueWide .topicScroller {
-  max-height: 640px;
-}
+
 @media (max-width: 1100px) {
   .catalogueWide .topicGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -575,4 +568,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-5);
+}
+.moreCount {
+  color: var(--ink-muted);
+  font-weight: 500;
 }

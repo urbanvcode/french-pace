@@ -53,6 +53,8 @@ type Reference = {
   category: (typeof GRAMMAR_CATEGORIES)[number]["id"];
 };
 
+/** The catalogue shows this many notions at a time, then « Voir plus » (no scroll inside the page). */
+const CATALOGUE_STEP = 12;
 const categoryName = (id: string) =>
   GRAMMAR_CATEGORIES.find((c) => c.id === id)?.shortTitle;
 
@@ -110,6 +112,7 @@ export default function LabWorkspace({
     [category, setCategory] = useState("all"),
     [catalogueLevel, setCatalogueLevel] = useState("all"),
     [sort, setSort] = useState<"level" | "az">("level"),
+    [limit, setLimit] = useState(CATALOGUE_STEP),
     [creating, setCreating] = useState(false),
     [createError, setCreateError] = useState(""),
     [shelfOpen, setShelfOpen] = useState(false);
@@ -133,6 +136,16 @@ export default function LabWorkspace({
           level,
           topics: topics.filter((t) => t.level === level),
         })).filter((g) => g.topics.length);
+  // The first `limit` notions, group by group.
+  let room = limit;
+  const shownGroups = groups
+    .map((g) => {
+      const part = g.topics.slice(0, Math.max(0, room));
+      room -= part.length;
+      return { ...g, shown: part };
+    })
+    .filter((g) => g.shown.length);
+  useEffect(() => setLimit(CATALOGUE_STEP), [query, category, catalogueLevel, sort]);
   // A link can open the page with a topic ready: « Recréer » on a lesson, an activity's grammar step.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -553,14 +566,13 @@ export default function LabWorkspace({
           <div
             className={s.topicScroller}
             role="region"
-            tabIndex={0}
             aria-label="Catalogue des notions"
           >
             <div
               key={`${category}-${catalogueLevel}-${query}-${sort}`}
               className={s.topicResults}
             >
-              {groups.map((group) => (
+              {shownGroups.map((group) => (
                 <section key={group.level || "az"} className={s.topicGroup}>
                   {group.level && (
                     <h3 className={s.groupHead}>
@@ -569,7 +581,7 @@ export default function LabWorkspace({
                     </h3>
                   )}
                   <div className={s.topicGrid}>
-                    {group.topics.map((item, i) => {
+                    {group.shown.map((item, i) => {
                       const Icon = grammarTypeIcon(item.type);
                       const chosen = selected?.id === item.id;
                       return (
@@ -639,6 +651,18 @@ export default function LabWorkspace({
                 </div>
               )}
             </div>
+            {topics.length > limit && (
+              <div className={s.more}>
+                <ControlButton
+                  size="row"
+                  icon={<DisclosureIcon size={iconSize.md} aria-hidden="true" />}
+                  onClick={() => setLimit((n) => n + CATALOGUE_STEP)}
+                >
+                  Voir plus de notions
+                  <span className={s.moreCount}>{topics.length - limit}</span>
+                </ControlButton>
+              </div>
+            )}
           </div>
     </>
   );

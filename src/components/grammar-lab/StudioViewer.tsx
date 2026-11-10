@@ -11,14 +11,11 @@ import {
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
   Check,
   CheckCheck,
-  ChevronLeft,
-  ChevronRight,
   CircleHelp,
   Compass,
   GitBranch,
@@ -28,7 +25,6 @@ import {
   MessageCircle,
   MoveRight,
   PenLine,
-  RotateCcw,
   Sparkles,
   Target,
   TriangleAlert,
@@ -49,12 +45,26 @@ import Sentence, {
   type ConceptRole,
 } from "./LabSentence";
 import type { LabSentence } from "@/lib/grammar-lab/schema";
-import { skillColors } from "@/lib/skill-appearance";
 import s from "./StudioViewer.module.css";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import StudioEditor from "./StudioEditor";
 import StudioPractice from "./StudioPractice";
 import LabWorkspace from "./LabWorkspace";
+import ModeSwitch from "@/components/ui/ModeSwitch";
+import PageWash from "@/components/ui/PageWash";
+import SkillMark from "@/components/ui/SkillMark";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import {
+  BackIcon,
+  DurationIcon,
+  InfoIcon,
+  LessonIcon,
+  NextIcon,
+  PreviousIcon,
+  RestartIcon,
+  TaskIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import StudioProductionReview from "./StudioProductionReview";
 import StudioExamples from "./StudioExamples";
@@ -716,11 +726,13 @@ function LessonViewer({
       <div className={s.lessonHeading}>
         <div>
           <span className={s.lessonMeta}>
-            {lesson.category}
-            <i />
-            {lesson.level}
-            <i />
-            {lesson.minutes} min
+            <SkillMark skill="grammar" size="sm" />
+            <span className={s.metaCategory}>{lesson.category}</span>
+            <span className={s.levelTag}>{lesson.level}</span>
+            <span className={s.metaItem}>
+              <DurationIcon size={iconSize.sm} aria-hidden="true" />
+              {lesson.minutes} min
+            </span>
           </span>
           <h1>{lesson.title}</h1>
         </div>
@@ -733,8 +745,9 @@ function LessonViewer({
           </span>
         </span>
       </div>
-      <nav className={s.pillars} aria-label="Sections de la leçon">
+      <nav className={`${s.pillars} material-panel`} aria-label="Sections de la leçon">
         <button
+          data-passed={position > 0 || undefined}
           aria-current={slide === -1 ? "step" : undefined}
           onClick={() => go(-1)}
           title="Découvrir la notion"
@@ -753,6 +766,7 @@ function LessonViewer({
           return (
             <button
               key={p.label}
+              data-passed={navPosition + 1 < position || undefined}
               aria-current={slide === index ? "step" : undefined}
               onClick={() => go(index)}
               title={p.subtitle}
@@ -770,7 +784,7 @@ function LessonViewer({
         })}
       </nav>
       <div
-        className={`${s.canvas} ${slide === 0 ? s.situationCanvas : ""}`}
+        className={`${s.canvas} material-panel ${slide === 0 ? s.situationCanvas : ""}`}
         aria-busy={!ready}
       >
         <div
@@ -1217,15 +1231,16 @@ function LessonViewer({
           )}
         </div>
       </div>
-      <footer className={s.viewerFooter}>
-        <button
+      <footer className={`${s.viewerFooter} material-panel`}>
+        <ControlButton
+          size="comfortable"
           className={s.previous}
+          icon={<PreviousIcon size={iconSize.md} aria-hidden="true" />}
           onClick={() => go(TEACHING_ORDER[position - 1] ?? slide)}
           disabled={slide === -1}
         >
-          <ChevronLeft size={19} />
-          <span>Précédent</span>
-        </button>
+          Précédent
+        </ControlButton>
         <div className={s.progress}>
           <span aria-live="polite">
             {String(position).padStart(2, "0")} <i>/ 08</i>
@@ -1245,14 +1260,16 @@ function LessonViewer({
               : `Ensuite · ${STUDIO_PILLARS[TEACHING_ORDER[position + 1]].label}`}
           </small>
         </div>
-        <button
+        <ControlButton
+          variant="primary"
+          size="comfortable"
           className={s.next}
+          icon={<NextIcon size={iconSize.md} aria-hidden="true" />}
           onClick={() => go(TEACHING_ORDER[position + 1] ?? slide)}
           disabled={slide === 6}
         >
-          <span>Suivant</span>
-          <ChevronRight size={19} />
-        </button>
+          Suivant
+        </ControlButton>
       </footer>
       <div className={s.localNote}>
         <span>
@@ -1260,16 +1277,17 @@ function LessonViewer({
             ? "Votre position est conservée sur cet appareil."
             : "Votre position reste disponible pendant cette visite."}
         </span>
-        <button
+        <ControlButton
+          variant="quiet"
+          size="row"
+          icon={<RestartIcon size={iconSize.sm} aria-hidden="true" />}
           onClick={() => {
             setDirection(-1);
             setDraft((d) => ({ ...d, slide: -1 }));
           }}
         >
-          {" "}
-          <RotateCcw size={13} />
           Recommencer
-        </button>
+        </ControlButton>
       </div>
     </div>
     </ConceptDisplay.Provider>
@@ -1294,28 +1312,17 @@ function StudioExperience({ lesson }: { lesson: StudioLesson }) {
   return (
     <>
       <div className={s.experienceBar}>
-        <div
-          className={s.modeSwitch}
-          role="group"
-          aria-label="Mode de la notion"
-        >
-          <button
-            aria-pressed={mode === "lesson"}
-            onClick={() => changeMode("lesson")}
-          >
-            <BookOpen size={16} />
-            Apprendre
-          </button>
-          <button
-            aria-pressed={mode === "practice"}
-            onClick={() => changeMode("practice")}
-          >
-            <PenLine size={16} />
-            Exercices
-          </button>
-        </div>
+        <ModeSwitch
+          label="Mode de la notion"
+          value={mode}
+          onChange={(next) => changeMode(next)}
+          items={[
+            { id: "lesson", label: "Apprendre", icon: LessonIcon, tone: "grammar" },
+            { id: "practice", label: "Exercices", icon: TaskIcon, tone: "grammar" },
+          ]}
+        />
         <span className={s.wordHint}>
-          <CircleHelp size={14} />
+          <InfoIcon size={iconSize.sm} aria-hidden="true" />
           Survolez ou sélectionnez un mot dans les explications.
         </span>
       </div>
@@ -1395,19 +1402,20 @@ function StudioContent() {
   return (
     <main
       className={`${s.studio} ${!lessonId ? s.home : ""}`}
-      style={{ "--grammar": skillColors.grammar } as CSSProperties}
       data-grammar-studio
     >
       {lessonId && (
-        <div className={s.topbar}>
-          <Link href="/grammar">
-            <ArrowLeft size={15} />
-            Toutes les leçons
-          </Link>
-          <span>
-            <BookOpen size={14} /> Grammaire
-          </span>
-        </div>
+        <>
+          <PageWash skill="grammar" />
+          <nav className={s.topbar} aria-label="Grammaire">
+            <ControlLink
+              href="/grammar"
+              icon={<BackIcon size={iconSize.md} aria-hidden="true" />}
+            >
+              Toutes les leçons
+            </ControlLink>
+          </nav>
+        </>
       )}
       {!lessonReady ? (
         <p className={s.wordHint}>Chargement…</p>

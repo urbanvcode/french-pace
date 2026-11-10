@@ -14,12 +14,18 @@ test("workspace filters the full catalogue and keeps the selected topic in the c
 }) => {
   await page.goto("/grammar-lab");
   const catalogue = page.getByRole("region", { name: "Catalogue des notions" });
-  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(99);
+  // The catalogue counts every notion and shows them twelve at a time, with « Voir plus » (12.11).
+  const results = page.locator('[data-grammar-lab="workspace"]').getByText(/^\d+ résultats?/);
+  await expect(results).toHaveText("99 résultats");
+  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(12);
+  await page.getByRole("button", { name: /^Voir plus de notions/ }).click();
+  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(24);
   await page
     .getByRole("group", { name: "Catégories de grammaire" })
     .getByRole("button", { name: /^Pronoms/ })
     .click();
-  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(14);
+  await expect(results).toHaveText("14 résultats");
+  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(12);
   const choice = catalogue.locator("button[data-topic-id]").first();
   const topicId = await choice.getAttribute("data-topic-id");
   await choice.click();
