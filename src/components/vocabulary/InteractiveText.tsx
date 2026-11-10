@@ -482,6 +482,8 @@ export default function InteractiveText({
   const hoverCloseRef = useRef<NodeJS.Timeout | null>(null);
   /** Whether a popup is up, read when the next word is hovered. */
   const hoverOpenRef = useRef(false);
+  /** The word the popup was last placed for, so only a new word makes it glide. */
+  const glideAnchorRef = useRef<HTMLElement | null>(null);
   const hoverStyle = useWordHoverStyle();
   // One setting styles the hover, the word card and the selection toolbar.
   const readingStyle = hoverStyle;
@@ -499,10 +501,15 @@ export default function InteractiveText({
   useLayoutEffect(() => {
     const element = hoverRef.current;
     if (!element || !hoverTooltip || menu || cardOpen) return;
-    // Already up (another word): glide to the new place instead of arriving again.
+    // Already up for another word: glide to the new place instead of arriving again. Only for a
+    // new word: when the same word's content grows, the popup settles in place at once.
     const wasOpen = element.matches(":popover-open");
     if (!wasOpen) element.showPopover();
-    element.toggleAttribute("data-gliding", wasOpen);
+    element.toggleAttribute(
+      "data-gliding",
+      wasOpen && glideAnchorRef.current !== hoverAnchorRef.current,
+    );
+    glideAnchorRef.current = hoverAnchorRef.current;
     const fit = () => {
       const viewport = window.visualViewport;
       const left = viewport?.offsetLeft || 0;
