@@ -45,7 +45,7 @@ export default function Dialog({
   children?: ReactNode;
   role?: "dialog" | "alertdialog";
   /** "wide" for a dialog that holds a list or a form, such as the Planifier's. */
-  size?: "small" | "regular" | "wide";
+  size?: "small" | "regular" | "wide" | "large";
   /** A round « Fermer » button in the corner, for dialogs with no cancel action of their own. */
   closeButton?: boolean;
   /**

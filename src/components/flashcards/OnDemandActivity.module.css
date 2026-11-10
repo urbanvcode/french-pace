@@ -1,984 +1,215 @@
-/* Activity studio: a glass window, an exploration rail and a quiet workspace. */
-dialog.dialog[open] {
-  --ink: #202024;
-  --muted: #7c7c85;
-  --paper: #fff;
-  --line: rgb(60 60 70 / 10%);
-  --green: #202024;
-  --green-strong: #202024;
-  --studio-tile: rgb(255 255 255 / 58%);
-  --studio-selected: rgb(255 255 255 / 90%);
-  width: min(1040px, calc(100vw - 40px)) !important;
-  max-height: 94dvh;
-  color: var(--ink);
-  border: 1px solid rgb(255 255 255 / 65%);
-  border-radius: 32px;
-  background: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 87%),
-    rgb(242 242 248 / 80%)
-  );
-  box-shadow:
-    0 40px 120px rgb(0 0 0 / 23%),
-    inset 0 1px 0 #fff;
-  backdrop-filter: blur(48px) saturate(1.3);
-}
-.dialog::backdrop {
-  background: rgb(32 32 40 / 27%);
-  backdrop-filter: blur(12px) saturate(0.65);
-}
-.dialog > header {
-  padding: 22px 30px 0;
-  border: 0;
-  background: transparent;
-}
-/* The frame's title is a quiet label above the step's own title (12.15: no uppercase eyebrow). */
-.dialog > header h2 {
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.dialog > header > button {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 50%;
-  color: var(--muted);
-  background: rgb(120 120 130 / 10%);
-}
-.dialog > header > button:hover {
-  background: rgb(120 120 130 / 20%);
-}
-.dialog :global(.pl-dialog-body) {
-  padding: 0;
-  margin: 0;
-}
-.dialog :global(.pl-dialog-body:focus-visible) {
-  outline: 0;
-}
+/* « Une activité pour aujourd’hui » (12.15), in the shared Dialog: the steps as Tabs, the competences
+ * as tiles with their mark, each competence's choices as rows, then the topic, level and time, and a
+ * launch bar. Tokens only, so light and dark come from one rule set. */
 .form {
+  display: grid;
+  gap: var(--space-4);
   min-width: 0;
-}
-.intro {
-  padding: 10px 40px 24px;
-  position: relative;
-}
-.intro h3 {
-  margin: 0 0 12px;
-  color: var(--ink);
-  font-size: var(--type-4xl);
-  line-height: 1.08;
-  font-weight: 650;
-  letter-spacing: -0.055em;
-}
-.dialog .intro p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-sm);
-}
-.date {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  float: right;
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
 }
 .fields {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  gap: var(--space-4);
   min-width: 0;
-  border: 0;
-  padding: 0 30px 0 24px;
   margin: 0;
+  padding: 0;
+  border: 0;
 }
-.skillPicker {
-  padding: 14px 20px 24px 0;
+.fields [hidden] {
+  display: none;
 }
-.railLabel {
-  display: block;
-  margin: 0 0 12px 16px;
-  font-size: var(--type-xxs);
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
+
+/* The six competences: one row of tiles on a wide screen, three or two on narrower ones. */
 .skills {
   display: grid;
-  gap: 6px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
 }
-.skill {
-  position: relative;
+/* A tile: the competence's mark beside its name, its hint beneath. */
+.skill.skill {
   display: grid;
-  grid-template-columns: 36px 1fr;
-  gap: 3px 10px;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  width: 100%;
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
-  padding: 14px 12px;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: transparent;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
   color: var(--ink);
-  cursor: pointer;
-  text-align: left;
+  transition:
+    border-color var(--motion-base) var(--motion-ease),
+    background var(--motion-base) var(--motion-ease);
 }
-.skillIcon {
-  display: grid;
-  place-items: center;
-  grid-row: 1 / 3;
-  color: var(--choice);
+.skill.skill:hover {
+  border-color: var(--line-strong);
 }
-.skillIcon svg {
-  width: 25px;
-  height: 25px;
-  stroke-width: 1.7;
+.skill[data-skill="listening"] { --skill-tone: var(--skill-listening); }
+.skill[data-skill="speaking"] { --skill-tone: var(--skill-speaking); }
+.skill[data-skill="reading"] { --skill-tone: var(--skill-reading); }
+.skill[data-skill="writing"] { --skill-tone: var(--skill-writing); }
+.skill[data-skill="grammar"] { --skill-tone: var(--skill-grammar); }
+.skill[data-skill="vocabulary"] { --skill-tone: var(--skill-vocabulary); }
+.selected.selected {
+  border-color: var(--skill-tone);
+  background: color-mix(in srgb, var(--skill-tone) var(--panel-tint-share), var(--surface-card));
+  box-shadow: inset 0 0 0 1px var(--skill-tone);
 }
-.skill strong {
+.skillName {
+  min-width: 0;
   font-size: var(--type-sm);
   font-weight: 600;
 }
-.skill small {
-  font-size: var(--type-xxs);
+.skillHint {
+  grid-column: 1 / -1;
+  font-size: var(--type-xs);
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
-.skill.selected {
-  background: var(--studio-selected);
-  border-color: rgb(255 255 255 / 65%);
-  box-shadow:
-    0 4px 16px rgb(0 0 0 / 5%),
-    inset 0 1px 0 rgb(255 255 255 / 65%);
-}
-.skill.selected strong {
-  color: var(--choice);
-}
-.check {
-  display: none;
-}
+
 .workspace {
   display: grid;
-  gap: 18px;
+  gap: var(--space-4);
   min-width: 0;
-  align-content: start;
-  padding: 24px 28px 28px;
-  border: 1px solid rgb(255 255 255 / 55%);
-  border-radius: 24px;
-  background: var(--studio-tile);
-  box-shadow: 0 4px 24px rgb(0 0 0 / 2%);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
-.workspaceHeading {
-  position: relative;
-  padding-left: 19px;
+.group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
 }
-.workspaceHeading h4 {
-  margin: 0 0 5px;
-  font-size: var(--type-2xl);
-  line-height: 1.15;
+.groupLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  color: var(--ink-muted);
 }
-.dialog .workspaceHeading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.5;
-}
-.activityDot {
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--activity-color);
-  box-shadow: 0 0 0 4px
-    color-mix(in srgb, var(--activity-color) 9%, transparent);
-}
-.group,
-.topic {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.sectionLabel {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.sectionLabel b {
-  font-size: var(--type-xxs);
-  font-weight: 550;
-}
-.sectionLabel svg {
-  width: 12px;
-  height: 12px;
-}
-.formats,
-.documentFormats {
-  display: grid;
-  gap: 0;
-}
-.format {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 10px var(--space-3);
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--muted);
-  text-align: left;
-  cursor: pointer;
-}
-.format:last-child {
-  border-bottom: 0;
-}
-.format > svg {
-  flex-shrink: 0;
-  width: 19px;
-  stroke-width: 1.6;
-}
-.format > span {
-  display: grid;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-.format strong {
-  color: var(--ink);
-  font-size: var(--type-xs);
-  font-weight: 550;
-}
-.format small {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.5;
-}
-.formatSelected > svg {
-  color: var(--activity-color);
-}
-.format:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.listeningFormats {
-  grid-template-columns: 1fr 1fr;
-  column-gap: 24px;
-}
-.topic input {
-  width: 100%;
-  min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: rgb(120 120 130 / 4%);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--type-xs);
-}
-.topic input::placeholder {
-  color: var(--muted);
-  opacity: 0.75;
-}
-.topicHint {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.5;
-}
-/* The level, time and exam choices are the shared Chip (12.15), on one line where they fit. */
-.exams,
-.levels,
-.durations {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-@media (max-width: 640px) {
-  .parameters .group {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-  .levels,
-  .durations {
-    gap: var(--space-1);
-  }
-}
-.parameters {
+
+/* A choice row: its mark, a name over a quieter hint; chosen, its own surface says so (no extra badge). */
+.formats {
   display: grid;
-  gap: 18px;
-  grid-template-columns: 1fr;
+  gap: var(--space-1);
 }
-.parameters .group {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+.formatsTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.format.format {
+  display: flex;
   align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink);
+  transition: background var(--motion-fast) var(--motion-ease);
 }
+.format.format:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+.formatSelected.formatSelected {
+  border-color: var(--line-strong);
+  background: var(--surface-card);
+}
+.formatMark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+}
+.formatSelected .formatMark {
+  background: color-mix(in srgb, var(--activity-color) var(--panel-tint-share), var(--surface-card));
+  color: var(--activity-color);
+}
+.formatText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.formatName {
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.formatHint {
+  font-size: var(--type-xs);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+/* Step 2: what was chosen, then the topic, level and time. */
+.preferences {
+  display: grid;
+  gap: var(--space-4);
+}
+.recap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.recapText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* In the Dialog's own actions row, outside the scrolling body, so it is always in view. */
 .launchBar {
   display: flex;
-  justify-content: space-between;
+  flex: 1;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
-  padding: 20px 40px 24px;
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  background: var(--launch-fill, rgb(246 246 249 / 90%));
-  backdrop-filter: blur(24px);
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-  margin-top: 24px;
 }
 .summary {
   display: grid;
-  gap: 5px;
+  gap: 2px;
 }
-.summaryLabel {
-  font-size: var(--type-xxs);
-  color: var(--muted);
+.footerActions {
+  display: inline-flex;
+  gap: var(--space-2);
+  margin-left: auto;
 }
-.summary strong {
-  font-size: var(--type-xs);
-  font-weight: 550;
-}
-.summary strong span {
-  padding: 0 6px;
-  color: var(--muted);
-}
-.submit {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  min-height: 48px;
-  padding: 12px 22px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--paper);
-  font: inherit;
-  font-size: var(--type-xs);
-  font-weight: 550;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 10%);
-}
-.submit:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.dialog button,
-.topic input {
-  transition:
-    background 0.18s ease,
-    box-shadow 0.18s ease;
-}
-.skill:hover:not(.selected),
-.format:hover:not(:disabled) {
-  background: rgb(120 120 130 / 5%);
-}
-.submit:hover:not(:disabled) {
-  box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
-}
-.fields button:focus-visible,
-.topic input:focus-visible,
-.submit:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
-}
-:global(html[data-theme="dark"]) dialog.dialog {
-  --ink: #f5f5f7;
-  --muted: #a0a0aa;
-  --paper: #252528;
-  --launch-fill: rgb(32 32 36 / 94%);
-  --line: rgb(255 255 255 / 10%);
-  --green: #f5f5f7;
-  --studio-tile: rgb(255 255 255 / 4%);
-  --studio-selected: rgb(255 255 255 / 12%);
-  background: linear-gradient(135deg, rgb(43 43 48 / 90%), rgb(26 26 30 / 85%));
-  border-color: rgb(255 255 255 / 14%);
-  box-shadow:
-    0 40px 120px rgb(0 0 0 / 45%),
-    inset 0 1px 0 rgb(255 255 255 / 10%);
-}
-:global(html[data-theme="dark"]) .workspace {
-  border-color: rgb(255 255 255 / 7%);
-}
-/* Legacy dark rules target every button inside main; isolate this studio. */
-:global(html[data-theme="dark"]) .dialog .skill,
-:global(html[data-theme="dark"]) .dialog .format {
-  background: transparent !important;
-  color: var(--muted) !important;
-  border-color: var(--line) !important;
-}
-:global(html[data-theme="dark"]) .dialog .skill {
-  border-color: transparent !important;
-}
-:global(html[data-theme="dark"]) .dialog .skill.selected {
-  background: var(--studio-selected) !important;
-  color: var(--ink) !important;
-}
-:global(html[data-theme="dark"]) .dialog .submit {
-  background: var(--ink) !important;
-  color: var(--paper) !important;
-}
-:global(html[data-theme="dark"]) .dialog .topic input {
-  background: rgb(255 255 255 / 3%) !important;
-}
-@media (max-width: 700px) {
-  dialog.dialog[open] {
-    width: calc(100vw - 20px) !important;
-    border-radius: 24px;
-    max-height: 95dvh;
-  }
-  .dialog > header {
-    padding: 16px 20px 0;
-  }
-  .dialog > header h2 {
-    font-size: var(--type-xxs);
-  }
-  .intro {
-    padding: 18px 24px 24px;
-  }
-  .intro h3 {
-    font-size: var(--type-4xl);
-  }
-  .date {
-    float: none;
-    margin: 0 0 14px;
-  }
-  .fields {
-    grid-template-columns: 1fr;
-    padding: 0 14px;
-    gap: 18px;
-  }
-  .skillPicker {
-    padding: 0;
-    min-width: 0;
-  }
-  .railLabel {
-    display: none;
-  }
+
+@media (max-width: 900px) {
   .skills {
-    display: flex;
-    overflow-x: auto;
-    gap: 4px;
-    padding: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .skill {
-    flex: 0 0 86px;
-    width: 86px;
-    padding: 12px 4px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    text-align: center;
+}
+@media (max-width: 560px) {
+  .skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .skill strong {
-    font-size: var(--type-xxs);
+  .formatsTwo {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .skill small {
+  .skillHint {
     display: none;
-  }
-  .workspace {
-    padding: 22px 18px;
-    gap: 20px;
-    border-radius: 20px;
-  }
-  .workspaceHeading h4 {
-    font-size: var(--type-2xl);
-  }
-  .parameters .group {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  .launchBar {
-    padding: 22px 24px 26px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-  }
-  .summary {
-    text-align: center;
-  }
-  .submit {
-    width: 100%;
-  }
-  .listeningFormats {
-    grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dialog * {
+  .skill.skill,
+  .format.format {
     transition: none;
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  dialog.dialog {
-    background: var(--paper);
-    backdrop-filter: none;
-  }
-}
-
-:global(html[data-theme="dark"]) .dialog .intro p,
-:global(html[data-theme="dark"]) .dialog .workspaceHeading p {
-  color: var(--muted);
-}
-/* Two compact screens instead of one long scrolling sheet. */
-.dialog [hidden] {
-  display: none !important;
-}
-.dialog > header {
-  padding: 18px 28px 0;
-}
-.intro {
-  padding: 12px 30px 20px;
-}
-.intro h3 {
-  font-size: var(--type-3xl);
-  letter-spacing: -0.045em;
-  margin-bottom: 18px;
-}
-.date {
-  margin-top: 4px;
-}
-.steps {
-  display: flex;
-  gap: 24px;
-}
-.steps button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  cursor: pointer;
-}
-.steps button > span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  border-radius: 50%;
-  background: rgb(120 120 130 / 9%);
-  font-size: var(--type-xxs);
-}
-.steps button[aria-current="step"] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.steps button[aria-current="step"] > span {
-  background: var(--ink);
-  color: var(--paper);
-}
-.fields {
-  display: grid;
-  grid-template-columns: 1fr;
-  padding: 0 28px;
-  gap: 18px;
-}
-.skillPicker {
-  padding: 0;
-}
-.railLabel {
-  display: none;
-}
-.skills {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
-.skill {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  gap: 8px;
-  padding: 13px 8px;
-  border-radius: 13px;
-  width: auto;
-}
-.skillIcon {
-  display: grid;
-  flex: 0 0 24px;
-}
-.skillIcon svg {
-  width: 22px;
-  height: 22px;
-}
-.skill small {
-  display: none;
-}
-.skill strong {
-  font-size: var(--type-xs);
-}
-.workspace {
-  padding: 20px 24px;
-  gap: 16px;
-  border-radius: 20px;
-}
-.workspaceHeading h4 {
-  font-size: var(--type-2xl);
-}
-.workspaceHeading p {
-  font-size: var(--type-xxs);
-}
-.options {
-  min-width: 0;
-}
-.listeningOptions {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 26px;
-  align-items: start;
-}
-.documentFormats,
-.listeningFormats {
-  grid-template-columns: 1fr;
-  gap: 6px 0;
-}
-.listeningOptions .format {
-  min-height: 48px;
-  padding: 9px 0;
-}
-.listeningOptions .format small {
-  display: none;
-}
-.listeningOptions .topicHint {
-  font-size: var(--type-xxs);
-  margin-top: 4px;
-}
-.preferences {
-  display: grid;
-  gap: 22px;
-  min-width: 0;
-  padding: 4px 0;
-}
-.preferenceHeading h4 {
-  margin: 0 0 6px;
-  font-size: var(--type-2xl);
-  letter-spacing: -0.035em;
-  font-weight: 600;
-}
-.dialog .preferenceHeading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-xs);
-}
-.parameters {
-  grid-template-columns: 1fr 1.2fr;
-  gap: 24px;
-}
-.parameters .group {
-  grid-template-columns: 1fr;
-  gap: 10px;
-}
-.launchBar {
-  position: static;
-  margin-top: 20px;
-  padding: 18px 30px 22px;
-}
-.footerActions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-.back {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: transparent;
-  color: var(--muted);
-  border: 0;
-  padding: 10px 0;
-  font-size: var(--type-xs);
-  cursor: pointer;
-}
-:global(html[data-theme="dark"]) .dialog .steps button,
-:global(html[data-theme="dark"]) .dialog .back {
-  background: transparent !important;
-  color: var(--muted) !important;
-}
-:global(html[data-theme="dark"]) .dialog .steps button[aria-current="step"] {
-  color: var(--ink) !important;
-}
-@media (max-width: 700px) {
-  .dialog > header {
-    padding: 16px 20px 0;
-  }
-  .intro {
-    padding: 10px 20px 18px;
-  }
-  .intro h3 {
-    font-size: var(--type-2xl);
-    margin-bottom: 14px;
-  }
-  .date {
-    display: none;
-  }
-  .fields {
-    padding: 0 14px;
-    gap: 12px;
-  }
-  .skills {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    overflow: visible;
-    padding: 0;
-    gap: 3px;
-  }
-  .skill {
-    flex-direction: column;
-    width: auto;
-    padding: 9px 2px;
-    gap: 6px;
-  }
-  .skill strong {
-    font-size: var(--type-xxs);
-  }
-  .skillIcon {
-    flex-basis: 22px;
-  }
-  .workspace {
-    padding: 16px;
-    gap: 12px;
-  }
-  .workspaceHeading p {
-    display: none;
-  }
-  .workspaceHeading h4 {
-    font-size: var(--type-xl);
-    margin-bottom: 0;
-  }
-  .listeningOptions {
-    gap: 14px;
-    grid-template-columns: 1fr;
-  }
-  .documentFormats {
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 12px;
-  }
-  .listeningFormats {
-    grid-template-columns: 1fr 1fr;
-    gap: 6px 12px;
-  }
-  .listeningOptions .format {
-    min-height: 36px;
-    padding: 7px 0;
-    gap: 5px;
-  }
-  .listeningOptions .format strong {
-    font-size: var(--type-xxs);
-  }
-  .listeningOptions .format > svg {
-    width: 15px;
-    height: 15px;
-  }
-  .listeningOptions .topicHint {
-    display: none;
-  }
-  .preferences {
-    gap: 18px;
-  }
-  .preferenceHeading h4 {
-    font-size: var(--type-xl);
-  }
-  .parameters {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .launchBar {
-    padding: 14px 20px 18px;
-    margin-top: 14px;
-    gap: 12px;
-    flex-direction: row;
-    align-items: center;
-  }
-  .summary {
-    text-align: left;
-    gap: 4px;
-  }
-  .summaryLabel {
-    display: none;
-  }
-  .summary strong {
-    font-size: var(--type-xxs);
-  }
-  .summary strong span {
-    padding: 0 2px;
-  }
-  .submit {
-    width: auto;
-    min-height: 42px;
-    padding: 10px 16px;
-    gap: 10px;
-    font-size: var(--type-xxs);
-  }
-  .footerActions {
-    gap: 10px;
-  }
-  .back {
-    font-size: var(--type-xxs);
-  }
-}
-
-@media (min-width: 701px) {
-  .listeningFormats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 18px;
-  }
-}
-
-/* A laptop's window: the dialog is held clear of the shelf, so the tallest step (Écriture)
-   gives back some air to fit without scrolling and keeps « Continuer » in view. */
-@media (min-width: 701px) and (max-height: 800px) {
-  /* Narrow enough to sit beside the shelf, so the floating layer can move it sideways instead
-     of cutting it short above the shelf's marks. */
-  dialog.dialog[open] {
-    width: min(1040px, calc(100vw - var(--shelf-menu-w) - var(--space-7) - var(--space-5))) !important;
-  }
-  .dialog .intro {
-    padding-bottom: var(--space-3);
-  }
-  .dialog .workspace {
-    gap: var(--space-3);
-    padding-block: var(--space-4);
-  }
-  .dialog .launchBar {
-    margin-top: var(--space-3);
-    padding-block: var(--space-3) var(--space-4);
-  }
-}
-
-/* Selection lives on the option surface, without a separate badge. */
-.dialog .format {
-  padding-inline: 10px;
-  border-radius: var(--r-md);
-}
-.dialog .formatSelected,
-:global(html[data-theme="dark"]) .dialog .formatSelected {
-  background: color-mix(
-    in srgb,
-    var(--activity-color) 11%,
-    transparent
-  ) !important;
-  border-bottom-color: transparent !important;
-}
-.dialog .formatSelected strong {
-  color: var(--activity-color);
-  font-weight: 650;
-}
-.listeningOptions > .group + .group {
-  border-left: 1px solid var(--line);
-  padding-left: 24px;
-}
-@media (max-width: 700px) {
-  .dialog .listeningOptions .format {
-    padding-inline: 5px;
-  }
-  .listeningOptions > .group + .group {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-    padding-top: 14px;
-  }
-}
-
-.selectionRecap {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-}
-.recapTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: var(--type-xxs);
-  color: var(--muted);
-}
-.recapTop button {
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  padding: 3px 0;
-  font-size: var(--type-xxs);
-  cursor: pointer;
-}
-.recapTop button:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.recapTop button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
-}
-.selectionRecap h4 {
-  margin: 0;
-  font-size: var(--type-xl);
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.025em;
-}
-.selectionRecap h4 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.recapIcon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: var(--r-circle);
-  color: var(--activity-color);
-  background: color-mix(in srgb, var(--activity-color) 11%, transparent);
-}
-.recapIcon svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 1.7;
-}
-.recapTitle {
-  min-width: 0;
-}
-.recapTitle strong,
-.recapTitle > span {
-  color: var(--activity-color);
-}
-.recapTitle > span {
-  padding-inline: 3px;
-}
-.dialog .selectionRecap p {
-  margin: 0;
-  font-size: var(--type-xxs);
-  color: var(--muted);
-  line-height: 1.6;
-}
-:global(html[data-theme="dark"]) .dialog .recapTop button {
-  background: transparent !important;
-  color: var(--ink) !important;
-}
-@media (max-width: 700px) {
-  .selectionRecap {
-    gap: 6px;
-    padding-bottom: 12px;
-  }
-  .selectionRecap h4 {
-    font-size: var(--type-lg);
-  }
-  .dialog .selectionRecap p {
-    font-size: var(--type-xxs);
   }
 }

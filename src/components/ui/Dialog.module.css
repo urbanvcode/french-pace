@@ -46,6 +46,10 @@
 .wide {
   width: min(720px, calc(100vw - 32px));
 }
+/* Room for a row of six choices, such as the activity creator's competences (12.15). */
+.large {
+  width: min(880px, calc(100vw - 32px));
+}
 .close {
   position: absolute;
   top: var(--space-4);

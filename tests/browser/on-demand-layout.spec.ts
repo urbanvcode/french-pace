@@ -32,13 +32,13 @@ for (const viewport of [
     const fits = async () => {
       await expect
         .poll(() =>
-          dialog.evaluate((el) => {
-            const body = el.querySelector(".pl-dialog-body")!;
-            return (
-              body.scrollHeight <= body.clientHeight + 1 &&
-              el.scrollWidth <= el.clientWidth
-            );
-          }),
+          // 12.15: the creator is the shared Dialog; its body is the region that scrolls. On a desktop
+          // both steps fit without it; on a phone the body scrolls (the old frame scrolled there too,
+          // as a whole), and nothing runs sideways.
+          dialog.evaluate((el, desktop) => {
+            const body = el.querySelector("[role=region]")!;
+            return (!desktop || body.scrollHeight <= body.clientHeight + 1) && el.scrollWidth <= el.clientWidth && body.scrollWidth <= body.clientWidth;
+          }, viewport.width > 700),
         )
         .toBe(true);
     };

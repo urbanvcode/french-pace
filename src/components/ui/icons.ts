@@ -4,6 +4,11 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  Megaphone,
+  MessagesSquare,
+  ListOrdered,
+  GitCompare,
+  Brain,
   ClipboardCheck,
   Shapes,
   FileBadge,
@@ -284,6 +289,14 @@ export const AccessibilityIcon = Accessibility;
 export const WritingAidIcon = TextCursorInput;
 export const VoiceIcon = AudioWaveform;
 export const TextSizeIcon = Type;
+
+/* 12.15, the activity creator: what a listening or speaking task is about. */
+export const ArgumentIcon = Megaphone;
+export const AnnouncementIcon = Megaphone;
+export const DialogueIcon = MessagesSquare;
+export const SequenceIcon = ListOrdered;
+export const CompareIcon = GitCompare;
+export const InferenceIcon = Brain;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

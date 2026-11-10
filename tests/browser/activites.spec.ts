@@ -594,3 +594,29 @@ test("keyboard: the switch, the tabs and every card's actions are reachable, foc
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/schedule=/);
 });
+
+for (const theme of ["light", "dark"] as const)
+  for (const width of [1440, 1024, 768, 390])
+    test(`the creator on the shared Dialog fits, reads and keeps its launch bar in view: ${theme} ${width}`, async ({ page }) => {
+      await open(page, theme, width);
+      await page.getByRole("button", { name: "Créer une activité pour aujourd’hui" }).click();
+      const dialog = page.getByRole("dialog", { name: "Une activité pour aujourd’hui" });
+      await expect(dialog).toBeVisible();
+      // The shared frame: frost, a round close, the steps as Tabs, no legacy frame.
+      await expect(dialog).toHaveClass(/material-dialog/);
+      await expect(dialog.getByRole("button", { name: "Fermer" })).toBeVisible();
+      await expect(dialog.getByRole("tablist", { name: "Étapes de création" })).toBeVisible();
+      await expect(page.locator(".pl-dialog")).toHaveCount(0);
+      for (const step of ["1", "2"]) {
+        if (step === "2") await dialog.getByRole("button", { name: "Continuer" }).click();
+        expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        const launch = dialog.getByRole("button", { name: step === "1" ? "Continuer" : "Créer et commencer" });
+        await expect(launch).toBeInViewport({ ratio: 1 });
+        // The dialog's own parts: the shelf (and its badge) moves into any open modal, as 12.18 found.
+        const low = (await measureTextContrast(page, ["dialog[open] > h2", "dialog[open] > p", "dialog[open] form", "dialog[open] [class*=launchBar]"])).filter((r) => r.ratio < r.needs);
+        expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+      }
+      // Escape closes it; it opens again.
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    });
