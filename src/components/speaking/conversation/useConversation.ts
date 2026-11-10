@@ -1035,7 +1035,7 @@ export function useConversation({
 
       const data = await res.json();
       if (!res.ok || !data.success || !data.turn) {
-        throw new Error(data.error || `Erreur serveur (${res.status})`);
+        throw new Error(data.error || "Votre partenaire n’a pas pu répondre. Réessayez dans un instant.");
       }
 
       const turn = data.turn;

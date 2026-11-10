@@ -8,6 +8,8 @@
   --action-hover: color-mix(in srgb, var(--skill-speaking) 24%, var(--surface-card));
   --on-action: var(--ink);
   --room-h: min(80vh, 50rem);
+  /* The columns follow the conversation's own width (a lesson's rail can take room), not the window's. */
+  container: talk / inline-size;
   min-width: 0;
   color: var(--ink);
 }
@@ -156,9 +158,23 @@
   font-weight: 600;
 }
 .tools {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+/* On a phone the tools take two lines rather than run off the screen. */
+.toolGroup.toolGroup {
+  flex-shrink: 1;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+@media (max-width: 560px) {
+  .toolGroup.toolGroup {
+    border-radius: var(--r-xl);
+  }
 }
 .settings {
   display: grid;
@@ -344,13 +360,9 @@
   bottom: var(--space-4);
   box-shadow: var(--shadow-control);
 }
-.sync.sync[data-state="off"] {
-  color: var(--ink-muted);
-}
-.sync.sync[data-state="playing"],
-.sync.sync[data-state="sync"] {
+.sync.sync {
   background: var(--talk-soft);
-  color: var(--talk-accent);
+  color: var(--ink);
 }
 
 /* ---- Your turn ---- */
@@ -371,6 +383,7 @@
 /* Your turn: one floating glass capsule under the room, apart from it. */
 .roomStack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
@@ -556,20 +569,25 @@
   gap: var(--space-3);
 }
 
-@media (max-width: 1180px) {
+/* Three columns need room: the attempts move above the room first, then everything stacks. */
+@container talk (max-width: 64rem) {
   .columns[data-history][data-coach] {
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem);
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 18rem);
   }
   .columns[data-history][data-coach] > .side {
     grid-column: 1 / -1;
     max-height: none;
   }
 }
-@media (max-width: 960px) {
+@container talk (max-width: 50rem) {
   .columns,
   .columns[data-history],
   .columns[data-coach],
-  .columns[data-history][data-coach],
+  .columns[data-history][data-coach] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
   .railGrid {
     grid-template-columns: minmax(0, 1fr);
   }

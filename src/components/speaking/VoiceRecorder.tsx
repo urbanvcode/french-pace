@@ -1,6 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SoundBars from "@/components/ui/SoundBars";
 import TimerCapsule from "@/components/ui/TimerCapsule";
@@ -32,6 +37,11 @@ type VoiceRecorderProps = VoiceRecorderOptions & {
   detailsOpen?: boolean;
   onDetailsOpenChange?: (open: boolean) => void;
   detailsExtra?: ReactNode;
+  /**
+   * Réglages' microphone test: the recognition model's name and the diagnostic log. Learning screens
+   * leave it off, since technical details live in Réglages (9.5's rule).
+   */
+  diagnostics?: boolean;
 };
 
 type Words = ReturnType<typeof wordsFor>;
@@ -54,12 +64,16 @@ function wordsFor(en: boolean) {
     clock: en ? "Recording time" : "Durée de l’enregistrement",
     level: en ? "Input level" : "Niveau du micro",
     model: en ? "Recognition" : "Reconnaissance",
-    log: en ? "Activity and diagnostic log" : "Journal d’activité et de diagnostic",
+    log: en
+      ? "Activity and diagnostic log"
+      : "Journal d’activité et de diagnostic",
     clearLog: en ? "Clear the log" : "Effacer le journal",
     emptyLog: en
       ? "No activity yet. Speak or transcribe to see live diagnostics."
       : "Aucune activité pour l’instant. Parlez ou transcrivez pour voir les diagnostics en direct.",
-    expand: en ? "Show the recorder and diagnostics" : "Afficher l’enregistreur et les diagnostics",
+    expand: en
+      ? "Show the recorder and diagnostics"
+      : "Afficher l’enregistreur et les diagnostics",
     collapse: en ? "Hide the recorder" : "Réduire les commandes vocales",
     speak: en ? "Record voice" : "Parler au micro",
   };
@@ -77,11 +91,19 @@ export default function VoiceRecorder({
   detailsOpen,
   onDetailsOpenChange,
   detailsExtra,
+  diagnostics = false,
   ...options
 }: VoiceRecorderProps) {
   const recorder = useVoiceRecorder(options);
   const words = wordsFor(options.uiLang === "en");
-  if (!compact) return <RecorderPanel recorder={recorder} words={words} />;
+  if (!compact)
+    return (
+      <RecorderPanel
+        recorder={recorder}
+        words={words}
+        diagnostics={diagnostics}
+      />
+    );
   return (
     <RecorderDock
       recorder={recorder}
@@ -98,17 +120,24 @@ function RecorderPanel({
   recorder,
   words,
   extra,
+  diagnostics = false,
 }: {
   recorder: VoiceRecorderState;
   words: Words;
   extra?: ReactNode;
+  diagnostics?: boolean;
 }) {
   const { status } = recorder;
   const live = status === "recording";
   return (
     <div className={s.recorder} data-status={status}>
       <div className={s.main}>
-        <span className={s.heroWrap} style={{ "--level": live ? recorder.audioLevel / 100 : 0 } as CSSProperties}>
+        <span
+          className={s.heroWrap}
+          style={
+            { "--level": live ? recorder.audioLevel / 100 : 0 } as CSSProperties
+          }
+        >
           <span className={s.halo} aria-hidden="true" />
           <MainButton recorder={recorder} words={words} />
         </span>
@@ -120,7 +149,9 @@ function RecorderPanel({
             {status === "idle" && words.idle}
             {live && <SoundBars />}
           </span>
-          {status === "idle" && <span className={s.meta}>{words.idleHint}</span>}
+          {status === "idle" && (
+            <span className={s.meta}>{words.idleHint}</span>
+          )}
           {live && (
             <span
               className={s.meta}
@@ -154,28 +185,36 @@ function RecorderPanel({
         </p>
       )}
 
-      <div className={s.foot}>
-        <span className={s.meta}>
-          {words.model} : <span className={s.model}>{recorder.modelName}</span> ({recorder.asrSettings.locale})
-        </span>
-        <span className={s.footTools}>
-          {recorder.showLogs && recorder.logs.length > 0 && (
-            <ControlButton variant="icon" tooltip={words.clearLog} onClick={recorder.clearLogs}>
-              <DeleteIcon size={iconSize.md} />
+      {diagnostics && (
+        <div className={s.foot}>
+          <span className={s.meta}>
+            {words.model} :{" "}
+            <span className={s.model}>{recorder.modelName}</span> (
+            {recorder.asrSettings.locale})
+          </span>
+          <span className={s.footTools}>
+            {recorder.showLogs && recorder.logs.length > 0 && (
+              <ControlButton
+                variant="icon"
+                tooltip={words.clearLog}
+                onClick={recorder.clearLogs}
+              >
+                <DeleteIcon size={iconSize.md} />
+              </ControlButton>
+            )}
+            <ControlButton
+              variant="icon"
+              tooltip={`${words.log} (${recorder.logs.length})`}
+              aria-expanded={recorder.showLogs}
+              onClick={() => recorder.setShowLogs(!recorder.showLogs)}
+            >
+              <DiagnosticIcon size={iconSize.md} />
             </ControlButton>
-          )}
-          <ControlButton
-            variant="icon"
-            tooltip={`${words.log} (${recorder.logs.length})`}
-            aria-expanded={recorder.showLogs}
-            onClick={() => recorder.setShowLogs(!recorder.showLogs)}
-          >
-            <DiagnosticIcon size={iconSize.md} />
-          </ControlButton>
-        </span>
-      </div>
+          </span>
+        </div>
+      )}
 
-      {recorder.showLogs && (
+      {diagnostics && recorder.showLogs && (
         <ol className={`${s.log} motion-unfold`} aria-label={words.log}>
           {recorder.logs.length === 0 ? (
             <li className={s.logEmpty}>{words.emptyLog}</li>
@@ -194,56 +233,110 @@ function RecorderPanel({
 }
 
 /** Idle: record. Recording: finish and transcribe. Paused: resume. Transcribing: waits. */
-function MainButton({ recorder, words, size = "hero" }: { recorder: VoiceRecorderState; words: Words; size?: "hero" | "row" }) {
+function MainButton({
+  recorder,
+  words,
+  size = "hero",
+}: {
+  recorder: VoiceRecorderState;
+  words: Words;
+  size?: "hero" | "row";
+}) {
   const { status } = recorder;
   const icon = size === "hero" ? iconSize.xl : iconSize.md;
   if (status === "transcribing")
     return (
-      <ControlButton variant="icon" size={size} tooltip={words.transcribing} className={s.mic} disabled>
+      <ControlButton
+        variant="icon"
+        size={size}
+        tooltip={words.transcribing}
+        className={s.mic}
+        disabled
+      >
         <LoadingIcon size={icon} className="motion-turn" />
       </ControlButton>
     );
   if (status === "recording")
     return (
-      <ControlButton variant="icon" size={size} tooltip={words.stop} className={s.mic} onClick={recorder.stopRecording}>
+      <ControlButton
+        variant="icon"
+        size={size}
+        tooltip={words.stop}
+        className={s.mic}
+        onClick={recorder.stopRecording}
+      >
         <StopIcon size={icon} />
       </ControlButton>
     );
   if (status === "paused")
     return (
-      <ControlButton variant="icon" size={size} tooltip={words.resume} className={s.mic} onClick={recorder.resumeRecording}>
+      <ControlButton
+        variant="icon"
+        size={size}
+        tooltip={words.resume}
+        className={s.mic}
+        onClick={recorder.resumeRecording}
+      >
         <PlayIcon size={icon} />
       </ControlButton>
     );
   return (
-    <ControlButton variant="icon" size={size} tooltip={words.start} className={s.mic} onClick={() => void recorder.startRecording()}>
+    <ControlButton
+      variant="icon"
+      size={size}
+      tooltip={words.start}
+      className={s.mic}
+      onClick={() => void recorder.startRecording()}
+    >
       <RecordIcon size={icon} />
     </ControlButton>
   );
 }
 
 /** Pause or finish, and cancel, while something is under way. */
-function SideControls({ recorder, words }: { recorder: VoiceRecorderState; words: Words }) {
+function SideControls({
+  recorder,
+  words,
+}: {
+  recorder: VoiceRecorderState;
+  words: Words;
+}) {
   const { status } = recorder;
   if (status === "idle") return null;
   if (status === "transcribing")
     return (
-      <ControlButton size="row" icon={<CancelIcon size={iconSize.md} />} onClick={recorder.cancel}>
+      <ControlButton
+        size="row"
+        icon={<CancelIcon size={iconSize.md} />}
+        onClick={recorder.cancel}
+      >
         {words.cancelAnalysis}
       </ControlButton>
     );
   return (
     <ControlGroup aria-label={words.recording}>
       {status === "recording" ? (
-        <ControlButton variant="icon" tooltip={words.pause} onClick={recorder.pauseRecording}>
+        <ControlButton
+          variant="icon"
+          tooltip={words.pause}
+          onClick={recorder.pauseRecording}
+        >
           <PauseIcon size={iconSize.md} />
         </ControlButton>
       ) : (
-        <ControlButton variant="icon" tooltip={words.stop} onClick={recorder.stopRecording}>
+        <ControlButton
+          variant="icon"
+          tooltip={words.stop}
+          onClick={recorder.stopRecording}
+        >
           <StopIcon size={iconSize.md} />
         </ControlButton>
       )}
-      <ControlButton variant="icon" tooltip={words.cancel} onClick={recorder.cancel}>
+      <ControlButton
+        variant="icon"
+        tooltip={words.cancel}
+        onClick={recorder.cancel}
+      >
         <CancelIcon size={iconSize.md} />
       </ControlButton>
     </ControlGroup>
@@ -279,7 +372,10 @@ function RecorderDock({
     const place = () => {
       const rect = dock.getBoundingClientRect();
       const box = element.getBoundingClientRect();
-      const left = Math.max(8, Math.min(rect.right - box.width, innerWidth - box.width - 8));
+      const left = Math.max(
+        8,
+        Math.min(rect.right - box.width, innerWidth - box.width - 8),
+      );
       const above = rect.top - box.height - 12;
       element.style.left = `${left}px`;
       element.style.top = `${Math.max(8, above >= 8 ? above : rect.bottom + 12)}px`;
@@ -314,22 +410,47 @@ function RecorderDock({
           </span>
         </span>
       )}
-      {!open && status === "transcribing" && <span className={s.meta}>{words.transcribing}</span>}
+      {!open && status === "transcribing" && (
+        <span className={s.meta}>{words.transcribing}</span>
+      )}
       <ControlGroup aria-label={words.speak}>
         {status === "idle" ? (
-          <ControlButton variant="icon" tooltip={words.speak} className={s.mic} onClick={() => void recorder.startRecording()}>
+          <ControlButton
+            variant="icon"
+            tooltip={words.speak}
+            className={s.mic}
+            onClick={() => void recorder.startRecording()}
+          >
             <RecordIcon size={iconSize.md} />
           </ControlButton>
         ) : (
           <MainButton recorder={recorder} words={words} size="row" />
         )}
         {!open && (status === "recording" || status === "paused") && (
-          <ControlButton variant="icon" tooltip={status === "recording" ? words.pause : words.stop} onClick={status === "recording" ? recorder.pauseRecording : recorder.stopRecording}>
-            {status === "recording" ? <PauseIcon size={iconSize.md} /> : <StopIcon size={iconSize.md} />}
+          <ControlButton
+            variant="icon"
+            tooltip={status === "recording" ? words.pause : words.stop}
+            onClick={
+              status === "recording"
+                ? recorder.pauseRecording
+                : recorder.stopRecording
+            }
+          >
+            {status === "recording" ? (
+              <PauseIcon size={iconSize.md} />
+            ) : (
+              <StopIcon size={iconSize.md} />
+            )}
           </ControlButton>
         )}
         {!open && status !== "idle" && (
-          <ControlButton variant="icon" tooltip={status === "transcribing" ? words.cancelAnalysis : words.cancel} onClick={recorder.cancel}>
+          <ControlButton
+            variant="icon"
+            tooltip={
+              status === "transcribing" ? words.cancelAnalysis : words.cancel
+            }
+            onClick={recorder.cancel}
+          >
             <CancelIcon size={iconSize.md} />
           </ControlButton>
         )}
@@ -339,7 +460,11 @@ function RecorderDock({
           aria-expanded={open}
           onClick={() => onOpenChange(!open)}
         >
-          {open ? <CollapseIcon size={iconSize.md} /> : <DisclosureIcon size={iconSize.md} />}
+          {open ? (
+            <CollapseIcon size={iconSize.md} />
+          ) : (
+            <DisclosureIcon size={iconSize.md} />
+          )}
         </ControlButton>
       </ControlGroup>
       {open && (

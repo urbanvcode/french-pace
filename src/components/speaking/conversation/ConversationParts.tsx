@@ -91,7 +91,7 @@ export function RoomTools({ c, extra }: C & { extra?: ReactNode }) {
   const speed = SPEED_OPTIONS.find((option) => option.value === c.audioSpeed);
   return (
     <span className={s.tools}>
-      <ControlGroup aria-label="Réglages de l’échange">
+      <ControlGroup aria-label="Réglages de l’échange" className={s.toolGroup}>
         <ControlButton
           variant="icon"
           tooltip={c.autoPlayReply ? "Désactiver la réponse vocale automatique" : "Activer la réponse vocale automatique"}
@@ -115,6 +115,15 @@ export function RoomTools({ c, extra }: C & { extra?: ReactNode }) {
           onClick={() => c.setCorrectionMode((value) => !value)}
         >
           <EditIcon size={iconSize.md} />
+        </ControlButton>
+        <ControlButton
+          variant="icon"
+          aria-label="Karaoké et synchronisation vocale"
+          tooltip={c.karaokeEnabled ? "Karaoké activé · cliquer pour le désactiver" : "Karaoké désactivé · cliquer pour l’activer"}
+          aria-pressed={c.karaokeEnabled}
+          onClick={c.toggleKaraoke}
+        >
+          <KaraokeIcon size={iconSize.md} />
         </ControlButton>
         <Popover
           label="Vitesse audio"
@@ -375,23 +384,18 @@ export function Timeline({ c }: C) {
         <div ref={c.messagesEndRef} />
       </div>
 
-      <ControlButton
-        variant="icon"
-        className={s.sync}
-        data-state={!c.karaokeEnabled ? "off" : syncing ? "sync" : c.isPlayingAudioId ? "playing" : "on"}
-        aria-label="Karaoké et synchronisation vocale"
-        aria-pressed={c.karaokeEnabled}
-        tooltip={
-          syncing
-            ? "Synchroniser avec la voix (revenir au mot en cours de lecture)"
-            : c.karaokeEnabled
-              ? "Karaoké activé · cliquer pour le désactiver"
-              : "Karaoké désactivé · cliquer pour l’activer"
-        }
-        onClick={syncing ? c.handleSyncWithAudio : c.toggleKaraoke}
-      >
-        <KaraokeIcon size={iconSize.md} />
-      </ControlButton>
+      {/* Back to the word being read: only while a voice plays and you've scrolled away, so it never
+          sits over the text otherwise. The karaoke switch itself is in the room's tools. */}
+      {syncing && (
+        <ControlButton
+          variant="icon"
+          className={`${s.sync} motion-enter`}
+          tooltip="Synchroniser avec la voix (revenir au mot en cours de lecture)"
+          onClick={c.handleSyncWithAudio}
+        >
+          <KaraokeIcon size={iconSize.md} />
+        </ControlButton>
+      )}
     </div>
   );
 }
@@ -436,6 +440,7 @@ export function Suggestions({ c }: C) {
             <li
               key={`${sug.french}-${idx}`}
               className={s.suggestion}
+              data-part="suggestion"
               data-chosen={c.textInput.trim() === sug.french.trim() || undefined}
               onClick={(event) => {
                 // The whole row puts the phrase in your message; its buttons and words keep their own.
@@ -447,7 +452,7 @@ export function Suggestions({ c }: C) {
               <span className={s.suggestionNumber}>
                 {c.textInput.trim() === sug.french.trim() ? <SelectedIcon size={iconSize.sm} aria-label="choisie" /> : idx + 1}
               </span>
-              <span className={s.suggestionText}>
+              <span className={s.suggestionText} data-part="suggestion-text">
                 <span className={s.tags} aria-label="Type de suggestion">
                   {(sug.tags?.length ? sug.tags : defaultSuggestionTags(c.taskMode)[idx]).map((tag) => (
                     <Badge key={tag}>{SUGGESTION_TAG_LABELS[tag] || tag.replaceAll("_", " ")}</Badge>

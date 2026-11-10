@@ -113,10 +113,12 @@ export function PrepClock({ lesson }: { lesson: SpeakingLesson }) {
         tone="speaking"
         size="lg"
       >
-        <span role="timer" aria-label="Temps de préparation" className={s.ringFigures}>
-          {formatClock(prep.remaining)}
-        </span>
+        <span className={s.ringFigures}>{formatClock(prep.remaining)}</span>
       </RingMeter>
+      {/* The ring is drawn for the eye; the time is read out here. */}
+      <span role="timer" aria-label="Temps de préparation" className={s.srOnly}>
+        {formatClock(prep.remaining)}
+      </span>
       <span className={s.prepSide}>
         <span className={t.label}>Préparez vos idées</span>
         <span className={t.meta} aria-live="polite">{state}</span>

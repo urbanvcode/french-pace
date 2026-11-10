@@ -224,8 +224,8 @@ export function useVoiceRecorder({
         throw new Error(
           data?.error ||
             (uiLang === "en"
-              ? `Server error (${res.status})`
-              : `Erreur serveur (${res.status})`),
+              ? "The transcription didn't answer. Try again in a moment."
+              : "La transcription n’a pas répondu. Réessayez dans un instant."),
         );
       }
 

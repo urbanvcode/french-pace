@@ -50,7 +50,7 @@ export type {
 export default function FreeFlowConversation(props: ConversationProps) {
   const c = useConversation(props);
   return formatQuotedNodes(
-    <div className={s.conversation} suppressHydrationWarning>
+    <div className={s.conversation} data-part="conversation" suppressHydrationWarning>
       <Columns c={c} />
       <NewConversationDialog c={c} />
     </div>,
@@ -164,7 +164,7 @@ function Columns({ c }: { c: Conversation }) {
         }
       />
       {c.showConversationCoach && (
-        <div className={s.coachColumn}>
+        <div className={s.coachColumn} data-part="coach">
           <CoachRefresh c={c} />
           <RailSections sections={coachSections(c)} initial={c.correctionMode ? "natural" : "coach-tips"} label="Votre coach" />
         </div>
