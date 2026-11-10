@@ -5,8 +5,8 @@
  */
 import {
   Rocket,
-  AlignLeft,
-  AlignJustify,
+  MessageSquare,
+  ScrollText,
   TextQuote,
   MessageCircleQuestion,
   Lightbulb,
@@ -438,5 +438,5 @@ export const AskDeeperIcon = Microscope;
 export const AskPracticeIcon = PenLine;
 /* How deep the tutor's replies go: Rapide, Normal, Détaillé. */
 export const DepthFastIcon = Rocket;
-export const DepthNormalIcon = AlignLeft;
-export const DepthDetailedIcon = AlignJustify;
+export const DepthNormalIcon = MessageSquare;
+export const DepthDetailedIcon = ScrollText;
