@@ -1,3 +1,6 @@
+"use client";
+
+// A client component of its own: Tooltip clones its child, which a server component can't hand over.
 import Tooltip from "./Tooltip";
 import { InfoIcon, iconSize } from "./icons";
 import s from "./InfoTip.module.css";
