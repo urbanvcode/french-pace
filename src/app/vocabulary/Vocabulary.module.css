@@ -109,10 +109,9 @@
   text-align: start;
   text-decoration: none;
 }
-.destination[aria-current="page"] {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--skill-vocabulary) 45%, transparent),
-    var(--shadow-sm);
+/* The open space: its tint alone says so (no ring; the user: "weird outline"). */
+.destination[aria-current="page"] .destinationTitle {
+  color: var(--ink);
 }
 .destinationText {
   display: grid;

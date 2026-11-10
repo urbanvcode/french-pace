@@ -439,6 +439,10 @@ import {
   Shirt as VocabShirt,
   CookingPot as VocabPot,
   Apple as VocabApple,
+  UserRound as VocabPronoun,
+  MapPin as VocabPreposition,
+  Pointer as VocabDeterminer,
+  Ellipsis as VocabOther,
   type LucideIcon as VocabLucideIcon,
 } from "lucide-react";
 /** « Dictionnaire & Répertoire »: the saved words and the frequent words. */
@@ -479,6 +483,10 @@ export const partOfSpeechIcons: Record<string, VocabLucideIcon> = {
   adverbe: VocabMessage,
   connecteur: VocabLink,
   locution: VocabLayers,
+  pronom: VocabPronoun,
+  préposition: VocabPreposition,
+  déterminant: VocabDeterminer,
+  autre: VocabOther,
 };
 /** A saved word's theme, by the id in vocabulary-themes.ts. */
 export const vocabularyThemeIcons: Record<string, VocabLucideIcon> = {
