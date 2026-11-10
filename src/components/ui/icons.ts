@@ -10,6 +10,20 @@ import {
   Plane,
   Shuffle,
   Utensils,
+  Minus,
+  Snail,
+  Rabbit,
+  Volume1,
+  Waves,
+  FlagTriangleLeft,
+  FlagTriangleRight,
+  Captions,
+  CaptionsOff,
+  Focus,
+  NotebookPen,
+  Repeat,
+  StepBack,
+  Timer,
   CircleCheck,
   GraduationCap,
   Megaphone,
@@ -361,6 +375,25 @@ export const TopicSettleIcon = House;
 export const TopicTravelIcon = Plane;
 export const TopicWorkIcon = BriefcaseBusiness;
 export const TopicLeisureIcon = Utensils;
+/* 12.3, listening: the player's timing, a sentence or exchange on repeat, the transcript, going back
+ * one line, showing only the line being spoken, and listening notes. */
+export const TimingIcon = Timer;
+export const LoopIcon = Repeat;
+export const TranscriptIcon = Captions;
+export const HideTranscriptIcon = CaptionsOff;
+export const PreviousLineIcon = StepBack;
+export const CurrentLineIcon = Focus;
+export const ListeningNotesIcon = NotebookPen;
+/** Slower and faster than normal speed; a soft and a full background sound. */
+export const SlowIcon = Snail;
+export const FastIcon = Rabbit;
+export const QuietIcon = Volume1;
+export const ImmersiveIcon = Waves;
+/** One step less, beside AddIcon's one step more, such as a sound level. */
+export const RemoveIcon = Minus;
+/** Where a loop starts and ends, on a line of the transcript. */
+export const LoopStartIcon = FlagTriangleLeft;
+export const LoopEndIcon = FlagTriangleRight;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

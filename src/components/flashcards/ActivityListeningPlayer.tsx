@@ -8,22 +8,7 @@ import {
   type CSSProperties,
 } from "react";
 import {
-  Captions,
-  CaptionsOff,
-  Cpu,
-  Gauge,
-  Globe2,
   Headphones,
-  Mars,
-  MessageCircle,
-  NotebookPen,
-  Rabbit,
-  Settings2,
-  SkipBack,
-  SkipForward,
-  Snail,
-  UserRound,
-  Venus,
   Coffee,
   Bus,
   Car,
@@ -46,14 +31,48 @@ import {
   Plane,
   CloudRain,
   Waves,
-  Volume1,
-  Repeat2,
-  StepBack,
-  Focus,
-  FlagTriangleLeft,
-  FlagTriangleRight,
 } from "lucide-react";
-import { AiIcon, CorrectIcon, ListenIcon, LoadingIcon, MuteIcon, OptionsIcon, PauseIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
+import {
+  AudioFileIcon,
+  CollapseIcon,
+  ConfirmIcon,
+  CorrectIcon,
+  CurrentLineIcon,
+  DialogueIcon,
+  DisclosureIcon,
+  FastIcon,
+  HideTranscriptIcon,
+  ImmersiveIcon,
+  LevelIcon,
+  ListenIcon,
+  ListeningNotesIcon,
+  LoadingIcon,
+  LoopEndIcon,
+  LoopIcon,
+  LoopStartIcon,
+  MuteIcon,
+  OptionsIcon,
+  PlayIcon,
+  PreviousLineIcon,
+  QuietIcon,
+  RestartIcon,
+  SettingsIcon,
+  SlowIcon,
+  SpeedIcon,
+  TranscriptIcon,
+  VoiceIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import AudioTransport from "@/components/ui/AudioTransport";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import Dialog from "@/components/ui/Dialog";
+import SkillMark from "@/components/ui/SkillMark";
+import SoundBars from "@/components/ui/SoundBars";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import TextArea from "@/components/ui/TextArea";
+import t from "@/components/ui/Type.module.css";
 import { AUDIO_STATE_EVENT, stopFrenchAudio } from "@/lib/audioSettings";
 import { useTrackedAudio } from "@/lib/now-playing";
 import {
@@ -70,10 +89,8 @@ import {
   type ListeningPresentation,
 } from "@/lib/schedule/listening-content";
 import { cleanHeadline } from "@/lib/news-title";
-import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import AmbienceVolumeControl from "./AmbienceVolumeControl";
 import ListeningPreparationProgress from "./ListeningPreparationProgress";
-import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import s from "./ActivityListeningPlayer.module.css";
 import ActivityAudioStudio from "./ActivityAudioStudio";
@@ -89,7 +106,6 @@ import {
 } from "@/lib/listening-scene";
 import { listeningPreparationLabel } from "@/lib/listening-audio-progress";
 import { createSceneAmbience } from "@/lib/scene-ambience";
-import { skillColors } from "@/lib/skill-appearance";
 
 type Preferences = {
   voices: Record<string, string>;
@@ -101,8 +117,11 @@ type Preferences = {
   scene?: ListeningScene;
   ambienceLevel?: number;
 };
+export type ListeningLayout = "dock" | "stacked";
+const DOCK_KEY = "frenchprep:listening:dock-open";
 type Phase = "preparing" | "ready" | "playing" | "paused" | "error";
-const colors = [skillColors.listening, "#d79a70", "#a785c7", "#6c9da8"];
+/** Speakers take the voice colours --voice-0 to --voice-3 (tokens.css), by their order. */
+const VOICE_COUNT = 4;
 const sceneIcons = {
   studio: Headphones,
   cafe: Coffee,
@@ -144,7 +163,13 @@ export default function ActivityListeningPlayer({
   presentation,
   onReveal,
   storyKey,
+  layout = "dock",
 }: {
+  /**
+   * 12.3, the user's pick of three live takes: "dock", a slim bar with the cast that stays at the top
+   * above the questions and unfolds to the scene. "stacked" is the full player, everything shown.
+   */
+  layout?: ListeningLayout;
   exercise: Omit<ListeningExercise, "questions">;
   attemptId: string;
   /** Shared by every version of an activity: a returning character keeps
@@ -182,6 +207,9 @@ export default function ActivityListeningPlayer({
   });
   const [manifest, setManifest] = useState<ListeningAudio | null>(null);
   const [sourceAudio, setSourceAudio] = useState<ListeningAudio | null>(null);
+  // The studio has looked up the kept recordings: only then can "no audio yet" be said.
+  const [audioChecked, setAudioChecked] = useState(false);
+  const markAudioChecked = useCallback(() => setAudioChecked(true), []);
   const selectAudio = useCallback(
     (next: ListeningAudio | null) =>
       setSourceAudio((current) => (current?.id === next?.id ? current : next)),
@@ -201,6 +229,21 @@ export default function ActivityListeningPlayer({
     [revealed, setRevealed] = useState(false),
     [revealing, setRevealing] = useState(false);
   const [currentOnly, setCurrentOnly] = useState(false);
+  // The bar stays as the learner left it, on this device.
+  const [dockOpen, setDockOpenState] = useState(false);
+  useEffect(() => {
+    try {
+      setDockOpenState(localStorage.getItem(DOCK_KEY) === "1");
+    } catch {}
+  }, []);
+  const setDockOpen = (next: (open: boolean) => boolean) =>
+    setDockOpenState((open) => {
+      const value = next(open);
+      try {
+        localStorage.setItem(DOCK_KEY, value ? "1" : "0");
+      } catch {}
+      return value;
+    });
   const [loop, setLoop] = useState<{ start: number; end: number } | null>(null);
   const loopRef = useRef(loop);
   loopRef.current = loop;
@@ -605,34 +648,63 @@ export default function ActivityListeningPlayer({
     seek: (next) => seek(next),
     setSpeed: (rate) => save({ ...preferences, speed: rate }),
   });
-  const duration = manifest?.duration || 0,
-    progress = duration ? Math.min(100, (time / duration) * 100) : 0;
-  const tools = (
+  const duration = manifest?.duration || 0;
+  const tool = (
     label: string,
     icon: React.ReactNode,
     onClick: () => void,
-    extra: Record<string, unknown> = {},
+    // Inside a capsule a tool takes the capsule's size; pass size "row" where it stands alone.
+    extra: Record<string, unknown> & { disabled?: boolean; size?: "row" } = {},
   ) => (
-    <TooltipButton
-      className={s.iconButton}
+    <ControlButton
+      variant="icon"
       tooltip={label}
       aria-label={label}
       onClick={onClick}
       {...extra}
     >
       {icon}
-    </TooltipButton>
+    </ControlButton>
   );
+  // The dock folds the scene, the focus tools and the facts away until it's unfolded.
+  const showBody = layout !== "dock" || dockOpen;
+  const sceneValue = draft.scene || exercise.scene?.setting || "home";
+  const sceneHasSound = !!ambienceFiles[sceneValue];
+  const revealTranscript = (only: boolean) => {
+    setRevealing(true);
+    void (async () => {
+      try {
+        if (!completed) await onReveal();
+        setCurrentOnly(only);
+        setRevealed(true);
+      } catch {
+        setError(
+          only
+            ? "Impossible d’ouvrir cette aide."
+            : "Impossible d’ouvrir la transcription. Réessayez.",
+        );
+      } finally {
+        setRevealing(false);
+      }
+    })();
+  };
   return (
-    <section className={s.player} aria-label="Document sonore">
+    <Surface
+      as="section"
+      material="panel"
+      padding="none"
+      tint="listening"
+      className={`${s.player} motion-fade-in`}
+      aria-label="Document sonore"
+      data-layout={layout}
+      data-open={(layout === "dock" && dockOpen) || revealed || notesOpen || undefined}
+    >
       <header className={s.header}>
         <div className={s.heading}>
-          <span className={s.headphone}>
-            <Headphones size={20} />
-          </span>
-          <div>
-            <small>ÉCOUTE GUIDÉE · {level}</small>
-            <h3>
+          <SkillMark skill="listening" size="md" />
+          <div className={s.headingText}>
+            <span className={t.label}>Écoute guidée · {level}</span>
+            <h3 className={t.panelTitle}>
               {presentation && presentation !== "dialogue"
                 ? listeningPresentationLabels[presentation]
                 : objectives && objectives.length > 1
@@ -640,11 +712,37 @@ export default function ActivityListeningPlayer({
                   : listeningTypeLabels[exercise.listeningType]}
             </h3>
           </div>
+          {layout === "dock" && (
+            // The cast stays in the folded bar: who is in the document, and who is speaking now.
+            <ul className={s.dockCast} aria-label="Personnages">
+              {exercise.speakers.map((speaker, index) => {
+                const talking = speakingNow && currentSpeaker === speaker.id;
+                return (
+                  <li
+                    key={speaker.id}
+                    data-voice={index % VOICE_COUNT}
+                    data-speaking={talking || undefined}
+                    className={s.dockPerson}
+                  >
+                    <span className={s.dockPortrait}>
+                      <Avatar
+                        seed={storyKey ? `${storyKey}:${speaker.name}` : `${attemptId}:${speaker.id}`}
+                        speaking={talking}
+                        gender={speaker.gender}
+                        small
+                      />
+                    </span>
+                    <span className={s.dockName}>{speaker.name}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
-        <div className={s.tools}>
-          {tools(
+        <ControlGroup className={s.tools} aria-label="Outils de l’écoute">
+          {tool(
             activeAmbience ? "Couper le fond sonore" : "Activer le fond sonore",
-            activeAmbience ? <ListenIcon size={20} /> : <MuteIcon size={20} />,
+            activeAmbience ? <ListenIcon size={iconSize.md} /> : <MuteIcon size={iconSize.md} />,
             () =>
               save({
                 ...preferences,
@@ -656,24 +754,24 @@ export default function ActivityListeningPlayer({
               }),
             { "aria-pressed": activeAmbience, disabled: !ambienceFiles[scene] },
           )}
-          {tools(
+          {tool(
             "Régler le volume du fond sonore",
-            <OptionsIcon size={20} />,
+            <OptionsIcon size={iconSize.md} />,
             () => setBackgroundControlsOpen(!backgroundControlsOpen),
             {
               "aria-expanded": backgroundControlsOpen,
               disabled: !ambienceUrl,
             },
           )}
-          {tools(
+          {tool(
             "Mes notes d’écoute",
-            <NotebookPen size={20} />,
+            <ListeningNotesIcon size={iconSize.md} />,
             () => setNotesOpen(!notesOpen),
             { "aria-expanded": notesOpen, "aria-pressed": notesOpen },
           )}
-          {tools(
+          {tool(
             "Réglages de l’écoute",
-            <Settings2 size={20} />,
+            <SettingsIcon size={iconSize.md} />,
             () => {
               pause();
               setDraft(preferences);
@@ -685,29 +783,46 @@ export default function ActivityListeningPlayer({
             attemptId={attemptId}
             exercise={exercise}
             onSelect={selectAudio}
+            onChecked={markAudioChecked}
           />
-        </div>
+          {layout === "dock" &&
+            tool(
+              dockOpen ? "Replier le lecteur" : "Déplier le lecteur",
+              dockOpen ? <CollapseIcon size={iconSize.md} /> : <DisclosureIcon size={iconSize.md} />,
+              () => setDockOpen((open) => !open),
+              { "aria-expanded": dockOpen },
+            )}
+        </ControlGroup>
       </header>
 
       {exercise.sources?.length ? (
         <details className={s.sourceReferences}>
-          <summary>Sources du document</summary>
+          <summary>
+            <DisclosureIcon size={iconSize.sm} aria-hidden="true" className={s.disclosure} />
+            Sources du document
+          </summary>
           {exercise.sources.map((source) => (
             <p key={source.url}>
               <a href={source.url} target="_blank" rel="noreferrer">
                 {cleanHeadline(source.title)}
               </a>
               {source.publishedAt && (
-                <small>
+                <span className={s.sourceDate}>
                   {" "}
                   · Publication :{" "}
                   {new Date(source.publishedAt).toLocaleDateString("fr-FR")}
-                </small>
+                </span>
               )}
             </p>
           ))}
         </details>
       ) : null}
+      {audioChecked && !sourceAudio && (
+        <p className={`${s.noAudio} motion-fade-in`}>
+          <AudioFileIcon size={iconSize.sm} aria-hidden="true" />
+          Pas encore d’audio pour cette écoute : le studio audio, en haut à droite, en prépare un.
+        </p>
+      )}
       {sourceAudio && (
         <>
           {backgroundControlsOpen && (
@@ -723,12 +838,11 @@ export default function ActivityListeningPlayer({
               }
             />
           )}
+          {showBody && (
           <div
-            className={`${s.stage} ${playing ? s.stagePlaying : ""} ${phase === "paused" ? s.stagePaused : ""}`}
+            className={`${s.stage} ${playing ? s.stagePlaying : ""} ${phase === "paused" ? s.stagePaused : ""} motion-fade-in`}
             data-scene={scene}
           >
-            <span className={s.orbitOne} />
-            <span className={s.orbitTwo} />
             <SceneIcon
               className={s.sceneDrawing}
               size={140}
@@ -736,365 +850,276 @@ export default function ActivityListeningPlayer({
               aria-hidden="true"
             />
             {exercise.scene?.description && (
-              <small className={s.sceneLabel}>
-                {exercise.scene.description}
-              </small>
+              <span className={s.sceneLabel}>{exercise.scene.description}</span>
             )}
-            {
-              <div
-                className={s.cast}
-                data-cast-count={exercise.speakers.length}
-                style={
-                  { "--cast-count": exercise.speakers.length } as CSSProperties
-                }
-              >
-                {exercise.speakers.map((speaker, index) => (
-                  <div
-                    key={speaker.id}
-                    data-speaker-id={speaker.id}
-                    data-emotion={
-                      currentSpeaker === speaker.id
-                        ? turnEmotion(exercise.turns[currentIndex])
-                        : "neutral"
-                    }
-                    className={`${s.person} ${speakingNow && currentSpeaker === speaker.id ? s.speaking : ""}`}
-                    style={
-                      {
-                        "--speaker": colors[index % colors.length],
-                      } as CSSProperties
-                    }
-                  >
-                    <div className={s.portrait}>
-                      <Avatar
-                        seed={storyKey ? `${storyKey}:${speaker.name}` : `${attemptId}:${speaker.id}`}
-                        speaking={speakingNow && currentSpeaker === speaker.id}
-                        gender={speaker.gender}
-                        emotion={
-                          currentSpeaker === speaker.id
-                            ? turnEmotion(exercise.turns[currentIndex])
-                            : "neutral"
-                        }
-                      />
-                      <span className={s.speechBubble}>
-                        <MessageCircle size={44} strokeWidth={1.2} />
-                        <span className={s.dots}>
-                          <i />
-                          <i />
-                          <i />
-                        </span>
+            <div
+              className={s.cast}
+              data-cast-count={exercise.speakers.length}
+              style={{ "--cast-count": exercise.speakers.length } as CSSProperties}
+            >
+              {exercise.speakers.map((speaker, index) => (
+                <div
+                  key={speaker.id}
+                  data-speaker-id={speaker.id}
+                  data-emotion={
+                    currentSpeaker === speaker.id
+                      ? turnEmotion(exercise.turns[currentIndex])
+                      : "neutral"
+                  }
+                  data-voice={index % VOICE_COUNT}
+                  className={`${s.person} ${speakingNow && currentSpeaker === speaker.id ? s.speaking : ""}`}
+                >
+                  <div className={s.portrait}>
+                    <Avatar
+                      seed={storyKey ? `${storyKey}:${speaker.name}` : `${attemptId}:${speaker.id}`}
+                      speaking={speakingNow && currentSpeaker === speaker.id}
+                      gender={speaker.gender}
+                      emotion={
+                        currentSpeaker === speaker.id
+                          ? turnEmotion(exercise.turns[currentIndex])
+                          : "neutral"
+                      }
+                    />
+                    {speakingNow && currentSpeaker === speaker.id && (
+                      <span className={s.speechBubble} aria-hidden="true">
+                        <SoundBars />
                       </span>
-                    </div>
-                    <span className={s.personName}>
-                      {speaker.name}
-                      {(() => {
-                        const channel =
-                          preferences.channels?.[speaker.id] ||
-                          listeningChannel(
-                            speaker,
-                            currentSpeaker === speaker.id
-                              ? exercise.turns[currentIndex]
-                              : undefined,
-                          );
-                        const Icon = {
-                          direct: null,
-                          phone: Phone,
-                          voicemail: Voicemail,
-                          loudspeaker: Megaphone,
-                        }[channel];
-                        return Icon ? (
-                          <Icon size={13} aria-label={channelLabels[channel]} />
-                        ) : null;
-                      })()}
-                      <span className={s.speakerDot} />
-                    </span>
+                    )}
                   </div>
-                ))}
-              </div>
-            }
+                  <span className={s.personName}>
+                    {speaker.name}
+                    {(() => {
+                      const channel =
+                        preferences.channels?.[speaker.id] ||
+                        listeningChannel(
+                          speaker,
+                          currentSpeaker === speaker.id
+                            ? exercise.turns[currentIndex]
+                            : undefined,
+                        );
+                      const Icon = {
+                        direct: null,
+                        phone: Phone,
+                        voicemail: Voicemail,
+                        loudspeaker: Megaphone,
+                      }[channel];
+                      return Icon ? (
+                        <Icon size={iconSize.xs} aria-label={channelLabels[channel]} />
+                      ) : null;
+                    })()}
+                  </span>
+                </div>
+              ))}
+            </div>
             <div className={s.stageCaption} role="status">
               {preparing ? (
                 <>
-                  <Cpu size={14} /> {listeningPreparationLabel(preparation)}
+                  <LoadingIcon size={iconSize.sm} className="spin" />{" "}
+                  {listeningPreparationLabel(preparation)}
                 </>
               ) : playing ? null : phase === "error" ? (
                 "Audio à préparer"
               ) : phase === "paused" ? null : (
                 <>
-                  <CorrectIcon size={14} />
+                  <CorrectIcon size={iconSize.sm} />
                   Prêt pour l’écoute
                 </>
               )}
             </div>
           </div>
-          {preparing && (
-            <ListeningPreparationProgress progress={preparation} />
           )}
-          <div className={s.timeline}>
-            <div className={s.waveform} aria-hidden="true">
-              {Array.from({ length: 64 }, (_, index) => (
-                <i
-                  key={index}
-                  style={{
-                    height: `${14 + Math.abs(Math.sin(index * 1.7) * Math.cos(index * 0.4)) * 30}px`,
-                    opacity: (index / 64) * 100 < progress ? 1 : 0.45,
-                  }}
-                />
-              ))}
-            </div>
-            <input
-              type="range"
-              min="0"
-              max={duration || 1}
-              step="0.1"
-              value={Math.min(time, duration || 1)}
-              disabled={!ready}
-              aria-label="Position d’écoute"
-              aria-valuetext={`${clock(time)} sur ${clock(duration)}`}
-              onChange={(event) => seek(Number(event.target.value))}
-            />
-            <div className={s.timeLabels}>
-              <span>{clock(time)}</span>
-              <span>{clock(duration)}</span>
-            </div>
-          </div>
-          <div className={s.transport}>
-            {tools(
+          {preparing && <ListeningPreparationProgress progress={preparation} />}
+          <AudioTransport
+            layout={layout === "dock" ? "row" : "centred"}
+            className={s.transport}
+            wave
+            skill="listening"
+            playing={playing}
+            time={time}
+            duration={ready ? duration : 0}
+            preparing={preparing}
+            playLabel={
+              phase === "error"
+                ? "Préparer à nouveau l’audio"
+                : phase === "paused"
+                  ? "Continuer l’écoute"
+                  : "Écouter le document"
+            }
+            playIcon={phase === "error" ? <RestartIcon size={iconSize.lg} /> : undefined}
+            onToggle={() => {
+              if (phase === "error") setRetry((value) => value + 1);
+              else if (playing) pause();
+              else void play();
+            }}
+            onSeek={(next) => seek(next)}
+            before={tool(
               "Recommencer l’écoute",
-              <RestartIcon size={20} />,
+              <RestartIcon size={iconSize.md} />,
               () => void play(0),
-              { disabled: !ready },
+              { disabled: !ready, size: "row" },
             )}
-            {tools(
-              "Reculer de cinq secondes",
-              <SkipBack size={21} />,
-              () => seek(time - 5),
-              { disabled: !ready },
-            )}
-            <TooltipButton
-              className={s.playButton}
-              tooltip={
-                playing
-                  ? "Pause"
-                  : phase === "error"
-                    ? "Préparer à nouveau l’audio"
-                    : "Écouter le document"
-              }
-              aria-label={
-                playing
-                  ? "Pause"
-                  : phase === "error"
-                    ? "Préparer à nouveau l’audio"
-                    : phase === "paused"
-                      ? "Continuer l’écoute"
-                      : "Écouter le document"
-              }
-              disabled={preparing}
-              onClick={() => {
-                if (phase === "error") setRetry((value) => value + 1);
-                else if (playing) pause();
-                else void play();
-              }}
-            >
-              {preparing ? (
-                <LoadingIcon className="spin" size={28} />
-              ) : playing ? (
-                <PauseIcon size={28} fill="currentColor" />
-              ) : phase === "error" ? (
-                <RestartIcon size={28} />
-              ) : (
-                <PlayIcon size={28} fill="currentColor" />
-              )}
-            </TooltipButton>
-            {tools(
-              "Avancer de cinq secondes",
-              <SkipForward size={21} />,
-              () => seek(time + 5),
-              { disabled: !ready },
-            )}
-            {tools(
-              revealed
-                ? "Masquer la transcription"
-                : "Afficher la transcription",
+            after={tool(
+              revealed ? "Masquer la transcription" : "Afficher la transcription",
               revealing ? (
-                <LoadingIcon className="spin" size={20} />
+                <LoadingIcon className="spin" size={iconSize.md} />
               ) : revealed ? (
-                <CaptionsOff size={21} />
+                <HideTranscriptIcon size={iconSize.md} />
               ) : (
-                <Captions size={21} />
+                <TranscriptIcon size={iconSize.md} />
               ),
               () => {
-                if (revealed) {
-                  setRevealed(false);
-                  return;
-                }
-                setRevealing(true);
-                void (async () => {
-                  try {
-                    if (!completed) await onReveal();
-                    setCurrentOnly(false);
-                    setRevealed(true);
-                  } catch {
-                    setError(
-                      "Impossible d’ouvrir la transcription. Réessayez.",
-                    );
-                  } finally {
-                    setRevealing(false);
-                  }
-                })();
+                if (revealed) setRevealed(false);
+                else revealTranscript(false);
               },
               {
                 disabled: revealing,
+                size: "row",
                 "aria-expanded": revealed,
                 "aria-pressed": revealed,
               },
             )}
-          </div>
-          <div className={s.focusTools} role="group" aria-label="Écoute ciblée">
-            {tools(
-              "Réécouter la réplique précédente",
-              <StepBack size={19} />,
-              () =>
-                void play(
-                  manifest?.segments[Math.max(0, currentIndex - 1)]?.start || 0,
-                ),
-              { disabled: !ready },
-            )}
-            {tools(
-              loop ? "Désactiver la boucle" : "Boucler cet échange",
-              <Repeat2 size={19} />,
-              () => {
-                if (loop) {
-                  loopRef.current = null;
-                  setLoop(null);
-                } else {
-                  const range = {
-                    start: currentIndex,
-                    end: Math.min(
-                      exercise.turns.length - 1,
-                      currentIndex + (exercise.speakers.length > 1 ? 1 : 0),
-                    ),
-                  };
-                  loopRef.current = range;
-                  setLoop(range);
-                  seek(manifest?.segments[range.start].start || 0, true);
-                }
-              },
-              { disabled: !ready, "aria-pressed": !!loop },
-            )}
-            {tools(
-              currentOnly && revealed
-                ? talk
-                  ? "Afficher tout le document"
-                  : "Afficher toute la conversation"
-                : "Afficher seulement la réplique en cours",
-              <Focus size={19} />,
-              () => {
-                if (revealed) {
-                  setCurrentOnly(!currentOnly);
-                  return;
-                }
-                setRevealing(true);
-                void (async () => {
-                  try {
-                    if (!completed) await onReveal();
-                    setCurrentOnly(true);
-                    setRevealed(true);
-                  } catch {
-                    setError("Impossible d’ouvrir cette aide.");
-                  } finally {
-                    setRevealing(false);
+          />
+          {showBody && (
+          <div className={`${s.focusRow} motion-fade-in`}>
+            <ControlGroup aria-label="Écoute ciblée">
+              {tool(
+                "Réécouter la réplique précédente",
+                <PreviousLineIcon size={iconSize.md} />,
+                () =>
+                  void play(
+                    manifest?.segments[Math.max(0, currentIndex - 1)]?.start || 0,
+                  ),
+                { disabled: !ready },
+              )}
+              {tool(
+                loop ? "Désactiver la boucle" : "Boucler cet échange",
+                <LoopIcon size={iconSize.md} />,
+                () => {
+                  if (loop) {
+                    loopRef.current = null;
+                    setLoop(null);
+                  } else {
+                    const range = {
+                      start: currentIndex,
+                      end: Math.min(
+                        exercise.turns.length - 1,
+                        currentIndex + (exercise.speakers.length > 1 ? 1 : 0),
+                      ),
+                    };
+                    loopRef.current = range;
+                    setLoop(range);
+                    seek(manifest?.segments[range.start].start || 0, true);
                   }
-                })();
-              },
-              { disabled: revealing, "aria-pressed": currentOnly && revealed },
+                },
+                { disabled: !ready, "aria-pressed": !!loop },
+              )}
+              {tool(
+                currentOnly && revealed
+                  ? talk
+                    ? "Afficher tout le document"
+                    : "Afficher toute la conversation"
+                  : "Afficher seulement la réplique en cours",
+                <CurrentLineIcon size={iconSize.md} />,
+                () => {
+                  if (revealed) setCurrentOnly(!currentOnly);
+                  else revealTranscript(true);
+                },
+                { disabled: revealing, "aria-pressed": currentOnly && revealed },
+              )}
+            </ControlGroup>
+            {loop && (
+              <span className={`${s.loopLabel} motion-fade-in`} aria-live="polite">
+                <LoopIcon size={iconSize.xs} aria-hidden="true" />
+                Boucle · {clock(manifest?.segments[loop.start].start || 0)} –{" "}
+                {clock(manifest?.segments[loop.end].end || 0)}
+              </span>
             )}
-            <small className={s.loopLabel} aria-live="polite">
-              {loop
-                ? `Boucle · ${clock(manifest?.segments[loop.start].start || 0)} – ${clock(manifest?.segments[loop.end].end || 0)}`
-                : "\u00a0"}
-            </small>
           </div>
-          <div className={s.audioMeta}>
+          )}
+          {showBody && (
+          <ul className={s.audioMeta} aria-label="Ce document sonore">
             {Object.values(manifest?.voices || {}).some((id) =>
               id.startsWith("qwen-design-"),
             ) && (
-              <span>
-                <AiIcon size={13} />
+              <li>
+                <VoiceIcon size={iconSize.xs} aria-hidden="true" />
                 Voix françaises expressives locales
-              </span>
+              </li>
             )}
             {Object.values(manifest?.voices || {}).some((id) =>
               id.startsWith("qwen-fr-"),
             ) && (
-              <span>
-                <Cpu size={13} />
+              <li>
+                <VoiceIcon size={iconSize.xs} aria-hidden="true" />
                 Voix francophones locales
-              </span>
+              </li>
             )}
             {Object.values(manifest?.voices || {}).some((id) =>
               id.startsWith("qwen-custom-"),
             ) && (
-              <span>
-                <AiIcon size={13} />
+              <li>
+                <VoiceIcon size={iconSize.xs} aria-hidden="true" />
                 Voix expressives locales
-              </span>
+              </li>
             )}
-            <span>
-              <SceneIcon size={13} />
+            <li>
+              <SceneIcon size={iconSize.xs} aria-hidden="true" />
               {sceneLabels[scene]}
-            </span>
-            <span>
-              <MessageCircle size={13} />
+            </li>
+            <li>
+              <DialogueIcon size={iconSize.xs} aria-hidden="true" />
               {exercise.speakers.length}{" "}
               {exercise.speakers.length === 1 ? "voix" : "interlocuteurs"}
-            </span>
-            <span>
-              <Gauge size={13} />
+            </li>
+            <li>
+              <SpeedIcon size={iconSize.xs} aria-hidden="true" />
               {speed}×{preferences.speed === null && " · adapté au niveau"}
-            </span>
+            </li>
             {ready && (
-              <span>
-                <CorrectIcon size={13} />
+              <li>
+                <CorrectIcon size={iconSize.xs} aria-hidden="true" />
                 Audio en mémoire
-              </span>
+              </li>
             )}
-          </div>
+          </ul>
+          )}
           {error && (
             <p role="alert" className={s.error}>
               {error}
             </p>
           )}
           {notesOpen && (
-            <div className={s.notes}>
-              <label htmlFor={`notes-${attemptId}`}>
-                <NotebookPen size={17} />
-                Mes notes d’écoute
-              </label>
-              <textarea
-                id={`notes-${attemptId}`}
-                rows={3}
-                maxLength={10000}
-                value={preferences.notes}
-                onChange={(event) =>
-                  save({ ...preferences, notes: event.target.value })
-                }
-                placeholder="Étapes, différences, horaires, indices…"
-              />
-              <small>Enregistrées sur cet appareil.</small>
-            </div>
+            <TextArea
+              className={`${s.notes} motion-fade-in`}
+              id={`notes-${attemptId}`}
+              label={
+                <span className={s.notesLabel}>
+                  <ListeningNotesIcon size={iconSize.sm} aria-hidden="true" />
+                  Mes notes d’écoute
+                </span>
+              }
+              status="Enregistrées sur cet appareil."
+              rows={3}
+              maxLength={10000}
+              value={preferences.notes}
+              onChange={(event) =>
+                save({ ...preferences, notes: event.target.value })
+              }
+              placeholder="Étapes, différences, horaires, indices…"
+            />
           )}
           {revealed && (
-            <div className={s.transcriptPanel}>
+            <div className={`${s.transcriptPanel} motion-fade-in`}>
               <div className={s.transcriptHeading}>
-                <span>
-                  <Captions size={17} />
+                <span className={s.transcriptTitle}>
+                  <TranscriptIcon size={iconSize.sm} aria-hidden="true" />
                   {currentOnly
                     ? "Réplique en cours"
                     : talk
                       ? "Au fil du document"
                       : "Au fil de la conversation"}
                 </span>
-                {!completed && <small>Aide consultée</small>}
+                {!completed && <span className={s.helpUsed}>Aide consultée</span>}
               </div>
               <div
                 ref={transcript}
@@ -1116,12 +1141,8 @@ export default function ActivityListeningPlayer({
                         manifest && currentIndex === index ? "true" : undefined
                       }
                       key={index}
+                      data-voice={speakerIndex % VOICE_COUNT}
                       className={`${s.message} ${speakerIndex % 2 ? s.messageRight : ""} ${manifest && currentIndex === index ? s.currentMessage : ""}`}
-                      style={
-                        {
-                          "--speaker": colors[speakerIndex % colors.length],
-                        } as CSSProperties
-                      }
                     >
                       <span className={s.messageAvatar}>
                         <Avatar
@@ -1133,59 +1154,59 @@ export default function ActivityListeningPlayer({
                       </span>
                       <div className={s.messageContent}>
                         <header>
-                          <strong>
-                            {exercise.speakers[speakerIndex].name}
-                          </strong>
+                          <strong>{exercise.speakers[speakerIndex].name}</strong>
                           {manifest && (
-                            <span>
+                            <span className={s.messageTime}>
                               {clock(manifest.segments[index]?.start || 0)}
                             </span>
                           )}
-                          {tools(
-                            "Écouter ce passage",
-                            <PlayIcon size={14} />,
-                            () =>
-                              void play(manifest?.segments[index]?.start || 0),
-                            { disabled: !ready },
-                          )}
-                          {loop && (
-                            <>
-                              {tools(
-                                "Début de la boucle ici",
-                                <FlagTriangleLeft size={14} />,
-                                () => {
-                                  const range = {
-                                    start: index,
-                                    end: Math.max(index, loop.end),
-                                  };
-                                  loopRef.current = range;
-                                  setLoop(range);
-                                  seek(
-                                    manifest?.segments[index].start || 0,
-                                    true,
-                                  );
-                                },
-                                { disabled: !ready },
-                              )}
-                              {tools(
-                                "Fin de la boucle ici",
-                                <FlagTriangleRight size={14} />,
-                                () => {
-                                  const range = {
-                                    start: Math.min(loop.start, index),
-                                    end: index,
-                                  };
-                                  loopRef.current = range;
-                                  setLoop(range);
-                                  seek(
-                                    manifest?.segments[range.start].start || 0,
-                                    true,
-                                  );
-                                },
-                                { disabled: !ready },
-                              )}
-                            </>
-                          )}
+                          <span className={s.messageTools}>
+                            {tool(
+                              "Écouter ce passage",
+                              <PlayIcon size={iconSize.sm} />,
+                              () =>
+                                void play(manifest?.segments[index]?.start || 0),
+                              { disabled: !ready, className: s.messageTool },
+                            )}
+                            {loop && (
+                              <>
+                                {tool(
+                                  "Début de la boucle ici",
+                                  <LoopStartIcon size={iconSize.sm} />,
+                                  () => {
+                                    const range = {
+                                      start: index,
+                                      end: Math.max(index, loop.end),
+                                    };
+                                    loopRef.current = range;
+                                    setLoop(range);
+                                    seek(
+                                      manifest?.segments[index].start || 0,
+                                      true,
+                                    );
+                                  },
+                                  { disabled: !ready, className: s.messageTool },
+                                )}
+                                {tool(
+                                  "Fin de la boucle ici",
+                                  <LoopEndIcon size={iconSize.sm} />,
+                                  () => {
+                                    const range = {
+                                      start: Math.min(loop.start, index),
+                                      end: index,
+                                    };
+                                    loopRef.current = range;
+                                    setLoop(range);
+                                    seek(
+                                      manifest?.segments[range.start].start || 0,
+                                      true,
+                                    );
+                                  },
+                                  { disabled: !ready, className: s.messageTool },
+                                )}
+                              </>
+                            )}
+                          </span>
                         </header>
                         <p>
                           <InteractiveText text={turn.text} />
@@ -1197,284 +1218,209 @@ export default function ActivityListeningPlayer({
               </div>
             </div>
           )}
-          {settingsOpen && (
-            <PlannerDialog
-              title="Réglages de l’écoute"
-              titleIcon={<Settings2 size={24} />}
-              onClose={() => setSettingsOpen(false)}
-            >
-              <div className={s.settings}>
-                <div
-                  className={s.voiceFilter}
-                  role="tablist"
-                  aria-label="Options de l’écoute"
+          <Dialog
+            open={settingsOpen}
+            title="Réglages de l’écoute"
+            icon={<SettingsIcon size={iconSize.lg} />}
+            closeButton
+            onClose={() => setSettingsOpen(false)}
+            actions={
+              <>
+                <ControlButton
+                  variant="icon"
+                  size="row"
+                  tooltip="Rétablir les réglages recommandés"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      voices: {},
+                      channels: {},
+                      speed: null,
+                      ambience: true,
+                      ambienceLevel: 0.9,
+                      scene: undefined,
+                    })
+                  }
                 >
-                  <TooltipButton
-                    role="tab"
-                    aria-selected={settingsTab === "voices"}
-                    tooltip="Vitesse de lecture"
-                    aria-label="Vitesse de lecture"
-                    className={`${s.iconButton} ${settingsTab === "voices" ? s.selected : ""}`}
-                    onClick={() => setSettingsTab("voices")}
-                  >
-                    <UserRound size={21} />
-                  </TooltipButton>
-                  <TooltipButton
-                    role="tab"
-                    aria-selected={settingsTab === "scene"}
-                    tooltip="Décor et ambiance"
-                    aria-label="Décor et ambiance"
-                    className={`${s.iconButton} ${settingsTab === "scene" ? s.selected : ""}`}
-                    onClick={() => setSettingsTab("scene")}
-                  >
-                    <SceneIcon size={21} />
-                  </TooltipButton>
-                </div>
-                {settingsTab === "voices" ? (
-                  <>
-                    <p className={s.settingsHint}>
-                      Les voix se choisissent dans le studio audio. Le rythme de
-                      lecture peut changer instantanément, sans nouvelle
-                      génération.
-                    </p>
-                    <div className={s.settingTitle}>
-                      <Gauge size={18} />
-                      <h3>Le rythme de votre écoute</h3>
-                    </div>
-                    <div
-                      className={s.speedGrid}
-                      role="group"
-                      aria-label="Vitesse d’écoute"
-                    >
-                      {[
-                        {
-                          value: null,
-                          label: `Auto · ${recommendedListeningSpeed(level)}×`,
-                          icon: AiIcon,
-                        },
-                        { value: 0.75, label: "0.75×", icon: Snail },
-                        { value: 0.85, label: "0.85×", icon: Snail },
-                        { value: 1, label: "1×", icon: Gauge },
-                        { value: 1.15, label: "1.15×", icon: Rabbit },
-                        { value: 1.25, label: "1.25×", icon: Rabbit },
-                      ].map(({ value, label, icon: Icon }) => (
-                        <TooltipButton
-                          key={label}
-                          tooltip={
-                            value === null
-                              ? "Adapter la vitesse au niveau"
-                              : `Vitesse ${label}`
-                          }
-                          aria-label={
-                            value === null
-                              ? "Vitesse automatique"
-                              : `Vitesse ${label}`
-                          }
-                          aria-pressed={draft.speed === value}
-                          className={`${s.speedTile} ${draft.speed === value ? s.selected : ""}`}
-                          onClick={() => setDraft({ ...draft, speed: value })}
-                        >
-                          <Icon size={21} />
-                          <span>{label}</span>
-                        </TooltipButton>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className={s.settingTitle}>
-                      <SceneIcon size={18} />
-                      <h3>Ambiance de la scène</h3>
-                      {tools(
-                        "Écouter le décor sonore",
-                        <PlayIcon size={20} />,
-                        previewScene,
-                        {
-                          style: { marginLeft: "auto" },
-                          disabled:
-                            !ambienceFiles[
-                              draft.scene || exercise.scene?.setting || "home"
-                            ],
-                        },
-                      )}
-                    </div>
-                    <div
-                      className={s.speedGrid}
-                      role="group"
-                      aria-label="Fond sonore"
-                    >
-                      <TooltipButton
-                        tooltip="Sans fond sonore"
-                        aria-label="Sans fond sonore"
-                        aria-pressed={
-                          !draft.ambience ||
-                          !ambienceFiles[
-                            draft.scene || exercise.scene?.setting || "home"
-                          ]
-                        }
-                        className={`${s.speedTile} ${!draft.ambience || !ambienceFiles[draft.scene || exercise.scene?.setting || "home"] ? s.selected : ""}`}
-                        onClick={() => setDraft({ ...draft, ambience: false })}
+                  <RestartIcon size={iconSize.md} />
+                </ControlButton>
+                <ControlButton
+                  variant="icon"
+                  size="row"
+                  className={s.apply}
+                  tooltip="Appliquer les réglages"
+                  onClick={() => {
+                    save(draft);
+                    setSettingsOpen(false);
+                  }}
+                >
+                  <ConfirmIcon size={iconSize.md} />
+                </ControlButton>
+              </>
+            }
+          >
+            <div className={s.settings}>
+              <Tabs
+                label="Options de l’écoute"
+                idPrefix={`listening-settings-${attemptId}`}
+                value={settingsTab}
+                onChange={setSettingsTab}
+                items={[
+                  {
+                    id: "voices",
+                    label: "Vitesse",
+                    icon: <SpeedIcon size={iconSize.md} />,
+                    ariaLabel: "Vitesse de lecture",
+                  },
+                  {
+                    id: "scene",
+                    label: "Décor",
+                    icon: <SceneIcon size={iconSize.md} />,
+                    ariaLabel: "Décor et ambiance",
+                  },
+                ]}
+              />
+              {settingsTab === "voices" ? (
+                <>
+                  <p className={t.meta}>
+                    Les voix se choisissent dans le studio audio. Le rythme de
+                    lecture peut changer instantanément, sans nouvelle
+                    génération.
+                  </p>
+                  <h3 className={s.settingTitle}>Le rythme de votre écoute</h3>
+                  <div className={s.tileGrid} role="group" aria-label="Vitesse d’écoute">
+                    {[
+                      { value: null, label: `Auto · ${recommendedListeningSpeed(level)}×`, icon: LevelIcon },
+                      { value: 0.75, label: "0.75×", icon: SlowIcon },
+                      { value: 0.85, label: "0.85×", icon: SlowIcon },
+                      { value: 1, label: "1×", icon: SpeedIcon },
+                      { value: 1.15, label: "1.15×", icon: FastIcon },
+                      { value: 1.25, label: "1.25×", icon: FastIcon },
+                    ].map(({ value, label, icon: Icon }) => (
+                      <SurfaceButton
+                        key={label}
+                        className={s.tile}
+                        aria-label={value === null ? "Vitesse automatique" : `Vitesse ${label}`}
+                        title={value === null ? "Adapter la vitesse au niveau" : `Vitesse ${label}`}
+                        aria-pressed={draft.speed === value}
+                        onClick={() => setDraft({ ...draft, speed: value })}
                       >
-                        <MuteIcon size={21} />
-                        <span>Voix seules</span>
-                      </TooltipButton>
-                      <TooltipButton
-                        tooltip={`Fond discret · ${sceneLabels[scene]}`}
-                        aria-label="Activer le fond de scène"
-                        disabled={
-                          !ambienceFiles[
-                            draft.scene || exercise.scene?.setting || "home"
-                          ]
-                        }
-                        aria-pressed={
-                          !!draft.ambience &&
-                          !!ambienceFiles[
-                            draft.scene || exercise.scene?.setting || "home"
-                          ]
-                        }
-                        className={`${s.speedTile} ${draft.ambience && ambienceFiles[draft.scene || exercise.scene?.setting || "home"] ? s.selected : ""}`}
-                        onClick={() => setDraft({ ...draft, ambience: true })}
-                      >
-                        <SceneIcon size={21} />
-                        <span>Fond discret</span>
-                      </TooltipButton>
-                    </div>
-                    <div
-                      className={s.sceneGrid}
-                      role="group"
-                      aria-label="Décor sonore"
-                    >
-                      {(Object.keys(sceneLabels) as ListeningScene[]).map(
-                        (value) => {
-                          const Icon = sceneIcons[value];
-                          return (
-                            <TooltipButton
-                              key={value}
-                              tooltip={sceneLabels[value]}
-                              aria-label={sceneLabels[value]}
-                              aria-pressed={
-                                (draft.scene ||
-                                  exercise.scene?.setting ||
-                                  "home") === value
-                              }
-                              className={`${s.speedTile} ${(draft.scene || exercise.scene?.setting || "home") === value ? s.selected : ""}`}
-                              onClick={() =>
-                                setDraft({
-                                  ...draft,
-                                  scene: value,
-                                  ambience: !!ambienceFiles[value],
-                                })
-                              }
-                            >
-                              <Icon size={22} />
-                            </TooltipButton>
-                          );
-                        },
-                      )}
-                    </div>
-                    <small className={s.sceneSummary}>
-                      {
-                        sceneLabels[
-                          draft.scene || exercise.scene?.setting || "home"
-                        ]
-                      }
-                    </small>
-                    {!ambienceFiles[
-                      draft.scene || exercise.scene?.setting || "home"
-                    ] && (
-                      <p className={s.sceneSummary}>
-                        Aucune ambiance enregistrée pour cette scène. Les voix
-                        restent seules.
-                      </p>
+                        <Icon size={iconSize.lg} aria-hidden="true" />
+                        <span>{label}</span>
+                      </SurfaceButton>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className={s.settingHead}>
+                    <h3 className={s.settingTitle}>Ambiance de la scène</h3>
+                    {tool(
+                      "Écouter le décor sonore",
+                      <PlayIcon size={iconSize.md} />,
+                      previewScene,
+                      { disabled: !sceneHasSound, size: "row" },
                     )}
-                    <AmbienceVolumeControl
-                      level={draft.ambienceLevel ?? 0.6}
-                      disabled={
-                        !ambienceFiles[
-                          draft.scene || exercise.scene?.setting || "home"
-                        ]
-                      }
-                      onChange={(level) =>
-                        setDraft({
-                          ...draft,
-                          ambienceLevel: level,
-                          ambience: level > 0,
-                        })
-                      }
-                    />
-                    <div
-                      className={s.intensityGrid}
-                      role="group"
-                      aria-label="Volume du fond sonore"
+                  </div>
+                  <div className={s.tileGrid} role="group" aria-label="Fond sonore">
+                    <SurfaceButton
+                      className={s.tile}
+                      aria-label="Sans fond sonore"
+                      title="Sans fond sonore"
+                      aria-pressed={!draft.ambience || !sceneHasSound}
+                      onClick={() => setDraft({ ...draft, ambience: false })}
                     >
-                      {(
-                        [
-                          { level: 0.25, label: "Fond léger", Icon: Volume1 },
-                          {
-                            level: 0.6,
-                            label: "Fond équilibré",
-                            Icon: ListenIcon,
-                          },
-                          { level: 1, label: "Fond immersif", Icon: Waves },
-                        ] as const
-                      ).map(({ level, label, Icon }) => (
-                        <TooltipButton
-                          key={label}
-                          disabled={
-                            !ambienceFiles[
-                              draft.scene || exercise.scene?.setting || "home"
-                            ]
-                          }
-                          tooltip={label}
-                          aria-label={label}
-                          aria-pressed={(draft.ambienceLevel ?? 0.6) === level}
-                          className={`${s.speedTile} ${(draft.ambienceLevel ?? 0.6) === level ? s.selected : ""}`}
+                      <MuteIcon size={iconSize.lg} aria-hidden="true" />
+                      <span>Voix seules</span>
+                    </SurfaceButton>
+                    <SurfaceButton
+                      className={s.tile}
+                      aria-label="Activer le fond de scène"
+                      title={`Fond discret · ${sceneLabels[scene]}`}
+                      disabled={!sceneHasSound}
+                      aria-pressed={!!draft.ambience && sceneHasSound}
+                      onClick={() => setDraft({ ...draft, ambience: true })}
+                    >
+                      <SceneIcon size={iconSize.lg} aria-hidden="true" />
+                      <span>Fond discret</span>
+                    </SurfaceButton>
+                  </div>
+                  <div className={s.sceneGrid} role="group" aria-label="Décor sonore">
+                    {(Object.keys(sceneLabels) as ListeningScene[]).map((value) => {
+                      const Icon = sceneIcons[value];
+                      return (
+                        <ControlButton
+                          key={value}
+                          variant="icon"
+                          size="row"
+                          className={s.sceneChoice}
+                          tooltip={sceneLabels[value]}
+                          aria-pressed={sceneValue === value}
                           onClick={() =>
                             setDraft({
                               ...draft,
-                              ambienceLevel: level,
-                              ambience: true,
+                              scene: value,
+                              ambience: !!ambienceFiles[value],
                             })
                           }
                         >
-                          <Icon size={22} />
-                        </TooltipButton>
-                      ))}
-                    </div>
-                  </>
-                )}
-                <div className={s.settingsFooter}>
-                  {tools(
-                    "Rétablir les réglages recommandés",
-                    <RestartIcon size={20} />,
-                    () =>
+                          <Icon size={iconSize.md} />
+                        </ControlButton>
+                      );
+                    })}
+                  </div>
+                  <span className={s.sceneSummary}>{sceneLabels[sceneValue]}</span>
+                  {!sceneHasSound && (
+                    <p className={t.meta}>
+                      Aucune ambiance enregistrée pour cette scène. Les voix
+                      restent seules.
+                    </p>
+                  )}
+                  <AmbienceVolumeControl
+                    level={draft.ambienceLevel ?? 0.6}
+                    disabled={!sceneHasSound}
+                    onChange={(level) =>
                       setDraft({
                         ...draft,
-                        voices: {},
-                        channels: {},
-                        speed: null,
-                        ambience: true,
-                        ambienceLevel: 0.9,
-                        scene: undefined,
-                      }),
-                  )}
-                  <TooltipButton
-                    className={`${s.iconButton} ${s.applyButton}`}
-                    tooltip="Appliquer les réglages"
-                    aria-label="Appliquer les réglages"
-                    onClick={() => {
-                      save(draft);
-                      setSettingsOpen(false);
-                    }}
-                  >
-                    <CorrectIcon size={22} />
-                  </TooltipButton>
-                </div>
-              </div>
-            </PlannerDialog>
-          )}
+                        ambienceLevel: level,
+                        ambience: level > 0,
+                      })
+                    }
+                  />
+                  <div className={s.intensityGrid} role="group" aria-label="Volume du fond sonore">
+                    {(
+                      [
+                        { level: 0.25, label: "Fond léger", Icon: QuietIcon },
+                        { level: 0.6, label: "Fond équilibré", Icon: ListenIcon },
+                        { level: 1, label: "Fond immersif", Icon: ImmersiveIcon },
+                      ] as const
+                    ).map(({ level, label, Icon }) => (
+                      <ControlButton
+                        key={label}
+                        variant="icon"
+                        size="row"
+                        className={s.sceneChoice}
+                        disabled={!sceneHasSound}
+                        tooltip={label}
+                        aria-pressed={(draft.ambienceLevel ?? 0.6) === level}
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            ambienceLevel: level,
+                            ambience: true,
+                          })
+                        }
+                      >
+                        <Icon size={iconSize.md} />
+                      </ControlButton>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </Dialog>
         </>
       )}
-    </section>
+    </Surface>
   );
 }

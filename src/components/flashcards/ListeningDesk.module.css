@@ -1,0 +1,42 @@
+/* A listening activity as one screen (12.3, the user's pick: the docked bar). Tokens only. */
+.desk {
+  /* The questions' chosen answer and main action take the listening colour, never charcoal. */
+  --action: var(--skill-listening);
+  --action-hover: color-mix(in srgb, var(--skill-listening) 86%, var(--ink));
+  --on-action: var(--surface-card);
+  /* The answers' listening look (AnswerRow's hooks): a tinted key, a soft lift, a tinted choice. */
+  --answer-row-bg: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  --answer-row-hover: var(--surface-card);
+  --answer-key-bg: color-mix(in srgb, var(--skill-listening) 12%, var(--surface-card));
+  --answer-key-ink: var(--skill-listening);
+  --answer-picked-bg: color-mix(in srgb, var(--skill-listening) 9%, var(--surface-card));
+  --answer-lift: calc(-1 * var(--motion-lift));
+  /* Where the folded bar stops: under the compact menu's circle or a phone's top row. */
+  --dock-top: var(--space-3);
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+:global(html[data-sidebar-hidden="true"]) .desk {
+  --dock-top: calc(var(--space-3) + var(--control-row-h) + var(--space-2));
+}
+@media (max-width: 780px) {
+  .desk {
+    --dock-top: calc(var(--control-row-h) + var(--space-3) + var(--space-2));
+  }
+}
+.player,
+.questions {
+  min-width: 0;
+}
+
+/* The folded player is a slim bar that stays at the top while the questions scroll. Unfolded, or
+ * with the transcript or notes open, it is taller and scrolls with the page. */
+.desk[data-layout="dock"][data-pinned] .player {
+  position: sticky;
+  top: var(--dock-top);
+  z-index: 4;
+}
+.desk[data-layout="dock"] .player:has([data-open]) {
+  position: static;
+}

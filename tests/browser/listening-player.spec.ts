@@ -18,6 +18,8 @@ async function setup(
   femaleCast = false,
   recordedVoices?: Record<string, string>,
 ) {
+  // Written for the full player: open the docked bar (12.3) unfolded, as the learner can leave it.
+  await page.addInitScript(() => localStorage.setItem("frenchprep:listening:dock-open", "1"));
   await page.route("**/api/listening-ambience", (route) =>
     route.fulfill({ json: {} }),
   );
@@ -316,7 +318,8 @@ test("speaker gender controls avatars in the stage, transcript and settings rega
   await expect(
     player.getByRole("button", { name: "Écouter le document", exact: true }),
   ).toBeEnabled();
-  const portraits = player.locator('svg[data-speaker-gender="female"]');
+  // The scene's portraits (the docked bar's small ones are counted apart).
+  const portraits = player.locator('[data-speaker-id] svg[data-speaker-gender="female"]');
   await expect(portraits).toHaveCount(2);
   // Gender picks the portrait set; appearance (hairstyle included) now comes from the person,
   // so two women in one scene are drawn as two different people.

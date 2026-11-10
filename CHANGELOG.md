@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+2 — 2026-11-11 · Development
+
+- Listening lessons have a new player in the listening colour: a round play button, a seek bar with times, speeds as one row, and Karaoké as a pill.
+- Listening activities have a new screen: the player is a slim bar with the people speaking, which stays at the top while you answer and unfolds to show the scene; the one speaking lights up in their colour.
+- The listening questions are in the listening colour, with a tinted card for your choice, and the activity's settings, notes and transcript have a cleaner look.
+- An open listening activity now has the listening colour behind it, and a finished one keeps the bar out of the way of your corrections.
+
 ## 1.7.17+1 — 2026-11-11 · Development
 
 - The writing workshop has a new look: an orange wash and glass panels, a clear title, and the task panel's tools each named by their icon, with tiles that say which aids are ready.

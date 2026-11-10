@@ -40,6 +40,13 @@ export async function measureTextContrast(
         for (let el: Element | null = parent; el; el = el.parentElement)
           opacity *= Number(getComputedStyle(el).opacity);
         if (opacity === 0) continue;
+        // Text kept for screen readers only (clipped to nothing, as a seek bar's label) isn't seen.
+        let clipped = false;
+        for (let el: Element | null = parent; el && !clipped; el = el.parentElement) {
+          const box = el.getBoundingClientRect();
+          clipped = getComputedStyle(el).clipPath === "inset(50%)" && box.width <= 1 && box.height <= 1;
+        }
+        if (clipped) continue;
         found.push({
           text: text.slice(0, 44),
           rect: [rect.left, rect.top, rect.width, rect.height],

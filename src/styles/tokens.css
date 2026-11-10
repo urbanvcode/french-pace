@@ -67,6 +67,12 @@
   --skill-writing: #b4491c;
   --skill-grammar: #634ddc;
   --skill-vocabulary: #bf1c5a;
+  /* Voices in a listening scene (12.3): each speaker's name, ring and lines, by their order. They
+   * borrow the competence hues, so they hold contrast in both themes. */
+  --voice-0: var(--skill-listening);
+  --voice-1: var(--skill-writing);
+  --voice-2: var(--skill-speaking);
+  --voice-3: var(--skill-reading);
   /* How much competence colour a tint carries over the card. Text on a tint stays at 4.5:1. */
   --tint-share: 10%;
   /* Text and icons on a solid competence fill. */
