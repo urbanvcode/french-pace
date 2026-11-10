@@ -36,6 +36,14 @@
   background: var(--state-warn-soft);
   color: var(--state-warn-ink);
 }
+/* A word chip: a soft raised fill with a hairline edge, as quiet as the app's other chips. It is
+ * found by its fill, not by an outline. */
+.word {
+  border: 1px solid var(--chip-edge);
+  background: var(--chip-fill);
+  color: var(--ink);
+  font-size: var(--type-sm);
+}
 /* A label with presence (12.13b): the words of the day. */
 .large {
   padding: var(--space-1) var(--space-3);

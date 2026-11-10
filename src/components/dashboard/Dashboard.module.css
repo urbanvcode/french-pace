@@ -255,15 +255,16 @@
 }
 
 /* Everything else: smaller, below the two that matter. */
+/* Each card is its own height: none is stretched into empty space by its neighbour. */
 .lower {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: stretch;
+  align-items: start;
   gap: var(--space-4);
 }
 .side {
   display: grid;
-  grid-auto-rows: minmax(auto, 1fr);
+  align-content: start;
   gap: var(--space-4);
   min-width: 0;
 }
@@ -279,11 +280,84 @@
 }
 .resume {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
+}
+.resumeRow {
+  justify-content: flex-start;
+}
+.resumeRow p {
+  flex: 1;
+}
+/* The review panel: the count leads, large; a glance at the words waiting longest; then Réviser.
+ * It sizes to its content, and the action sits at the foot when the grid gives it more height. */
+.panel.review {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.reviewText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.reviewText p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-base);
+  font-weight: 500;
+}
+.reviewText strong {
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.reviewText strong + span {
+  color: var(--ink-muted);
+}
+.dueWords {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.dueNote {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.dueChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dueChip {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+}
+.dueChip > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dueChip:hover > span {
+  background: var(--surface-card);
+}
+.lowerMain {
+  display: grid;
+  min-width: 0;
 }
 .nudge p {
   display: grid;
   gap: var(--space-1);
+  line-height: 1.4;
   min-width: 0;
   margin: 0;
   font-size: var(--type-base);
@@ -299,7 +373,11 @@
   font-variant-numeric: tabular-nums;
 }
 .nudge small {
-  font-size: var(--type-xs);
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--type-sm);
   font-weight: 400;
   line-height: 1.4;
   color: var(--ink-muted);
@@ -311,36 +389,101 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+.headWithNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.headNote {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
 .headlines,
 .recent {
   display: grid;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
+  gap: var(--space-1);
+  margin: var(--space-3) calc(-1 * var(--space-3)) 0;
   padding: 0;
   list-style: none;
 }
-.headlines li,
-.recent li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
+/* One row: the name in body, its detail in meta beneath. The whole row is the link, and it rises a
+ * little on hover (motion-lift). */
+.row {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
 }
-.headlines a,
-.recent a {
+.row:hover,
+.row:focus-within {
+  background: color-mix(in srgb, var(--surface-strong) 40%, transparent);
+}
+.rowLink {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   min-width: 0;
   color: var(--ink);
   font-size: var(--type-base);
+  font-weight: 500;
+  line-height: 1.4;
   text-decoration: none;
 }
-.headlines a:hover,
-.recent a:hover {
-  text-decoration: underline;
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
-.headlines small,
-.recent small {
-  flex-shrink: 0;
-  font-size: var(--type-xs);
+.rowLink:focus-visible {
+  outline: none;
+}
+.row:has(.rowLink:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+/* À la une: the first story leads with its picture above it; the others have a small one beside. */
+.leadStory,
+.story {
+  grid-template-columns: var(--news-thumb-size) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  align-items: center;
+}
+.leadStory {
+  grid-template-columns: var(--news-lead-width) minmax(0, 1fr);
+}
+.leadStory .picture,
+.story .picture {
+  grid-row: 1 / span 2;
+}
+.picture {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  background: var(--surface-soft);
+  color: var(--ink-faint);
+}
+.pictureLead {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
+}
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.leadStory .rowLink {
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.row small {
+  font-size: var(--type-sm);
+  line-height: 1.4;
   color: var(--ink-muted);
 }
 .noNews {
@@ -371,11 +514,11 @@
 .fold > summary::-webkit-details-marker {
   display: none;
 }
-.fold > summary svg {
+.fold > summary > svg {
   color: var(--ink-muted);
   transition: transform var(--motion-base) var(--motion-ease);
 }
-.fold[open] > summary svg {
+.fold[open] > summary > svg {
   transform: rotate(90deg);
 }
 .fold > summary small {
@@ -447,6 +590,12 @@
   .panel.panel {
     padding: var(--space-5);
   }
+  .leadStory {
+    grid-template-columns: var(--news-thumb-size) minmax(0, 1fr);
+  }
+  .pictureLead {
+    aspect-ratio: 1;
+  }
   .panel.nudge,
   .panel.resume,
   .panel.foldPanel {
@@ -461,10 +610,5 @@
   }
   .totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .headlines li,
-  .recent li {
-    display: grid;
-    gap: 0;
   }
 }

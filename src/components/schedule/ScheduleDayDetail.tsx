@@ -190,7 +190,7 @@ export default function ScheduleDayDetail({
                   <ul className={s.words}>
                     {goal.words.map((word) => (
                       <li key={word}>
-                        <Badge size="large">
+                        <Badge tone="word" size="large">
                           <InteractiveText text={word} contextText={goal.mission?.situation} />
                         </Badge>
                       </li>

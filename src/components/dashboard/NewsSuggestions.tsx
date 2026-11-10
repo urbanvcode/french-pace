@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { GoIcon, NewsIcon, RefreshIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { LoadingRow } from "@/components/ui/Progress";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import s from "./Dashboard.module.css";
@@ -64,9 +65,11 @@ export default function NewsSuggestions({
       aria-label="À la une"
     >
       <div className={s.newsHead}>
-        <span className={s.kicker}>
-          À la une
-          {older && !loading && <small> · {older}</small>}
+        <span className={s.headWithNote}>
+          <SectionHeading as="span" icon={NewsIcon} tone="flag-3">
+            À la une
+          </SectionHeading>
+          {older && !loading && <small className={s.headNote}>{older}</small>}
         </span>
         <ControlLink
           href="/easy-news"
@@ -85,11 +88,17 @@ export default function NewsSuggestions({
       )}
       {news ? (
         <ul className={s.headlines}>
-          {news.stories.map((story) => (
-            <li key={story.id}>
-              <Link href={`/easy-news/${encodeURIComponent(story.id)}`}>{story.title}</Link>
+          {news.stories.map((story, index) => (
+            <li
+              key={story.id}
+              className={`${s.row} ${index === 0 ? s.leadStory : s.story} motion-lift`}
+            >
+              <NewsPicture src={story.imageUrl} alt={story.title} lead={index === 0} />
+              <Link className={s.rowLink} href={`/easy-news/${encodeURIComponent(story.id)}`}>
+                {story.title}
+              </Link>
               <small>
-                {story.sourceName} · {story.category}
+                {[story.sourceName, story.category].filter(Boolean).join(" · ")}
               </small>
             </li>
           ))}
@@ -123,5 +132,26 @@ export default function NewsSuggestions({
         )
       )}
     </Surface>
+  );
+}
+
+/** The source's own picture in a frame of fixed shape, so nothing moves while it loads; a calm
+ * neutral mark when there is none or it fails. */
+function NewsPicture({ src, alt, lead }: { src: string | null; alt: string; lead: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
+  // A picture that failed before the page took over never fires onError, so look once on arrival.
+  useEffect(() => {
+    const img = image.current;
+    if (img?.complete && img.naturalWidth === 0) setFailed(true);
+  }, [src]);
+  return (
+    <span className={`${s.picture} ${lead ? s.pictureLead : ""}`} data-news-picture>
+      {src && !failed ? (
+        <img ref={image} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      ) : (
+        <NewsIcon size={lead ? iconSize.xl : iconSize.md} aria-hidden="true" />
+      )}
+    </span>
   );
 }
