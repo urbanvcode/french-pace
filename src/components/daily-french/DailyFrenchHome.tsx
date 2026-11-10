@@ -1,25 +1,46 @@
 "use client";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-import Link from "next/link";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
-  CheckCheck,
-  CheckSquare,
-  Compass,
-  Grid2X2,
-  Layers,
-  List,
-  MessageCircle,
-  MessagesSquare,
-  Search,
-  WandSparkles,
-} from "lucide-react";
-import { AddIcon, AiIcon, BackIcon, CloseIcon, ContinueIcon, CorrectIcon, DeleteIcon, DurationIcon, HistoryIcon, LoadingIcon, OptionsIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
+  AiIcon,
+  AllCategoriesIcon,
+  BackIcon,
+  CardsViewIcon,
+  CloseIcon,
+  ContinueIcon,
+  DateIcon,
+  DeleteIcon,
+  DialogueIcon,
+  ExploreIcon,
+  HistoryIcon,
+  LevelIcon,
+  ListIcon,
+  LoadingIcon,
+  OptionsIcon,
+  PlayIcon,
+  RestartIcon,
+  SearchIcon,
+  SelectAllIcon,
+  SelectManyIcon,
+  SelectedIcon,
+  StatusIcon,
+  AddIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import Chip, { ChipRow } from "@/components/ui/Chip";
+import SearchField from "@/components/ui/SearchField";
+import SelectionGlide from "@/components/ui/SelectionGlide";
+import TickRing from "@/components/ui/TickRing";
+import { ProgressBar } from "@/components/ui/Progress";
+import { useGlide } from "@/lib/use-glide";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import {
@@ -32,7 +53,7 @@ import {
   situationTag,
   type Situation,
 } from "./scenes";
-import s from "./DailyFrench.module.css";
+import s from "./DailyFrenchHome.module.css";
 
 export type DailyHistoryRow = {
   id: string;
@@ -53,6 +74,14 @@ export type DailyHistoryRow = {
     updatedAt: string;
   } | null;
 };
+
+const order = (value: number) => ({ "--motion-order": value }) as CSSProperties;
+const slug = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLocaleLowerCase("fr")
+    .replace(/[^a-z0-9]+/g, "-");
 
 export default function DailyFrenchHome({
   history,
@@ -76,9 +105,7 @@ export default function DailyFrenchHome({
   const { confirm, confirmDialog } = useConfirmDialog();
   const router = useRouter();
   const { provider, ready } = useAIProvider();
-  const [level, setLevel] = useState(
-    () => getLearningPreferences().defaultLevel,
-  );
+  const [level, setLevel] = useState(() => getLearningPreferences().defaultLevel);
   const [category, setCategory] = useState("Tous");
   const [view, setView] = useState<"explore" | "library">("explore");
   const [topicSearch, setTopicSearch] = useState("");
@@ -87,6 +114,7 @@ export default function DailyFrenchHome({
     historyCategory !== "Tous" || historyLevel !== "Tous",
   );
   const creatorInput = useRef<HTMLInputElement>(null);
+  const topicGrid = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function readHash() {
       setView(window.location.hash === "#historique" ? "library" : "explore");
@@ -144,9 +172,13 @@ export default function DailyFrenchHome({
       ),
     [category, topicSearch],
   );
+  const shownTopics = visibleTopics.slice(0, visibleCount);
+  // Cards glide to their new place when a category or a search changes the collection.
+  useGlide(topicGrid, "[data-topic]", shownTopics.map((topic) => topic.label).join("|"));
   const historyCategoryOptions = Array.from(
     new Set([...TOPIC_CATEGORIES, ...historyCategories]),
   ).sort((a, b) => a.localeCompare(b, "fr"));
+  const filtered = !!initialSearch || historyCategory !== "Tous" || historyLevel !== "Tous";
 
   async function createConversation(
     topic: string,
@@ -170,37 +202,22 @@ export default function DailyFrenchHome({
         },
       );
       if (result.prompt) {
-        setManualRequest({
-          topic,
-          category: topicCategory,
-          daily,
-          level: requestedLevel,
-        });
+        setManualRequest({ topic, category: topicCategory, daily, level: requestedLevel });
         setPrompt(result.prompt);
         selectView("explore");
         return;
       }
-      if (!result.id)
-        throw new Error("La conversation générée est incomplète. Réessayez.");
+      if (!result.id) throw new Error("La conversation générée est incomplète. Réessayez.");
       router.push(`/daily-french/${result.id}`);
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Impossible de générer cette conversation.",
-      );
+      setError(cause instanceof Error ? cause.message : "Impossible de générer cette conversation.");
     } finally {
       setBusy(false);
     }
   }
 
   function historyUrl(
-    updates: {
-      q?: string;
-      category?: string;
-      page?: number;
-      level?: string;
-    } = {},
+    updates: { q?: string; category?: string; page?: number; level?: string } = {},
   ) {
     const params = new URLSearchParams();
     const q = updates.q ?? initialSearch;
@@ -224,8 +241,7 @@ export default function DailyFrenchHome({
     if (
       !(await confirm({
         title: `Supprimer « ${item.titleFrench} » ?`,
-        message:
-          "Cette conversation et ses essais enregistrés seront supprimés définitivement.",
+        message: "Cette conversation et ses essais enregistrés seront supprimés définitivement.",
         confirmLabel: "Supprimer la conversation",
         destructive: true,
       }))
@@ -234,23 +250,16 @@ export default function DailyFrenchHome({
     setDeletingId(item.id);
     setError("");
     try {
-      const result = await fetch(
-        `/api/daily-french/${encodeURIComponent(item.id)}`,
-        { method: "DELETE" },
-      );
+      const result = await fetch(`/api/daily-french/${encodeURIComponent(item.id)}`, {
+        method: "DELETE",
+      });
       if (!result.ok) {
         const body = await result.json().catch(() => ({}));
-        throw new Error(
-          body.error || "Impossible de supprimer cette conversation.",
-        );
+        throw new Error(body.error || "Impossible de supprimer cette conversation.");
       }
       router.refresh();
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Impossible de supprimer cette conversation.",
-      );
+      setError(cause instanceof Error ? cause.message : "Impossible de supprimer cette conversation.");
     } finally {
       setDeletingId(null);
     }
@@ -275,10 +284,9 @@ export default function DailyFrenchHome({
       let failed = 0;
       for (const item of selected) {
         try {
-          const result = await fetch(
-            `/api/daily-french/${encodeURIComponent(item.id)}`,
-            { method: "DELETE" },
-          );
+          const result = await fetch(`/api/daily-french/${encodeURIComponent(item.id)}`, {
+            method: "DELETE",
+          });
           if (!result.ok) failed++;
         } catch {
           failed++;
@@ -298,121 +306,122 @@ export default function DailyFrenchHome({
     }
   }
 
+  function chooseTopic(topic: Situation) {
+    setSelectedTopic(topic);
+    setCustomTopic(topic.label);
+  }
+
   return formatQuotedNodes(
     <div className={s.studio}>
+      <PageWash />
       <header className={s.hero}>
         <div className={s.heroCopy}>
-          <span className={s.kicker}>LE FRANÇAIS DU QUOTIDIEN</span>
           <h1>
             Daily French<span className={s.titleDot}>.</span>
           </h1>
           <p>
-            Les petits échanges font les grands progrès.
-            <br />
-            Entrez dans une scène et trouvez les mots qui vous ressemblent.
+            Les petits échanges font les grands progrès. Entrez dans une scène et trouvez les mots
+            qui vous ressemblent.
           </p>
         </div>
         <div className={s.heroArt} aria-hidden="true">
-          <span className={s.artOrbit} />
-          <span className={s.artMain}>
-            <MessagesSquare size={39} strokeWidth={1.2} />
+          <span className={`${s.bubble} ${s.bubbleThem}`}>Bonjour, vous !</span>
+          <span className={s.artMark}>
+            <DialogueIcon size={iconSize.xl} />
           </span>
-          <span className={s.artGreeting}>Bonjour, vous !</span>
-          <span className={s.artReply}>
-            <span /> À vous de jouer.
-          </span>
-          <span className={s.artSpark}>
-            <AiIcon size={17} strokeWidth={1.4} />
-          </span>
+          <span className={`${s.bubble} ${s.bubbleYou}`}>À vous de jouer.</span>
         </div>
       </header>
       <div className={s.workspaceNav}>
-        <nav className={s.viewTabs} aria-label="Espace Daily French">
-          <ControlButton
-            aria-pressed={view === "explore"}
-            onClick={() => selectView("explore")}
-          >
-            <Compass size={16} /> Explorer les situations
-          </ControlButton>
-          <ControlButton
-            aria-pressed={view === "library"}
-            onClick={() => selectView("library")}
-          >
-            <HistoryIcon size={16} /> Vos conversations
-          </ControlButton>
-        </nav>
-        <span className={s.navNote}>
-          <MessageCircle size={14} /> Une scène. Quelques minutes. Du français
-          vivant.
-        </span>
+        <Tabs
+          label="Espace Daily French"
+          size="row"
+          value={view}
+          onChange={selectView}
+          items={[
+            {
+              id: "explore",
+              label: (
+                <>
+                  <span className={s.wide}>Explorer les situations</span>
+                  <span className={s.narrow}>Situations</span>
+                </>
+              ),
+              ariaLabel: "Explorer les situations",
+              icon: <ExploreIcon size={iconSize.md} aria-hidden="true" />,
+            },
+            {
+              id: "library",
+              label: (
+                <>
+                  <span className={s.wide}>Vos conversations</span>
+                  <span className={s.narrow}>Conversations</span>
+                </>
+              ),
+              ariaLabel: "Vos conversations",
+              icon: <HistoryIcon size={iconSize.md} aria-hidden="true" />,
+              count: totalCount,
+            },
+          ]}
+        />
+        <span className={s.navNote}>Une scène. Quelques minutes. Du français vivant.</span>
       </div>
       <ErrorMessage message={error} />
       {view === "explore" ? (
         <>
-          <section className={s.creator} aria-labelledby="daily-creator-title">
+          <Surface
+            as="section"
+            material="panel"
+            padding="none"
+            className={`${s.creator} motion-enter`}
+            aria-labelledby="daily-creator-title"
+          >
             <div className={s.creatorHeading}>
-              <div className={s.creatorIntro}>
-                <span className={s.creatorMark}>
-                  <WandSparkles size={22} strokeWidth={1.5} />
-                </span>
-                <div>
-                  <span className={s.kicker}>VOTRE PROCHAINE CONVERSATION</span>
-                  <h2 id="daily-creator-title">Une situation à essayer ?</h2>
-                </div>
+              <span className={s.creatorMark}>
+                <DialogueIcon size={iconSize.lg} />
+              </span>
+              <div className={s.creatorTitles}>
+                <h2 id="daily-creator-title">Une situation à essayer ?</h2>
+                <p>Choisissez une idée dans la collection, ou imaginez votre propre scène.</p>
               </div>
-              <div
-                className={s.levels}
-                role="group"
-                aria-label="Niveau de la scène"
-              >
-                <span>Niveau</span>
-                {LEVELS.map((value) => (
-                  <ControlButton
-                    key={value}
-                    aria-pressed={level === value}
-                    disabled={busy}
-                    onClick={() => setLevel(value)}
-                  >
-                    {value}
-                  </ControlButton>
-                ))}
+              <div className={s.levels}>
+                <span className={s.levelsLabel}>
+                  <LevelIcon size={iconSize.sm} aria-hidden="true" /> Niveau
+                </span>
+                <Tabs
+                  label="Niveau de la scène"
+                  size="row"
+                  fill
+                  value={level}
+                  onChange={(next) => !busy && setLevel(next)}
+                  items={LEVELS.map((value) => ({ id: value, label: value, disabled: busy }))}
+                />
               </div>
             </div>
-            <p className={s.creatorHelp}>
-              Choisissez une idée dans la collection, ou imaginez votre propre
-              scène.
-            </p>
             <div className={s.createForm}>
-              <label className={s.sceneInput}>
-                <Search size={18} />
-                <input
-                  ref={creatorInput}
-                  aria-label="Situation ou idée"
-                  list="daily-french-scene-suggestions"
-                  value={customTopic}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setCustomTopic(value);
-                    setTopicSearch(value);
-                    setVisibleCount(12);
-                    setSelectedTopic(
-                      TOPICS.find(
-                        (topic) =>
-                          topic.label.toLocaleLowerCase("fr") ===
-                          value.trim().toLocaleLowerCase("fr"),
-                      ) || null,
-                    );
-                  }}
-                  maxLength={120}
-                  placeholder="Ex. commander un plat sans gluten…"
-                  autoComplete="off"
-                  disabled={busy}
-                />
-                <datalist id="daily-french-scene-suggestions">
-                  {TOPICS.map((topic) => (
-                    <option key={topic.label} value={topic.label} />
-                  ))}
-                </datalist>
+              <SearchField
+                ref={creatorInput}
+                label="Situation ou idée"
+                className={s.sceneInput}
+                value={customTopic}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setCustomTopic(value);
+                  setTopicSearch(value);
+                  setVisibleCount(12);
+                  setSelectedTopic(
+                    TOPICS.find(
+                      (topic) =>
+                        topic.label.toLocaleLowerCase("fr") ===
+                        value.trim().toLocaleLowerCase("fr"),
+                    ) || null,
+                  );
+                }}
+                maxLength={120}
+                placeholder="Ex. commander un plat sans gluten…"
+                autoComplete="off"
+                disabled={busy}
+              >
                 {customTopic && (
                   <ControlButton
                     variant="icon"
@@ -425,13 +434,21 @@ export default function DailyFrenchHome({
                     }}
                     disabled={busy}
                   >
-                    <CloseIcon size={15} />
+                    <CloseIcon size={iconSize.sm} />
                   </ControlButton>
                 )}
-              </label>
+              </SearchField>
               <ControlButton
                 variant="primary"
+                size="row"
                 disabled={busy || !ready || customTopic.trim().length < 2}
+                icon={
+                  busy ? (
+                    <LoadingIcon size={iconSize.md} className="spin" />
+                  ) : (
+                    <AiIcon size={iconSize.md} />
+                  )
+                }
                 onClick={() =>
                   void createConversation(
                     customTopic.trim(),
@@ -439,29 +456,19 @@ export default function DailyFrenchHome({
                   )
                 }
               >
-                {busy ? (
-                  <LoadingIcon size={16} className="spin" />
-                ) : (
-                  <AiIcon size={16} />
-                )}
                 {busy ? "Création en cours…" : "Créer cette scène"}
                 <span className={s.buttonLevel}>{level}</span>
               </ControlButton>
             </div>
             <div className={s.creatorFoot}>
-              <span>
-                {selectedTopic ? (
-                  <>
-                    <CorrectIcon size={13} /> {selectedTopic.category} ·{" "}
-                    {selectedTopic.label}
-                  </>
-                ) : (
-                  <>
-                    <Layers size={13} /> Un dialogue adapté à votre niveau, à
-                    chaque création.
-                  </>
-                )}
-              </span>
+              {selectedTopic ? (
+                <span className={`${s.chosen} motion-fade-in`} style={categoryStyle(selectedTopic.category)}>
+                  <SelectedIcon size={iconSize.sm} aria-hidden="true" />
+                  {selectedTopic.category} · {selectedTopic.label}
+                </span>
+              ) : (
+                <span>Un dialogue adapté à votre niveau, à chaque création.</span>
+              )}
               <span>Votre progression sera enregistrée.</span>
             </div>
             {prompt && manualRequest && (
@@ -474,7 +481,9 @@ export default function DailyFrenchHome({
                 />
                 <ControlButton
                   variant="primary"
+                  size="row"
                   disabled={busy || !response.trim()}
+                  icon={<SelectedIcon size={iconSize.md} />}
                   onClick={() =>
                     void createConversation(
                       manualRequest.topic,
@@ -485,17 +494,16 @@ export default function DailyFrenchHome({
                     )
                   }
                 >
-                  <CorrectIcon size={16} />
                   {busy ? "Création…" : "Créer la conversation"}
                 </ControlButton>
               </div>
             )}
-          </section>
+          </Surface>
           <section className={s.catalog} aria-labelledby="daily-topics-title">
-            <aside className={s.categoryRail}>
-              <span className={s.kicker}>AU FIL DE VOTRE VIE</span>
-              <nav aria-label="Filtrer les situations">
-                <button
+            <Surface as="aside" material="panel" padding="none" className={s.categoryRail}>
+              <nav aria-label="Filtrer les situations" className={s.categoryList}>
+                <SelectionGlide watch={category} />
+                <SurfaceButton
                   className={s.category}
                   aria-pressed={category === "Tous"}
                   onClick={() => {
@@ -503,14 +511,16 @@ export default function DailyFrenchHome({
                     setVisibleCount(12);
                   }}
                 >
-                  <Layers size={16} />
-                  <span>Toutes les situations</span>
-                  <small>{TOPICS.length}</small>
-                </button>
+                  <span className={s.categoryMark}>
+                    <AllCategoriesIcon size={iconSize.md} aria-hidden="true" />
+                  </span>
+                  <span className={s.categoryName}>Toutes les situations</span>
+                  <span className={s.categoryCount}>{TOPICS.length}</span>
+                </SurfaceButton>
                 {TOPIC_CATEGORIES.map((value) => {
                   const Glyph = CATEGORIES[value].icon;
                   return (
-                    <button
+                    <SurfaceButton
                       key={value}
                       className={s.category}
                       style={categoryStyle(value)}
@@ -520,122 +530,121 @@ export default function DailyFrenchHome({
                         setVisibleCount(12);
                       }}
                     >
-                      <Glyph size={16} />
-                      <span>{value}</span>
-                      <small>
-                        {
-                          TOPICS.filter((topic) => topic.category === value)
-                            .length
-                        }
-                      </small>
-                    </button>
+                      <span className={s.categoryMark}>
+                        <Glyph size={iconSize.md} aria-hidden="true" />
+                      </span>
+                      <span className={s.categoryName}>{value}</span>
+                      <span className={s.categoryCount}>
+                        {TOPICS.filter((topic) => topic.category === value).length}
+                      </span>
+                    </SurfaceButton>
                   );
                 })}
               </nav>
-              <div className={s.railNote}>
-                <BookOpen size={18} strokeWidth={1.4} />
-                <p>
-                  Un mot, une expression, un déclic.
-                  <br />
-                  Votre coach vous accompagne dans chaque échange.
-                </p>
-              </div>
-            </aside>
+            </Surface>
             <div className={s.catalogBody}>
               <div className={s.sectionHeading}>
-                <div>
-                  <span className={s.kicker}>LA COLLECTION</span>
-                  <h2 id="daily-topics-title">
-                    {category === "Tous"
-                      ? "De quoi voulez-vous parler ?"
-                      : category}
-                  </h2>
-                </div>
+                <h2 id="daily-topics-title">
+                  {category === "Tous" ? "De quoi voulez-vous parler ?" : category}
+                </h2>
                 <span className={s.resultCount}>
-                  {visibleTopics.length} situation
-                  {visibleTopics.length === 1 ? "" : "s"}
+                  {visibleTopics.length} situation{visibleTopics.length === 1 ? "" : "s"}
                 </span>
               </div>
               {topicSearch && (
                 <div className={s.searchContext}>
                   <span>
-                    Résultats pour <strong>{topicSearch}</strong>
+                    <SearchIcon size={iconSize.sm} aria-hidden="true" /> Résultats pour{" "}
+                    <strong>{topicSearch}</strong>
                   </span>
                   <ControlButton
                     variant="quiet"
+                    size="row"
+                    icon={<CloseIcon size={iconSize.sm} />}
                     onClick={() => setTopicSearch("")}
                   >
-                    <CloseIcon size={13} /> Tout afficher
+                    Tout afficher
                   </ControlButton>
                 </div>
               )}
-              <div className={s.topicGrid}>
-                {visibleTopics.slice(0, visibleCount).map((topic) => {
+              <div className={s.topicGrid} ref={topicGrid}>
+                {shownTopics.map((topic, index) => {
                   const Glyph = topic.icon;
                   const selected = selectedTopic?.label === topic.label;
+                  const tag = situationTag(topic.label);
                   return (
-                    <button
-                      className={`${s.topicCard} ${selected ? s.topicSelected : ""}`}
-                      style={categoryStyle(topic.category)}
+                    <div
                       key={topic.label}
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setSelectedTopic(topic);
-                        setCustomTopic(topic.label);
-                      }}
+                      id={`topic-${slug(topic.label)}`}
+                      data-topic
+                      className={`${s.place} motion-enter`}
+                      style={order(Math.min(index, 11))}
                     >
-                      <div className={s.topicTop}>
-                        <span className={s.sceneGlyph}>
-                          <Glyph size={24} strokeWidth={1.5} />
-                        </span>
-                        <span className={s.topicArrow}>
-                          {selected ? (
-                            <CorrectIcon size={16} />
-                          ) : (
-                            <ContinueIcon size={16} />
+                      <Surface
+                        as={SurfaceButton}
+                        material="panel"
+                        padding="none"
+                        tint="own"
+                        className={s.topicCard}
+                        style={categoryStyle(topic.category)}
+                        aria-pressed={selected}
+                        onClick={() => chooseTopic(topic)}
+                      >
+                        <Glyph className={s.motif} aria-hidden="true" />
+                        <span className={s.topicTop}>
+                          <span className={s.sceneGlyph}>
+                            <Glyph size={iconSize.lg} aria-hidden="true" />
+                          </span>
+                          {selected && (
+                            <span className={`${s.topicChosen} motion-mark`}>
+                              <SelectedIcon size={iconSize.lg} aria-hidden="true" />
+                            </span>
                           )}
                         </span>
-                      </div>
-                      <span className={s.topicCategory}>{topic.category}</span>
-                      <h3>{topic.label}</h3>
-                      <span className={s.topicTag}>
-                        {situationTag(topic.label)}
-                      </span>
-                    </button>
+                        <span className={s.topicTitle}>{topic.label}</span>
+                        <span className={s.topicMeta}>
+                          <span className={s.topicCategory}>{topic.category}</span>
+                          {tag && tag !== topic.category && <span>{tag}</span>}
+                        </span>
+                      </Surface>
+                    </div>
                   );
                 })}
               </div>
               {!visibleTopics.length && (
-                <div className={s.empty}>
-                  <Search size={28} strokeWidth={1.3} />
+                <Surface material="panel" padding="none" className={`${s.empty} motion-enter`}>
+                  <span className={s.emptyGlyph}>
+                    <SearchIcon size={iconSize.xl} aria-hidden="true" />
+                  </span>
                   <h3>Votre idée mérite sa propre scène.</h3>
                   <p>
-                    Aucune situation exacte dans la collection. Créez votre
-                    dialogue à partir de la description ci-dessus.
+                    Aucune situation exacte dans la collection. Créez votre dialogue à partir de la
+                    description ci-dessus.
                   </p>
                   <ControlButton
+                    size="row"
+                    icon={<AiIcon size={iconSize.md} />}
                     onClick={() => {
                       creatorInput.current?.focus();
-                      creatorInput.current?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center",
-                      });
+                      creatorInput.current?.scrollIntoView({ behavior: "smooth", block: "center" });
                     }}
                   >
-                    <WandSparkles size={15} /> Personnaliser ma scène
+                    Personnaliser ma scène
                   </ControlButton>
-                </div>
+                </Surface>
               )}
               {visibleTopics.length > visibleCount && (
                 <div className={s.moreTopics}>
                   <span>
-                    {Math.min(visibleCount, visibleTopics.length)} sur{" "}
-                    {visibleTopics.length} situations
+                    {Math.min(visibleCount, visibleTopics.length)} sur {visibleTopics.length}{" "}
+                    situations
                   </span>
                   <ControlButton
+                    size="row"
+                    icon={<AddIcon size={iconSize.md} />}
                     onClick={() => setVisibleCount(visibleCount + 12)}
                   >
-                    <AddIcon size={15} /> Voir plus de situations
+                    Voir plus de situations
                   </ControlButton>
                 </div>
               )}
@@ -643,48 +652,38 @@ export default function DailyFrenchHome({
           </section>
         </>
       ) : (
-        <section
-          className={s.library}
-          id="historique"
-          aria-labelledby="daily-history-title"
-        >
+        <section className={s.library} id="historique" aria-labelledby="daily-history-title">
           <div className={s.sectionHeading}>
             <div>
-              <span className={s.kicker}>VOTRE BIBLIOTHÈQUE</span>
               <h2 id="daily-history-title">Vos conversations</h2>
-              <p>
-                Reprenez le fil, rejouez une scène ou essayez une autre version.
-              </p>
+              <p>Reprenez le fil, rejouez une scène ou essayez une autre version.</p>
             </div>
             <span className={s.resultCount}>
               {totalCount} conversation{totalCount === 1 ? "" : "s"}
             </span>
           </div>
           <div className={s.libraryToolbar}>
-            <form className={s.librarySearch} onSubmit={searchHistory}>
-              <Search size={17} />
-              <input
+            <form className={s.librarySearch} onSubmit={searchHistory} role="search">
+              <SearchField
+                label="Rechercher dans l’historique"
                 value={historySearch}
                 onChange={(event) => setHistorySearch(event.target.value)}
                 placeholder="Un thème, un titre, une situation…"
-                aria-label="Rechercher dans l’historique"
-              />
-              <ControlButton
-                variant="icon"
-                tooltip="Rechercher dans l’historique"
-                type="submit"
               >
-                <ContinueIcon size={17} />
-              </ControlButton>
+                <ControlButton variant="icon" tooltip="Rechercher dans l’historique" type="submit">
+                  <ContinueIcon size={iconSize.md} />
+                </ControlButton>
+              </SearchField>
             </form>
             <ControlGroup aria-label="Options de la bibliothèque">
               <ControlButton
                 variant="icon"
                 tooltip="Filtres de la bibliothèque"
                 aria-expanded={filtersOpen}
+                aria-pressed={filtersOpen}
                 onClick={() => setFiltersOpen(!filtersOpen)}
               >
-                <OptionsIcon size={17} />
+                <OptionsIcon size={iconSize.md} />
               </ControlButton>
               <ControlButton
                 variant="icon"
@@ -692,7 +691,7 @@ export default function DailyFrenchHome({
                 aria-pressed={historyView === "cards"}
                 onClick={() => setHistoryView("cards")}
               >
-                <Grid2X2 size={17} />
+                <CardsViewIcon size={iconSize.md} />
               </ControlButton>
               <ControlButton
                 variant="icon"
@@ -700,89 +699,95 @@ export default function DailyFrenchHome({
                 aria-pressed={historyView === "list"}
                 onClick={() => setHistoryView("list")}
               >
-                <List size={17} />
+                <ListIcon size={iconSize.md} />
               </ControlButton>
               <ControlButton
                 variant="icon"
-                tooltip={
-                  selectionMode
-                    ? "Annuler la sélection"
-                    : "Sélectionner des conversations"
-                }
+                tooltip={selectionMode ? "Annuler la sélection" : "Sélectionner des conversations"}
                 aria-pressed={selectionMode}
                 onClick={() => {
                   setSelectionMode(!selectionMode);
                   setSelectedIds([]);
                 }}
               >
-                {selectionMode ? <CloseIcon size={17} /> : <CheckSquare size={17} />}
+                {selectionMode ? <CloseIcon size={iconSize.md} /> : <SelectManyIcon size={iconSize.md} />}
               </ControlButton>
             </ControlGroup>
           </div>
           {filtersOpen && (
-            <div className={s.libraryFilters}>
-              <div role="group" aria-label="Filtrer l’historique par niveau">
-                <span>Niveau</span>
-                {["Tous", ...LEVELS].map((value) => (
-                  <Link
-                    key={value}
-                    href={historyUrl({ level: value, page: 1 })}
-                    aria-current={historyLevel === value ? "true" : undefined}
-                  >
-                    {value}
-                  </Link>
-                ))}
+            <Surface material="panel" padding="none" className={`${s.libraryFilters} motion-unfold`}>
+              <div className={s.filterRow}>
+                <span className={s.filterLabel}>
+                  <LevelIcon size={iconSize.sm} aria-hidden="true" /> Niveau
+                </span>
+                <ChipRow label="Filtrer l’historique par niveau">
+                  {["Tous", ...LEVELS].map((value) => (
+                    <Chip
+                      key={value}
+                      selected={historyLevel === value}
+                      onClick={() => router.push(historyUrl({ level: value, page: 1 }))}
+                    >
+                      {value}
+                    </Chip>
+                  ))}
+                </ChipRow>
               </div>
-              <div role="group" aria-label="Filtrer l’historique par catégorie">
-                <span>Situation</span>
-                {["Tous", ...historyCategoryOptions].map((value) => (
-                  <Link
-                    key={value}
-                    href={historyUrl({ category: value, page: 1 })}
-                    aria-current={
-                      historyCategory === value ? "true" : undefined
-                    }
-                  >
-                    {value === "Tous" ? "Toutes" : value}
-                  </Link>
-                ))}
+              <div className={s.filterRow}>
+                <span className={s.filterLabel}>
+                  <AllCategoriesIcon size={iconSize.sm} aria-hidden="true" /> Situation
+                </span>
+                <ChipRow label="Filtrer l’historique par catégorie">
+                  {["Tous", ...historyCategoryOptions].map((value) => {
+                    const Glyph = CATEGORIES[value]?.icon;
+                    return (
+                      <Chip
+                        key={value}
+                        selected={historyCategory === value}
+                        style={categoryStyle(value)}
+                        className={s.categoryChip}
+                        icon={Glyph ? <Glyph size={iconSize.sm} aria-hidden="true" /> : undefined}
+                        onClick={() => router.push(historyUrl({ category: value, page: 1 }))}
+                      >
+                        {value === "Tous" ? "Toutes" : value}
+                      </Chip>
+                    );
+                  })}
+                </ChipRow>
               </div>
-            </div>
+            </Surface>
           )}
           {selectionMode && (
-            <div className={s.selectionBar}>
+            <Surface material="panel" padding="none" className={`${s.selectionBar} motion-unfold`}>
               <ControlButton
                 variant="quiet"
+                size="row"
+                icon={<SelectAllIcon size={iconSize.md} />}
                 onClick={() =>
                   setSelectedIds(
-                    selectedIds.length === history.length
-                      ? []
-                      : history.map((item) => item.id),
+                    selectedIds.length === history.length ? [] : history.map((item) => item.id),
                   )
                 }
               >
-                <CheckCheck size={15} />
-                {selectedIds.length === history.length
-                  ? "Tout désélectionner"
-                  : "Tout sélectionner"}
+                {selectedIds.length === history.length ? "Tout désélectionner" : "Tout sélectionner"}
               </ControlButton>
-              <span aria-live="polite">
-                {selectedIds.length} sélectionnée
-                {selectedIds.length === 1 ? "" : "s"}
+              <span aria-live="polite" className={s.selectionCount}>
+                {selectedIds.length} sélectionnée{selectedIds.length === 1 ? "" : "s"}
               </span>
               <ControlButton
                 variant="icon"
+                size="row"
+                danger
                 tooltip="Supprimer la sélection"
                 disabled={!selectedIds.length || bulkDeleting}
                 onClick={() => void deleteSelectedConversations()}
               >
                 {bulkDeleting ? (
-                  <LoadingIcon size={16} className="spin" />
+                  <LoadingIcon size={iconSize.md} className="spin" />
                 ) : (
-                  <DeleteIcon size={16} />
+                  <DeleteIcon size={iconSize.md} />
                 )}
               </ControlButton>
-            </div>
+            </Surface>
           )}
           {history.length ? (
             <div
@@ -790,196 +795,209 @@ export default function DailyFrenchHome({
               aria-label="Historique des conversations"
               className={`${s.historyGrid} ${historyView === "list" ? s.listView : ""}`}
             >
-              {history.map((item) => {
+              {history.map((item, index) => {
                 const Glyph = sceneIcon(item.topic, item.category);
-                const resume =
-                  item.latestAttempt && !item.latestAttempt.completed;
+                const resume = !!item.latestAttempt && !item.latestAttempt.completed;
+                const done = !!item.latestAttempt?.completed;
+                const state = done ? "done" : resume ? "progress" : "new";
                 const href = `/daily-french/${item.id}${resume ? `?attemptId=${item.latestAttempt!.id}` : ""}`;
+                const chosen = selectedIds.includes(item.id);
+                const tag = situationTag(`${item.topic} ${item.titleFrench}`);
                 return (
-                  <article
-                    className={`${s.historyCard} ${selectedIds.includes(item.id) ? s.historySelected : ""}`}
-                    key={item.id}
-                    style={categoryStyle(item.category)}
-                  >
-                    <div className={s.historyCardTop}>
-                      <span className={s.sceneGlyph}>
-                        <Glyph size={22} strokeWidth={1.5} />
-                      </span>
-                      <div>
-                        <span className={s.topicCategory}>{item.category}</span>
-                        <span className={s.cardLevel}>
-                          {item.level} <i /> Version {item.version}
+                  <div key={item.id} className={`${s.place} motion-enter`} style={order(Math.min(index, 11))}>
+                    <Surface
+                      as="article"
+                      material="panel"
+                      padding="none"
+                      tint="own"
+                      data-state={state}
+                      data-chosen={chosen || undefined}
+                      className={s.historyCard}
+                      style={categoryStyle(item.category)}
+                      onClick={(event) => {
+                        // The whole card opens the conversation; its own controls keep their clicks.
+                        if ((event.target as HTMLElement).closest("a, button, label, input")) return;
+                        if (selectionMode)
+                          setSelectedIds((current) =>
+                            current.includes(item.id)
+                              ? current.filter((id) => id !== item.id)
+                              : [...current, item.id],
+                          );
+                        else router.push(href);
+                      }}
+                    >
+                      <Glyph className={s.motif} aria-hidden="true" />
+                      <div className={s.historyCardTop}>
+                        <span className={s.sceneGlyph}>
+                          <Glyph size={iconSize.lg} aria-hidden="true" />
                         </span>
-                      </div>
-                      {selectionMode && (
-                        <label className={s.selectBox}>
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.includes(item.id)}
-                            onChange={(event) =>
+                        <span className={s.historyKind}>
+                          <span className={s.topicCategory}>{item.category}</span>
+                          <span className={s.cardLevel}>
+                            {item.level} · Version {item.version}
+                          </span>
+                        </span>
+                        {selectionMode ? (
+                          <TickRing
+                            checked={chosen}
+                            label={`Sélectionner ${item.titleFrench}`}
+                            tooltip={chosen ? "Retirer de la sélection" : "Ajouter à la sélection"}
+                            onToggle={() =>
                               setSelectedIds((current) =>
-                                event.target.checked
-                                  ? [...current, item.id]
-                                  : current.filter((id) => id !== item.id),
+                                chosen ? current.filter((id) => id !== item.id) : [...current, item.id],
                               )
                             }
-                            aria-label={`Sélectionner ${item.titleFrench}`}
                           />
-                        </label>
-                      )}
-                      <span className={s.cardState}>
-                        {item.latestAttempt?.completed ? (
-                          <>
-                            <CorrectIcon size={11} /> Terminée
-                          </>
-                        ) : resume ? (
-                          <>
-                            <DurationIcon size={11} /> En cours
-                          </>
                         ) : (
-                          "À découvrir"
-                        )}
-                      </span>
-                    </div>
-                    <div className={s.historyCopy}>
-                      <h3>
-                        <Link href={href}>{item.titleFrench}</Link>
-                      </h3>
-                      <p>{item.settingFrench}</p>
-                    </div>
-                    <div className={s.historyMeta}>
-                      <span>
-                        <DurationIcon size={12} />
-                        {new Date(item.createdAt).toLocaleDateString("fr-FR", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <span>
-                        {item.attemptCount} essai
-                        {item.attemptCount === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                    {resume && (
-                      <div className={s.cardProgress}>
-                        <progress
-                          aria-label="Progression de la conversation"
-                          value={item.latestAttempt!.answered}
-                          max={item.latestAttempt!.turnCount}
-                        />
-                        <span>
-                          {item.latestAttempt!.answered}/
-                          {item.latestAttempt!.turnCount}
-                        </span>
-                      </div>
-                    )}
-                    <footer className={s.historyCardFooter}>
-                      <span className={s.topicTag}>
-                        {situationTag(`${item.topic} ${item.titleFrench}`)}
-                      </span>
-                      <div className={s.cardActions}>
-                        <ControlGroup
-                          aria-label={`Actions pour ${item.titleFrench}`}
-                        >
-                          <ControlButton
-                            variant="icon"
-                            tooltip="Rejouer avec les mêmes lignes"
-                            onClick={() =>
-                              router.push(`/daily-french/${item.id}?restart=1`)
-                            }
-                          >
-                            <RestartIcon size={15} />
-                          </ControlButton>
-                          <ControlButton
-                            variant="icon"
-                            tooltip="Créer une nouvelle version"
-                            disabled={busy}
-                            onClick={() =>
-                              void createConversation(
-                                item.topic,
-                                item.category,
-                                false,
-                                undefined,
-                                item.level,
-                              )
-                            }
-                          >
-                            <WandSparkles size={15} />
-                          </ControlButton>
-                          <ControlButton
-                            variant="icon"
-                            tooltip={`Supprimer ${item.titleFrench}`}
-                            disabled={deletingId === item.id || bulkDeleting}
-                            onClick={() => void deleteConversation(item)}
-                          >
-                            {deletingId === item.id ? (
-                              <LoadingIcon size={15} className="spin" />
+                          <span className={s.cardState}>
+                            {done ? (
+                              <>
+                                <SelectedIcon size={iconSize.sm} aria-hidden="true" /> Terminée
+                              </>
+                            ) : resume ? (
+                              <>
+                                <StatusIcon size={iconSize.sm} aria-hidden="true" /> En cours
+                              </>
                             ) : (
-                              <DeleteIcon size={15} />
+                              <>
+                                <ExploreIcon size={iconSize.sm} aria-hidden="true" /> À découvrir
+                              </>
                             )}
-                          </ControlButton>
-                        </ControlGroup>
-                        <ControlButton
-                          variant="icon"
-                          size="row"
-                          emphasis
-                          tooltip={
-                            resume
-                              ? "Reprendre la conversation"
-                              : "Ouvrir la conversation"
-                          }
-                          onClick={() => router.push(href)}
-                        >
-                          <PlayIcon size={17} />
-                        </ControlButton>
+                          </span>
+                        )}
                       </div>
-                    </footer>
-                  </article>
+                      <div className={s.historyCopy}>
+                        <h3>
+                          <a
+                            href={href}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              router.push(href);
+                            }}
+                          >
+                            {item.titleFrench}
+                          </a>
+                        </h3>
+                        <p>{item.settingFrench}</p>
+                      </div>
+                      {resume && (
+                        <div className={s.cardProgress}>
+                          <ProgressBar
+                            label="Progression de la conversation"
+                            value={item.latestAttempt!.answered}
+                            max={item.latestAttempt!.turnCount}
+                            colour="var(--scene-color)"
+                          />
+                          <span>
+                            {item.latestAttempt!.answered}/{item.latestAttempt!.turnCount}
+                          </span>
+                        </div>
+                      )}
+                      <footer className={s.historyCardFooter}>
+                        <span className={s.historyMeta}>
+                          <span>
+                            <DateIcon size={iconSize.xs} aria-hidden="true" />
+                            {new Date(item.createdAt).toLocaleDateString("fr-FR", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                          <span>
+                            {item.attemptCount} essai{item.attemptCount === 1 ? "" : "s"}
+                          </span>
+                          {tag && tag !== item.category && <span>{tag}</span>}
+                        </span>
+                        <span className={s.cardActions}>
+                          <ControlGroup
+                            aria-label={`Actions pour ${item.titleFrench}`}
+                            className={s.cardUtilities}
+                          >
+                            <ControlButton
+                              variant="icon"
+                              tooltip="Rejouer avec les mêmes lignes"
+                              onClick={() => router.push(`/daily-french/${item.id}?restart=1`)}
+                            >
+                              <RestartIcon size={iconSize.md} />
+                            </ControlButton>
+                            <ControlButton
+                              variant="icon"
+                              tooltip="Créer une nouvelle version"
+                              disabled={busy}
+                              onClick={() =>
+                                void createConversation(item.topic, item.category, false, undefined, item.level)
+                              }
+                            >
+                              <AiIcon size={iconSize.md} />
+                            </ControlButton>
+                            <ControlButton
+                              variant="icon"
+                              danger
+                              tooltip={`Supprimer ${item.titleFrench}`}
+                              disabled={deletingId === item.id || bulkDeleting}
+                              onClick={() => void deleteConversation(item)}
+                            >
+                              {deletingId === item.id ? (
+                                <LoadingIcon size={iconSize.md} className="spin" />
+                              ) : (
+                                <DeleteIcon size={iconSize.md} />
+                              )}
+                            </ControlButton>
+                          </ControlGroup>
+                          <ControlButton
+                            variant="icon"
+                            size="row"
+                            className={done ? s.actionQuiet : s.actionRound}
+                            tooltip={
+                              resume
+                                ? "Reprendre la conversation"
+                                : done
+                                  ? "Revoir la conversation"
+                                  : "Ouvrir la conversation"
+                            }
+                            onClick={() => router.push(href)}
+                          >
+                            <PlayIcon size={iconSize.md} />
+                          </ControlButton>
+                        </span>
+                      </footer>
+                    </Surface>
+                  </div>
                 );
               })}
             </div>
           ) : (
-            <div className={`${s.empty} ${s.libraryEmpty}`}>
+            <Surface material="panel" padding="none" className={`${s.empty} motion-enter`}>
               <span className={s.emptyGlyph}>
-                <MessagesSquare size={34} strokeWidth={1.3} />
+                <DialogueIcon size={iconSize.xl} aria-hidden="true" />
               </span>
-              <h3>
-                {initialSearch ||
-                historyCategory !== "Tous" ||
-                historyLevel !== "Tous"
-                  ? "Aucune conversation trouvée."
-                  : "Le premier échange commence avec vous."}
-              </h3>
+              <h3>{filtered ? "Aucune conversation trouvée." : "Le premier échange commence avec vous."}</h3>
               <p>
-                {initialSearch ||
-                historyCategory !== "Tous" ||
-                historyLevel !== "Tous"
+                {filtered
                   ? "Essayez un autre thème ou ajustez les filtres."
                   : "Choisissez une situation. Vos conversations et vos progrès trouveront leur place ici."}
               </p>
-              {initialSearch ||
-              historyCategory !== "Tous" ||
-              historyLevel !== "Tous" ? (
-                <Link className={s.pillLink} href="/daily-french#historique">
-                  <CloseIcon size={14} /> Effacer les filtres
-                </Link>
+              {filtered ? (
+                <ControlLink href="/daily-french#historique" icon={<CloseIcon size={iconSize.sm} />}>
+                  Effacer les filtres
+                </ControlLink>
               ) : (
-                <ControlButton onClick={() => selectView("explore")}>
-                  <Compass size={15} /> Explorer les situations
+                <ControlButton
+                  size="row"
+                  icon={<ExploreIcon size={iconSize.md} />}
+                  onClick={() => selectView("explore")}
+                >
+                  Explorer les situations
                 </ControlButton>
               )}
-            </div>
+            </Surface>
           )}
           {pageCount > 1 && (
             <nav className={s.pagination} aria-label="Pages de conversations">
               {page > 1 ? (
-                <Link
-                  className={s.pillLink}
-                  href={historyUrl({ page: page - 1 })}
-                >
-                  <BackIcon size={14} /> Plus récent
-                </Link>
+                <ControlLink href={historyUrl({ page: page - 1 })} icon={<BackIcon size={iconSize.sm} />}>
+                  Plus récent
+                </ControlLink>
               ) : (
                 <span />
               )}
@@ -987,12 +1005,9 @@ export default function DailyFrenchHome({
                 Page {page} sur {pageCount}
               </span>
               {page < pageCount ? (
-                <Link
-                  className={s.pillLink}
-                  href={historyUrl({ page: page + 1 })}
-                >
-                  Plus ancien <ContinueIcon size={14} />
-                </Link>
+                <ControlLink href={historyUrl({ page: page + 1 })} icon={<ContinueIcon size={iconSize.sm} />}>
+                  Plus ancien
+                </ControlLink>
               ) : (
                 <span />
               )}

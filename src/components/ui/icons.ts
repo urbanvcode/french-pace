@@ -119,6 +119,8 @@ import {
   PanelRightClose,
   PanelRightOpen,
   BookmarkPlus,
+  SquareCheck,
+  CheckCheck,
 } from "lucide-react";
 
 export {
@@ -331,6 +333,13 @@ export const HidePanelIcon = PanelRightClose;
 export const ShowPanelIcon = PanelRightOpen;
 /** Keep a word of the lesson in my vocabulary; once kept it shows SavedWordIcon. */
 export const SaveWordIcon = BookmarkPlus;
+
+/* 12.17, Daily French: browse the situations, the cards view of a list, choosing several items
+ * of a list to act on them, and choosing all of them. */
+export const ExploreIcon = Compass;
+export const CardsViewIcon = LayoutGrid;
+export const SelectManyIcon = SquareCheck;
+export const SelectAllIcon = CheckCheck;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
