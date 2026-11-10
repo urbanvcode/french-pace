@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/icons";
 import VocabularyLibraryTabs from "@/components/vocabulary/VocabularyLibraryTabs";
 import v from "./Vocabulary.module.css";
-import tile from "@/components/vocabulary/WordTileTrial.module.css";
 import CardUpdates from "@/components/vocabulary/CardUpdates";
 import CollectionPagination from "@/components/vocabulary/CollectionPagination";
 import DictionaryControls from "@/components/vocabulary/DictionaryControls";
@@ -970,7 +969,7 @@ export default async function Vocabulary({
                   />
                 ) : (
                   <div
-                    className={`word-grid dictionary-collection-grid ${v.grid} ${tile.tiles}`}
+                    className={`word-grid dictionary-collection-grid ${v.grid}`}
                   >
                     {collectionRows.map((word, index) => (
                       <div
