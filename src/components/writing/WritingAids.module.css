@@ -18,6 +18,7 @@
 
 /* Steps: the numbered stops, then previous · n / N · next in one capsule. */
 .steps {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -60,10 +61,13 @@
   outline: 2px solid var(--ink-muted);
   outline-offset: -3px;
 }
-.position {
-  min-width: 44px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* The item in view: one soft sheet in the competence's colour. */
@@ -85,10 +89,10 @@
   gap: var(--space-1);
   min-width: 0;
 }
+/* A wording to borrow: set apart by its type, not a box inside the sheet. */
 .quote {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
+  padding-left: var(--space-3);
+  box-shadow: inset 2px 0 0 var(--line-strong);
   font-style: italic;
 }
 .phrases {
@@ -156,6 +160,12 @@
   gap: var(--space-3);
   padding: var(--space-1) var(--space-1) var(--space-3);
 }
+.card .fold {
+  border-top-color: color-mix(in srgb, var(--aid-colour) 18%, var(--line));
+}
+.card .fold:last-child .foldBody {
+  padding-bottom: 0;
+}
 
 /* « Exemple » */
 .exampleHead {
@@ -211,9 +221,8 @@
   border-top: 1px solid var(--line);
 }
 .model[data-annotated] .note {
-  padding: var(--space-3);
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--aid-colour) 8%, var(--surface-card));
+  padding-left: var(--space-3);
+  box-shadow: inset 2px 0 0 var(--line-strong);
 }
 
 /* « Formules » */
@@ -233,11 +242,10 @@
   color: var(--aid-colour);
 }
 .formula {
-  padding: var(--space-4);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
-  font-size: var(--type-lg);
-  line-height: 1.6;
+  font-size: var(--type-xl);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
 }
 .slot {
   padding: 0 var(--space-1);
@@ -249,9 +257,6 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--r-md);
-  background: var(--surface-soft);
 }
 .caution > svg {
   flex-shrink: 0;
@@ -286,12 +291,6 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-}
-.about summary {
-  cursor: pointer;
-}
-.about p {
-  margin-top: var(--space-2);
 }
 
 /* The English translation, in the shared Popover. */

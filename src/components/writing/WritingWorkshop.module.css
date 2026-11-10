@@ -164,44 +164,55 @@
   flex-shrink: 0;
   color: var(--workshop-colour);
 }
+/* The page: the text and, docked at its foot, the accent keys as its toolbar (12.5 rethink). */
+.paper {
+  margin: 0 var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base);
+}
+.paper:hover {
+  border-color: var(--line-strong);
+}
+.paper:focus-within {
+  border-color: var(--workshop-colour);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--workshop-colour) 18%, transparent);
+}
 .editorLabel {
   display: block;
-  padding: 0 var(--space-5);
 }
 .editor {
   display: block;
   width: 100%;
   min-height: 420px;
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: transparent;
   color: var(--ink);
   font: inherit;
   font-size: var(--type-lg);
   line-height: 1.8;
   resize: vertical;
-  transition:
-    border-color var(--motion-base),
-    box-shadow var(--motion-base);
 }
 .editor::placeholder {
   color: var(--ink-muted);
 }
-.editor:hover:not(:disabled) {
-  border-color: var(--line-strong);
-}
 .editor:focus-visible {
   outline: none;
-  border-color: var(--workshop-colour);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--workshop-colour) 22%, transparent);
 }
 .editor:disabled {
   color: var(--ink-muted);
   cursor: progress;
 }
 .accents {
-  padding: var(--space-3) var(--space-5) 0;
+  padding: var(--space-2);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface-card));
 }
 
 /* Under the text: the connectors found so far, then one bar with the length ring and the draft's
@@ -619,10 +630,11 @@
   .folds {
     margin-inline: var(--space-4);
   }
-  .editorLabel,
-  .accents,
   .connectorLine {
     padding-inline: var(--space-4);
+  }
+  .paper {
+    margin-inline: var(--space-4);
   }
   .bar {
     margin-inline: var(--space-4);
@@ -632,7 +644,7 @@
   }
   .editor {
     min-height: 300px;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-4);
     font-size: var(--type-base);
   }
   .history {
@@ -650,7 +662,25 @@
   .foldArrow,
   .attemptArrow,
   .attempt,
-  .editor {
+  .paper {
     transition: none;
   }
+}
+
+/* The evaluation inside its panel, and an old attempt whose report can't be shown. */
+.evaluationBody {
+  display: grid;
+  min-width: 0;
+}
+.plainCopy {
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+/* An attempt's report sits in the attempt's own row: no second padding. */
+.attemptBody .evaluationBody > * {
+  padding-inline: 0;
 }

@@ -43,6 +43,7 @@ export default function WritingFormulas({
   const [examplesOpen, setExamplesOpen] = useState(false);
   const [structureOpen, setStructureOpen] = useState(false);
   const [recall, setRecall] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [revealed, setRevealed] = useState<number[]>([]);
   const card = content.formulas[active];
   const visible = !recall || revealed.includes(active);
@@ -215,15 +216,19 @@ export default function WritingFormulas({
           </section>
         ))}
       </AidFold>
-      <details className={a.about}>
-        <summary className={t.meta}>À propos de cette fiche</summary>
-        <p className={t.meta}>
+      <AidFold
+        label="À propos de cette fiche"
+        icon={<InfoIcon size={iconSize.md} />}
+        open={aboutOpen}
+        onToggle={() => setAboutOpen(!aboutOpen)}
+      >
+        <p className={t.body}>
           <InteractiveText text={content.title} />
         </p>
         <p className={t.meta}>
           <InteractiveText text={content.content} />
         </p>
-      </details>
+      </AidFold>
     </div>
   );
 }

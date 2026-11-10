@@ -44,6 +44,9 @@ export function AidSteps({
 }) {
   return (
     <div className={a.steps}>
+      <span className={a.srOnly} aria-live="polite">
+        {active + 1} / {count}
+      </span>
       <nav className={a.stops} aria-label={name}>
         {Array.from({ length: count }, (_, index) => (
           <TooltipButton
@@ -69,9 +72,6 @@ export function AidSteps({
         >
           <PreviousIcon size={iconSize.md} />
         </ControlButton>
-        <span className={`${t.meta} ${a.position}`} aria-live="polite">
-          {active + 1} / {count}
-        </span>
         <ControlButton
           variant="icon"
           tooltip={nextLabel}

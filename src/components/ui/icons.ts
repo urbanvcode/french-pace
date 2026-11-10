@@ -10,6 +10,7 @@ import {
   MessagesSquare,
   ListOrdered,
   FileText,
+  ArrowBigUp,
   GitCompare,
   Brain,
   ClipboardCheck,
@@ -308,6 +309,8 @@ export const InferenceIcon = Brain;
 export const ModelAnswerIcon = FileText;
 /** Phrases and structures to reuse (« Formules »). */
 export const FormulaIcon = MessageSquareText;
+/** Capital letters on the accent keys (« Majuscules »). */
+export const CapitalsIcon = ArrowBigUp;
 /** The connectors found in a text (« Connecteurs repérés »). */
 export const ConnectorIcon = Link2;
 

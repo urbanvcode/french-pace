@@ -48,7 +48,6 @@ import AccentKeyboard from "@/components/AccentKeyboard";
 import WritingEvaluation from "./WritingEvaluation";
 import WritingAssistance from "./WritingAssistance";
 import { useWritingDraft } from "./useWritingDraft";
-import s from "./WritingWorkspace.module.css";
 import w from "./WritingWorkshop.module.css";
 export type Attempt = {
   id: string;
@@ -321,7 +320,7 @@ export default function WritingEditor({
           ? "Revoir l’évaluation enregistrée"
           : "Évaluer mon texte";
   return (
-    <div className={`${w.workshop} ${embedded ? `${s.activityWorkspace} ${w.embedded}` : ""}`}>
+    <div className={`${w.workshop} ${embedded ? `${w.embedded}` : ""}`}>
       {!embedded && <PageWash skill="writing" />}
       {!embedded && (
         <header className={`${w.head} motion-enter`}>
@@ -523,6 +522,7 @@ export default function WritingEditor({
                   </ControlButton>
                 </div>
               )}
+              <div className={w.paper}>
               <label className={w.editorLabel}>
                 <span className={w.srOnly}>Votre réponse</span>
                 <textarea
@@ -558,6 +558,7 @@ export default function WritingEditor({
                       ?.slice(0, 20)
                       .map((item) => item.slice(0, 180)),
                   }}
+                  look="workshop"
                   disabled={!draft.loaded || busy}
                   onInsert={(value) => {
                     draft.setText(value);
@@ -565,6 +566,7 @@ export default function WritingEditor({
                     setManualResponse("");
                   }}
                 />
+              </div>
               </div>
               <div className={w.connectorLine} aria-live="polite">
                 <span className={`${t.meta} ${w.connectorLabel}`}>
@@ -720,7 +722,7 @@ export default function WritingEditor({
                 reste enregistré séparément.
               </p>
             )}
-            <div className={s.workspace}>
+            <div className={w.evaluationBody}>
               {embedded && !examTask ? (
                 <ActivityWritingEvaluation
                   result={result}
@@ -957,7 +959,7 @@ export default function WritingEditor({
                               Reprendre ce texte
                             </ControlButton>
                           </div>
-                          <div className={s.workspace}>
+                          <div className={w.evaluationBody}>
                             {feedback ? (
                               <WritingEvaluation
                                 result={feedback}
@@ -971,7 +973,7 @@ export default function WritingEditor({
                                   Le bilan de cet ancien essai ne peut pas être
                                   affiché. Votre texte reste disponible.
                                 </p>
-                                <div className={s.annotatedText}>
+                                <div className={w.plainCopy}>
                                   {attempt.userText}
                                 </div>
                               </>
