@@ -792,9 +792,16 @@
   border-radius: 17px;
 }
 .cardNumber {
-  font-size: 12px;
-  color: var(--muted);
-  padding-top: 1px;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--grammar) 14%, transparent);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
 }
 .formulaCard > div:last-child {
   flex: 1;
@@ -822,18 +829,41 @@
   align-items: center;
   max-width: 100%;
 }
+/* A formula reads as one: its parts as tiles in the grammar colour, joined by small round signs,
+ * the last part (what you get) solid. */
 .formula b {
-  font-size: 12px;
-  padding: 9px 13px;
-  border-radius: 9px;
-  border: 1px solid var(--line);
-  background: var(--figure);
-  font-weight: 500;
+  font-size: var(--type-sm);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--grammar) 28%, var(--line));
+  background: color-mix(in srgb, var(--grammar) 9%, var(--surface-card));
+  color: var(--ink);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
+.formula > span:last-child:not(:first-child) b {
+  background: color-mix(in srgb, var(--grammar) 22%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--grammar) 55%, var(--line));
+}
 .formula i {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--grammar) 14%, transparent);
+  color: var(--ink);
   font-style: normal;
-  color: var(--muted);
+  font-weight: 600;
+  line-height: 1;
+}
+/* A legacy dark rule paints every b in the page in plain ink: keep the endings in the grammar colour. */
+:global(html[data-theme="dark"]) .studio .conjugatedForm b,
+:global(html[data-theme="dark"]) .studio .conjugatedForm em {
+  color: var(--grammar);
+}
+:global(html[data-theme="dark"]) .studio .formula b {
+  color: var(--ink);
 }
 .details {
   margin-top: 22px;
