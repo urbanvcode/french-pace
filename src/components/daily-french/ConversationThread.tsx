@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
-import { CorrectIcon } from "@/components/ui/icons";
+import { CorrectIcon, iconSize } from "@/components/ui/icons";
 import ListeningAvatar from "@/components/flashcards/ListeningAvatar";
 import type { DailyFrenchContent } from "@/lib/daily-french";
 import type { dailyFrenchPersonas } from "@/lib/daily-french-personas";
@@ -96,7 +96,7 @@ export default function ConversationThread({
         const isCurrent = turnIndex === current;
         return (
           <article className={c.exchange} key={turnIndex} aria-label={`Échange ${turnIndex + 1}`}>
-            <div className={c.partnerRow}>
+            <div className={`${c.partnerRow} motion-enter`}>
               <div className={c.smallPortrait}>
                 <ListeningAvatar
                   seed={cast.seed}
@@ -109,7 +109,7 @@ export default function ConversationThread({
               <div className={c.partnerMessage}>
                 <span className={c.sender}>{item.speaker}</span>
                 {isCurrent && typing ? (
-                  <div className={c.typing} role="status" aria-label={`${item.speaker} prépare sa réplique`}>
+                  <div className={`${c.typing} motion-breathe`} role="status" aria-label={`${item.speaker} prépare sa réplique`}>
                     <i />
                     <i />
                     <i />
@@ -129,10 +129,10 @@ export default function ConversationThread({
               </div>
             </div>
             {answer && (
-              <div className={c.learnerRow}>
+              <div className={`${c.learnerRow} motion-enter`}>
                 <div className={c.learnerMessage}>
                   <span className={c.sender}>
-                    Vous <CorrectIcon size={12} />
+                    Vous <CorrectIcon size={iconSize.xs} aria-label="envoyé" />
                   </span>
                   <ConversationText
                     key={answer.french}
@@ -145,7 +145,7 @@ export default function ConversationThread({
             )}
             {current === null && answer && answerIndex !== item.correctIndex && (
               <div className={c.reviewCorrection}>
-                <span className={c.eyebrow}>Une formulation plus naturelle</span>
+                <span className={c.feedbackHead}>Une formulation plus naturelle</span>
                 <ConversationText
                   text={item.options[item.correctIndex].french}
                   english={item.options[item.correctIndex].english}

@@ -1,0 +1,888 @@
+/* Daily French (12.17): the study app's layout kept, on the flag wash with glass panels. Each
+ * situation's identity is its tone (--scene-color, from --tone-* through categoryStyle): a faint
+ * tint, its icon as a mark and as a large faint motif. Tokens only, so light and dark come from one
+ * rule set. */
+.studio {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-1) var(--space-7);
+  color: var(--ink);
+}
+
+/* The head: the title leads, the two bubbles say what the page is for. */
+.hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-1) var(--space-6);
+}
+.heroCopy {
+  min-width: 0;
+  max-width: 34rem;
+}
+.heroCopy h1 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.titleDot {
+  color: color-mix(in srgb, var(--aura-indigo) 60%, var(--ink));
+}
+.heroCopy p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.6;
+}
+.heroArt {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  flex-shrink: 0;
+  margin-right: var(--space-5);
+}
+.artMark {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-7) * 2);
+  aspect-ratio: 1;
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+  box-shadow: var(--shadow-2), inset 0 1px 0 var(--material-rim);
+  color: var(--aura-indigo);
+}
+.artMark svg {
+  stroke-width: var(--icon-stroke);
+}
+.bubble {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  box-shadow: var(--shadow-1), inset 0 1px 0 var(--material-rim);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  white-space: nowrap;
+}
+.bubbleThem {
+  grid-column: 1;
+  grid-row: 1;
+  border-bottom-right-radius: var(--r-xs);
+}
+.bubbleYou {
+  grid-column: 2 / span 2;
+  grid-row: 3;
+  margin-left: var(--space-6);
+  border-top-left-radius: var(--r-xs);
+}
+
+.narrow {
+  display: none;
+}
+
+/* The two ways in, as tabs, and a quiet line beside them. */
+.workspaceNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.navNote {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* « Une situation à essayer ? »: the one thing to do on the page. */
+.creator {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.creator > * {
+  min-width: 0;
+}
+.creatorHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.creatorMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  aspect-ratio: 1;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--aura-indigo) 14%, var(--surface-card));
+  color: var(--aura-indigo);
+}
+.creatorTitles {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.creatorTitles h2 {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.creatorTitles p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.levels {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+.levelsLabel,
+.filterLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.createForm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.sceneInput {
+  flex: 1;
+  min-width: 0;
+}
+.buttonLevel {
+  margin-left: var(--space-1);
+  padding-left: var(--space-2);
+  border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.creatorFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink);
+  font-weight: 600;
+}
+.chosen svg {
+  color: var(--scene-color);
+}
+.manual {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+/* The collection: categories on a rail, situations as cards. */
+.catalog {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+.categoryRail {
+  position: sticky;
+  top: var(--space-5);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--r-xl);
+}
+.categoryList {
+  --glide-radius: var(--r-pill);
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.category {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-row-h);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
+}
+.categoryMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: calc(var(--control-row-h) - var(--space-2));
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  color: var(--scene-color, var(--ink-muted));
+}
+.categoryName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.categoryCount {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+.category:hover {
+  background: color-mix(in srgb, var(--scene-color, var(--ink)) 7%, transparent);
+  color: var(--ink);
+}
+.category[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--scene-color, var(--ink)) 12%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.category[aria-pressed="true"] .categoryMark {
+  background: color-mix(in srgb, var(--scene-color, var(--ink)) 16%, var(--surface-card));
+}
+.catalogBody {
+  min-width: 0;
+}
+.sectionHeading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.sectionHeading h2 {
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.sectionHeading p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.resultCount {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.searchContext {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.searchContext > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.searchContext strong {
+  color: var(--ink);
+}
+
+/* A situation: a card in its tone, its icon as a mark and, large and faint, as a motif. */
+.topicGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-4);
+}
+.place {
+  display: grid;
+  min-width: 0;
+}
+.topicCard.topicCard,
+.historyCard.historyCard {
+  --panel-tint: var(--scene-color);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  isolation: isolate;
+}
+.topicCard.topicCard {
+  gap: var(--space-2);
+  min-height: calc(var(--card-min-height) * 0.7);
+  padding: var(--space-5);
+  transition:
+    box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.topicCard:hover,
+.historyCard:hover,
+.historyCard:focus-within {
+  box-shadow: var(--shadow-3), inset 0 1px 0 var(--material-rim);
+}
+.topicCard:hover {
+  transform: translateY(calc(var(--space-1) * -0.5));
+}
+.topicCard[aria-pressed="true"] {
+  --panel-tint-share: 16%;
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 var(--material-rim),
+    inset 0 0 0 2px color-mix(in srgb, var(--scene-color) 70%, transparent);
+}
+.motif {
+  position: absolute;
+  top: calc(var(--space-5) * -1);
+  right: calc(var(--space-6) * -1);
+  z-index: -1;
+  width: var(--card-motif-size);
+  height: var(--card-motif-size);
+  color: color-mix(in srgb, var(--scene-color) var(--card-motif-share), transparent);
+  stroke-width: var(--icon-stroke);
+  transform: rotate(-12deg);
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+.topicCard:hover .motif,
+.topicCard[aria-pressed="true"] .motif,
+.historyCard:hover .motif,
+.historyCard:focus-within .motif {
+  transform: rotate(-6deg) scale(1.04);
+}
+.topicTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+.sceneGlyph {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  aspect-ratio: 1;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--scene-color) 14%, var(--surface-card));
+  color: var(--scene-color);
+}
+.sceneGlyph svg {
+  stroke-width: var(--icon-stroke);
+}
+.topicChosen {
+  color: var(--scene-color);
+}
+.topicTitle {
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.topicMeta,
+.historyMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: auto;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.topicCategory {
+  color: color-mix(in srgb, var(--scene-color) 70%, var(--ink));
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.moreTopics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* An empty collection or library: a quiet panel with a way on. */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+.emptyGlyph {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-7) * 1.75);
+  aspect-ratio: 1;
+  margin-bottom: var(--space-2);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--aura-indigo) 12%, var(--surface-card));
+  color: var(--aura-indigo);
+}
+.emptyGlyph svg {
+  stroke-width: var(--icon-stroke);
+}
+.empty h3 {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+}
+.empty p {
+  max-width: 28rem;
+  margin: 0 0 var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+
+/* « Vos conversations ». */
+.library {
+  display: grid;
+  gap: var(--space-4);
+}
+.library > .sectionHeading {
+  margin-bottom: 0;
+}
+.libraryToolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.librarySearch {
+  flex: 1;
+  min-width: 0;
+}
+.libraryFilters {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
+}
+.filterRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.filterLabel {
+  flex-shrink: 0;
+  min-width: 6rem;
+}
+.categoryChip svg {
+  color: var(--scene-color);
+}
+.categoryChip[aria-pressed="true"],
+.categoryChip[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--scene-color, var(--ink)) 35%, transparent);
+  background: color-mix(in srgb, var(--scene-color, var(--ink)) 16%, var(--surface-card));
+  color: var(--ink);
+}
+.categoryChip[aria-pressed="true"] svg {
+  color: var(--scene-color);
+}
+.selectionBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-radius: var(--r-pill);
+}
+.selectionCount {
+  flex: 1;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* A conversation: the same card language as a situation, with its state drawn. */
+.historyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+}
+.historyCard.historyCard {
+  gap: var(--space-3);
+  padding: var(--space-5);
+  cursor: pointer;
+  transition:
+    box-shadow var(--motion-base) var(--motion-ease),
+    background var(--motion-base) var(--motion-ease);
+}
+.historyCard[data-chosen] {
+  --panel-tint-share: 16%;
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 var(--material-rim),
+    inset 0 0 0 2px var(--ink-muted);
+}
+.historyCardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.historyKind {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.cardLevel {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.cardState {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.historyCard[data-state="progress"] .cardState {
+  color: var(--ink);
+  font-weight: 600;
+}
+.historyCard[data-state="progress"] .cardState svg,
+.historyCard[data-state="done"] .cardState svg {
+  color: var(--scene-color);
+}
+.historyCopy h3 {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.historyCopy h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.historyCopy h3 a:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+.historyCopy p {
+  display: -webkit-box;
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cardProgress {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.historyCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+.historyMeta {
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin-top: 0;
+  overflow: hidden;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.historyMeta > span {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.historyMeta > span + span::before {
+  content: "·";
+  margin-right: var(--space-2);
+}
+@media (hover: hover) {
+  .historyCard:hover .historyMeta,
+  .historyCard:focus-within .historyMeta {
+    opacity: 0;
+  }
+}
+/* The progress line: where the learner is, in words, over the bar in the situation's tone. */
+.progressLabel {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.progressLabel strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cardActions {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The card's utilities wait in their capsule on hover and focus, at its own size, beside the
+ * action and over the quiet meta, so at rest they take no room. */
+.cardUtilities {
+  position: absolute;
+  right: calc(100% + var(--space-2));
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(var(--space-2));
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.historyCard:hover .cardUtilities,
+.historyCard:focus-within .cardUtilities {
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  .cardUtilities {
+    position: static;
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The card's action: a round button in the situation's tone; a finished card's is the quiet one. */
+.actionRound {
+  --control-tint: var(--scene-color);
+}
+.actionQuiet.actionQuiet {
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+/* Finished: the card recedes without fading, and comes back on hover or focus. */
+.historyCard[data-state="done"]:not(:hover):not(:focus-within):not([data-chosen]) {
+  --panel-tint-share: 0%;
+  box-shadow: inset 0 1px 0 var(--material-rim);
+}
+.historyCard .motif {
+  top: calc(var(--space-7) + var(--space-4));
+}
+.historyCard[data-state="done"] .motif {
+  color: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.historyCard[data-state="done"]:not(:hover):not(:focus-within) .sceneGlyph {
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+}
+.historyCard[data-state="done"]:not(:hover):not(:focus-within) .topicCategory,
+.historyCard[data-state="done"]:not(:hover):not(:focus-within) .historyCopy h3 {
+  color: var(--ink-muted);
+}
+
+/* List view: one compact row per conversation. */
+.listView {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.listView .historyCard.historyCard {
+  display: grid;
+  grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+}
+.listView .motif {
+  display: none;
+}
+.listView .historyCopy p {
+  -webkit-line-clamp: 1;
+}
+.listView .historyCardTop .cardState {
+  display: none;
+}
+.listView .cardProgress {
+  grid-column: 2;
+}
+.listView .historyCardFooter {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  margin-top: 0;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+@media (max-width: 1200px) {
+  .navNote {
+    display: none;
+  }
+  .catalog {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+}
+@media (max-width: 1024px) {
+  .creatorHeading {
+    flex-wrap: wrap;
+  }
+  .levels {
+    width: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .catalog {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .categoryRail {
+    position: static;
+    padding: var(--space-1);
+    border-radius: var(--r-pill);
+  }
+  .categoryList {
+    display: flex;
+    overflow-x: auto;
+  }
+  .category {
+    flex-shrink: 0;
+    width: auto;
+  }
+  .categoryCount {
+    display: none;
+  }
+  .listView .historyCard.historyCard {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .listView .historyCopy,
+  .listView .cardProgress {
+    grid-column: 1;
+  }
+  .listView .historyCardFooter {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  .listView .historyMeta {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .heroArt {
+    display: none;
+  }
+  .createForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .creator {
+    padding: var(--space-4);
+  }
+  .creatorFoot {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .levels {
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline;
+  }
+  .levels > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .topicCard.topicCard {
+    min-height: 0;
+  }
+  .workspaceNav > :first-child {
+    min-width: 0;
+  }
+  .filterRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .libraryToolbar {
+    flex-wrap: wrap;
+  }
+  .librarySearch {
+    flex-basis: 100%;
+  }
+  .libraryToolbar > [role="group"] {
+    margin-left: auto;
+  }
+}
+@media (max-width: 480px) {
+  /* Six levels share the phone's row without scroll arrows. */
+  .levels.levels [role="tab"][role="tab"] {
+    padding-inline: var(--space-2);
+  }
+  .creatorMark {
+    display: none;
+  }
+  .heroCopy h1 {
+    font-size: var(--type-3xl);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topicCard.topicCard,
+  .historyCard.historyCard,
+  .motif,
+  .category,
+  .cardUtilities {
+    transition: none;
+  }
+  .topicCard:hover {
+    transform: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .topicCard:hover {
+  transform: none;
+}
+:global(html[data-reduced-motion="true"]) :is(.topicCard, .historyCard, .motif, .category, .cardUtilities) {
+  transition: none;
+}

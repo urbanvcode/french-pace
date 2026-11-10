@@ -227,7 +227,17 @@ test.describe("a long article, read as several clips", () => {
     await expect.poll(() => sound.texts.length).toBe(2);
     await expect(panel(page)).toContainText("Lecture en pause");
     await expect.poll(() => paused(page)).toBe(true);
-    const place = await position(page);
+    // The seek settles on its clip a moment after the drag (12.17: a heavier page showed the race);
+    // read the place once two readings agree.
+    let place = await position(page);
+    await expect
+      .poll(async () => {
+        const now = await position(page);
+        const settled = now === place;
+        place = now;
+        return settled;
+      })
+      .toBe(true);
     expect(place).toBeGreaterThan(CLIP_SECONDS);
     await page.waitForTimeout(600);
     expect(await position(page)).toBe(place);

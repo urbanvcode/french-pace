@@ -9,10 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  Languages,
-} from "lucide-react";
-import { ListenIcon, LoadingIcon, RestartIcon, StopIcon } from "@/components/ui/icons";
+import { ListenIcon, LoadingIcon, RestartIcon, StopIcon, TranslateIcon, iconSize } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { post } from "@/components/ui";
@@ -219,6 +216,7 @@ export default function ConversationText({
       </div>
       {controls && (
         <ControlGroup
+          bare
           className={c.textControls}
           aria-label={`Outils : ${label}`}
         >
@@ -244,12 +242,12 @@ export default function ConversationText({
           >
             {active ? (
               value.playback.audio?.playing ? (
-                <StopIcon size={13} />
+                <StopIcon size={iconSize.xs} />
               ) : (
-                <LoadingIcon size={15} className="spin" />
+                <LoadingIcon size={iconSize.sm} className="spin" />
               )
             ) : (
-              <ListenIcon size={15} />
+              <ListenIcon size={iconSize.sm} />
             )}
           </ControlButton>
           {showTranslate && (
@@ -263,7 +261,7 @@ export default function ConversationText({
             aria-controls={`${id}-translation`}
             onClick={() => void translate()}
           >
-            <Languages size={15} />
+            <TranslateIcon size={iconSize.sm} />
           </ControlButton>
           )}
         </ControlGroup>
@@ -277,11 +275,12 @@ export default function ConversationText({
               {error}{" "}
               <ControlButton
                 variant="quiet"
+                size="row"
+                icon={<RestartIcon size={iconSize.sm} />}
                 onClick={() => {
                   setOpen(false);
                 }}
               >
-                <RestartIcon size={15} />
                 Fermer et réessayer
               </ControlButton>
             </span>

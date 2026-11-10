@@ -1,5 +1,7 @@
 import { test, expect } from "./fixtures";
 import { expectControlRowsMatch } from "./control-rows";
+import { expectConformance } from "./design-conformance";
+import { measureTextContrast } from "./text-contrast";
 import { db } from "../../src/lib/db";
 import { dailyFrenchSchema } from "../../src/lib/daily-french";
 
@@ -201,7 +203,7 @@ test("Daily French explores icon scenes, category surfaces and custom generation
   ).toBeNull();
   await page.mouse.move(1400, 60);
   await page.screenshot({
-    path: ".tmp-ui/daily-french-redesign/explore-light.png",
+    path: "test-results/ui-shots/daily-french-redesign/explore-light.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -220,14 +222,14 @@ test("Daily French explores icon scenes, category surfaces and custom generation
     .getByRole("button", { name: /Discuter d’un projet avec un collègue/ })
     .click();
   await expect(
-    page.getByRole("combobox", { name: "Situation ou idée" }),
+    page.getByRole("searchbox", { name: "Situation ou idée" }),
   ).toHaveValue("Discuter d’un projet avec un collègue");
   await expect(
     page.getByRole("button", { name: /Demander un délai supplémentaire/ }),
   ).toBeVisible();
   await page
-    .getByRole("group", { name: "Niveau de la scène" })
-    .getByRole("button", { name: "B2", exact: true })
+    .getByRole("tablist", { name: "Niveau de la scène" })
+    .getByRole("tab", { name: "B2", exact: true })
     .click();
   await page.getByRole("button", { name: "Créer cette scène B2" }).click();
   await expect
@@ -253,7 +255,7 @@ test("Daily French library preserves pagination, filters, list view and confirme
   await expectControlRowsMatch(page, 3);
   await page.mouse.move(1400, 60);
   await page.screenshot({
-    path: ".tmp-ui/daily-french-redesign/library-light.png",
+    path: "test-results/ui-shots/daily-french-redesign/library-light.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -267,15 +269,15 @@ test("Daily French library preserves pagination, filters, list view and confirme
     .click();
   await page
     .getByRole("group", { name: "Filtrer l’historique par niveau" })
-    .getByRole("link", { name: "B1", exact: true })
+    .getByRole("button", { name: "B1", exact: true })
     .click();
   await page
     .getByRole("group", { name: "Filtrer l’historique par catégorie" })
-    .getByRole("link", { name: "Logement", exact: true })
+    .getByRole("button", { name: "Logement", exact: true })
     .click();
   await expect(library.locator("article")).toHaveCount(3);
   await page
-    .getByRole("textbox", { name: "Rechercher dans l’historique" })
+    .getByRole("searchbox", { name: "Rechercher dans l’historique" })
     .fill("rentrée");
   await page
     .getByRole("button", { name: "Rechercher dans l’historique", exact: true })
@@ -283,7 +285,7 @@ test("Daily French library preserves pagination, filters, list view and confirme
   await expect(library.locator("article")).toHaveCount(1);
   await expect(library.getByRole("heading", { name: titles[0] })).toBeVisible();
   await page
-    .getByRole("textbox", { name: "Rechercher dans l’historique" })
+    .getByRole("searchbox", { name: "Rechercher dans l’historique" })
     .fill("");
   await page
     .getByRole("button", { name: "Rechercher dans l’historique", exact: true })
@@ -293,11 +295,11 @@ test("Daily French library preserves pagination, filters, list view and confirme
     .getByRole("button", { name: "Sélectionner des conversations" })
     .click();
   await page
-    .getByRole("checkbox", { name: `Sélectionner ${titles[0]}`, exact: true })
-    .check();
+    .getByRole("button", { name: `Sélectionner ${titles[0]}`, exact: true })
+    .click();
   await page
-    .getByRole("checkbox", { name: `Sélectionner ${titles[6]}`, exact: true })
-    .check();
+    .getByRole("button", { name: `Sélectionner ${titles[6]}`, exact: true })
+    .click();
   await page.getByRole("button", { name: "Supprimer la sélection" }).click();
   await page
     .getByRole("alertdialog")
@@ -316,7 +318,7 @@ test("Daily French library preserves pagination, filters, list view and confirme
     }),
   ).toBe(0);
   await page
-    .getByRole("textbox", { name: "Rechercher dans l’historique" })
+    .getByRole("searchbox", { name: "Rechercher dans l’historique" })
     .fill("introuvable-xyz");
   await page
     .getByRole("button", { name: "Rechercher dans l’historique", exact: true })
@@ -346,8 +348,8 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
   await expect(page).toHaveURL(/attemptId=/);
   const attemptId = new URL(page.url()).searchParams.get("attemptId")!;
   await page
-    .getByRole("group", { name: "Notions de cette réplique" })
-    .getByRole("button", { name: "Grammaire", exact: true })
+    .getByRole("tablist", { name: "Notions de cette réplique" })
+    .getByRole("tab", { name: "Grammaire", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Le vouvoiement" }),
@@ -446,7 +448,7 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
   );
   await page.mouse.move(1400, 60);
   await page.screenshot({
-    path: ".tmp-ui/daily-french-redesign/practice-light.png",
+    path: "test-results/ui-shots/daily-french-redesign/practice-light.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -473,7 +475,7 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
     )
     .toBe(true);
   await page.screenshot({
-    path: ".tmp-ui/daily-french-redesign/practice-dark-mobile.png",
+    path: "test-results/ui-shots/daily-french-redesign/practice-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -514,13 +516,13 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
     )
     .toBe(true);
   await page.screenshot({
-    path: ".tmp-ui/daily-french-redesign/library-dark-mobile.png",
+    path: "test-results/ui-shots/daily-french-redesign/library-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
   await page
-    .getByRole("navigation", { name: "Espace Daily French" })
-    .getByRole("button", { name: "Explorer les situations" })
+    .getByRole("tablist", { name: "Espace Daily French" })
+    .getByRole("tab", { name: /Explorer les situations/ })
     .click();
   await expect
     .poll(() =>
@@ -528,7 +530,7 @@ test("Daily French practice keeps translations, contextual coaching, saved attem
     )
     .toBe(true);
   await page.screenshot({
-    path: ".tmp-ui/daily-french-redesign/explore-dark-mobile.png",
+    path: "test-results/ui-shots/daily-french-redesign/explore-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -693,7 +695,7 @@ test("Daily French custom scene generation preserves the draft and recovers from
     return route.fulfill({ json: { id: ids[2] } });
   });
   await page.goto("/daily-french");
-  const input = page.getByRole("combobox", { name: "Situation ou idée" });
+  const input = page.getByRole("searchbox", { name: "Situation ou idée" });
   await input.fill("Une scène improvisée chez le fleuriste");
   await expect(
     page.getByRole("heading", { name: "Votre idée mérite sa propre scène." }),
@@ -704,10 +706,41 @@ test("Daily French custom scene generation preserves the draft and recovers from
   ).toContainText("Génération indisponible, réessayez.");
   await expect(input).toHaveValue("Une scène improvisée chez le fleuriste");
   await page
-    .getByRole("group", { name: "Niveau de la scène" })
-    .getByRole("button", { name: "C1", exact: true })
+    .getByRole("tablist", { name: "Niveau de la scène" })
+    .getByRole("tab", { name: "C1", exact: true })
     .click();
   await page.getByRole("button", { name: "Créer cette scène C1" }).click();
   await expect(page).toHaveURL(new RegExp(`/daily-french/${ids[2]}$`));
   expect(requests).toBe(2);
+});
+
+test("12.17: Daily French's home, library and conversation hold the design language in light and dark", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  for (const theme of ["light", "dark"] as const) {
+    await page.addInitScript((value) => {
+      try { localStorage.setItem("frenchprep-theme", value); } catch {}
+    }, theme);
+    for (const path of ["/daily-french", "/daily-french#historique", `/daily-french/${ids[2]}`]) {
+      await page.goto(path);
+      if (theme === "dark") await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+      await page.waitForTimeout(600);
+      // A disabled control is exempt from contrast; type a scene so « Créer cette scène » is live.
+      if (path === "/daily-french") await page.getByRole("searchbox", { name: "Situation ou idée" }).fill("Commander un café");
+      // A card's date steps aside for its tools while pointed at; measure at rest.
+      await page.mouse.move(2, 2);
+      // Cards arrive with motion-enter; measure once every arrival has finished.
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((animation) => animation.playState !== "running" || animation.effect?.getTiming().iterations === Infinity),
+      );
+      await page.waitForTimeout(300);
+      await expectConformance(page, ['[data-screen="daily-french"]'], [{ name: `${theme} ${path}` }]);
+      // The app's floating bottom row lies over what scrolls under it and has its own checks.
+      const shelf = await page.addStyleTag({ content: "[data-shelf], [data-floating-piece] { visibility: hidden !important; }" });
+      const low = (await measureTextContrast(page, ['[data-screen="daily-french"]'])).filter((reading) => reading.ratio < reading.needs);
+      await shelf.evaluate((element) => (element as Element).remove());
+      expect(low, `${theme} ${path}`).toEqual([]);
+    }
+  }
 });

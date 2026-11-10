@@ -261,6 +261,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
   assert.deepEqual(readers.sort(), [
     "src/components/answer-analysis/AnswerAnalysis.module.css",
     "src/components/answer-analysis/ResultsChart.module.css",
+    // 12.17: a Daily French reply marked natural (the conversation's right answer).
+    "src/components/daily-french/ConversationScene.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
     "src/components/reading/ReadingExamPlayer.module.css",

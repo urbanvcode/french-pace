@@ -1,20 +1,28 @@
 "use client";
-import { useRef, type ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import {
-  BookOpen,
-  CheckCheck,
-  FileText,
-  PencilLine,
-  ShieldCheck,
-  SpellCheck,
-} from "lucide-react";
-import { CloseIcon, LoadingIcon } from "@/components/ui/icons";
+  AnalyseIcon,
+  CloseIcon,
+  ConstructionIcon,
+  EditIcon,
+  FinishIcon,
+  HintIcon,
+  LoadingIcon,
+  SaveWordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import AccentKeyboard from "@/components/AccentKeyboard";
 import ControlButton from "@/components/ui/ControlButton";
+import Surface from "@/components/ui/Surface";
+import TextArea from "@/components/ui/TextArea";
 import { analysisWordCount } from "@/lib/text-analysis";
 import type { TextMode } from "@/lib/text-workspace";
-import s from "./TextAnalysisWorkspace.module.css";
+import s from "./TextComposer.module.css";
 
+/**
+ * Where a text starts (12.17): one glass panel with the text, the accents and the way on, and under
+ * it a quiet line of what the analysis or the review will give. The page's head asks the question.
+ */
 export default function TextComposer({
   mode,
   text,
@@ -41,51 +49,37 @@ export default function TextComposer({
   const scope = useRef<HTMLElement>(null);
   const reading = mode === "reading";
   const count = analysisWordCount(text);
+  const steps = reading
+    ? [
+        { icon: <HintIcon size={iconSize.md} />, title: "Comprendre", line: "Le sens et la traduction des passages." },
+        { icon: <ConstructionIcon size={iconSize.md} />, title: "Observer", line: "Les mots, les structures et les liens." },
+        { icon: <SaveWordIcon size={iconSize.md} />, title: "Retenir", line: "Le vocabulaire utile à retrouver plus tard." },
+      ]
+    : [
+        { icon: <FinishIcon size={iconSize.md} />, title: "Faire le point", line: "Grammaire, vocabulaire et cohérence." },
+        { icon: <ConstructionIcon size={iconSize.md} />, title: "Affiner", line: "Des corrections expliquées et des suggestions." },
+        { icon: <EditIcon size={iconSize.md} />, title: "Réécrire", line: "Une version améliorée à retravailler." },
+      ];
   return (
-    <div className={s.composeLayout}>
-      <section ref={scope} className={s.editorCard}>
-        <header className={s.editorHeading}>
-          <span className={s.documentIcon}>
-            {reading ? <BookOpen size={20} /> : <PencilLine size={20} />}
-          </span>
-          <div>
-            <h2>
-              {reading
-                ? "Que souhaitez-vous comprendre ?"
-                : "Qu’avez-vous envie d’écrire ?"}
-            </h2>
-            <p>
-              {reading
-                ? "Une expression, un article ou quelques paragraphes."
-                : "Une pensée, un récit, un message. Le sujet est à vous."}
-            </p>
-          </div>
-        </header>
-        <div className={s.editorMeta}>
-          <span>
-            <FileText size={13} />{" "}
-            {reading ? "Texte à explorer" : "Votre brouillon"}
-          </span>
-          <span>Français · 3 000 mots max.</span>
-        </div>
-        <textarea
-          aria-label={
-            reading
-              ? "Texte français à analyser"
-              : "Votre texte libre en français"
+    <div className={s.layout}>
+      <Surface as="section" material="panel" padding="none" className={`${s.card} motion-enter`} ref={scope}>
+        <TextArea
+          label={
+            <span className={s.label}>
+              {reading ? "Texte à explorer : une expression, un article ou quelques paragraphes" : "Votre texte : une pensée, un récit, un message"}
+              <span className={s.limit}>Français · 3 000 mots au plus</span>
+            </span>
           }
-          placeholder={
-            reading
-              ? "Collez ou saisissez votre texte en français…"
-              : "Laissez vos idées prendre forme…"
-          }
+          className={s.field}
+          aria-label={reading ? "Texte français à analyser" : "Votre texte libre en français"}
+          placeholder={reading ? "Collez ou saisissez votre texte en français…" : "Laissez vos idées prendre forme…"}
           lang="fr"
           value={text}
           maxLength={reading ? 120000 : 20000}
           disabled={busy || initializing}
           onChange={(event) => onChange(event.target.value)}
         />
-        <div className={s.editorTools}>
+        <div className={s.accents}>
           <AccentKeyboard
             scope={scope}
             suggestionsKey={reading ? "text-analysis" : "free-writing"}
@@ -93,126 +87,65 @@ export default function TextComposer({
             onInsert={onChange}
           />
         </div>
-        <footer className={s.editorFooter}>
-          <span
-            className={count > 3000 ? s.invalid : s.wordCount}
-            aria-live="polite"
-          >
-            {count.toLocaleString("fr-FR")} <span>/ 3 000 mots</span>
+        <footer className={s.foot}>
+          <span className={count > 3000 ? s.over : s.count} aria-live="polite">
+            {count.toLocaleString("fr-FR")} / 3 000 mots · brouillon gardé sur cet appareil
+            {!reading && " · le niveau estimé reste indicatif"}
           </span>
-          <div className={s.editorActions}>
-            <ControlButton
-              variant="icon"
-              tooltip="Effacer le brouillon"
-
-              aria-label="Effacer le brouillon"
-              disabled={!text || busy}
-              onClick={() => onChange("")}
-            >
-              <CloseIcon size={15} />
-            </ControlButton>
-            <ControlButton
-              variant="primary"
-
-              disabled={disabled || busy || count > 3000}
-              onClick={onSubmit}
-            >
-              {busy ? (
-                <LoadingIcon size={16} className="spin" />
+          <ControlButton
+            variant="icon"
+            size="row"
+            tooltip="Effacer le brouillon"
+            disabled={!text || busy}
+            onClick={() => onChange("")}
+          >
+            <CloseIcon size={iconSize.md} />
+          </ControlButton>
+          <ControlButton
+            size="row"
+            icon={reading ? <EditIcon size={iconSize.md} /> : <AnalyseIcon size={iconSize.md} />}
+            disabled={!text.trim() || busy || transferDisabled}
+            onClick={onTransfer}
+          >
+            {reading ? "Passer à l’écriture" : "Explorer en lecture"}
+          </ControlButton>
+          <ControlButton
+            variant="primary"
+            size="row"
+            disabled={disabled || busy || count > 3000}
+            icon={
+              busy ? (
+                <LoadingIcon size={iconSize.md} className="spin" />
               ) : reading ? (
-                <BookOpen size={16} />
+                <AnalyseIcon size={iconSize.md} />
               ) : (
-                <CheckCheck size={16} />
-              )}
-              {busy
-                ? reading
-                  ? "Analyse en cours…"
-                  : "Évaluation en cours…"
-                : reading
-                  ? "Analyser le texte"
-                  : "Évaluer mon texte"}
-            </ControlButton>
-          </div>
+                <FinishIcon size={iconSize.md} />
+              )
+            }
+            onClick={onSubmit}
+          >
+            {busy
+              ? reading
+                ? "Analyse en cours…"
+                : "Évaluation en cours…"
+              : reading
+                ? "Analyser le texte"
+                : "Évaluer mon texte"}
+          </ControlButton>
         </footer>
         {children}
-      </section>
-      <aside
-        className={s.composeGuide}
-        aria-label={
-          reading
-            ? "À découvrir dans votre analyse"
-            : "À découvrir dans votre bilan"
-        }
-      >
-        <span className={s.kicker}>
-          {reading ? "Lire entre les lignes" : "Trouver votre voix"}
-        </span>
-        <h3>
-          {reading
-            ? "Du sens aux nuances."
-            : "Vos idées. Un français plus juste."}
-        </h3>
-        <p>
-          {reading
-            ? "Explorez votre texte à votre rythme, un passage à la fois."
-            : "Un regard sur votre écriture pour préparer la prochaine version."}
-        </p>
-        <div className={s.guideSteps}>
-          <div>
-            <BookOpen size={17} />
-            <div>
-              <strong>{reading ? "Comprendre" : "Faire le point"}</strong>
-              <span>
-                {reading
-                  ? "Le sens et la traduction des passages."
-                  : "Grammaire, vocabulaire et cohérence."}
-              </span>
-            </div>
-          </div>
-          <div>
-            <SpellCheck size={17} />
-            <div>
-              <strong>{reading ? "Observer" : "Affiner"}</strong>
-              <span>
-                {reading
-                  ? "Les mots, les structures et les liens."
-                  : "Des corrections expliquées et des suggestions."}
-              </span>
-            </div>
-          </div>
-          <div>
-            <PencilLine size={17} />
-            <div>
-              <strong>{reading ? "Retenir" : "Réécrire"}</strong>
-              <span>
-                {reading
-                  ? "Le vocabulaire utile à retrouver plus tard."
-                  : "Une version améliorée à retravailler."}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className={s.draftNote}>
-          <ShieldCheck size={15} />
-          <span>
-            Brouillon conservé sur cet appareil.
-            {!reading && " Le niveau estimé reste indicatif."}
-          </span>
-        </div>
-        <ControlButton
-          variant="secondary"
-          className={s.transferButton}
-          disabled={!text.trim() || busy || transferDisabled}
-          onClick={onTransfer}
-        >
-          {reading ? <PencilLine size={15} /> : <BookOpen size={15} />}
-          <span>
-            {reading
-              ? "Passer ce texte à l’écriture"
-              : "Explorer ce texte en lecture"}
-          </span>
-        </ControlButton>
-      </aside>
+      </Surface>
+      <ol className={s.steps} aria-label={reading ? "À découvrir dans votre analyse" : "À découvrir dans votre bilan"}>
+        {steps.map((step, index) => (
+          <li key={step.title} className="motion-enter" style={{ "--motion-order": index + 1 } as CSSProperties}>
+            <span className={s.stepMark}>{step.icon}</span>
+            <span>
+              <strong>{step.title}</strong>
+              <span>{step.line}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
