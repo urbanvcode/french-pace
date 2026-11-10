@@ -6,12 +6,13 @@ import Tabs from "@/components/ui/Tabs";
 import { AddIcon, CloseIcon, ExpandIcon, HistoryIcon, iconSize } from "@/components/ui/icons";
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
 import { useTutorBackdrop, type TutorBackdrop } from "@/lib/tutor/look";
+import { usePlaceGlide } from "@/lib/use-glide";
 import { replyToText } from "@/lib/tutor/parts";
 import type { TutorForm } from "@/lib/tutor/prompt";
 import { composeStarters } from "@/lib/tutor/starters";
 import AttachedControl from "./AttachedControl";
 import Composer from "./Composer";
-import { EmptyState } from "./EmptyState";
+import { Greeting, Starters } from "./EmptyState";
 import HistoryPanel from "./HistoryPanel";
 import LevelControl from "./LevelControl";
 import MessageList from "./MessageList";
@@ -52,6 +53,7 @@ export default function TutorSurface({
   const [showHistory, setShowHistory] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
   const mini = form === "mini";
 
   useEffect(activate, [activate]);
@@ -60,6 +62,7 @@ export default function TutorSurface({
   }, [focusRequest]);
 
   const empty = !chat.messages.length && !chat.pending;
+  usePlaceGlide([dock], empty);
   const sending = chat.phase === "sending";
   const noConnection = session.offline || chat.failure?.code === "no_connection";
   const send = (text: string) => chat.send(text, form);
@@ -197,22 +200,12 @@ export default function TutorSurface({
         {mini && showHistory ? (
           <div className={s.panelHistory}>{history}</div>
         ) : (
-          <>
+          // Empty, the greeting and the writing box sit in the middle with ways to start beneath; the
+          // first message sends the box gliding down to the foot, as in any chat.
+          <div className={s.body} data-empty-chat={empty || undefined}>
             <div className={s.stage} data-stage>
               {empty ? (
-                <div className={s.scroller} data-tutor-scroller>
-                  {chat.loaded && (
-                    <EmptyState
-                      starters={composeStarters(
-                        session.pack,
-                        attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
-                        mini ? 3 : 4,
-                      )}
-                      disabled={noConnection}
-                      onStarter={send}
-                    />
-                  )}
-                </div>
+                chat.loaded && <Greeting />
               ) : (
                 <MessageList
                   messages={chat.messages}
@@ -224,7 +217,7 @@ export default function TutorSurface({
               )}
             </div>
             {/* Beneath the conversation, as in any chat: the options just above the writing box. */}
-            <div className={s.dock}>
+            <div className={s.dock} ref={dock}>
               {notices}
               {liveNext && (liveNext.choices.length > 0 || liveNext.steps.length > 0) && (
                 <div className={s.options} key={lastReply?.id} data-live-options>
@@ -235,8 +228,18 @@ export default function TutorSurface({
                 </div>
               )}
               {composerBox}
+              {empty && chat.loaded && !noConnection && (
+                <Starters
+                  starters={composeStarters(
+                    session.pack,
+                    attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
+                    mini ? 3 : 4,
+                  )}
+                  onStarter={send}
+                />
+              )}
             </div>
-          </>
+          </div>
         )}
       </section>
     </div>
