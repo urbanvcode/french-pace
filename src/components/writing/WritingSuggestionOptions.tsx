@@ -1,16 +1,20 @@
 "use client";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import {
-  BookOpen,
-  MessageSquareText,
-  RotateCcw,
-  SlidersHorizontal,
-  Sparkles,
-  SpellCheck,
-  X,
-} from "lucide-react";
-import ControlButton from "@/components/ui/ControlButton";
+  CloseIcon,
+  ExpressionIcon,
+  HintIcon,
+  OptionsIcon,
+  RestartIcon,
+  SettingsIcon,
+  WordIcon,
+  WritingAidIcon,
+  ConstructionIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import t from "@/components/ui/Type.module.css";
 import {
   suggestionTypes,
   suggestionTypeLabels,
@@ -19,10 +23,48 @@ import type { useWritingSuggestionsPreference } from "@/lib/writing/suggestion-p
 import s from "./WritingSuggestionOptions.module.css";
 
 const typeIcons = {
-  word: BookOpen,
-  expression: MessageSquareText,
-  construction: SpellCheck,
+  word: WordIcon,
+  expression: ExpressionIcon,
+  construction: ConstructionIcon,
 };
+
+/** One setting as a row that is its own switch: its mark, its name and what it does, the switch. */
+function SwitchRow({
+  icon,
+  label,
+  hint,
+  checked,
+  onToggle,
+  tone,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onToggle: () => void;
+  tone?: string;
+}) {
+  return (
+    <ControlButton
+      className={s.row}
+      role="switch"
+      aria-label={label}
+      aria-checked={checked}
+      onClick={onToggle}
+    >
+      <span className={`${s.mark} ${tone ? s[tone] : ""}`} aria-hidden="true">
+        {icon}
+      </span>
+      <span className={s.copy}>
+        <span className={`${t.body} ${s.name}`}>{label}</span>
+        <span className={t.meta}>{hint}</span>
+      </span>
+      <span className={s.switch} aria-hidden="true">
+        <span />
+      </span>
+    </ControlButton>
+  );
+}
 
 export default function WritingSuggestionOptions({
   preference,
@@ -109,7 +151,7 @@ export default function WritingSuggestionOptions({
         popoverTargetAction="toggle"
         disabled={disabled || !preference.ready}
       >
-        <SlidersHorizontal size={17} />
+        <OptionsIcon size={iconSize.md} />
       </ControlButton>
       {preference.ready &&
         createPortal(
@@ -121,7 +163,7 @@ export default function WritingSuggestionOptions({
             tabIndex={-1}
             aria-label="Types de suggestions pour cet éditeur"
             aria-describedby={`${id}-description`}
-            className={s.options}
+            className={`material-frost ${s.options}`}
             onToggle={(event) => {
               const next = event.newState === "open";
               setOpen(next);
@@ -140,76 +182,106 @@ export default function WritingSuggestionOptions({
             }}
           >
             <header className={s.heading}>
-              <span className={s.emblem}>
-                <Sparkles size={20} strokeWidth={1.5} />
+              <span className={s.emblem} aria-hidden="true">
+                <WritingAidIcon size={iconSize.lg} />
               </span>
-              <div>
-                <span className={s.eyebrow}>À votre rythme</span>
-                <h2>Suggestions d’écriture</h2>
+              <div className={s.titles}>
+                <h2 className={t.panelTitle}>Suggestions d’écriture</h2>
+                <span id={`${id}-description`} className={t.meta}>
+                  Les aides qui accompagnent votre texte, dans cet éditeur.
+                </span>
               </div>
               <ControlButton
                 variant="icon"
+                size="row"
                 tooltip="Fermer les options"
+                aria-label="Fermer les options"
                 onClick={close}
               >
-                <X size={16} />
+                <CloseIcon size={iconSize.md} />
               </ControlButton>
             </header>
-            <p id={`${id}-description`} className={s.intro}>
-              Choisissez les aides qui accompagnent votre texte.
-            </p>
-            <div className={s.optionsList}>
-              {suggestionTypes.map((type) => {
-                const Icon = typeIcons[type];
-                return (
-                  <ControlButton
-                    key={type}
-                    className={s.typeOption}
-                    role="switch"
-                    aria-label={suggestionTypeLabels[type].fr}
-                    aria-checked={preference.types[type]}
-                    onClick={() =>
-                      preference.setType(type, !preference.types[type])
-                    }
-                  >
-                    <span
-                      className={`${s.typeIcon} ${s[type]}`}
-                      aria-hidden="true"
-                    >
-                      <Icon size={18} strokeWidth={1.6} />
-                    </span>
-                    <span className={s.copy}>
-                      <b>{suggestionTypeLabels[type].fr}</b>
-                      <small>{suggestionTypeLabels[type].description}</small>
-                    </span>
-                    <span className={s.switch} aria-hidden="true">
-                      <span />
-                    </span>
-                  </ControlButton>
-                );
-              })}
+            <div className={s.list}>
+              <SwitchRow
+                icon={<WritingAidIcon size={iconSize.md} />}
+                label="Suggestions pendant l’écriture"
+                hint={
+                  preference.overridden
+                    ? "Choix propre à cet éditeur"
+                    : "Suit votre réglage général"
+                }
+                checked={preference.enabled}
+                onToggle={preference.toggle}
+              />
+            </div>
+            <div className={s.group} data-off={!preference.enabled || undefined}>
+              <span className={t.label}>Ce qui est proposé</span>
+              <div className={s.list}>
+                {suggestionTypes.map((type) => {
+                  const Icon = typeIcons[type];
+                  return (
+                    <SwitchRow
+                      key={type}
+                      tone={type}
+                      icon={<Icon size={iconSize.md} />}
+                      label={suggestionTypeLabels[type].fr}
+                      hint={suggestionTypeLabels[type].description}
+                      checked={preference.types[type]}
+                      onToggle={() =>
+                        preference.setType(type, !preference.types[type])
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            <div className={s.group} data-off={!preference.enabled || undefined}>
+              <span className={t.label}>Dans la liste</span>
+              <div className={s.list}>
+                <SwitchRow
+                  icon={<HintIcon size={iconSize.md} />}
+                  label="Expliquer chaque suggestion"
+                  hint="Une courte explication sous la suggestion choisie"
+                  checked={preference.hints}
+                  onToggle={preference.toggleHints}
+                />
+              </div>
             </div>
             {(!Object.values(preference.types).some(Boolean) ||
               !preference.enabled) && (
-              <p className={s.notice} role="status">
-                {!Object.values(preference.types).some(Boolean)
-                  ? "Aucun type sélectionné : aucune suggestion ne sera affichée."
-                  : "Les suggestions sont en pause dans cet éditeur."}
+              <p className={`${t.meta} ${s.notice}`} role="status">
+                {!preference.enabled
+                  ? "Les suggestions sont en pause dans cet éditeur."
+                  : "Aucun type sélectionné : aucune suggestion ne sera affichée."}
               </p>
             )}
             <footer className={s.footer}>
-              <span>
+              <span className={t.meta}>
                 {preference.typesOverridden || preference.overridden
                   ? "Personnalisé pour cet éditeur"
                   : "Suit vos réglages généraux"}
               </span>
-              <ControlButton
-                aria-label="Reprendre les réglages généraux"
-                disabled={!preference.typesOverridden && !preference.overridden}
-                onClick={preference.resetEditor}
-              >
-                <RotateCcw size={14} /> Réinitialiser
-              </ControlButton>
+              <span className={s.footerActions}>
+                <ControlButton
+                  size="row"
+                  variant="quiet"
+                  icon={<RestartIcon size={iconSize.md} />}
+                  aria-label="Reprendre les réglages généraux"
+                  disabled={!preference.typesOverridden && !preference.overridden}
+                  onClick={preference.resetEditor}
+                >
+                  Réinitialiser
+                </ControlButton>
+                <ControlLink
+                  href="/settings?tab=learning"
+                  variant="quiet"
+                  size="row"
+                  icon={<SettingsIcon size={iconSize.md} />}
+                  aria-label="Tous les réglages des suggestions"
+                >
+                  Tous les réglages
+                </ControlLink>
+              </span>
             </footer>
           </div>,
           document.body,

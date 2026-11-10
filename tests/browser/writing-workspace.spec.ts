@@ -304,11 +304,12 @@ test("French accent keys insert at the cursor, replace selections and save the d
  const word=title.locator(".interactive-word").filter({hasText:/^demande$/});
  await expect(word).toHaveCount(1);await word.hover();await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();await word.click();
  const actions=page.getByRole("dialog",{name:"Actions pour demande",exact:true});await expect(actions).toBeVisible();await expect(actions.getByRole("button",{name:/Ajouter/})).toBeEnabled();await actions.getByRole("button",{name:"Fermer les actions du mot",exact:true}).click();
- const typography=await word.evaluate(el=>({padding:getComputedStyle(el).padding,underline:getComputedStyle(el).textDecorationLine,border:getComputedStyle(el).borderBottomWidth,font:getComputedStyle(el).fontWeight,heading:getComputedStyle(el.closest("h4")!).fontWeight}));expect(typography.padding).toBe("0px");expect(typography.underline).toBe("none");expect(typography.border).toBe("0px");expect(typography.font).toBe(typography.heading);
+ const typography=await word.evaluate(el=>({padding:getComputedStyle(el).padding,underline:getComputedStyle(el).textDecorationLine,border:getComputedStyle(el).borderBottomWidth,font:getComputedStyle(el).fontWeight,heading:getComputedStyle(el.closest("h3")!).fontWeight}));expect(typography.padding).toBe("0px");expect(typography.underline).toBe("none");expect(typography.border).toBe("0px");expect(typography.font).toBe(typography.heading);
  await panel.getByRole("button",{name:"Quand l’utiliser · exemple",exact:true}).click();
  const usage=panel.getByText("Pour annoncer poliment votre objectif dans un message professionnel.",{exact:true});await expect(usage.locator(".interactive-word").filter({hasText:/^objectif$/})).toHaveCount(1);
  await panel.getByRole("button",{name:"Structures à retenir",exact:true}).click();await expect(panel.getByRole("heading",{name:"Une demande claire",exact:true}).locator(".interactive-word").filter({hasText:/^demande$/})).toHaveCount(1);
- for(const name of ["Quand l’utiliser · exemple","Structures à retenir"]){const btn=panel.getByRole("button",{name,exact:true});expect(await btn.innerText()).toBe("");const geometry=await btn.evaluate(el=>{const rect=el.getBoundingClientRect();const heading=el.previousElementSibling!.getBoundingClientRect();return {button:rect.top+rect.height/2,heading:heading.top+heading.height/2};});expect(Math.abs(geometry.button-geometry.heading)).toBeLessThan(2);}
+ // 12.5: each fold is one row named by what it reveals, its whole surface the button.
+ for(const name of ["Quand l’utiliser · exemple","Structures à retenir"]){const btn=panel.getByRole("button",{name,exact:true});expect(await btn.innerText()).toContain(name);await expect(btn).toHaveAttribute("aria-expanded","true");}
  await page.screenshot({path:"test-results/writing-lookup-spacing.png"});
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:"test-results/writing-lookup-spacing-mobile.png",fullPage:true});
  });
@@ -339,4 +340,4 @@ function sampleAttempt(){
   const feedback={schemaVersion:2,estimatedCefr:"B1",estimatedNclc:5,scoreGrammar:70,scoreVocabulary:70,scoreCoherence:70,taskAchievement:"Une demande claire.",summary:"Quelques points à revoir.",criteria:Object.fromEntries(["task","register","coherence","vocabulary","accuracy"].map(key=>[key,{score:14,explanation:"La demande est claire.",evidence:"rendez-vous"}])),requirements:[{requirement:"Demander un rendez-vous",status:"met",evidence:"rendez-vous"}],corrections,connectorAudit:"Une progression simple.",nextSteps:["Relisez les accords."],rewrite:"Je souhaiterais un rendez-vous."};
   const attempt={id:"correction-fixture",promptId:"fixture",userText:source,wordCount:8,estimatedCefr:"B1",scoreGrammar:70,scoreVocabulary:70,scoreCoherence:70,feedbackJson:JSON.stringify(feedback),submittedAt:new Date().toISOString()};
   return attempt;
-}
+}

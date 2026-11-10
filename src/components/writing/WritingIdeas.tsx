@@ -1,113 +1,70 @@
 "use client";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Lightbulb } from "lucide-react";
 import type { AssistContent } from "@/lib/writing/assistance";
 import { ideaCards } from "@/lib/writing/presentation";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
-import TooltipButton from "@/components/ui/TooltipButton";
-import s from "./WritingAssistance.module.css";
+import { ExpressionIcon, iconSize } from "@/components/ui/icons";
+import t from "@/components/ui/Type.module.css";
+import { AidFold, AidSteps } from "./AidParts";
+import a from "./WritingAids.module.css";
 
+/** « Idées »: one idea at a time, what it brings, and a possible wording behind a fold. */
 export default function WritingIdeas({ content }: { content: AssistContent }) {
   const cards = ideaCards(content);
   const [active, setActive] = useState(0),
     [details, setDetails] = useState(false);
   const card = cards[active];
+  const move = (index: number) => {
+    setActive(index);
+    setDetails(false);
+  };
   return (
-    <div className={s.learningDeck}>
-      <p className={s.learningHint}>
+    <div className={a.deck}>
+      <p className={t.meta}>
         <InteractiveText text="Choisissez une piste utile, puis développez-la avec vos propres détails." />
       </p>
-      <div className={s.flashcardToolbar}>
-        <TooltipButton
-          tooltip="Idée précédente"
-          aria-label="Idée précédente"
-          disabled={active === 0}
-          onClick={() => {
-            setActive(active - 1);
-            setDetails(false);
-          }}
-        >
-          <ChevronLeft size={18} />
-        </TooltipButton>
-        <span aria-live="polite">
-          {active + 1} / {cards.length}
-        </span>
-        <TooltipButton
-          tooltip="Idée suivante"
-          aria-label="Idée suivante"
-          disabled={active === cards.length - 1}
-          onClick={() => {
-            setActive(active + 1);
-            setDetails(false);
-          }}
-        >
-          <ChevronRight size={18} />
-        </TooltipButton>
-      </div>
-      <nav className={s.formulaIndex} aria-label="Choisir une idée">
-        {cards.map((idea, index) => (
-          <TooltipButton
-            key={index}
-            tooltip={idea.title || `Piste ${index + 1}`}
-            aria-label={`Idée ${index + 1}`}
-            aria-current={active === index ? "step" : undefined}
-            onClick={() => {
-              setActive(index);
-              setDetails(false);
-            }}
-          >
-            {index + 1}
-          </TooltipButton>
-        ))}
-      </nav>
+      <AidSteps
+        count={cards.length}
+        active={active}
+        onChange={move}
+        name="Choisir une idée"
+        stepName={(index) => `Idée ${index + 1}`}
+        stepTooltip={(index) => cards[index]?.title || `Piste ${index + 1}`}
+        previousLabel="Idée précédente"
+        nextLabel="Idée suivante"
+      />
       {card && (
-        <section className={s.ideaLearningCard}>
-          <span className={s.formulaEyebrow}>
-            <InteractiveText text="UNE PISTE POSSIBLE" />
-          </span>
+        <section key={active} className={`${a.card} motion-step-forward`} aria-label={`Idée ${active + 1}`}>
           {card.title && (
-            <>
-              <h3>
-                <InteractiveText text={card.title} />
-              </h3>
-              <div className={s.ideaDivider} aria-hidden="true" />
-            </>
+            <h3 className={`${t.body} ${a.cardTitle}`}>
+              <InteractiveText text={card.title} />
+            </h3>
           )}
-          <p>
+          <p className={t.body}>
             <InteractiveText text={card.proposal} />
           </p>
           {card.benefit && (
-            <div className={s.ideaBenefit}>
-              <strong>
+            <div className={a.note}>
+              <span className={t.label}>
                 <InteractiveText text="Ce que cela apporte" />
-              </strong>
-              <p>
+              </span>
+              <p className={t.body}>
                 <InteractiveText text={card.benefit} />
               </p>
             </div>
           )}
           {card.example && (
-            <>
-              <div className={s.formulaDetailControl}>
-                <h4>
-                  <InteractiveText text="Pour développer cette idée" />
-                </h4>
-                <TooltipButton
-                  className={s.aidTool}
-                  tooltip="Voir une formulation possible"
-                  aria-label="Voir une formulation possible"
-                  aria-expanded={details}
-                  onClick={() => setDetails(!details)}
-                >
-                  <Lightbulb size={18} />
-                </TooltipButton>
-              </div>
-              {details && (
-                <blockquote className={s.learningExample}>
-                  <InteractiveText text={card.example} />
-                </blockquote>
-              )}
-            </>
+            <AidFold
+              label="Voir une formulation possible"
+              hint="Pour développer cette idée"
+              icon={<ExpressionIcon size={iconSize.md} />}
+              open={details}
+              onToggle={() => setDetails(!details)}
+            >
+              <blockquote className={`${t.body} ${a.quote}`} lang="fr">
+                <InteractiveText text={card.example} />
+              </blockquote>
+            </AidFold>
           )}
         </section>
       )}
