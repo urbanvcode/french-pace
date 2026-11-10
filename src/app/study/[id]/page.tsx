@@ -210,7 +210,7 @@ export default async function Study({
           words={lesson.vocabularies}
           connectors={lesson.connectors}
           missingParts={missingParts}
-          layout={desk === "focus" ? "focus" : desk === "margin" ? "margin" : "desk"}
+          layout={mode === "reading" && desk !== "classic" ? "focus" : "desk"}
         />
         )}
         {lesson.quizQuestions.length > 0 && (
