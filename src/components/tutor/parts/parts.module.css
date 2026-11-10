@@ -179,6 +179,13 @@
   display: grid;
   gap: 8px;
 }
+.correctMark {
+  display: inline-block;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
 .quizWhy {
   margin: 4px 0 0;
   color: var(--ink);

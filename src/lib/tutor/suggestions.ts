@@ -107,6 +107,8 @@ export function readNext(value: unknown, parts: readonly TutorPart[], limits: Ne
       steps.push({ kind: "action", action });
       continue;
     }
+    // Only the two kinds: anything else the model invents is left out.
+    if (item.kind !== "reply") continue;
     const parsed = stepSchema.safeParse({ kind: "reply", text: tidyLine(item.text), intent: item.intent });
     if (!parsed.success) continue;
     const key = comparable(parsed.data.text);

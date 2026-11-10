@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import AnswerRow, { type AnswerState } from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
+import LottieMark from "@/components/ui/LottieMark";
 import {
   ActivityIcon,
   ContinueIcon,
@@ -233,6 +234,8 @@ function QuizPart({ part }: { part: Extract<TutorPart, { kind: "quiz" }> }) {
       </div>
       {checked && (
         <p className={`${s.quizWhy} motion-fade-in`} data-quiz-why>
+          {/* Right answers only: the green Éclosion, played once. */}
+          {picked === part.answer && <LottieMark name="correct" className={s.correctMark} />}
           <Words text={part.why} />
         </p>
       )}
