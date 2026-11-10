@@ -5,58 +5,75 @@
   color: var(--ink);
 }
 
-/* The score, once */
+/* The score, once (quiz results catch-up): a ring in the quiz's competence colour leads, the count
+ * and what to look at beside it. The ring's colour is the competence's, never green. */
 .summary {
+  position: relative;
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 .summaryTitle {
   color: var(--ink-muted);
-  font-size: var(--type-md);
-  font-weight: 500;
+  font-size: var(--type-sm);
+  font-weight: 600;
 }
 .score {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-3);
+  gap: var(--space-3) var(--space-5);
+}
+.scoreText {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: min(100%, 14rem);
+}
+.percent {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--ink);
+}
+.percent small {
+  font-size: var(--type-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 .scoreMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-6);
-  height: var(--space-6);
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: calc(var(--space-7) * 2 + var(--space-4));
+  height: calc(var(--space-7) * 2 + var(--space-4));
+  border: 2px dashed var(--line-strong);
   border-radius: var(--r-circle);
-  background: var(--state-correct-soft);
-  color: var(--state-correct-ink);
-}
-.scoreMark[data-none] {
-  background: var(--surface-soft);
   color: var(--ink-muted);
 }
 .scoreValue {
-  font-size: var(--type-5xl);
+  font-size: var(--type-4xl);
   font-weight: 600;
-  letter-spacing: -1px;
+  letter-spacing: -0.02em;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .scoreTotal {
   color: var(--ink-muted);
-  font-size: var(--type-3xl);
+  font-size: var(--type-xl);
   font-weight: 500;
-  letter-spacing: -0.5px;
+  letter-spacing: 0;
 }
 .scoreCaption {
   color: var(--ink-muted);
-  font-size: var(--type-base);
+  font-size: var(--type-sm);
 }
 .headline {
+  margin-top: var(--space-1);
   font-size: var(--type-base);
   line-height: 1.5;
 }
 .badges {
   display: flex;
+  margin-top: var(--space-1);
   flex-wrap: wrap;
   gap: var(--space-2);
   list-style: none;
