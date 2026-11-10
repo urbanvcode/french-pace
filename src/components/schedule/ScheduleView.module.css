@@ -294,6 +294,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
+  /* A new day slides in from the side (motion-step-forward): clip that sideways, never the page,
+     with room for the panels' shadows. */
+  overflow-x: clip;
+  overflow-clip-margin: var(--space-3);
 }
 .session {
   min-width: 0;

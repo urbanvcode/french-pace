@@ -632,7 +632,20 @@ test("every width and theme: no sideways scroll, every feature reachable", async
         await page.getByRole("tab", { name: view, exact: true }).click();
         if (view === "Semaine") await page.locator("[data-part=week-day]").first().click();
         await page.waitForTimeout(500);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${theme} ${width} ${view}`).toBe(true);
+        // Read first, before anything that could make the page lay out again (a transient overflow,
+        // such as a day sliding in, would vanish); then name what sticks out, for the report.
+        const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+        const wide = fits
+          ? []
+          : await page.evaluate(() =>
+              [`scrollWidth ${document.documentElement.scrollWidth}`].concat(
+                [...document.querySelectorAll("body *:not(.page-wash *)")]
+                  .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
+                  .slice(0, 8)
+                  .map((el) => `${el.tagName.toLowerCase()}[${el.getAttribute("data-part") || String(el.className).slice(0, 40)}] right ${Math.round(el.getBoundingClientRect().right)}`),
+              ),
+            );
+        expect(fits, `${theme} ${width} ${view}: wider than the page: ${wide.join(", ")}`).toBe(true);
         if (shots) {
           const height = await page.evaluate(() => document.documentElement.scrollHeight);
           await page.addStyleTag({ content: `.page-wash { position: absolute !important; height: ${height}px !important; }` });
