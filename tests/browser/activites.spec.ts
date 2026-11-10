@@ -77,7 +77,9 @@ test("validated cards show their tick, and the done range lists them", async ({ 
   await open(page);
   await page.getByRole("tab", { name: "Validées", exact: true }).click();
   const done = page.locator(`${GRID} article[data-state="done"]`).first();
-  await expect(done).toContainText("Validée");
+  // The filled tick says it; the date it was validated sits in the meta line, no « Validée » pill.
+  await expect(done).toContainText("Validée le");
+  await expect(done.locator("[class*=Badge]").filter({ hasText: /^Validée$/ })).toHaveCount(0);
   await expect(done.getByRole("button", { name: /^Marquer comme non terminée/ })).toHaveAttribute("aria-pressed", "true");
   await expect(done.getByRole("button", { name: /^Revoir : / })).toBeVisible();
 });
@@ -93,7 +95,7 @@ test("one main action per card; report and delete wait in a capsule until hover 
   await withReport.getByRole("button", { name: /^Voir le dernier bilan/ }).focus();
   await expect.poll(() => capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
   for (const article of await page.locator(`${GRID} article`).all())
-    await expect(article.locator("footer").getByRole("button").filter({ hasText: /\S/ })).toHaveCount(1);
+    await expect(article.locator("footer").getByRole("button", { name: /^(Commencer|Reprendre|Réessayer|Ouvrir|Revoir) : / })).toHaveCount(1);
 });
 
 test("validating a card blooms once and saves for real", async ({ page }) => {
@@ -585,7 +587,7 @@ test("keyboard: the switch, the tabs and every card's actions are reachable, foc
   await expect(ring).toBeFocused();
   expect(await ring.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
   // On through the name (its words are focusable for their cards) to the card's main action.
-  const main = first.locator("footer").getByRole("button").filter({ hasText: /\S/ });
+  const main = first.locator("footer").getByRole("button", { name: /^(Commencer|Reprendre|Réessayer|Ouvrir|Revoir) : / });
   for (let i = 0; i < 12 && !(await main.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => !!document.activeElement?.closest("article"))).toBe(true);
@@ -620,3 +622,74 @@ for (const theme of ["light", "dark"] as const)
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
     });
+
+
+/* ---- The card's action, three takes for the user's pick, and the finished card (12.15) ---- */
+
+for (const [take, name] of [["a", "round"], ["b", "pill"], ["c", "card"]] as const)
+  test(`the card's action, take ${take} (${name}): one action per card, the card itself opens it, the list follows`, async ({ page }) => {
+    await prepare(page, "light");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/flashcards?action=${take}`);
+    await expect(page.locator(GRID)).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Échantillon · action des cartes" }).getByRole("tab", { selected: true })).toContainText(`${take} ·`);
+    const card = page.locator(`${GRID} article[data-state="today"]`).first();
+    await expect(card).toHaveAttribute("data-action", name);
+    // Never a charcoal primary on a card.
+    expect(await card.locator("footer button").evaluateAll((buttons) => buttons.filter((b) => /primary/.test(b.className)).length)).toBe(0);
+    const action = card.locator("footer").getByRole("button", { name: /^Commencer : / });
+    if (take === "c") {
+      await expect(action).toHaveCount(0);
+      const arrow = card.locator("footer svg.lucide-arrow-up-right");
+      expect(Number(await arrow.evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
+      await card.hover();
+      await expect.poll(() => arrow.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+    } else {
+      await expect(action).toBeVisible();
+      if (take === "b") await expect(action).toHaveText("Commencer");
+      // The tinted control reads (its label, or its icon against its own fill).
+      const low = (await measureTextContrast(page, [GRID])).filter((r) => r.ratio < r.needs);
+      expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+    }
+    // The list's rows follow the same take.
+    await page.getByRole("tab", { name: "Vue liste" }).click();
+    const row = page.locator("[data-activity-table] tbody tr").first();
+    if (take === "c") await expect(row.getByRole("button", { name: /^(Ouvrir|Reprendre) l’activité/ })).toHaveCount(0);
+    else await expect(row.getByRole("button", { name: /^(Ouvrir|Reprendre) l’activité/ })).toHaveCount(1);
+    await expectConformance(page, SCOPE, [{ name: `take ${take}, list` }]);
+    await page.getByRole("tab", { name: "Vue cartes" }).click();
+    await expectConformance(page, SCOPE, [{ name: `take ${take}, cards` }]);
+    // The whole card opens its activity.
+    await page.mouse.move(0, 0);
+    const box = (await card.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + 70);
+    await expect(page).toHaveURL(/schedule=.*activity=/);
+  });
+
+for (const theme of ["light", "dark"] as const)
+  test(`a finished card recedes, still reads, and comes back on hover: ${theme}`, async ({ page }) => {
+    await open(page, theme);
+    await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
+    await page.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement");
+    await page.mouse.move(0, 0);
+    const done = page.locator(`${GRID} article[data-state="done"]`).first();
+    const todo = page.locator(`${GRID} article:not([data-state="done"])`).first();
+    await expect(done).toBeVisible();
+    await expect(todo).toBeVisible();
+    // No whole-card fading.
+    expect(await done.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+    // Its surface carries less of its colour than a card still to do (the tint's share is zero at rest).
+    const share = (el: Element) => getComputedStyle(el).getPropertyValue("--panel-tint-share").trim();
+    expect(await done.evaluate(share)).toBe("0%");
+    expect(await todo.evaluate(share)).not.toBe("0%");
+    // Its name is in the quiet ink, and still reads at 4.5.
+    const ink = (el: Element) => getComputedStyle(el.querySelector("h3")!).color;
+    const quiet = await done.evaluate(ink);
+    expect(quiet).not.toBe(await todo.evaluate(ink));
+    const low = (await measureTextContrast(page, [`${GRID} article[data-state="done"]`])).filter((r) => r.ratio < r.needs);
+    expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
+    // Hover brings it back to full strength.
+    await done.hover();
+    await expect.poll(() => done.evaluate(share)).not.toBe("0%");
+    await expect.poll(() => done.evaluate(ink)).not.toBe(quiet);
+  });

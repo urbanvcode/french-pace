@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Badge from "@/components/ui/Badge";
 import Chip, { AttachedChip } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
@@ -22,6 +22,7 @@ import {
   CorrectIcon,
   DeleteIcon,
   FilterIcon,
+  GoIcon,
   ListIcon,
   NextIcon,
   OptionsIcon,
@@ -46,7 +47,7 @@ import { formatDate, formatMinutes, localDate } from "@/lib/schedule/planner";
 import { studentActivityCopy } from "@/lib/schedule/student-copy";
 import { skills, type SkillId } from "@/lib/skill-appearance";
 import { useGlide } from "@/lib/use-glide";
-import ActivityCard, { activityCardGrid, cardState, stateMarks, type ActivityTask } from "./ActivityCard";
+import ActivityCard, { activityCardGrid, cardState, stateMarks, type ActivityTask, type CardAction } from "./ActivityCard";
 import TickRing from "@/components/ui/TickRing";
 import OnDemandActivity from "./OnDemandActivity";
 import s from "./ActivityCollection.module.css";
@@ -94,6 +95,10 @@ export default function ActivityCollection({
   onDelete: (task: Task) => Promise<void>;
 }) {
   const router = useRouter();
+  const address = useSearchParams();
+  // Dev only, for the user's pick (12.15): ?action=a|b|c shows each take of the card's action.
+  const takes: Record<string, CardAction> = { a: "round", b: "pill", c: "card" };
+  const take: CardAction = (process.env.NODE_ENV !== "production" && takes[address.get("action") || ""]) || "round";
   const { confirm, confirmDialog } = useConfirmDialog();
   const [view, setView] = useState<"cards" | "list">("cards");
   const [range, setRange] = useState<Range>("due"),
@@ -360,9 +365,30 @@ export default function ActivityCollection({
             )}
           </ControlGroup>
         )}
-        <ControlButton variant="icon" emphasis tooltip={launch} aria-label={`${launch} : ${title}`} onClick={() => router.push(linkOf(task))}>
-          {task.resumeAttemptId ? <ContinueIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
-        </ControlButton>
+        {take === "card" ? (
+          <GoIcon size={iconSize.md} aria-hidden="true" className={s.rowArrow} />
+        ) : take === "pill" ? (
+            <ControlButton
+              variant="secondary"
+              size="row"
+              className={task.activity.checked ? s.rowQuiet : s.rowPill}
+              aria-label={`${launch} : ${title}`}
+              icon={task.resumeAttemptId ? <ContinueIcon size={iconSize.sm} /> : <PlayIcon size={iconSize.sm} />}
+              onClick={() => router.push(linkOf(task))}
+            >
+              {task.activity.checked ? "Revoir" : task.resumeAttemptId ? "Reprendre" : "Commencer"}
+            </ControlButton>
+          ) : (
+            <ControlButton
+              variant="icon"
+              className={task.activity.checked ? s.rowQuiet : s.rowRound}
+              tooltip={launch}
+              aria-label={`${launch} : ${title}`}
+              onClick={() => router.push(linkOf(task))}
+            >
+              {task.resumeAttemptId ? <ContinueIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
+            </ControlButton>
+          )}
       </span>
     );
   };
@@ -380,6 +406,25 @@ export default function ActivityCollection({
   ];
   return (
     <section className={s.collection} aria-label="Activités planifiées">
+      {process.env.NODE_ENV !== "production" && (
+        <div className={s.devTakes}>
+          <Tabs<"a" | "b" | "c">
+            label="Échantillon · action des cartes"
+            value={take === "pill" ? "b" : take === "card" ? "c" : "a"}
+            onChange={(next) => {
+              const params = new URLSearchParams(address.toString());
+              params.set("action", next);
+              router.replace(`?${params.toString()}`, { scroll: false });
+            }}
+            items={[
+              { id: "a", label: "a · Rond" },
+              { id: "b", label: "b · Pastille" },
+              { id: "c", label: "c · La carte" },
+            ]}
+          />
+          <span className={t.meta}>Échantillon (développement seulement) : l’action des cartes et des lignes.</span>
+        </div>
+      )}
       {confirmDialog}
       <ErrorMessage message={error} />
       <div className={s.bar}>
@@ -595,6 +640,7 @@ export default function ActivityCollection({
         <div className={activityCardGrid} ref={grid} data-activity-grid>
           {rows.map((task, index) => (
             <ActivityCard
+              action={take}
               key={`${task.scheduleId}:${task.activity.id}`}
               task={task}
               today={today}
@@ -622,7 +668,7 @@ export default function ActivityCollection({
             }}
             actions={rowActions}
             rowId={(task) => `activity-row-${task.scheduleId}-${task.activity.id}`}
-            rowData={(task) => ({ "data-state": cardState(task, today) })}
+            rowData={(task) => ({ "data-state": cardState(task, today), "data-skill": skillOf(task.activity.skill) })}
             empty={null}
           />
         </Surface>

@@ -17,10 +17,12 @@ import {
   DeleteIcon,
   DurationIcon,
   LoadingIcon,
+  GoIcon,
   OpenIcon,
   PartialIcon,
   PlayIcon,
   ReportIcon,
+  RevealIcon as ReviewIcon,
   RestartIcon,
   TodayIcon,
   UpcomingIcon,
@@ -53,6 +55,8 @@ export type ActivityTask = {
   lastCorrectedAt?: string | null;
   checkedAt?: string | null;
 };
+
+export type CardAction = "round" | "pill" | "card";
 
 /** What a card shows first, from the most pressing. */
 export type CardState = "done" | "failed" | "generating" | "progress" | "overdue" | "today" | "planned";
@@ -94,7 +98,11 @@ export default function ActivityCard({
   pending,
   onToggle,
   onDelete,
+  action: take = "round",
 }: {
+  /** How the card offers its activity (12.15, three takes for the user's pick): a round button in
+   * the competence's colour, a small tinted pill with the word, or the card itself with an arrow. */
+  action?: CardAction;
   task: ActivityTask;
   today: string;
   order: number;
@@ -119,7 +127,7 @@ export default function ActivityCard({
         : state === "progress"
           ? { label: "Reprendre", icon: ContinueIcon }
           : state === "done"
-            ? { label: "Revoir", icon: OpenIcon }
+            ? { label: "Revoir", icon: ReviewIcon }
             : { label: "Commencer", icon: PlayIcon };
   const recent =
     task.lastAttemptedAt && (!task.checkedAt || task.lastAttemptedAt > task.checkedAt)
@@ -145,6 +153,7 @@ export default function ActivityCard({
       data-skill={skill}
       data-state={state}
       data-custom={task.custom || undefined}
+      data-action={take}
       aria-label={copy.heading}
       onClick={(event: MouseEvent) => {
         const target = event.target as Element;
@@ -154,7 +163,7 @@ export default function ActivityCard({
     >
       <Motif className={s.motif} aria-hidden="true" />
       <div className={s.top}>
-        <SkillMark skill={skill} size="md" />
+        <SkillMark skill={skill} size="md" quiet={state === "done"} />
         <span className={s.kind}>
           <span className={t.label}>{skills[skill].shortLabel}</span>
           <span className={t.meta}>{a.cefrLevel || "Français général"}</span>
@@ -183,9 +192,12 @@ export default function ActivityCard({
       {copy.context && <p className={`${t.meta} ${s.context}`}>{copy.context}</p>}
       {summary && <p className={`${t.body} ${s.summary}`}>{summary}</p>}
       <div className={s.state}>
-        <Badge tone={badge.tone} icon={<Icon size={iconSize.sm} className={state === "generating" ? s.turning : undefined} aria-hidden="true" />}>
-          {badge.label}
-        </Badge>
+        {/* Done: the filled tick and the quieter card say it; no « Validée » pill as well. */}
+        {state !== "done" && (
+          <Badge tone={badge.tone} icon={<Icon size={iconSize.sm} className={state === "generating" ? s.turning : undefined} aria-hidden="true" />}>
+            {badge.label}
+          </Badge>
+        )}
         {task.custom && (
           <Badge icon={<AddIcon size={iconSize.sm} aria-hidden="true" />}>À la demande</Badge>
         )}
@@ -209,7 +221,6 @@ export default function ActivityCard({
               {task.reportAttemptId && (
                 <ControlButton
                   variant="icon"
-                  size="row"
                   tooltip="Voir le dernier bilan"
                   aria-label={`Voir le dernier bilan : ${copy.heading}`}
                   onClick={() => router.push(`${href}&attempt=${encodeURIComponent(task.reportAttemptId!)}&report=1`)}
@@ -220,7 +231,6 @@ export default function ActivityCard({
               {onDelete && (
                 <ControlButton
                   variant="icon"
-                  size="row"
                   danger
                   tooltip="Supprimer l’activité personnalisée"
                   aria-label={`Supprimer l’activité personnalisée : ${copy.heading}`}
@@ -232,15 +242,31 @@ export default function ActivityCard({
               )}
             </ControlGroup>
           )}
-          <ControlButton
-            variant={state === "done" ? "secondary" : "primary"}
-            size="row"
-            icon={<ActionIcon size={iconSize.md} />}
-            aria-label={`${action.label} : ${copy.heading}`}
-            onClick={() => router.push(open)}
-          >
-            {action.label}
-          </ControlButton>
+          {take === "round" && (
+            <ControlButton
+              variant="icon"
+              size="row"
+              className={state === "done" ? s.actionQuiet : s.actionRound}
+              tooltip={action.label}
+              aria-label={`${action.label} : ${copy.heading}`}
+              onClick={() => router.push(open)}
+            >
+              <ActionIcon size={iconSize.md} />
+            </ControlButton>
+          )}
+          {take === "pill" && (
+            <ControlButton
+              variant="secondary"
+              size="row"
+              className={state === "done" ? s.actionQuiet : s.actionPill}
+              icon={<ActionIcon size={iconSize.sm} />}
+              aria-label={`${action.label} : ${copy.heading}`}
+              onClick={() => router.push(open)}
+            >
+              {action.label}
+            </ControlButton>
+          )}
+          {take === "card" && <GoIcon size={iconSize.md} aria-hidden="true" className={s.arrow} />}
         </span>
       </footer>
     </Surface>

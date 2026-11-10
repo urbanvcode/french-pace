@@ -213,3 +213,89 @@
 :global(html[data-reduced-motion="true"]) .card:focus-within .motif {
   transform: rotate(-12deg);
 }
+
+/* The card's action, three takes for the user's pick (12.15). Each sits at the row height, beside the
+ * capsule. a: a round button in the competence's colour; b: a small pill tinted with it, its ink;
+ * c: no button, the whole card is the action, with an arrow on hover and focus. */
+.actionRound.actionRound {
+  border-color: color-mix(in srgb, var(--card-skill) 30%, transparent);
+  background: color-mix(in srgb, var(--card-skill) 14%, var(--surface-card));
+  color: var(--card-skill);
+}
+.actionRound.actionRound:hover {
+  background: color-mix(in srgb, var(--card-skill) 22%, var(--surface-card));
+}
+.actionPill.actionPill {
+  /* The shared dark rule paints a secondary button with these, so the tint holds in both themes. */
+  --paper: color-mix(in srgb, var(--card-skill) 14%, var(--surface-card));
+  --line: color-mix(in srgb, var(--card-skill) 30%, transparent);
+  min-height: var(--control-capsule-icon);
+  padding-inline: var(--space-3);
+  border-color: color-mix(in srgb, var(--card-skill) 30%, transparent);
+  background: color-mix(in srgb, var(--card-skill) 12%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+}
+.actionPill.actionPill svg {
+  color: var(--card-skill);
+}
+.actionPill.actionPill:hover {
+  background: color-mix(in srgb, var(--card-skill) 20%, var(--surface-card));
+}
+/* A finished card's action is the quiet one: neutral, never a primary. */
+.actionQuiet.actionQuiet {
+  background: transparent;
+  color: var(--ink-muted);
+}
+.arrow {
+  color: var(--card-skill);
+  opacity: 0;
+  transform: translate(calc(-1 * var(--space-1)), var(--space-1));
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.card:hover .arrow,
+.card:focus-within .arrow {
+  opacity: 1;
+  transform: none;
+}
+.card[data-state="done"] .arrow {
+  color: var(--ink-muted);
+}
+
+/* Finished: the card recedes and stays readable and usable; hover or focus brings it back. No opacity
+ * on the card (it would fail contrast and dim the focus ring): the tint, motif, shadow and inks step
+ * down, and come back on hover. */
+.card[data-state="done"]:not(:hover):not(:focus-within) {
+  --panel-tint-share: 0%;
+  box-shadow: inset 0 1px 0 var(--material-rim);
+}
+.card[data-state="done"] .motif {
+  color: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.card[data-state="done"]:not(:hover):not(:focus-within) .kind > :first-child,
+.card[data-state="done"]:not(:hover):not(:focus-within) .summary {
+  color: var(--ink-muted);
+}
+.card[data-state="done"] {
+  transition:
+    box-shadow var(--motion-base) var(--motion-ease),
+    background var(--motion-base) var(--motion-ease);
+}
+.card[data-state="done"] .name,
+.card[data-state="done"] .kind > :first-child {
+  transition: color var(--motion-base) var(--motion-ease);
+}
+.card[data-state="done"]:hover .name,
+.card[data-state="done"]:focus-within .name {
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrow,
+  .card[data-state="done"],
+  .card[data-state="done"] .name,
+  .card[data-state="done"] .kind > :first-child {
+    transition: none;
+  }
+}
