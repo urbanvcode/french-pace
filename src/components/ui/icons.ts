@@ -5,6 +5,7 @@
  */
 import {
   Rocket,
+  Reply,
   Blocks,
   ClipboardList,
   ScanSearch,
@@ -454,3 +455,5 @@ export const SpotErrorIcon = ScanSearch;
 export const RegisterIcon = Drama;
 export const WordFamilyIcon = Network;
 export const DictationIcon = Ear;
+/* The tutor asked something: the answers to pick. */
+export const ReplyChoiceIcon = Reply;

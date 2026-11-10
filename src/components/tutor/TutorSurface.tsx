@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
-import { AddIcon, CloseIcon, ExpandIcon, HistoryIcon, iconSize } from "@/components/ui/icons";
+import { AddIcon, CloseIcon, ContinueIcon, GoIcon as ActionsIcon, ExpandIcon, HistoryIcon, ReplyChoiceIcon as AnswerIcon, iconSize } from "@/components/ui/icons";
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
 import { motionMs } from "@/lib/motion";
 import { usePlaceGlide } from "@/lib/use-glide";
@@ -229,11 +229,33 @@ export default function TutorSurface({
             <div className={s.dock} ref={dock}>
               {notices}
               {liveNext && (liveNext.choices.length > 0 || liveNext.steps.length > 0) && (
+                // Three kinds, kept apart: the tutor's question waits for an answer first; ideas to go on
+                // are quieter; actions sit on their own.
                 <div className={s.options} key={lastReply?.id} data-live-options>
                   {liveNext.choices.length > 0 && (
-                    <NextChoices choices={liveNext.choices} onSend={send} layout={mini ? "row" : "grid"} />
+                    <section className={s.optionGroup} data-group="answer" aria-label="Votre réponse">
+                      <span className={s.optionLabel}>
+                        <AnswerIcon size={iconSize.sm} /> Votre réponse
+                      </span>
+                      <NextChoices choices={liveNext.choices} onSend={send} layout={mini ? "row" : "grid"} />
+                    </section>
                   )}
-                  <NextSteps next={liveNext} onSend={send} onAction={onAction} order={liveNext.choices.length} />
+                  {liveNext.steps.some((step) => step.kind === "reply") && (
+                    <section className={s.optionGroup} data-group="ideas" aria-label="Pour continuer">
+                      <span className={s.optionLabel}>
+                        <ContinueIcon size={iconSize.sm} /> {liveNext.choices.length ? "Ou bien" : "Pour continuer"}
+                      </span>
+                      <NextSteps next={liveNext} only="reply" layout="chips" onSend={send} onAction={onAction} order={liveNext.choices.length} />
+                    </section>
+                  )}
+                  {liveNext.steps.some((step) => step.kind === "action") && (
+                    <section className={s.optionGroup} data-group="actions" aria-label="Actions">
+                      <span className={s.optionLabel}>
+                        <ActionsIcon size={iconSize.sm} /> Actions
+                      </span>
+                      <NextSteps next={liveNext} only="action" label="Actions" onSend={send} onAction={onAction} order={liveNext.choices.length + 3} />
+                    </section>
+                  )}
                 </div>
               )}
               {composerBox}

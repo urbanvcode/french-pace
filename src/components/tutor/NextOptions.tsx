@@ -121,19 +121,25 @@ export function NextSteps({
   onAction,
   layout = "pills",
   order = 0,
+  only,
+  label = "Pour continuer",
 }: {
   next: NextPart;
   disabled?: boolean;
   onSend: (text: string) => void;
   onAction: OnTutorAction;
-  layout?: "pills" | "cards";
+  layout?: "pills" | "cards" | "chips";
   /** Where they start in the reply's arrival order. */
   order?: number;
+  /** Only the messages to send, or only the actions. */
+  only?: "reply" | "action";
+  label?: string;
 }) {
-  if (!next.steps.length) return null;
+  const steps = only ? next.steps.filter((step) => step.kind === only) : next.steps;
+  if (!steps.length) return null;
   return (
-    <div className={s.steps} data-layout={layout} role="group" aria-label="Pour continuer" data-next-steps>
-      {next.steps.map((step, index) =>
+    <div className={s.steps} data-layout={layout} role="group" aria-label={label} data-next-steps={only ?? "all"}>
+      {steps.map((step, index) =>
         step.kind === "reply" ? (
           <StepButton
             key={step.text}
@@ -168,7 +174,7 @@ function StepButton({
 }: {
   intent: NextIntent;
   text: string;
-  layout: "pills" | "cards";
+  layout: "pills" | "cards" | "chips";
   order: number;
   disabled?: boolean;
   onSend: (text: string) => void;
@@ -176,7 +182,7 @@ function StepButton({
   const Icon = intentIcons[intent];
   return (
     <SurfaceButton
-      className={`${layout === "cards" ? s.stepCard : s.stepPill} motion-enter`}
+      className={`${layout === "cards" ? s.stepCard : layout === "chips" ? s.stepChip : s.stepPill} motion-enter`}
       style={{ "--motion-order": order } as CSSProperties}
       data-intent={intent}
       data-next-step

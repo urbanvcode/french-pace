@@ -55,6 +55,41 @@
     border-color var(--motion-base),
     transform var(--motion-base);
 }
+/* Ideas to go on: quiet chips, lighter than the answers above them. */
+.stepChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.3;
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base);
+}
+.stepChip .stepMark {
+  width: auto;
+  height: auto;
+  background: none;
+}
+.stepChip:hover:not([aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--step-tone) 40%, var(--line));
+  background: var(--surface-card);
+}
+:global(html[data-theme="dark"]) .stepChip {
+  border-color: transparent !important;
+  background: var(--surface-soft) !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .stepChip:hover:not([aria-disabled="true"]) {
+  background: var(--surface-card) !important;
+}
 .stepCard {
   display: flex;
   align-items: flex-start;
