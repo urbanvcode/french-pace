@@ -1,4 +1,8 @@
 {
+  "1.7.16+2": [
+    "Pages introuvables ou en erreur : un message clair en français, avec des chemins de retour.",
+    "« Rechercher partout » et la barre de sélection de texte sont plus simples et plus lisibles."
+  ],
   "1.7.16+1": [
     "Examens : le temps d’entraînement est gardé avec votre essai, la pause reste en pause, et le minuteur vous prévient à 5 min et 1 min."
   ],
