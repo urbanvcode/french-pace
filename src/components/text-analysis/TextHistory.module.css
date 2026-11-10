@@ -1,0 +1,136 @@
+/* The texts' history (12.17): search, mode tabs, quiet rows, several chosen at once, pages. Tokens only. */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.search {
+  flex: 1;
+  min-width: 0;
+}
+.selection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+}
+.count {
+  flex: 1;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.list {
+  display: grid;
+  margin-top: var(--space-3);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+}
+.open:hover {
+  background: var(--surface-soft);
+}
+.row[data-current] .open,
+.row[data-chosen] .open {
+  background: color-mix(in srgb, var(--aura-indigo) 10%, transparent);
+}
+.mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--aura-indigo) 12%, var(--surface-card));
+  color: var(--aura-indigo);
+}
+.mark[data-mode="writing"] {
+  background: color-mix(in srgb, var(--skill-writing) 12%, var(--surface-card));
+  color: var(--skill-writing);
+}
+.copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.copy strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copy span {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.go {
+  color: var(--ink-muted);
+}
+.delete {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.row:hover .delete,
+.row:focus-within .delete {
+  opacity: 1;
+}
+@media (hover: none) {
+  .delete {
+    opacity: 1;
+  }
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  color: var(--ink-muted);
+  text-align: center;
+}
+.empty p {
+  margin: 0;
+}
+.empty strong {
+  color: var(--ink);
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.page {
+  padding: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .delete {
+    transition: none;
+  }
+}

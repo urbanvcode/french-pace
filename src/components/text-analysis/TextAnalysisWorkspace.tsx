@@ -1306,8 +1306,43 @@ export default function TextAnalysisWorkspace() {
             if (item.mode === "reading") void open(item.id);
             else void writingRef.current?.open(item.id);
           }}
+          onDeleteMany={async (items) => {
+            setError("");
+            if (
+              !(await confirm({
+                title: `Supprimer ${items.length} texte${items.length > 1 ? "s" : ""} ?`,
+                message:
+                  "Les analyses et les écrits choisis seront supprimés définitivement. Les mots ajoutés au vocabulaire et votre brouillon sont conservés.",
+                destructive: true,
+              }))
+            )
+              return;
+            let failed = 0;
+            for (const item of items) {
+              try {
+                if (item.mode === "reading") {
+                  await request(`/api/text-analysis/${item.id}`, "DELETE");
+                  if (recordId.current === item.id) {
+                    run.current++;
+                    cardRun.current++;
+                    recordId.current = null;
+                    setRecord(null);
+                    setJob(null);
+                    setPrompt("");
+                  }
+                } else {
+                  await request(`/api/writing/submissions/${item.id}`, "DELETE");
+                  if (writingId === item.id) writingRef.current?.dismissResult();
+                }
+              } catch {
+                failed++;
+              }
+            }
+            await refreshHistory();
+            if (failed) setError(`${failed} texte${failed > 1 ? "s n’ont" : " n’a"} pas pu être supprimé${failed > 1 ? "s" : ""}.`);
+          }}
           onDelete={async (item) => {
-            setHistoryOpen(false);
+            // The history stays open: deleting is part of tidying it (12.17).
             setError("");
             try {
               if (item.mode === "reading") await remove(item.id);
