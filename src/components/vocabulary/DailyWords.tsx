@@ -1463,29 +1463,6 @@ export default function DailyWords({
                       Sans situation choisie : <strong className={d.ink}>{SERIES_CATEGORIES.find((category) => category.id === topicGroup)?.broadTheme}</strong>.
                     </p>
                   )}
-                  <div className={d.situations} aria-label="Situations et idées" role="group">
-                    {topics.length ? (
-                      topics.map((topic, index) => (
-                        <SurfaceButton
-                          key={topic}
-                          className={`${d.situation} motion-enter`}
-                          style={{ "--motion-order": Math.min(index, 10) } as CSSProperties}
-                          aria-pressed={theme === topic}
-                          onClick={() => { chooseTheme(topic); setUseTheme(true); }}
-                        >
-                          {theme === topic ? <SelectedIcon size={iconSize.md} aria-hidden="true" className={d.situationTick} /> : <span className={d.circle} aria-hidden="true" />}
-                          <span>{topic}</span>
-                        </SurfaceButton>
-                      ))
-                    ) : (
-                      <span className={`${t.meta} ${d.muted}`}>Aucune situation trouvée. Votre texte libre sera utilisé comme thème.</span>
-                    )}
-                  </div>
-                  {matchingTopics.length > 8 && (
-                    <ControlButton variant="quiet" size="row" className={d.more} icon={<DisclosureIcon size={iconSize.md} className={showAllTopics ? d.flip : ""} />} onClick={() => setShowAllTopics((value) => !value)}>
-                      {showAllTopics ? "Afficher moins" : `Afficher les ${matchingTopics.length - topics.length} autres situations`}
-                    </ControlButton>
-                  )}
                 </div>
               )}
             </section>
@@ -1536,6 +1513,33 @@ export default function DailyWords({
                 <p className={`${t.meta} ${d.muted}`}>Aucun fournisseur IA direct n’est configuré. Vous pouvez utiliser votre assistant habituel en copiant la demande générée.</p>
               )}
             </aside>
+              {browsing && (
+                <div className={`${d.themeArea} ${d.themeWide} motion-unfold`}>
+                  <div className={d.situations} aria-label="Situations et idées" role="group">
+                    {topics.length ? (
+                      topics.map((topic, index) => (
+                        <SurfaceButton
+                          key={topic}
+                          className={`${d.situation} motion-enter`}
+                          style={{ "--motion-order": Math.min(index, 10) } as CSSProperties}
+                          aria-pressed={theme === topic}
+                          onClick={() => { chooseTheme(topic); setUseTheme(true); }}
+                        >
+                          {theme === topic ? <SelectedIcon size={iconSize.md} aria-hidden="true" className={d.situationTick} /> : <span className={d.circle} aria-hidden="true" />}
+                          <span>{topic}</span>
+                        </SurfaceButton>
+                      ))
+                    ) : (
+                      <span className={`${t.meta} ${d.muted}`}>Aucune situation trouvée. Votre texte libre sera utilisé comme thème.</span>
+                    )}
+                  </div>
+                  {matchingTopics.length > 8 && (
+                    <ControlButton variant="quiet" size="row" className={d.more} icon={<DisclosureIcon size={iconSize.md} className={showAllTopics ? d.flip : ""} />} onClick={() => setShowAllTopics((value) => !value)}>
+                      {showAllTopics ? "Afficher moins" : `Afficher les ${matchingTopics.length - topics.length} autres situations`}
+                    </ControlButton>
+                  )}
+                </div>
+              )}
           </div>
         ))}
       <ErrorMessage message={error} />
@@ -1626,9 +1630,13 @@ export default function DailyWords({
             size="large"
             closeButton
             scrollBody
-            className={d.dialog}
-            icon={<RowMark icon={SeriesIcon} tone="vocabulary" size="lg" />}
-            title={preview.length ? "Choisissez les mots à garder" : "Créer une série"}
+            className={`${d.dialog} ${d.creatorDialog}`}
+            title={
+              <span className={d.dialogTitle}>
+                <RowMark icon={SeriesIcon} tone="vocabulary" />
+                {preview.length ? "Choisissez les mots à garder" : "Créer une série"}
+              </span>
+            }
             description={preview.length ? undefined : "Un sujet, quelques réglages : l’IA compose la série, vous gardez les mots qui vous servent."}
           >
             {builder}
@@ -1687,7 +1695,9 @@ export default function DailyWords({
                       const name = item.title || item.theme;
                       const cut = name.indexOf(" · ");
                       const main = cut > 0 ? name.slice(0, cut) : name;
-                      const sub = cut > 0 ? name.slice(cut + 3) : item.words?.slice(0, 6).join(" · ");
+                      const named = cut > 0 ? name.slice(cut + 3).split(/\s*[,·]\s*/).filter(Boolean) : [];
+                      const shown = (named.length ? named : item.words || []).slice(0, 4);
+                      const more = Math.max(0, item.wordCount - shown.length);
                       return (
                         <Surface as="article" material="panel" padding="none" className={`${d.series} motion-lift`} data-series-item>
                           <Link href={`/vocabulary?mode=daily&set=${encodeURIComponent(item.id)}`} scroll={false} className={d.seriesOpen} data-series-open aria-label={`Ouvrir la série ${name}`}>
@@ -1698,7 +1708,14 @@ export default function DailyWords({
                               <Badge icon={<WordIcon size={iconSize.xs} aria-hidden="true" />}>{item.wordCount} mots</Badge>
                             </span>
                             <span className={d.seriesTitle} title={name} data-series-title>{main}</span>
-                            {sub && <span className={`${t.meta} ${d.seriesSub}`} lang="fr">{sub}</span>}
+                            {!!shown.length && (
+                              <span className={d.seriesWords} lang="fr">
+                                {shown.map((word) => (
+                                  <span key={word} className={d.wordPill}>{word}</span>
+                                ))}
+                                {more > 0 && <span className={`${t.meta} ${d.muted} ${d.morePills}`}>+{more}</span>}
+                              </span>
+                            )}
                           </Link>
                           <span className={d.seriesFoot}>
                             <ControlGroup className={d.seriesActions} aria-label={`Actions pour ${name}`}>

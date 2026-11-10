@@ -209,12 +209,28 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.seriesSub {
-  display: -webkit-box;
+/* The series' words: small quiet pills, like the themes on a word card. */
+.seriesWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.wordPill {
+  max-width: 100%;
   overflow: hidden;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 9%, var(--surface-card));
   color: var(--ink-muted);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  font-size: var(--type-xs);
+  line-height: 1.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.morePills {
+  font-size: var(--type-xs);
 }
 .seriesFoot {
   display: flex;
@@ -269,8 +285,7 @@
   padding-top: 0;
   border-top: 0;
 }
-.list .seriesTitle,
-.list .seriesSub {
+.list .seriesTitle {
   -webkit-line-clamp: 1;
 }
 .list .seriesTitle {
@@ -422,8 +437,6 @@
   /* On its rose tint a chosen chip needs a deeper fill to stand out. */
   --action: color-mix(in srgb, var(--skill-vocabulary) 28%, var(--surface-card));
   --action-hover: color-mix(in srgb, var(--skill-vocabulary) 34%, var(--surface-card));
-  position: sticky;
-  top: 0;
   display: grid;
   gap: var(--space-4);
   padding: var(--space-4);
@@ -488,4 +501,23 @@
   .summary {
     position: static;
   }
+}
+
+/* The creator's window: wide, so the themes spread across rather than down (the user). Its mark
+ * sits beside the title, not above it. */
+.creatorDialog.creatorDialog {
+  width: min(1120px, calc(100vw - 32px));
+}
+.dialogTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.themeWide {
+  grid-column: 1 / -1;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.themeWide .situations {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }

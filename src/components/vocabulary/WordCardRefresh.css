@@ -221,10 +221,14 @@ html body .word-tile-modern .word-tags-row .word-tag-chip {
   white-space: nowrap;
   display: block;
 }
+/* 12.9: the # and the text share one centre line (the user: "not center aligned"). */
+html body .word-tile-modern .word-tags-row .word-tag-chip {
+  line-height: 16px;
+}
 html body .word-tile-modern .word-tags-row .word-tag-chip svg {
-  display: inline;
-  vertical-align: -1px;
-  margin-right: 4px;
+  display: inline-block;
+  vertical-align: middle;
+  margin: -2px 4px 0 0;
 }
 html body .word-tile-modern .word-tile-tag-count {
   align-self: center;
