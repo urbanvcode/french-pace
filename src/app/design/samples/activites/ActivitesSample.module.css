@@ -228,6 +228,10 @@
   }
 }
 @media (max-width: 560px) {
+  /* Both samples' names stay in view on a phone; the idea is in each one's notes below. */
+  .switchNote {
+    display: none;
+  }
   .panel.panel {
     padding: var(--space-4);
   }

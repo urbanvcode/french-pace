@@ -35,7 +35,8 @@ for (const direction of ["a", "b"] as const)
       test(`sample ${direction.toUpperCase()} renders cleanly: ${theme} ${width}`, async ({ page }) => {
         await seedActivities("many");
         const errors = await open(page, direction, theme, width);
-        await expect(page.getByText(`Échantillon ${direction.toUpperCase()}`, { exact: true })).toBeVisible();
+        const switcher = page.getByRole("tablist", { name: "Choisir l’échantillon" });
+        await expect(switcher.getByRole("tab", { name: new RegExp(`^Échantillon ${direction.toUpperCase()}`) })).toHaveAttribute("aria-selected", "true");
         await expect(page.getByRole("heading", { level: 1, name: "Activités" })).toBeVisible();
         if (direction === "a") {
           // The next activity leads: the in-progress one, with « Reprendre ».
@@ -46,13 +47,13 @@ for (const direction of ["a", "b"] as const)
           await expect(page.getByRole("region", { name: "À rattraper" })).toBeVisible();
           await expect(page.getByRole("region", { name: "Toutes les activités" })).toBeVisible();
         } else {
-          await expect(page.getByRole("tab", { name: /Aujourd’hui/ })).toHaveAttribute("aria-selected", "true");
+          await expect(page.getByRole("tablist", { name: "Quelles activités" }).getByRole("tab", { name: /Aujourd’hui/ })).toHaveAttribute("aria-selected", "true");
           await expect(page.getByRole("region", { name: "Grammaire" })).toBeVisible();
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         // B's tab bar scrolls sideways on a phone; text clipped by it would be read against the
         // pixels beyond its edge, so the bar is measured on its own, scrolled to each tab.
-        const tabs = page.getByRole("tablist");
+        const tabs = page.getByRole("tablist", { name: "Quelles activités" });
         const labels = direction === "b" ? await tabs.getByRole("tab").allInnerTexts() : [];
         const clipped = new Set(labels.flatMap((label) => label.split(/\s+/)));
         const low = (await measureTextContrast(page, SCOPE)).filter((r) => r.ratio < r.needs && !(direction === "b" && clipped.has(r.text)));
@@ -64,7 +65,7 @@ for (const direction of ["a", "b"] as const)
             expect(box.x).toBeGreaterThanOrEqual(bar.x - 1);
             expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width + 1);
             const word = (await tab.innerText()).split(/\s+/)[0];
-            const read = (await measureTextContrast(page, ["[role=tablist]"])).filter((r) => r.ratio < r.needs && r.text === word);
+            const read = (await measureTextContrast(page, ["[role=tablist][aria-label='Quelles activités']"])).filter((r) => r.ratio < r.needs && r.text === word);
             expect(read).toEqual([]);
           }
           await tabs.evaluate((el) => (el.scrollLeft = 0));
@@ -91,10 +92,26 @@ for (const theme of ["light", "dark"] as const)
     await open(page, "b", theme, 1440);
     await expectConformance(page, SCOPE, [
       { name: "B at rest" },
-      { name: "B, À rattraper", open: async (p) => p.getByRole("tab", { name: /À rattraper/ }).click() },
+      { name: "B, À rattraper", open: async (p) => p.getByRole("tablist", { name: "Quelles activités" }).getByRole("tab", { name: /À rattraper/ }).click() },
       { name: "B, searched", open: async (p) => p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement") },
     ]);
   });
+
+test("the two samples are one tab apart, and the choice stays in the address", async ({ page }) => {
+  await seedActivities("many");
+  await open(page, "a", "light", 390);
+  const switcher = page.getByRole("tablist", { name: "Choisir l’échantillon" });
+  await expect(switcher).toBeInViewport();
+  // On a phone both tabs fit, with nothing scrolled out of the bar.
+  for (const tab of await switcher.getByRole("tab").all()) await expect(tab).toBeInViewport({ ratio: 1 });
+  await switcher.getByRole("tab", { name: /^Échantillon B/ }).click();
+  await expect(page).toHaveURL(/direction=b/);
+  await expect(page.locator("[data-activites-sample=b]")).toBeVisible();
+  await expect(switcher.getByRole("tab", { name: /^Échantillon B/ })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/direction=a/);
+  await expect(page.locator("[data-activites-sample=a]")).toBeVisible();
+});
 
 test("a row opens the real activity, and its ring validates it for real", async ({ page }) => {
   await seedActivities("many");

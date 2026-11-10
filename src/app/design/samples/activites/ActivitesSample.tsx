@@ -66,18 +66,23 @@ const wordClick = (event: MouseEvent) => {
   if ((event.target as Element).closest(".interactive-word,.global-word-menu")) event.preventDefault();
 };
 
+/** The way between the two directions: the shared Tabs, the choice kept in ?direction=. */
 function Notice({ direction }: { direction: "a" | "b" }) {
+  const router = useRouter();
   return (
     <div className={s.notice}>
-      <Badge>{direction === "a" ? "Échantillon A" : "Échantillon B"}</Badge>
+      <Tabs<"a" | "b">
+        label="Choisir l’échantillon"
+        value={direction}
+        onChange={(next) => router.push(`/design/samples/activites?direction=${next}`)}
+        items={[
+          { id: "a", label: <>Échantillon A<span className={s.switchNote}> · Ce qui vient d’abord</span></> },
+          { id: "b", label: <>Échantillon B<span className={s.switchNote}> · Par compétence</span></> },
+        ]}
+      />
       <span className={`${t.meta} ${s.onWash}`}>
-        {direction === "a" ? "Ce qui vient d’abord." : "Par compétence."} Vos vraies activités. Réel : ouvrir une
-        activité, la valider, filtrer, chercher, « Créer une activité ». Pas encore : supprimer une activité
-        personnalisée, les filtres détaillés, la pagination. Autre direction :{" "}
-        <Link href={`/design/samples/activites?direction=${direction === "a" ? "b" : "a"}`}>
-          {direction === "a" ? "B" : "A"}
-        </Link>
-        .
+        Vos vraies activités. Réel : ouvrir une activité, la valider, filtrer, chercher, « Créer une activité ».
+        Pas encore : supprimer une activité personnalisée, les filtres détaillés, la pagination.
       </span>
     </div>
   );
