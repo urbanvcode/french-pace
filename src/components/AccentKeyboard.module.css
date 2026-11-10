@@ -75,6 +75,9 @@
 .tools > :global([role="group"]) {
   margin-left: 0;
 }
+:global(html[data-theme="dark"]) .group:not([data-near]) {
+  background: var(--surface-strong);
+}
 /* A legacy dark rule paints every button inside a page. */
 :global(html[data-theme="dark"]) .key {
   background-color: transparent !important;
