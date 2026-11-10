@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { DurationIcon, PauseIcon, PlayIcon, iconSize } from "@/components/ui/icons";
 import s from "./ActivityTimer.module.css";
 
@@ -67,11 +67,7 @@ export default function ActivityTimer({
   const seconds = Math.floor(elapsed / 1000);
   const display = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   return (
-    <div
-      className={s.timer}
-      role="group"
-      aria-label="Chronomètre de l’activité"
-    >
+    <ControlGroup className={s.timer} aria-label="Chronomètre de l’activité">
       <DurationIcon size={iconSize.md} aria-hidden="true" />
       <div className={s.reading}>
         <span className={s.caption}>
@@ -91,6 +87,6 @@ export default function ActivityTimer({
           {running ? <PauseIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
         </ControlButton>
       )}
-    </div>
+    </ControlGroup>
   );
 }

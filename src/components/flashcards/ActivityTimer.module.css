@@ -1,12 +1,8 @@
-/* The activity's clock (12.15): a quiet capsule in the head, its pause a round icon. Tokens only. */
-.timer {
-  display: inline-flex;
-  align-items: center;
+/* The activity's clock (12.15): a capsule in the head, its pause a round icon. Tokens only. */
+/* The capsule is ControlGroup's, so the clock shares its row's height. */
+.timer.timer {
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface-soft);
+  padding-left: var(--space-3);
   color: var(--ink-muted);
 }
 .reading {
