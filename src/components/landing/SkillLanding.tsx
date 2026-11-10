@@ -17,6 +17,7 @@ import {
   LibraryIcon,
   PartialIcon,
   RestartIcon,
+  SortAscendingIcon,
   SortIcon,
   WarningIcon,
   iconSize,
@@ -60,9 +61,13 @@ function create(skill: LandingSkill) {
 }
 
 /** The mark that says what sort of thing a row is: an exam set, a writing exercise, a lesson. */
-function kindIcon(item: LandingItem, skill: LandingSkill) {
+function kindIcon(item: Pick<LandingItem, "format">, skill: LandingSkill) {
   if (item.format === "exam") return ActivityListIcon;
   return skill === "writing" ? EditIcon : skillIcons[skill];
+}
+function KindIcon({ skill, ...props }: { skill: LandingSkill; size: number; "aria-hidden": "true" }) {
+  const Icon = kindIcon({ format: "lesson" }, skill);
+  return <Icon {...props} />;
 }
 
 /** Where an item stands, in words: « À faire », « 7/10 », « Brouillon · 12 sur 60 mots ». */
@@ -325,7 +330,11 @@ function LibraryControls({
       )}
       {options.hasExams && (
         <FilterGroup label="Format" value={query.format} onChange={(format) => set({ format: format as LibraryQuery["format"] })}
-          options={[{ value: "lesson", label: "Leçons et exercices" }, { value: "exam", label: "Format examen" }]} />
+          options={[
+            // The same marks the rows carry, so a kind looks the same in the filter and the list.
+            { value: "lesson", label: "Leçons et exercices", icon: <KindIcon skill={skill} size={iconSize.md} aria-hidden="true" /> },
+            { value: "exam", label: "Format examen", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
+          ]} />
       )}
       {options.hasExams && (
         <FilterGroup label="Étendue" value={query.scope} allLabel="Toutes" onChange={(scope) => set({ scope: scope as LibraryQuery["scope"] })}
@@ -337,7 +346,7 @@ function LibraryControls({
         value={query.sort === "newest" ? "" : query.sort}
         onChange={(sort) => set({ sort: (sort || "newest") as LibraryQuery["sort"] })}
         options={[
-          { value: "oldest", label: "Plus anciens", icon: <SortIcon size={iconSize.md} /> },
+          { value: "oldest", label: "Plus anciens", icon: <SortAscendingIcon size={iconSize.md} /> },
           { value: "title", label: "A–Z", icon: <SortIcon size={iconSize.md} /> },
         ]}
       />
