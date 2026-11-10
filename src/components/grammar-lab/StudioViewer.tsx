@@ -1317,8 +1317,8 @@ function StudioExperience({ lesson }: { lesson: StudioLesson }) {
           value={mode}
           onChange={(next) => changeMode(next)}
           items={[
-            { id: "lesson", label: "Apprendre", icon: LessonIcon, tone: "grammar" },
-            { id: "practice", label: "Exercices", icon: TaskIcon, tone: "grammar" },
+            { id: "lesson", label: "Apprendre", icon: LessonIcon },
+            { id: "practice", label: "Exercices", icon: TaskIcon },
           ]}
         />
         <span className={s.wordHint}>
@@ -1406,7 +1406,11 @@ function StudioContent() {
     >
       {lessonId && (
         <>
-          <PageWash skill="grammar" />
+          {/* A lesson's wash is quieter than a landing's: its colours belong to the concepts. */}
+          <PageWash
+            skill="grammar"
+            style={{ "--wash-share": "calc(var(--wash-skill-share) * 0.45)" } as CSSProperties}
+          />
           <nav className={s.topbar} aria-label="Grammaire">
             <ControlLink
               href="/grammar"

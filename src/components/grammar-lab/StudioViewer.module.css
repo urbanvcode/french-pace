@@ -52,10 +52,13 @@
  * the footer, shared controls. The lesson's own figures keep their colours.
  */
 .studio {
-  --grammar: var(--skill-grammar);
+  /* Quiet on purpose: in a lesson, colour tells the concepts apart, so the chrome stays near grey. */
+  --grammar: color-mix(in srgb, var(--skill-grammar) 42%, var(--ink-muted));
+  --chrome-soft: color-mix(in srgb, var(--ink) 5%, transparent);
+  --chrome: color-mix(in srgb, var(--ink) 9%, transparent);
   /* Figures and boxes inside the glass: see-through, so no solid card sits inside a card. */
   --figure: color-mix(in srgb, var(--surface-card) 62%, transparent);
-  --figure-soft: color-mix(in srgb, var(--grammar) 6%, transparent);
+  --figure-soft: color-mix(in srgb, var(--ink) 3%, transparent);
   --violet-soft: color-mix(in srgb, var(--grammar) 9%, var(--paper));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   max-width: 1180px;
@@ -181,7 +184,7 @@
   min-width: 2.4em;
   padding: 0 var(--space-2);
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--grammar) 14%, transparent);
+  background: var(--chrome);
   color: var(--ink);
   font-size: var(--type-xs);
   font-weight: 600;
@@ -238,12 +241,13 @@
     color var(--motion-base) var(--motion-ease);
 }
 .pillars button:hover {
-  background: color-mix(in srgb, var(--grammar) 7%, transparent);
+  background: var(--chrome-soft);
   color: var(--ink);
 }
 .pillars button[aria-current="step"] {
   color: var(--ink);
-  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
 }
 .pillars button > span:last-of-type {
   display: grid;
@@ -263,8 +267,8 @@
   width: var(--row-mark-size);
   height: var(--row-mark-size);
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--grammar) 9%, transparent);
-  color: var(--grammar);
+  background: var(--chrome-soft);
+  color: var(--ink-muted);
   transition:
     background var(--motion-base) var(--motion-ease),
     color var(--motion-base) var(--motion-ease);
@@ -274,11 +278,13 @@
   height: var(--icon-sm);
 }
 .pillars button[data-passed] .navIcon {
-  background: color-mix(in srgb, var(--grammar) 22%, transparent);
+  background: var(--chrome);
+  color: var(--ink);
 }
 .pillars button[aria-current="step"] .navIcon {
-  background: var(--grammar);
-  color: var(--surface-card);
+  background: var(--chrome);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 .pillars button > i {
   position: absolute;
@@ -798,7 +804,7 @@
   width: var(--row-mark-size);
   height: var(--row-mark-size);
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--grammar) 14%, transparent);
+  background: var(--chrome);
   color: var(--ink);
   font-size: var(--type-xs);
   font-weight: 600;
@@ -829,21 +835,22 @@
   align-items: center;
   max-width: 100%;
 }
-/* A formula reads as one: its parts as tiles in the grammar colour, joined by small round signs,
- * the last part (what you get) solid. */
+/* A formula reads as one: its parts as quiet tiles joined by small round signs, the last part (what
+ * you get) stronger. */
 .formula b {
   font-size: var(--type-sm);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--r-md);
-  border: 1px solid color-mix(in srgb, var(--grammar) 28%, var(--line));
-  background: color-mix(in srgb, var(--grammar) 9%, var(--surface-card));
+  border: 1px solid var(--line);
+  background: var(--figure);
   color: var(--ink);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .formula > span:last-child:not(:first-child) b {
-  background: color-mix(in srgb, var(--grammar) 22%, var(--surface-card));
-  border-color: color-mix(in srgb, var(--grammar) 55%, var(--line));
+  background: var(--surface-card);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-1);
 }
 .formula i {
   display: inline-grid;
@@ -851,7 +858,7 @@
   width: 1.5em;
   height: 1.5em;
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--grammar) 14%, transparent);
+  background: var(--chrome);
   color: var(--ink);
   font-style: normal;
   font-weight: 600;
@@ -1399,10 +1406,10 @@
   min-width: 120px;
   justify-content: center;
 }
-/* « Suivant » leads in the grammar colour, as a soft fill, never charcoal; its icon follows it. */
+/* « Suivant » leads as a quiet raised fill, never charcoal; its icon follows it. */
 .next.next {
-  --action: color-mix(in srgb, var(--grammar) 26%, var(--surface-card));
-  --action-hover: color-mix(in srgb, var(--grammar) 34%, var(--surface-card));
+  --action: color-mix(in srgb, var(--ink) 9%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--ink) 14%, var(--surface-card));
   --on-action: var(--ink);
   flex-direction: row-reverse;
 }
@@ -1426,7 +1433,7 @@
   height: 4px;
   border-radius: var(--r-pill);
   overflow: hidden;
-  background: color-mix(in srgb, var(--grammar) 14%, transparent);
+  background: var(--chrome);
   margin: var(--space-2) auto var(--space-1);
   max-width: 160px;
 }
@@ -2746,6 +2753,8 @@
   margin-bottom: 26px;
 }
 .events {
+  --event-label: 1.25rem;
+  --event-row: 24px;
   padding: 30px 32px 20px;
 }
 .eventsTrack {
@@ -2757,16 +2766,18 @@
 }
 .eventStop {
   display: grid;
+  grid-template-rows: var(--event-label) var(--event-row);
   justify-items: center;
   align-content: start;
-  gap: 9px;
+  gap: var(--space-2);
   text-align: center;
 }
 .eventStop small {
-  font-size: 10px;
+  height: var(--event-label);
+  font-size: var(--type-xs);
   font-weight: 600;
-  letter-spacing: 0.6px;
-  color: var(--muted);
+  line-height: var(--event-label);
+  color: var(--ink-muted);
 }
 .eventMark {
   width: 14px;
@@ -2776,6 +2787,7 @@
   border: 3px solid var(--concept);
   position: relative;
   z-index: 1;
+  align-self: center;
 }
 .eventStop[data-when="reference"] .eventMark {
   width: 20px;
@@ -2804,7 +2816,7 @@
   position: absolute;
   left: 6%;
   right: 6%;
-  top: 36px;
+  top: calc(var(--event-label) + var(--space-2) + var(--event-row) / 2 - 1px);
   height: 2px;
   border-radius: 2px;
   /* The single deliberate gradient: time moving forward. */
@@ -3021,6 +3033,7 @@
     grid-template-columns: 22px 1fr;
     justify-items: start;
     text-align: left;
+    grid-template-rows: none;
     column-gap: 14px;
     row-gap: 2px;
   }
