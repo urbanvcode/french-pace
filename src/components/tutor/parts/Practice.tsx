@@ -170,7 +170,9 @@ export function SpotPart({ part }: { part: Extract<TutorPart, { kind: "spot" }> 
                 else setMiss({ index, turn: (miss?.turn ?? 0) + 1 });
               }}
             >
-              {found && isWrong && picked !== null && right ? part.options[part.answer] : token}
+              {found && isWrong && picked !== null && right
+                ? `${token.match(/^[«"(“]+/u)?.[0] ?? ""}${part.options[part.answer]}${token.match(/[.,;:!?»")”]+$/u)?.[0] ?? ""}`
+                : token}
             </SurfaceButton>
           );
         })}
