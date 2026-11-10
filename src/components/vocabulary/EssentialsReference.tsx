@@ -329,7 +329,7 @@ export function EssentialsExamples({ topic, order: n }: { topic: Topic; order: n
       </div>
       {prompt && (
         <div className={s.manual} role="region" aria-label="Générer des phrases avec votre compte IA">
-          <p className={`${t.meta} ${s.muted}`}>Votre fournisseur IA n’est pas connecté. Copiez la demande, collez sa réponse JSON ici : les nouvelles phrases utiliseront les mots de cette notion.</p>
+          <p className={`${t.meta} ${s.muted}`}>Copiez la demande dans votre assistant, puis collez sa réponse ici : les nouvelles phrases utiliseront les mots de cette notion.</p>
           <ManualExchange prompt={prompt} response={response} setResponse={setResponse} placeholder={'{"examples":[{"french":"…","english":"…"}]}'} />
           <ControlButton variant="primary" size="row" icon={<AiIcon size={iconSize.md} />} disabled={busy || !response.trim()} onClick={() => void refresh(response)}>
             Utiliser ces phrases
