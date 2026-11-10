@@ -14,11 +14,12 @@ test("section resets confirm scope and fit mobile without mutating live data", a
   expect(data.revisionSessions).toBe(
     data.sectionStats.revision.metrics[0].value,
   );
-  const tabs = page.getByRole("tablist", {
+  // 12.10: the fifteen rubrics are a wrapping row of the shared Chip (pressed), not a scrolling tab bar.
+  const tabs = page.getByRole("group", {
     name: "Rubriques de l’application",
   });
-  await expect(tabs.getByRole("tab")).toHaveCount(15);
-  await expect(tabs.getByRole("tab")).toHaveText([
+  await expect(tabs.getByRole("button")).toHaveCount(15);
+  await expect(tabs.getByRole("button")).toHaveText([
     "Examens et r\u00e9sultats",
     "Actualit\u00e9s faciles",
     "Tuteur IA",
@@ -35,7 +36,7 @@ test("section resets confirm scope and fit mobile without mutating live data", a
     "Planifier",
     "Pr\u00e9f\u00e9rences et fichiers",
   ]);
-  for (const tab of await tabs.getByRole("tab").all()) {
+  for (const tab of await tabs.getByRole("button").all()) {
     await tab.click();
     await expect(
       page.getByRole("region", { name: "Statistiques de la rubrique" }),
@@ -47,7 +48,7 @@ test("section resets confirm scope and fit mobile without mutating live data", a
       }),
     ).toBeVisible();
   }
-  await tabs.getByRole("tab", { name: "Planifier", exact: true }).click();
+  await tabs.getByRole("button", { name: "Planifier", exact: true }).click();
   await expect(
     page.getByRole("progressbar", { name: "Activités validées", exact: true }),
   ).toHaveAttribute("value", String(data.sectionStats.planner.progress.value));
@@ -57,12 +58,13 @@ test("section resets confirm scope and fit mobile without mutating live data", a
       exact: true,
     })
     .click();
-  await expect(page.getByRole("dialog")).toContainText(
+  // 12.10: the section reset asks through the shared ConfirmDialog, an alertdialog.
+  await expect(page.getByRole("alertdialog")).toContainText(
     "Les programmes et notes sont conservés",
   );
   await page.getByRole("button", { name: "Annuler", exact: true }).click();
   expect(deleted).toEqual([]);
-  await tabs.getByRole("tab", { name: "Vocabulaire", exact: true }).click();
+  await tabs.getByRole("button", { name: "Vocabulaire", exact: true }).click();
   await page
     .getByRole("button", {
       name: "Réinitialiser : Progression des mots",

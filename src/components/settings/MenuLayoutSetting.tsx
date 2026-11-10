@@ -1,6 +1,9 @@
 "use client";
 
+import { ListIcon, iconSize } from "@/components/ui/icons";
+
 import { useEffect, useState } from "react";
+import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
 import {
   readMenuCompact,
@@ -10,7 +13,6 @@ import {
   subscribeMenuLayout,
   type ShelfSide,
 } from "@/lib/menu-layout";
-import s from "./MenuLayoutSetting.module.css";
 
 type MenuForm = "full" | "compact";
 
@@ -26,57 +28,65 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
     read();
     return subscribeMenuLayout(read);
   }, []);
-  const menuLabel = en ? "Menu" : "Menu";
+  const menuLabel = "Menu";
   const sideLabel = en ? "Buttons at the bottom" : "Boutons en bas";
   return (
-    <section className="panel settings-option-section" data-menu-layout-setting>
-      <h3>{en ? "Menu and buttons" : "Menu et boutons"}</h3>
-      <p className="small muted">
-        {en
+    <SettingsPanel
+      icon={<ListIcon size={iconSize.md} />}
+      title={en ? "Menu and buttons" : "Menu et boutons"}
+      meta={
+        en
           ? "On a computer. A phone keeps its drawer and its strip at the top."
-          : "Sur un ordinateur. Un téléphone garde son volet et sa bande en haut."}
-      </p>
-      <div className={s.choice}>
-        <span className={s.label}>{menuLabel}</span>
-        <Tabs
-          label={menuLabel}
-          value={menu}
-          onChange={(next: MenuForm) => {
-            setMenu(next);
-            saveMenuCompact(next === "compact");
-          }}
-          items={[
-            { id: "full", label: en ? "Full" : "Complet" },
-            { id: "compact", label: "Compact" },
-          ]}
-        />
-        <span className={s.hint}>
-          {en
-            ? "Compact is one circle in the corner, and the page takes the whole window. A small window always uses it."
-            : "Compact : un seul cercle dans le coin, et la page occupe toute la fenêtre. Une petite fenêtre l’utilise toujours."}
-        </span>
-      </div>
-      <div className={s.choice}>
-        <span className={s.label}>{sideLabel}</span>
-        <Tabs
-          label={sideLabel}
-          value={side}
-          onChange={(next: ShelfSide) => {
-            setSide(next);
-            saveShelfSide(next);
-          }}
-          items={[
-            { id: "left", label: en ? "Left" : "Gauche" },
-            { id: "center", label: en ? "Centre" : "Centre" },
-            { id: "right", label: en ? "Right" : "Droite" },
-          ]}
-        />
-        <span className={s.hint}>
-          {en
+          : "Sur un ordinateur. Un téléphone garde son volet et sa bande en haut."
+      }
+      data-menu-layout-setting
+    >
+      <SettingRow
+        label={menuLabel}
+        meta={en ? "Compact: one circle in the corner." : "Compact : un seul cercle dans le coin."}
+        info={
+          en
+            ? "The page then takes the whole window. A small window always uses it."
+            : "La page occupe alors toute la fenêtre. Une petite fenêtre l’utilise toujours."
+        }
+        control={
+          <Tabs
+            label={menuLabel}
+            value={menu}
+            onChange={(next: MenuForm) => {
+              setMenu(next);
+              saveMenuCompact(next === "compact");
+            }}
+            items={[
+              { id: "full", label: en ? "Full" : "Complet" },
+              { id: "compact", label: "Compact" },
+            ]}
+          />
+        }
+      />
+      <SettingRow
+        label={sideLabel}
+        meta={
+          en
             ? "The tutor, jobs, sound, notifications, messages and profile."
-            : "Le tuteur, les travaux, le son, les notifications, les messages et le profil."}
-        </span>
-      </div>
-    </section>
+            : "Le tuteur, les travaux, le son, les notifications, les messages et le profil."
+        }
+        control={
+          <Tabs
+            label={sideLabel}
+            value={side}
+            onChange={(next: ShelfSide) => {
+              setSide(next);
+              saveShelfSide(next);
+            }}
+            items={[
+              { id: "left", label: en ? "Left" : "Gauche" },
+              { id: "center", label: "Centre" },
+              { id: "right", label: en ? "Right" : "Droite" },
+            ]}
+          />
+        }
+      />
+    </SettingsPanel>
   );
 }

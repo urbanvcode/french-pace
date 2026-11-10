@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import LearningChoices from "./LearningChoices";
-import s from "./LearningControls.module.css";
+import { SettingRow } from "@/components/ui/SettingsPanel";
+import Tabs from "@/components/ui/Tabs";
 
 type Address = "feminine" | "masculine" | "unset";
 
@@ -42,25 +42,35 @@ export default function LearnerAddressChoice({ en }: { en: boolean }) {
     }
   }
   const question = en ? "In speaking activities, how do you speak of yourself?" : "Dans les activités d’oral, comment parlez-vous de vous ?";
+  const examples = {
+    feminine: en ? "For example: ravie, sûre" : "Par exemple : ravie, sûre",
+    masculine: en ? "For example: ravi, sûr" : "Par exemple : ravi, sûr",
+    unset: en ? "Your lines avoid these forms" : "Vos phrases évitent ces formes",
+  };
   return (
-    <div className={s.question}>
-      <h4>{question}</h4>
-      <LearningChoices
-        columns={3}
-        label={question}
-        value={address}
-        onChange={(value) => void choose(value)}
-        options={[
-          { value: "feminine", label: en ? "In the feminine" : "Au féminin", description: en ? "For example: ravie, sûre" : "Par exemple : ravie, sûre" },
-          { value: "masculine", label: en ? "In the masculine" : "Au masculin", description: en ? "For example: ravi, sûr" : "Par exemple : ravi, sûr" },
-          { value: "unset", label: en ? "Don’t specify" : "Sans préciser", description: en ? "Your lines avoid these forms" : "Vos phrases évitent ces formes" },
-        ]}
-      />
-      {failed && (
-        <p role="alert" className={s.questionError}>
-          {en ? "This choice couldn’t be saved. Try again." : "Ce choix n’a pas pu être enregistré. Réessayez."}
-        </p>
-      )}
-    </div>
+    <SettingRow
+      label={question}
+      meta={
+        failed ? (
+          <span role="alert">
+            {en ? "This choice couldn’t be saved. Try again." : "Ce choix n’a pas pu être enregistré. Réessayez."}
+          </span>
+        ) : (
+          examples[address]
+        )
+      }
+      control={
+        <Tabs
+          label={question}
+          value={address}
+          onChange={(value: Address) => void choose(value)}
+          items={[
+            { id: "feminine", label: en ? "Feminine" : "Au féminin" },
+            { id: "masculine", label: en ? "Masculine" : "Au masculin" },
+            { id: "unset", label: en ? "Don’t specify" : "Sans préciser" },
+          ]}
+        />
+      }
+    />
   );
 }

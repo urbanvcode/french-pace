@@ -1,0 +1,44 @@
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.label {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-row-h, 40px);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.box:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ink-muted);
+}
+/* The field paints the surface; the input itself stays transparent, in light and dark. */
+.field .input,
+:global(html[data-theme="dark"]) .field .input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: var(--space-2) 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-base);
+}
+.hint {
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}

@@ -162,7 +162,8 @@ test("an option track hugs its options, and the panel's own tabs share its width
   const width = (name: string) =>
     section.getByRole("tablist", { name, exact: true }).evaluate((bar) => {
       const last = bar.lastElementChild!.getBoundingClientRect();
-      return { bar: bar.getBoundingClientRect().right, last: last.right, parent: bar.parentElement!.getBoundingClientRect().width, own: bar.getBoundingClientRect().width };
+      // 12.10: in a settings row the control cell itself hugs the track, so compare with the row.
+      return { bar: bar.getBoundingClientRect().right, last: last.right, parent: bar.closest("[data-queue-settings] > *")!.getBoundingClientRect().width, own: bar.getBoundingClientRect().width };
     });
   for (const name of ["Afficher la file", "Effacer les travaux terminés"]) {
     const seen = await width(name);
@@ -330,3 +331,27 @@ test("shots for the review gate", async ({ page }) => {
   await page.locator("[data-queue-settings-section]").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/reglages-1440-light.png` });
 });
+
+for (const theme of ["light", "dark"])
+  for (const width of [1440, 390])
+    test(`the panel's Réglages tab: no sideways scroll, and no toggle under the scrollbar: ${theme}, ${width}`, async ({ page }) => {
+      // 12.10: Toggle rows once reached past their box, which drew a sideways bar and put the
+      // switches under the vertical one. The rows stay inside, and the bar has its own lane.
+      await seedJob("Une tâche", "paused");
+      await page.addInitScript((theme) => localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" })), theme);
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto("/schedule");
+      await openList(page);
+      await tab(page, "Réglages");
+      const scroller = queueOf(page).locator(".scroll-gutter");
+      await expect(scroller.locator("[data-queue-settings]")).toBeVisible();
+      const seen = await scroller.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const lane = box.left + el.clientLeft + el.clientWidth;
+        const switches = [...el.querySelectorAll("[role=switch]")].map((input) => input.closest("label")!.getBoundingClientRect().right);
+        return { sideways: el.scrollWidth - el.clientWidth, lane, rightmost: Math.max(...switches), count: switches.length };
+      });
+      expect(seen.count).toBeGreaterThanOrEqual(3);
+      expect(seen.sideways, "no sideways scroll").toBeLessThanOrEqual(0);
+      expect(seen.rightmost, "toggles end before the scrollbar's lane").toBeLessThanOrEqual(seen.lane + 0.5);
+    });

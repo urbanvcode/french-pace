@@ -45,3 +45,10 @@
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 }
+
+/* A scroller whose rows reach its edge (a panel's list, the queue's settings): the bar gets a lane
+ * of its own, so it never sits over a row's control and rows don't jump when it appears (12.10). */
+.scroll-gutter {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
