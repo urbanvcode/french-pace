@@ -100,17 +100,18 @@ test("global defaults and individual overrides persist, and reset restores inher
   page,
 }) => {
   await page.goto("/settings?tab=learning");
-  const global = page.getByRole("button", {
+  // 12.10 (9b35200b): the general choice is a Toggle switch in Réglages, no longer a pressed button.
+  const global = page.getByRole("switch", {
     name: "Suggestions de mots et d’expressions",
     exact: true,
   });
-  await expect(global).toHaveAttribute("aria-pressed", "true");
+  await expect(global).toBeChecked();
   await page.screenshot({
     path: "test-results/writing-suggestions-settings.png",
     fullPage: true,
   });
   await global.click();
-  await expect(global).toHaveAttribute("aria-pressed", "false");
+  await expect(global).not.toBeChecked();
   await page.goto("/text-analysis?mode=writing");
   const toolbar = page
     .getByRole("group", { name: "Caractères accentués" })
@@ -125,7 +126,7 @@ test("global defaults and individual overrides persist, and reset restores inher
     }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.goto("/settings?tab=learning");
-  await expect(global).toHaveAttribute("aria-pressed", "false");
+  await expect(global).not.toBeChecked();
   await page
     .getByRole("button", {
       name: "Appliquer le choix général à tous les éditeurs",

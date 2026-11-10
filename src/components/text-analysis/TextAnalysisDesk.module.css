@@ -200,3 +200,20 @@
 .railButton {
   --control-tint: var(--kind);
 }
+
+/* On a phone the modes take short labels, and the head's tools stay inside the page (12.17). */
+.narrow {
+  display: none;
+}
+@media (max-width: 480px) {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline;
+  }
+  .headTools {
+    width: 100%;
+    min-width: 0;
+  }
+}
