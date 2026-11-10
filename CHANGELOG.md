@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+3 — 2026-11-10 · Development
+
+- Home: each card's heading has a small coloured icon, headlines and sessions read as a name with a quieter detail beneath, and vocabulary cards carry a faint rose tint.
+- Home: the Vocabulaire card leads with the count and shows the words waiting longest, each opening its card.
+- Home: À la une shows the source's pictures again, and word chips are softer and easier to spot.
+
 ## 1.7.16+2 — 2026-11-10 · Development
 
 - A missing page or a page that fails to load now shows a calm message in French with clear ways back: home, the Planifier, or your lessons, and « Réessayer » when something failed.
