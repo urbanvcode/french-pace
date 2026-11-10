@@ -7735,3 +7735,55 @@ Judges for corrections M.1's panel never saw: Opus and Sonnet, blind (Fable need
 - Fewer corrections of things that weren't wrong: a comma choice is only a suggestion, and a form French accepts is left alone.
 - Exam writing results keep the same five criteria and now hold corrections for each task; a mixed result shows a wider range.
 - Your recurring writing mistakes now appear in Analyser and Mes tendances.
+## The skill landings: Chunk 12.2 (2026-11-10, branch `claude/overhaul-12.2-landings`, cut from `57e15400`, merged with the overhaul tip `cd7eed34`, version left for the manager, review gate)
+
+In plain words: `/listening`, `/reading` and `/writing` used to open on a slogan and a sales pitch, with the library three cards down, only three items shown, and no way to tell what you had already done. Each one now leads with the next thing to do and one button, then the ways to start something new, then the library, which shows where each item stands.
+
+**Audit first** (part 1, `1eedafd0`): every state of the three old pages and `SkillLibrary`, light and dark, at 1440 and 390, with notes, in `E:\Generation\fp-work\12.2-data\audit\` (`NOTES.md`, 145 shots, `facts.json`). Findings: a 64 px slogan hero with an uppercase eyebrow, a fake audio wave (14 inline styles) and a feature strip; 10 font sizes and 6 uppercase texts per page; cards inside cards; 22 to 28 raw buttons and six rows of raw chips; done, drafted and corrected items looked like new ones; a lesson waiting for analysis read « Prête pour l’analyse »; raw source types leaked (« GENERATED », « URL »).
+
+**Samples.** A « Reprendre d’abord » and B « Par examen ». The user picked **A**, then asked for it richer (a real hero per skill, richer cards, more animation, no pictures), then for the writing emblem to write a real word. The sample route is removed.
+
+**What changed.**
+- One shared `src/components/landing/SkillLanding.tsx` for the three routes, over the competence's wash (`PageWash skill`). The hero (a tinted panel): `SkillMark`, the title, a line of counts, then the next thing with its standing and one primary button (« Continuer » for a writing draft, « Commencer » for the newest item not yet done), with « Créer … » beside it, and the skill's emblem. With nothing left: « Tout est fait », and creating becomes the primary action; with nothing at all: « Pour commencer ».
+- « Commencer autre chose »: three tiles per skill, each its own panel and wholly clickable, opening the creator.
+- The library: `Tabs` À faire / Faites / Tout (it opens on « Tout » when nothing is left), `SearchField`, `FilterGroup`s for Examen, Niveau, Tâche (writing), Format (lessons, exam sets, complete exam, series and extracts: the old « Étendue » now lives here), Tri, the result count and « Effacer les filtres ». Rows: a mark per kind, the name at 500 over quieter meta, and a `ProgressRing` with words (« À faire », a quiz's « 8/10 », « Brouillon · 10 sur 60 mots », « 2 corrections »).
+- Live state of a lesson made through the build (7.6): « En préparation » while it runs (the page reads the library again every 3 s meanwhile); « Préparation arrêtée » when it stopped before its text or questions, and « Prête en partie » when it stopped later, both with a round « Reprendre la préparation » that calls the lesson's build retry. An older lesson marked pending is analysed on opening, so it is « À faire ».
+- Writing keeps `?prompt=` (the exercise editor, 12.5's) and `?lesson=` (that lesson's exercises, now named in the hero's line).
+- Data from one loader, `src/lib/server/skill-landing.ts`, on the same tables the old pages read, plus quiz attempts, writing drafts and corrections, and build parts. Filtering, sorting, what leads and a lesson's standing are pure functions in `src/lib/landing-library.ts`.
+- `SkillLibrary` is unchanged: the speaking landing (12.6, which the user wants to wait for) and `ExamLibrary` still use it.
+
+**Added to the shared system** (all at zero in `check:design`).
+- `ui/SkillEmblem`: a sound wave (listening), lines of a page with the answering line marked (reading), « Bonjour » written in one stroke with the pen's dot leading it (writing). The word comes from the language set (`data-flag-set`) through `src/lib/emblem-words.ts`; a set without its own path draws the French one. It draws once on arrival and again when the hero's main action is hovered or focused, at most every 1.6 s; the plain look of « Animations » draws it in the page's ink.
+- `ui/ProgressRing` (a dashed ring when nothing is done), `RowMark size="lg"`.
+- Motion: `motion-rise`, `motion-draw`, `motion-pen` (a dot riding a path with `offset-path`), `motion-ring`, all off under reduced motion. Tokens `--row-mark-size-lg`, `--emblem-width`, `--emblem-quiet-share`, `--ring-size`, `--ring-stroke`, `--motion-rise-from`.
+- 12.15's `FilterGroup` fix, cherry-picked (`584bc82e`): every pill carries the icon of what it filters (ExamIcon, LevelIcon, TaskIcon, FormatIcon, and Tri the order in use), never the generic glyph. Each level option shows the shared `Badge` (« B1 ») beside its CECRL name (« Seuil »), from the new `src/lib/cefr.ts`; « Niveaux variés » and the tasks have no mark.
+
+**Removed.** The old hero, preview, wave, step and feature-strip rules in `globals.css` (30 rules dropped, 7 selector lists trimmed, nothing else touched); the sample route and its two specs.
+
+**Found while building.**
+- `measureTextContrast` turns animation off for its shot and back on, which replays every arrival, so a second call straight after reads rows mid-fade (a false 4.05). Measure once per state.
+- The landing fixtures left lessons and quiz attempts behind, which « Mes progrès » counted; the landing specs now clear them after.
+- The shared `Popover`: a click on a `FilterGroup` pill while its popover is still fading out (150 ms) doesn't reopen it. The spec waits for the close; the behaviour is left for whoever owns `Popover`.
+- The merge with `cd7eed34` adds `node-lefff`: a worktree needs `npm ci` (and `prisma generate`) after it.
+
+**Tests.** `tests/browser/landings.spec.ts` (27): `expectConformance` on 8 states of each landing, light and dark (rest, Faites, the whole library, a filter open, the Format filter open, a search with no result, a row and a tile hovered); contrast ≥ 4.5 over each wash at 1440 and 390, the hero included; 1440, 1024, 768 and 390 (no sideways scroll, the title clear of the circle, nothing under the shelf); the page after the full menu; the keyboard; what leads; search, every filter, sort, clear and the count; each pill's own icon; the level badges; the « j »'s dot at the emblem's size; the stopped and partly ready builds with their retry; the creator per skill; writing's two views; idle and reduced motion; empty and thin libraries. `tests/landing-library.test.ts` (3). Updated, with the reason: `link-lesson-flow` and `reading-creation` open the creator by the new button names (« Créer une séance », « Créer une lecture »); `link-lesson-flow:104`, traced below.
+
+**The deliberate break.** `text-transform: uppercase` on the library's heading row: « uppercase: « Bibliothèque » » failed in all 6 conformance tests (three landings, light and dark). Restored from the commit.
+
+**Results, retries off.** Typecheck 0. `check:design` 0, baseline lowered. `check-green` 0. `npm test`: 3,008 tests, 3,007 passed, 0 failed, 1 known TODO (`generation-failures.test.ts:283`, « fixed by Chunk 7.1 »; Node prints a todo test's assertion, which I first misread as a failure).
+Browser, on the merge with `cd7eed34`: `landings`, `link-lesson-flow`, `reading-creation`, `lesson-creator-opens`, `dashboard`, `home-contrast`, `progress`, `sidebar`, `dark-boxes`, `planifier`, `writing-workspace`, `free-writing`, `motion-runs`: 247 passed, 0 failed, 10 skipped (existing skips); then `landings` 27/27 after the level badges, `link-lesson-flow` 8/8 twice and 10/10 with the hold, `exam-session` 8/8. `FRENCHPREP_BLOCK_AI=1 next build`: compiles, passes TypeScript and generates all 132 pages (on this tip `/design/problem` no longer stops it).
+
+**Traced.**
+- `link-lesson-flow:104` raced the build's end against the study page's first render. The panel's `lesson-build` test id is on its building form only; once the build stops, the page shows the stopped parts instead. The file's header says these tests run with `FRENCHPREP_LESSON_BUILD_HOLD_MS` to keep a lesson filling in, and two of them skip without it; this one didn't. Without the hold, under `FRENCHPREP_BLOCK_AI`, every part fails within about 1 to 2.5 s, so on a cold or busy server the page rendered after the build had ended (seen: no panel at 2.2 s, every part failed, nothing building). The spec now accepts either honest state and, with the hold, still requires the filling-in panel (`d2236d04`). Not the app.
+- `exam-session:114` failed on the base because the spec clicked « Commencer ou reprendre » after a reload, while the page brings back the saved session by itself and removes that button: the click waited out its 60 s. 13.3 (in the tip) waits for the restore instead; it passes after the merge.
+- `generation-failures.test.ts:283` is the known TODO, not a failure.
+
+**Failing on the base too, not this chunk** (run on `57e15400` in a temporary worktree, since removed): `exam-session:114` (traced above, passes on the tip), `page-wash` dark on `/` (home's tinted panels against an untinted expectation; fixed on the overhaul tip at `e129fc59`), `speaking-activity` ×6 (« Masquer la barre latérale », the sidebar's control; the speaking landing waits for 12.6), and `link-lesson-flow:104` (traced above).
+
+**Not verified.** How it looks to the user live (the manager syncs 3100); a live « En préparation » turning ready in a browser (the tests can't hold a build open, so the unit test covers that state); Firefox, Safari, a screen reader; the other language sets' words (only French has a path). No video of the motion.
+
+**Changelog bullets** (learner-visible):
+- Compréhension orale, Compréhension écrite and Expression écrite open on what to do next: your draft, or the newest session you haven't done, with one button to continue.
+- Each competence has its own drawing that traces itself as the page opens: a sound wave, lines of a page, « Bonjour » written by hand.
+- Your library shows where each item stands (to do, your score, your draft's words, how many corrections), in À faire, Faites and Tout, with filters that say what they filter: exam, level (with its badge and name, « B1 · Seuil »), task and format.
+- A lesson still being prepared says so and updates by itself; one whose preparation stopped can be resumed from the list.
