@@ -136,7 +136,16 @@ export default function Popover({
     <>
       {trigger({
         ref: button,
-        onClick: () => (open ? close() : setOpen(true)),
+        onClick: () => {
+          // Clicked again while it fades out: it stays, rather than closing a second time.
+          if (closing) {
+            if (timer.current) clearTimeout(timer.current);
+            setClosing(false);
+            return;
+          }
+          if (open) close();
+          else setOpen(true);
+        },
         "aria-expanded": open && !closing,
         "aria-haspopup": kind,
         "aria-controls": open ? id : undefined,

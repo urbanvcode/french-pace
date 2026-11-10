@@ -461,3 +461,23 @@ test("the detailed filters: visible chips with counts, several at once, quick da
   await expect(list.getByRole("group", { name: "Filtres actifs" })).toHaveCount(0);
   await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
 });
+
+test("a popover clicked again while it fades out stays open (shared Popover)", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Filtres détaillés" }).click();
+  const trigger = page.getByRole("button", { name: /^Dates : / });
+  await trigger.click();
+  const grid = page.getByRole("grid");
+  await expect(grid).toBeVisible();
+  // Close and reopen within the fade (150 ms): both clicks in one go, from the page.
+  await trigger.evaluate((el: HTMLElement) => {
+    el.click();
+    setTimeout(() => el.click(), 40);
+  });
+  await page.waitForTimeout(400);
+  await expect(grid).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  // And a plain second click still closes it.
+  await trigger.click();
+  await expect(grid).toHaveCount(0);
+});
