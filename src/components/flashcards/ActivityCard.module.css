@@ -214,9 +214,8 @@
   transform: rotate(-12deg);
 }
 
-/* The card's action, three takes for the user's pick (12.15). Each sits at the row height, beside the
- * capsule. a: a round button in the competence's colour; b: a small pill tinted with it, its ink;
- * c: no button, the whole card is the action, with an arrow on hover and focus. */
+/* The card's action (the user's pick, 12.15): a round button tinted in the competence's colour, at the
+ * row height beside the capsule. A finished card's is the quiet one: neutral, never a primary. */
 .actionRound.actionRound {
   border-color: color-mix(in srgb, var(--card-skill) 30%, transparent);
   background: color-mix(in srgb, var(--card-skill) 14%, var(--surface-card));
@@ -225,41 +224,8 @@
 .actionRound.actionRound:hover {
   background: color-mix(in srgb, var(--card-skill) 22%, var(--surface-card));
 }
-.actionPill.actionPill {
-  /* The shared dark rule paints a secondary button with these, so the tint holds in both themes. */
-  --paper: color-mix(in srgb, var(--card-skill) 14%, var(--surface-card));
-  --line: color-mix(in srgb, var(--card-skill) 30%, transparent);
-  padding-inline: var(--space-3);
-  border-color: color-mix(in srgb, var(--card-skill) 30%, transparent);
-  background: color-mix(in srgb, var(--card-skill) 12%, var(--surface-card));
-  color: var(--ink);
-  font-size: var(--type-sm);
-}
-.actionPill.actionPill svg {
-  color: var(--card-skill);
-}
-.actionPill.actionPill:hover {
-  background: color-mix(in srgb, var(--card-skill) 20%, var(--surface-card));
-}
-/* A finished card's action is the quiet one: neutral, never a primary. */
 .actionQuiet.actionQuiet {
   background: transparent;
-  color: var(--ink-muted);
-}
-.arrow {
-  color: var(--card-skill);
-  opacity: 0;
-  transform: translate(calc(-1 * var(--space-1)), var(--space-1));
-  transition:
-    opacity var(--motion-base) var(--motion-ease),
-    transform var(--motion-base) var(--motion-ease);
-}
-.card:hover .arrow,
-.card:focus-within .arrow {
-  opacity: 1;
-  transform: none;
-}
-.card[data-state="done"] .arrow {
   color: var(--ink-muted);
 }
 
@@ -291,7 +257,6 @@
   color: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
-  .arrow,
   .card[data-state="done"],
   .card[data-state="done"] .name,
   .card[data-state="done"] .kind > :first-child {

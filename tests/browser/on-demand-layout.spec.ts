@@ -76,7 +76,9 @@ for (const viewport of [
         .click();
     }
     const selected = dialog.getByRole("button", { name: /^Conversation/ });
+    // No separate tick badge; the user asked (10 Nov) for the chosen option's circle to hold a check.
     await expect(selected.locator("svg.lucide-check")).toHaveCount(0);
+    await expect(selected.locator("svg.lucide-circle-check")).toHaveCount(1);
     await expect(selected).not.toHaveCSS(
       "background-color",
       "rgba(0, 0, 0, 0)",

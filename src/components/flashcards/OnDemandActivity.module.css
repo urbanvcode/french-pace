@@ -75,8 +75,7 @@
 }
 
 /* An option: every one the same box, of equal height within its group, with its mark, a name over a
- * quieter hint, and an indicator (round for one choice, a rounded square for several). The chosen one
- * takes the competence's colour. */
+ * quieter hint, and a circle that holds a check once chosen. The chosen one is softly tinted. */
 .formats {
   display: grid;
   grid-auto-rows: 1fr;
@@ -107,9 +106,8 @@
   opacity: 0.55;
 }
 .formatSelected.formatSelected {
-  border-color: var(--activity-color);
-  background: color-mix(in srgb, var(--activity-color) var(--panel-tint-share), var(--surface-card));
-  box-shadow: inset 0 0 0 1px var(--activity-color);
+  border-color: color-mix(in srgb, var(--activity-color) 45%, var(--line));
+  background: color-mix(in srgb, var(--activity-color) 6%, var(--surface-card));
 }
 .formatMark {
   display: inline-grid;
@@ -138,22 +136,15 @@
   line-height: 1.4;
   color: var(--ink-muted);
 }
+/* An empty circle until chosen; then a check in a circle, in the competence's colour. */
 .indicator {
-  display: inline-grid;
-  place-items: center;
   width: var(--icon-lg);
   height: var(--icon-lg);
   border: 1.5px solid var(--line-strong);
   border-radius: var(--r-circle);
-  color: var(--surface-card);
 }
-.indicator[data-multi] {
-  border-radius: var(--r-xs);
-}
-.formatSelected .indicator {
-  border-color: var(--activity-color);
-  background: var(--activity-color);
-  box-shadow: inset 0 0 0 3px var(--surface-card);
+.chosenMark {
+  color: var(--activity-color);
 }
 
 /* Step 2: what was chosen, then the topic, level and time. */

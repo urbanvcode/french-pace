@@ -17,7 +17,6 @@ import {
   DeleteIcon,
   DurationIcon,
   LoadingIcon,
-  GoIcon,
   OpenIcon,
   PartialIcon,
   PlayIcon,
@@ -55,8 +54,6 @@ export type ActivityTask = {
   lastCorrectedAt?: string | null;
   checkedAt?: string | null;
 };
-
-export type CardAction = "round" | "pill" | "card";
 
 /** What a card shows first, from the most pressing. */
 export type CardState = "done" | "failed" | "generating" | "progress" | "overdue" | "today" | "planned";
@@ -98,11 +95,7 @@ export default function ActivityCard({
   pending,
   onToggle,
   onDelete,
-  action: take = "round",
 }: {
-  /** How the card offers its activity (12.15, three takes for the user's pick): a round button in
-   * the competence's colour, a small tinted pill with the word, or the card itself with an arrow. */
-  action?: CardAction;
   task: ActivityTask;
   today: string;
   order: number;
@@ -153,7 +146,6 @@ export default function ActivityCard({
       data-skill={skill}
       data-state={state}
       data-custom={task.custom || undefined}
-      data-action={take}
       aria-label={copy.heading}
       onClick={(event: MouseEvent) => {
         const target = event.target as Element;
@@ -242,31 +234,17 @@ export default function ActivityCard({
               )}
             </ControlGroup>
           )}
-          {take === "round" && (
-            <ControlButton
-              variant="icon"
-              size="row"
-              className={state === "done" ? s.actionQuiet : s.actionRound}
-              tooltip={action.label}
-              aria-label={`${action.label} : ${copy.heading}`}
-              onClick={() => router.push(open)}
-            >
-              <ActionIcon size={iconSize.md} />
-            </ControlButton>
-          )}
-          {take === "pill" && (
-            <ControlButton
-              variant="secondary"
-              size="row"
-              className={state === "done" ? s.actionQuiet : s.actionPill}
-              icon={<ActionIcon size={iconSize.sm} />}
-              aria-label={`${action.label} : ${copy.heading}`}
-              onClick={() => router.push(open)}
-            >
-              {action.label}
-            </ControlButton>
-          )}
-          {take === "card" && <GoIcon size={iconSize.md} aria-hidden="true" className={s.arrow} />}
+          {/* The user's pick (12.15): a round button in the competence's colour; the quiet one when done. */}
+          <ControlButton
+            variant="icon"
+            size="row"
+            className={state === "done" ? s.actionQuiet : s.actionRound}
+            tooltip={action.label}
+            aria-label={`${action.label} : ${copy.heading}`}
+            onClick={() => router.push(open)}
+          >
+            <ActionIcon size={iconSize.md} />
+          </ControlButton>
         </span>
       </footer>
     </Surface>

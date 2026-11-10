@@ -224,18 +224,7 @@
   }
 }
 
-/* Dev only: the switch between the card action's takes, for the user's pick (12.15). */
-.devTakes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-.devTakes > span {
-  color: var(--ink);
-}
-
-/* The row's action follows the card's take, in the row's competence colour. */
+/* The row's action, as the card's: a round button in the row's competence colour. */
 .tablePanel tr[data-skill="listening"] { --row-skill: var(--skill-listening); }
 .tablePanel tr[data-skill="speaking"] { --row-skill: var(--skill-speaking); }
 .tablePanel tr[data-skill="reading"] { --row-skill: var(--skill-reading); }
@@ -247,39 +236,11 @@
   background: color-mix(in srgb, var(--row-skill) 14%, var(--surface-card));
   color: var(--row-skill);
 }
-.rowPill.rowPill {
-  /* The shared dark rule paints a secondary button with these, so the tint holds in both themes. */
-  --paper: color-mix(in srgb, var(--row-skill) 14%, var(--surface-card));
-  --line: color-mix(in srgb, var(--row-skill) 30%, transparent);
-  padding-inline: var(--space-3);
-  border-color: color-mix(in srgb, var(--row-skill) 30%, transparent);
-  background: color-mix(in srgb, var(--row-skill) 12%, var(--surface-card));
-  color: var(--ink);
-  font-size: var(--type-sm);
-}
-.rowPill.rowPill svg {
-  color: var(--row-skill);
-}
 .rowQuiet.rowQuiet {
   background: transparent;
   color: var(--ink-muted);
 }
-.rowArrow {
-  color: var(--row-skill);
-  opacity: 0;
-  transition: opacity var(--motion-base) var(--motion-ease);
-}
-.tablePanel tr:hover .rowArrow,
-.tablePanel tr:focus-within .rowArrow,
-.tablePanel tr:focus .rowArrow {
-  opacity: 1;
-}
 /* A finished row is quieter, and comes back on hover or focus. */
 .tablePanel tr[data-state="done"]:not(:hover):not(:focus-within) .rowName {
   color: var(--ink-muted);
-}
-@media (prefers-reduced-motion: reduce) {
-  .rowArrow {
-    transition: none;
-  }
 }

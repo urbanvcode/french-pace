@@ -626,45 +626,30 @@ for (const theme of ["light", "dark"] as const)
 
 /* ---- The card's action, three takes for the user's pick, and the finished card (12.15) ---- */
 
-for (const [take, name] of [["a", "round"], ["b", "pill"], ["c", "card"]] as const)
-  test(`the card's action, take ${take} (${name}): one action per card, the card itself opens it, the list follows`, async ({ page }) => {
-    await prepare(page, "light");
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`/flashcards?action=${take}`);
-    await expect(page.locator(GRID)).toBeVisible();
-    await expect(page.getByRole("tablist", { name: "Échantillon · action des cartes" }).getByRole("tab", { selected: true })).toContainText(`${take} ·`);
-    const card = page.locator(`${GRID} article[data-state="today"]`).first();
-    await expect(card).toHaveAttribute("data-action", name);
-    // Never a charcoal primary on a card.
-    expect(await card.locator("footer button").evaluateAll((buttons) => buttons.filter((b) => /primary/.test(b.className)).length)).toBe(0);
-    const action = card.locator("footer").getByRole("button", { name: /^Commencer : / });
-    if (take === "c") {
-      await expect(action).toHaveCount(0);
-      const arrow = card.locator("footer svg.lucide-arrow-up-right");
-      expect(Number(await arrow.evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
-      await card.hover();
-      await expect.poll(() => arrow.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
-    } else {
-      await expect(action).toBeVisible();
-      if (take === "b") await expect(action).toHaveText("Commencer");
-      // The tinted control reads (its label, or its icon against its own fill).
-      const low = (await measureTextContrast(page, [GRID])).filter((r) => r.ratio < r.needs);
-      expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
-    }
-    // The list's rows follow the same take.
-    await page.getByRole("tab", { name: "Vue liste" }).click();
-    const row = page.locator("[data-activity-table] tbody tr").first();
-    if (take === "c") await expect(row.getByRole("button", { name: /^(Ouvrir|Reprendre) l’activité/ })).toHaveCount(0);
-    else await expect(row.getByRole("button", { name: /^(Ouvrir|Reprendre) l’activité/ })).toHaveCount(1);
-    await expectConformance(page, SCOPE, [{ name: `take ${take}, list` }]);
-    await page.getByRole("tab", { name: "Vue cartes" }).click();
-    await expectConformance(page, SCOPE, [{ name: `take ${take}, cards` }]);
-    // The whole card opens its activity.
-    await page.mouse.move(0, 0);
-    const box = (await card.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + 70);
-    await expect(page).toHaveURL(/schedule=.*activity=/);
-  });
+// The user's pick (12.15): a round button tinted in the competence's colour, never a charcoal primary.
+test("the card's action is a round button in its competence's colour; the card itself opens it; the list follows", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("tablist", { name: "Échantillon · action des cartes" })).toHaveCount(0);
+  const card = page.locator(`${GRID} article[data-state="today"]`).first();
+  expect(await card.locator("footer button").evaluateAll((buttons) => buttons.filter((b) => /primary/.test(b.className)).length)).toBe(0);
+  const action = card.locator("footer").getByRole("button", { name: /^Commencer : / });
+  await expect(action).toBeVisible();
+  await expect(action).toHaveText("");
+  // The icon in the competence's colour on its own soft fill reads.
+  const look = await action.evaluate((el) => ({ fill: getComputedStyle(el).backgroundColor, ink: getComputedStyle(el).color }));
+  expect(look.fill).not.toBe("rgba(0, 0, 0, 0)");
+  expect(look.ink).not.toBe(await card.evaluate((el) => getComputedStyle(el.querySelector("h3")!).color));
+  await page.getByRole("tab", { name: "Vue liste" }).click();
+  const row = page.locator("[data-activity-table] tbody tr").first();
+  await expect(row.getByRole("button", { name: /^(Ouvrir|Reprendre) l’activité/ })).toHaveCount(1);
+  await expectConformance(page, SCOPE, [{ name: "list" }]);
+  await page.getByRole("tab", { name: "Vue cartes" }).click();
+  await expectConformance(page, SCOPE, [{ name: "cards" }]);
+  await page.mouse.move(0, 0);
+  const box = (await card.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + 70);
+  await expect(page).toHaveURL(/schedule=.*activity=/);
+});
 
 for (const theme of ["light", "dark"] as const)
   test(`a finished card recedes, still reads, and comes back on hover: ${theme}`, async ({ page }) => {

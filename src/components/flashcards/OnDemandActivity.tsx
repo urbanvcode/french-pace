@@ -11,6 +11,7 @@ import {
   CompareIcon,
   ContinueIcon,
   ConversationIcon,
+  SelectedIcon,
   DialogueIcon,
   DurationIcon,
   EditIcon,
@@ -152,8 +153,8 @@ export default function OnDemandActivity({
     { id: "writing", hint: "Les tâches d’examen" },
     { id: "speaking", hint: "Apprendre quoi dire" },
   ];
-  /** One option card: its mark, its name over its hint, and an indicator that says one choice (round)
-   * or several (a check). Every option has the same box; the chosen one takes the competence's colour. */
+  /** One option card: its mark, its name over its hint, and a circle that holds a check once chosen.
+   * Every option has the same box; the chosen one is softly tinted with the competence's colour. */
   const formatRow = (
     key: string,
     Icon: LucideIcon,
@@ -161,7 +162,7 @@ export default function OnDemandActivity({
     hint: string,
     selected: boolean,
     onPick: () => void,
-    extra: { disabled?: boolean; title?: string; multi?: boolean } = {},
+    extra: { disabled?: boolean; title?: string } = {},
   ) => (
     <SurfaceButton
       key={key}
@@ -178,7 +179,11 @@ export default function OnDemandActivity({
         <span className={s.formatName}>{label}</span>
         <span className={s.formatHint}>{hint}</span>
       </span>
-      <span className={s.indicator} data-multi={extra.multi || undefined} aria-hidden="true" />
+      {selected ? (
+        <SelectedIcon size={iconSize.lg} aria-hidden="true" className={s.chosenMark} />
+      ) : (
+        <span className={s.indicator} aria-hidden="true" />
+      )}
     </SurfaceButton>
   );
   const formId = useId();
@@ -512,7 +517,7 @@ export default function OnDemandActivity({
                           else if (skill === "reading") setReadingCount(count as 1 | 2);
                           else setFormat(id);
                         },
-                        { disabled: unfit, title: mismatch, multi: skill === "listening" },
+                        { disabled: unfit, title: mismatch },
                       );
                     })}
                   </div>
