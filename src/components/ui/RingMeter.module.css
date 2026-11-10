@@ -14,6 +14,18 @@
   width: calc(var(--space-7) + var(--space-1));
   height: calc(var(--space-7) + var(--space-1));
 }
+.lg {
+  width: calc(var(--space-7) * 2 + var(--space-4));
+  height: calc(var(--space-7) * 2 + var(--space-4));
+}
+.lg .inside {
+  font-size: var(--type-2xl);
+  letter-spacing: -0.02em;
+}
+.lg .track,
+.lg .fill {
+  stroke-width: 2.5;
+}
 .ring svg {
   position: absolute;
   inset: 0;

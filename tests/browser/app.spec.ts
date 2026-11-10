@@ -104,6 +104,8 @@ test("imported lesson keeps a validated analysis, quiz and saved vocabulary", as
   await expect(
     page.locator('[data-lesson-quiz] [role="radio"]').filter({ hasText: "Faciliter l’accès au centre-ville" }),
   ).toBeVisible();
+  // 12.4: the reading desk opens its tools from the rail beside the text.
+  await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
   await page.getByRole("button", { name: "Retenir la gratuité", exact: true }).click();
   await expect
     .poll(() => db.vocabularyItem.count({ where: { lessonId: id, saved: true } }))

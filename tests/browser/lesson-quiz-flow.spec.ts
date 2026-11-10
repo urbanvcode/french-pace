@@ -4,6 +4,8 @@ import { db } from "../../src/lib/db";
 import { sampleAnalysis, sampleText } from "../../src/lib/sample";
 import { settle } from "./capture-helpers";
 import { expectControlRowsMatch } from "./control-rows";
+import { expectConformance } from "./design-conformance";
+import { measureTextContrast } from "./text-contrast";
 import { shelfCovers, shelfCoversAnyInReach, showJob, showSound } from "./shelf-helpers";
 import { test, expect, type Page } from "./fixtures";
 
@@ -364,7 +366,7 @@ test.describe("what the browser kept, and what the server holds", () => {
     await expect(firstRow.locator('[data-attempt-answer="answered"]')).toContainText(`Votre réponse : 1 ${rows[0].optionA}`);
     await expect(firstRow).not.toContainText("Votre réponse : A");
     const envelopeBox = history.locator(`[data-quiz-attempt="${envelope.id}"]`);
-    await expect(envelopeBox).toContainText("2 / 3 questions correctes");
+    await expect(envelopeBox).toContainText("2 sur 3 questions correctes");
     await expect(envelopeBox.locator("[data-attempt-question]").first()).toContainText("Question de la nouvelle série numéro 1");
     const replacedBox = history.locator(`[data-quiz-attempt="${replaced.id}"]`);
     await expect(replacedBox).toContainText("Remplacé · 1/3 réponses");
@@ -585,6 +587,45 @@ test.describe("layout", () => {
       expect(await overflowing(page)).toEqual([]);
       await expectControlRowsMatch(page, 0);
     });
+});
+
+/* Quiz results catch-up (10 Nov): the quiz, its results and its history on the design language, light
+ * and dark, at every width the standard names, with contrast measured on the real page. */
+test.describe("design language", () => {
+  const SCOPE = ["[data-lesson-quiz]", "[data-quiz-history]"];
+  const lowContrast = async (page: Page) => (await measureTextContrast(page, SCOPE)).filter((r) => r.ratio < r.needs);
+  for (const theme of ["light", "dark"] as const)
+    for (const width of [1440, 1024, 768, 664, 390])
+      test(`${theme} ${width}: conformance, contrast, no sideways scroll`, async ({ page }) => {
+        test.setTimeout(120_000);
+        const { id, rows } = await seedLesson();
+        await db.quizAttempt.create({
+          data: { lessonId: id, answersJson: JSON.stringify(Object.fromEntries(rows.map((row) => [row.id, row.correctOption]))), score: rows.length, total: rows.length },
+        });
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, id, theme);
+        await expect(count(page)).toHaveText("Question 1 sur 5");
+        await expect(quiz(page).locator("[class*=eyebrow]")).toHaveCount(0);
+        await expectConformance(page, SCOPE, [{ name: "a question" }]);
+        await answerAll(page, rows, ["right", "wrong", "right", "wrong", "right"]);
+        await finish(page).click();
+        await expect(page.locator("[data-results-score]")).toContainText("3 sur 5");
+        await expect(page.locator('[data-results-score] [data-part="ring-meter"]')).toBeVisible();
+        // The results stand on the page: the quiz's own box steps aside, so no card holds a card.
+        const quizBox = await quiz(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(quizBox).toBe("rgba(0, 0, 0, 0)");
+        await page.waitForTimeout(1500);
+        expect(await lowContrast(page)).toEqual([]);
+        expect(await overflowing(page)).toEqual([]);
+        await expectConformance(page, SCOPE, [
+          { name: "results" },
+          { name: "every answer", open: async (p) => p.locator('[data-results-filter="all"]').click() },
+          { name: "a try opened", open: async (p) => p.locator("[data-quiz-attempt] summary").first().click() },
+        ]);
+        expect(await lowContrast(page)).toEqual([]);
+        // Each try carries its score as a ring.
+        await expect(page.locator('[data-quiz-history] [data-part="ring-meter"]')).toHaveCount(2);
+      });
 });
 
 test.describe("screenshots", () => {

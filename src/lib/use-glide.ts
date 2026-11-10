@@ -43,3 +43,32 @@ export function useGlide(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order]);
 }
+
+/**
+ * When a layout opens or closes beside something (12.4: a tool's panel beside the reading card), the
+ * things that moved sideways glide from where they were rather than jumping. Give the hook the
+ * elements to follow and the state that moves them. Runs only when that state changes, so nothing
+ * moves while idle; under reduced motion they simply are in their new place.
+ */
+export function useSideGlide(elements: RefObject<HTMLElement | null>[], state: unknown) {
+  const places = useRef<(number | undefined)[]>([]);
+  useLayoutEffect(() => {
+    const reduced =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.reducedMotion === "true";
+    elements.forEach((ref, index) => {
+      const element = ref.current;
+      if (!element) return;
+      const now = element.getBoundingClientRect().left;
+      const before = places.current[index];
+      places.current[index] = now;
+      if (reduced || before === undefined || Math.abs(before - now) < 1) return;
+      element.animate([{ transform: `translateX(${before - now}px)` }, { transform: "none" }], {
+        duration: motionMs("--motion-emphasis"),
+        easing: getComputedStyle(element).getPropertyValue("--motion-ease") || "ease",
+      });
+    });
+    // Only a change of state moves anything.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+}

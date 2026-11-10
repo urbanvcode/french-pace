@@ -1,0 +1,451 @@
+/* The lesson desk (12.4, "keep layout, restyle"): the steps and tools bar, the text panel and the
+ * side panel, on the competence's wash with frosted panels. Tokens only. The text's own marks
+ * (connectors, key words, sentence tools) keep their shared rules. */
+.desk {
+  --desk-accent: var(--skill-reading);
+}
+/* A legacy dark rule paints the outermost thing named "-workspace" with var(--paper), !important,
+ * which hid the wash behind the whole desk. As materials.css does for panels: the desk's own --paper
+ * is clear, and what's inside gets the real one back. */
+:global(html[data-theme="dark"]) .desk {
+  --paper: transparent;
+}
+:global(html[data-theme="dark"]) .desk > * {
+  --paper: var(--surface-card);
+}
+.desk[data-mode="listening"] {
+  --desk-accent: var(--skill-listening);
+}
+.toolbar.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--r-pill);
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.steps li + li::before {
+  content: "";
+  width: var(--space-5);
+  height: 1px;
+  margin-right: var(--space-1);
+  background: var(--line-strong);
+}
+.steps li[aria-current="step"] {
+  color: var(--ink);
+}
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r-circle);
+  border: 1px solid var(--line-strong);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+.steps li[aria-current="step"] .stepNumber {
+  border-color: transparent;
+  background: var(--desk-accent, var(--skill-reading));
+  color: var(--surface-card);
+}
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.panelSize {
+  width: 9rem;
+}
+
+/* The text. */
+.textPanel.textPanel {
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+}
+.textHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+/* The side panel. */
+.sidePanel.sidePanel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.sideHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.sideHeadCopy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .toolbar.toolbar {
+    border-radius: var(--r-xl);
+    padding: var(--space-3) var(--space-4);
+  }
+  .textPanel.textPanel {
+    padding: var(--space-4);
+  }
+}
+.sideTabs {
+  width: 100%;
+}
+/* Chosen filters take a soft fill of the competence, never charcoal (as in the 12.15 creator). */
+.desk {
+  --action: color-mix(in srgb, var(--desk-accent) 18%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--desk-accent) 26%, var(--surface-card));
+  --on-action: var(--ink);
+}
+
+/* « focus », the reading desk (12.4, the user's pick over the kept layout and a margin take): the text leads alone in a
+ * calm centred column and the bar stays at hand as you read. The tools open as a sheet that slots in
+ * right beside the reading card: the card and the sheet are one centred pair, so opening it slides
+ * the card left and the sheet grows into the room beside it (the user: "slot in next to the reading
+ * card"). Closing it slides the card back to the centre. */
+.desk[data-layout="focus"] {
+  --study-sheet-w: clamp(20rem, 27vw, 25rem);
+}
+.desk[data-layout="focus"] .toolbar.toolbar {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 3;
+}
+.desk[data-layout="focus"] .grid.grid {
+  display: grid;
+  justify-content: center;
+  align-items: start;
+  /* The card and the rail glide to their new place in code (useSideGlide): the grid itself
+   * changes at once. The rail is one capsule wide, the row height. */
+  grid-template-columns: minmax(0, 50rem) var(--control-row-h) 0;
+  column-gap: var(--space-3);
+}
+.desk[data-layout="focus"][data-side-open] .grid.grid {
+  grid-template-columns: minmax(0, 50rem) var(--control-row-h) var(--study-sheet-w);
+}
+/* The four tools as one upright capsule of round icons beside the card: no tab bar, no arrows. */
+.rail.rail {
+  position: sticky;
+  top: calc(var(--control-row-h) + 3 * var(--space-3));
+  flex-direction: column;
+  padding: var(--control-capsule-pad);
+}
+.rail :global(button[aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--desk-accent) 18%, var(--surface-card));
+  color: var(--desk-accent);
+}
+.desk[data-layout="focus"] .textPanel.textPanel {
+  padding: var(--space-7) var(--space-7) var(--space-6);
+}
+.desk[data-layout="focus"] .textPanel :global(.transcript) {
+  font-size: var(--type-lg);
+  line-height: 1.95;
+}
+/* The tool's panel (12.4, redesigned with the user): one frosted panel, its head (the tool's mark,
+ * name, a line on what it holds, and close) in one row, then the tool's own content on the panel
+ * itself, never glass inside glass. It scrolls with the page: one scroll, never a second inside. */
+.sheet.sheet {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.sheetHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+/* On a phone the open sheet covers the rail, so the rail comes with it, under its head. */
+.sheetRail.sheetRail {
+  display: none;
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.sheetMark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--desk-accent) 14%, var(--surface-card));
+  color: var(--desk-accent);
+}
+.sheetTitle {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-top: var(--space-1);
+}
+.sheetTitle h2 {
+  margin: 0;
+}
+/* In the panel, the head above names the tool, so the tools' own titles step aside. */
+.sheet .sideHead,
+.sheet .sideHeadCopy {
+  display: none;
+}
+.sheet .sidePanel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+@media (max-width: 860px) {
+  /* Too narrow to share: the card keeps the width and the sheet rises from the bottom over it. */
+  .desk[data-layout="focus"] .grid.grid,
+  .desk[data-layout="focus"][data-side-open] .grid.grid {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: var(--space-3);
+  }
+  .desk[data-side-open] .rail.rail {
+    display: none;
+  }
+  .sheetRail.sheetRail {
+    display: inline-flex;
+  }
+  /* The rail lies flat above the card, at its right, staying under the bar as you read. */
+  .rail.rail {
+    order: -1;
+    justify-self: end;
+    top: calc(var(--control-row-h) + 3 * var(--space-3));
+    z-index: 2;
+    flex-direction: row;
+  }
+  .sheet.sheet {
+    position: fixed;
+    top: auto;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    z-index: 40;
+    max-height: 72vh;
+    overflow-y: auto;
+    /* Over the text it must hide what is behind it: the popover's near-opaque fill, as materials.css
+     * gives any glass over reading text. */
+    --material-fill-min: var(--material-popover-fill-min);
+    padding-bottom: calc(var(--control-row-h) + var(--space-4));
+    box-shadow: var(--shadow-3);
+  }
+}
+@media (max-width: 600px) {
+  .desk[data-layout="focus"] .textPanel.textPanel {
+    padding: var(--space-4);
+  }
+}
+/* In the sheet, the tools sit on the sheet itself: no panel inside a panel. */
+.sheet .sidePanel.sidePanel {
+  padding: var(--space-2) 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The lesson's words (12.4's side panel rethink): quiet rows divided by a line, each with its term,
+ * level and kind, one line of meaning, and listen and keep at hand. A row opens in place to show the
+ * word in the text, its English and a question for the tutor, and points to its sentence. */
+.wordList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wordRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.wordRow + .wordRow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--space-3);
+  right: var(--space-3);
+  height: 1px;
+  background: var(--line);
+}
+.wordRow:hover,
+.wordRow[data-open] {
+  background: color-mix(in srgb, var(--desk-accent) 8%, var(--surface-card));
+}
+.wordRow:hover::before,
+.wordRow[data-open]::before,
+.wordRow:hover + .wordRow::before,
+.wordRow[data-open] + .wordRow::before {
+  opacity: 0;
+}
+/* The whole row opens it; words, buttons and links keep their own clicks above it. */
+.wordToggle.wordToggle {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+.wordHead,
+.wordMeaning,
+.wordDetail {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  pointer-events: none;
+}
+.wordHead :is(a, button, :global(.interactive-word)),
+.wordMeaning :global(.interactive-word),
+.wordDetail :is(a, button, :global(.interactive-word)) {
+  pointer-events: auto;
+}
+.wordActions {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  grid-row: 1;
+}
+.wordHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.wordTerm {
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.wordMeaning {
+  font-size: var(--type-md);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wordRow[data-open] .wordMeaning {
+  display: block;
+}
+.wordActions :global(button[aria-pressed="true"]) {
+  color: var(--desk-accent);
+}
+.wordDetail {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+.wordContext {
+  display: grid;
+  gap: var(--space-1);
+}
+.wordQuote {
+  padding: var(--space-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  font-size: var(--type-md);
+  font-style: italic;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.wordEnglish {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.wordFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.empty {
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wordRow {
+    transition: none;
+  }
+}
+
+/* « Liens » grouped by what they do (12.4): a small heading per kind, then the same quiet rows as
+ * the words. */
+.linkGroup {
+  display: grid;
+  gap: var(--space-1);
+}
+.linkGroupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+/* The text's own small marks, on the type scale in the desk (12.4): the sentence numbers and the
+ * tags on highlighted words (level, kind of link, number) were 8 to 10 px, and the link kinds in
+ * capitals. They stay small and quiet, at the scale's smallest step, in sentence case. */
+.desk :global(.transcript .sentence-tools > span) {
+  font-size: var(--type-xs);
+}
+.desk :global(.transcript) :is(:global(.connector-mini-badge), :global(.keyword-mini-badge), :global(.number-mini-badge)) {
+  font-size: var(--type-xxs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* The highlighted links keep their kind's colour, drawn toward the ink so they read at 4.5 or more
+ * on their tint in light and dark; their small tag takes the same ink. */
+.desk :global(.transcript .connector-highlight) {
+  color: color-mix(in srgb, currentColor 72%, var(--ink));
+}
+.desk :global(.transcript .connector-mini-badge) {
+  color: inherit;
+  opacity: 1;
+}
+/* A word of the text is one token: « 30 % » never breaks between its number and its sign. */
+.desk :global(.transcript .interactive-word) {
+  white-space: nowrap;
+}

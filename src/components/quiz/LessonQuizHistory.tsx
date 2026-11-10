@@ -2,8 +2,20 @@ import type { QuizAttempt } from "@prisma/client-frenchprep-v4";
 import { analysisHref } from "@/components/quiz-system/results";
 import Badge from "@/components/ui/Badge";
 import { ControlLink } from "@/components/ui/ControlButton";
-import { AnalyseIcon, DurationIcon, iconSize } from "@/components/ui/icons";
+import type { CSSProperties } from "react";
+import {
+  AnalyseIcon,
+  CorrectIcon,
+  DisclosureIcon,
+  DurationIcon,
+  HistoryIcon,
+  WrongIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import RingMeter from "@/components/ui/RingMeter";
+import { RowMark } from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
+import t from "@/components/ui/Type.module.css";
 import { formatElapsedTime, readStoredAttempt, storedAttemptRows, type PublicQuestion, type StoredAnswerView } from "./lesson-quiz";
 import s from "./LessonQuizHistory.module.css";
 
@@ -47,20 +59,21 @@ export default function LessonQuizHistory({
   questions: PublicQuestion[];
 }) {
   return (
-    <Surface as="section" className={s.history} aria-labelledby="lesson-quiz-history" data-quiz-history>
+    <Surface as="section" material="panel" padding="roomy" className={s.history} aria-labelledby="lesson-quiz-history" data-quiz-history>
       <div className={s.head}>
-        <div>
-          <span className={s.eyebrow}>Historique des essais</span>
-          <h2 id="lesson-quiz-history" className={s.title}>
+        <RowMark icon={HistoryIcon} tone="reading" size="lg" />
+        <div className={s.headText}>
+          <h2 id="lesson-quiz-history" className={t.panelTitle}>
             Vos tentatives de quiz
           </h2>
+          <span className={t.meta}>Chaque essai garde vos réponses ; ouvrez-en un pour les relire.</span>
         </div>
         <Badge>{plural(history.length, "essai")}</Badge>
       </div>
 
       {!history.length ? (
-        <p className={s.empty}>
-          <DurationIcon size={iconSize.lg} aria-hidden="true" />
+        <p className={`${t.meta} ${s.empty}`}>
+          <HistoryIcon size={iconSize.lg} aria-hidden="true" className={s.emptyIcon} />
           <span>
             <strong>Aucun essai enregistré</strong>
             Vos résultats corrigés et les anciennes séries remplacées apparaîtront ici.
@@ -83,33 +96,39 @@ export default function LessonQuizHistory({
             });
             const wrong = replaced ? answered - attempt.score : attempt.total - attempt.score;
             return (
-              <li key={attempt.id}>
-                <details className={s.attempt} data-quiz-attempt={attempt.id}>
+              <li key={attempt.id} className="motion-enter" style={{ "--motion-order": attemptIndex } as CSSProperties}>
+                <details className={s.attempt} data-quiz-attempt={attempt.id} data-replaced={replaced || undefined}>
                   <summary className={s.summary}>
-                    <span className={s.number}>{history.length - attemptIndex}</span>
+                    <RingMeter share={percent / 100} tone="reading" size="sm">
+                      {percent}
+                    </RingMeter>
                     <span className={s.when}>
-                      <b>{when}</b>
-                      <small>
+                      <span className={s.whenTitle}>
+                        Essai {history.length - attemptIndex}
+                        <span className={s.whenDate}>{when}</span>
+                      </span>
+                      <span className={s.whenCaption}>
                         {replaced
                           ? `Remplacé · ${answered}/${attempt.total} réponses · ${plural(attempt.score, "correcte")}`
-                          : `${attempt.score} / ${attempt.total} questions correctes (${percent} %)`}
-                      </small>
+                          : `${attempt.score} sur ${attempt.total} questions correctes (${percent} %)`}
+                      </span>
                     </span>
                     <span className={s.score}>
                       {attempt.score}
-                      <small>/{attempt.total}</small>
+                      <span className={s.scoreTotal}>/{attempt.total}</span>
                     </span>
+                    <DisclosureIcon size={iconSize.md} aria-hidden="true" className={s.disclosure} />
                   </summary>
 
                   <div className={s.body}>
                     <ul className={s.facts} aria-label="Le détail de cet essai">
-                      <li>
-                        <Badge>
+                      <li data-tone="right">
+                        <Badge tone="correct" icon={<CorrectIcon size={iconSize.sm} aria-hidden="true" />}>
                           <strong>{attempt.score}</strong> {attempt.score > 1 ? "réussites" : "réussite"}
                         </Badge>
                       </li>
                       <li>
-                        <Badge>
+                        <Badge tone="incorrect" icon={<WrongIcon size={iconSize.sm} aria-hidden="true" />}>
                           <strong>{wrong}</strong> {replaced ? plural(wrong, "incorrecte").replace(/^\d+ /u, "") : wrong > 1 ? "erreurs" : "erreur"}
                         </Badge>
                       </li>
@@ -128,7 +147,8 @@ export default function LessonQuizHistory({
                     </ul>
 
                     {replaced && stored.elapsedSeconds !== null && (
-                      <p className={s.note}>Durée avant l’interruption : {formatElapsedTime(stored.elapsedSeconds)}</p>
+                      <p className={`${t.meta} ${s.note}`}>
+                        <DurationIcon size={iconSize.sm} aria-hidden="true" />Durée avant l’interruption : {formatElapsedTime(stored.elapsedSeconds)}</p>
                     )}
 
                     <ol className={s.questions}>
@@ -144,6 +164,7 @@ export default function LessonQuizHistory({
                     </ol>
 
                     <ControlLink
+                      size="row"
                       className={s.link}
                       href={analysisHref({ source: "quiz", id: attempt.id })}
                       icon={<AnalyseIcon size={iconSize.md} aria-hidden="true" />}

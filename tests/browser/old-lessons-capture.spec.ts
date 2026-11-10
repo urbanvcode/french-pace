@@ -66,6 +66,7 @@ test("every saved lesson", async ({ page }) => {
       const toggle = page.getByRole("button", { name: /traduction/i }).first();
       if (await toggle.count()) await toggle.click();
       const translations = await page.locator(".translation").allInnerTexts();
+      await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
       const retain = page.getByRole("button", { name: /^Retenir / }).locator("visible=true").first();
       let saved: string | null = null;
       if (await retain.count()) {
