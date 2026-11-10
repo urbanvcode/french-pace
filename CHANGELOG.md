@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+1 — 2026-11-10 · Development
+
+- Practice exam time is now saved with your attempt, so it carries over between browsers and after a reload, and a paused practice stays paused.
+- The exam timer has a new look, warns you quietly at 5 minutes and 1 minute left, and its pause button always says what it will do.
+- A timed simulation can't be paused, as in the real exam.
+
 ## 1.7.15+16 — 2026-11-08 · Development
 
 - « Fil du jour » reads as today's agenda: the topic and situation set the scene, then « Mots du jour », « Point de grammaire » and « Étape suivante » as numbered steps.
