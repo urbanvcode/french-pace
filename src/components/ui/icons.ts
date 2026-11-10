@@ -4,6 +4,8 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  FileCheck2,
+  CalendarX2,
   AudioLines,
   ArrowDown,
   AppWindow,
@@ -213,6 +215,10 @@ export const AllCategoriesIcon = LayoutGrid;
 export const ActivityListIcon = ListChecks;
 export const ListIcon = List;
 export const PlaceIcon = Compass;
+/* 12.15, Activités: an activity's last report, what's late and what's coming. */
+export const ReportIcon = FileCheck2;
+export const CatchUpIcon = CalendarX2;
+export const UpcomingIcon = CalendarDays;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
