@@ -1,0 +1,275 @@
+// Chunk H.1: measures word hover as the app has it, on a fixed sentence set. A measure only: it changes nothing.
+// Run it through scripts/live-eval.mjs with --word-hover. Codex on gpt-6-luna only. See docs/overhaul/PROGRESS.md, H.1.
+//
+//   --set file          sentence-set.json (items: id, target, sentence, block, ...)
+//   --out dir           results: one JSON line per record in <dir>/records.jsonl, plus run.json
+//   --vocab file        optional: a SQLite database whose VocabularyItem rows are copied into the throwaway
+//                       database for the "learner" state (read-only on the source)
+//   --phases list       hover-new,hover-learner,model,hover-after (default: all)
+//   --only id,id        only these items (the smoke test)
+//   --jobs N  --max-calls N  --max-minutes N   (model phase; required when it runs)
+//
+// Hover goes through the real GET /api/vocabulary/search handler, with the browser's own steps around it
+// (tokens, elision, sentence choice, built-ins, the popup's choice of line) copied from InteractiveText.tsx.
+// The model goes through the real POST /api/vocabulary/context handler, as « Vérifier le sens » calls it:
+// ask 1 as the click does, asks 2 and 3 with force. It stops at the call budget, the time limit, a usage-limit
+// error, or any call on a model other than gpt-6-luna.
+import Module from "node:module";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { isolatedTestEnvironment } from "./test-environment.mjs";
+import { LIVE_MODEL } from "./missionfit-measure-lib";
+
+const arg = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
+const setFile = arg("--set");
+const outDir = arg("--out");
+const vocabFile = arg("--vocab");
+const phases = new Set((arg("--phases") ?? "hover-new,hover-learner,model,hover-after").split(","));
+const only = new Set((arg("--only") ?? "").split(",").filter(Boolean));
+const parallel = Number(arg("--jobs") ?? 6);
+const maxCalls = Number(arg("--max-calls") ?? 0);
+const deadline = Date.now() + Number(arg("--max-minutes") ?? 0) * 60_000;
+if (!setFile || !outDir) throw new Error("--set and --out are required.");
+if (phases.has("model")) {
+  if (process.env.FRENCHPREP_LIVE_EVAL !== "1") {
+    console.error("The model phase spends AI quota: run it through scripts/live-eval.mjs with FRENCHPREP_LIVE_EVAL=1.");
+    process.exit(2);
+  }
+  if (!maxCalls || deadline <= Date.now()) throw new Error("--max-calls and --max-minutes are required for the model phase.");
+}
+isolatedTestEnvironment();
+process.env.FRENCHPREP_BLOCK_AI = phases.has("model") ? "0" : "1";
+mkdirSync(outDir, { recursive: true });
+const recordsFile = path.join(outDir, "records.jsonl");
+
+const loader = Module as unknown as { _load: (request: string, ...rest: unknown[]) => unknown };
+const load = loader._load;
+loader._load = (request, ...rest) => (request === "server-only" ? {} : load(request, ...rest));
+
+type Item = { id: string; category: string; target: string; sentence: string; block: string };
+const items = (JSON.parse(readFileSync(setFile, "utf8")) as Item[]).filter((item) => !only.size || only.has(item.id));
+
+// The learner state: copy saved cards into the throwaway database before the app opens it.
+function copyVocabulary(source: string) {
+  const target = (process.env.FRENCHPREP_TEST_DATABASE_URL || "").replace(/^file:/, "");
+  if (!target) throw new Error("No throwaway database.");
+  const from = new DatabaseSync(source, { readOnly: true });
+  const to = new DatabaseSync(target);
+  const columns = (db: DatabaseSync) => (db.prepare("pragma table_info(VocabularyItem)").all() as { name: string }[]).map((row) => row.name);
+  const shared = columns(from).filter((name) => columns(to).includes(name));
+  const rows = from.prepare(`select ${shared.map((c) => `"${c}"`).join(",")} from VocabularyItem`).all() as Record<string, unknown>[];
+  const insert = to.prepare(`insert into VocabularyItem (${shared.map((c) => `"${c}"`).join(",")}) values (${shared.map(() => "?").join(",")})`);
+  to.exec("pragma foreign_keys = off"); // cards may point at lessons that are not copied
+  to.exec("begin");
+  for (const row of rows) insert.run(...shared.map((c) => row[c] as never));
+  to.exec("commit");
+  from.close();
+  to.close();
+  return { rows: rows.length, saved: rows.filter((row) => Number(row.saved) === 1).length };
+}
+
+const [{ GET: searchRoute }, { POST: contextRoute }, text, { frenchHoverParts }, { frenchFunctionGloss }, { frenchQuantity, splitFrenchQuantities }, { englishFormGloss }, { normalizeWord }, { onGenerationCall }, { isLimitError }, { db }] =
+  await Promise.all([
+    import("../src/app/api/vocabulary/search/route"),
+    import("../src/app/api/vocabulary/context/route"),
+    import("../src/lib/french-expression-text"),
+    import("../src/lib/french-elision"),
+    import("../src/lib/french-function-gloss"),
+    import("../src/lib/french-quantities"),
+    import("../src/lib/english-form-gloss"),
+    import("../src/lib/vocabulary"),
+    import("../src/lib/ai/telemetry"),
+    import("../src/lib/generation/providers/errors"),
+    import("../src/lib/db"),
+  ]);
+const { cleanLexicalText, commonFrenchExpressions, commonFrenchExpressionGlosses, createExpressionTokenizer } = text;
+
+// --- Copied from InteractiveText.tsx (10 Nov 2026, ce7a5c87). Keep in step if the component changes. ---
+const HOVER_WAIT_MS = 180;
+function sentenceContext(context: string, word: string) {
+  const source = context.replace(/\r/g, "");
+  const lower = source.toLocaleLowerCase("fr");
+  const needle = word.toLocaleLowerCase("fr");
+  const index = lower.indexOf(needle);
+  if (index < 0) return source;
+  const before = source.slice(0, index);
+  const after = source.slice(index + word.length);
+  const start = Math.max(before.lastIndexOf("."), before.lastIndexOf("!"), before.lastIndexOf("?"), before.lastIndexOf("\n")) + 1;
+  const ends = [".", "!", "?", "\n"].map((mark) => after.indexOf(mark)).filter((at) => at >= 0);
+  const end = ends.length ? Math.min(...ends) : after.length;
+  return source.slice(start, index + word.length + end).trim() || source;
+}
+const tokenize = createExpressionTokenizer(commonFrenchExpressions);
+/** The word the popup sends for each hoverable part of a sentence (renderPlainTokens). */
+function hoverWords(sentence: string) {
+  const tokens = splitFrenchQuantities(sentence).flatMap((part) => (part.quantity ? [part.text] : tokenize(part.text)));
+  return tokens
+    .flatMap((token) => frenchHoverParts(token))
+    .map(({ text: token, lookup }) => {
+      const quantity = frenchQuantity(token);
+      const isWord = !!lookup || !!quantity || /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
+      if (!isWord) return null;
+      return { token, word: lookup || (quantity ? token.trim() : cleanLexicalText(token).toLocaleLowerCase("fr").replace(/^(?:l|d)['’]/, "").replace(/['’]$/, "").trim()) };
+    })
+    .filter((part): part is { token: string; word: string } => !!part);
+}
+type Shown = { translation?: string; contextLabel?: string; formLabel?: string; canonical?: string; partOfSpeech?: string; source: string };
+/** handleMouseEnterWord after its wait: built-ins, then the GET, then the popup's choice of line. */
+async function hover(word: string, block: string): Promise<{ shown: Shown; getMs: number | null; localMs: number; status?: number; raw?: unknown; error?: string }> {
+  const started = performance.now();
+  const lexicalContext = sentenceContext(block, word);
+  const staticGloss = commonFrenchExpressionGlosses[cleanLexicalText(word).toLocaleLowerCase("fr")];
+  const number = frenchQuantity(word);
+  if (number) return { shown: { canonical: number.text, translation: number.spoken, contextLabel: number.label, source: "number" }, getMs: null, localMs: performance.now() - started };
+  const builtIn = frenchFunctionGloss(word, lexicalContext);
+  if (builtIn) return { shown: { canonical: builtIn.canonical, translation: builtIn.english, formLabel: builtIn.label, source: "function-word" }, getMs: null, localMs: performance.now() - started };
+  const localMs = performance.now() - started;
+  // lookupWord: the same cut again, then the GET.
+  const context = sentenceContext(lexicalContext, word).slice(0, 1200);
+  const getStarted = performance.now();
+  let data: Record<string, any>;
+  let status = 0;
+  try {
+    const response = await searchRoute(new Request(`http://127.0.0.1/api/vocabulary/search?${new URLSearchParams({ query: word, context: context.slice(0, 1200) })}`));
+    status = response.status;
+    data = await response.json();
+    if (!response.ok) throw new Error(`GET ${status}: ${JSON.stringify(data).slice(0, 200)}`);
+  } catch (error) {
+    return { shown: { translation: staticGloss, source: "error" }, getMs: performance.now() - getStarted, localMs, status, error: error instanceof Error ? error.message : String(error) };
+  }
+  const getMs = performance.now() - getStarted;
+  const tr =
+    data.contextHelp?.meaning ||
+    data.contextualWord?.english ||
+    data.word?.english ||
+    data.word?.definitionFrench ||
+    [...new Set((data.matches || []).filter((item: any) => !data.formAnalysis || (normalizeWord(item.french) === normalizeWord(data.formAnalysis.canonical) && item.partOfSpeech === data.formAnalysis.partOfSpeech)).map((item: any) => item.english).filter(Boolean))].join(" / ") ||
+    "";
+  const formLabel = data.formAnalysis ? data.formAnalysis.label : undefined;
+  const baseMeaning = data.contextualWord?.english || data.word?.english || undefined;
+  const formMeaning = !data.contextHelp?.meaning && data.formAnalysis?.kind === "inflection" && data.formAnalysis.partOfSpeech === "verbe" ? englishFormGloss(baseMeaning, formLabel) : undefined;
+  const source = data.contextHelp?.meaning ? "context-help" : data.contextualWord ? "card-by-sentence" : data.word ? "card" : data.matches?.length ? "cards" : staticGloss ? "expression" : "none";
+  return {
+    shown: {
+      translation: (formMeaning ? `${formMeaning} (${baseMeaning})` : tr) || staticGloss || "Sens non disponible dans le dictionnaire local.",
+      contextLabel: data.contextHelp?.explanation || data.formAnalysis?.note || (data.contextualWord ? "Sens probable dans cette phrase" : staticGloss ? "Sens de l'expression" : data.matches?.length > 1 ? "Sens du dictionnaire ; vérification de la phrase disponible dans les options du mot." : undefined),
+      formLabel,
+      partOfSpeech: data.formAnalysis?.partOfSpeech || data.contextualWord?.partOfSpeech || data.word?.partOfSpeech,
+      canonical: data.formAnalysis?.canonical || data.contextualWord?.french || data.word?.french,
+      source,
+    },
+    getMs,
+    localMs,
+    status,
+    raw: { contextHelp: data.contextHelp, formAnalysis: data.formAnalysis, word: data.word ? { french: data.word.french, english: data.word.english, partOfSpeech: data.word.partOfSpeech } : null, matches: (data.matches || []).map((m: any) => ({ french: m.french, english: m.english, partOfSpeech: m.partOfSpeech })), contextualWord: data.contextualWord },
+  };
+}
+// --- end of the copy ---
+
+const norm = (value: string) => cleanLexicalText(value).toLocaleLowerCase("fr");
+/** The hovered word for an item: the part equal to the target, else the part (or expression) holding it. */
+function hoveredWord(item: Item) {
+  const parts = hoverWords(item.sentence);
+  const target = norm(item.target).replace(/^(?:l|d)'/, "");
+  return (
+    parts.find((part) => part.word === target) ||
+    parts.find((part) => norm(part.token).includes(target)) ||
+    // « c'est-à-dire » is split by elision: the learner points at « est-à-dire ».
+    parts.filter((part) => part.word.length > 2 && target.includes(part.word)).sort((a, b) => b.word.length - a.word.length)[0] || { token: item.target, word: target, unmatched: true }
+  );
+}
+const record = (line: object) => appendFileSync(recordsFile, JSON.stringify({ at: new Date().toISOString(), ...line }) + "\n");
+const plan = items.map((item) => {
+  const hovered = hoveredWord(item);
+  const chosen = sentenceContext(item.block || item.sentence, hovered.word);
+  // The app cuts at the next mark and drops it, so "the right sentence" means a part of it.
+  return { item, word: hovered.word, token: hovered.token, unmatched: "unmatched" in hovered, chosen, sentenceOk: norm(item.sentence).includes(norm(chosen)) };
+});
+
+async function hoverPass(phase: string, pass: number) {
+  for (const entry of plan) {
+    const result = await hover(entry.word, entry.item.block || entry.item.sentence);
+    record({ phase, pass, id: entry.item.id, word: entry.word, token: entry.token, unmatched: entry.unmatched, sentenceOk: entry.sentenceOk, chosen: entry.chosen, waitMs: HOVER_WAIT_MS, ...result, renderReadyMs: HOVER_WAIT_MS + result.localMs + (result.getMs ?? 0) });
+  }
+}
+
+const run: Record<string, unknown> = { started: new Date().toISOString(), items: items.length, phases: [...phases], parallel, maxCalls };
+if (phases.has("hover-new")) {
+  await hoverPass("hover-new", 1);
+  await hoverPass("hover-new", 2);
+}
+if (phases.has("hover-learner") || phases.has("model") || phases.has("hover-after")) {
+  if (vocabFile) {
+    run.vocabulary = copyVocabulary(vocabFile);
+    await new Promise((resolve) => setTimeout(resolve, 2500)); // the saved-words snapshot lasts 2 s
+  }
+}
+if (phases.has("hover-learner")) {
+  await hoverPass("hover-learner", 1);
+  await hoverPass("hover-learner", 2);
+}
+
+let sent = 0;
+let stopReason = "";
+const calls: { model?: string; reasoning?: unknown; feature?: unknown; ms?: unknown }[] = [];
+onGenerationCall((call) => {
+  const value = call as { model?: string; reasoning?: unknown; feature?: unknown; durationMs?: unknown };
+  calls.push({ model: value.model, reasoning: value.reasoning, feature: value.feature, ms: value.durationMs });
+  if (value.model && value.model !== LIVE_MODEL) stopReason = `A call used ${value.model}, not ${LIVE_MODEL}.`;
+});
+const stopped = () => {
+  if (!stopReason && Math.max(sent, calls.length) >= maxCalls) stopReason = `Call budget reached (${Math.max(sent, calls.length)}/${maxCalls}).`;
+  if (!stopReason && Date.now() >= deadline) stopReason = "Time limit reached.";
+  return stopReason;
+};
+async function ask(entry: (typeof plan)[number], askNumber: number) {
+  const sentence = sentenceContext(entry.item.block || entry.item.sentence, entry.word).slice(0, 1200);
+  const started = performance.now();
+  sent++;
+  try {
+    const response = await contextRoute(
+      new Request("http://127.0.0.1/api/vocabulary/context", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ word: entry.word, sentence, provider: "codex-cli", ...(askNumber > 1 ? { force: true } : {}) }),
+      }),
+    );
+    const body = (await response.json()) as Record<string, unknown>;
+    const ms = performance.now() - started;
+    record({ phase: "model", ask: askNumber, id: entry.item.id, word: entry.word, sentence, sentenceOk: entry.sentenceOk, status: response.status, ms, help: body.help ?? null, cached: body.cached ?? null, error: response.ok ? undefined : String(body.error ?? response.status) });
+    if (!response.ok && /limit|quota|usage/i.test(String(body.error))) stopReason = `Usage limit: ${String(body.error).slice(0, 160)}`;
+  } catch (error) {
+    record({ phase: "model", ask: askNumber, id: entry.item.id, word: entry.word, sentence, status: 0, ms: performance.now() - started, error: error instanceof Error ? error.message : String(error) });
+    if (isLimitError(error)) stopReason = "Usage limit.";
+  }
+}
+if (phases.has("model")) {
+  // Asks go item by item: ask 1, then 2 and 3 with force, so each item's asks don't overlap.
+  const queue = [...plan];
+  const worker = async () => {
+    while (queue.length && !stopped()) {
+      const entry = queue.shift()!;
+      for (const askNumber of [1, 2, 3]) {
+        if (stopped()) break;
+        await ask(entry, askNumber);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: parallel }, worker));
+  run.modelCalls = calls.length;
+  run.models = [...new Set(calls.map((call) => call.model))];
+  run.reasoning = [...new Set(calls.map((call) => call.reasoning))];
+  run.stopReason = stopReason || null;
+}
+if (phases.has("hover-after")) {
+  await hoverPass("hover-after", 1);
+  await hoverPass("hover-after", 2);
+}
+run.finished = new Date().toISOString();
+run.sentenceChoiceWrong = plan.filter((entry) => !entry.sentenceOk).map((entry) => entry.item.id);
+run.unmatchedTargets = plan.filter((entry) => entry.unmatched).map((entry) => entry.item.id);
+writeFileSync(path.join(outDir, "run.json"), JSON.stringify(run, null, 1));
+console.log(JSON.stringify(run));
+await db.$disconnect();
+process.exit(0);
