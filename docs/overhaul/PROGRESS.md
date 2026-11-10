@@ -7715,3 +7715,94 @@ Fixes 1, 5 and 6 are small and safe; 2 is the one that moves hover's quality, an
 **Re-run.** `FRENCHPREP_LIVE_EVAL=1 node scripts/live-eval.mjs --word-hover --set <set> --out <dir> --vocab <a copy of a database> --jobs 6 --max-calls 480 --max-minutes 60` with the Luna lock, then `node scripts/h1-hover-score.mjs --set <set> --run <dir> --manual <manual.json> --review <review.json>`. Hover-only phases (`--phases hover-new,hover-learner,profile`) make no model call.
 
 **Added:** `scripts/live-eval-word-hover.mts`, `scripts/h1-hover-score.mjs`, `--word-hover` in `scripts/live-eval.mjs`. No app code changed; no tests run, as nothing in the app moved.
+
+## Word hover, the safe fixes: Chunk H.1 part 2 (10 Nov 2026, branch `claude/overhaul-h1-word-hover`, version left for the manager)
+
+The user's choice after part 1: only the safe fixes, 1 and 4 to 8. No built-in dictionary (fix 3): the learner's own saved words are the dictionary, by design. No model call on hover (fix 2): « Vérifier le sens » stays a click. Plus one wording change the manager approved: what the popup says when a word has no card.
+
+**So « right » on hover without a check stays limited by the saved cards.** A word the learner hasn't saved still shows no meaning, now with the next step, and a card whose first sense is wrong for the sentence still shows that sense. Both were left out with fixes 2 and 3.
+
+### H.1 part 2: what changed
+
+- **Fix 1, the word's own sentence.** `src/lib/hover-sentence.ts`: the sentence is cut at the hovered token's own position in the text as shown (`textOffsetWithin`, a DOM range). When the shown text is a piece of a wider context, such as a dialogue turn, the sentence is completed from that context. Without a position, only a whole word matches: « fin » no longer matches « enfin », nor « a » the « la ». `InteractiveText.tsx` works the sentence out once per hover and once per menu (`menu.sentence`); the lookup, « Vérifier le sens », « Dans cette phrase », translation, and adding a word all send it. The cut is unchanged otherwise (closing mark left out), so checks saved before are still found.
+- **Fix 4, pronominal verbs and expressions.**
+  - `reflexiveVerbLookup` (`french-elision.ts`) looks a verb up with its « se »: « s'agit », « se passe ». This is only for the third person's « se »; « s'est », « s'en » and « me » are left alone. Clicks still report the word itself.
+  - The route (`pronominalVerb` in `api/vocabulary/search/route.ts`) finds the learner's « s'agir » card.
+  - Without one, hover shows the plain verb's card as that card's meaning. Its note says « Sens de votre fiche « agir ». « s'agir » n'est pas encore dans votre dictionnaire et peut avoir un autre sens. ». The menu still offers to save « s'agir », and saving uses that form.
+  - 19 everyday expressions were added with glosses (« en train de », « quand même », « peu à peu », « faute de quoi », « loin du compte », « bien sûr », « il y a », « au moins », « en effet », « sans doute »…). « c'est-à-dire » is now kept whole.
+  - The tokenizer splits « bien que » back into « bien » + « que » after a verb of seeing, knowing or saying (« On voit bien que »). The tokens still rebuild the text exactly, so karaoke and highlights count the same words.
+- **Fix 5, the likely reading.** `src/lib/french-likely-reading.ts`:
+  - Verb readings are ordered present before other tenses before passé simple, so « agit » is present.
+  - A passé simple or participle reading beside an adverb reading needs a subject or an auxiliary to stay: « plus » in « à plus de 800 km » or « ne soit plus respecté » isn't *plaire*. A participle used as an adjective (« voulu par la préfecture ») keeps its verb.
+  - « vit » drops its noun reading, so it reads as vivre.
+  - The route, the card match (cards of the likeliest reading first), the verb guess and the part-of-speech guess (`lexical-context.ts`) all use it.
+  - « car » and « or » are conjunctions unless a determiner, « de » or « en » comes before them (`french-function-gloss.ts`); the lexicon only had the nouns.
+- **Fix 6, a faster lookup.** `lexical-lookup.ts`:
+  - The saved cards and their catalog are kept between hovers. They are re-read when one SQL aggregate changes (card count, total text length, content revisions, latest dates), and at least every 60 s. Edits through Prisma touch no timestamp, which is why text length is counted; the word menu always reads fresh.
+  - `lexical-match.ts` keeps each card's parsed details (14 MB of JSON for 759 cards was being parsed on every lookup).
+  - On hover, a family entry resolves to the card already made from it, instead of rebuilding the whole catalog (about 500 ms each time).
+- **Fix 7, steadiness.** `server/word-context-help.ts`:
+  - The lemma is normalised to the dictionary's (« avocats » → avocat, « s'agit » → s'agir, « suite à » → suite).
+  - A recheck with the same sense (same lemma, and an English meaning sharing a content word) keeps the first answer word for word and says « Même sens que la vérification précédente. ».
+  - A different sense is saved and says « Sens différent de la vérification précédente (avant : « … »). ».
+- **Fix 8, a deadline.** A check has 45 s, repairs included, from when its call gets its turn. After that it stops with « La vérification a pris trop de temps : l'IA n'a pas répondu en 45 secondes. Réessayez dans un instant. » The browser gives up after 60 s, the queue's wait included, with its own message. Other failures show the server's reason instead of a fixed line.
+- **The empty popup (manager's go).** No card and no built-in meaning: « Pas encore dans votre dictionnaire », then « Cliquez pour vérifier son sens ici ou l'ajouter. ». On a screen without a hovering pointer (`(hover: none)`) it says « Touchez… ». It uses the same elements and styles. The strings live in `src/lib/word-hover-copy.ts` with their English beside them (« Not in your dictionary yet », « Click / Tap to check its meaning here or add it. »). **The app has no interface-language mechanism to put them through:** the only `t(fr, en)` is local to the audio settings panel, so the English waits there for one. The old « Cliquer pour le dictionnaire » status (no meaning and no grammar at all) was left as it was.
+
+### H.1 part 2: before and after, the same 123 items
+
+Before is part 1's run on `ce7a5c87`. After is the hover passes on the merged code (`66176f6f`), and the checks on `d3d3dd26`. The model path hasn't changed since `d3d3dd26`; only the empty-state wording and the merged tip came after it.
+
+| Measure | Target | Before | After | |
+|---|---|---:|---:|---|
+| Wrong sentence sent (block of 5) | 0 | 11 of 123 | **0** | met |
+| Hover, learner: first meaning cold, median / p95 | ≤ 450 / ≤ 900 ms | 345 / 741 ms | **245 / 608 ms** | met |
+| Hover, learner: warm, after the 60 s browser cache | ≤ 250 / ≤ 350 ms | 392 / 887 ms | **223 / 256 ms** | met |
+| Hover, learner: right / acceptable | ≥ 80% / ≥ 90% together | 34 (28%) / 50 (41%) | **44 (36%) / 61 (50%)** | missed: saved cards only |
+| Hover, learner: wrong for context | ≤ 5% | 21 (17%) | **16 (13%)** | missed |
+| Hover, learner: wrong outright | ≤ 1% | 2 | **0** | met |
+| Hover, learner: no meaning | ≤ 3% | 50 (41%) | **46 (37%)** | missed: unsaved words |
+| Hover, new learner: right / no meaning | | 4 / 115 | **13 / 106** | built-ins only |
+| Check, ask 1: right / acceptable / wrong for context / wrong / empty | ≥ 80% right, ≤ 5%, ≤ 1%, ≤ 3% | 109 / 4 / 5 / 2 / 3 | **118 / 4 / 1 / 0 / 0** | met |
+| Check failures | ≤ 2% | 0 of 377 calls | **0 of 380** | met |
+| Steady over 3 asks (same judgement and lemma) | ≥ 95% | 98 (80%) | **118 (96%)** | met |
+| Same wording over 3 asks | | 45 | **111** | |
+| Hover after a check: right or acceptable | | 117 (95%), 4 wrong for context, 2 empty | **123 (100%)**, 0, 0 | |
+| After a check, served from the saved answer; server time | ≥ 99%, ≤ 50 ms | 117 of 117, 197 ms | **115 of 115**, 53 ms median (warm) | 3 ms over |
+| Check time, 6 at once, median / p95 | ≤ 6 / ≤ 15 s | 12.1 / 16.4 s | 13.1 / 19.9 s | missed: Luna's own time |
+| Check time, one at a time, 10 checks: median / max | | 6.3 / 15.6 s | 6.0 / 7.6 s | at the line |
+
+**Read with care.** 7 items moved by expressions added in this chunk (P14, I04, I05, I06, I08, I14, E05), and I named those expressions in part 1 from this set's misses. Without them, hover in the learner state went from 34 to 37 right on the other 116. The check's speed wasn't a fix: it's one Luna call, and running 6 at once doubles it. The 16 hovers still wrong for context are a card's first sense (« cours » → courtyard, « pièce » → a room, « volet » → shutter); « s'agit » and « se passe » now show the plain card labelled as that card's (« agir » : acted). A check fixes all of them (the after-check row); only fix 2 would do it without the click.
+
+**By kind, learner state, after** (right / acceptable / wrong for context / empty): several senses 8/3/11/12 of 34; verbs 12/2/1/0 of 15; pronominal 5/2/2/3 of 12; idioms 6/3/1/6 of 16; elided 2/1/0/3 of 6; names 0/0/0/6 of 6; numbers 1/0/0/4 of 5; faux amis 2/1/0/9 of 12; sentence start 4/1/0/1 of 6; common 4/4/1/2 of 11.
+
+### H.1 part 2: tests, breaks, checks
+
+- **New tests.**
+  - `tests/h1-word-hover.test.ts`, 8 tests: own sentence, whole words, pronominal lookups, expressions and « bien que », likely readings including « voulu », « car »/« or », kept cards following edits, new cards and parsed details, and the route's « s'agit » with and without its card, plus « plus » twice.
+  - `tests/word-context-help.test.ts`: the same-sense recheck, the changed one, the deadline, lemma normalisation.
+  - `tests/hover-context.test.ts`: the server's reason, the 60 s wait, the recheck passed on.
+  - Browser: `tests/browser/word-hover-sentence.spec.ts` (a second « cours », « s'agit », the check's sentence, the recheck lines, the deadline message) and 2 new tests in `word-hover.spec.ts` (the empty wording at 1280 and 320 px, inside the window with no line overflowing; on a touch screen « Touchez » and never « Cliquez »).
+- **Every fix broken on purpose, each caught, each restored from the commit:**
+  - position ignored; substring match;
+  - no reflexive lookup; route without the pronominal branch; « bien que » swallowed; an expression removed;
+  - likely reading off; « car » back to a noun; part-of-speech and verb guesses on raw readings;
+  - stale snapshot; parsed details never refreshed;
+  - recheck always saved; lemma kept as given; no deadline;
+  - in the browser, the component back on first-match (« Les cours de la Bourse montent » sent for the second « cours »), the touch verb ignored, the old wording.
+- **One existing test changed:** `word-context-help.test.ts` expected a forced recheck with the same meaning to replace the saved answer; under fix 7 it keeps the first, and the test now checks that and the changed case.
+- **Results, on the merged code (`66176f6f` plus this commit's docs):** typecheck 0 errors; `check:design` 0; `check-green` 0; `npm test` 3,011 tests, 3,010 passed, 0 failed, 1 known TODO (7.1); `FRENCHPREP_BLOCK_AI=1 npm run build` exit 0. Browser, retries off: `word-hover-sentence`, `word-hover`, `selection-help`, `selection-toolbar-layout`, `word-popup`, `word-options`, `word-options-unsaved`, `word-form-analysis`, `word-menu-layout`, `text-analysis`, `easy-news-studio`, `word-add-feedback`: 32 passed, 1 failed (the one below, older than H.1), 1 skipped.
+- **A failure that predates H.1, traced, not fixed here.** `selection-help.spec.ts:36` fails on `ce7a5c87` too (checked by putting the pre-change `src` back). The toolbar reads the provider from `/api/settings/ai-provider`, but the spec only mocks `/api/providers`, so in the test database the provider isn't ready and « Traduire » answers « Activez un fournisseur IA… ».
+
+**Run.** 369 checks on 380 calls, then 10 single checks on 10 calls, all `gpt-6-luna` at `medium`. Luna lock held 12:55 to 13:11 (+05:30), after M.2 released it, and released. No other model, no paid credits. Raw data in `E:\Generation\fp-work\H.1-data\`: `run-2\` (checks and hover after), `run-2-hover\` and `run-3-hover\` (hover passes before and after the merge), `run-2-single\`, `run-2-all\` (scored), `manual.json` (35 hand judgements, 5 new in this part). The saved cards went only into throwaway databases.
+
+**Not verified.** Firefox, Safari, a real phone (touch was emulated). The hint's English isn't shown anywhere yet. The 60 s browser wait was tested with a stub, not a busy queue. Family-entry cards are still made, and linked, on the first hover of that entry (a write, once).
+
+**Changelog bullets** (learner-visible):
+- Hovering a word now uses the sentence you're pointing at, not the first sentence where the same letters appear, and « Vérifier le sens » checks that sentence too.
+- Pronominal verbs are looked up whole: « il s'agit » finds your « s'agir » card; without one, the popup shows your « agir » card and says « s'agir » may mean something else.
+- Everyday expressions such as « quand même », « peu à peu », « en train de », « faute de quoi » and « bien sûr » are recognised as one expression, with their meaning.
+- « car » and « or » starting a clause read as because and yet, « plus » is no longer taken for *plaire*, « vit » reads as *vivre*, and « On voit bien que » keeps « bien » as an adverb.
+- Hovering is quicker with a big dictionary: about a quarter of a second, instead of up to nearly a second.
+- A word you haven't saved now says « Pas encore dans votre dictionnaire » and how to check or add it (« Touchez » on a touch screen).
+- Checking the meaning again keeps the same wording when the meaning is the same, and says so; a different meaning says what it was before.
+- A meaning check that takes too long now stops after 45 seconds with a clear message, instead of waiting without end.
