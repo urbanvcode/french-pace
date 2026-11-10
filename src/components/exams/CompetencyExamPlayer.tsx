@@ -1,5 +1,5 @@
 "use client";
-import PracticeTimer, { practiceElapsedSeconds } from "./PracticeTimer";
+import PracticeTimer, { legacyPracticeClock } from "./PracticeTimer";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -179,22 +179,27 @@ export default function CompetencyExamPlayer({
     extra: Record<string, unknown> = {},
     silent = false,
     overviewRestore = false,
+    keepalive = false,
   ) {
     const work = async () => {
       const cur = latest.current;
       if (!silent) setBusy(true);
       try {
-        const reply = await post<Reply>("/api/exams/session", {
-          setId,
-          sessionId: cur?.sessionId,
-          action,
-          mode,
-          index: cur?.state.index,
-          activePracticeSeconds: cur
-            ? practiceElapsedSeconds(cur.sessionId)
-            : undefined,
-          ...extra,
-        });
+        const reply = await post<Reply>(
+          "/api/exams/session",
+          {
+            setId,
+            sessionId: cur?.sessionId,
+            action,
+            mode,
+            index: cur?.state.index,
+            legacyClock: legacyPracticeClock(
+              (extra.sessionId as string | undefined) ?? cur?.sessionId,
+            ),
+            ...extra,
+          },
+          { keepalive },
+        );
         if (!overviewRestore || reply.state.phase !== "finished") accept(reply);
         return reply;
       } catch (e) {
@@ -443,10 +448,6 @@ export default function CompetencyExamPlayer({
       setBusy(false);
     }
   }
-  const seconds = (deadline: number | null | undefined) =>
-    deadline ? Math.ceil((deadline - now) / 1000) : null;
-  const phaseSeconds = seconds(state?.phaseDeadline),
-    overallSeconds = seconds(state?.deadlineAt);
   const questions = u.questions;
   const review = session?.review ?? units;
   const allQuestions = units.flatMap((unit) =>
@@ -675,29 +676,43 @@ export default function CompetencyExamPlayer({
             {!finished && state!.mode === "practice" ? (
               <PracticeTimer
                 key={session.sessionId}
+                mode="practice"
                 attemptId={session.sessionId}
+                timer={state!.timer}
+                serverOffset={offset.current}
                 recommendedSeconds={recommendedSeconds}
+                onPause={(reason) =>
+                  request("pause", { pauseReason: reason }, true, false, reason === "hidden")
+                }
+                onResume={(reason) =>
+                  request("resume", { pauseReason: reason }, true)
+                }
               />
-            ) : (
-              <div className={s.timer} role="timer">
-                {finished
-                  ? "Terminé"
-                  : phaseSeconds !== null
-                    ? clock(phaseSeconds)
-                    : overallSeconds !== null
-                      ? clock(overallSeconds)
-                      : "Sans limite"}
-                <small className="small muted" style={{ display: "block" }}>
-                  {state!.phase === "prep"
+            ) : !finished ? (
+              <PracticeTimer
+                mode="simulation"
+                deadlineAt={state!.phaseDeadline ?? state!.deadlineAt}
+                totalSeconds={
+                  state!.phaseDeadline === null && state!.deadlineAt
+                    ? Math.round((state!.deadlineAt - state!.startedAt) / 1000)
+                    : undefined
+                }
+                serverOffset={offset.current}
+                label={
+                  state!.phase === "prep"
                     ? "Préparation"
                     : state!.phase === "preview"
                       ? "Lecture des choix"
                       : state!.phase === "audio"
                         ? "Écoute"
-                        : phaseSeconds !== null
+                        : state!.phaseDeadline !== null
                           ? "Temps de la tâche"
-                          : "Temps total"}
-                </small>
+                          : "Temps total"
+                }
+              />
+            ) : (
+              <div className={s.timer} role="timer">
+                Terminé
               </div>
             )}
             {!finished && (
