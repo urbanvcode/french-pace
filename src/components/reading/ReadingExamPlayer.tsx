@@ -7,13 +7,10 @@ import {
   Flag,
   Lightbulb,
   XCircle,
-  RotateCcw,
   Eraser,
   ArrowRight,
   ArrowLeft,
   ClipboardCheck,
-  Target,
-  ChartNoAxesCombined,
   LayoutGrid,
   CircleHelp,
   Check,
@@ -41,6 +38,18 @@ import PracticeTimer, {
 import type { PauseReason } from "@/lib/exams/practice-timer";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import AttemptHistory from "@/components/exams/AttemptHistory";
+import ControlButton from "@/components/ui/ControlButton";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
+import Tabs from "@/components/ui/Tabs";
+import {
+  DurationIcon,
+  HintIcon,
+  OpenIcon,
+  RestartIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import TaskBreakdown from "./TaskBreakdown";
 
 type Correction = ExamResult["corrections"][number];
 type Reply = {
@@ -280,6 +289,8 @@ export default function ReadingExamPlayer({
   const [filter, setFilter] = useState("all");
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [immediateCorrection, setImmediateCorrection] = useState(false);
+  // Counts hand-ins in this visit, so the bilan's « results » mark plays only for a fresh one.
+  const [moment, setMoment] = useState(0);
   const snapshot = useRef({ answers, flags, index });
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const finishing = useRef(false);
@@ -492,6 +503,7 @@ export default function ReadingExamPlayer({
         }),
       );
       setConfirmFinish(false);
+      setMoment((value) => value + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de terminer.");
     } finally {
@@ -660,6 +672,7 @@ export default function ReadingExamPlayer({
 
   return (
     <>
+      <PageWash skill="reading" />
       {navigation}
       <section className={`lesson-quiz ${styles.player}`}>
         <header className={`panel ${styles.toolbar}`}>
@@ -777,6 +790,7 @@ export default function ReadingExamPlayer({
         {result && (
           <div className={styles.resultSection}>
             <ExamResults
+              moment={moment}
               elapsedSeconds={session.meta.completedDurationSeconds}
               exam={exam.config.exam}
               skill="reading"
@@ -784,76 +798,91 @@ export default function ReadingExamPlayer({
               marks={`${result.score}/${result.total}`}
               unanswered={result.unanswered}
             />
-            <div className={styles.trainingGrid}>
-              {Object.entries(result.breakdown).map(([type, value]) => (
-                <button
-                  className={styles.trainingCard}
-                  key={type}
-                  onClick={() =>
-                    window.dispatchEvent(
-                      new CustomEvent("frenchprep:create-lesson", {
-                        detail: {
-                          skill: "reading",
-                          exam: exam.config.exam,
-                          level: exam.config.level,
-                          theme: exam.config.theme,
-                          readingFormat: "exam",
-                          readingScope: "targeted",
-                          readingFocus: type,
-                        },
-                      }),
-                    )
-                  }
-                >
-                  <span className={styles.trainingIcon}>
-                    <Target size={20} />
-                  </span>
-                  <span>
-                    <b>{taskLabels[type as keyof typeof taskLabels]}</b>
-                    <small>
-                      {value.correct}/{value.total} bonnes réponses
-                    </small>
-                  </span>
-                  <ArrowRight size={16} />
-                </button>
-              ))}
-            </div>
-            <div className={styles.resultActions}>
-              <button
-                className={`button ${styles.reviewButton}`}
-                onClick={() => {
-                  setFilter("errors");
-                  const first = entries.findIndex(
+            <TaskBreakdown
+              breakdown={result.breakdown}
+              onTrain={(type) =>
+                window.dispatchEvent(
+                  new CustomEvent("frenchprep:create-lesson", {
+                    detail: {
+                      skill: "reading",
+                      exam: exam.config.exam,
+                      level: exam.config.level,
+                      theme: exam.config.theme,
+                      readingFormat: "exam",
+                      readingScope: "targeted",
+                      readingFocus: type,
+                    },
+                  }),
+                )
+              }
+            />
+            <Surface
+              material="panel"
+              padding="regular"
+              className={`${styles.nextStep} motion-enter`}
+              data-results-next
+            >
+              <div className={styles.nextActions}>
+                <ControlButton
+                  size="row"
+                  icon={<OpenIcon size={iconSize.md} aria-hidden="true" />}
+                  disabled={!entries.some(
                     (e) =>
                       result.corrections.find((c) => c.id === e.question.id)
                         ?.correctOption !== answers[e.question.id],
-                  );
-                  if (first >= 0) setIndex(first);
-                }}
-              >
-                <ChartNoAxesCombined size={16} /> Revoir les erreurs
-              </button>
-              <button
-                className="button primary"
-                disabled={busy}
-                onClick={() => void start(true)}
-              >
-                <RotateCcw size={16} /> Refaire cette épreuve
-              </button>
-            </div>
-            <ChoiceCards
-              compact
-              label="Mode de la prochaine tentative"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "practice", label: "Pratique accompagnée" },
-                { value: "simulation", label: "Simulation chronométrée" },
-              ]}
-            />
+                  )}
+                  onClick={() => {
+                    setFilter("errors");
+                    const first = entries.findIndex(
+                      (e) =>
+                        result.corrections.find((c) => c.id === e.question.id)
+                          ?.correctOption !== answers[e.question.id],
+                    );
+                    if (first >= 0) setIndex(first);
+                    document
+                      .querySelector("[data-exam-question]")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  Revoir les erreurs
+                </ControlButton>
+                <ControlButton
+                  variant="primary"
+                  size="row"
+                  icon={<RestartIcon size={iconSize.md} aria-hidden="true" />}
+                  disabled={busy}
+                  onClick={() => void start(true)}
+                >
+                  Refaire cette épreuve
+                </ControlButton>
+              </div>
+              <div className={styles.nextMode}>
+                <span className={styles.nextModeLabel} id="next-attempt-mode">
+                  Prochaine tentative
+                </span>
+                <Tabs
+                  size="row"
+                  label="Mode de la prochaine tentative"
+                  value={mode}
+                  onChange={setMode}
+                  items={[
+                    {
+                      id: "practice",
+                      label: "Pratique accompagnée",
+                      icon: <HintIcon size={iconSize.sm} aria-hidden="true" />,
+                    },
+                    {
+                      id: "simulation",
+                      label: "Simulation chronométrée",
+                      icon: <DurationIcon size={iconSize.sm} aria-hidden="true" />,
+                    },
+                  ]}
+                />
+              </div>
+            </Surface>
           </div>
         )}
-        <div className={styles.layout}>
+        <div className={styles.layout} data-exam-question>
           <section
             className={`panel ${styles.source}`}
             aria-label="Documents de la question"

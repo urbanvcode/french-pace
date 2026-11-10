@@ -142,6 +142,13 @@ export {
   // Only for the "Tuteur IA" navigation entry; actions inside the tutor use AiIcon.
   BotMessageSquare as TutorNavIcon,
 } from "lucide-react";
+/* Quiz results catch-up: what a reading series' task is about, on its results and question cards. */
+import {
+  Receipt as ReceiptGlyph,
+  TextCursorInput as SentenceGlyph,
+  FilePenLine as TextGlyph,
+  Briefcase as BriefcaseGlyph,
+} from "lucide-react";
 
 /*
  * Also one per meaning, for the leading icon every labelled button now has. They're plain consts,
@@ -301,6 +308,13 @@ export const DialogueIcon = MessagesSquare;
 export const SequenceIcon = ListOrdered;
 export const CompareIcon = GitCompare;
 export const InferenceIcon = Brain;
+
+/* Quiz results catch-up: the reading series' task types (lib/reading-exam.ts taskLabels). The
+ * comparison, graph and press tasks use CompareIcon, ChartIcon and NewsIcon. */
+export const EverydayDocumentIcon = ReceiptGlyph;
+export const SentenceClozeIcon = SentenceGlyph;
+export const TextClozeIcon = TextGlyph;
+export const ProfessionalDocumentIcon = BriefcaseGlyph;
 
 /** A choice that is chosen, in a list of choices (12.15, the activity creator). */
 export const SelectedIcon = CircleCheck;

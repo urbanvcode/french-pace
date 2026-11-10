@@ -1,17 +1,24 @@
 "use client";
 import { formatDuration } from "@/lib/format-duration";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import {
-  History,
-  Trash2,
-  ArrowUpRight,
-  Clock,
-  CheckCircle2,
-  PlayCircle,
-} from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorMessage } from "@/components/ui";
+import Badge from "@/components/ui/Badge";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import { Skeleton } from "@/components/ui/Progress";
+import RingMeter from "@/components/ui/RingMeter";
+import { RowMark } from "@/components/ui/SectionHeading";
+import Surface from "@/components/ui/Surface";
+import t from "@/components/ui/Type.module.css";
+import {
+  ContinueIcon,
+  DeleteIcon,
+  DurationIcon,
+  HistoryIcon,
+  OpenIcon,
+  PauseIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import s from "./AttemptHistory.module.css";
 type Attempt = {
   id: string;
@@ -26,6 +33,20 @@ type Attempt = {
   nclc?: string;
   estimateStatus?: string;
 };
+
+/** A finished attempt's share of right answers, when its marks are a plain score. */
+function shareOf(attempt: Attempt) {
+  const raw = /^(\d+)\/(\d+)$/.exec(attempt.marks || `${attempt.score ?? 0}/${attempt.total ?? 0}`);
+  if (!raw || !Number(raw[2])) return null;
+  return Number(raw[1]) / Number(raw[2]);
+}
+
+/**
+ * « Mes tentatives » (quiz results catch-up, 10 Nov): the learner's passes at one series, newest
+ * first, in one glass panel. A finished pass shows its score as a small ring in the competence's
+ * colour, the one on screen is tinted and named, one that is still open says so; each opens its
+ * bilan or resumes, and a finished one can be deleted after a confirmation.
+ */
 export default function AttemptHistory({
   reference,
   family,
@@ -44,6 +65,8 @@ export default function AttemptHistory({
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
   const { confirm, confirmDialog } = useConfirmDialog();
+  // A reading series is the reading competence; an exam set's competence isn't known here.
+  const tone = family === "reading" ? "reading" : "flag-1";
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -95,96 +118,118 @@ export default function AttemptHistory({
     }
   }
   return (
-    <section className={s.history}>
-      <header>
-        <span className={s.icon}>
-          <History size={22} />
-        </span>
-        <div>
-          <span className="eyebrow">CETTE ÉPREUVE</span>
-          <h2>Mes tentatives</h2>
-          <p>Vos passages sur cette série, avec leurs résultats et réponses.</p>
+    <Surface as="section" material="panel" padding="roomy" className={s.history} aria-labelledby="attempt-history-title" data-attempt-history data-tone={tone}>
+      <header className={s.head}>
+        <RowMark icon={HistoryIcon} tone={tone} size="lg" />
+        <div className={s.headText}>
+          <h2 id="attempt-history-title" className={t.panelTitle}>
+            Mes tentatives
+          </h2>
+          <p className={t.meta}>Vos passages sur cette série, avec leurs résultats et réponses.</p>
         </div>
-        <span className={s.count}>{attempts.length}</span>
+        {!loading && attempts.length > 0 && (
+          <Badge aria-label={`${attempts.length} tentative${attempts.length > 1 ? "s" : ""}`}>{attempts.length}</Badge>
+        )}
       </header>
       <ErrorMessage message={error} />
       {loading ? (
-        <p className="muted">Chargement des tentatives…</p>
+        <Skeleton lines={2} label="Chargement des tentatives" />
       ) : !attempts.length ? (
-        <p className={s.empty}>
-          Votre première tentative apparaîtra ici. Vous pourrez retrouver ses
-          réponses et la supprimer après l’épreuve.
+        <p className={`${t.meta} ${s.empty}`} data-attempts-empty>
+          <HistoryIcon size={iconSize.lg} aria-hidden="true" className={s.emptyIcon} />
+          <span>
+            Votre première tentative apparaîtra ici. Vous pourrez retrouver ses réponses et la supprimer après
+            l’épreuve.
+          </span>
         </p>
       ) : (
-        <div className={s.list}>
-          {attempts.map((a) => (
-            <article key={a.id} className={a.id === currentId ? s.current : ""}>
-              <span className={s.statusIcon}>
-                {a.status === "completed" ? (
-                  <CheckCircle2 size={20} />
-                ) : (
-                  <PlayCircle size={20} />
-                )}
-              </span>
-              <div className={s.copy}>
-                <b>
-                  {a.mode === "simulation"
-                    ? "Simulation"
-                    : "Pratique accompagnée"}
-                  {a.id === currentId && (
-                    <span className={s.active}>Affichée</span>
-                  )}
-                </b>
-                <small>
-                  {new Date(a.date).toLocaleString("fr-FR", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                  {a.seconds != null && (
-                    <>
-                      {" "}
-                      · <Clock size={12} /> {formatDuration(a.seconds)}
-                    </>
-                  )}
-                </small>
-                <div className={s.tags}>
-                  <span>
-                    {a.status === "completed"
-                      ? `${a.marks || `${a.score ?? 0}/${a.total ?? 0}`} · terminée`
-                      : "En cours"}
-                  </span>
-                  {a.estimateStatus === "provisional" && (
-                    <span>
-                      CECR {a.cefr} · NCLC {a.nclc}
+        <ol className={s.list}>
+          {attempts.map((a, order) => {
+            const done = a.status === "completed";
+            const current = a.id === currentId;
+            const share = done ? shareOf(a) : null;
+            const when = new Date(a.date).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+            const href = `${family === "reading" ? `/study/${reference}?mode=reading` : `/exams/${reference}?view=exam`}&attempt=${a.id}`;
+            return (
+              <li
+                key={a.id}
+                className={`${s.row} motion-enter`}
+                style={{ "--motion-order": order } as CSSProperties}
+                data-attempt={a.id}
+                data-current={current || undefined}
+                data-state={done ? "done" : "open"}
+              >
+                <span className={s.mark}>
+                  {share !== null ? (
+                    <RingMeter share={share} tone={tone} size="sm">
+                      {Math.round(share * 100)}
+                    </RingMeter>
+                  ) : (
+                    <span className={s.openMark} aria-hidden="true">
+                      {done ? <OpenIcon size={iconSize.md} /> : <PauseIcon size={iconSize.md} />}
                     </span>
                   )}
+                </span>
+                <div className={s.copy}>
+                  <span className={s.title}>
+                    {a.mode === "simulation" ? "Simulation chronométrée" : "Pratique accompagnée"}
+                    {current && <Badge className={s.shown}>Affichée</Badge>}
+                  </span>
+                  <span className={`${t.meta} ${s.meta}`}>
+                    {when}
+                    {a.seconds != null && (
+                      <span className={s.time}>
+                        <DurationIcon size={iconSize.xs} aria-hidden="true" />
+                        {formatDuration(a.seconds)}
+                      </span>
+                    )}
+                  </span>
+                  <span className={s.tags}>
+                    {done ? (
+                      <span className={s.marks}>
+                        {a.marks || `${a.score ?? 0}/${a.total ?? 0}`}
+                        {share !== null && <span className="sr-only"> ({Math.round(share * 100)} %)</span>}
+                      </span>
+                    ) : (
+                      <Badge tone="warn">En cours</Badge>
+                    )}
+                    {a.estimateStatus === "provisional" && (
+                      <Badge>
+                        CECR {a.cefr} · NCLC {a.nclc}
+                      </Badge>
+                    )}
+                  </span>
                 </div>
-              </div>
-              <div className={s.actions}>
-                <Link
-                  className="button small"
-                  href={`${family === "reading" ? `/study/${reference}?mode=reading` : `/exams/${reference}?view=exam`}&attempt=${a.id}`}
-                >
-                  <ArrowUpRight size={15} />
-                  {a.status === "completed" ? "Voir le bilan" : "Reprendre"}
-                </Link>
-                {a.status === "completed" && (
-                  <button
-                    className={s.delete}
-                    disabled={!!busy}
-                    onClick={() => void remove(a)}
-                    aria-label={`Supprimer la tentative du ${new Date(a.date).toLocaleString("fr-FR")}`}
-                    title="Supprimer cette tentative"
+                <div className={s.actions}>
+                  <ControlLink
+                    href={href}
+                    size="row"
+                    variant={current ? "quiet" : "secondary"}
+                    icon={done ? <OpenIcon size={iconSize.md} aria-hidden="true" /> : <ContinueIcon size={iconSize.md} aria-hidden="true" />}
+                    aria-label={`${done ? "Voir le bilan" : "Reprendre"} : tentative du ${when}`}
                   >
-                    <Trash2 size={16} />
-                  </button>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
+                    {done ? "Voir le bilan" : "Reprendre"}
+                  </ControlLink>
+                  {done && (
+                    <ControlButton
+                      variant="icon"
+                      size="row"
+                      danger
+                      tooltip="Supprimer cette tentative"
+                      aria-label={`Supprimer la tentative du ${when}`}
+                      disabled={!!busy}
+                      onClick={() => void remove(a)}
+                    >
+                      <DeleteIcon size={iconSize.md} />
+                    </ControlButton>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       )}
       {confirmDialog}
-    </section>
+    </Surface>
   );
 }

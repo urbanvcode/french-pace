@@ -1,0 +1,91 @@
+/* A finished reading series, task by task (quiz results catch-up). Tokens only. Each card is a glass
+ * panel in the reading colour's soft tint; the round mark at its end is its action. */
+.breakdown {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.title {
+  padding-inline: var(--space-1);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grid > li {
+  display: grid;
+  min-width: 0;
+}
+.card.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+  transition:
+    box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.card.card:hover,
+.card.card:focus-visible {
+  box-shadow:
+    var(--shadow-3),
+    inset 0 1px 0 var(--material-rim);
+  transform: translateY(-1px);
+}
+.copy {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.name {
+  font-size: var(--type-base);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.count {
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.bar {
+  margin-top: var(--space-1);
+}
+.go {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  border: 1px solid color-mix(in srgb, var(--skill-reading) 30%, transparent);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill-reading) 14%, var(--surface-card));
+  color: var(--skill-reading);
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.card:hover .go,
+.card:focus-visible .go {
+  background: color-mix(in srgb, var(--skill-reading) 24%, var(--surface-card));
+}
+@media (prefers-reduced-motion: reduce) {
+  .card.card,
+  .go {
+    transition: none;
+  }
+  .card.card:hover,
+  .card.card:focus-visible {
+    transform: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .card.card:hover,
+:global(html[data-reduced-motion="true"]) .card.card:focus-visible {
+  transform: none;
+}
