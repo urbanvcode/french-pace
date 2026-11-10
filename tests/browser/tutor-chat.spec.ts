@@ -260,3 +260,29 @@ for (const theme of ["light", "dark"]) {
     });
   }
 }
+
+test("a conversation can be renamed from its header and from the history; Escape leaves the name", async ({ page }) => {
+  const conversation = await seed("how do you say hello", [{ question: "how do you say hello", parts: [{ kind: "text", text: "Bonjour." }] }]);
+  await openConversation(page, conversation.id);
+  const head = page.locator("[data-tutor-page] header");
+  await head.locator("[data-rename-open]").click();
+  const field = head.getByRole("textbox", { name: "Nom de la conversation" });
+  await field.fill("Ne pas garder");
+  await field.press("Escape");
+  await expect(head.getByRole("heading", { level: 1 })).toHaveText("how do you say hello");
+  await head.locator("[data-rename-open]").click();
+  await head.getByRole("textbox", { name: "Nom de la conversation" }).fill("Dire bonjour");
+  await page.keyboard.press("Enter");
+  await expect(head.getByRole("heading", { level: 1 })).toHaveText("Dire bonjour");
+  expect((await db.tutorConversation.findUniqueOrThrow({ where: { id: conversation.id } })).title).toBe("Dire bonjour");
+  await page.getByRole("button", { name: "Historique" }).click();
+  const row = page.locator("[data-history-row]", { hasText: "Dire bonjour" });
+  await row.hover();
+  await row.locator("[data-history-rename]").click();
+  // The row is a field now, without its title as text.
+  const editing = page.locator("[data-history-row] [data-rename]");
+  await editing.getByRole("textbox", { name: "Nom de la conversation" }).fill("Les salutations");
+  await editing.getByRole("button", { name: "Enregistrer le nom" }).click();
+  await expect(page.locator("[data-history-row]", { hasText: "Les salutations" })).toBeVisible();
+  await expect(head.getByRole("heading", { level: 1 })).toHaveText("Les salutations");
+});

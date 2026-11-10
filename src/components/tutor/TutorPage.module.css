@@ -62,6 +62,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+/* Renaming in place, in the header or a history row. */
+.rename {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.renameField {
+  flex: 1;
+  min-width: 0;
+}
+.historyRow .rename {
+  padding: var(--space-1);
+}
 .headTools {
   display: flex;
   flex-shrink: 0;

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
-import { AddIcon, CloseIcon, ContinueIcon, GoIcon as ActionsIcon, ExpandIcon, HistoryIcon, ReplyChoiceIcon as AnswerIcon, iconSize } from "@/components/ui/icons";
+import { AddIcon, CloseIcon, ContinueIcon, EditIcon, GoIcon as ActionsIcon, ExpandIcon, HistoryIcon, ReplyChoiceIcon as AnswerIcon, iconSize } from "@/components/ui/icons";
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
 import { motionMs } from "@/lib/motion";
 import { usePlaceGlide } from "@/lib/use-glide";
@@ -12,6 +12,7 @@ import type { TutorForm } from "@/lib/tutor/prompt";
 import { composeStarters } from "@/lib/tutor/starters";
 import AttachedControl from "./AttachedControl";
 import Composer from "./Composer";
+import RenameField from "./RenameField";
 import DepthControl from "./DepthControl";
 import { Greeting, Starters } from "./EmptyState";
 import HistoryPanel from "./HistoryPanel";
@@ -61,12 +62,15 @@ export default function TutorSurface({
   const session = useTutor();
   const { chat, attached, activate, focusRequest } = session;
   const [showHistory, setShowHistory] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const composer = useRef<HTMLTextAreaElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const mini = form === "mini";
 
   useEffect(activate, [activate]);
+  // Another conversation, or a new one: the name being edited was the old one's.
+  useEffect(() => setRenaming(false), [chat.conversationId]);
   useEffect(() => {
     if (focusRequest) composer.current?.focus();
   }, [focusRequest]);
@@ -103,6 +107,7 @@ export default function TutorSurface({
       onDeleted={(id) => {
         if (id === chat.conversationId) chat.startNew();
       }}
+      onRenamed={chat.renamed}
     />
   );
 
@@ -165,7 +170,33 @@ export default function TutorSurface({
       )}
       <section className={s.main} aria-label="Conversation avec le tuteur">
         <header className={s.head}>
-          <h1 className={s.title}>{chat.title || "Tuteur"}</h1>
+          {renaming && chat.conversationId ? (
+            <RenameField
+              title={chat.title}
+              onSave={async (next) => {
+                const done = await chat.rename(next);
+                if (done) setHistoryVersion((now) => now + 1);
+                return done;
+              }}
+              onClose={() => setRenaming(false)}
+            />
+          ) : (
+            <div className={s.titleRow}>
+              <h1 className={s.title}>{chat.title || "Tuteur"}</h1>
+              {chat.conversationId && (
+                <ControlButton
+                  variant="icon"
+                  size="inline"
+                  tooltip="Renommer la conversation"
+                  className={s.toolButton}
+                  data-rename-open
+                  onClick={() => setRenaming(true)}
+                >
+                  <EditIcon size={iconSize.sm} />
+                </ControlButton>
+              )}
+            </div>
+          )}
           <div className={s.headTools}>
             <LevelControl
               compact={mini}

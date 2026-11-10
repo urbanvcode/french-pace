@@ -137,6 +137,19 @@ export async function archiveConversation(id: string, archived: boolean) {
   return response.ok;
 }
 
+export async function renameConversation(id: string, title: string) {
+  try {
+    const response = await fetch(`/api/tutor/conversations/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export type TutorNoteRow = {
   id: string;
   text: string;
