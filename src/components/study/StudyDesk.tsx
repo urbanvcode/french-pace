@@ -4,7 +4,7 @@ import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { openTutor } from "@/lib/tutor/open";
 
 import VisualSelect from "@/components/ui/VisualSelect";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Sentence, VocabularyItem, LessonConnector } from "@prisma/client-frenchprep-v4";
 import {
@@ -58,6 +58,8 @@ import t from "@/components/ui/Type.module.css";
 import {
   AiIcon,
   CloseIcon,
+  HintIcon,
+  TrapIcon,
   NoteIcon,
   WordIcon,
   DisclosureIcon,
@@ -135,10 +137,11 @@ export default function StudyDesk({
   layout = "desk",
 }: {
   /**
-   * "desk": the study app's layout, text and tools side by side. "focus" (12.4's second take, to
-   * compare): the text leads alone, and the tools open as a sheet over its right edge.
+   * "desk": the study app's layout, text and tools side by side. Two takes to compare (12.4): "focus",
+   * the text leads alone with the tools on a rail that opens a panel beside it; "margin", no side
+   * panel at all, the tools' notes sit in the text's margin beside their sentence.
    */
-  layout?: "desk" | "focus";
+  layout?: "desk" | "focus" | "margin";
   /** Parts a partial lesson doesn't have yet, so an empty panel doesn't claim there is nothing. */
   missingParts?: LessonPartName[];
   mode?: "listening" | "reading";
@@ -189,7 +192,7 @@ export default function StudyDesk({
     [error, setError] = useState(""),
     [looping, setLooping] = useState<number | null>(null),
     [pending, setPending] = useState(false),
-    [sideOpen, setSideOpen] = useState(layout !== "focus"),
+    [sideOpen, setSideOpen] = useState(layout === "desk"),
     [sideWidth, setSideWidth] = useState(340),
     [sideTab, setSideTab] = useState<
       "words" | "connectors" | "analysis" | "notes"
@@ -199,6 +202,7 @@ export default function StudyDesk({
     [wordFilter, setWordFilter] = useState<"all" | "learning" | "saved">("all"),
     [wordSearch, setWordSearch] = useState(""),
     [openWord, setOpenWord] = useState<string | null>(null),
+    [marginKind, setMarginKind] = useState<"words" | "connectors" | "analysis" | "notes">("words"),
     [connectorSearch, setConnectorSearch] = useState(""),
     [wordFocusRequest, setWordFocusRequest] = useState<{
       term: string;
@@ -675,6 +679,108 @@ export default function StudyDesk({
     nodes.push(...plain(text.slice(last), text, last));
     return nodes;
   }
+  /** The notes that belong beside one sentence, for the margin take (12.4). */
+  function marginNotes(sentence: (typeof sentences)[number]) {
+    const text = normalizeForSearch(sentence.frenchText);
+    const sameSentence = (quote?: string) =>
+      !!quote && findSentenceForQuote(quote)?.id === sentence.id;
+    const notesHere: { key: string; term: ReactNode; detail?: ReactNode; meta?: ReactNode; listen?: string; save?: () => void; saved?: boolean; jump?: string }[] = [];
+    if (marginKind === "words")
+      for (const w of words)
+        if (sameSentence(w.contextSentence || undefined))
+          notesHere.push({
+            key: `w:${w.id}`,
+            term: <InteractiveText text={w.french} showVocabularyLink={false} />,
+            meta: [w.cefrLevel, w.partOfSpeech].filter(Boolean).join(" · "),
+            detail: w.definitionFrench ? (
+              <InteractiveText text={w.definitionFrench} showVocabularyLink={false} />
+            ) : (
+              w.english
+            ),
+            listen: w.french,
+            save: () => save(w.id),
+            saved: saved.has(w.id),
+          });
+    if (marginKind === "connectors")
+      for (const link of inTextConnectors)
+        if (text.includes(normalizeForSearch(link.connector)))
+          notesHere.push({
+            key: `c:${link.connector}`,
+            term: <InteractiveText text={link.connector} showVocabularyLink={false} />,
+            meta: categoryLabel(link.category),
+            detail: <InteractiveText text={link.explanation} showVocabularyLink={false} />,
+            listen: link.connector,
+            save: () => save(link.connector, "connector"),
+            saved: saved.has(link.connector),
+          });
+    if (marginKind === "analysis" && deepAnalysis) {
+      deepAnalysis.progression.forEach((step, index) => {
+        if (sameSentence(step.quote))
+          notesHere.push({
+            key: `p:${index}`,
+            term: (
+              <>
+                <span className={d.noteNumber}>{index + 1}</span>
+                <InteractiveText text={step.title} showVocabularyLink={false} />
+              </>
+            ),
+            meta: <InteractiveText text={step.step} showVocabularyLink={false} />,
+            detail: <InteractiveText text={step.explanation} showVocabularyLink={false} />,
+          });
+      });
+      deepAnalysis.grammarPoints.forEach((point, index) => {
+        if (sameSentence(point.exampleFromText))
+          notesHere.push({
+            key: `g:${index}`,
+            term: <InteractiveText text={point.structure} showVocabularyLink={false} />,
+            meta: "Grammaire",
+            detail: <InteractiveText text={point.explanation} showVocabularyLink={false} />,
+          });
+      });
+    }
+    return (
+      <aside className={d.margin} aria-label={`Notes de la phrase ${sentence.orderIndex + 1}`}>
+        {notesHere.map((note, index) => (
+          <div
+            key={note.key}
+            className={`${d.note} motion-enter`}
+            style={{ "--motion-order": index } as React.CSSProperties}
+          >
+            <span className={d.noteHead}>
+              <span className={d.noteTerm} lang="fr">
+                {note.term}
+              </span>
+              {note.listen && (
+                <ControlGroup bare className={d.noteActions} aria-label="Actions">
+                  <ControlButton
+                    variant="icon"
+                    tooltip={`Écouter ${note.listen}`}
+                    onClick={() => void playFrenchAudio(note.listen!, { source: { title: "Note de la leçon" } })}
+                  >
+                    <ListenIcon size={iconSize.sm} />
+                  </ControlButton>
+                  {note.save && (
+                    <ControlButton
+                      variant="icon"
+                      tooltip={note.saved ? `${note.listen} est déjà enregistré` : `Retenir ${note.listen}`}
+                      aria-pressed={!!note.saved}
+                      disabled={note.saved || pending}
+                      onClick={note.save}
+                    >
+                      {note.saved ? <SavedWordIcon size={iconSize.sm} /> : <SaveWordIcon size={iconSize.sm} />}
+                    </ControlButton>
+                  )}
+                </ControlGroup>
+              )}
+            </span>
+            {note.meta && <span className={t.meta}>{note.meta}</span>}
+            {note.detail && <span className={`${t.meta} ${d.noteDetail}`}>{note.detail}</span>}
+          </div>
+        ))}
+      </aside>
+    );
+  }
+
   return formatQuotedNodes((
     <div className={`adaptive-workspace ${d.desk}`} data-mode={mode} data-layout={layout} data-side-open={sideOpen || undefined}>
       <Surface
@@ -698,7 +804,7 @@ export default function StudyDesk({
           </li>
         </ol>
         <div className={d.toolbarActions}>
-          {sideOpen && layout !== "focus" && (
+          {sideOpen && layout === "desk" && (
             <Slider
               compact
               className={d.panelSize}
@@ -710,7 +816,7 @@ export default function StudyDesk({
               onChange={setSideWidth}
             />
           )}
-          {layout !== "focus" && (
+          {layout === "desk" && (
           <ControlButton
             size="row"
             aria-expanded={sideOpen}
@@ -978,6 +1084,49 @@ export default function StudyDesk({
                     </ControlButton>
                   </ControlGroup>
                 </div>
+                {layout === "margin" && (
+                  <Tabs
+                    className={d.marginChoice}
+                    label="Notes dans la marge"
+                    size="row"
+                    value={marginKind}
+                    onChange={(next) => {
+                      setMarginKind(next);
+                      if (next === "analysis" && !deepAnalysis && !loadingAnalysis)
+                        void fetchDeepAnalysis();
+                    }}
+                    items={[
+                      { id: "words", label: "Mots", icon: <WordIcon size={iconSize.sm} /> },
+                      { id: "connectors", label: "Liens", icon: <ConnectorIcon size={iconSize.sm} /> },
+                      { id: "analysis", label: "Analyse", icon: <AiIcon size={iconSize.sm} /> },
+                      { id: "notes", label: "Notes", icon: <NoteIcon size={iconSize.sm} /> },
+                    ]}
+                  />
+                )}
+                {layout === "margin" && marginKind === "analysis" && (
+                  <div className={`${d.marginLead} motion-fade-in`}>
+                    {deepAnalysis ? (
+                      <>
+                        <span className={t.panelTitle}>
+                          <InteractiveText text={deepAnalysis.theme} showVocabularyLink={false} />
+                        </span>
+                        <span className={t.body}>
+                          <InteractiveText text={deepAnalysis.summary} showVocabularyLink={false} />
+                        </span>
+                        <span className={`${t.label} ${d.withIcon}`}>
+                          <HintIcon size={iconSize.sm} aria-hidden="true" /> Le réflexe à retenir
+                        </span>
+                        <span className={t.body}>
+                          <InteractiveText text={deepAnalysis.examTip} showVocabularyLink={false} />
+                        </span>
+                      </>
+                    ) : (
+                      <span className={t.meta}>
+                        {loadingAnalysis ? "Analyse du texte en cours…" : "L’analyse du texte n’est pas encore prête."}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <p className={`${t.meta} transcript-help`}>
                   Survolez un mot pour ses options. Sélectionnez une expression,
                   une phrase ou un passage pour l’expliquer simplement dans son
@@ -995,8 +1144,9 @@ export default function StudyDesk({
                       key={s.id}
                       id={`sentence-${s.id}`}
                       data-sentence-index={sentenceIndex}
-                      className={`sentence ${currentTimedSentence?.id === s.id ? "current" : ""} ${hoveredPassageTerm?.sentenceId === s.id ? "quote-source-hover" : ""}`}
+                      className={`sentence ${currentTimedSentence?.id === s.id ? "current" : ""} ${hoveredPassageTerm?.sentenceId === s.id ? "quote-source-hover" : ""} ${layout === "margin" ? d.marginRow : ""}`}
                     >
+                      {layout === "margin" && marginNotes(s)}
                       <div className="sentence-tools">
                         <span className="muted">
                           {String(s.orderIndex + 1).padStart(2, "0")}
@@ -1112,6 +1262,40 @@ export default function StudyDesk({
                     </div>
                   ))}
                 </div>
+                {layout === "margin" && marginKind === "analysis" && !!deepAnalysis?.trapsAndNuances.length && (
+                  <div className={`${d.marginTail} motion-fade-in`}>
+                    <span className={`${t.label} ${d.withIcon}`}>
+                      <TrapIcon size={iconSize.sm} aria-hidden="true" /> Points de vigilance
+                    </span>
+                    {deepAnalysis.trapsAndNuances.map((trap, index) => (
+                      <div key={index} className={d.marginTailItem}>
+                        <span className={d.noteTerm}>
+                          <InteractiveText text={trap.title} showVocabularyLink={false} />
+                        </span>
+                        <span className={t.meta}>
+                          <InteractiveText text={trap.warning} showVocabularyLink={false} />
+                        </span>
+                        <span className={t.meta}>
+                          <InteractiveText text={trap.remedy} showVocabularyLink={false} />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {layout === "margin" && marginKind === "notes" && (
+                  <div className={`${d.marginTail} motion-fade-in`}>
+                    <TextArea
+                      label="Mes notes sur ce texte"
+                      status="Enregistré sur cet appareil"
+                      value={notes}
+                      onChange={(event) => {
+                        setNotes(event.target.value);
+                        localStorage.setItem(`frenchprep:notes:${lessonId}`, event.target.value);
+                      }}
+                      placeholder="Idées principales, mots à revoir, questions…"
+                    />
+                  </div>
+                )}
               </>
             )}
           </Surface>
