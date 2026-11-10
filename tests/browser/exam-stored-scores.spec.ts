@@ -101,10 +101,10 @@ test("an old attempt shows its stored level and says what the grid reads now", a
 }) => {
   const { set, attempt } = await seed(stored({}));
   await page.goto(`/exams/${set.id}?attempt=${attempt.id}`);
-  const cefr = page.locator('[class*="__cefr"]').first();
+  const cefr = page.locator("[data-results-cefr]").first();
   await expect(cefr).toContainText("A1");
   await expect(cefr).not.toContainText("A2");
-  await expect(page.getByText("NCLC ESTIMÉ")).toBeVisible();
+  await expect(page.getByText("NCLC estimé")).toBeVisible();
   await expect(
     page.getByText(
       /Le niveau affiché est celui calculé lors de cette tentative/,
@@ -128,7 +128,7 @@ test("an attempt whose labels agree with today's grid shows no note", async ({
     }),
   );
   await page.goto(`/exams/${set.id}?attempt=${attempt.id}`);
-  await expect(page.getByText("CECR ESTIMÉ")).toBeVisible();
+  await expect(page.getByText("CECR estimé")).toBeVisible();
   await expect(
     page.getByText(/Le niveau affiché est celui calculé/),
   ).toHaveCount(0);

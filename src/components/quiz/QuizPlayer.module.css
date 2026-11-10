@@ -11,6 +11,11 @@
   background: transparent;
   box-shadow: none;
 }
+/* A legacy dark rule paints sections with --paper; the bare box stays clear there too. */
+:global(html[data-theme="dark"]) .bare.bare {
+  --paper: transparent;
+  background: transparent;
+}
 .head {
   display: grid;
   gap: var(--space-1);

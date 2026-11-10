@@ -236,12 +236,8 @@ export default function QuizResults({
         </h2>
         {summary.scored > 0 ? (
           <div className={s.score} data-results-score>
-            <RingMeter share={summary.right / summary.scored} tone={skill ?? "flag-1"} size="lg">
-              <span className={s.percent}>
-                {Math.round((100 * summary.right) / summary.scored)}
-                <small>%</small>
-              </span>
-            </RingMeter>
+            {/* The share as a ring with nothing in it: the count beside it says the number. */}
+            <RingMeter share={summary.right / summary.scored} tone={skill ?? "flag-1"} size="lg" />
             <div className={s.scoreText}>
               <strong className={s.scoreValue}>
                 {summary.right} <span className={s.scoreTotal}>sur {summary.scored}</span>

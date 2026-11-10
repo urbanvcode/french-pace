@@ -29,16 +29,6 @@
   gap: var(--space-1);
   min-width: min(100%, 14rem);
 }
-.percent {
-  display: inline-flex;
-  align-items: baseline;
-  color: var(--ink);
-}
-.percent small {
-  font-size: var(--type-sm);
-  font-weight: 500;
-  color: var(--ink-muted);
-}
 .scoreMark {
   display: inline-grid;
   flex-shrink: 0;
