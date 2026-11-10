@@ -148,7 +148,8 @@ test("the header button can be hidden independently without disabling search", a
   ).toBeVisible();
 });
 
-test("category icons use app tooltips and activities can be filtered by competency", async ({
+// 12.18: the categories are labelled chips now (their names show), so no tooltip is needed.
+test("categories are named chips and activities can be filtered by competency", async ({
   page,
 }) => {
   await setup(page);
@@ -159,10 +160,9 @@ test("category icons use app tooltips and activities can be filtered by competen
   const categories = palette(page).getByRole("navigation", {
     name: "Filtrer la recherche",
   });
-  await categories
-    .getByRole("button", { name: "Grammaire", exact: true })
-    .hover();
-  await expect(page.getByRole("tooltip")).toHaveText("Grammaire");
+  await expect(
+    categories.getByRole("button", { name: "Grammaire", exact: true }),
+  ).toHaveText("Grammaire");
   await categories
     .getByRole("button", { name: "Activités", exact: true })
     .click();
@@ -294,13 +294,21 @@ test("grammar, series and activity suggestions review their parameters before us
     await palette(page).getByRole("combobox").fill(query);
     await palette(page).getByRole("option").filter({ hasText: name }).click();
     const before = calls.length;
+    // 12.18: chips replace the native selects.
     await palette(page)
-      .getByRole("combobox", { name: "Niveau", exact: true })
-      .selectOption("A2");
+      .getByRole("group", { name: "Niveau", exact: true })
+      .getByRole("button", { name: "A2", exact: true })
+      .click();
     if (query.startsWith("activité"))
-      await palette(page).getByLabel("Compétence").selectOption("reading");
+      await palette(page)
+        .getByRole("group", { name: "Compétence" })
+        .getByRole("button", { name: "Lecture", exact: true })
+        .click();
     if (query.startsWith("série"))
-      await palette(page).getByLabel("Nombre de mots").selectOption("3");
+      await palette(page)
+        .getByRole("group", { name: "Nombre de mots" })
+        .getByRole("button", { name: "3", exact: true })
+        .click();
     expect(calls.length).toBe(before);
     await palette(page)
       .getByRole("button", { name: submit, exact: true })
@@ -400,8 +408,9 @@ test("creation is explicit, queued words stay in place and completed cards open 
     "imprimeur",
   );
   expect(posts).toBe(0);
+  // 12.18: the search uses the word save's shared control (« Enregistrer le mot »).
   await palette(page)
-    .getByRole("button", { name: "Ajouter à ma collection" })
+    .getByRole("button", { name: "Enregistrer le mot" })
     .click();
   await expect(palette(page).getByRole("status")).toContainText(
     "Fiche en préparation",

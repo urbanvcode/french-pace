@@ -10,7 +10,8 @@ export default function Badge({
   children,
   ...props
 }: HTMLAttributes<HTMLSpanElement> & {
-  tone?: "neutral" | "correct" | "incorrect" | "partial" | "warn";
+  /** "word" is a word chip: a soft fill with an edge you can see on any panel. */
+  tone?: "neutral" | "correct" | "incorrect" | "partial" | "warn" | "word";
   /** "large" for a label with presence, such as the words of the day. */
   size?: "default" | "large";
   icon?: ReactNode;

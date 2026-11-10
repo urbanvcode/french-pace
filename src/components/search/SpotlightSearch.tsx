@@ -11,25 +11,18 @@ import {
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpRight,
-  BookOpen,
-  BookText,
-  ChevronRight,
-  Compass,
-  CornerDownLeft,
-  FlaskConical,
-  GraduationCap,
-  Layers,
-  List,
-  MessageCircle,
-  Newspaper,
-  Search,
-  Settings2,
-  Delete,
-} from "lucide-react";
-import { AddIcon, AiIcon, CloseIcon, CorrectIcon, LoadingIcon } from "@/components/ui/icons";
+  AddIcon,
+  AiIcon,
+  CloseIcon,
+  ExperimentalIcon,
+  GoIcon,
+  NextIcon,
+  RefreshIcon,
+  SearchIcon,
+  SettingsIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import {
   useExperiments,
   matchesSearchShortcut,
@@ -46,7 +39,13 @@ import {
 } from "@/lib/spotlight";
 import { openWordCard } from "@/lib/open-word-card";
 import SpotlightCreate from "./SpotlightCreate";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton from "@/components/ui/ControlButton";
+import Chip from "@/components/ui/Chip";
+import Badge from "@/components/ui/Badge";
+import SearchField from "@/components/ui/SearchField";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { LoadingRow } from "@/components/ui/Progress";
+import ty from "@/components/ui/Type.module.css";
 import { categoryAppearance, skillAppearance } from "./appearance";
 import s from "./Spotlight.module.css";
 
@@ -69,7 +68,11 @@ export default function SpotlightSearch() {
     input = useRef<HTMLInputElement>(null),
     origin = useRef<HTMLElement | null>(null);
   const changed = useCallback(() => setRevision((value) => value + 1), []);
+  // Read by the key listener, so a second Escape right after the first, before React re-renders,
+  // isn't taken for the search's own and reaches what lies beneath (a word card).
+  const isOpen = useRef(false);
   const close = useCallback(() => {
+    isOpen.current = false;
     dialog.current?.close();
     setOpen(false);
   }, []);
@@ -78,6 +81,7 @@ export default function SpotlightSearch() {
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    isOpen.current = true;
     setOpen(true);
   }, []);
   useEffect(() => {
@@ -87,9 +91,9 @@ export default function SpotlightSearch() {
       if (matchesSearchShortcut(event, prefs.spotlight.shortcut)) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (open) close();
+        if (isOpen.current) close();
         else show();
-      } else if (open && event.key === "Escape") {
+      } else if (isOpen.current && event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
         close();
@@ -171,24 +175,20 @@ export default function SpotlightSearch() {
     setCreation(null);
     requestAnimationFrame(() => input.current?.focus());
   }
-  const label =
-    prefs.spotlight.shortcut === "none"
-      ? null
-      : SEARCH_SHORTCUTS[prefs.spotlight.shortcut];
-  if (!ready || !prefs.spotlight.enabled) return null;
   function row(item: SearchItem, index: number) {
     const appearance = item.skill
       ? skillAppearance[item.skill]
       : categoryAppearance[item.kind];
     const Icon = item.create ? AddIcon : appearance.icon;
     return (
-      <button
-        type="button"
+      <SurfaceButton
         id={`${id}-item-${index}`}
         key={item.id}
         role="option"
+        tabIndex={-1}
         aria-selected={active === index}
-        className={`${s.result} ${active === index ? s.selected : ""}`}
+        data-whole-row
+        className={s.result}
         onPointerMove={() => setActive(index)}
         onClick={() => activate(item)}
       >
@@ -196,13 +196,13 @@ export default function SpotlightSearch() {
           className={s.resultIcon}
           style={{ "--result-color": appearance.color } as CSSProperties}
         >
-          <Icon size={19} />
+          <Icon size={iconSize.md} />
         </span>
         <span className={s.copy}>
-          <strong>{item.title}</strong>
-          <small>{item.description}</small>
+          <span className={ty.body}>{item.title}</span>
+          {item.description && <span className={ty.meta}>{item.description}</span>}
         </span>
-        <span className={s.resultAction}>
+        <span className={`${ty.meta} ${s.resultAction}`}>
           {item.create
             ? "Configurer"
             : item.wordId
@@ -211,36 +211,45 @@ export default function SpotlightSearch() {
                 ? SEARCH_SKILLS[item.skill]
                 : SEARCH_CATEGORIES[item.kind]}
           {item.wordId ? (
-            <BookOpen size={14} />
+            <WordIcon size={iconSize.sm} />
           ) : item.create ? (
-            <ChevronRight size={14} />
+            <NextIcon size={iconSize.sm} />
           ) : (
-            <ArrowUpRight size={14} />
+            <GoIcon size={iconSize.sm} />
           )}
         </span>
-      </button>
+      </SurfaceButton>
     );
   }
+  const label =
+    prefs.spotlight.shortcut === "none"
+      ? null
+      : SEARCH_SHORTCUTS[prefs.spotlight.shortcut];
+  if (!ready || !prefs.spotlight.enabled) return null;
+  const skillFilter = effectiveCategory === "activity" || effectiveCategory === "lesson";
   return (
     <>
       {prefs.spotlight.showTrigger && (
-        <button
-          type="button"
+        <div className={s.triggerSlot} data-search-trigger>
+        <ControlButton
+          size="row"
           className={s.trigger}
           aria-label="Recherche universelle"
+          tooltip="Rechercher partout"
           aria-haspopup="dialog"
           aria-expanded={open}
+          icon={<SearchIcon size={iconSize.md} />}
           onClick={show}
         >
-          <Search size={16} />
-          <span>Rechercher partout</span>
-          <span className={s.beta}>Expérimental</span>
-          {label && <kbd>{label}</kbd>}
-        </button>
+          <span className={s.triggerWord}>Rechercher partout</span>
+          {label && <kbd className={s.kbd}>{label}</kbd>}
+        </ControlButton>
+        </div>
       )}
       {createPortal(
         <dialog
           ref={dialog}
+          data-search-dialog
           className={`material-dialog ${s.dialog}`}
           aria-labelledby={`${id}-title`}
           onCancel={(event) => {
@@ -262,21 +271,18 @@ export default function SpotlightSearch() {
         >
           <div className={s.shell}>
             <header className={s.header}>
-              <span id={`${id}-title`}>
-                <Search size={15} /> Recherche universelle{" "}
-                <span className={s.beta}>
-                  <FlaskConical size={10} /> Expérimental
-                </span>
-              </span>
-              <TooltipButton
-                type="button"
-                className={s.iconButton}
+              <h2 id={`${id}-title`} className={`${ty.label} ${s.title}`}>
+                Recherche universelle{" "}
+                <Badge icon={<ExperimentalIcon size={iconSize.xs} />}>Expérimental</Badge>
+              </h2>
+              <ControlButton
+                variant="icon"
                 aria-label="Fermer la recherche"
                 tooltip="Fermer la recherche · Échap"
                 onClick={close}
               >
-                <CloseIcon size={18} />
-              </TooltipButton>
+                <CloseIcon size={iconSize.md} />
+              </ControlButton>
             </header>
             {creation ? (
               <SpotlightCreate
@@ -298,11 +304,11 @@ export default function SpotlightSearch() {
             ) : (
               <>
                 <div className={s.searchbar}>
-                  <Search size={23} />
-                  <input
+                  <SearchField
                     ref={input}
+                    label="Rechercher partout"
+                    className={s.field}
                     role="combobox"
-                    aria-label="Rechercher partout"
                     aria-controls={`${id}-results`}
                     aria-expanded={!!reply}
                     aria-autocomplete="list"
@@ -334,22 +340,22 @@ export default function SpotlightSearch() {
                         activate(items[active]);
                       }
                     }}
-                  />
-                  {query && (
-                    <TooltipButton
-                      type="button"
-                      className={s.clearButton}
-                      aria-label="Effacer la recherche"
-                      tooltip="Effacer le texte, garder la recherche ouverte"
-                      onClick={() => {
-                        setQuery("");
-                        input.current?.focus();
-                      }}
-                    >
-                      <Delete size={16} />
-                      <span>Effacer</span>
-                    </TooltipButton>
-                  )}
+                  >
+                    {query && (
+                      <ControlButton
+                        variant="icon"
+                        aria-label="Effacer la recherche"
+                        tooltip="Effacer le texte, garder la recherche ouverte"
+                        className={s.clear}
+                        onClick={() => {
+                          setQuery("");
+                          input.current?.focus();
+                        }}
+                      >
+                        <CloseIcon size={iconSize.sm} />
+                      </ControlButton>
+                    )}
+                  </SearchField>
                 </div>
                 <nav className={s.filters} aria-label="Filtrer la recherche">
                   {Object.entries(SEARCH_CATEGORIES).map(([value, title]) => {
@@ -357,108 +363,92 @@ export default function SpotlightSearch() {
                       categoryAppearance[value as SearchCategory];
                     const Icon = appearance.icon;
                     return (
-                      <TooltipButton
-                        type="button"
+                      <Chip
                         key={value}
-                        aria-label={title}
-                        tooltip={title}
-                        style={
-                          {
-                            "--category-color": appearance.color,
-                          } as CSSProperties
+                        selected={effectiveCategory === value}
+                        icon={
+                          <Icon
+                            size={iconSize.md}
+                            className={s.mark}
+                            style={{ "--result-color": appearance.color } as CSSProperties}
+                          />
                         }
-                        aria-pressed={effectiveCategory === value}
                         onClick={() => {
                           setQuery(searchIntent(query).query);
                           setCategory(value as SearchCategory);
                           setSkill("");
                         }}
                       >
-                        <Icon size={19} />
-                      </TooltipButton>
+                        {title}
+                      </Chip>
                     );
                   })}
                 </nav>
-                {(effectiveCategory === "activity" ||
-                  effectiveCategory === "lesson") && (
-                  <nav className={s.skills} aria-label="Filtrer par compétence">
-                    <button
-                      type="button"
-                      aria-pressed={!skill}
-                      onClick={() => setSkill("")}
-                    >
+                {skillFilter && (
+                  <nav className={s.filters} aria-label="Filtrer par compétence">
+                    <Chip selected={!skill} onClick={() => setSkill("")}>
                       Toutes les compétences
-                    </button>
+                    </Chip>
                     {Object.entries(SEARCH_SKILLS)
                       .filter(
                         ([value]) =>
                           effectiveCategory === "activity" ||
                           !["grammar", "vocabulary"].includes(value),
                       )
-                      .map(([value, label]) => {
-                        const appearance =
-                            skillAppearance[value as SearchSkill],
+                      .map(([value, title]) => {
+                        const appearance = skillAppearance[value as SearchSkill],
                           Icon = appearance.icon;
                         return (
-                          <TooltipButton
+                          <Chip
                             key={value}
-                            aria-label={label}
-                            tooltip={label}
-                            aria-pressed={skill === value}
-                            style={
-                              {
-                                "--category-color": appearance.color,
-                              } as CSSProperties
+                            selected={skill === value}
+                            icon={
+                              <Icon
+                                size={iconSize.md}
+                                className={s.mark}
+                                style={{ "--result-color": appearance.color } as CSSProperties}
+                              />
                             }
                             onClick={() => setSkill(value as SearchSkill)}
                           >
-                            <Icon size={16} />
-                            <span>{label}</span>
-                          </TooltipButton>
+                            {title}
+                          </Chip>
                         );
                       })}
                   </nav>
                 )}
                 <div className={s.body} aria-busy={busy}>
                   {busy && (
-                    <div className={s.loading} role="status">
-                      <LoadingIcon size={20} className={s.spin} /> Recherche
-                      dans votre espace…
+                    <div className={s.notice}>
+                      <LoadingRow>Recherche dans votre espace…</LoadingRow>
                     </div>
                   )}
                   {error && (
-                    <div className={s.empty} role="alert">
-                      <p>{error}</p>
-                      <button
-                        className={s.back}
-                        type="button"
+                    <div className={s.notice} role="alert">
+                      <p className={ty.body}>{error}</p>
+                      <ControlButton
+                        size="row"
+                        icon={<RefreshIcon size={iconSize.md} />}
                         onClick={changed}
                       >
                         Réessayer
-                      </button>
+                      </ControlButton>
                     </div>
                   )}
                   {reply && (
                     <>
-                      <div className={s.caption}>
-                        <span>
-                          {SEARCH_CATEGORIES[effectiveCategory]}
-                          {skill &&
-                          (effectiveCategory === "activity" ||
-                            effectiveCategory === "lesson")
-                            ? ` · ${SEARCH_SKILLS[skill]}`
-                            : ""}
-                        </span>
+                      <p className={`${ty.label} ${s.caption}`}>
+                        {SEARCH_CATEGORIES[effectiveCategory]}
+                        {skill && skillFilter ? ` · ${SEARCH_SKILLS[skill]}` : ""}
                         {" · "}
                         {query
                           ? `${reply.total} résultat${reply.total === 1 ? "" : "s"} dans votre espace`
-                          : "VOTRE ESPACE, À PORTÉE DE MAIN"}
-                      </div>
+                          : "votre espace, à portée de main"}
+                      </p>
                       {!results.length && (
-                        <div className={s.empty}>
-                          <Search size={22} />
-                          <strong>Aucun contenu enregistré trouvé</strong>
-                          <p>
+                        <div className={s.notice}>
+                          <p className={ty.body}>Aucun contenu enregistré trouvé</p>
+                          <p className={ty.meta}>
                             Essayez un autre terme
                             {suggestions.length
                               ? ", ou préparez quelque chose de nouveau ci-dessous."
@@ -474,17 +464,12 @@ export default function SpotlightSearch() {
                       >
                         {results.map(row)}
                         {suggestions.length > 0 && (
-                          <div
-                            className={s.creationCaption}
-                            role="presentation"
-                          >
-                            <AiIcon size={13} />
-                            <span>
-                              {query
-                                ? "POUR ALLER PLUS LOIN"
-                                : "CRÉER QUELQUE CHOSE"}
-                              <small>Vous choisissez avant de lancer.</small>
+                          <div className={s.creationCaption} role="presentation">
+                            <span className={`${ty.label} ${s.withIcon}`}>
+                              <AiIcon size={iconSize.sm} />
+                              {query ? "Pour aller plus loin" : "Créer quelque chose"}
                             </span>
+                            <span className={ty.meta}>Vous choisissez avant de lancer.</span>
                           </div>
                         )}
                         {suggestions.map((item, index) =>
@@ -492,7 +477,7 @@ export default function SpotlightSearch() {
                         )}
                       </div>
                       {reply.total > results.length && (
-                        <p className={s.limit}>
+                        <p className={`${ty.meta} ${s.caption}`}>
                           {results.length} sur {reply.total} résultats ·
                           Précisez votre recherche ou choisissez une catégorie.
                         </p>
@@ -501,31 +486,33 @@ export default function SpotlightSearch() {
                   )}
                 </div>
                 {!query && (
-                  <p className={s.tip}>
-                    Cherchez aussi en anglais, essayez{" "}
-                    <button
+                  <div className={s.tip}>
+                    <span className={ty.meta}>Cherchez aussi en anglais, ou essayez</span>
+                    <Chip
+                      icon={<SearchIcon size={iconSize.sm} />}
                       onClick={() => setQuery("grammaire: passé composé")}
                     >
                       grammaire: passé composé
-                    </button>{" "}
-                    ou{" "}
-                    <button onClick={() => setQuery("> réglages")}>
+                    </Chip>
+                    <Chip
+                      icon={<SearchIcon size={iconSize.sm} />}
+                      onClick={() => setQuery("> réglages")}
+                    >
                       &gt; réglages
-                    </button>
-                    .
-                  </p>
+                    </Chip>
+                  </div>
                 )}
               </>
             )}
             <footer className={s.footer}>
-              <span>
-                <ArrowUp size={11} />
-                <ArrowDown size={11} /> parcourir <CornerDownLeft size={12} />{" "}
-                ouvrir <kbd>Esc</kbd> fermer
+              <span className={ty.meta}>
+                <kbd className={s.kbd}>↑</kbd> <kbd className={s.kbd}>↓</kbd> parcourir ·{" "}
+                <kbd className={s.kbd}>Entrée</kbd> ouvrir · <kbd className={s.kbd}>Échap</kbd> fermer
               </span>
-              <button
-                type="button"
+              <ControlButton
+                variant="icon"
                 aria-label="Réglages de la recherche"
+                tooltip="Réglages de la recherche"
                 onClick={() =>
                   activate({
                     id: "settings",
@@ -536,9 +523,8 @@ export default function SpotlightSearch() {
                   })
                 }
               >
-                <Settings2 size={14} />
-                <span>Réglages</span>
-              </button>
+                <SettingsIcon size={iconSize.md} />
+              </ControlButton>
             </footer>
           </div>
         </dialog>,

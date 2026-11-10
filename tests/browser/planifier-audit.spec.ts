@@ -33,6 +33,21 @@ async function seed() {
           guidance: "Une consigne.",
           // Two past days left half done, so « À rattraper » has entries.
           checked: past && !(index % 3 === 0 && n > 1),
+          // The day's thread, so « Fil du jour » shows.
+          brief: {
+            version: "brief-v1",
+            threadId: `audit-thread-${index}`,
+            dayRole: (["input", "grammar", "output", "input"] as const)[n],
+            theme: "Le logement",
+            mission:
+              n === 0
+                ? { topic: "Trouver un logement", situation: "Vous visitez un appartement et posez vos questions au propriétaire." }
+                : undefined,
+            targets: { words: ["un loyer", "les charges", "un bail"], grammarTitle: "Les questions avec est-ce que" },
+            operation: "discover",
+            sourceActivityIds: [],
+            successEvidence: "Trois questions posées.",
+          },
         }));
     return {
       dateKey,
@@ -64,8 +79,8 @@ async function seed() {
   });
 }
 
-async function open(page: Page, theme: string) {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+async function open(page: Page, theme: string, width: number) {
+  await page.setViewportSize({ width, height: width > 500 ? 1000 : 844 });
   await page.addInitScript((theme) => {
     localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
   }, theme);
@@ -90,11 +105,13 @@ test.afterAll(async () => {
   await db.studySchedule.deleteMany({ where: { title: TITLE } });
 });
 
-for (const theme of ["light", "dark"])
-  test(`every state: ${theme}`, async ({ page }) => {
+for (const width of [1440, 390])
+ for (const base of ["light", "dark"])
+  test(`every state: ${base} ${width}`, async ({ page }) => {
     test.setTimeout(240_000);
     fs.mkdirSync(dir!, { recursive: true });
-    await open(page, theme);
+    await open(page, base, width);
+    const theme = `${base}-${width}`;
     await shot(page, `${theme}-01-today`);
     // A study day of next week, so the session has rows to tick.
     await page.getByRole("button", { name: "Semaine suivante", exact: true }).click();
@@ -132,4 +149,8 @@ for (const theme of ["light", "dark"])
     // The setup wizard.
     await page.getByRole("button", { name: "Nouveau programme", exact: true }).click();
     await shot(page, `${theme}-12-nouveau`);
+    for (const step of ["13-nouveau-2", "14-nouveau-3"]) {
+      await page.getByRole("button", { name: "Continuer", exact: true }).click();
+      await shot(page, `${theme}-${step}`);
+    }
   });

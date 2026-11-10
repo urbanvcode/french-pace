@@ -20,7 +20,9 @@ import AppPreferences from "@/components/AppPreferences";
 import DevIndicatorToggle from "@/components/DevIndicatorToggle";
 import SpotlightSearch from "@/components/search/SpotlightSearch";
 import appPackage from "../../package.json";
+import Link from "next/link";
 import chrome from "@/components/ShellChrome.module.css";
+import roles from "@/components/ui/Type.module.css";
 import "@/styles/tokens.css";
 import "@/styles/materials.css";
 import "@/styles/scrollbars.css";
@@ -87,20 +89,21 @@ export default function RootLayout({
             </span>
           </header>
           <div className="page">{children}</div>
-          <footer className={`footer ${chrome.footer}`}>
+          <footer className={`footer ${chrome.footer}`} data-footer>
             <div className={chrome.signature}>
               <Brand variant="logo" size="sm" />
-              <span>Un peu de français, chaque jour.</span>
+              <span className={roles.meta}>Un peu de français, chaque jour.</span>
             </div>
-            <span className={chrome.disclaimer}>
-              Entraînement indépendant au TCF et au TEF Canada. Les estimations
-              ne sont pas des résultats officiels.
-            </span>
+            <nav className={chrome.links} aria-label="Liens du pied de page">
+              <Link href="/schedule" className={roles.meta}>Planifier</Link>
+              <Link href="/progress" className={roles.meta}>Mes progrès</Link>
+              <Link href="/settings" className={roles.meta}>Réglages</Link>
+            </nav>
             <span
-              className={`footer-version ${chrome.version}`}
+              className={`footer-version ${roles.meta} ${chrome.version}`}
               aria-label={`Version ${appPackage.version.replace("+", ".")}`}
             >
-              v{appPackage.version.replace("+", ".")}
+              Version {appPackage.version.replace("+", ".")}
             </span>
           </footer>
         </main>

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoadingRow } from "@/components/ui/Progress";
+import PageNotice from "@/components/ui/PageNotice";
 import type { LessonSkill } from "./LessonCreator";
 
 export default function OpenLessonCreator() {
@@ -29,8 +30,8 @@ export default function OpenLessonCreator() {
     return () => window.clearTimeout(timer);
   }, [router, search]);
   return (
-    <div className="empty">
-      <h2>Ouverture du créateur de leçon…</h2>
-    </div>
+    <PageNotice page="import" role="status" title="Créer une leçon">
+      <LoadingRow>Ouverture du créateur de leçon…</LoadingRow>
+    </PageNotice>
   );
 }

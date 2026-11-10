@@ -96,7 +96,8 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           if (!parent || !node.textContent?.trim() || !visible(parent)) continue;
           const style = getComputedStyle(parent);
           const size = Math.round(parseFloat(style.fontSize) * 10) / 10;
-          if (!typeScale.has(size))
+          // A display word sized to fit its line (home's word of the day) opts out with data-fitted-type.
+          if (!typeScale.has(size) && !parent.closest("[data-fitted-type]"))
             found.push({ rule: "type scale", what: `« ${node.textContent.trim().slice(0, 30)} » at ${size}px` });
           if (style.textTransform === "uppercase" && /[a-zà-ÿ]{3}/i.test(node.textContent))
             found.push({ rule: "uppercase", what: `« ${node.textContent.trim().slice(0, 30)} »` });

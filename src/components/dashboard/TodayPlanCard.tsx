@@ -6,6 +6,7 @@ import { PlanIcon, TodayIcon, WarningIcon, iconSize } from "@/components/ui/icon
 import LiquidGlass from "@/components/ui/LiquidGlass";
 import MomentMark from "@/components/ui/MomentMark";
 import { ProgressBar } from "@/components/ui/Progress";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import { ActivityCards } from "@/components/schedule/PlannerPrimitives";
 import { swellWash } from "@/lib/page-wash";
@@ -95,7 +96,9 @@ export default function TodayPlanCard({
       aria-label="Programme du jour"
     >
       <div className={s.scheduleHead}>
-        <span className={s.kicker}>Aujourd’hui</span>
+        <SectionHeading as="span" icon={TodayIcon} tone="flag-1">
+          Aujourd’hui
+        </SectionHeading>
         {plan.activities.length > 0 && (
           <LiquidGlass guardReading carriesText className={s.count} aria-hidden="true" data-home-badge>
             {checkedCount}/{plan.activities.length}

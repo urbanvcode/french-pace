@@ -2,7 +2,16 @@
 import Badge from "@/components/ui/Badge";
 import ControlButton from "@/components/ui/ControlButton";
 import SkillMark from "@/components/ui/SkillMark";
-import { CorrectIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import {
+  CorrectIcon,
+  FlagIcon,
+  MilestoneIcon,
+  PlayIcon,
+  RestartIcon,
+  ReviewNextIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { skillIdOf } from "@/lib/schedule/week-blocks";
@@ -42,6 +51,8 @@ export default function ActivityDetail({
   onToggle?: () => void;
 }) {
   const id = skillIdOf(activity.skill);
+  // The popup is one activity of one competence: its headings take that colour.
+  const tone = id || "flag-1";
   return (
     <div className={s.detail} data-part="activity-detail">
       <p className={`${t.meta} ${s.meta}`}>
@@ -68,7 +79,9 @@ export default function ActivityDetail({
         </p>
       )}
       <section className={s.section}>
-        <h3 className={t.label}>Votre mission</h3>
+        <SectionHeading as="h3" icon={MilestoneIcon} tone={tone}>
+          Votre mission
+        </SectionHeading>
         <div className={s.mission}>
           {paragraphs.map((paragraph, i) => (
             <p key={i} className={s.lead}>
@@ -89,7 +102,9 @@ export default function ActivityDetail({
         )}
       </section>
       <section className={s.section}>
-        <h3 className={t.label}>La méthode</h3>
+        <SectionHeading as="h3" icon={ReviewNextIcon} tone={tone}>
+          La méthode
+        </SectionHeading>
         {activity.steps?.length ? (
           <ol className={s.steps}>
             {activity.steps.map((step, i) => (
@@ -103,7 +118,9 @@ export default function ActivityDetail({
         )}
       </section>
       <section className={`${s.section} ${s.outcome}`}>
-        <h3 className={t.label}>À la fin de l’activité</h3>
+        <SectionHeading as="h3" icon={FlagIcon} tone={tone}>
+          À la fin de l’activité
+        </SectionHeading>
         <p className={t.meta}>
           <InteractiveText text={outcome} />
         </p>
