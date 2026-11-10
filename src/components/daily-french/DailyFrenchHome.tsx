@@ -882,15 +882,26 @@ export default function DailyFrenchHome({
                       </div>
                       {resume && (
                         <div className={s.cardProgress}>
+                          <span className={s.progressLabel}>
+                            <span>
+                              <strong>{item.latestAttempt!.answered}</strong> réplique
+                              {item.latestAttempt!.answered === 1 ? "" : "s"} sur{" "}
+                              {item.latestAttempt!.turnCount}
+                            </span>
+                            <span>
+                              {Math.round(
+                                (100 * item.latestAttempt!.answered) /
+                                  Math.max(1, item.latestAttempt!.turnCount),
+                              )}{" "}%
+                            </span>
+                          </span>
                           <ProgressBar
                             label="Progression de la conversation"
                             value={item.latestAttempt!.answered}
                             max={item.latestAttempt!.turnCount}
                             colour="var(--scene-color)"
+                            arrive
                           />
-                          <span>
-                            {item.latestAttempt!.answered}/{item.latestAttempt!.turnCount}
-                          </span>
                         </div>
                       )}
                       <footer className={s.historyCardFooter}>

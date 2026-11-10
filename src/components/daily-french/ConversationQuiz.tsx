@@ -12,7 +12,7 @@ import {
   type ReviewItem,
 } from "@/components/quiz-system";
 import { patch } from "@/components/ui";
-import { CorrectIcon, HintIcon } from "@/components/ui/icons";
+import { CorrectIcon, HintIcon, iconSize } from "@/components/ui/icons";
 import type { DailyFrenchContent } from "@/lib/daily-french";
 import type { dailyFrenchPersonas } from "@/lib/daily-french-personas";
 import ConversationText from "./ConversationText";
@@ -175,9 +175,9 @@ export default function ConversationQuiz({
         const best = turn.options[turn.correctIndex];
         return (
           <div className={c.feedback} data-conversation-feedback={natural ? "natural" : "other"}>
-            <span className={c.feedbackIcon}>{natural ? <CorrectIcon size={18} /> : <HintIcon size={18} />}</span>
+            <span className={c.feedbackIcon}>{natural ? <CorrectIcon size={iconSize.md} /> : <HintIcon size={iconSize.md} />}</span>
             <div>
-              <span className={c.eyebrow}>{natural ? "Bien dans la conversation" : "Le conseil du coach"}</span>
+              <span className={c.feedbackHead}>{natural ? "Bien dans la conversation" : "Le conseil du coach"}</span>
               {answer !== undefined && (
                 <ConversationText text={turn.options[answer].feedbackFrench} label={`conseil du tour ${number}`} />
               )}

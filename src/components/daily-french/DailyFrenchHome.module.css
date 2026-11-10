@@ -539,12 +539,6 @@
     box-shadow var(--motion-base) var(--motion-ease),
     background var(--motion-base) var(--motion-ease);
 }
-.historyCard[data-state="progress"] {
-  box-shadow:
-    var(--shadow-2),
-    inset 0 1px 0 var(--material-rim),
-    inset 0 0 0 2px color-mix(in srgb, var(--scene-color) 50%, transparent);
-}
 .historyCard[data-chosen] {
   --panel-tint-share: 16%;
   box-shadow:
@@ -609,15 +603,11 @@
   -webkit-line-clamp: 2;
 }
 .cardProgress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
   color: var(--ink-muted);
   font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
-}
-.cardProgress > :first-child {
-  flex: 1;
 }
 .historyCardFooter {
   display: flex;
@@ -627,22 +617,54 @@
   margin-top: auto;
 }
 .historyMeta {
+  flex-wrap: nowrap;
+  min-width: 0;
   margin-top: 0;
+  overflow: hidden;
+  transition: opacity var(--motion-base) var(--motion-ease);
 }
 .historyMeta > span {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-1);
+  white-space: nowrap;
+}
+.historyMeta > span + span::before {
+  content: "·";
+  margin-right: var(--space-2);
+}
+@media (hover: hover) {
+  .historyCard:hover .historyMeta,
+  .historyCard:focus-within .historyMeta {
+    opacity: 0;
+  }
+}
+/* The progress line: where the learner is, in words, over the bar in the situation's tone. */
+.progressLabel {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.progressLabel strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 .cardActions {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
 }
-/* The card's utilities wait in their capsule on hover and focus, at its own size. */
+/* The card's utilities wait in their capsule on hover and focus, at its own size, beside the
+ * action and over the quiet meta, so at rest they take no room. */
 .cardUtilities {
+  position: absolute;
+  right: calc(100% + var(--space-2));
   opacity: 0;
+  pointer-events: none;
   transform: translateX(var(--space-2));
   transition:
     opacity var(--motion-base) var(--motion-ease),
@@ -650,11 +672,14 @@
 }
 .historyCard:hover .cardUtilities,
 .historyCard:focus-within .cardUtilities {
+  pointer-events: auto;
   opacity: 1;
   transform: none;
 }
 @media (hover: none) {
   .cardUtilities {
+    position: static;
+    pointer-events: auto;
     opacity: 1;
     transform: none;
   }
@@ -677,6 +702,9 @@
 .historyCard[data-state="done"]:not(:hover):not(:focus-within):not([data-chosen]) {
   --panel-tint-share: 0%;
   box-shadow: inset 0 1px 0 var(--material-rim);
+}
+.historyCard .motif {
+  top: calc(var(--space-7) + var(--space-4));
 }
 .historyCard[data-state="done"] .motif {
   color: color-mix(in srgb, var(--ink) 4%, transparent);
