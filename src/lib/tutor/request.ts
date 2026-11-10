@@ -63,7 +63,24 @@ export type TutorTurnReply = {
 
 export type TutorTurnResponse = TutorTurnReply | TutorErrorBody;
 
-/** The title is the first message, cut on a word. No AI call, no guessing at groups. */
+/**
+ * The title the tutor wrote with its first reply, in the same call: a few French words naming the
+ * subject. Null when it sent none that holds up, and the first message is used instead.
+ */
+export function readTitle(value: unknown): string | null {
+  const raw = (value as { title?: unknown } | null)?.title;
+  if (typeof raw !== "string") return null;
+  const clean = raw
+    .replace(/\p{Extended_Pictographic}️?/gu, "")
+    .replace(/[*#_`]/gu, "")
+    .replace(/^[\s«"“'’]+|[\s»"”'’.!:;]+$/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+  if (clean.length < 3 || clean.length > 60 || clean.split(" ").length > 9) return null;
+  return clean[0].toLocaleUpperCase("fr") + clean.slice(1);
+}
+
+/** The fallback title: the first message, cut on a word. No AI call. */
 export function conversationTitle(firstMessage: string) {
   const clean = firstMessage.replace(/\s+/gu, " ").trim();
   if (clean.length <= 60) return clean;

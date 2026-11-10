@@ -228,6 +228,7 @@ import { readReply, replyToText } from "../src/lib/tutor/parts";
 import { replyLimits } from "../src/lib/tutor/prompt";
 import { shuffled } from "../src/lib/tutor/shuffle";
 import { splitForm, stemOf } from "../src/lib/tutor/conjugation";
+import { readTitle } from "../src/lib/tutor/request";
 
 const limits = { maxParts: 8, learnerText: "Bonjour" };
 
@@ -347,4 +348,30 @@ test("the prompt asks for the French box for English and for « how do you say �
     const prompt = buildTutorPrompt({ form: "full", level: "B1", frenchOnly, history: [], message: "how do you say I miss you?" });
     assert.match(prompt, /« Comment dit-on… », « quel est le mot pour… » ou un message dans une autre langue appelle "rephrase"/);
   }
+});
+
+test("a new conversation takes the tutor's short French title, from the same call", async () => {
+  assert.equal(readTitle({ title: "« le subjonctif après bien que »." }), "Le subjonctif après bien que");
+  assert.equal(readTitle({ title: "**Ok**" }), null);
+  assert.equal(readTitle({ title: "x".repeat(61) }), null);
+  assert.equal(readTitle({}), null);
+  let prompts: string[] = [];
+  const reply = await runTutorTurn(input({ text: "start a conversation" }), async (prompt) => {
+    prompts.push(prompt);
+    return JSON.stringify({ parts: [{ kind: "text", text: "Bonjour !" }], title: "Premiers pas ensemble" });
+  });
+  assert.equal(prompts.length, 1);
+  assert.match(prompts[0], /Premier message de la conversation/);
+  assert.equal(reply.title, "Premiers pas ensemble");
+  // Later turns ask for no title and never rename the conversation.
+  prompts = [];
+  const second = await runTutorTurn({ ...input({ text: "Et ensuite ?" }), conversationId: reply.conversationId }, async (prompt) => {
+    prompts.push(prompt);
+    return JSON.stringify({ parts: [{ kind: "text", text: "Ensuite…" }], title: "Autre chose" });
+  });
+  assert.doesNotMatch(prompts[0], /Premier message de la conversation/);
+  assert.equal(second.title, "Premiers pas ensemble");
+  // No title from the model: the first message, as before.
+  const plain = await runTutorTurn(input({ text: "how do you say hello" }), async () => JSON.stringify({ parts: [{ kind: "text", text: "Bonjour." }] }));
+  assert.equal(plain.title, "how do you say hello");
 });

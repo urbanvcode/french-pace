@@ -141,6 +141,8 @@ export async function saveTurn(input: {
   text: string;
   parts: TutorPart[];
   next?: NextPart | null;
+  /** For a new conversation: the tutor's title, else the first message is used. */
+  title?: string | null;
   attached: TutorAttachment[];
   hadImage: boolean;
 }) {
@@ -152,7 +154,7 @@ export async function saveTurn(input: {
           data: { updatedAt: new Date() },
         })
       : await tx.tutorConversation.create({
-          data: { profileId: owner, title: conversationTitle(input.text) },
+          data: { profileId: owner, title: input.title || conversationTitle(input.text) },
         });
     const learner = await tx.tutorMessage.create({
       data: {

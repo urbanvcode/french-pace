@@ -144,6 +144,9 @@ export function buildTutorPrompt(input: TutorPromptInput) {
     input.hasImage ? IMAGE : "",
     context.length ? `Ce que tu sais de son travail :\n<donnees>\n${context.join("\n")}\n</donnees>` : "",
     past.length ? `Conversation jusqu'ici :\n<donnees>\n${past.join("\n")}\n</donnees>` : "",
+    past.length
+      ? ""
+      : `Premier message de la conversation : ajoute aussi "title", un titre court en français (3 à 6 mots, sans guillemets) qui nomme le sujet, par exemple "Le subjonctif après bien que".`,
     `Dernier message de l'apprenant :\n<donnees>\n${message}\n</donnees>`,
     input.depth && input.depth !== "normal" ? `Rappel : ${input.depth === "fast" ? "mode rapide, réponse très courte" : "mode détaillé, réponse complète et longue"}.` : "",
     `Réponds maintenant, par l'objet JSON seul.`,

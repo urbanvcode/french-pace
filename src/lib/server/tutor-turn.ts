@@ -6,7 +6,7 @@ import { classifyTutorFailure, tutorErrorResponse, TutorError } from "@/lib/tuto
 import { buildTutorPrompt, FORM_LIMITS, replyLimits } from "@/lib/tutor/prompt";
 import { checkReplyQuizzes, withinLimit, type QuizCallPurpose } from "@/lib/tutor/quiz-check";
 import { askForReply } from "@/lib/tutor/reply";
-import { tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
+import { readTitle, tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
 import { nextFor } from "@/lib/tutor/suggestions";
 import { readTutorSnapshot } from "./tutor-snapshot";
 import { conversationExists, findSavedTurn, recentTurns, saveTurn } from "./tutor-store";
@@ -116,6 +116,7 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     text: input.text,
     parts,
     next,
+    title: input.conversationId ? null : readTitle(raw),
     attached: attachedLabels(input.context, sections),
     hadImage: !!input.image,
   });
