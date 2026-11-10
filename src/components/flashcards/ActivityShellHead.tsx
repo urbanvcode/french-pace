@@ -101,7 +101,7 @@ export default function ActivityShellHead({
               Consigne
             </ControlButton>
           )}
-          {timer}
+          {timer && <span className={s.clock}>{timer}</span>}
           <ControlGroup aria-label="Actions de l’activité">
             {history}
             {onRepeat && (

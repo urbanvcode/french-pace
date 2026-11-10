@@ -41,7 +41,7 @@ const tabs: {
   {
     id: "phrases",
     label: "Expressions",
-    title: "Expressions utiles",
+    title: "Expressions de la scène",
     Icon: PhrasesIcon,
   },
   { id: "grammar", label: "Grammaire", title: "Grammaire", Icon: skillIcons.grammar },
@@ -137,6 +137,14 @@ export default function SideCard({
   onAnalyse: (refresh?: boolean) => void;
 }) {
   const [more, setMore] = useState(false);
+  // A second click closes the open section, so all four can be closed (the user, 12.6).
+  const [closed, setClosed] = useState(false);
+  const isOpen = (id: SideTab) => tab === id && !closed;
+  const toggle = (id: SideTab) => {
+    if (isOpen(id)) return setClosed(true);
+    setClosed(false);
+    onTab(id);
+  };
   const current = tabs.find((item) => item.id === tab)!;
   const phrases = more ? exercise.phraseBank : exercise.phraseBank.slice(0, 5);
   const kind = tab === "mission" ? null : tab;
@@ -362,22 +370,26 @@ export default function SideCard({
         {intro && <div className={s.railIntro}>{intro}</div>}
         <div className={s.sections}>
           {tabs.map(({ id, title, Icon }) => (
-            <section key={id} className={s.section} data-open={tab === id || undefined}>
+            <section key={id} className={s.section} data-open={isOpen(id) || undefined}>
               <SurfaceButton
                 id={`oral-tab-${id}`}
                 className={`${s.sectionToggle} ${s[`tab_${id}`]}`}
-                aria-expanded={tab === id}
-                aria-controls={tab === id ? "oral-tab-panel" : undefined}
-                onClick={() => onTab(id)}
+                aria-expanded={isOpen(id)}
+                aria-controls={isOpen(id) ? "oral-tab-panel" : undefined}
+                onClick={() => toggle(id)}
               >
                 <span className={s.sectionIcon} aria-hidden="true">
                   <Icon size={iconSize.md} />
                 </span>
                 <span className={s.sectionName}>{title}</span>
-                {id === "phrases" && <span className={s.sectionCount}>{exercise.phraseBank.length}</span>}
+                {id === "phrases" && (
+                  <span className={s.sectionCount} aria-hidden="true">
+                    {exercise.phraseBank.length}
+                  </span>
+                )}
                 <DisclosureIcon size={iconSize.md} aria-hidden="true" className={s.sectionChevron} />
               </SurfaceButton>
-              {tab === id && <div className="motion-unfold">{body}</div>}
+              {isOpen(id) && <div className="motion-unfold">{body}</div>}
             </section>
           ))}
         </div>
