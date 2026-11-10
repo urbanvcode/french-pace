@@ -205,6 +205,8 @@
   --motion-ambient: 9s;
   /* How long a one-shot moment (MomentMark) stays over what it celebrates. */
   --motion-moment: 2200ms;
+  /* A wash of colour drifting apart and fading, once (the tutor's start screen on the first message). */
+  --motion-disperse: 900ms;
   /* One slow pass of the sound levels. Slow on purpose: they can stay up for hours. */
   --motion-level: 1800ms;
   /* The tutor's mark, played once: each dot rises a little after the one before it. */
@@ -379,6 +381,8 @@ html[data-text-size="largest"] {
     --motion-exit: 60ms;
     --motion-emphasis: 100ms;
     --motion-slow-reveal: 100ms;
+  --motion-disperse: 150ms;
+    --motion-disperse: 150ms;
     --motion-stagger: 0ms;
     --motion-shift: 0px;
     --motion-zoom: 1;
@@ -395,6 +399,7 @@ html[data-reduced-motion="true"] {
   --motion-exit: 60ms;
   --motion-emphasis: 100ms;
   --motion-slow-reveal: 100ms;
+  --motion-disperse: 150ms;
   --motion-stagger: 0ms;
   --motion-shift: 0px;
   --motion-zoom: 1;

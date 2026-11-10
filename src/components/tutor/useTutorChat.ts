@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cancelTutorTurn,
+  renameConversation,
   fetchConversation,
   fetchTurnStage,
   importLegacyHistoryOnce,
@@ -24,6 +25,7 @@ type Settings = {
   active: boolean;
   provider: string;
   level: string;
+  depth: "fast" | "normal" | "detailed";
   frenchOnly: boolean;
   exclude: readonly string[];
   context: ContextPack | null;
@@ -140,6 +142,7 @@ export function useTutorChat(settings: Settings) {
           provider: settings.provider,
           form,
           level: settings.level,
+          depth: settings.depth,
           frenchOnly: settings.frenchOnly,
           conversationId: conversationId ?? undefined,
           turnId,
@@ -212,6 +215,17 @@ export function useTutorChat(settings: Settings) {
     void cancelTutorTurn(current.turnId);
   }, [pending]);
 
+  /** The learner's own name for this conversation. */
+  const rename = useCallback(
+    async (next: string) => {
+      if (!conversationId) return false;
+      const done = await renameConversation(conversationId, next);
+      if (done) setTitle(next);
+      return done;
+    },
+    [conversationId],
+  );
+
   const clearNotice = useCallback(() => {
     setPhase((now) => (now === "sending" ? now : "idle"));
     setFailure(null);
@@ -234,6 +248,11 @@ export function useTutorChat(settings: Settings) {
     send,
     retry,
     cancel,
+    rename,
+    /** Renamed elsewhere (the history): only the header follows. */
+    renamed: (id: string, next: string) => {
+      if (id === conversationId) setTitle(next);
+    },
     clearNotice,
   };
 }

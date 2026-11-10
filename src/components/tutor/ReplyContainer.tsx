@@ -72,6 +72,7 @@ export default function ReplyContainer({
         <ControlButton
           variant="icon"
           tooltip={playing ? "Arrêter la lecture" : "Écouter la réponse"}
+          size="inline"
           className={s.toolButton}
           onClick={listen}
         >
@@ -80,6 +81,7 @@ export default function ReplyContainer({
         <ControlButton
           variant="icon"
           tooltip={copied ? "Copié" : "Copier la réponse"}
+          size="inline"
           className={s.toolButton}
           onClick={copy}
         >

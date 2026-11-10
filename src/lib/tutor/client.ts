@@ -11,6 +11,7 @@ export type TutorFailure = TutorErrorBody["error"];
 export type TurnRequest = {
   provider: string;
   form: "full" | "mini";
+  depth?: "fast" | "normal" | "detailed";
   level: string;
   frenchOnly: boolean;
   conversationId?: string;
@@ -134,6 +135,19 @@ export async function archiveConversation(id: string, archived: boolean) {
     body: JSON.stringify({ archived }),
   });
   return response.ok;
+}
+
+export async function renameConversation(id: string, title: string) {
+  try {
+    const response = await fetch(`/api/tutor/conversations/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export type TutorNoteRow = {

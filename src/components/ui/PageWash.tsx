@@ -14,10 +14,13 @@ import { skillColors, type SkillId } from "@/lib/skill-appearance";
 export default function PageWash({
   skill,
   contained = false,
+  dispersing = false,
   style,
 }: {
   skill?: SkillId;
   contained?: boolean;
+  /** Its colours drift apart and fade, once (`--motion-disperse`); the caller then removes it. */
+  dispersing?: boolean;
   style?: CSSProperties;
 }) {
   return (
@@ -26,6 +29,7 @@ export default function PageWash({
       aria-hidden="true"
       data-skill={skill}
       data-contained={contained || undefined}
+      data-dispersing={dispersing || undefined}
       style={skill ? ({ "--wash-a": skillColors[skill], ...style } as CSSProperties) : style}
     >
       <i />

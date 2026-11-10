@@ -4,6 +4,7 @@ import type { TutorAttachment } from "@/lib/tutor/context";
 import { readLegacyHistory } from "@/lib/tutor/legacy-history";
 import { replyToText, tutorPartSchema, type TutorPart } from "@/lib/tutor/parts";
 import { conversationTitle, type StoredMessage } from "@/lib/tutor/request";
+import { nextPartSchema, type NextPart } from "@/lib/tutor/suggestions";
 
 /** Conversations and notes on the server. Every read and write is by the one default profile for now. */
 const owner = DEFAULT_PROFILE_ID;
@@ -28,12 +29,16 @@ function parsedArray(json: string): unknown[] {
 }
 
 export function storedMessage(row: MessageRow): StoredMessage {
+  const saved = parsedArray(row.partsJson);
+  const next = saved.map((part) => nextPartSchema.safeParse(part)).find((read) => read.success)?.data ?? null;
   return {
     id: row.id,
     role: row.role === "tutor" ? "tutor" : "learner",
     text: row.text,
     // A saved part that no longer fits the schema is left out rather than breaking the conversation.
-    parts: parsedArray(row.partsJson).filter((part): part is TutorPart => tutorPartSchema.safeParse(part).success),
+    parts: saved.filter((part): part is TutorPart => tutorPartSchema.safeParse(part).success),
+    // Saved after the parts in the same column; older replies have none.
+    next: next as NextPart | null,
     attached: parsedArray(row.contextJson) as TutorAttachment[],
     hadImage: row.hadImage,
     createdAt: row.createdAt.toISOString(),
@@ -135,6 +140,9 @@ export async function saveTurn(input: {
   turnId: string;
   text: string;
   parts: TutorPart[];
+  next?: NextPart | null;
+  /** For a new conversation: the tutor's title, else the first message is used. */
+  title?: string | null;
   attached: TutorAttachment[];
   hadImage: boolean;
 }) {
@@ -146,7 +154,7 @@ export async function saveTurn(input: {
           data: { updatedAt: new Date() },
         })
       : await tx.tutorConversation.create({
-          data: { profileId: owner, title: conversationTitle(input.text) },
+          data: { profileId: owner, title: input.title || conversationTitle(input.text) },
         });
     const learner = await tx.tutorMessage.create({
       data: {
@@ -163,7 +171,7 @@ export async function saveTurn(input: {
         conversationId: conversation.id,
         role: "tutor",
         text: replyText,
-        partsJson: JSON.stringify(input.parts),
+        partsJson: JSON.stringify(input.next ? [...input.parts, input.next] : input.parts),
         turnId: input.turnId,
         // Saved in order even within one clock tick.
         createdAt: new Date(learner.createdAt.getTime() + 1),
