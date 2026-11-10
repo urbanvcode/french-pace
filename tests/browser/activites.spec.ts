@@ -37,8 +37,12 @@ test("one head over the wash, with no eyebrow", async ({ page }) => {
   const modes = page.getByRole("tablist", { name: "Activités et révision" });
   await expect(modes.getByRole("tab")).toHaveCount(2);
   await expect(modes.getByRole("tab", { name: "Activités du jour" })).toHaveAttribute("aria-selected", "true");
-  await expect(modes.getByRole("tab", { name: "Activités du jour" })).toContainText("aujourd’hui · ");
-  await expect(modes.getByRole("tab", { name: "Révision" })).toContainText("à revoir");
+  // The user's pick: name and mark, and Révision's due count as a small count (its meaning described).
+  const revisionTab = modes.getByRole("tab", { name: "Révision" });
+  await expect(revisionTab).toHaveAccessibleDescription(/à revoir · .* mots enregistrés/);
+  await expect(revisionTab.locator("[aria-hidden=true]").last()).toHaveText(/^\d+$/);
+  // No loose counters at the top right any more.
+  await expect(page.locator("[data-activites-head]")).not.toContainText("à revoir");
 });
 
 test("each card draws its state", async ({ page }) => {
@@ -424,13 +428,6 @@ test("the mode switch under reduced motion: the thumb jumps, nothing lifts", asy
   expect(await other.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
 });
 
-test("the compact take, for the review (dev only)", async ({ page }) => {
-  await prepare(page, "light");
-  await page.goto("/flashcards?switch=compact");
-  const modes = modesOf(page);
-  await expect(modes.getByRole("tab")).toHaveCount(2);
-  await expect(modes).not.toContainText("à revoir");
-});
 
 test("the detailed filters: visible chips with counts, several at once, quick dates, removable summary", async ({ page }) => {
   await open(page);
