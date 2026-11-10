@@ -162,6 +162,8 @@
   --control-capsule-icon: 34px;
   /* An icon tool set inside a line of text, such as « Écouter » and « Traduire » beside a reply (12.6). */
   --control-inline-icon: 28px;
+  /* The one large round action of an area, such as the recorder's microphone (12.8). */
+  --control-hero-icon: 64px;
   --control-capsule-pad: 5px;
   --control-capsule-border: 1px;
   --control-capsule-gap: 3px;

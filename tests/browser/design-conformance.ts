@@ -54,7 +54,7 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
         return Math.round(h * 10) / 10;
       };
       // The shared size steps: the label sizes and round icons, and the capsule's row height.
-      const steps = new Set([32, 34, 38, 40, 44, px("var(--control-row-h)"), px("var(--control-capsule-icon)"), px("var(--control-inline-icon)")]);
+      const steps = new Set([32, 34, 38, 40, 44, px("var(--control-row-h)"), px("var(--control-capsule-icon)"), px("var(--control-inline-icon)"), px("var(--control-hero-icon)")]);
       const typeScale = new Set(
         ["xxs", "xs", "sm", "base", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "8xl"]
           .map((step) => root.getPropertyValue(`--type-${step}`).trim())

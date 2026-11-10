@@ -1,0 +1,200 @@
+/* The microphone (12.8). A soft field of the speaking colour, not a card: it sits inside a panel.
+ * Tokens only. */
+.recorder {
+  --rec-accent: var(--skill-speaking);
+  --rec-soft: color-mix(in srgb, var(--rec-accent) var(--tint-share), transparent);
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--rec-soft);
+  color: var(--ink);
+}
+.main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* The main button, with a halo that follows the live level while it records. */
+.heroWrap {
+  --level: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.halo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--rec-accent) 22%, transparent);
+  transform: scale(calc(1 + var(--level) * 0.45));
+  opacity: 0;
+  transition:
+    transform var(--motion-fast) linear,
+    opacity var(--motion-base) var(--motion-ease);
+}
+[data-status="recording"] .halo {
+  opacity: 1;
+}
+.mic.mic {
+  position: relative;
+  border-color: transparent;
+  background: var(--rec-accent);
+  color: var(--on-skill);
+  box-shadow: var(--shadow-control);
+}
+.mic.mic:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--rec-accent) 86%, var(--ink));
+  color: var(--on-skill);
+}
+.mic.mic:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--rec-accent) 40%, var(--surface-card));
+}
+
+.state {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+.stateTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.meta {
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.side {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+}
+.error > svg {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.model {
+  font-weight: 600;
+  color: var(--ink);
+}
+.footTools {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+/* The diagnostic log: a quiet list, newest last, on the field itself. */
+.log {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 12rem;
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+.log > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.log > li[data-type="warn"] {
+  color: var(--state-warn-ink);
+}
+.log > li[data-type="error"] {
+  color: var(--state-incorrect-ink);
+}
+.log > li[data-type="success"] {
+  color: var(--ink);
+}
+.logTime {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.logEmpty.logEmpty {
+  display: block;
+  font-family: inherit;
+}
+
+/* ---- The composer's dock ---- */
+.dock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.dockLive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+.dockClock {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* The full recorder above the dock, in the top layer: nothing clips it. */
+.floating {
+  position: fixed;
+  inset: auto;
+  width: min(44rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  border-radius: var(--r-xl);
+  color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .recorder {
+    padding: var(--space-4);
+  }
+  .side {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .halo {
+    transform: none;
+    transition: none;
+  }
+}

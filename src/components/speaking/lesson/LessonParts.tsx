@@ -71,17 +71,8 @@ export function LessonBrief({
   );
 }
 
-/**
- * The preparation clock. « ring » leads a stage or a rail section: the time inside a purple ring that
- * empties as it runs. « capsule » is the slim row version: the shared clock capsule.
- */
-export function PrepClock({
-  lesson,
-  look = "ring",
-}: {
-  lesson: SpeakingLesson;
-  look?: "ring" | "capsule";
-}) {
+/** The preparation clock: the time inside a purple ring that empties as it runs, its controls beside it. */
+export function PrepClock({ lesson }: { lesson: SpeakingLesson }) {
   const { prep } = lesson;
   const over = prep.remaining <= 0;
   const paused = !prep.running && !over && prep.remaining < prep.total;
@@ -115,32 +106,6 @@ export function PrepClock({
     </ControlButton>
   );
 
-  if (look === "capsule") {
-    return (
-      <div className={s.prepRow}>
-        <TimerCapsule
-          timerLabel="Temps de préparation"
-          figures={formatClock(prep.remaining)}
-          detail="préparation"
-          tone={over ? "over" : "calm"}
-          paused={paused}
-          action={
-            <ControlButton
-              variant="icon"
-              tooltip={prep.running ? "Mettre la préparation en pause" : "Démarrer la préparation"}
-              disabled={over}
-              onClick={prep.toggle}
-            >
-              {prep.running ? <PauseIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
-            </ControlButton>
-          }
-        />
-        {reset}
-        <span className={t.meta} aria-live="polite">{state}</span>
-      </div>
-    );
-  }
-
   return (
     <div className={s.prepRing}>
       <RingMeter
@@ -164,42 +129,63 @@ export function PrepClock({
   );
 }
 
-/** How to build the answer: the structure as numbered steps on a line, then the tips. */
-export function LessonAdvice({ lesson }: { lesson: SpeakingLesson }) {
-  const { tips, responseStructure } = lesson.task;
-  if (!tips.length && !responseStructure?.length) return null;
+/** How to build the answer: the structure as numbered steps on a line. */
+export function LessonThread({ lesson }: { lesson: SpeakingLesson }) {
+  const steps = lesson.task.responseStructure ?? [];
+  if (!steps.length) return null;
   return (
-    <div className={s.advice}>
-      {responseStructure && responseStructure.length > 0 && (
-        <section className={s.adviceBlock}>
-          <h3 className={t.label}>Le fil de votre réponse</h3>
-          <ol className={s.thread}>
-            {responseStructure.map((item, index) => (
-              <li key={`${item.step}-${index}`}>
-                <span className={s.threadNumber}>{index + 1}</span>
-                <span className={s.threadText}>
-                  <span className={s.threadStep}>{item.step}</span>
-                  <span className={t.meta}>{item.purpose}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-      {tips.length > 0 && (
-        <section className={s.adviceBlock}>
-          <h3 className={t.label}>Conseils</h3>
-          <ul className={s.tips}>
-            {tips.map((tip, index) => (
-              <li key={index}>
-                <HintIcon size={iconSize.sm} aria-hidden="true" />
-                <span className={t.body}>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+    <ol className={s.thread}>
+      {steps.map((item, index) => (
+        <li key={`${item.step}-${index}`}>
+          <span className={s.threadNumber}>{index + 1}</span>
+          <span className={s.threadText}>
+            <span className={s.threadStep}>{item.step}</span>
+            <span className={t.meta}>{item.purpose}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The lesson's tips, each with a small mark. */
+export function LessonTips({ lesson }: { lesson: SpeakingLesson }) {
+  const { tips } = lesson.task;
+  if (!tips.length) return null;
+  return (
+    <ul className={s.tips}>
+      {tips.map((tip, index) => (
+        <li key={index}>
+          <HintIcon size={iconSize.sm} aria-hidden="true" />
+          <span className={t.body}>{tip}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The preparation clock as the shared capsule, for the title row while the rail is folded away. */
+export function PrepCapsule({ lesson }: { lesson: SpeakingLesson }) {
+  const { prep } = lesson;
+  const over = prep.remaining <= 0;
+  return (
+    <TimerCapsule
+      timerLabel="Temps de préparation"
+      figures={formatClock(prep.remaining)}
+      detail={over ? "temps écoulé" : "préparation"}
+      tone={over ? "over" : "calm"}
+      paused={!prep.running}
+      action={
+        <ControlButton
+          variant="icon"
+          tooltip={prep.running ? "Mettre la préparation en pause" : "Démarrer la préparation"}
+          disabled={over}
+          onClick={prep.toggle}
+        >
+          {prep.running ? <PauseIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
+        </ControlButton>
+      }
+    />
   );
 }
 
@@ -235,14 +221,7 @@ export function SpeakClock({ lesson }: { lesson: SpeakingLesson }) {
 }
 
 /** The speaking part: the conversation for a dialogue, the recorder and transcript for a monologue. */
-export function SpeakArea({
-  lesson,
-  showResultHere = true,
-}: {
-  lesson: SpeakingLesson;
-  /** Off when the layout shows the session's end in its own place (the stages' « Bilan »). */
-  showResultHere?: boolean;
-}) {
+export function SpeakArea({ lesson }: { lesson: SpeakingLesson }) {
   const { task, speak, answer } = lesson;
   return (
     <div className={s.speak}>
@@ -277,7 +256,7 @@ export function SpeakArea({
 
       {lesson.isInteractive ? (
         speak.ended ? (
-          showResultHere ? <SessionDone lesson={lesson} /> : <SessionDone lesson={lesson} quiet />
+          <SessionDone lesson={lesson} />
         ) : (
           <div className={s.conversation}>
             <FreeFlowConversation
@@ -344,17 +323,10 @@ export function SpeakArea({
 }
 
 /** A dialogue finished: the time against the goal, with a tick that blooms once. */
-export function SessionDone({
-  lesson,
-  quiet = false,
-}: {
-  lesson: SpeakingLesson;
-  /** In the speaking area of a layout that shows the full end elsewhere. */
-  quiet?: boolean;
-}) {
+export function SessionDone({ lesson }: { lesson: SpeakingLesson }) {
   const { speak } = lesson;
   return (
-    <div className={`${s.done} ${quiet ? s.doneQuiet : ""}`}>
+    <div className={s.done}>
       <span className={s.doneMark}>
         <SelectedIcon size={iconSize.lg} aria-hidden="true" />
         <TickBloom trigger={speak.finishes} />

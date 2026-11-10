@@ -76,22 +76,8 @@
   min-width: 0;
   flex: 1 1 12rem;
 }
-.prepRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
 
 /* The answer's thread: numbered steps on a line; then the tips. */
-.advice {
-  display: grid;
-  gap: var(--space-5);
-}
-.adviceBlock {
-  display: grid;
-  gap: var(--space-3);
-}
 .thread {
   position: relative;
   display: grid;
@@ -208,9 +194,6 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
-.doneQuiet {
-  padding-top: var(--space-3);
-}
 .doneMark {
   position: relative;
   display: grid;
@@ -267,25 +250,12 @@
 .stagePanel.stagePanel {
   border-radius: var(--r-xl);
 }
-.stagePanel[hidden] {
-  display: none;
-}
 .stageBody {
   display: grid;
   gap: var(--space-5);
   padding: var(--space-6);
   min-width: 0;
 }
-.prepStage {
-  gap: var(--space-6);
-}
-.stageFoot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
 /* Rail: speaking leads, the rail is one panel of sections divided by lines. */
 .railGrid {
   display: grid;
@@ -302,46 +272,66 @@
   display: grid;
   border-radius: var(--r-xl);
 }
-.railSection {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5);
+.railGrid[data-rail="closed"] {
+  grid-template-columns: minmax(0, 1fr);
 }
+/* One section open at a time; its name is on its toggle (as 12.6's activity rail). */
 .railSection + .railSection {
   border-top: 1px solid var(--line);
 }
-
-/* Column: one calm column of reading width. */
-.column {
-  display: grid;
-  gap: var(--space-4);
+.sectionToggle.sectionToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   width: 100%;
-  max-width: 60rem;
-  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
+  color: var(--ink);
+  text-align: start;
 }
-.columnHead.columnHead {
-  display: grid;
-  gap: var(--space-4);
+.sectionToggle.sectionToggle:hover {
+  background: var(--surface-soft);
 }
-.columnTools {
+.railSection:first-child .sectionToggle.sectionToggle {
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+.railSection:last-child .sectionToggle.sectionToggle[aria-expanded="false"] {
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
+}
+.sectionIcon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--lesson-accent) 12%, var(--surface-card));
+  color: var(--lesson-accent);
+}
+.sectionName {
+  flex: 1;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.sectionCount {
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sectionChevron {
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+[aria-expanded="true"] > .sectionChevron {
+  transform: rotate(180deg);
+}
+.sectionBody {
+  padding: 0 var(--space-5) var(--space-5);
+}
+.headRow.headRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-.columnAdvice {
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-.turn,
-.turned {
-  transition: transform var(--motion-base) var(--motion-ease);
-}
-.turned {
-  transform: rotate(180deg);
+  gap: var(--space-3) var(--space-4);
 }
 
 @media (max-width: 960px) {
@@ -364,8 +354,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .turn,
-  .turned {
+  .sectionChevron {
     transition: none;
   }
 }
