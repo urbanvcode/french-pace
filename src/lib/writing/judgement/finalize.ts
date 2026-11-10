@@ -1,6 +1,6 @@
 // The pure part of the judgement: checks a reply and makes it a judgement. Safe in the browser.
 import { expressionAnchors, officialNclc } from "@/lib/exams/scoring";
-import { findSpan } from "./quotes";
+import { findSpan, spanCount } from "./quotes";
 import {
   judgementCriterionKeys,
   judgementReplySchema,
@@ -64,6 +64,7 @@ export function finalizeJudgement(
       );
   }
   const missing: string[] = [];
+  const ambiguous: string[] = [];
   const corrections: JudgementCorrection[] = [];
   reply.corrections.forEach((correction, index) => {
     const span = findSpan(input.text, correction.original);
@@ -73,8 +74,15 @@ export function finalizeJudgement(
       );
       return;
     }
+    if (spanCount(input.text, correction.original) > 1)
+      ambiguous.push(
+        `corrections[${index}].original «${correction.original.slice(0, 120)}»`,
+      );
     corrections.push({
       ...correction,
+      // v2: punctuation is a matter of style here; it is never counted as a mistake.
+      kind:
+        correction.category === "punctuation" ? "suggestion" : correction.kind,
       original: input.text.slice(span.start, span.end),
       span,
     });
@@ -82,6 +90,11 @@ export function finalizeJudgement(
   if (missing.length && !final)
     throw new JudgementIssue(
       `${missing.join(", ")} : passage absent de la copie. Copie les mots exacts ou retire la correction.`,
+    );
+  // A quote found in several places can't say which one is wrong: one more round to quote the whole group.
+  if (ambiguous.length && !final)
+    throw new JudgementIssue(
+      `${ambiguous.join(", ")} : ce passage apparaît plusieurs fois dans la copie. Cite le groupe de mots entier de la faute, assez pour qu'il soit unique.`,
     );
 
   const offTopic = withTask && reply.onTopic.verdict === "off_topic";

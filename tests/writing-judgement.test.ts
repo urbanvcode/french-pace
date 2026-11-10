@@ -708,3 +708,39 @@ test("the browser-safe entry never reaches the AI queue (a writing page broke on
     assert.deepEqual(files.filter((file) => /lib\/ai\/(validated-json|request-queue|client)\.ts$/.test(file)), [], start);
   }
 });
+
+// M.2 follow-up (writing-judgement-v2): fewer wrong corrections, one quote per fault.
+
+test("v2: a punctuation choice is never stored as an error, only as a suggestion", () => {
+  const punctuated = "Mais le bureau est bien aussi, il y a les amis. Je suis aller au marché.";
+  const j = finalizeJudgement(
+    reply({
+      corrections: [
+        { original: "aussi, il y a", corrected: "aussi ; il y a", explanation: "Point-virgule.", kind: "error", category: "punctuation" },
+        { original: "suis aller", corrected: "suis allé", explanation: "Participe.", kind: "error", category: "tense" },
+      ],
+    }),
+    { ...practiceInput, text: punctuated },
+    false,
+  );
+  assert.deepEqual(j.corrections.map((c) => [c.category, c.kind]), [["punctuation", "suggestion"], ["tense", "error"]]);
+});
+
+test("v2: a quote found more than once in the text is sent back once, so the right place is marked", () => {
+  const twice = "Le matin, le bus est en retard. Je prends le meilleur saison pour voyager.";
+  const ambiguous = reply({ corrections: [{ original: "le", corrected: "la", explanation: "Saison est féminin.", kind: "error", category: "gender" }] });
+  assert.throws(() => finalizeJudgement(ambiguous, { ...practiceInput, text: twice }, false), /plusieurs fois/);
+  // On the last round it is kept at its first place rather than lost.
+  assert.equal(finalizeJudgement(ambiguous, { ...practiceInput, text: twice }, true).corrections.length, 1);
+  const whole = reply({ corrections: [{ original: "le meilleur saison", corrected: "la meilleure saison", explanation: "Saison est féminin.", kind: "error", category: "gender" }] });
+  const j = finalizeJudgement(whole, { ...practiceInput, text: twice }, false);
+  assert.equal(twice.slice(j.corrections[0].span.start, j.corrections[0].span.end), "le meilleur saison");
+});
+
+test("v2: the prompt says punctuation is style, accepted usage stands, and a quote is the whole word group", () => {
+  const prompt = practicePrompt(text, task);
+  assert.match(prompt, /ponctuation[^.]*suggestion/i);
+  assert.match(prompt, /l'usage admet deux formes/);
+  assert.match(prompt, /groupe de mots entier/);
+  assert.equal(judgementVersion, "writing-judgement-v2");
+});

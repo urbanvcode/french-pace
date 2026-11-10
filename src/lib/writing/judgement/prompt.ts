@@ -47,9 +47,10 @@ function onTopic(withTask: boolean) {
 }
 
 const corrections = [
-  "CORRECTIONS : chaque correction porte sur une seule faute. original est un extrait exact et contigu de la COPIE, copié caractère par caractère, sans normaliser les apostrophes ni l'orthographe, et jamais plusieurs passages joints par « ; » ou « … ».",
+  "CORRECTIONS : chaque correction porte sur une seule faute, et une faute fait une seule correction. original cite le groupe de mots entier de la faute (« le meilleur saison », jamais « le » puis « meilleur » à part), assez long pour n'apparaître qu'une fois dans la copie. original est un extrait exact et contigu de la COPIE, copié caractère par caractère, sans normaliser les apostrophes ni l'orthographe, et jamais plusieurs passages joints par « ; » ou « … ».",
   'kind="error" seulement pour une vraie faute de français ; kind="suggestion" pour un choix facultatif. Une formulation correcte n\'est jamais une faute ; accepte les variantes correctes ; ne transforme pas une préférence en faute ; zéro correction est possible.',
   `category parmi ${faultCategories.join(", ")} : agreement (accords), tense (temps, conjugaison, auxiliaire), gender (genre d'un nom), accent, elision, spelling (autre orthographe), connector (lien logique faux), register (registre inadapté au destinataire), vocabulary (mot impropre), syntax (construction), punctuation, other.`,
+  'La ponctuation (une virgule entre deux propositions liées, un point-virgule, des deux-points) relève du style : category="punctuation" et kind="suggestion", sauf si elle change ou bloque le sens. Quand l\'usage admet deux formes (par exemple l\'accord du participe après « la quantité de » suivi d\'un nom, ou un mot courant de même sens), la forme de la copie est correcte : ne la corrige pas, au plus une suggestion. Un mot plus précis ou plus soutenu est une suggestion, pas une faute.',
   "Explique chaque correction simplement, avec la règle utile.",
 ].join(" ");
 

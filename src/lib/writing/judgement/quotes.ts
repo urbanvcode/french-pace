@@ -44,6 +44,13 @@ export function findSpan(source: string, quote: string): Span | null {
   return null;
 }
 
+/** How many places the quote matches, word for word: 2 means "more than once", which is all a caller needs. */
+export function spanCount(source: string, quote: string) {
+  const first = findSpan(source, quote);
+  if (!first) return 0;
+  return findSpan(source.slice(first.end), quote) ? 2 : 1;
+}
+
 /** The passage itself as the learner wrote it, or null when it isn't in the text. */
 export function sourceExcerpt(source: string, quote: string) {
   const span = findSpan(source, quote);
