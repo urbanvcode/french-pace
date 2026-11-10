@@ -2343,3 +2343,15 @@
 .modes.modes {
   width: min(100%, 34rem);
 }
+@media (max-width: 760px) {
+  .readerToolbar {
+    flex-wrap: wrap;
+  }
+  .readerToolbar > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .modes.modes {
+    width: 100%;
+  }
+}
