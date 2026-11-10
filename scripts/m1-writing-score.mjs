@@ -204,12 +204,13 @@ function main(root, mode) {
   const markers = ["practice", "free", "activity", "exam"];
   const of = (marker) => plain.filter((read) => read.marker === marker);
 
-  // Failures and calls.
+  // Failures and calls. Since M.2 an exam job makes one call per task.
+  const callsPerJob = (row) => (row.marker === "exam" && Array.isArray(row.result?.evaluation?.tasks?.[0]?.corrections) ? row.ids.length : 1);
   say("## Reads\n");
   say("| Marker | Jobs saved | Failed | Calls | Repairs or second tries | Mean seconds |\n|---|---:|---:|---:|---:|---:|");
   for (const marker of markers) {
     const rows = lines.filter((line) => line.marker === marker);
-    say(`| ${marker} | ${rows.length} | ${rows.filter((row) => !row.ok).length} | ${rows.reduce((sum, row) => sum + row.calls, 0)} | ${rows.reduce((sum, row) => sum + Math.max(0, row.calls - 1), 0)} | ${Math.round(rows.reduce((sum, row) => sum + row.ms, 0) / Math.max(1, rows.length) / 1000)} |`);
+    say(`| ${marker} | ${rows.length} | ${rows.filter((row) => !row.ok).length} | ${rows.reduce((sum, row) => sum + row.calls, 0)} | ${rows.reduce((sum, row) => sum + Math.max(0, row.calls - callsPerJob(row)), 0)} | ${Math.round(rows.reduce((sum, row) => sum + row.ms, 0) / Math.max(1, rows.length) / 1000)} |`);
   }
   for (const row of lines.filter((line) => !line.ok)) say(`- FAILED ${row.job}: ${String(row.error).slice(0, 240)}`);
   say(`- Route refusals on exam replies: ${lines.filter((row) => row.marker === "exam" && row.result?.routeRefusals).length}\n`);

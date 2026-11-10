@@ -43,7 +43,7 @@ function criteria(withTask: boolean) {
 function onTopic(withTask: boolean) {
   return withTask
     ? "SUJET (onTopic) : verdict on_topic si le texte répond à la consigne ; partly si une partie demandée manque ou s'en écarte ; off_topic si le texte traite d'un autre sujet que celui demandé. reason l'explique en une phrase, sans juger la langue. Vérifie chaque exigence de la consigne dans requirements (met, partial ou missing, avec preuve). Ne pénalise pas un texte correct proche du minimum de mots."
-    : "SUJET (onTopic) : verdict no_task, car il n'y a pas de consigne, et requirements = []. C'est une écriture libre : respecte son genre (phrase, journal, dialogue, brouillon), son intention et sa voix ; ne pénalise pas l'absence d'introduction, de conclusion ou de connecteurs inutiles. taskAchievement dit si le sens et l'intention se comprennent, sans inventer de consigne.";
+    : "SUJET (onTopic) : verdict no_task, car il n'y a pas de consigne, et requirements = []. C'est une écriture libre, sans sujet imposé : respecte son genre (phrase, journal, dialogue, brouillon), son intention et sa voix ; ne pénalise pas l'absence d'introduction, de conclusion ou de connecteurs inutiles. taskAchievement dit si le sens et l'intention se comprennent, sans inventer de consigne.";
 }
 
 const corrections = [
