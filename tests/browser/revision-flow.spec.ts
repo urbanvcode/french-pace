@@ -570,7 +570,7 @@ test("the history deletes a session through the shared confirmation", async ({ p
   await dialog.getByRole("button", { name: "Supprimer" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => db.practiceSession.count({ where: { id: session.id } })).toBe(0);
-  await expect(page.getByRole("link", { name: /Ouvrir la révision/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Ouvrir la révision/ })).toHaveCount(0);
 });
 
 test.describe("old stored sessions still open", () => {
@@ -719,7 +719,7 @@ test.describe("Analyser and back", () => {
     const session = await finished();
     await noSound(page);
     await page.goto("/flashcards?tab=history");
-    await page.getByRole("link", { name: /Ouvrir la révision/ }).first().click();
+    await page.getByRole("row", { name: /Ouvrir la révision/ }).first().click();
     await expect(page.locator("[data-results-score]")).toContainText("1 sur 3");
     await expect(page).toHaveURL(new RegExp(`tab=history&session=${session.id}`));
     await page.locator("[data-results-analysis]").getByRole("link", { name: "Analyser mes réponses" }).click();

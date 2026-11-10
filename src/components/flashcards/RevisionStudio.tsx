@@ -3,6 +3,10 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import PageWash from "@/components/ui/PageWash";
 import Tabs from "@/components/ui/Tabs";
+import Surface from "@/components/ui/Surface";
+import SectionHeading from "@/components/ui/SectionHeading";
+import DataTable from "@/components/ui/DataTable";
+import { ProgressBar } from "@/components/ui/Progress";
 import ModeSwitch from "@/components/ui/ModeSwitch";
 import Chip from "@/components/ui/Chip";
 import Toggle from "@/components/ui/Toggle";
@@ -734,19 +738,12 @@ export default function RevisionStudio({
       )}
 
       {view === "setup" && (
-        <section className="revision-setup panel" data-mode={mode}>
-          <div className="revision-section-heading">
-            <div>
-              <span className="revision-eyebrow">PRÉPARER UNE SÉANCE</span>
-              <h2>Composez votre séance.</h2>
-              <p>
-                Choisissez votre contenu et votre objectif. Vous pourrez faire
-                une pause à tout moment.
-              </p>
-            </div>
-            <span className="revision-heading-icon">
-              <AiIcon size={19} />
-            </span>
+        <section className="revision-setup" data-mode={mode}>
+          {/* The setup's steps are cards of their own, so the setup itself is no panel (no cards in a card). */}
+          <div className={h.setupHead}>
+            <SectionHeading icon={RevisionIcon} tone="flag-3">Préparer une séance</SectionHeading>
+            <h2 className={t.panelTitle}>Composez votre séance.</h2>
+            <p className={`${t.meta} ${h.onWash}`}>Choisissez votre contenu et votre objectif. Vous pourrez faire une pause à tout moment.</p>
           </div>
 
           {overview?.active && (
@@ -1384,22 +1381,16 @@ export default function RevisionStudio({
       )}
 
       {view === "history" && (
-        <section className="revision-history panel">
-          <div className="revision-section-heading">
-            <div>
-              <span className="revision-eyebrow">VOTRE PARCOURS</span>
-              <h2>Historique des révisions</h2>
-              <p>
-                Retrouvez vos séances, leurs résultats et les notions
-                travaillées.
-              </p>
-            </div>
-            <div className="revision-history-total">
-              {history?.total ?? 0}
-              <small>séances</small>
-            </div>
+        <Surface as="section" material="panel" padding="none" className={`revision-history ${h.panel}`}>
+          <div className={h.panelHead}>
+            <SectionHeading icon={HistoryIcon} tone="flag-1">Votre parcours</SectionHeading>
+            <h2 className={t.panelTitle}>Historique des révisions</h2>
+            <p className={t.meta}>
+              Retrouvez vos séances, leurs résultats et les notions travaillées · {history?.total ?? 0} séance
+              {(history?.total ?? 0) === 1 ? "" : "s"}
+            </p>
           </div>
-          <div className="revision-history-toolbar">
+          <div className={h.toolbar}>
             <SearchField
               label="Rechercher dans l’historique"
               value={historyQuery}
@@ -1435,139 +1426,76 @@ export default function RevisionStudio({
               ))}
             </div>
           </div>
-          {history?.items.length ? (
-            <div className="revision-table-wrap">
-              <table className="revision-table">
-                <thead>
-                  <tr>
-                    <th>
-                      <SurfaceButton
-                        onClick={() => void updateSort("date")}
-                      >
-                        Date{" "}
-                        {historySort === "date"
-                          ? historyDirection === "desc"
-                            ? "↓"
-                            : "↑"
-                          : ""}
-                      </SurfaceButton>
-                    </th>
-                    <th>Contenu</th>
-                    <th>
-                      <SurfaceButton
-                        onClick={() => void updateSort("score")}
-                      >
-                        Résultat{" "}
-                        {historySort === "score"
-                          ? historyDirection === "desc"
-                            ? "↓"
-                            : "↑"
-                          : ""}
-                      </SurfaceButton>
-                    </th>
-                    <th>
-                      <SurfaceButton
-                        onClick={() => void updateSort("duration")}
-                      >
-                        Durée{" "}
-                        {historySort === "duration"
-                          ? historyDirection === "desc"
-                            ? "↓"
-                            : "↑"
-                          : ""}
-                      </SurfaceButton>
-                    </th>
-                    <th>
-                      <span className="visually-hidden">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.items.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="revision-history-row"
-                      role="link"
-                      tabIndex={0}
-                      aria-label={`Ouvrir la révision ${modeName(item.kind)} du ${formatDate(item.completedAt || item.createdAt)}`}
-                      aria-disabled={busy}
-                      onClick={() => {
-                        if (!busy) void openHistoryItem(item.id);
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          event.target === event.currentTarget &&
-                          !busy &&
-                          (event.key === "Enter" || event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          void openHistoryItem(item.id);
-                        }
-                      }}
-                    >
-                      <td data-label="Date">
-                        {formatDate(item.completedAt || item.createdAt)}
-                      </td>
-                      <td data-label="Contenu">
-                        <span className={`revision-kind-pill ${item.kind}`}>
-                          {item.kind === "grammar" ? (
-                            <HintIcon size={14} />
-                          ) : (
-                            <WordIcon size={14} />
-                          )}
-                          {modeName(item.kind)}
-                        </span>
-                        <small>
-                          {item.meta.topicTitles?.join(" · ") ||
-                            item.meta.wordTitles?.join(" · ") ||
-                            `${item.questionCount} questions`}
-                        </small>
-                      </td>
-                      <td data-label="Résultat">
-                        <b className="revision-result-score">
-                          {item.score}/{item.questionCount}
-                        </b>
-                        <div className="revision-table-track">
-                          <span
-                            style={{
-                              width: `${item.questionCount ? (item.score / item.questionCount) * 100 : 0}%`,
-                            }}
-                          />
-                        </div>
-                      </td>
-                      <td data-label="Durée">
-                        {formatDuration(item.durationSeconds)}
-                      </td>
-                      <td className="revision-table-actions">
-                        <ControlButton
-                          variant="icon"
-                          tooltip="Supprimer cette révision"
-                          disabled={busy}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setDeleteTarget(item.id);
-                          }}
-                        >
-                          <DeleteIcon size={iconSize.md} />
-                        </ControlButton>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="revision-history-empty">
-              <HistoryIcon size={22} />
-              <b>Aucune révision trouvée</b>
-              <p>Vos séances terminées apparaîtront ici.</p>
-            </div>
-          )}
+          <DataTable<HistoryItem>
+            label="Vos révisions"
+            caption="Vos séances de révision, triables"
+            rows={history?.items || []}
+            rowKey={(item) => item.id}
+            rowLabel={(item) => `Ouvrir la révision ${modeName(item.kind)} du ${formatDate(item.completedAt || item.createdAt)}`}
+            onOpen={(item) => {
+              if (!busy) void openHistoryItem(item.id);
+            }}
+            sortState={{ column: historySort, descending: historyDirection === "desc" }}
+            onSort={(next) => void updateSort(next.column)}
+            columns={[
+              { id: "date", label: "Date", sort: () => 0, render: (item) => formatDate(item.completedAt || item.createdAt) },
+              {
+                id: "content",
+                label: "Contenu",
+                main: true,
+                render: (item) => (
+                  <span className={h.cellStack}>
+                    <span className={h.cellLine}>
+                      {item.kind === "grammar" ? <HintIcon size={iconSize.sm} aria-hidden="true" /> : <WordIcon size={iconSize.sm} aria-hidden="true" />}
+                      {modeName(item.kind)}
+                    </span>
+                    <span className={t.meta}>
+                      {item.meta.topicTitles?.join(" · ") || item.meta.wordTitles?.join(" · ") || `${item.questionCount} questions`}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                id: "score",
+                label: "Résultat",
+                sort: () => 0,
+                render: (item) => (
+                  <span className={h.cellStack}>
+                    <span>
+                      {item.score}/{item.questionCount}
+                    </span>
+                    <ProgressBar value={item.score} max={item.questionCount || 1} label={`Résultat : ${item.score} sur ${item.questionCount}`} className={h.score} />
+                  </span>
+                ),
+              },
+              { id: "duration", label: "Durée", sort: () => 0, render: (item) => formatDuration(item.durationSeconds) },
+            ]}
+            actions={(item) => (
+              <ControlButton
+                variant="icon"
+                danger
+                tooltip="Supprimer cette révision"
+                disabled={busy}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setDeleteTarget(item.id);
+                }}
+              >
+                <DeleteIcon size={iconSize.md} />
+              </ControlButton>
+            )}
+            empty={
+              <span className={h.empty}>
+                <HistoryIcon size={iconSize.lg} aria-hidden="true" />
+                <span className={t.body}>Aucune révision trouvée</span>
+                <span className={t.meta}>Vos séances terminées apparaîtront ici.</span>
+              </span>
+            }
+          />
           {history && history.pageCount > 1 && (
-            <div className="revision-pagination">
-              <span>
-                Page {history.page} sur {history.pageCount} · {history.total}{" "}
-                séances
+            <div className={h.pages}>
+              <span className={t.meta}>
+                Page {history.page} sur {history.pageCount} · {history.total} séances
               </span>
               <div>
                 <ControlButton
@@ -1589,7 +1517,7 @@ export default function RevisionStudio({
               </div>
             </div>
           )}
-        </section>
+        </Surface>
       )}
 
       <Confirmation

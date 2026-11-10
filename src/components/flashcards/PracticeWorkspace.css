@@ -17,8 +17,7 @@ html body .practice-workspace {
   min-width: 0;
   background: transparent !important;
 }
-html[data-theme="dark"] body main.main .practice-workspace,
-html[data-theme="dark"] body main.main .practice-workspace .revision-heading {
+html[data-theme="dark"] body main.main .practice-workspace {
   background: transparent !important;
 }
 html[data-theme="dark"]
@@ -36,76 +35,6 @@ html[data-theme="dark"]
   button.revision-mode-option.selected
   b {
   color: var(--ink) !important;
-}
-html[data-theme="dark"]
-  body
-  main.main
-  .practice-workspace
-  .revision-tabs.practice-destinations
-  > button {
-  background: transparent !important;
-}
-html[data-theme="dark"]
-  body
-  main.main
-  .practice-workspace
-  .revision-tabs.practice-destinations
-  > button.active {
-  background: var(--surface-strong) !important;
-}
-html body .practice-workspace .revision-heading {
-  align-items: flex-end;
-  gap: 24px;
-  padding: 12px 3px 4px;
-  margin: 0;
-  background: transparent !important;
-}
-html body .practice-workspace .revision-eyebrow {
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-}
-html body .practice-workspace .revision-heading h1 {
-  font-size: clamp(32px, 3.2vw, 44px);
-  font-weight: 600;
-  letter-spacing: -0.06em;
-  line-height: 1.1;
-  margin: 16px 0 12px;
-}
-.practice-workspace .revision-heading h1 > span {
-  color: var(--muted);
-}
-html body .practice-workspace .revision-heading p {
-  font-size: 12px;
-  color: var(--muted);
-}
-html body .practice-workspace .revision-heading-stats {
-  gap: 22px;
-  align-items: flex-end;
-}
-html body .practice-workspace .revision-heading-stats > span {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 7px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 9px;
-}
-.practice-workspace .revision-heading-stats svg {
-  width: 14px;
-  grid-row: 1;
-  align-self: center;
-  color: var(--muted);
-}
-html body .practice-workspace .revision-heading-stats b {
-  grid-row: 1;
-  font-size: 23px;
-  letter-spacing: -0.045em;
-  font-weight: 500;
-  color: var(--ink);
 }
 html body .practice-workspace .practice-destinations {
   display: grid;
@@ -156,50 +85,6 @@ html body .practice-workspace .practice-destinations > button.active {
   opacity: 0.5;
 }
 /* A compact mode switch leaves the page width to the actual work. */
-html body .practice-workspace .revision-tabs.practice-destinations {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 100%;
-  gap: 3px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--soft);
-}
-html body .practice-workspace .revision-tabs.practice-destinations > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 37px;
-  padding: 9px 18px;
-  border: 0;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--muted);
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-}
-html
-  body
-  .practice-workspace
-  .revision-tabs.practice-destinations
-  > button.active {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  box-shadow: var(--shadow-control);
-}
-html
-  body
-  .practice-workspace
-  .revision-tabs.practice-destinations
-  > button
-  > svg {
-  display: block;
-  opacity: 1;
-  width: 16px;
-}
 html body .practice-workspace .revision-mode-option.selected {
   background: var(--paper) !important;
   color: var(--ink) !important;
@@ -212,62 +97,12 @@ html
   .revision-mode-icon {
   color: var(--ink) !important;
 }
-html body .practice-workspace .revision-tabs:not(.practice-destinations) {
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  border: 0;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--soft);
-  margin: 0;
-}
-html
-  body
-  .practice-workspace
-  .revision-tabs:not(.practice-destinations)
-  button {
-  border: 0;
-  border-radius: 999px;
-  padding: 10px 17px;
-  font-size: 10px;
-  color: var(--muted);
-}
-html
-  body
-  .practice-workspace
-  .revision-tabs:not(.practice-destinations)
-  button.active {
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: var(--shadow-control);
-}
 html body .practice-workspace .revision-setup {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent !important;
   box-shadow: none;
-}
-html body .practice-workspace .revision-section-heading {
-  padding: 2px 3px 0;
-  margin: 0 0 24px;
-  border: 0;
-}
-html body .practice-workspace .revision-section-heading h2 {
-  margin-top: 8px;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.05em;
-}
-html body .practice-workspace .revision-section-heading p {
-  font-size: 11px;
-  color: var(--muted);
-  max-width: 620px;
-  line-height: 1.7;
-}
-html body .practice-workspace .revision-heading-icon {
-  display: none;
 }
 html body .practice-workspace .revision-setup-grid {
   display: grid;
@@ -426,17 +261,6 @@ html body .practice-workspace .revision-topic-copy small {
   font-size: 9px;
   line-height: 1.5;
 }
-html body .practice-workspace .revision-search {
-  height: 39px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  box-shadow: none;
-}
-html body .practice-workspace .revision-search input {
-  font-size: 11px;
-  color: var(--ink);
-}
 html body .practice-workspace .revision-series-choice {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -478,23 +302,6 @@ html body .practice-workspace .revision-series-choice {
 }
 html body .practice-workspace .revision-series-choice.in-catalog > span {
   display: none;
-}
-html body .practice-workspace .revision-toggle-row {
-  max-width: none;
-  width: 100%;
-  padding: 13px;
-  border-radius: 13px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-}
-html body .practice-workspace .revision-toggle-row b {
-  font-size: 10px;
-}
-html body .practice-workspace .revision-toggle-row small {
-  font-size: 9px;
-}
-html body .practice-workspace .revision-toggle-row input {
-  accent-color: var(--ink);
 }
 html body .practice-workspace .revision-choice-tabs {
   border: 0;
@@ -631,21 +438,6 @@ html body .practice-workspace .revision-answer-option.selected {
   border-color: var(--muted);
   background: var(--soft);
 }
-html body .practice-workspace .revision-feedback.success {
-  background: var(--soft);
-  color: var(--ink);
-  border-color: var(--line);
-  border-radius: 16px;
-}
-html body .practice-workspace .revision-feedback.success p {
-  color: var(--ink);
-}
-html
-  body
-  .practice-workspace
-  :is(.revision-history-toolbar, .revision-table-wrap) {
-  border-radius: 16px;
-}
 html body .practice-workspace .button {
   border-radius: 999px;
 }
@@ -659,11 +451,6 @@ html body .practice-workspace :is(button, summary, a):focus-visible {
   outline-offset: -3px;
 }
 @media (max-width: 1100px) {
-  html body .practice-workspace .revision-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 15px;
-  }
   html body .practice-workspace .revision-setup-grid {
     grid-template-columns: minmax(0, 1fr) 225px;
     gap: 18px;
@@ -684,9 +471,6 @@ html body .practice-workspace :is(button, summary, a):focus-visible {
 @media (max-width: 750px) {
   html body .practice-workspace {
     gap: 23px;
-  }
-  html body .practice-workspace .revision-heading h1 {
-    font-size: 37px;
   }
   html body .practice-workspace .practice-destinations {
     gap: 8px;
@@ -720,7 +504,7 @@ html body .practice-workspace :is(button, summary, a):focus-visible {
       .revision-vocabulary-catalog,
       .revision-topic-block
     ),
-  html
+      html
     body
     .practice-workspace
     .revision-setup[data-mode="flashcards"]
