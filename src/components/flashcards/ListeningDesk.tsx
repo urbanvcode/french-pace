@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import PageWash from "@/components/ui/PageWash";
 import type { ListeningLayout } from "./ActivityListeningPlayer";
 import s from "./ListeningDesk.module.css";
 
@@ -21,6 +22,9 @@ export default function ListeningDesk({
 }) {
   return (
     <div className={s.desk} data-layout={layout}>
+      {/* An open listening activity is one competence's screen: listening's wash, not the flags of the
+          Activités list (as the speaking activity does since 12.6). */}
+      <PageWash skill="listening" />
       <div className={s.player}>{player}</div>
       {questions && <div className={s.questions}>{questions}</div>}
     </div>
