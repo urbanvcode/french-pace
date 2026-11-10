@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+9 — 2026-11-10 · Development
+
+- Activités has a new look: each activity is a card in its competence's colour, showing its state (to do, in progress, being prepared, interrupted) with one round button to start it; finished activities step back quietly and come forward when you point at them.
+- The list view is a real list: one compact row per activity, sortable, with the same states and buttons.
+- Filters are easier: tap stages, levels and statuses (several at once) with counts, pick dates with quick ranges, and remove any filter from the summary line; « Activités du jour » and « Révision » sit in one clear switch.
+- Creating an activity opens a cleaner window: the competences as one row, every option as the same card with a check when chosen, and your choice summed up at the bottom; when a preparation fails, the activity says so and offers « Réessayer ».
+- The Planifier is back to the layout you know (today, week and month views, « À rattraper », « La semaine en un regard », « Vos compétences »), now in the app's new style, with gliding selections and bars that grow.
+- Each day's activities are numbered cards in their competence's colour, with the details, start and tick in one place; the day's thread, goal, progress bar and notes sit where they always did.
+- « Vos compétences » and your path show more at a glance: your total in the six colours, what's done this week and what's left for each competence, and today marked on your path.
+- An activity's details are easier to read: a coloured head, clear word and grammar chips, numbered steps and the goal at the end.
+
 ## 1.7.16+8 — 2026-11-10 · Development
 
 - Hovering a word now uses the sentence you're pointing at, not the first sentence where the same letters appear, and « Vérifier le sens » checks that sentence too.
