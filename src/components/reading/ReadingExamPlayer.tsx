@@ -1,25 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import {
-  BookOpen,
-  CheckCircle2,
-  Flag,
-  Lightbulb,
-  XCircle,
-  RotateCcw,
-  Eraser,
-  ArrowRight,
-  ArrowLeft,
-  ClipboardCheck,
-  Target,
-  ChartNoAxesCombined,
-  LayoutGrid,
-  CircleHelp,
-  Check,
-  X,
-  History,
-} from "lucide-react";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { ErrorMessage, post } from "@/components/ui";
 import {
@@ -33,7 +14,8 @@ import type {
   ExamAnswers,
   ExamResult,
 } from "@/lib/reading-exam-session";
-import styles from "./ReadingExamPlayer.module.css";
+import s from "./ReadingExamPlayer.module.css";
+import t from "@/components/ui/Type.module.css";
 import ExamResults from "@/components/exams/ExamResults";
 import PracticeTimer, {
   legacyPracticeClock,
@@ -41,6 +23,39 @@ import PracticeTimer, {
 import type { PauseReason } from "@/lib/exams/practice-timer";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import AttemptHistory from "@/components/exams/AttemptHistory";
+import Badge from "@/components/ui/Badge";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import PageWash from "@/components/ui/PageWash";
+import { ProgressBar } from "@/components/ui/Progress";
+import SkillMark from "@/components/ui/SkillMark";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import {
+  BackIcon,
+  ClearChoiceIcon,
+  ContinueIcon,
+  CorrectIcon,
+  DisclosureIcon,
+  DurationIcon,
+  EvidenceIcon,
+  ExamIcon,
+  FinishIcon,
+  FlagIcon,
+  GuideIcon,
+  HintIcon,
+  HistoryIcon,
+  LoadingIcon,
+  PlayIcon,
+  QuestionsIcon,
+  TableIcon,
+  RestartIcon,
+  TrainTaskIcon,
+  UnansweredIcon,
+  WrongIcon,
+  iconSize,
+} from "@/components/ui/icons";
 
 type Correction = ExamResult["corrections"][number];
 type Reply = {
@@ -74,13 +89,13 @@ function Chart({
   const x = (i: number) => 45 + (i / (chart.values.length - 1)) * 275;
   const y = (v: number) => 165 - ((v - low) / (high - low)) * 130;
   return (
-    <figure className={styles.chart}>
+    <figure className={s.chart}>
       <figcaption>
-        <b>Graphique {letter}</b> · <Words text={chart.title} />
+        <span className={s.chartName}>Graphique {letter}</span> · <Words text={chart.title} />
       </figcaption>
-      <p className="small muted">
+      <span className={t.meta}>
         <Words text={chart.axisLabel} />
-      </p>
+      </span>
       <svg
         viewBox="0 0 350 220"
         role="img"
@@ -141,8 +156,10 @@ function Chart({
           </g>
         ))}
       </svg>
-      <details>
-        <summary>Données du graphique {letter}</summary>
+      <details className={s.chartData}>
+        <summary>
+          <TableIcon size={iconSize.sm} aria-hidden="true" /> Données du graphique {letter}
+        </summary>
         <table>
           <tbody>
             {chart.labels.map((label, i) => (
@@ -171,8 +188,8 @@ function Source({
     <div
       className={
         unit.type === "comparison" || unit.type === "graph"
-          ? styles.supportGrid
-          : styles.supports
+          ? s.supportGrid
+          : s.supports
       }
     >
       {unit.documents.map((doc, i) => {
@@ -187,7 +204,7 @@ function Source({
           );
           const corrected = corrections.find((c) => c.id === question?.id);
           return (
-            <mark key={j} className={styles.blank}>
+            <mark key={j} className={s.blank}>
               {corrected && question ? (
                 <Words text={question.options[corrected.correctOption]} />
               ) : (
@@ -199,31 +216,31 @@ function Source({
         return (
           <article
             key={doc.id}
-            className={`${styles.document} ${styles[doc.kind] || ""}`}
+            className={`${s.document} ${s[doc.kind] || ""} motion-fade-in`}
           >
-            <div className="row between">
-              <span className="eyebrow">
+            <div className={s.documentMeta}>
+              <span className={t.label}>
                 {unit.type === "comparison"
                   ? `Texte ${letters[i]}`
                   : "Document"}
               </span>
-              <span className="small muted">
+              <span className={t.meta}>
                 {i + 1}/{unit.documents.length}
               </span>
             </div>
-            <h3>
+            <h3 className={s.documentTitle}>
               <Words text={doc.title} targetWord={evidence} />
             </h3>
             {doc.heading && (
-              <div className={styles.heading}>
+              <div className={s.heading}>
                 <Words text={doc.heading} targetWord={evidence} />
               </div>
             )}
-            <div className={styles.body} lang="fr">
+            <div className={s.body} lang="fr">
               {body}
             </div>
             {!!doc.rows.length && (
-              <div className={styles.tableScroll}>
+              <div className={s.tableScroll}>
                 <table>
                   <tbody>
                     {doc.rows.map((row, r) => (
@@ -284,6 +301,7 @@ export default function ReadingExamPlayer({
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const finishing = useRef(false);
   const offset = useRef(0);
+  const { confirm, confirmDialog } = useConfirmDialog();
   const storageKey = `reading-exam-attempt:${lessonId}`;
   useEffect(() => {
     try {
@@ -568,55 +586,94 @@ export default function ReadingExamPlayer({
                 ?.correctOption !== answers[e.question.id]),
     );
 
-  const navigation = (
+  const flagged = flags.includes(current.question.id);
+  const answered = exam.count - unanswered;
+  const examName = `${exam.config.exam.toUpperCase()} Canada`;
+  function choose(letter: Letter) {
+    save({
+      ...snapshot.current,
+      answers: { ...snapshot.current.answers, [current.question.id]: letter },
+    });
+    setFeedback((value) => {
+      const next = { ...value };
+      delete next[current.question.id];
+      return next;
+    });
+  }
+  function clearChoice() {
+    const next = { ...snapshot.current.answers };
+    delete next[current.question.id];
+    save({ ...snapshot.current, answers: next });
+    setFeedback((value) => {
+      const kept = { ...value };
+      delete kept[current.question.id];
+      return kept;
+    });
+  }
+  async function askFinish() {
+    setConfirmFinish(true);
+    const yes = await confirm({
+      title: "Terminer cette session ?",
+      message: `${
+        unanswered
+          ? `${unanswered} question(s) sans réponse seront comptées comme incorrectes.`
+          : "Toutes les questions ont une réponse."
+      } Les corrections seront affichées.`,
+      confirmLabel: "Valider mes réponses",
+    });
+    setConfirmFinish(false);
+    if (yes) void finish();
+  }
+
+  const head = (
     <>
-      <nav
-        className="row"
-        aria-label="Navigation de l’épreuve"
-        style={{ gap: 12 }}
-      >
-        <Link
-          href="/reading"
-          className="button small"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            whiteSpace: "nowrap",
-          }}
-        >
-          <ArrowLeft size={16} /> Lecture
-        </Link>
+      <PageWash skill="reading" />
+      <nav className={s.back} aria-label="Navigation de l’épreuve">
+        <ControlLink href="/reading" icon={<BackIcon size={iconSize.md} />}>
+          Lecture
+        </ControlLink>
         {session && (
-          <Link
+          <ControlLink
             href={`/study/${lessonId}?mode=reading&view=overview`}
-            className="button small"
+            icon={<HistoryIcon size={iconSize.md} />}
           >
-            <History size={15} /> Sessions et tentatives
-          </Link>
+            Sessions et tentatives
+          </ControlLink>
         )}
       </nav>
-      <div className="page-heading" style={{ marginTop: 18 }}>
-        <span className="eyebrow">COMPRÉHENSION ÉCRITE · FORMAT EXAMEN</span>
-        <h1>{exam.title}</h1>
-      </div>
+      <header className={s.pageHead}>
+        <span className={s.kicker}>
+          <SkillMark skill="reading" size="md" />
+          <span className={t.label}>Compréhension écrite · format examen</span>
+        </span>
+        <h1 className={t.pageTitle}>{exam.title}</h1>
+      </header>
     </>
   );
   if (!session)
     return (
-      <>
-        {navigation}
-        <section className="panel stack">
-          <span className="eyebrow">
-            {exam.config.exam.toUpperCase()} Canada · Format examen
-          </span>
-          <h2>
-            {exam.count} questions · {exam.units.length} supports et tâches
-          </h2>
-          <p>
-            Documents indépendants et tâches variées. Le survol des mots et leur
-            menu restent disponibles pendant toute la session.
-          </p>
+      <div className={s.screen}>
+        {head}
+        <Surface
+          as="section"
+          material="panel"
+          padding="none"
+          tint="reading"
+          className={`${s.start} motion-enter`}
+          aria-labelledby="reading-start-title"
+        >
+          <div className={s.startHead}>
+            <span className={t.label}>
+              <ExamIcon size={iconSize.sm} aria-hidden="true" /> {examName} · Format examen
+            </span>
+            <h2 id="reading-start-title" className={t.panelTitle}>
+              {exam.count} questions · {exam.units.length} supports et tâches
+            </h2>
+            <p className={t.body}>
+              Documents indépendants et tâches variées. Le survol des mots et leur
+              menu restent disponibles pendant toute la session.
+            </p>
+          </div>
           <ChoiceCards
             label="Votre session"
             value={mode}
@@ -626,73 +683,83 @@ export default function ReadingExamPlayer({
               {
                 value: "practice",
                 label: "Pratique accompagnée",
+                icon: <GuideIcon size={iconSize.md} />,
                 detail:
                   "À votre rythme · sans limite de temps · correction question par question",
               },
               {
                 value: "simulation",
                 label: "Simulation chronométrée",
+                icon: <DurationIcon size={iconSize.md} />,
                 detail: `${Math.round(exam.durationSeconds / 60)} minutes · correction à la fin · les aides lexicales restent accessibles`,
               },
             ]}
           />
-          <p className="small muted">
+          <p className={t.meta}>
             En simulation, le temps continue lors d’un changement d’onglet ou
             d’un rechargement. Les aides lexicales restent accessibles. Il
             s’agit d’un entraînement, pas d’une certification officielle.
           </p>
           <ErrorMessage message={error} />
-          <button
-            className="button primary"
-            disabled={busy}
-            onClick={() => void start()}
-          >
-            {busy ? "Ouverture…" : "Commencer ou reprendre"}
-          </button>
-        </section>
+          <div className={s.startAction}>
+            <ControlButton
+              variant="primary"
+              size="comfortable"
+              className={s.tinted}
+              icon={busy ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <PlayIcon size={iconSize.md} />}
+              disabled={busy}
+              onClick={() => void start()}
+            >
+              {busy ? "Ouverture…" : "Commencer ou reprendre"}
+            </ControlButton>
+          </div>
+        </Surface>
         <AttemptHistory
           reference={lessonId}
           family="reading"
           onCurrentDeleted={clearAttempt}
         />
-      </>
+      </div>
     );
 
   return (
-    <>
-      {navigation}
-      <section className={`lesson-quiz ${styles.player}`}>
-        <header className={`panel ${styles.toolbar}`}>
-          <div>
-            <span className="eyebrow">
-              {exam.config.exam.toUpperCase()} Canada ·{" "}
+    <div className={s.screen}>
+      {head}
+      <section className={`lesson-quiz ${s.player}`}>
+        <Surface
+          as="header"
+          material="panel"
+          padding="none"
+          tint="reading"
+          className={`${s.toolbar} motion-fade-in`}
+        >
+          <div className={s.toolbarMain}>
+            <span className={t.label}>
+              {examName} ·{" "}
               {session.meta.mode === "simulation"
                 ? "Simulation"
                 : "Pratique accompagnée"}
             </span>
-            <h2>
+            <h2 className={t.panelTitle}>
               {result
                 ? "Votre épreuve est terminée"
                 : taskLabels[current.unit.type]}
             </h2>
-            <p className="small muted">
-              Question {index + 1}/{exam.count} · {exam.count - unanswered}{" "}
-              réponses · {flags.length} signalées
-            </p>
+            <span className={t.meta}>
+              Question {index + 1}/{exam.count} · {answered} réponses ·{" "}
+              {flags.length} signalées
+            </span>
             {!result && (
-              <div
-                className={styles.progressTrack}
-                aria-label={`${exam.count - unanswered} réponses sur ${exam.count}`}
-              >
-                <span
-                  style={{
-                    width: `${(100 * (exam.count - unanswered)) / exam.count}%`,
-                  }}
-                />
-              </div>
+              <ProgressBar
+                className={s.progress}
+                value={answered}
+                max={exam.count}
+                colour="var(--skill-reading)"
+                label={`${answered} réponses sur ${exam.count}`}
+              />
             )}
           </div>
-          <div className={styles.toolbarActions}>
+          <div className={s.toolbarActions}>
             {!result && session.meta.mode === "practice" && (
               <PracticeTimer
                 key={session.sessionId}
@@ -705,11 +772,20 @@ export default function ReadingExamPlayer({
                 onResume={(reason) => clockAction("resume", reason)}
               />
             )}
+            {!result && session.meta.mode === "simulation" && (
+              <PracticeTimer
+                mode="simulation"
+                deadlineAt={deadline}
+                totalSeconds={exam.durationSeconds}
+                serverOffset={offset.current}
+              />
+            )}
             {!result && session.meta.mode === "practice" && (
-              <button
-                type="button"
+              <ControlButton
+                size="row"
                 aria-pressed={immediateCorrection}
-                className={`button ${styles.correctionToggle}`}
+                className={s.toggle}
+                icon={<CorrectIcon size={iconSize.md} />}
                 onClick={() => {
                   const enabled = !immediateCorrection;
                   setImmediateCorrection(enabled);
@@ -721,61 +797,28 @@ export default function ReadingExamPlayer({
                   } catch {}
                 }}
               >
-                <CheckCircle2 size={16} /> Correction immédiate
-              </button>
-            )}
-            {!result && session.meta.mode === "simulation" && (
-              <PracticeTimer
-                mode="simulation"
-                deadlineAt={deadline}
-                totalSeconds={exam.durationSeconds}
-                serverOffset={offset.current}
-              />
+                Correction immédiate
+              </ControlButton>
             )}
             {result ? (
-              <span className="badge">
+              <Badge size="large">
                 {result.score}/{result.total}
-              </span>
+              </Badge>
             ) : (
-              <button
-                className={`button ${styles.finishButton}`}
-                disabled={busy}
-                onClick={() => setConfirmFinish(true)}
+              <ControlButton
+                size="row"
+                icon={<FinishIcon size={iconSize.md} />}
+                disabled={busy || confirmFinish}
+                onClick={() => void askFinish()}
               >
-                <ClipboardCheck size={16} /> Terminer l’épreuve
-              </button>
+                Terminer l’épreuve
+              </ControlButton>
             )}
           </div>
-        </header>
+        </Surface>
         <ErrorMessage message={error} />
-        {confirmFinish && !result && (
-          <div className="panel stack" role="alert">
-            <b>Terminer cette session ?</b>
-            <p>
-              {unanswered
-                ? `${unanswered} question(s) sans réponse seront comptées comme incorrectes.`
-                : "Toutes les questions ont une réponse."}{" "}
-              Les corrections seront affichées.
-            </p>
-            <div className="row">
-              <button
-                className="button"
-                onClick={() => setConfirmFinish(false)}
-              >
-                Continuer
-              </button>
-              <button
-                className="button primary"
-                disabled={busy}
-                onClick={() => void finish()}
-              >
-                Valider mes réponses
-              </button>
-            </div>
-          </div>
-        )}
         {result && (
-          <div className={styles.resultSection}>
+          <div className={`${s.resultSection} motion-enter`}>
             <ExamResults
               elapsedSeconds={session.meta.completedDurationSeconds}
               exam={exam.config.exam}
@@ -784,10 +827,11 @@ export default function ReadingExamPlayer({
               marks={`${result.score}/${result.total}`}
               unanswered={result.unanswered}
             />
-            <div className={styles.trainingGrid}>
-              {Object.entries(result.breakdown).map(([type, value]) => (
-                <button
-                  className={styles.trainingCard}
+            <div className={s.trainingGrid}>
+              {Object.entries(result.breakdown).map(([type, value], i) => (
+                <SurfaceButton
+                  className={`${s.trainingCard} motion-enter`}
+                  style={{ "--motion-order": i } as CSSProperties}
                   key={type}
                   onClick={() =>
                     window.dispatchEvent(
@@ -805,126 +849,137 @@ export default function ReadingExamPlayer({
                     )
                   }
                 >
-                  <span className={styles.trainingIcon}>
-                    <Target size={20} />
-                  </span>
-                  <span>
-                    <b>{taskLabels[type as keyof typeof taskLabels]}</b>
-                    <small>
+                  <SkillMark skill="reading" size="md" icon={TrainTaskIcon} />
+                  <span className={s.trainingCopy}>
+                    <span className={s.trainingName}>
+                      {taskLabels[type as keyof typeof taskLabels]}
+                    </span>
+                    <span className={t.meta}>
                       {value.correct}/{value.total} bonnes réponses
-                    </small>
+                    </span>
                   </span>
-                  <ArrowRight size={16} />
-                </button>
+                  <span className={s.go} aria-hidden="true">
+                    <ContinueIcon size={iconSize.md} />
+                  </span>
+                </SurfaceButton>
               ))}
             </div>
-            <div className={styles.resultActions}>
-              <button
-                className={`button ${styles.reviewButton}`}
-                onClick={() => {
-                  setFilter("errors");
-                  const first = entries.findIndex(
-                    (e) =>
-                      result.corrections.find((c) => c.id === e.question.id)
-                        ?.correctOption !== answers[e.question.id],
-                  );
-                  if (first >= 0) setIndex(first);
-                }}
-              >
-                <ChartNoAxesCombined size={16} /> Revoir les erreurs
-              </button>
-              <button
-                className="button primary"
-                disabled={busy}
-                onClick={() => void start(true)}
-              >
-                <RotateCcw size={16} /> Refaire cette épreuve
-              </button>
-            </div>
-            <ChoiceCards
-              compact
-              label="Mode de la prochaine tentative"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "practice", label: "Pratique accompagnée" },
-                { value: "simulation", label: "Simulation chronométrée" },
-              ]}
-            />
+            <Surface material="panel" padding="none" className={s.resultActions}>
+              <ChoiceCards
+                compact
+                label="Mode de la prochaine tentative"
+                value={mode}
+                onChange={setMode}
+                options={[
+                  { value: "practice", label: "Pratique accompagnée", icon: <GuideIcon size={iconSize.sm} /> },
+                  { value: "simulation", label: "Simulation chronométrée", icon: <DurationIcon size={iconSize.sm} /> },
+                ]}
+              />
+              <div className={s.resultButtons}>
+                <ControlButton
+                  size="row"
+                  icon={<WrongIcon size={iconSize.md} />}
+                  onClick={() => {
+                    setFilter("errors");
+                    const first = entries.findIndex(
+                      (e) =>
+                        result.corrections.find((c) => c.id === e.question.id)
+                          ?.correctOption !== answers[e.question.id],
+                    );
+                    if (first >= 0) setIndex(first);
+                  }}
+                >
+                  Revoir les erreurs
+                </ControlButton>
+                <ControlButton
+                  variant="primary"
+                  size="row"
+                  className={s.tinted}
+                  icon={<RestartIcon size={iconSize.md} />}
+                  disabled={busy}
+                  onClick={() => void start(true)}
+                >
+                  Refaire cette épreuve
+                </ControlButton>
+              </div>
+            </Surface>
           </div>
         )}
-        <div className={styles.layout}>
-          <section
-            className={`panel ${styles.source}`}
+        <div className={s.layout}>
+          <Surface
+            as="section"
+            material="panel"
+            padding="none"
+            className={s.source}
             aria-label="Documents de la question"
           >
             <Source
+              key={current.unit.id}
               unit={current.unit}
               corrections={corrections.filter((c) =>
                 current.unit.questions.some((q) => q.id === c.id),
               )}
             />
-          </section>
-          <section
-            className={`quiz-question-card revision-question-main ${styles.question}`}
+          </Surface>
+          <Surface
+            as="section"
+            material="panel"
+            padding="none"
+            className={`quiz-question-card ${s.question}`}
           >
-            <div className="revision-question-meta">
-              <span className="revision-kind-pill">
-                <BookOpen size={14} /> Compréhension écrite
-              </span>
-              <span>
+            <div className={s.questionMeta}>
+              <span className={t.label}>
                 Question {index + 1}/{exam.count}
               </span>
-              <button
-                className={`flag-button ${flags.includes(current.question.id) ? "active" : ""}`}
+              <ControlButton
+                variant="icon"
+                aria-pressed={flagged}
+                className={s.flag}
+                tooltip={flagged ? "Retirer le signalement" : "Signaler pour y revenir"}
+                aria-label={flagged ? "Signalée" : "À revoir"}
                 onClick={() =>
                   save({
                     ...snapshot.current,
-                    flags: flags.includes(current.question.id)
+                    flags: flagged
                       ? flags.filter((id) => id !== current.question.id)
                       : [...flags, current.question.id],
                   })
                 }
                 disabled={!!result}
               >
-                <Flag size={15} />{" "}
-                {flags.includes(current.question.id) ? "Signalée" : "À revoir"}
-              </button>
+                <FlagIcon size={iconSize.md} />
+              </ControlButton>
             </div>
-            <h2 lang="fr">
+            <h2 lang="fr" className={`${s.prompt} motion-step-forward`} key={current.question.id}>
               <Words text={current.question.questionFrench} />
             </h2>
             <div
-              className="revision-answer-options"
+              className={s.options}
               role="radiogroup"
               aria-label="Choisir une réponse"
             >
-              {letters.map((letter) => {
+              {letters.map((letter, i) => {
                 const selected = answers[current.question.id] === letter;
                 const correct = correction?.correctOption === letter;
+                const state = correct
+                  ? "right"
+                  : correction && selected
+                    ? "wrong"
+                    : selected
+                      ? "picked"
+                      : "idle";
                 return (
                   <div
                     role="radio"
                     aria-checked={selected}
                     aria-disabled={!!result}
                     tabIndex={result ? -1 : 0}
-                    key={letter}
-                    className={`revision-answer-option ${selected ? "selected" : ""} ${correct ? "correct" : ""} ${correction && selected && !correct ? "wrong" : ""}`}
+                    key={`${current.question.id}-${letter}`}
+                    data-state={state}
+                    className={`${s.option} motion-enter ${state === "wrong" ? "motion-sway" : ""}`}
+                    style={{ "--motion-order": i } as CSSProperties}
                     onClick={(e) => {
-                      if (!result && !e.defaultPrevented) {
-                        save({
-                          ...snapshot.current,
-                          answers: {
-                            ...snapshot.current.answers,
-                            [current.question.id]: letter,
-                          },
-                        });
-                        setFeedback((value) => {
-                          const next = { ...value };
-                          delete next[current.question.id];
-                          return next;
-                        });
-                      }
+                      if (!result && !e.defaultPrevented) choose(letter);
                     }}
                     onKeyDown={(e) => {
                       if (
@@ -933,180 +988,179 @@ export default function ReadingExamPlayer({
                         ["Enter", " "].includes(e.key)
                       ) {
                         e.preventDefault();
-                        save({
-                          ...snapshot.current,
-                          answers: {
-                            ...snapshot.current.answers,
-                            [current.question.id]: letter,
-                          },
-                        });
-                        setFeedback((value) => {
-                          const next = { ...value };
-                          delete next[current.question.id];
-                          return next;
-                        });
+                        choose(letter);
                       }
                     }}
                   >
-                    <span>{letter}</span>
-                    <b lang="fr">
+                    <span className={s.letter}>
+                      {state === "right" ? (
+                        <CorrectIcon size={iconSize.sm} className="motion-mark" />
+                      ) : state === "wrong" ? (
+                        <WrongIcon size={iconSize.sm} className="motion-mark" />
+                      ) : (
+                        letter
+                      )}
+                    </span>
+                    <span lang="fr" className={s.optionText}>
                       <Words text={current.question.options[letter]} />
-                    </b>
-                    {correct && <CheckCircle2 size={18} />}
+                    </span>
                   </div>
                 );
               })}
             </div>
-            {!result && (
-              <div className={styles.answerActions}>
-                {answers[current.question.id] && (
-                  <button
-                    className="button"
-                    onClick={() => {
-                      const next = { ...snapshot.current.answers };
-                      delete next[current.question.id];
-                      save({ ...snapshot.current, answers: next });
-                      setFeedback((value) => {
-                        const next = { ...value };
-                        delete next[current.question.id];
-                        return next;
-                      });
-                    }}
-                  >
-                    <Eraser size={15} /> Effacer mon choix
-                  </button>
-                )}
+            {!result && answers[current.question.id] && (
+              <div className={s.answerActions}>
+                <ControlButton
+                  size="row"
+                  variant="quiet"
+                  icon={<ClearChoiceIcon size={iconSize.md} />}
+                  onClick={clearChoice}
+                >
+                  Effacer mon choix
+                </ControlButton>
               </div>
             )}
             {correction && (
               <div
-                className={`${styles.feedback} ${answers[current.question.id] === correction.correctOption ? styles.feedbackSuccess : styles.feedbackError}`}
+                className={`${s.feedback} motion-unfold`}
+                data-verdict={
+                  answers[current.question.id] === correction.correctOption
+                    ? "right"
+                    : "wrong"
+                }
               >
-                <div className={styles.feedbackVerdict}>
+                <div className={s.feedbackVerdict}>
                   {answers[current.question.id] === correction.correctOption ? (
-                    <CheckCircle2 size={18} />
+                    <CorrectIcon size={iconSize.md} />
                   ) : (
-                    <XCircle size={18} />
+                    <WrongIcon size={iconSize.md} />
                   )}
-                  <b>
+                  <span>
                     {answers[current.question.id] === correction.correctOption
                       ? "Bonne réponse"
                       : "À revoir"}
-                  </b>
+                  </span>
                 </div>
-                <div className={styles.expectedAnswer}>
-                  <span className={styles.feedbackLabel}>
+                <div className={s.feedbackSection}>
+                  <span className={t.label}>
                     Réponse attendue · {correction.correctOption}
                   </span>
-                  <p>
+                  <span className={t.body}>
                     <Words
                       text={current.question.options[correction.correctOption]}
                     />
-                  </p>
-                </div>
-                <div className={styles.feedbackSection}>
-                  <span className={styles.feedbackLabel}>
-                    <Lightbulb size={14} /> Pourquoi cette réponse
                   </span>
-                  <p>
+                </div>
+                <div className={s.feedbackSection}>
+                  <span className={`${t.label} ${s.withIcon}`}>
+                    <HintIcon size={iconSize.sm} aria-hidden="true" /> Pourquoi cette réponse
+                  </span>
+                  <span className={t.body}>
                     <Words text={correction.explanation} />
-                  </p>
+                  </span>
                 </div>
                 {correction.evidence.quote && (
-                  <div className={styles.feedbackSection}>
-                    <span className={styles.feedbackLabel}>
-                      <BookOpen size={14} /> Preuve dans le document
+                  <div className={s.feedbackSection}>
+                    <span className={`${t.label} ${s.withIcon}`}>
+                      <EvidenceIcon size={iconSize.sm} aria-hidden="true" /> Preuve dans le document
                     </span>
-                    <blockquote>
+                    <blockquote className={s.quote}>
                       <Words text={correction.evidence.quote} />
                     </blockquote>
-                    <p className={styles.evidenceNote}>
+                    <span className={t.meta}>
                       <Words text={correction.evidence.reasoning} />
-                    </p>
+                    </span>
                   </div>
                 )}
-                <details className={styles.choiceAnalysis}>
-                  <summary>Comprendre les quatre choix</summary>
+                <details className={s.choiceAnalysis}>
+                  <summary>
+                    <DisclosureIcon size={iconSize.sm} aria-hidden="true" className={s.chevron} />
+                    Comprendre les quatre choix
+                  </summary>
                   {letters.map((letter) => (
-                    <div className={styles.distractorRow} key={letter}>
+                    <div className={s.distractorRow} key={letter}>
                       <span
-                        className={
-                          letter === correction.correctOption
-                            ? styles.correctLetter
-                            : styles.choiceLetter
-                        }
+                        className={s.choiceLetter}
+                        data-right={letter === correction.correctOption || undefined}
                       >
                         {letter}
                       </span>
-                      <p>
+                      <span className={t.body}>
                         <Words text={correction.distractorNotes[letter]} />
-                      </p>
+                      </span>
                     </div>
                   ))}
                 </details>
               </div>
             )}
-          </section>
+          </Surface>
         </div>
-        <nav
-          className={`panel ${styles.navigation}`}
+        <Surface
+          as="nav"
+          material="panel"
+          padding="none"
+          className={s.navigation}
           aria-label="Navigation des questions"
         >
-          <div className={styles.navigationHeader}>
-            <div>
-              <span className={styles.navigationTitle}>
-                <LayoutGrid size={18} /> Parcourir les questions
+          <div className={s.navigationHeader}>
+            <div className={s.navigationTitle}>
+              <span className={`${t.panelTitle} ${s.withIcon}`}>
+                <QuestionsIcon size={iconSize.lg} aria-hidden="true" /> Parcourir les questions
               </span>
-              <small>
+              <span className={t.meta}>
                 Question {index + 1} sur {exam.count}
-              </small>
+              </span>
             </div>
-            <div className={styles.navigationActions}>
-              <button
-                className="button"
+            <div className={s.navigationActions}>
+              <ControlButton
+                size="row"
+                icon={<BackIcon size={iconSize.md} />}
                 disabled={index === 0}
                 onClick={() => jump(index - 1)}
               >
-                <ArrowLeft size={16} /> Précédente
-              </button>
-              <button
-                className="button primary"
+                Précédente
+              </ControlButton>
+              <ControlButton
+                size="row"
+                variant="primary"
+                className={`${s.tinted} ${s.next}`}
+                icon={<ContinueIcon size={iconSize.md} />}
                 disabled={index === entries.length - 1}
                 onClick={() => jump(index + 1)}
               >
-                Suivante <ArrowRight size={16} />
-              </button>
+                Suivante
+              </ControlButton>
             </div>
           </div>
-          <ChoiceCards
-            compact
+          <Tabs
             label="Filtrer les questions"
             value={filter}
             onChange={setFilter}
-            options={[
-              { value: "all", label: "Toutes", icon: <LayoutGrid size={14} /> },
+            size="row"
+            items={[
+              { id: "all", label: "Toutes", icon: <QuestionsIcon size={iconSize.sm} /> },
               {
-                value: "blank",
+                id: "blank",
                 label: "Sans réponse",
-                icon: <CircleHelp size={14} />,
+                icon: <UnansweredIcon size={iconSize.sm} />,
               },
               {
-                value: "flagged",
+                id: "flagged",
                 label: "Signalées",
-                icon: <Flag size={14} />,
+                icon: <FlagIcon size={iconSize.sm} />,
               },
               ...(result
                 ? [
                     {
-                      value: "errors",
+                      id: "errors",
                       label: "Erreurs",
-                      icon: <XCircle size={14} />,
+                      icon: <WrongIcon size={iconSize.sm} />,
                     },
                   ]
                 : []),
             ]}
           />
-          <div className={styles.map}>
+          <div className={s.map}>
             {reviewIndexes.map(({ question, i }) => {
               const judged =
                 result?.corrections.find((c) => c.id === question.id) ??
@@ -1116,30 +1170,32 @@ export default function ReadingExamPlayer({
                 !!answers[question.id] &&
                 judged.correctOption === answers[question.id];
               const wrong = !!judged && !!answers[question.id] && !correct;
+              const isFlagged = flags.includes(question.id);
               return (
-                <button
+                <SurfaceButton
                   key={question.id}
-                  aria-label={`Question ${i + 1}${flags.includes(question.id) ? ", signalée" : ""}${correct ? ", correcte" : wrong ? ", incorrecte" : answers[question.id] ? ", répondue" : ", sans réponse"}`}
+                  aria-label={`Question ${i + 1}${isFlagged ? ", signalée" : ""}${correct ? ", correcte" : wrong ? ", incorrecte" : answers[question.id] ? ", répondue" : ", sans réponse"}`}
                   aria-current={i === index ? "step" : undefined}
-                  className={`${styles.mapButton} ${correct ? styles.mapCorrect : wrong ? styles.mapError : answers[question.id] ? styles.answered : styles.mapBlank} ${i === index ? styles.current : ""}`}
+                  data-state={correct ? "right" : wrong ? "wrong" : answers[question.id] ? "answered" : "blank"}
+                  className={s.mapButton}
                   onClick={() => jump(i)}
                 >
                   {i + 1}
                   {correct ? (
-                    <Check size={10} />
+                    <CorrectIcon size={iconSize.xs} className={s.mapMark} />
                   ) : wrong ? (
-                    <X size={10} />
+                    <WrongIcon size={iconSize.xs} className={s.mapMark} />
                   ) : (
-                    flags.includes(question.id) && <Flag size={10} />
+                    isFlagged && <FlagIcon size={iconSize.xs} className={s.mapMark} />
                   )}
-                </button>
+                </SurfaceButton>
               );
             })}
           </div>
           {!reviewIndexes.length && (
-            <p className="small muted">Aucune question dans ce filtre.</p>
+            <p className={t.meta}>Aucune question dans ce filtre.</p>
           )}
-        </nav>
+        </Surface>
         {result && (
           <AttemptHistory
             reference={lessonId}
@@ -1150,6 +1206,7 @@ export default function ReadingExamPlayer({
           />
         )}
       </section>
-    </>
+      {confirmDialog}
+    </div>
   );
 }
