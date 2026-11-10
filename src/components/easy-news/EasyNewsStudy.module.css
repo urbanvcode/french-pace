@@ -110,7 +110,7 @@
   flex: 1;
 }
 .noticeOk svg {
-  color: var(--state-correct);
+  color: var(--news-category-ink);
 }
 .messages {
   display: grid;
