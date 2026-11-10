@@ -8,6 +8,7 @@ import {
   AddIcon,
   CardsViewIcon,
   CloseIcon,
+  AiIcon,
   ContinueIcon,
   CopyIcon,
   DateIcon,
@@ -64,6 +65,8 @@ import TextField from "@/components/ui/TextField";
 import Tabs from "@/components/ui/Tabs";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import SoundBars from "@/components/ui/SoundBars";
+import TextArea from "@/components/ui/TextArea";
+import { ProgressBar } from "@/components/ui/Progress";
 import NewsDialog from "./NewsDialog";
 import NewsAudioStudio from "./NewsAudioStudio";
 import legacy from "./EasyNews.module.css";
@@ -175,6 +178,8 @@ export default function EasyNewsHome({
     null,
   );
   const [digestCopied, setDigestCopied] = useState(false);
+  // The subject on stage while the résumé is not playing (0 is « En bref »).
+  const [digestChapter, setDigestChapter] = useState(0);
   const digestAudioRun = useRef(0);
   const categories = ["Toutes", ...EASY_NEWS_CATEGORIES];
   const karaokePropsForDigestText = (text: string) => {
@@ -1141,245 +1146,217 @@ export default function EasyNewsHome({
       <NewsDialog
         open={digestOpen}
         onClose={() => setDigestOpen(false)}
-        labelledBy={
-          broadcastOpen ? "news-broadcast-title" : "easy-news-digest-title"
-        }
+        labelledBy={broadcastOpen ? "news-broadcast-title" : "easy-news-digest-title"}
         describedBy={broadcastOpen ? undefined : "easy-news-digest-description"}
-        className={`easy-news-digest-dialog ${legacy.digest} ${audioPanelOpen ? legacy.withAudioPanel : ""} ${broadcastOpen ? legacy.withBroadcast : ""}`}
+        className={`easy-news-digest-dialog ${legacy.digest} ${n.journal} ${audioPanelOpen ? legacy.withAudioPanel : ""} ${broadcastOpen ? legacy.withBroadcast : ""}`}
       >
-        {(closeDigest) => (
-          <>
-            <div className={legacy.digestReadingPane}>
-              <header className="easy-news-digest-header">
-                <div>
-                  <span className={n.digestLabel}>L’actualité en français facile</span>
-                  <h2 id="easy-news-digest-title">
-                    {(() => {
-                      const text =
-                        digestData?.headline ||
-                        (isArchive ? "Résumé de l’édition" : "Résumé du jour");
-                      return (
-                        <InteractiveText
-                          text={text}
-                          {...karaokePropsForDigestText(text)}
-                        />
-                      );
-                    })()}
-                  </h2>
-                  <p id="easy-news-digest-description">
-                    {(() => {
-                      const text =
-                        digestData?.subtitle ||
-                        (digestStatus === "loading"
-                          ? "Préparation de la synthèse…"
-                          : "Les événements essentiels, expliqués en français facile.");
-                      return (
-                        <InteractiveText
-                          text={text}
-                          {...karaokePropsForDigestText(text)}
-                        />
-                      );
-                    })()}
-                  </p>
-                </div>
-                <ControlGroup aria-label="Outils du résumé">
-                  {digestStatus === "ready" && digestData && (
-                    <NewsAudioStudio
-                      key={easyNewsDailyDigestSpeechText(digestData)}
-                      dateKey={edition.dateKey}
-                      sourceScript={easyNewsDailyDigestSpeechText(digestData)}
-                      provider={provider}
-                      panelTarget={audioPanelHost}
-                      onPanelChange={setAudioPanelOpen}
-                      broadcastTarget={broadcastHost}
-                      onBroadcastChange={setBroadcastOpen}
-                      digest={digestData}
-                      sources={digestSources}
-                      activeText={digestActiveSpeechText}
-                      progress={digestKaraoke}
-                      defaultError={digestError}
-                      onDefaultChapter={(index) => listenToDigest(index)}
-                      onReadSource={(url) => {
-                        const story = edition.stories.find(
-                          (item) => item.sourceUrl === url,
-                        );
-                        if (story) {
+        {(closeDigest) => {
+          const sections = digestData?.sections || [];
+          // Chapters: the introduction, each subject, the closing. Their places in the spoken sequence.
+          const chapters = digestData
+            ? [
+                { key: "intro", label: "En bref", text: digestData.introduction, segment: 2 },
+                ...sections.map((section, index) => ({
+                  key: `s${index}`,
+                  label: digestSources[section.sourceIndex - 1]?.title || `Sujet ${index + 1}`,
+                  text: section.summary,
+                  segment: 3 + index,
+                  section,
+                })),
+                { key: "closing", label: "Pour conclure", text: digestData.closing, segment: 3 + sections.length },
+              ]
+            : [];
+          const speaking = chapters.findIndex((chapter) => chapter.text === digestActiveSpeechText);
+          const current = digestAudioPlaying && speaking >= 0 ? speaking : Math.min(digestChapter, Math.max(0, chapters.length - 1));
+          const chapter = chapters[current];
+          const source = chapter && "section" in chapter && chapter.section ? digestSources[chapter.section.sourceIndex - 1] : undefined;
+          const localStory = source ? edition.stories.find((story) => story.sourceUrl === source.sourceUrl) : undefined;
+          const goTo = (index: number) => {
+            setDigestChapter(index);
+            if (digestAudioPlaying) listenToDigest(chapters[index].segment);
+          };
+          return (
+            <>
+              <div className={`${legacy.digestReadingPane} ${n.journalPane}`}>
+                <header className={n.journalHead}>
+                  <div className={n.journalTitles}>
+                    <span className={n.digestLabel}>
+                      {isArchive ? "Le résumé de l’édition" : "Le résumé du jour"} · {dateLabel(`${edition.dateKey}T12:00:00`)} · français facile, A2–B1
+                    </span>
+                    <h2 id="easy-news-digest-title">
+                      {(() => {
+                        const text = digestData?.headline || (isArchive ? "Résumé de l’édition" : "Résumé du jour");
+                        return <InteractiveText text={text} {...karaokePropsForDigestText(text)} />;
+                      })()}
+                    </h2>
+                    <p id="easy-news-digest-description">
+                      {(() => {
+                        const text =
+                          digestData?.subtitle ||
+                          (digestStatus === "loading"
+                            ? "Préparation de la synthèse…"
+                            : "Les événements essentiels, expliqués en français facile.");
+                        return <InteractiveText text={text} {...karaokePropsForDigestText(text)} />;
+                      })()}
+                    </p>
+                  </div>
+                  <ControlGroup aria-label="Outils du résumé">
+                    {digestStatus === "ready" && digestData && (
+                      <NewsAudioStudio
+                        key={easyNewsDailyDigestSpeechText(digestData)}
+                        dateKey={edition.dateKey}
+                        sourceScript={easyNewsDailyDigestSpeechText(digestData)}
+                        provider={provider}
+                        panelTarget={audioPanelHost}
+                        onPanelChange={setAudioPanelOpen}
+                        broadcastTarget={broadcastHost}
+                        onBroadcastChange={setBroadcastOpen}
+                        digest={digestData}
+                        sources={digestSources}
+                        activeText={digestActiveSpeechText}
+                        progress={digestKaraoke}
+                        defaultError={digestError}
+                        onDefaultChapter={(index) => listenToDigest(index)}
+                        onReadSource={(url) => {
+                          const story = edition.stories.find((item) => item.sourceUrl === url);
+                          if (story) {
+                            setDigestOpen(false);
+                            router.push(`/easy-news/${story.id}`);
+                          }
+                        }}
+                        onReviewWords={() => {
                           setDigestOpen(false);
-                          router.push(`/easy-news/${story.id}`);
-                        }
-                      }}
-                      onReviewWords={() => {
-                        setDigestOpen(false);
-                        router.push("/vocabulary");
-                      }}
-                      playing={digestAudioPlaying}
-                      paused={digestAudioPaused}
-                      onDefaultPlay={() => listenToDigest()}
-                      onStopDefault={() => {
-                        digestAudioRun.current++;
-                        stopFrenchAudio();
-                        setDigestAudioPlaying(false);
-                        setDigestAudioPaused(false);
-                        setDigestActiveSpeechText("");
-                      }}
-                    />
+                          router.push("/vocabulary");
+                        }}
+                        playing={digestAudioPlaying}
+                        paused={digestAudioPaused}
+                        onDefaultPlay={() => listenToDigest()}
+                        onStopDefault={() => {
+                          digestAudioRun.current++;
+                          stopFrenchAudio();
+                          setDigestAudioPlaying(false);
+                          setDigestAudioPaused(false);
+                          setDigestActiveSpeechText("");
+                        }}
+                      />
+                    )}
+                    <ControlButton
+                      variant="icon"
+                      tooltip={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
+                      onClick={() => void loadDigest(undefined, true)}
+                      disabled={digestStatus === "loading" || !providerReady}
+                    >
+                      <AiIcon size={iconSize.md} className={digestStatus === "loading" ? "spin" : ""} />
+                    </ControlButton>
+                    <ControlButton variant="icon" tooltip="Fermer le résumé du jour" data-autofocus onClick={closeDigest}>
+                      <CloseIcon size={iconSize.md} />
+                    </ControlButton>
+                  </ControlGroup>
+                </header>
+
+                <div className={`easy-news-digest-body ${n.journalBody}`}>
+                  {digestStatus === "ready" && digestData && chapter && (
+                    <div className={n.journalGrid}>
+                      <article
+                        className={`${n.stage} motion-fade-in`}
+                        key={chapter.key}
+                        style={easyNewsCategoryStyle(source?.category || "")}
+                        aria-live="polite"
+                      >
+                        {source ? (
+                          source.imageUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={source.imageUrl} alt="" className={n.stagePhoto} />
+                          ) : (
+                            <span className={`${n.stagePhoto} ${n.noPhoto}`}>
+                              <EasyNewsCategoryIcon category={source.category} size={iconSize.xl} />
+                            </span>
+                          )
+                        ) : null}
+                        <div className={n.stageCopy}>
+                          <span className={n.stageLabel}>
+                            {source ? (
+                              <>
+                                {rubric(source.category)}
+                                <span>{source.source}</span>
+                              </>
+                            ) : (
+                              <span>{chapter.label}</span>
+                            )}
+                          </span>
+                          <p className={n.stageText} lang="fr">
+                            <InteractiveText text={chapter.text} {...karaokePropsForDigestText(chapter.text)} />
+                          </p>
+                          {source && (
+                            <div className={n.stageActions}>
+                              {localStory && (
+                                <ControlLink
+                                  href={`/easy-news/${encodeURIComponent(localStory.id)}`}
+                                  tinted
+                                  className={n.go}
+                                  icon={<ContinueIcon size={iconSize.md} />}
+                                >
+                                  Lire l’article
+                                </ControlLink>
+                              )}
+                              <ControlLink
+                                href={source.sourceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                variant="quiet"
+                                icon={<SourceIcon size={iconSize.sm} />}
+                              >
+                                {source.source}
+                              </ControlLink>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                      <nav className={n.chapterList} aria-label="Les sujets du résumé">
+                        {chapters.map((item, index) => {
+                          const itemSource =
+                            "section" in item && item.section ? digestSources[item.section.sourceIndex - 1] : undefined;
+                          const live = index === current && digestAudioPlaying && !digestAudioPaused;
+                          return (
+                            <SurfaceButton
+                              key={item.key}
+                              className={n.chapter}
+                              aria-current={index === current ? "true" : undefined}
+                              style={easyNewsCategoryStyle(itemSource?.category || "")}
+                              onClick={() => goTo(index)}
+                            >
+                              <span className={n.chapterNumber}>
+                                {live ? <SoundBars /> : itemSource ? index : <NewsIcon size={iconSize.sm} aria-hidden="true" />}
+                              </span>
+                              <span className={n.chapterCopy}>
+                                {itemSource && rubric(itemSource.category)}
+                                <span className={n.chapterLabel}>{item.label}</span>
+                              </span>
+                            </SurfaceButton>
+                          );
+                        })}
+                      </nav>
+                    </div>
                   )}
 
-                  <ControlButton
-                    variant="icon"
-                    tooltip={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
-                    type="button"
-                    title={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
-                    aria-label={`Régénérer le résumé ${isArchive ? "de cette édition" : "du jour"}`}
-                    onClick={() => void loadDigest(undefined, true)}
-                    disabled={digestStatus === "loading" || !providerReady}
-                  >
-                    <RefreshIcon
-                      size={17}
-                      className={digestStatus === "loading" ? "spin" : ""}
-                    />
-                  </ControlButton>
-                  <ControlButton
-                    variant="icon"
-                    tooltip="Fermer le résumé du jour"
-                    data-autofocus
-                    type="button"
-                    onClick={closeDigest}
-                    aria-label="Fermer le résumé du jour"
-                  >
-                    <CloseIcon size={19} />
-                  </ControlButton>
-                </ControlGroup>
-              </header>
-
-              <div className="easy-news-digest-body">
-                <div className="easy-news-digest-meta">
-                  <span>
-                    <DateIcon size={iconSize.sm} />{" "}
-                    {dateLabel(edition.dateKey + "T12:00:00")}
-                  </span>
-                  <span>
-                    <NewsIcon size={iconSize.sm} />{" "}
-                    {digestData?.sections.length ||
-                      digestStoryCount ||
-                      edition.stories.length}{" "}
-                    actualités retenues
-                  </span>
-                  <span className="easy-news-digest-level">
-                    Français facile · A2–B1
-                  </span>
-                </div>
-
-                {digestStatus === "loading" && (
-                  <div className="easy-news-digest-loading" role="status">
-                    <LoadingIcon size={22} className="spin" />
-                    <div>
-                      <b>Les nouvelles prennent forme…</b>
-                      <p>Nous rassemblons les principaux événements du jour.</p>
+                  {digestStatus === "loading" && (
+                    <div className={n.journalWaiting} role="status">
+                      <LoadingIcon size={iconSize.lg} className="spin" aria-hidden="true" />
+                      <strong>Les nouvelles prennent forme…</strong>
+                      <span>Nous rassemblons les principaux événements du jour.</span>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {digestStatus === "ready" && (
-                  <>
-                    {digestData && (
-                      <div className="easy-news-digest-reading">
-                        <p className="easy-news-digest-introduction" lang="fr">
-                          <InteractiveText
-                            text={digestData.introduction}
-                            {...karaokePropsForDigestText(
-                              digestData.introduction,
-                            )}
-                          />
-                        </p>
-                        <div className="easy-news-digest-sections">
-                          {digestData.sections.map((section, index) => {
-                            const source =
-                              digestSources[section.sourceIndex - 1];
-                            if (!source) return null;
-                            const localStory = edition.stories.find(
-                              (story) => story.sourceUrl === source.sourceUrl,
-                            );
-                            return (
-                              <article
-                                className="easy-news-digest-section"
-                                key={`${source.sourceUrl}-${index}`}
-                              >
-                                <a
-                                  className="easy-news-digest-image"
-                                  href={source.sourceUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={`Voir l’image et la source ${source.source}`}
-                                >
-                                  {source.imageUrl ? (
-                                    <img src={source.imageUrl} alt="" />
-                                  ) : (
-                                    <EasyNewsCategoryIcon
-                                      category={source.category}
-                                      size={28}
-                                    />
-                                  )}
-                                </a>
-                                <div className="easy-news-digest-section-copy">
-                                  <div className="easy-news-digest-section-head">
-                                    <EasyNewsCategory
-                                      category={source.category}
-                                    />
-                                    <a
-                                      className="easy-news-digest-source"
-                                      href={source.sourceUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      {source.source}
-                                      <SourceIcon size={iconSize.xs} />
-                                    </a>
-                                    {localStory && (
-                                      <Link
-                                        className="easy-news-digest-study-link"
-                                        href={`/easy-news/${encodeURIComponent(localStory.id)}`}
-                                        title="Étudier cet article dans Easy News"
-                                        aria-label={`Étudier dans Easy News : ${source.title}`}
-                                      >
-                                        <LessonIcon size={iconSize.sm} />
-                                      </Link>
-                                    )}
-                                  </div>
-                                  <p lang="fr">
-                                    <InteractiveText
-                                      text={section.summary}
-                                      {...karaokePropsForDigestText(
-                                        section.summary,
-                                      )}
-                                    />
-                                  </p>
-                                </div>
-                              </article>
-                            );
-                          })}
-                        </div>
-                        <p className="easy-news-digest-closing" lang="fr">
-                          <InteractiveText
-                            text={digestData.closing}
-                            {...karaokePropsForDigestText(digestData.closing)}
-                          />
-                        </p>
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {digestStatus === "manual" && (
-                  <div className="easy-news-digest-manual">
-                    <div>
-                      <b>Votre compte IA est en mode manuel</b>
+                  {digestStatus === "manual" && (
+                    <div className={n.journalManual}>
+                      <strong>Votre compte IA est en mode manuel</strong>
                       <p>
-                        Copiez la demande, faites générer les actualités
-                        retenues par votre assistant, puis collez sa réponse complète ci-dessous.
+                        Copiez la demande, faites générer les actualités retenues par votre assistant, puis collez sa
+                        réponse complète ci-dessous.
                       </p>
                       <ControlButton
-                        type="button"
+                        size="row"
+                        icon={<CopyIcon size={iconSize.md} />}
                         onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(digestPrompt);
@@ -1389,71 +1366,113 @@ export default function EasyNewsHome({
                           }
                         }}
                       >
-                        <CopyIcon size={14} />
                         {digestCopied ? "Demande copiée" : "Copier la demande"}
                       </ControlButton>
-                      <details>
-                        <summary>Afficher la demande complète</summary>
-                        <textarea value={digestPrompt} readOnly rows={8} />
-                      </details>
-                    </div>
-                    <label>
-                      Réponse du résumé
-                      <textarea
+                      <TextArea
+                        label="Réponse du résumé"
                         value={digestResponse}
-                        onChange={(event) =>
-                          setDigestResponse(event.target.value)
-                        }
+                        onChange={(event) => setDigestResponse(event.target.value)}
                         placeholder="Collez ici la réponse complète de l’assistant…"
                         rows={7}
                       />
-                    </label>
-                    <ControlButton
-                      variant="primary"
-                      type="button"
-                      onClick={() => void loadDigest(digestResponse)}
-                      disabled={!digestResponse.trim()}
-                    >
-                      <SelectedIcon size={iconSize.md} /> Enregistrer le résumé
-                    </ControlButton>
-                  </div>
-                )}
-
-                {digestError && (
-                  <div className="easy-news-digest-error" role="alert">
-                    <span>{digestError}</span>
-                    {digestStatus === "error" && (
                       <ControlButton
-                        type="button"
-                        onClick={() => {
-                          setDigestStatus("idle");
-                          setDigestError("");
-                        }}
+                        variant="primary"
+                        size="row"
+                        icon={<SelectedIcon size={iconSize.md} />}
+                        onClick={() => void loadDigest(digestResponse)}
+                        disabled={!digestResponse.trim()}
                       >
-                        <RefreshIcon size={15} />
-                        Réessayer
+                        Enregistrer le résumé
                       </ControlButton>
-                    )}
-                  </div>
-                )}
-
-                {digestStatus === "idle" && !providerReady && (
-                  <div className="easy-news-digest-loading" role="status">
-                    <LoadingIcon size={22} className="spin" />
-                    <div>
-                      <b>Préparation…</b>
-                      <p>Connexion au mode de génération habituel.</p>
                     </div>
+                  )}
+
+                  {digestError && (
+                    <p className={n.notice} role="alert">
+                      <WarningIcon size={iconSize.sm} aria-hidden="true" />
+                      <span>{digestError}</span>
+                      {digestStatus === "error" && (
+                        <ControlButton
+                          size="row"
+                          variant="quiet"
+                          icon={<RefreshIcon size={iconSize.md} />}
+                          onClick={() => {
+                            setDigestStatus("idle");
+                            setDigestError("");
+                          }}
+                        >
+                          Réessayer
+                        </ControlButton>
+                      )}
+                    </p>
+                  )}
+
+                  {digestStatus === "idle" && !providerReady && (
+                    <div className={n.journalWaiting} role="status">
+                      <LoadingIcon size={iconSize.lg} className="spin" aria-hidden="true" />
+                      <strong>Préparation…</strong>
+                      <span>Connexion au mode de génération habituel.</span>
+                    </div>
+                  )}
+                </div>
+
+                {digestStatus === "ready" && digestData && chapters.length > 0 && (
+                  <div className={n.playerBar}>
+                    <ControlGroup aria-label="Changer de sujet">
+                      <ControlButton variant="icon" tooltip="Sujet précédent" disabled={current === 0} onClick={() => goTo(current - 1)}>
+                        <PreviousIcon size={iconSize.md} />
+                      </ControlButton>
+                      <ControlButton
+                        variant="icon"
+                        tooltip="Sujet suivant"
+                        disabled={current >= chapters.length - 1}
+                        onClick={() => goTo(current + 1)}
+                      >
+                        <NextIcon size={iconSize.md} />
+                      </ControlButton>
+                    </ControlGroup>
+                    <ControlButton
+                      variant="icon"
+                      size="comfortable"
+                      tinted
+                      className={n.play}
+                      tooltip={
+                        digestAudioPlaying
+                          ? digestAudioPaused
+                            ? "Reprendre le résumé"
+                            : "Mettre le résumé en pause"
+                          : "Écouter le résumé à partir de ce sujet"
+                      }
+                      aria-pressed={digestAudioPlaying && !digestAudioPaused}
+                      onClick={() => (digestAudioPlaying ? listenToDigest() : listenToDigest(chapters[current].segment))}
+                    >
+                      {digestAudioPlaying && !digestAudioPaused ? <PauseIcon size={iconSize.lg} /> : <PlayIcon size={iconSize.lg} />}
+                    </ControlButton>
+                    <div className={n.playerProgress}>
+                      <span>
+                        {chapter?.label === "En bref" || chapter?.label === "Pour conclure"
+                          ? chapter.label
+                          : `Sujet ${current} sur ${sections.length}`}
+                      </span>
+                      <ProgressBar
+                        label="Avancement du résumé"
+                        value={current + 1}
+                        max={chapters.length}
+                        colour="var(--aura-indigo)"
+                      />
+                    </div>
+                    <span className={n.playerMeta}>
+                      {sections.length} actualités · voix gratuite
+                    </span>
                   </div>
                 )}
               </div>
-            </div>
-            <div ref={setAudioPanelHost} className={legacy.audioPanelHost} />
-            <div ref={setBroadcastHost} className={legacy.broadcastHost} />
-          </>
-        )}
+              <div ref={setAudioPanelHost} className={legacy.audioPanelHost} />
+              <div ref={setBroadcastHost} className={legacy.broadcastHost} />
+            </>
+          );
+        }}
       </NewsDialog>
-
       <Dialog
         open={editionAction === "add"}
         onClose={() => setEditionAction(null)}
