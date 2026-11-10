@@ -958,6 +958,7 @@ export default function DailyFrenchHome({
                           <ControlButton
                             variant="icon"
                             size="row"
+                            tinted={!done}
                             className={done ? s.actionQuiet : s.actionRound}
                             tooltip={
                               resume

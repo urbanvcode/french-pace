@@ -123,6 +123,9 @@ import {
   BookmarkPlus,
   SquareCheck,
   CheckCheck,
+  ExternalLink,
+  Video,
+  Headphones,
 } from "lucide-react";
 
 export {
@@ -347,6 +350,12 @@ export const ExploreIcon = Compass;
 export const CardsViewIcon = LayoutGrid;
 export const SelectManyIcon = SquareCheck;
 export const SelectAllIcon = CheckCheck;
+
+/* 12.17, Actualités: open the original article at its publisher, a story with a video, and a story
+ * whose publisher gives its own audio. */
+export const SourceIcon = ExternalLink;
+export const VideoIcon = Video;
+export const SourceAudioIcon = Headphones;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

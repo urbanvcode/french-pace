@@ -15,6 +15,11 @@ type LabelVariant = "primary" | "secondary" | "quiet" | "danger";
 
 type ControlProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;
+  /**
+   * A soft fill of the colour the caller names in `--control-tint` (a token: a competence's, a
+   * situation's tone, a rubric's), in light and dark. For a card's own action (12.17), never charcoal.
+   */
+  tinted?: boolean;
 } & (
     | {
         /** Icon-only: the tooltip is its name. Put the icon in children. */
@@ -63,8 +68,9 @@ function controlClass(
   emphasis: boolean,
   className: string,
   danger = false,
+  tinted = false,
 ) {
-  return `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${size === "row" ? s.row : ""} ${size === "inline" ? s.inline : ""} ${emphasis ? s.iconPrimary : ""} ${danger ? s.iconDanger : ""} ${className}`;
+  return `${s.control} ${s[variant]} ${size === "comfortable" ? s.comfortable : ""} ${size === "row" ? s.row : ""} ${size === "inline" ? s.inline : ""} ${emphasis ? s.iconPrimary : ""} ${danger ? s.iconDanger : ""} ${tinted ? s.tinted : ""} ${className}`;
 }
 
 /** Shared Activities/Planner control language for the app redesign. */
@@ -75,6 +81,7 @@ export default function ControlButton({
   icon,
   emphasis = false,
   danger = false,
+  tinted = false,
   className = "",
   ref,
   children,
@@ -86,7 +93,7 @@ export default function ControlButton({
     type: props.type || ("button" as const),
     "aria-label":
       props["aria-label"] || (variant === "icon" ? tooltip : undefined),
-    className: controlClass(variant, size, emphasis, className, danger),
+    className: controlClass(variant, size, emphasis, className, danger, tinted),
   };
   return tooltip ? (
     <TooltipButton tooltip={tooltip} {...controlProps}>
@@ -127,6 +134,7 @@ export function ControlLink({
   variant = "secondary",
   size = "row",
   icon,
+  tinted = false,
   className = "",
   children,
   ...props
@@ -134,9 +142,11 @@ export function ControlLink({
   variant?: LabelVariant;
   size?: "comfortable" | "row";
   icon: ReactNode;
+  /** As on ControlButton: a soft fill of the caller's `--control-tint`. */
+  tinted?: boolean;
 }) {
   return (
-    <Link {...props} className={controlClass(variant, size, false, className)}>
+    <Link {...props} className={controlClass(variant, size, false, className, false, tinted)}>
       {icon}
       {children}
     </Link>

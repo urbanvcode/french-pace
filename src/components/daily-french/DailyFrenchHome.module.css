@@ -685,13 +685,8 @@
   }
 }
 /* The card's action: a round button in the situation's tone; a finished card's is the quiet one. */
-.actionRound.actionRound {
-  border-color: color-mix(in srgb, var(--scene-color) 30%, transparent);
-  background: color-mix(in srgb, var(--scene-color) 14%, var(--surface-card));
-  color: var(--scene-color);
-}
-.actionRound.actionRound:hover {
-  background: color-mix(in srgb, var(--scene-color) 22%, var(--surface-card));
+.actionRound {
+  --control-tint: var(--scene-color);
 }
 .actionQuiet.actionQuiet {
   background: transparent;

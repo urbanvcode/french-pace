@@ -1,27 +1,34 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Archive,
-  LayoutGrid,
-  List,
-  Radio,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Headphones,
-  Newspaper,
-  Search,
-  Video,
-} from "lucide-react";
-import { AddIcon, AiIcon, CloseIcon, ContinueIcon, CopyIcon, DeleteIcon, ListenIcon, LoadingIcon, PauseIcon, PlayIcon, RefreshIcon } from "@/components/ui/icons";
+  AddIcon,
+  CardsViewIcon,
+  CloseIcon,
+  ContinueIcon,
+  CopyIcon,
+  DateIcon,
+  DeleteIcon,
+  LessonIcon,
+  ListIcon,
+  ListenIcon,
+  LoadingIcon,
+  NewsIcon,
+  NextIcon,
+  PauseIcon,
+  PlayIcon,
+  PreviousIcon,
+  RefreshIcon,
+  SelectedIcon,
+  SourceAudioIcon,
+  SourceIcon,
+  VideoIcon,
+  WarningIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { EASY_NEWS_CATEGORIES } from "@/lib/easy-news-shared";
 import { post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -44,16 +51,23 @@ import {
 import {
   EasyNewsCategory,
   EasyNewsCategoryIcon,
+  easyNewsCategoryStyle,
 } from "@/components/easy-news/EasyNewsCategory";
-
-import ControlButton, {
-  ControlGroup,
-  ControlLink,
-} from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import Dialog from "@/components/ui/Dialog";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import SearchField from "@/components/ui/SearchField";
+import TextField from "@/components/ui/TextField";
+import Tabs from "@/components/ui/Tabs";
+import Chip, { ChipRow } from "@/components/ui/Chip";
+import SoundBars from "@/components/ui/SoundBars";
 import NewsDialog from "./NewsDialog";
 import NewsAudioStudio from "./NewsAudioStudio";
-import s from "./EasyNews.module.css";
+import legacy from "./EasyNews.module.css";
+import n from "./EasyNewsHome.module.css";
 
 type NewsCard = {
   id: string;
@@ -89,6 +103,8 @@ type NewsDigestSource = {
   imageUrl: string | null;
 };
 
+const order = (value: number) => ({ "--motion-order": value }) as CSSProperties;
+
 function dateLabel(value: string | null) {
   if (!value) return "Date non précisée";
   return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(
@@ -116,7 +132,7 @@ export default function EasyNewsHome({
   const [category, setCategory] = useState("Toutes");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
-  const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [layout, setLayout] = useState<"grid" | "list">("list");
   const [limit, setLimit] = useState(9);
   const { confirm, confirmDialog } = useConfirmDialog();
   const [refreshing, setRefreshing] = useState(false);
@@ -526,423 +542,462 @@ export default function EasyNewsHome({
     setCalendarOpen(false);
   }
 
-  const feature =
-    !query.trim() &&
-    category === "Toutes" &&
-    status === "all" &&
-    layout === "grid"
-      ? visibleStories[0]
-      : null;
-  const libraryStories = feature ? visibleStories.slice(1) : visibleStories;
   const readCount = edition.stories.filter((story) => story.completedAt).length;
 
-  function storyCard(story: NewsCard, index: number, lead = false) {
-    const Heading = lead ? "h2" : "h3";
-    const playing = listeningStoryId === story.id && !storyAudioPaused;
+  function storyTools(story: NewsCard) {
+    const mine = listeningStoryId === story.id;
+    const playing = mine && !storyAudioPaused;
     return (
-      <article
-        className={`${s.story} ${lead ? s.lead : ""}`}
-        key={story.id}
-        style={{ "--story-order": Math.min(index, 6) } as React.CSSProperties}
-        aria-label={story.title}
-      >
-        <Link
-          href={`/easy-news/${story.id}`}
-          className={s.art}
-          tabIndex={-1}
-          aria-hidden="true"
+      <ControlGroup aria-label={`Outils : ${story.title}`} className={n.tools}>
+        <ControlButton
+          variant="icon"
+          tooltip={
+            mine
+              ? storyAudioPaused
+                ? "Reprendre l’extrait audio"
+                : "Mettre l’extrait audio en pause"
+              : "Écouter l’extrait audio"
+          }
+          aria-pressed={mine}
+          onClick={() => toggleStoryAudio(story)}
         >
-          {story.imageUrl ? (
-            <img
-              src={story.imageUrl}
-              alt=""
-              loading={lead || index < 3 ? "eager" : "lazy"}
-              decoding="async"
-            />
+          {playing ? (
+            <PauseIcon size={iconSize.md} />
+          ) : mine ? (
+            <PlayIcon size={iconSize.md} />
           ) : (
-            <span className={s.artFallback}>
-              <EasyNewsCategoryIcon
-                category={story.category}
-                size={lead ? 64 : 42}
-              />
-              <span>Un regard sur le monde</span>
-            </span>
+            <ListenIcon size={iconSize.md} />
           )}
-          {lead && (
-            <span className={s.featureBadge}>
-              <Newspaper size={12} /> À la une
-            </span>
-          )}
-          {story.videoAvailable && (
-            <span className={s.videoBadge}>
-              <Video size={12} /> Vidéo
-            </span>
-          )}
-        </Link>
-        <div className={s.storyCopy}>
-          <div className={s.storyMeta}>
-            <EasyNewsCategory category={story.category} />
-            <span>{story.sourceName}</span>
-          </div>
-          <Heading>
-            <Link href={`/easy-news/${story.id}`}>{story.title}</Link>
-          </Heading>
-          {story.excerpt && <p className={s.excerpt}>{story.excerpt}</p>}
-          <div className={s.storyFacts}>
-            <span>{dateLabel(story.publishedAt)}</span>
-            {story.audioAvailable && (
-              <span>
-                <Headphones size={12} /> Audio source
-              </span>
-            )}
-            {story.completedAt && (
-              <span>
-                <CheckCircle2 size={12} /> Étudié
-              </span>
-            )}
-          </div>
-          <footer className={s.storyActions}>
-            <ControlGroup aria-label={`Outils : ${story.title}`}>
-              <ControlButton
-                variant="icon"
-                tooltip={
-                  listeningStoryId === story.id
-                    ? storyAudioPaused
-                      ? "Reprendre l’extrait audio"
-                      : "Mettre l’extrait audio en pause"
-                    : "Écouter l’extrait audio"
-                }
-                aria-pressed={listeningStoryId === story.id}
-                onClick={() => toggleStoryAudio(story)}
-              >
-                {playing ? (
-                  <PauseIcon size={15} />
-                ) : listeningStoryId === story.id ? (
-                  <PlayIcon size={15} />
-                ) : (
-                  <ListenIcon size={15} />
-                )}
-              </ControlButton>
-              <ControlButton
-                variant="icon"
-                tooltip={`Lire chez ${story.sourceName}`}
-                onClick={() =>
-                  window.open(story.sourceUrl, "_blank", "noopener,noreferrer")
-                }
-              >
-                <ExternalLink size={15} />
-              </ControlButton>
-            </ControlGroup>
-            <ControlLink
-              href={`/easy-news/${story.id}`}
-              variant="primary"
-              size="row"
-              icon={<ContinueIcon size={14} />}
-              aria-label={`Étudier : ${story.title}`}
-            >
-              Lire et comprendre
-            </ControlLink>
-          </footer>
-        </div>
-      </article>
+        </ControlButton>
+        <ControlButton
+          variant="icon"
+          tooltip={`Lire chez ${story.sourceName}`}
+          onClick={() => window.open(story.sourceUrl, "_blank", "noopener,noreferrer")}
+        >
+          <SourceIcon size={iconSize.md} />
+        </ControlButton>
+      </ControlGroup>
     );
   }
 
-  return formatQuotedNodes(
-    <div className={`${s.studio} ${s.home}`}>
-      <header className={s.masthead}>
-        <div>
-          <span className={s.kicker}>
-            <Newspaper size={14} /> Actualités faciles
+  /** The round way into a story, in its rubric's colour; a studied story's is the quiet one. */
+  function goLink(story: NewsCard) {
+    return (
+      <ControlLink
+        href={`/easy-news/${story.id}`}
+        size="row"
+        tinted={!story.completedAt}
+        className={story.completedAt ? n.goQuiet : n.go}
+        icon={<ContinueIcon size={iconSize.md} />}
+        aria-label={`Étudier : ${story.title}`}
+      >
+        {story.completedAt ? "Relire" : "Lire"}
+      </ControlLink>
+    );
+  }
+
+  function photo(story: NewsCard, className: string, eager = false) {
+    return (
+      <Link href={`/easy-news/${story.id}`} className={className} tabIndex={-1} aria-hidden="true">
+        {story.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={story.imageUrl} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+        ) : (
+          <span className={n.noPhoto}>
+            <EasyNewsCategoryIcon category={story.category} size={iconSize.xl} />
           </span>
-          <h1>
-            Le monde, à votre rythme<span>.</span>
-          </h1>
+        )}
+        {story.videoAvailable && (
+          <span className={n.videoMark}>
+            <VideoIcon size={iconSize.xs} aria-hidden="true" /> Vidéo
+          </span>
+        )}
+      </Link>
+    );
+  }
+
+  function rubric(category: string) {
+    return (
+      <span className={n.rubric}>
+        <EasyNewsCategoryIcon category={category} size={iconSize.sm} />
+        {category}
+      </span>
+    );
+  }
+
+  function facts(story: NewsCard) {
+    return (
+      <span className={n.facts}>
+        <span>{story.sourceName}</span>
+        <span>{dateLabel(story.publishedAt)}</span>
+        {story.audioAvailable && (
+          <span>
+            <SourceAudioIcon size={iconSize.xs} aria-hidden="true" /> Audio source
+          </span>
+        )}
+        {story.completedAt && (
+          <span className={n.studied}>
+            <SelectedIcon size={iconSize.sm} aria-hidden="true" /> Étudié
+          </span>
+        )}
+      </span>
+    );
+  }
+
+  const filtered = !!query.trim() || category !== "Toutes" || status !== "all";
+  const lead = filtered ? null : visibleStories[0];
+  const others = lead ? visibleStories.slice(1) : visibleStories;
+  const presentRubrics = EASY_NEWS_CATEGORIES.filter(
+    (value) => value === category || edition.stories.some((story) => story.category === value),
+  );
+  const headlines = edition.stories.slice(0, 6);
+  const editionDay = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date(`${edition.dateKey}T12:00:00`));
+
+  return formatQuotedNodes(
+    <div className={n.page}>
+      <PageWash />
+      <header className={n.head}>
+        <div className={n.headCopy}>
+          <span className={n.headLabel}>
+            <NewsIcon size={iconSize.md} aria-hidden="true" />
+            {isArchive ? "Actualités faciles · dans les archives" : "Actualités faciles · votre édition"}
+          </span>
+          <h1>{editionDay}</h1>
           <p>
-            Des nouvelles à lire, à écouter et à comprendre. Un peu de français,
-            chaque jour.
+            {edition.stories.length} article{edition.stories.length === 1 ? "" : "s"} · {readCount} étudié
+            {readCount === 1 ? "" : "s"} · RFI et franceinfo
           </p>
         </div>
-        <div className={s.editionStamp}>
-          <span>{isArchive ? "Dans les archives" : "Votre édition"}</span>
-          <strong>
-            {new Intl.DateTimeFormat("fr-FR", {
-              day: "numeric",
-              month: "long",
-            }).format(new Date(`${edition.dateKey}T12:00:00`))}
-          </strong>
-          <span>{edition.stories.length} sujets · RFI & franceinfo</span>
-        </div>
-      </header>
-      <div className={s.navigation}>
-        <div className={s.editionNav}>
-          <ControlButton
-            variant={isArchive ? "secondary" : "primary"}
-            size="row"
-            icon={<Newspaper size={15} />}
-            onClick={() => navigateToEdition(todayDateKey)}
-          >
-            Aujourd’hui
-          </ControlButton>
-          <ControlButton
-            size="row"
-            icon={<Archive size={15} />}
-            onClick={() => setCalendarOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={calendarOpen}
-          >
-            Archives <span className={s.count}>{archiveDates.length}</span>
-          </ControlButton>
+        <div className={n.headTools}>
           {isArchive && (
-            <span className={s.archiveLabel}>
-              Édition du {dateLabel(`${edition.dateKey}T12:00:00`)}
-            </span>
-          )}
-        </div>
-        <ControlGroup aria-label="Gérer l’édition">
-          {isArchive ? (
-            <>
-              <ControlButton
-                variant="icon"
-                tooltip="Ajouter un article"
-                onClick={() => {
-                  setEditionActionError("");
-                  setEditionAction("add");
-                }}
-              >
-                <AddIcon size={17} />
-              </ControlButton>
-              <ControlButton
-                variant="icon"
-                tooltip="Supprimer cette édition"
-                disabled={editionActionBusy || !edition.stories.length}
-                onClick={async () => {
-                  setEditionActionError("");
-                  if (
-                    await confirm({
-                      title: "Supprimer cette journée ?",
-                      message: `L’édition du ${dateLabel(`${edition.dateKey}T12:00:00`)} et son résumé seront supprimés. Les articles partagés avec d’autres éditions seront conservés.`,
-                      confirmLabel: "Supprimer l’édition",
-                      destructive: true,
-                    })
-                  )
-                    await deleteEdition();
-                }}
-              >
-                <DeleteIcon size={17} />
-              </ControlButton>
-            </>
-          ) : (
             <ControlButton
-              variant="icon"
-              tooltip={
-                refreshing ? "Actualisation…" : "Actualiser les actualités"
-              }
-              disabled={refreshing}
-              onClick={() => void refresh()}
+              size="row"
+              icon={<NewsIcon size={iconSize.md} />}
+              onClick={() => navigateToEdition(todayDateKey)}
             >
-              <RefreshIcon
-                size={17}
-                className={refreshing ? "spin" : undefined}
-              />
+              Aujourd’hui
             </ControlButton>
           )}
-        </ControlGroup>
-      </div>
-      {(error || edition.lastError || editionActionError) && (
-        <div className={s.notice} role="status">
-          {error ||
-            editionActionError ||
-            `Certaines sources sont indisponibles : ${edition.lastError}`}
+          <ControlGroup aria-label="Gérer l’édition">
+            <ControlButton
+              variant="icon"
+              tooltip={`Les éditions précédentes (${archiveDates.length})`}
+              aria-haspopup="dialog"
+              aria-expanded={calendarOpen}
+              onClick={() => setCalendarOpen(true)}
+            >
+              <DateIcon size={iconSize.md} />
+            </ControlButton>
+            {isArchive ? (
+              <>
+                <ControlButton
+                  variant="icon"
+                  tooltip="Ajouter un article"
+                  onClick={() => {
+                    setEditionActionError("");
+                    setEditionAction("add");
+                  }}
+                >
+                  <AddIcon size={iconSize.md} />
+                </ControlButton>
+                <ControlButton
+                  variant="icon"
+                  danger
+                  tooltip="Supprimer cette édition"
+                  disabled={editionActionBusy || !edition.stories.length}
+                  onClick={async () => {
+                    setEditionActionError("");
+                    if (
+                      await confirm({
+                        title: "Supprimer cette journée ?",
+                        message: `L’édition du ${dateLabel(`${edition.dateKey}T12:00:00`)} et son résumé seront supprimés. Les articles partagés avec d’autres éditions seront conservés.`,
+                        confirmLabel: "Supprimer l’édition",
+                        destructive: true,
+                      })
+                    )
+                      await deleteEdition();
+                  }}
+                >
+                  <DeleteIcon size={iconSize.md} />
+                </ControlButton>
+              </>
+            ) : (
+              <ControlButton
+                variant="icon"
+                tooltip={refreshing ? "Actualisation…" : "Actualiser les actualités"}
+                disabled={refreshing}
+                onClick={() => void refresh()}
+              >
+                <RefreshIcon size={iconSize.md} className={refreshing ? "spin" : undefined} />
+              </ControlButton>
+            )}
+          </ControlGroup>
         </div>
+      </header>
+      {(error || edition.lastError || editionActionError) && (
+        <p className={n.notice} role="status">
+          <WarningIcon size={iconSize.sm} aria-hidden="true" />
+          {error || editionActionError || `Certaines sources sont indisponibles : ${edition.lastError}`}
+        </p>
       )}
       {edition.isFallback && (
-        <div className={s.notice}>
-          <CalendarDays size={16} /> Voici la dernière édition disponible, datée
-          du {dateLabel(`${edition.dateKey}T12:00:00`)}.
-        </div>
+        <p className={n.notice}>
+          <DateIcon size={iconSize.sm} aria-hidden="true" /> Voici la dernière édition disponible, datée du{" "}
+          {dateLabel(`${edition.dateKey}T12:00:00`)}.
+        </p>
       )}
-      <div className={s.browseTools}>
-        <label className={s.search}>
-          <Search size={17} />
-          <input
+      {edition.stories.length > 0 && (
+        <Surface
+          as="section"
+          material="panel"
+          padding="none"
+          className={`${n.broadcast} motion-enter`}
+          aria-labelledby="news-digest-strip-title"
+        >
+          <div className={n.broadcastHead}>
+            <ControlButton
+              variant="icon"
+              size="comfortable"
+              tinted
+              className={n.play}
+              tooltip={isArchive ? "Ouvrir le résumé de l’édition" : "Ouvrir le résumé du jour"}
+              onClick={openDigest}
+            >
+              {digestOpen && digestAudioPlaying && !digestAudioPaused ? (
+                <SoundBars />
+              ) : (
+                <PlayIcon size={iconSize.lg} />
+              )}
+            </ControlButton>
+            <div className={n.broadcastTitles}>
+              <h2 id="news-digest-strip-title">
+                {isArchive ? "Le résumé de l’édition" : "Le résumé du jour"}
+              </h2>
+              <span>L’essentiel en français facile, à lire ou à écouter · A2–B1</span>
+            </div>
+          </div>
+          <ol className={n.chapters} aria-label="Les grands titres">
+            {headlines.map((story) => (
+              <li key={story.id} style={easyNewsCategoryStyle(story.category)}>
+                <span className={n.chapterMark}>
+                  <EasyNewsCategoryIcon category={story.category} size={iconSize.sm} />
+                </span>
+                <span className={n.chapterTitle}>{story.title}</span>
+              </li>
+            ))}
+          </ol>
+        </Surface>
+      )}
+      <div className={n.filters}>
+        <div className={n.filterLine}>
+          <SearchField
+            label="Rechercher dans les actualités"
+            className={n.search}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Un sujet, un média, une curiosité…"
-            aria-label="Rechercher dans les actualités"
+          >
+            {query && (
+              <ControlButton variant="icon" tooltip="Effacer la recherche" onClick={() => setQuery("")}>
+                <CloseIcon size={iconSize.sm} />
+              </ControlButton>
+            )}
+          </SearchField>
+          <Tabs
+            label="Filtrer par progression"
+            size="row"
+            value={status}
+            onChange={setStatus}
+            items={[
+              { id: "all", label: "Tous", count: edition.stories.length, ariaLabel: "Tous les articles" },
+              {
+                id: "unread",
+                label: (
+                  <>
+                    <span className={n.wide}>À découvrir</span>
+                    <span className={n.narrow}>À lire</span>
+                  </>
+                ),
+                ariaLabel: "À découvrir",
+                count: edition.stories.length - readCount,
+              },
+              {
+                id: "read",
+                label: (
+                  <>
+                    <span className={n.wide}>Déjà étudiés</span>
+                    <span className={n.narrow}>Étudiés</span>
+                  </>
+                ),
+                ariaLabel: "Déjà étudiés",
+                count: readCount,
+              },
+            ]}
           />
-          {query && (
+          <ControlGroup aria-label="Affichage des actualités">
             <ControlButton
               variant="icon"
-              tooltip="Effacer la recherche"
-              onClick={() => setQuery("")}
+              tooltip="Afficher en liste"
+              aria-pressed={layout === "list"}
+              onClick={() => setLayout("list")}
             >
-              <CloseIcon size={14} />
+              <ListIcon size={iconSize.md} />
             </ControlButton>
-          )}
-        </label>
-        <div
-          className={s.statusFilters}
-          role="group"
-          aria-label="Filtrer par progression"
-        >
-          {[
-            ["all", "Tous les articles", edition.stories.length],
-            ["unread", "À découvrir", edition.stories.length - readCount],
-            ["read", "Déjà étudiés", readCount],
-          ].map(([id, label, count]) => (
             <ControlButton
-              key={id}
-              aria-pressed={status === id}
-              onClick={() => setStatus(String(id))}
+              variant="icon"
+              tooltip="Afficher en grille"
+              aria-pressed={layout === "grid"}
+              onClick={() => setLayout("grid")}
             >
-              {label}
-              <span className={s.count}>{count}</span>
+              <CardsViewIcon size={iconSize.md} />
             </ControlButton>
-          ))}
+          </ControlGroup>
         </div>
-      </div>
-      <div
-        className={s.categoryRail}
-        role="group"
-        aria-label="Filtrer par rubrique"
-      >
-        {categories.map((value) => (
-          <ControlButton
-            key={value}
-            aria-pressed={category === value}
-            onClick={() => setCategory(value)}
+        <ChipRow label="Filtrer par rubrique" className={n.rubrics}>
+          <Chip
+            selected={category === "Toutes"}
+            icon={<NewsIcon size={iconSize.sm} aria-hidden="true" />}
+            count={edition.stories.length}
+            onClick={() => setCategory("Toutes")}
           >
-            {value === "Toutes" ? (
-              <Newspaper size={13} />
-            ) : (
-              <EasyNewsCategoryIcon category={value} size={13} />
-            )}
-            {value}
-          </ControlButton>
-        ))}
-      </div>
-      {feature && (
-        <section className={s.spotlight} aria-label="À la une">
-          {storyCard(feature, 0, true)}
-          <aside className={s.briefing}>
-            <div className={s.briefingGraphic} aria-hidden="true">
-              <span className={s.orbit} />
-              <Radio size={40} strokeWidth={1.2} />
-              <div className={s.wave}>
-                {[9, 19, 31, 17, 39, 25, 14, 33, 22, 12, 27, 16].map(
-                  (height, i) => (
-                    <i
-                      key={i}
-                      style={
-                        {
-                          "--wave-height": `${height}px`,
-                          "--wave-delay": `${i * -90}ms`,
-                        } as React.CSSProperties
-                      }
-                    />
-                  ),
-                )}
-              </div>
-            </div>
-            <span className={s.kicker}>Le rendez-vous du jour</span>
-            <h2>
-              L’essentiel.
-              <br />
-              Et les mots pour le dire.
-            </h2>
-            <p>
-              Retrouvez les grands titres dans un résumé en français facile. À
-              lire ou à écouter, à votre rythme.
-            </p>
-            <ControlButton variant="primary" onClick={openDigest}>
-              <AiIcon size={15} />{" "}
-              {isArchive ? "Résumé de l’édition" : "Résumé du jour"}
-            </ControlButton>
-            <span className={s.briefingFoot}>Français facile · A2–B1</span>
-          </aside>
-        </section>
-      )}
-      <section className={s.library} aria-labelledby="news-library-title">
-        <header className={s.libraryHeader}>
-          <div>
-            <span className={s.kicker}>
-              {query || category !== "Toutes" || status !== "all"
-                ? "Votre sélection"
-                : "Continuez votre découverte"}
-            </span>
-            <h2 id="news-library-title">
-              {query
-                ? `Résultats pour « ${query} »`
-                : category !== "Toutes"
-                  ? category
-                  : status === "read"
-                    ? "Vos lectures étudiées"
-                    : feature
-                      ? "À explorer aussi"
-                      : "À lire et à écouter"}{" "}
-              <span>{libraryStories.length}</span>
-            </h2>
-          </div>
-          <div className={s.libraryActions}>
-            {!feature && edition.stories.length > 0 && (
-              <ControlButton
-                size="row"
-                icon={<AiIcon size={14} />}
-                onClick={openDigest}
-              >
-                Résumé de l’édition
-              </ControlButton>
-            )}
-            <ControlGroup aria-label="Affichage des actualités">
-              <ControlButton
-                variant="icon"
-                tooltip="Afficher en grille"
-                aria-pressed={layout === "grid"}
-                onClick={() => setLayout("grid")}
-              >
-                <LayoutGrid size={16} />
-              </ControlButton>
-              <ControlButton
-                variant="icon"
-                tooltip="Afficher en liste"
-                aria-pressed={layout === "list"}
-                onClick={() => setLayout("list")}
-              >
-                <List size={17} />
-              </ControlButton>
-            </ControlGroup>
-          </div>
-        </header>
-        {visibleStories.length ? (
-          <>
-            <div
-              className={`${s.stories} ${layout === "list" ? s.list : ""}`}
-              key={`${category}-${status}-${query}-${layout}`}
+            Toutes
+          </Chip>
+          {presentRubrics.map((value) => (
+            <Chip
+              key={value}
+              selected={category === value}
+              className={n.rubricChip}
+              style={easyNewsCategoryStyle(value)}
+              icon={<EasyNewsCategoryIcon category={value} size={iconSize.sm} />}
+              count={edition.stories.filter((story) => story.category === value).length}
+              onClick={() => setCategory(value)}
             >
-              {libraryStories
-                .slice(0, limit)
-                .map((story, index) => storyCard(story, index))}
+              {value}
+            </Chip>
+          ))}
+        </ChipRow>
+      </div>
+      {lead && (
+        <Surface
+          as="article"
+          material="panel"
+          padding="none"
+          className={`${n.lead} motion-enter`}
+          style={easyNewsCategoryStyle(lead.category)}
+          aria-label={lead.title}
+          data-done={lead.completedAt ? "" : undefined}
+        >
+          {photo(lead, n.leadPhoto, true)}
+          <div className={n.leadCopy}>
+            <span className={n.leadLabel}>
+              {rubric(lead.category)}
+              <span>À la une</span>
+            </span>
+            <h2>
+              <Link href={`/easy-news/${lead.id}`}>{lead.title}</Link>
+            </h2>
+            {lead.excerpt && <p>{lead.excerpt}</p>}
+            {facts(lead)}
+            <div className={n.leadFoot}>
+              {storyTools(lead)}
+              {goLink(lead)}
             </div>
-            {libraryStories.length > limit && (
-              <div className={s.loadMore}>
-                <ControlButton onClick={() => setLimit(limit + 9)}>
-                  Voir plus d’articles <AddIcon size={15} />
-                  <span className={s.count}>
-                    {libraryStories.length - limit}
-                  </span>
+          </div>
+        </Surface>
+      )}
+      <section className={n.library} aria-labelledby="news-library-title">
+        <h2 id="news-library-title" className={n.libraryTitle}>
+          {query
+            ? `Résultats pour « ${query} »`
+            : category !== "Toutes"
+              ? category
+              : status === "read"
+                ? "Vos lectures étudiées"
+                : status === "unread"
+                  ? "À découvrir"
+                  : "Les autres articles"}
+          <span>{others.length}</span>
+        </h2>
+        {others.length ? (
+          <>
+            {layout === "list" ? (
+              <Surface as="div" material="panel" padding="none" className={n.rows}>
+                {others.slice(0, limit).map((story, index) => (
+                  <article
+                    key={story.id}
+                    className={`${n.row} motion-enter`}
+                    data-done={story.completedAt ? "" : undefined}
+                    style={{ ...order(Math.min(index, 8)), ...easyNewsCategoryStyle(story.category) }}
+                    aria-label={story.title}
+                  >
+                    {photo(story, n.thumb, index < 3)}
+                    <div className={n.rowCopy}>
+                      {rubric(story.category)}
+                      <h3>
+                        <Link href={`/easy-news/${story.id}`}>{story.title}</Link>
+                      </h3>
+                      {story.excerpt && <p>{story.excerpt}</p>}
+                      {facts(story)}
+                    </div>
+                    <div className={n.rowActions}>
+                      {storyTools(story)}
+                      {goLink(story)}
+                    </div>
+                  </article>
+                ))}
+              </Surface>
+            ) : (
+              <div className={n.grid}>
+                {others.slice(0, limit).map((story, index) => (
+                  <Surface
+                    key={story.id}
+                    as="article"
+                    material="panel"
+                    padding="none"
+                    tint="own"
+                    className={`${n.card} motion-enter`}
+                    data-done={story.completedAt ? "" : undefined}
+                    style={{ ...order(Math.min(index, 8)), ...easyNewsCategoryStyle(story.category) }}
+                    aria-label={story.title}
+                  >
+                    {photo(story, n.cardPhoto, index < 3)}
+                    <div className={n.cardCopy}>
+                      {rubric(story.category)}
+                      <h3>
+                        <Link href={`/easy-news/${story.id}`}>{story.title}</Link>
+                      </h3>
+                      {facts(story)}
+                      <div className={n.cardFoot}>
+                        {storyTools(story)}
+                        {goLink(story)}
+                      </div>
+                    </div>
+                  </Surface>
+                ))}
+              </div>
+            )}
+            {others.length > limit && (
+              <div className={n.more}>
+                <span>
+                  {limit} sur {others.length}
+                </span>
+                <ControlButton size="row" icon={<AddIcon size={iconSize.md} />} onClick={() => setLimit(limit + 9)}>
+                  Voir plus d’articles
                 </ControlButton>
               </div>
             )}
-            {!libraryStories.length && feature && (
-              <p className={s.quiet}>
-                Vous avez fait le tour des titres de cette édition.
-              </p>
-            )}
           </>
+        ) : lead ? (
+          <p className={n.quiet}>Vous avez fait le tour des titres de cette édition.</p>
         ) : (
-          <div className={s.empty}>
-            <Newspaper size={35} strokeWidth={1.2} />
+          <Surface material="panel" padding="none" className={`${n.empty} motion-enter`}>
+            <span className={n.emptyMark}>
+              <NewsIcon size={iconSize.xl} aria-hidden="true" />
+            </span>
             <h3>
               {edition.stories.length
                 ? "Une autre curiosité ?"
@@ -958,6 +1013,16 @@ export default function EasyNewsHome({
                   : "Les sources ne sont pas encore disponibles. Vous pouvez réessayer ou parcourir les archives."}
             </p>
             <ControlButton
+              size="row"
+              icon={
+                edition.stories.length ? (
+                  <NewsIcon size={iconSize.md} />
+                ) : isArchive ? (
+                  <AddIcon size={iconSize.md} />
+                ) : (
+                  <RefreshIcon size={iconSize.md} />
+                )
+              }
               onClick={() => {
                 if (edition.stories.length) {
                   setQuery("");
@@ -968,154 +1033,111 @@ export default function EasyNewsHome({
               }}
               disabled={refreshing}
             >
-              {edition.stories.length
-                ? "Voir tous les articles"
-                : isArchive
-                  ? "Ajouter un article"
-                  : "Réessayer"}
-              <ContinueIcon size={14} />
+              {edition.stories.length ? "Voir tous les articles" : isArchive ? "Ajouter un article" : "Réessayer"}
             </ControlButton>
-          </div>
+          </Surface>
         )}
       </section>
-      <footer className={s.newsFoot}>
-        <Newspaper size={14} />
+      <footer className={n.foot}>
+        <NewsIcon size={iconSize.sm} aria-hidden="true" />
         <span>Des sources reconnues. Un français plus accessible.</span>
-        <span>RFI & franceinfo</span>
       </footer>
-      <NewsDialog
+      <Dialog
         open={calendarOpen}
         onClose={() => setCalendarOpen(false)}
-        labelledBy="news-archive-title"
-        className={s.archiveDialog}
+        title="Les éditions précédentes"
+        description={`${archiveDates.length} journée${archiveDates.length === 1 ? "" : "s"} enregistrée${archiveDates.length === 1 ? "" : "s"}`}
+        icon={<DateIcon size={iconSize.lg} />}
+        size="wide"
+        closeButton
       >
-        {(closeArchive) => (
-          <div ref={calendarRef}>
-            <header className={s.dialogHeading}>
-              <div>
-                <span className={s.kicker}>Votre bibliothèque d’actualité</span>
-                <h2 id="news-archive-title">Les éditions précédentes</h2>
-              </div>
+        <div className={n.archiveBody} ref={calendarRef}>
+          <section className={n.calendar} aria-label="Calendrier des éditions">
+            <header>
               <ControlButton
                 variant="icon"
-                tooltip="Fermer les archives"
-                data-autofocus
-                onClick={closeArchive}
+                tooltip="Mois précédent"
+                onClick={() => {
+                  const [year, month] = archiveMonth.split("-").map(Number);
+                  setArchiveMonth(dateKeyFor(new Date(year, month - 2, 1, 12)).slice(0, 7));
+                }}
               >
-                <CloseIcon size={18} />
+                <PreviousIcon size={iconSize.md} />
+              </ControlButton>
+              <h3>
+                {new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(
+                  new Date(`${archiveMonth}-01T12:00:00`),
+                )}
+              </h3>
+              <ControlButton
+                variant="icon"
+                tooltip="Mois suivant"
+                disabled={archiveMonth >= todayDateKey.slice(0, 7)}
+                onClick={() => {
+                  const [year, month] = archiveMonth.split("-").map(Number);
+                  setArchiveMonth(dateKeyFor(new Date(year, month, 1, 12)).slice(0, 7));
+                }}
+              >
+                <NextIcon size={iconSize.md} />
               </ControlButton>
             </header>
-            <div className={s.archiveBody}>
-              <section
-                className={s.calendar}
-                aria-label="Calendrier des éditions"
-              >
-                <header>
-                  <ControlButton
-                    variant="icon"
-                    tooltip="Mois précédent"
-                    onClick={() => {
-                      const [year, month] = archiveMonth.split("-").map(Number);
-                      setArchiveMonth(
-                        dateKeyFor(new Date(year, month - 2, 1, 12)).slice(
-                          0,
-                          7,
-                        ),
-                      );
-                    }}
-                  >
-                    <ChevronLeft size={17} />
-                  </ControlButton>
-                  <h3>
-                    {new Intl.DateTimeFormat("fr-FR", {
-                      month: "long",
-                      year: "numeric",
-                    }).format(new Date(`${archiveMonth}-01T12:00:00`))}
-                  </h3>
-                  <ControlButton
-                    variant="icon"
-                    tooltip="Mois suivant"
-                    disabled={archiveMonth >= todayDateKey.slice(0, 7)}
-                    onClick={() => {
-                      const [year, month] = archiveMonth.split("-").map(Number);
-                      setArchiveMonth(
-                        dateKeyFor(new Date(year, month, 1, 12)).slice(0, 7),
-                      );
-                    }}
-                  >
-                    <ChevronRight size={17} />
-                  </ControlButton>
-                </header>
-                <div className={s.calendarGrid}>
-                  {["L", "M", "M", "J", "V", "S", "D"].map((day, i) => (
-                    <span key={i} className={s.weekday}>
-                      {day}
-                    </span>
-                  ))}
-                  {calendarDates.map((dateKey, i) =>
-                    dateKey ? (
-                      <ControlButton
-                        key={dateKey}
-                        className={s.day}
-                        aria-pressed={
-                          dateKey === (selectedDate || edition.dateKey)
-                        }
-                        aria-label={`${dateLabel(`${dateKey}T12:00:00`)}, ${archiveStoryCounts.get(dateKey) || 0} articles${archiveDigestDates.has(dateKey) ? ", résumé enregistré" : ""}`}
-                        disabled={dateKey > todayDateKey}
-                        onClick={() => navigateToEdition(dateKey)}
-                      >
-                        <span>{Number(dateKey.slice(-2))}</span>
-                        {archiveStoryCounts.has(dateKey) && <i />}
-                      </ControlButton>
-                    ) : (
-                      <span key={`empty-${i}`} />
-                    ),
-                  )}
-                </div>
-                <footer>
-                  <span>
-                    <i /> Édition enregistrée
-                  </span>
-                  <ControlButton
-                    variant="quiet"
-                    onClick={() => navigateToEdition(todayDateKey)}
-                  >
-                    <CalendarDays size={14} />
-                    Aujourd’hui
-                  </ControlButton>
-                </footer>
-              </section>
-              <section
-                className={s.recentEditions}
-                aria-label="Éditions récentes"
-              >
-                <span className={s.kicker}>
-                  {archiveDates.length} journées enregistrées
+            <div className={n.calendarGrid}>
+              {["L", "M", "M", "J", "V", "S", "D"].map((day, i) => (
+                <span key={i} className={n.weekday} aria-hidden="true">
+                  {day}
                 </span>
-                {archiveDates.slice(0, 6).map((item) => (
-                  <ControlButton
-                    key={item.dateKey}
-                    onClick={() => navigateToEdition(item.dateKey)}
+              ))}
+              {calendarDates.map((dateKey, i) =>
+                dateKey ? (
+                  <SurfaceButton
+                    key={dateKey}
+                    className={n.day}
+                    aria-pressed={dateKey === (selectedDate || edition.dateKey)}
+                    data-edition={archiveStoryCounts.has(dateKey) ? "" : undefined}
+                    aria-label={`${dateLabel(`${dateKey}T12:00:00`)}, ${archiveStoryCounts.get(dateKey) || 0} articles${archiveDigestDates.has(dateKey) ? ", résumé enregistré" : ""}`}
+                    disabled={dateKey > todayDateKey}
+                    onClick={() => navigateToEdition(dateKey)}
                   >
-                    <CalendarDays size={17} />
-                    <span>
-                      <b>{dateLabel(`${item.dateKey}T12:00:00`)}</b>
-                      <small>
-                        {item.storyCount} articles{" "}
-                        {item.hasDigest ? "· Résumé disponible" : ""}
-                      </small>
-                    </span>
-                    <ContinueIcon size={14} />
-                  </ControlButton>
-                ))}
-                {!archiveDates.length && (
-                  <p>Vos éditions apparaîtront ici au fil des jours.</p>
-                )}
-              </section>
+                    {Number(dateKey.slice(-2))}
+                  </SurfaceButton>
+                ) : (
+                  <span key={`empty-${i}`} />
+                ),
+              )}
             </div>
-          </div>
-        )}
-      </NewsDialog>
+            <footer>
+              <span className={n.legend}>
+                <i /> Édition enregistrée
+              </span>
+              <ControlButton
+                variant="quiet"
+                size="row"
+                icon={<NewsIcon size={iconSize.md} />}
+                onClick={() => navigateToEdition(todayDateKey)}
+              >
+                Aujourd’hui
+              </ControlButton>
+            </footer>
+          </section>
+          <section className={n.recent} aria-label="Éditions récentes">
+            {archiveDates.slice(0, 6).map((item) => (
+              <SurfaceButton key={item.dateKey} className={n.recentRow} onClick={() => navigateToEdition(item.dateKey)}>
+                <span className={n.recentMark}>
+                  <DateIcon size={iconSize.md} aria-hidden="true" />
+                </span>
+                <span className={n.recentCopy}>
+                  <strong>{dateLabel(`${item.dateKey}T12:00:00`)}</strong>
+                  <span>
+                    {item.storyCount} articles{item.hasDigest ? " · résumé disponible" : ""}
+                  </span>
+                </span>
+                <ContinueIcon size={iconSize.md} aria-hidden="true" />
+              </SurfaceButton>
+            ))}
+            {!archiveDates.length && <p className={n.quiet}>Vos éditions apparaîtront ici au fil des jours.</p>}
+          </section>
+        </div>
+      </Dialog>
       <NewsDialog
         open={digestOpen}
         onClose={() => setDigestOpen(false)}
@@ -1123,16 +1145,14 @@ export default function EasyNewsHome({
           broadcastOpen ? "news-broadcast-title" : "easy-news-digest-title"
         }
         describedBy={broadcastOpen ? undefined : "easy-news-digest-description"}
-        className={`easy-news-digest-dialog ${s.digest} ${audioPanelOpen ? s.withAudioPanel : ""} ${broadcastOpen ? s.withBroadcast : ""}`}
+        className={`easy-news-digest-dialog ${legacy.digest} ${audioPanelOpen ? legacy.withAudioPanel : ""} ${broadcastOpen ? legacy.withBroadcast : ""}`}
       >
         {(closeDigest) => (
           <>
-            <div className={s.digestReadingPane}>
+            <div className={legacy.digestReadingPane}>
               <header className="easy-news-digest-header">
                 <div>
-                  <span className="eyebrow">
-                    L’ACTUALITÉ EN FRANÇAIS FACILE
-                  </span>
+                  <span className={n.digestLabel}>L’actualité en français facile</span>
                   <h2 id="easy-news-digest-title">
                     {(() => {
                       const text =
@@ -1235,11 +1255,11 @@ export default function EasyNewsHome({
               <div className="easy-news-digest-body">
                 <div className="easy-news-digest-meta">
                   <span>
-                    <CalendarDays size={14} />{" "}
+                    <DateIcon size={iconSize.sm} />{" "}
                     {dateLabel(edition.dateKey + "T12:00:00")}
                   </span>
                   <span>
-                    <Newspaper size={14} />{" "}
+                    <NewsIcon size={iconSize.sm} />{" "}
                     {digestData?.sections.length ||
                       digestStoryCount ||
                       edition.stories.length}{" "}
@@ -1313,7 +1333,7 @@ export default function EasyNewsHome({
                                       rel="noreferrer"
                                     >
                                       {source.source}
-                                      <ExternalLink size={12} />
+                                      <SourceIcon size={iconSize.xs} />
                                     </a>
                                     {localStory && (
                                       <Link
@@ -1322,7 +1342,7 @@ export default function EasyNewsHome({
                                         title="Étudier cet article dans Easy News"
                                         aria-label={`Étudier dans Easy News : ${source.title}`}
                                       >
-                                        <BookOpen size={14} />
+                                        <LessonIcon size={iconSize.sm} />
                                       </Link>
                                     )}
                                   </div>
@@ -1394,7 +1414,7 @@ export default function EasyNewsHome({
                       onClick={() => void loadDigest(digestResponse)}
                       disabled={!digestResponse.trim()}
                     >
-                      <CheckCircle2 size={16} /> Enregistrer le résumé
+                      <SelectedIcon size={iconSize.md} /> Enregistrer le résumé
                     </ControlButton>
                   </div>
                 )}
@@ -1428,72 +1448,59 @@ export default function EasyNewsHome({
                 )}
               </div>
             </div>
-            <div ref={setAudioPanelHost} className={s.audioPanelHost} />
-            <div ref={setBroadcastHost} className={s.broadcastHost} />
+            <div ref={setAudioPanelHost} className={legacy.audioPanelHost} />
+            <div ref={setBroadcastHost} className={legacy.broadcastHost} />
           </>
         )}
       </NewsDialog>
 
-      <NewsDialog
+      <Dialog
         open={editionAction === "add"}
         onClose={() => setEditionAction(null)}
-        labelledBy="news-add-title"
-        className={s.addDialog}
+        title="Une nouvelle lecture"
+        description={dateLabel(`${edition.dateKey}T12:00:00`)}
+        icon={<AddIcon size={iconSize.lg} />}
+        closeButton
       >
-        {(closeAdd) => (
-          <>
-            <header className={s.dialogHeading}>
-              <div>
-                <span className={s.kicker}>
-                  {dateLabel(`${edition.dateKey}T12:00:00`)}
-                </span>
-                <h2 id="news-add-title">Une nouvelle lecture</h2>
-              </div>
-              <ControlButton
-                variant="icon"
-                tooltip="Fermer l’ajout d’article"
-                onClick={closeAdd}
-              >
-                <CloseIcon size={17} />
-              </ControlButton>
-            </header>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void addStoryToEdition();
-              }}
-            >
-              <label>
-                Lien d’un article RFI ou franceinfo
-                <input
-                  data-autofocus
-                  type="url"
-                  required
-                  value={editionUrl}
-                  onChange={(event) => setEditionUrl(event.target.value)}
-                  placeholder="https://www.franceinfo.fr/..."
-                />
-              </label>
-              <p>
-                Le titre, le texte et l’image seront récupérés depuis la source.
-              </p>
-              {editionActionError && <p role="alert">{editionActionError}</p>}
-              <ControlButton
-                type="submit"
-                variant="primary"
-                disabled={editionActionBusy || !editionUrl.trim()}
-              >
-                {editionActionBusy ? (
-                  <LoadingIcon size={15} className="spin" />
-                ) : (
-                  <AddIcon size={15} />
-                )}
-                {editionActionBusy ? "Ajout en cours…" : "Ajouter l’article"}
-              </ControlButton>
-            </form>
-          </>
-        )}
-      </NewsDialog>
+        <form
+          className={n.addForm}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void addStoryToEdition();
+          }}
+        >
+          <TextField
+            label="Lien d’un article RFI ou franceinfo"
+            hint="Le titre, le texte et l’image seront récupérés depuis la source."
+            data-autofocus
+            type="url"
+            required
+            value={editionUrl}
+            onChange={(event) => setEditionUrl(event.target.value)}
+            placeholder="https://www.franceinfo.fr/..."
+          />
+          {editionActionError && (
+            <p className={n.notice} role="alert">
+              {editionActionError}
+            </p>
+          )}
+          <ControlButton
+            type="submit"
+            variant="primary"
+            size="row"
+            disabled={editionActionBusy || !editionUrl.trim()}
+            icon={
+              editionActionBusy ? (
+                <LoadingIcon size={iconSize.md} className="spin" />
+              ) : (
+                <AddIcon size={iconSize.md} />
+              )
+            }
+          >
+            {editionActionBusy ? "Ajout en cours…" : "Ajouter l’article"}
+          </ControlButton>
+        </form>
+      </Dialog>
       {confirmDialog}
     </div>,
   );
