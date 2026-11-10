@@ -3,7 +3,6 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { openTutor } from "@/lib/tutor/open";
 
-import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type {
@@ -12,28 +11,12 @@ import type {
   LessonConnector,
 } from "@prisma/client-frenchprep-v4";
 import {
-  AudioLines,
-  BookmarkPlus,
-  BotMessageSquare,
-  Captions,
   Check,
-  Eye,
-  EyeOff,
   ExternalLink,
-  Headphones,
-  Hash,
   Plus,
   Repeat,
-  Play,
-  PanelRightClose,
-  PanelRightOpen,
-  NotebookPen,
-  Languages,
-  Tag,
-  Workflow,
   Sparkles,
   Volume2,
-  Search,
   X,
 } from "lucide-react";
 import WordLookup from "./WordLookup";
@@ -53,7 +36,9 @@ import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SearchField from "@/components/ui/SearchField";
 import Slider from "@/components/ui/Slider";
+import AudioTransport from "@/components/ui/AudioTransport";
 import Surface from "@/components/ui/Surface";
+import SkillMark from "@/components/ui/SkillMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import TextArea from "@/components/ui/TextArea";
@@ -75,6 +60,14 @@ import {
   NumbersIcon,
   ShowPanelIcon,
   TranslateIcon,
+  KaraokeIcon,
+  SpeedIcon,
+  TimingIcon,
+  StopIcon,
+  LoopIcon,
+  PlayIcon,
+  RevealIcon,
+  ConcealIcon,
   iconSize,
 } from "@/components/ui/icons";
 import d from "./StudyDesk.module.css";
@@ -197,6 +190,7 @@ export default function StudyDesk({
     [speed, setSpeed] = useState("1"),
     [karaokeEnabled, setKaraokeEnabled] = useState(true),
     [audioPlaying, setAudioPlaying] = useState(false),
+    [duration, setDuration] = useState(0),
     [translation, setTranslation] = useState(false),
     [highlight, setHighlight] = useState(true),
     [highlightKeyWords, setHighlightKeyWords] = useState(true),
@@ -254,6 +248,11 @@ export default function StudyDesk({
       if (audio.current) audio.current.playbackRate = rate;
     },
   });
+  // The file's length can arrive before the page hydrates, so its event is missed: read it once.
+  useEffect(() => {
+    const el = audio.current;
+    if (el && el.readyState >= 1 && Number.isFinite(el.duration)) setDuration(el.duration);
+  }, [audioUrl]);
   const hasTimedSubtitles = sentences.some(
     (sentence) => sentence.startTimeMs !== null && sentence.endTimeMs !== null,
   );
@@ -831,7 +830,7 @@ export default function StudyDesk({
       >
         <div className="stack" ref={textColumn}>
           {mode === "listening" && videoId && (
-            <div className="panel">
+            <Surface as="section" material="panel" padding="none" className={d.video}>
               <iframe
                 className="video-player"
                 src={`https://www.youtube-nocookie.com/embed/${videoId}`}
@@ -839,10 +838,10 @@ export default function StudyDesk({
                 allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
-              <p className="small muted">
+              <p className={t.meta}>
                 La vidéo reste indépendante du minutage du texte.
               </p>
-            </div>
+            </Surface>
           )}
           {mode === "listening" && lessonSentences.length > 0 && (
             <LessonVoice
@@ -866,63 +865,101 @@ export default function StudyDesk({
               </p>
             )}
           {audioUrl && mode === "listening" && (
-            <section className="player">
-              <div className="study-player-header">
-                <span className="row small">
-                  <Headphones size={18} /> Écoutez, puis reconstruisez le sens.
+            <Surface
+              as="section"
+              material="panel"
+              padding="none"
+              tint="listening"
+              className={`${d.player} motion-fade-in`}
+              aria-label="Lecteur de la leçon"
+            >
+              <div className={d.playerHead}>
+                <span className={d.playerPrompt}>
+                  <ListenIcon size={iconSize.md} aria-hidden="true" />
+                  Écoutez, puis reconstruisez le sens.
                 </span>
-                <div className="study-audio-controls">
-                  <span
-                    className="study-karaoke-tooltip app-tooltip-trigger"
-                    data-tooltip={
+                <div className={d.playerOptions}>
+                  <ControlButton
+                    size="row"
+                    variant="quiet"
+                    className={d.karaoke}
+                    icon={<KaraokeIcon size={iconSize.md} />}
+                    tooltip={
                       hasTimedSubtitles
                         ? karaokeEnabled
                           ? "Karaoké activé : le texte suit la voix."
                           : "Activer le suivi mot à mot."
                         : "Synchronisation indisponible : cette source ne contient pas de sous-titres minutés."
                     }
+                    aria-label="Karaoké synchronisé"
+                    aria-pressed={karaokeEnabled && hasTimedSubtitles}
+                    aria-disabled={!hasTimedSubtitles || undefined}
+                    onClick={() => {
+                      if (hasTimedSubtitles) setKaraokeEnabled((enabled) => !enabled);
+                    }}
                   >
-                    <button
-                      type="button"
-                      className={`study-karaoke-toggle ${karaokeEnabled && hasTimedSubtitles ? "active" : ""}`}
-                      aria-label="Karaoké synchronisé"
-                      aria-pressed={karaokeEnabled && hasTimedSubtitles}
-                      disabled={!hasTimedSubtitles}
-                      onClick={() => setKaraokeEnabled((enabled) => !enabled)}
-                    >
-                      <Captions size={15} />
-                      <span>Karaoké</span>
-                    </button>
-                  </span>
-                  <label className="row small study-speed-control">
-                    Vitesse
-                    <VisualSelect
-                      aria-label="Vitesse de lecture audio"
+                    Karaoké
+                  </ControlButton>
+                  <span className={d.speed}>
+                    <SpeedIcon size={iconSize.md} aria-hidden="true" />
+                    <span className={d.speedLabel}>Vitesse</span>
+                    <Tabs
+                      size="row"
+                      label="Vitesse de lecture audio"
+                      idPrefix="lesson-speed"
                       value={speed}
-                      onChange={(e) => {
-                        setSpeed(e.target.value);
-                        if (audio.current)
-                          audio.current.playbackRate = Number(e.target.value);
+                      onChange={(next) => {
+                        setSpeed(next);
+                        if (audio.current) audio.current.playbackRate = Number(next);
                       }}
-                    >
-                      {["0.75", "0.85", "1", "1.25"].map((s) => (
-                        <option key={s} value={s}>
-                          {s}×
-                        </option>
-                      ))}
-                    </VisualSelect>
-                  </label>
+                      items={["0.75", "0.85", "1", "1.25"].map((s) => ({
+                        id: s,
+                        label: `${s}×`,
+                        ariaLabel: `Vitesse ${s}×`,
+                      }))}
+                    />
+                  </span>
                 </div>
               </div>
+              <AudioTransport
+                skill="listening"
+                playing={audioPlaying}
+                time={time / 1000}
+                duration={duration}
+                playLabel="Écouter la leçon"
+                onToggle={() => {
+                  const el = audio.current;
+                  if (!el) return;
+                  if (el.paused)
+                    void el.play().catch(() =>
+                      setError(
+                        "Playback could not start. Try the play control or check the source link.",
+                      ),
+                    );
+                  else el.pause();
+                }}
+                onSeek={(seconds) => {
+                  if (!audio.current) return;
+                  audio.current.currentTime = seconds;
+                  setTime(seconds * 1000);
+                }}
+              />
               <audio
                 ref={audio}
-                controls
                 preload="metadata"
                 src={audioUrl}
                 onLoadedMetadata={(event) => {
                   // A new source starts at normal speed; the learner's choice stays.
                   event.currentTarget.playbackRate = Number(speed);
+                  setDuration(event.currentTarget.duration || 0);
                 }}
+                onDurationChange={(event) =>
+                  setDuration(
+                    Number.isFinite(event.currentTarget.duration)
+                      ? event.currentTarget.duration
+                      : 0,
+                  )
+                }
                 onPlay={() => setAudioPlaying(true)}
                 onPause={() => setAudioPlaying(false)}
                 onEnded={() => setAudioPlaying(false)}
@@ -939,28 +976,33 @@ export default function StudyDesk({
                   setTime(el.currentTime * 1000);
                 }}
               />
-              {looping !== null && (
-                <button
-                  className="text-button small"
-                  onClick={() => {
-                    loop.current = null;
-                    setLooping(null);
-                  }}
-                >
-                  Arrêter la répétition · phrase {looping + 1}
-                </button>
-              )}
-              <p className="small muted study-timing-note">
-                <AudioLines size={14} aria-hidden="true" />
-                {timingSource === "voice"
-                  ? "Minutage issu de la voix."
-                  : timingSource === "none"
-                    ? "Cette source ne fournit pas de minutage vérifié."
-                    : timingSource === "ai-estimated"
-                      ? "Minutage estimé par IA : vérifiez-le avec l’audio."
-                      : "Minutage issu des sous-titres."}
-              </p>
-            </section>
+              <div className={d.playerFoot}>
+                <span className={d.timing}>
+                  <TimingIcon size={iconSize.sm} aria-hidden="true" />
+                  {timingSource === "voice"
+                    ? "Minutage issu de la voix."
+                    : timingSource === "none"
+                      ? "Cette source ne fournit pas de minutage vérifié."
+                      : timingSource === "ai-estimated"
+                        ? "Minutage estimé par IA : vérifiez-le avec l’audio."
+                        : "Minutage issu des sous-titres."}
+                </span>
+                {looping !== null && (
+                  <ControlButton
+                    size="row"
+                    variant="quiet"
+                    className="motion-fade-in"
+                    icon={<StopIcon size={iconSize.md} />}
+                    onClick={() => {
+                      loop.current = null;
+                      setLooping(null);
+                    }}
+                  >
+                    Arrêter la répétition · phrase {looping + 1}
+                  </ControlButton>
+                )}
+              </div>
+            </Surface>
           )}
           <Surface
             as="section"
@@ -969,32 +1011,29 @@ export default function StudyDesk({
             className={d.textPanel}
           >
             {mode === "listening" && (
-              <div
-                className="stack"
-                style={{ marginBottom: showTranscript ? 20 : 0 }}
-              >
-                <div className="row between">
-                  <h2>
+              <div className={d.listenHead} data-open={showTranscript || undefined}>
+                <div className={d.listenHeadRow}>
+                  <h2 className={t.panelTitle}>
                     {showTranscript
                       ? "Vérifiez ce que vous avez entendu"
                       : "Laissez l’oreille guider le sens."}
                   </h2>
-                  <button
-                    type="button"
-                    className="study-icon-button app-tooltip-trigger"
-                    data-tooltip={
-                      showTranscript ? "Masquer le texte" : "Afficher le texte"
-                    }
-                    aria-label={
-                      showTranscript ? "Masquer le texte" : "Afficher le texte"
-                    }
+                  <ControlButton
+                    variant="icon"
+                    size="row"
+                    tooltip={showTranscript ? "Masquer le texte" : "Afficher le texte"}
+                    aria-pressed={showTranscript}
                     onClick={() => setShowTranscript(!showTranscript)}
                   >
-                    {showTranscript ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
+                    {showTranscript ? (
+                      <ConcealIcon size={iconSize.md} />
+                    ) : (
+                      <RevealIcon size={iconSize.md} />
+                    )}
+                  </ControlButton>
                 </div>
                 {!showTranscript && (
-                  <p className="small muted">
+                  <p className={t.meta}>
                     Écoutez et répondez au quiz avant d’afficher le texte.
                   </p>
                 )}
@@ -1095,25 +1134,30 @@ export default function StudyDesk({
                         {audioUrl &&
                           mode === "listening" &&
                           s.startTimeMs !== null && (
-                            <>
-                              <button
-                                className="text-button row"
+                            <span className={d.sentencePlay}>
+                              <ControlButton
+                                variant="quiet"
+                                className={d.sentenceTime}
+                                icon={<PlayIcon size={iconSize.xs} />}
+                                tooltip={`Écouter depuis la phrase ${s.orderIndex + 1}`}
                                 onClick={() => seek(s)}
                               >
-                                <Play size={11} />
                                 {Math.floor(s.startTimeMs / 60000)}:
                                 {String(
                                   Math.floor(s.startTimeMs / 1000) % 60,
                                 ).padStart(2, "0")}
-                              </button>
-                              <button
-                                className="text-button"
+                              </ControlButton>
+                              <ControlButton
+                                variant="icon"
+                                className={d.sentenceLoop}
+                                tooltip={`Répéter la phrase ${s.orderIndex + 1}`}
                                 aria-label={`Repeat sentence ${s.orderIndex + 1}`}
+                                aria-pressed={looping === s.orderIndex}
                                 onClick={() => seek(s, true)}
                               >
-                                <Repeat size={12} />
-                              </button>
-                            </>
+                                <LoopIcon size={iconSize.sm} />
+                              </ControlButton>
+                            </span>
                           )}
                       </div>
                       <InteractiveText
@@ -1276,18 +1320,33 @@ export default function StudyDesk({
               </header>
             )}
             {!showTranscript ? (
-              <div className="practice-card">
-                <span className="eyebrow">STRATÉGIE D’ÉCOUTE</span>
-                <h3>
-                  Saisir l’idée,
-                  <br />
-                  puis le détail.
-                </h3>
-                <p>
-                  À la première écoute, identifiez le sujet et l’intention. À la
-                  deuxième, repérez les faits qui justifient vos réponses.
-                </p>
-              </div>
+              <Surface
+                as="section"
+                material="panel"
+                padding="none"
+                className={`${d.strategy} motion-fade-in`}
+                aria-label="Stratégie d’écoute"
+              >
+                <span className={d.strategyKicker}>
+                  <SkillMark skill="listening" size="sm" />
+                  <span className={t.label}>Stratégie d’écoute</span>
+                </span>
+                <h3 className={t.panelTitle}>Saisir l’idée, puis le détail.</h3>
+                <ol className={d.strategySteps}>
+                  <li>
+                    <span className={d.strategyNumber}>1</span>
+                    <span className={t.meta}>
+                      À la première écoute, identifiez le sujet et l’intention.
+                    </span>
+                  </li>
+                  <li>
+                    <span className={d.strategyNumber}>2</span>
+                    <span className={t.meta}>
+                      À la deuxième, repérez les faits qui justifient vos réponses.
+                    </span>
+                  </li>
+                </ol>
+              </Surface>
             ) : (
               <>
                 {layout !== "focus" && (

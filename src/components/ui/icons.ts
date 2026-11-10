@@ -4,6 +4,13 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  Captions,
+  CaptionsOff,
+  Focus,
+  NotebookPen,
+  Repeat,
+  StepBack,
+  Timer,
   CircleCheck,
   GraduationCap,
   Megaphone,
@@ -331,6 +338,16 @@ export const HidePanelIcon = PanelRightClose;
 export const ShowPanelIcon = PanelRightOpen;
 /** Keep a word of the lesson in my vocabulary; once kept it shows SavedWordIcon. */
 export const SaveWordIcon = BookmarkPlus;
+
+/* 12.3, listening: the player's timing, a sentence or exchange on repeat, the transcript, going back
+ * one line, showing only the line being spoken, and listening notes. */
+export const TimingIcon = Timer;
+export const LoopIcon = Repeat;
+export const TranscriptIcon = Captions;
+export const HideTranscriptIcon = CaptionsOff;
+export const PreviousLineIcon = StepBack;
+export const CurrentLineIcon = Focus;
+export const ListeningNotesIcon = NotebookPen;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

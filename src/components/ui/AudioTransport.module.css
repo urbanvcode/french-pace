@@ -1,0 +1,101 @@
+/* The shared audio player face (12.3). Everything at the row height; the accent is the competence's
+ * colour from `data-tint` (materials.css sets --panel-tint), or the neutral action without one. */
+.transport {
+  --transport-accent: var(--panel-tint, var(--action));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The play button: round, in the competence's colour, never charcoal. Solid while it plays. */
+.play.play {
+  flex: none;
+  border-color: color-mix(in srgb, var(--transport-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--transport-accent) 14%, var(--surface-card));
+  color: var(--transport-accent);
+  transition:
+    background var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+.play.play:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--transport-accent) 22%, var(--surface-card));
+}
+.play.play:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.transport[data-playing] .play.play,
+.transport[data-playing] .play.play:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--transport-accent);
+  color: var(--surface-card);
+}
+:global(html[data-theme="dark"]) .play.play {
+  border-color: color-mix(in srgb, var(--transport-accent) 36%, transparent) !important;
+  background: color-mix(in srgb, var(--transport-accent) 18%, var(--surface-card)) !important;
+  color: var(--transport-accent) !important;
+}
+:global(html[data-theme="dark"]) .transport[data-playing] .play.play {
+  border-color: transparent !important;
+  background: var(--transport-accent) !important;
+  color: var(--surface-page) !important;
+}
+/* The triangle sits a hair right so it looks centred. */
+.playGlyph {
+  translate: 1px 0;
+}
+
+.steps {
+  flex: none;
+}
+
+/* The bar between the two times takes the room left. */
+.timeline {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--control-row-h);
+}
+.time {
+  flex: none;
+  min-width: 4ch;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.time:last-child {
+  text-align: right;
+}
+.seek {
+  flex: 1;
+  min-width: 0;
+  --action: var(--transport-accent);
+}
+
+/* The sound bars hold their place so nothing shifts when they come and go. */
+.bars {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-lg);
+  color: var(--transport-accent);
+}
+
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 560px) {
+  .timeline {
+    flex-basis: 100%;
+    order: 3;
+  }
+}
