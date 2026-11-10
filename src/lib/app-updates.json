@@ -1,4 +1,8 @@
 {
+  "1.7.16+8": [
+    "Survol des mots : plus rapide, la bonne phrase, et une ligne de grammaire juste (article ou pronom, COD, COI, en, y, locutions).",
+    "La bulle d’un mot apparaît nettement, sans texte visible derrière, et glisse d’un mot à l’autre."
+  ],
   "1.7.16+7": [
     "Nouvelles pages Écoute, Lecture et Écriture : reprenez où vous en étiez, voyez ce qui est fait, filtrez plus clairement."
   ],
