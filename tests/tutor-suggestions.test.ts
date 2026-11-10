@@ -227,6 +227,7 @@ test("a turn whose model sends no next steps still gets them, from the fallback,
 import { readReply, replyToText } from "../src/lib/tutor/parts";
 import { replyLimits } from "../src/lib/tutor/prompt";
 import { shuffled } from "../src/lib/tutor/shuffle";
+import { splitForm, stemOf } from "../src/lib/tutor/conjugation";
 
 const limits = { maxParts: 8, learnerText: "Bonjour" };
 
@@ -302,4 +303,16 @@ test("in a scene, lines written as steps become choices, and a step repeating a 
   assert.deepEqual(both.choices, lines);
   assert.ok(both.steps.every((step) => step.kind !== "reply" || !lines.includes(step.text)));
   assert.ok(both.steps.length >= 2);
+});
+
+test("a conjugated form shows its pronoun, its auxiliary, and in colour what changes", () => {
+  assert.equal(stemOf("arriver"), "arriv");
+  assert.equal(stemOf("se lever"), "lev");
+  assert.equal(stemOf("finir"), "fin");
+  assert.deepEqual(splitForm("je suis arrivé(e)", "arriv"), { pronoun: "je", helper: "suis", stem: "arriv", ending: "é(e)", irregular: false });
+  assert.deepEqual(splitForm("nous allons", stemOf("aller")), { pronoun: "nous", helper: "", stem: "all", ending: "ons", irregular: false });
+  assert.deepEqual(splitForm("je vais", stemOf("aller")), { pronoun: "je", helper: "", stem: "", ending: "vais", irregular: true });
+  assert.deepEqual(splitForm("j’irai", stemOf("aller")), { pronoun: "j’", helper: "", stem: "", ending: "irai", irregular: true });
+  assert.deepEqual(splitForm("que tu finisses", "fin"), { pronoun: "que tu", helper: "", stem: "fin", ending: "isses", irregular: false });
+  assert.equal(splitForm("il/elle se lève", "lev").helper, "se");
 });

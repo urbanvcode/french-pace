@@ -34,6 +34,7 @@ import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
 import { runTutorAction, safeHref, type TutorActionResult } from "@/lib/tutor/actions";
 import { exerciseActions, type TutorAction, type TutorPart } from "@/lib/tutor/parts";
+import { splitForm, stemOf } from "@/lib/tutor/conjugation";
 import { MatchPart, OrderPart } from "./Practice";
 import { hasSentence, readableText } from "./readable-text";
 import s from "./parts.module.css";
@@ -414,22 +415,54 @@ function PartView({ part, onAction }: { part: TutorPart; onAction: OnTutorAction
             {part.meaning && <span className={s.quiet}>{part.meaning}</span>}
           </div>
           <div className={s.conjugation} data-tenses={part.tenses.length}>
-            {part.tenses.map((tense) => (
-              <div key={tense.tense} className={s.tense}>
+            {part.tenses.map((tense, tenseIndex) => (
+              <section key={tense.tense} className={s.tense} aria-label={`${part.verb}, ${tense.tense}`}>
                 <div className={s.tenseHead}>
-                  <span>{tense.tense}</span>
+                  <span className={s.tenseName}>{tense.tense}</span>
                   <ListenButton text={tense.forms.join(", ")} what={`le ${tense.tense}`} />
                 </div>
                 <ol className={s.forms}>
-                  {tense.forms.map((form, index) => (
-                    <li key={index}>
-                      <Words text={form} context={`${part.verb}, ${tense.tense}`} />
-                    </li>
-                  ))}
+                  {tense.forms.map((form, index) => {
+                    const { pronoun, helper, stem, ending, irregular } = splitForm(form, stemOf(part.verb));
+                    return (
+                      <li
+                        key={index}
+                        className={`${s.formRow} motion-enter`}
+                        style={{ "--motion-order": tenseIndex * 2 + index } as CSSProperties}
+                        aria-label={form}
+                      >
+                        <span className={s.formPronoun} aria-hidden="true">{pronoun}</span>
+                        <span className={s.formVerb} aria-hidden="true">
+                          {helper && <span className={s.formHelper}>{helper} </span>}
+                          {stem}
+                          <mark className={s.formEnding} data-irregular={irregular || undefined}>
+                            {ending}
+                          </mark>
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ol>
-              </div>
+              </section>
             ))}
           </div>
+          {(() => {
+            const forms = part.tenses.flatMap((tense) => tense.forms.map((form) => splitForm(form, stemOf(part.verb))));
+            return (
+              <p className={s.conjugationKey}>
+                <span className={s.formEnding}>terminaison</span>
+                {forms.some((form) => form.irregular) && (
+                  <>
+                    {" "}
+                    <span className={s.formEnding} data-irregular>
+                      forme irrégulière
+                    </span>
+                  </>
+                )}
+                {forms.some((form) => form.helper) && <> · auxiliaire en gras</>}
+              </p>
+            );
+          })()}
           {part.note && (
             <p className={s.quiet}>
               <Words text={part.note} />

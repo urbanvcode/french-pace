@@ -383,27 +383,35 @@
   text-align: left;
 }
 
-/* Conjugation: the six persons under each tense, up to three side by side. */
+/* Conjugation: each tense on its own soft block in the grammar tone, the six persons in two
+ * columns (pronoun, verb), and what changes in colour. */
 .conjugation {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
 }
 .tense {
+  --tense-tone: var(--skill-grammar);
   display: grid;
   align-content: start;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tense-tone) var(--panel-tint-share), var(--surface-card));
 }
 .tenseHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-bottom: var(--space-1);
-  border-bottom: 1px solid var(--line);
-  color: var(--ink-muted);
+}
+.tenseName {
+  padding: 2px var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tense-tone) calc(var(--tint-share) * 1.6), var(--surface-card));
+  color: var(--ink);
   font-size: var(--type-sm);
-  font-weight: 500;
+  font-weight: 600;
 }
 .forms {
   display: grid;
@@ -411,9 +419,60 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.formRow {
+  display: grid;
+  grid-template-columns: minmax(3.2em, max-content) 1fr;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 3px var(--space-2);
+  border-radius: var(--r-xs);
+  font-size: var(--type-base);
+  line-height: 1.45;
+  transition: background var(--motion-base);
+}
+.formRow:hover {
+  background: color-mix(in srgb, var(--tense-tone) var(--tint-share), transparent);
+}
+.formPronoun {
+  color: var(--ink-muted);
+  text-align: right;
+}
+.formVerb {
   color: var(--ink);
-  font-size: var(--type-md);
-  line-height: 1.5;
+}
+.formHelper {
+  font-weight: 600;
+}
+/* What changes: the ending, or the whole verb when it's irregular. Never green. */
+.formEnding {
+  padding: 0 2px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tense-tone, var(--skill-grammar)) calc(var(--tint-share) * 2.4), transparent);
+  color: var(--ink);
+  font-weight: 700;
+}
+.formEnding:empty {
+  display: none;
+}
+.conjugationKey {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.conjugationKey .formEnding {
+  --tense-tone: var(--skill-grammar);
+  font-weight: 600;
+}
+/* A form that doesn't follow the stem: the whole verb, in its own tone. */
+.formEnding[data-irregular] {
+  --tense-tone: var(--skill-vocabulary);
+}
+.conjugationKey .formEnding[data-irregular] {
+  --tense-tone: var(--skill-vocabulary);
+}
+:global(html[data-theme="dark"]) .formEnding {
+  color: var(--ink) !important;
 }
 
 /* Role-play: the character's line, with who says it. */
