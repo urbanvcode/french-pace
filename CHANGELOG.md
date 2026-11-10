@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+2 — 2026-11-10 · Development
+
+- A missing page or a page that fails to load now shows a calm message in French with clear ways back: home, the Planifier, or your lessons, and « Réessayer » when something failed.
+- « Rechercher partout » is cleaner: named filters you can read at a glance, results as simple rows you can click anywhere, and creating something asks for its level, competence and length with simple choices.
+- Selecting text shows a compact floating bar (Écouter, Expliquer, Traduire, and more), with the quick translation just below it.
+- Attaching an audio file to a new lesson uses one clear button, with the chosen file shown and easy to remove.
+- The page footer is new, and a finished job's mark uses the flag colours.
+
 ## 1.7.16+1 — 2026-11-10 · Development
 
 - Practice exam time is now saved with your attempt, so it carries over between browsers and after a reload, and a paused practice stays paused.
