@@ -1,4 +1,8 @@
 {
+  "1.7.16+9": [
+    "Activités : des cartes à la couleur de chaque compétence, une vraie liste, des filtres visibles, une création plus claire.",
+    "Planifier : la disposition que vous connaissez (Aujourd’hui, Semaine, Mois, À rattraper), dans le nouveau style."
+  ],
   "1.7.16+8": [
     "Survol des mots : plus rapide, la bonne phrase, et une ligne de grammaire juste (article ou pronom, COD, COI, en, y, locutions).",
     "La bulle d’un mot apparaît nettement, sans texte visible derrière, et glisse d’un mot à l’autre."
