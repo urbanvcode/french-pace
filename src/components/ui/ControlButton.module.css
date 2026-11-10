@@ -190,6 +190,15 @@
   min-height: var(--control-row-h);
   padding: 0;
 }
+/* Inline size (12.6): an icon tool set inside a line of text (listen, translate, add a word), smaller
+   than any control of the screen so the line keeps its reading rhythm. Also inside a capsule. */
+.control.icon.inline,
+.group .icon.inline {
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  min-height: var(--control-inline-icon);
+  padding: 0;
+}
 /* A capsule sitting on glass paints nothing of its own, so the glass shows through. */
 .bare {
   padding: 0;

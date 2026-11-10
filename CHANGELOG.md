@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+13 — 2026-11-10 · Development
+
+- Expression orale has a new look in its purple: the three ways to practise as cards with one round button, and your library with what's left, what's done, search and filters, like the other competences.
+- « Préparer ce que je dis » is cleaner: choose the exam, task, level and length with clear tabs and cards that show a check when chosen.
+- Every activity opens on a compact head: its competence, title and stage on one line, with « Consigne » opening the instructions in place.
+- A speaking activity shows its four stages as one bar, and its side panel brings together the person you talk to, your task and four sections you can open and close: mission, expressions, grammar and vocabulary.
+
+## 1.7.16+12 — 2026-11-10 · Development
+
+- Listening questions get two more automatic checks before you see them: a sorting question whose boxes are only steps (« D’abord », « Ensuite », « Enfin ») is rewritten as a proper order question, and a question may no longer name someone the recording never mentions.
+
 ## 1.7.16+11 — 2026-11-10 · Development
 
 - A finished reading or exam series opens on a clearer « Votre bilan »: your score as a ring in the competence's colour, with how many answers were right, wrong or left blank, and the estimated CECR and NCLC beside it; a short animation marks the moment you hand in.

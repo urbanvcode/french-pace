@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AudioLines,
-  BookOpenText,
-  UserRound,
-} from "lucide-react";
-import {
+  ExpressionIcon,
+  HintIcon,
+  PremiumVoiceIcon,
+  iconSize,
   LoadingIcon,
   PlayIcon,
   RefreshIcon,
@@ -19,6 +18,11 @@ import {
 } from "@/components/ui/icons";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import Surface from "@/components/ui/Surface";
+import PageWash from "@/components/ui/PageWash";
+import SoundBars from "@/components/ui/SoundBars";
+import t from "@/components/ui/Type.module.css";
+import { SpeakingHeadDetail } from "./speaking/SpeakingHeadDetail";
 import QuotedText from "@/components/ui/QuotedText";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { premiumSpend } from "@/lib/audio/premium-flow";
@@ -505,6 +509,33 @@ export default function SpeakingActivityPlayer({
       ? "Bilan"
       : steps.find((step) => step.id === view)?.label;
 
+  const partnerSpeaking =
+    live.audio?.speaker === partnerName ||
+    (audio.active !== null && script[audio.active]?.speakerId === "partner");
+  // The person in the scene, as the first row of the rail's one panel.
+  const personaRow = (
+    <div className={s.personaRow}>
+      <span className={`${s.personaSmall} ${exercise.partner ? "" : s.personaSolo}`}>
+        {exercise.partner ? (
+          <ListeningAvatar small seed={`${attempt.id}:partner`} gender={partnerGender} speaking={partnerSpeaking} />
+        ) : (
+          <RecordIcon size={iconSize.lg} aria-hidden="true" />
+        )}
+      </span>
+      <span className={s.personaRowText}>
+        <span className={t.label}>{exercise.partner ? "Dans la scène" : "Prise de parole seule"}</span>
+        <strong className={s.personaName}>
+          {exercise.partner ? partnerName : "Vous"}
+          {exercise.partner && partnerSpeaking && <SoundBars />}
+        </strong>
+        <span className={t.meta}>
+          {exercise.partner
+            ? exercise.partner.role || "Votre interlocuteur"
+            : `${duration(spec.timeSec)} pour développer votre propos`}
+        </span>
+      </span>
+    </div>
+  );
   return (
     <ConversationContext.Provider
       value={{
@@ -535,25 +566,15 @@ export default function SpeakingActivityPlayer({
       }}
     >
       <section className={s.oral} aria-label="Atelier d’expression orale">
+        {/* The open activity is one competence, so its wash covers the list's flag wash (the user, 12.6). */}
+        <PageWash skill="speaking" />
+        {/* The stages as one bar across the page; the task line and mission live in the rail (12.6, « C »). */}
         <header className={s.top}>
-          <div className={s.heading}>
-            <div className={s.chips}>
-              <RecordIcon size={14} aria-hidden="true" />
-              <span>
-                {spec.examLabel} · {spec.label}
-              </span>
-              <span className={s.chip}>{attempt.activity.cefrLevel || "B1"}</span>
-              <span className={s.chip}>
-                <DurationIcon size={10} aria-hidden="true" /> {duration(spec.timeSec)}{" "}
-                de parole
-              </span>
-            </div>
-            <p>
-              <QuotedText text={exercise.activityMission} />
-            </p>
-          </div>
           <div className={s.steps}>
-          <ol
+          <Surface
+            as="ol"
+            material="panel"
+            padding="none"
             className={s.stepper}
             aria-label="Étapes de l’atelier"
             aria-describedby={!built && !completed ? "oral-steps-hint" : undefined}
@@ -572,12 +593,12 @@ export default function SpeakingActivityPlayer({
                   >
                     <span className={`${s.stepNumber} ${done ? s.stepDone : ""}`}>
                       {done && view !== step.id ? (
-                        <CorrectIcon size={12} aria-label="terminé" />
+                        <CorrectIcon size={iconSize.xs} aria-label="terminé" />
                       ) : (
                         index + 1
                       )}
                     </span>
-                    {step.label}
+                    <span className={s.stepLabel}>{step.label}</span>
                   </SurfaceButton>
                 </li>
               );
@@ -589,13 +610,13 @@ export default function SpeakingActivityPlayer({
                   onClick={() => open("summary")}
                 >
                   <span className={s.stepNumber}>
-                    <CorrectIcon size={12} aria-hidden="true" />
+                    <CorrectIcon size={iconSize.xs} aria-hidden="true" />
                   </span>
                   Bilan
                 </SurfaceButton>
               </li>
             )}
-          </ol>
+          </Surface>
           {!built && !completed && (
             <small id="oral-steps-hint" className={s.stepsHint}>
               Les étapes 2 à 4 s’ouvrent quand vos {exercise.turns.length}{" "}
@@ -609,7 +630,7 @@ export default function SpeakingActivityPlayer({
           <p role="alert" className={s.error}>
             {error}
             <ControlButton
-              icon={<RefreshIcon size={14} />}
+              icon={<RefreshIcon size={iconSize.sm} />}
               disabled={saving}
               onClick={() => void save(progressRef.current).catch(() => {})}
             >
@@ -619,10 +640,10 @@ export default function SpeakingActivityPlayer({
         )}
 
         <div className={s.workspace}>
-          <div className={s.card}>
+          <Surface material="panel" padding="none" className={s.card}>
             <div className={s.cardHead}>
               <span>
-                <RecordIcon size={15} aria-hidden="true" /> {stageTitle}
+                <RecordIcon size={iconSize.md} aria-hidden="true" /> {stageTitle}
               </span>
               <div className={s.headTools}>
                 <small role="status">
@@ -644,7 +665,7 @@ export default function SpeakingActivityPlayer({
                     aria-controls="oral-phrases"
                     onClick={() => setPhrasesInline(!phrasesInline)}
                   >
-                    <BookOpenText size={16} />
+                    <ExpressionIcon size={iconSize.md} />
                   </ControlButton>
                 </ControlGroup>
                 <ControlGroup
@@ -661,7 +682,7 @@ export default function SpeakingActivityPlayer({
                     aria-pressed={voice === "app"}
                     onClick={() => chooseVoice("app")}
                   >
-                    <ListenIcon size={16} />
+                    <ListenIcon size={iconSize.md} />
                   </ControlButton>
                   <ControlButton
                     variant="icon"
@@ -670,7 +691,7 @@ export default function SpeakingActivityPlayer({
                     aria-pressed={voice === "eleven"}
                     onClick={() => chooseVoice("eleven")}
                   >
-                    <AiIcon size={16} />
+                    <AiIcon size={iconSize.md} />
                   </ControlButton>
                   {/* The studio keeps its slot and slides open, so nothing jumps. */}
                   <span
@@ -709,7 +730,7 @@ export default function SpeakingActivityPlayer({
                   disabled={recording}
                   onClick={() => void recordMissing()}
                 >
-                  {recording ? <LoadingIcon size={14} className="motion-turn" /> : <AudioLines size={14} />}
+                  {recording ? <LoadingIcon size={iconSize.sm} className="motion-turn" /> : <PremiumVoiceIcon size={iconSize.sm} />}
                   {recording
                     ? "Enregistrement…"
                     : `Les enregistrer · ≈ ${missingCharacters} crédits`}
@@ -847,7 +868,7 @@ export default function SpeakingActivityPlayer({
                   )}
                   {feedback.nextStep && (
                     <p className={s.tip}>
-                      <UserRound size={16} aria-hidden="true" />
+                      <HintIcon size={iconSize.md} aria-hidden="true" />
                       <QuotedText text={feedback.nextStep} />
                     </p>
                   )}
@@ -898,7 +919,7 @@ export default function SpeakingActivityPlayer({
                           .catch(() => setCopied(false));
                       }}
                     >
-                      {copied ? <CorrectIcon size={15} /> : <CopyIcon size={15} />}
+                      {copied ? <CorrectIcon size={iconSize.md} /> : <CopyIcon size={iconSize.md} />}
                       {copied ? "Script copié" : "Copier mon script"}
                     </ControlButton>
                   </div>
@@ -942,7 +963,7 @@ export default function SpeakingActivityPlayer({
                 <div className={s.foot}>
                   <span>Rejouez la scène quand vous voulez.</span>
                   <ControlButton
-                    icon={<PlayIcon size={14} />}
+                    icon={<PlayIcon size={iconSize.sm} />}
                     onClick={() => open("roleplay")}
                   >
                     Jouer la scène
@@ -950,41 +971,12 @@ export default function SpeakingActivityPlayer({
                 </div>
               </>
             )}
-          </div>
+          </Surface>
 
           <aside className={s.rail} aria-label="Repères de la scène">
-            <div className={`${s.railCard} ${s.persona}`}>
-              <div
-                className={`${s.personaStage} ${exercise.partner ? "" : s.personaSolo}`}
-              >
-                <span className={s.personaLabel}>
-                  {exercise.partner ? "Dans la scène" : "Prise de parole seule"}
-                </span>
-                {exercise.partner ? (
-                  <ListeningAvatar
-                    seed={`${attempt.id}:partner`}
-                    gender={partnerGender}
-                    speaking={
-                      live.audio?.speaker === partnerName ||
-                      (audio.active !== null &&
-                        script[audio.active]?.speakerId === "partner")
-                    }
-                  />
-                ) : (
-                  <RecordIcon aria-hidden="true" />
-                )}
-              </div>
-              <div className={s.personaText}>
-                <strong>{exercise.partner ? partnerName : "Vous"}</strong>
-                <span>
-                  {exercise.partner
-                    ? exercise.partner.role || "Votre interlocuteur"
-                    : `${duration(spec.timeSec)} pour développer votre propos`}
-                </span>
-              </div>
-            </div>
-
             <SideCard
+              persona={personaRow}
+              intro={<SpeakingHeadDetail exercise={exercise} level={attempt.activity.cefrLevel || "B1"} />}
               exercise={exercise}
               tab={railTab}
               onTab={setRailTab}

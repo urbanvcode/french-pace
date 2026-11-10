@@ -1,4 +1,6 @@
 import { test, expect, whenHydrated, type Page } from "./fixtures";
+import { expectConformance } from "./design-conformance";
+import { measureTextContrast } from "./text-contrast";
 import { db } from "../../src/lib/db";
 import {
   speakingActivity,
@@ -19,7 +21,12 @@ const shots = ".tmp-ui/speaking-rebuild";
 
 async function mockSpeaking(
   page: Page,
-  { readyAudio = false, optionClips = false } = {},
+  {
+    readyAudio = false,
+    optionClips = false,
+    built = false,
+    finished = false,
+  }: { readyAudio?: boolean; optionClips?: boolean; built?: boolean; finished?: boolean } = {},
 ) {
   const wave = Buffer.alloc(3244);
   wave.write("RIFF", 0);
@@ -38,6 +45,18 @@ async function mockSpeaking(
   let progress = emptySpeakingProgress(exercise),
     revision = 0,
     completed = false;
+  // 12.6: open with every moment settled (all four stages open), or finished (the Bilan).
+  if (built || finished)
+    progress = {
+      ...progress,
+      turns: exercise.turns.map((turn, index) => ({
+        ...progress.turns[index],
+        tried: [modelOptionIndex(turn)],
+        revealed: true,
+        spoken: true,
+      })),
+    };
+  if (finished) completed = true;
   let created: Record<string, unknown> | null = null;
   let saves = 0,
     audioRequests = 0,
@@ -322,6 +341,9 @@ async function theme(page: Page, value: "light" | "dark") {
       "frenchprep:appearance",
       JSON.stringify({ theme: value, accent: "green" }),
     );
+    // The compact menu, for the room: since 12.20 a computer has no « Masquer la barre latérale »
+    // (that button is the phone drawer's); the choice lives in Réglages and in this key.
+    localStorage.setItem("frenchprep:sidebar-hidden", "true");
   }, value);
 }
 
@@ -339,9 +361,6 @@ test.describe("speaking workshop in Épuré", () => {
       await page.goto(
         "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2",
       );
-      await page
-        .getByRole("button", { name: "Masquer la barre latérale", exact: true })
-        .click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
       const oral = page.getByRole("region", {
         name: "Atelier d’expression orale",
@@ -384,13 +403,13 @@ test.describe("speaking workshop in Épuré", () => {
       ).toHaveAttribute("aria-pressed", "true");
       // Mission and expressions share one card with tabs.
       await expect(
-        oral.getByRole("tab", { name: "Mission", exact: true }),
-      ).toHaveAttribute("aria-selected", "true");
+        oral.getByRole("button", { name: "Votre mission", exact: true }),
+      ).toHaveAttribute("aria-expanded", "true");
       await expect(oral.getByText("Votre objectif", { exact: true })).toBeVisible();
       await oral
         .getByRole("complementary", { name: "Repères de la scène" })
         .screenshot({ path: `${shots}/rail-mission-${mode}.png` });
-      await oral.getByRole("tab", { name: "Expressions", exact: true }).click();
+      await oral.getByRole("button", { name: "Expressions de la scène", exact: true }).click();
       await oral
         .getByRole("complementary", { name: "Repères de la scène" })
         .screenshot({ path: `${shots}/rail-expressions-${mode}.png` });
@@ -489,7 +508,7 @@ test.describe("speaking workshop in Épuré", () => {
       const side = oral.getByRole("complementary", {
         name: "Repères de la scène",
       });
-      await side.getByRole("tab", { name: "Grammaire", exact: true }).click();
+      await side.getByRole("button", { name: "Grammaire", exact: true }).click();
       await side
         .getByRole("button", { name: "Analyser l’activité", exact: true })
         .click();
@@ -498,7 +517,7 @@ test.describe("speaking workshop in Épuré", () => {
       ).toBeVisible();
       await expect(oral.locator("mark.grammar-highlight").first()).toBeVisible();
       await side.screenshot({ path: `${shots}/rail-grammar-${mode}.png` });
-      await side.getByRole("tab", { name: "Vocabulaire", exact: true }).click();
+      await side.getByRole("button", { name: "Vocabulaire", exact: true }).click();
       // One translation (on request), a short French explanation, and + to
       // save the word with a full card.
       await expect(side.getByText("workshop", { exact: true })).toHaveCount(0);
@@ -898,9 +917,6 @@ test.describe("speaking workshop in Épuré", () => {
       await theme(page, mode);
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto("/speaking");
-      await page
-        .getByRole("button", { name: "Masquer la barre latérale", exact: true })
-        .click();
       await page.mouse.move(1300, 200);
       await expect(
         page.getByRole("link", { name: /Préparer ce que je dis/ }),
@@ -937,15 +953,12 @@ test.describe("speaking workshop in Épuré", () => {
       });
       try {
         await page.goto("/speaking?mode=script");
-        await page
-          .getByRole("button", { name: "Masquer la barre latérale", exact: true })
-          .click();
         await expect(
           page.getByRole("heading", { name: "Préparer ce que je dis." }),
         ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "TEF Canada", exact: true }),
-        ).toHaveAttribute("aria-pressed", "true");
+          page.getByRole("tab", { name: "TEF Canada", exact: true }),
+        ).toHaveAttribute("aria-selected", "true");
         await page
           .getByRole("button", { name: /^Section B · Présenter et convaincre/ })
           .click();
@@ -965,4 +978,140 @@ test.describe("speaking workshop in Épuré", () => {
         await db.studySchedule.delete({ where: { id: schedule.id } });
       }
     });
+});
+
+/* 12.6: the three speaking screens on the design language: the landing, « Préparer ce que je dis »
+ * and the activity with its head, stage bar and scene rail. Conformance in light and dark, contrast at
+ * 4.5, five widths with no sideways scroll, reduced motion. */
+test.describe("Expression orale on the design language (12.6)", () => {
+  const PLAYER = "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2";
+  const studio = '[aria-label="Mission planifiée"]';
+  const screens: Array<{ name: string; url: string; scope: string[]; mock: { built?: boolean } }> = [
+    { name: "landing", url: "/speaking", scope: ['[data-page="speaking-landing"]'], mock: {} },
+    { name: "script mode", url: "/speaking?mode=script", scope: ['[data-page="speaking-script"]'], mock: {} },
+    { name: "activity", url: PLAYER, scope: [studio], mock: { built: true } },
+  ];
+
+  async function show(page: Page, url: string, mode: "light" | "dark", width = 1440, mock = {}) {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await mockSpeaking(page, mock);
+    await theme(page, mode);
+    await page.setViewportSize({ width, height: width > 500 ? 1000 : 844 });
+    await page.goto(url);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
+    await page.addStyleTag({ content: "[data-tutor-launcher], nextjs-portal { display: none !important; }" });
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1400);
+    return errors;
+  }
+  const stage = (page: Page, name: string) =>
+    page.getByRole("list", { name: "Étapes de l’atelier" }).getByRole("button", { name: new RegExp(name) });
+
+  for (const mode of ["light", "dark"] as const) {
+    test(`landing and script mode hold the design language in ${mode}`, async ({ page }) => {
+      const errors = await show(page, "/speaking", mode);
+      await expect(page.getByRole("heading", { name: "Parler, dialoguer, progresser." })).toBeVisible();
+      await expectConformance(page, screens[0].scope, [
+        { name: "at rest" },
+        { name: "a way to practise hovered", open: (p) => p.getByRole("link", { name: /Conversation libre/ }).hover() },
+      ]);
+      await page.goto("/speaking?mode=script");
+      await page.waitForTimeout(1200);
+      await expectConformance(page, screens[1].scope, [
+        { name: "at rest" },
+        { name: "TEF chosen", open: (p) => p.getByRole("tab", { name: "TEF Canada", exact: true }).click() },
+        { name: "another task chosen", open: (p) => p.getByRole("button", { name: /^Section B/ }).click() },
+        { name: "a theme typed", open: (p) => p.getByLabel("Un thème (facultatif)").fill("Un club de sport") },
+      ]);
+      expect(errors).toEqual([]);
+    });
+
+    test(`the activity's head, stages and rail hold the design language in ${mode}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const errors = await show(page, PLAYER, mode, 1440, { built: true });
+      const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+      await expect(oral).toBeVisible();
+      const rail = oral.getByRole("complementary", { name: "Repères de la scène" });
+      await expectConformance(page, [studio], [
+        { name: "Apprendre" },
+        {
+          name: "the brief open in the head",
+          open: (p) => p.getByRole("button", { name: "Consigne et objectifs" }).click(),
+          close: (p) => p.getByRole("button", { name: "Consigne et objectifs" }).click(),
+        },
+        { name: "the expressions section", open: () => rail.getByRole("button", { name: "Expressions de la scène" }).click() },
+        { name: "Répéter", open: (p) => stage(p, "Répéter").click() },
+        { name: "Jouer la scène", open: (p) => stage(p, "Jouer la scène").click() },
+        { name: "Simuler", open: (p) => stage(p, "Simuler").click() },
+      ]);
+      // A second click closes the open section: all four can be closed.
+      const phrases = rail.getByRole("button", { name: "Expressions de la scène" });
+      await expect(phrases).toHaveAttribute("aria-expanded", "true");
+      await phrases.click();
+      await expect(phrases).toHaveAttribute("aria-expanded", "false");
+      await expect(rail.locator("#oral-tab-panel")).toHaveCount(0);
+      await phrases.click();
+      await expect(phrases).toHaveAttribute("aria-expanded", "true");
+      // The brief unfolds inside the head, and nothing in the activity is uppercase.
+      await page.getByRole("button", { name: "Consigne et objectifs" }).click();
+      await expect(page.locator(`${studio} header`).first().getByText("La consigne")).toBeVisible();
+      expect(
+        await page
+          .locator(studio)
+          .evaluate(
+            (root) =>
+              [...root.querySelectorAll("*")].filter(
+                (el) => getComputedStyle(el).textTransform === "uppercase" && el.textContent?.trim(),
+              ).length,
+          ),
+      ).toBe(0);
+      expect(errors).toEqual([]);
+    });
+
+    test(`the finished activity's Bilan in ${mode}`, async ({ page }) => {
+      await show(page, PLAYER, mode, 1440, { finished: true });
+      await stage(page, "Bilan").click();
+      await expect(page.getByText("moments trouvés du premier coup")).toBeVisible();
+      await expectConformance(page, [studio], [{ name: "Bilan" }]);
+    });
+
+    for (const width of [1440, 390])
+      test(`contrast at 4.5 on the three screens, ${mode} ${width}`, async ({ page }) => {
+        const low: string[] = [];
+        for (const screen of screens) {
+          await show(page, screen.url, mode, width, screen.mock);
+          const readings = await measureTextContrast(page, screen.scope);
+          expect(readings.length, screen.name).toBeGreaterThan(5);
+          for (const reading of readings)
+            if (reading.ratio < reading.needs) low.push(`${screen.name}: « ${reading.text} » ${reading.ratio}`);
+        }
+        expect(low).toEqual([]);
+      });
+  }
+
+  for (const width of [1440, 1024, 768, 664, 390])
+    test(`${width}: no sideways scroll on the three screens`, async ({ page }) => {
+      for (const screen of screens) {
+        await show(page, screen.url, "light", width, screen.mock);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(wide, screen.name).toBeLessThanOrEqual(0);
+      }
+    });
+
+  test("reduced motion: the screens look finished", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const screen of screens) {
+      await show(page, screen.url, "light", 1440, screen.mock);
+      const faded = await page
+        .locator(screen.scope[0])
+        .evaluate(
+          (root) =>
+            [...root.querySelectorAll(".motion-enter, .motion-unfold")].filter(
+              (el) => Number(getComputedStyle(el).opacity) < 1,
+            ).length,
+        );
+      expect(faded, screen.name).toBe(0);
+    }
+  });
 });

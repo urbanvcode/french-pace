@@ -14,6 +14,7 @@ import type { PartRunContext, RecipePart } from "../engine/recipe";
 import { REVIEW_PART, questionReviewPart } from "./question-review";
 import { questionsPart } from "./questions";
 import { missionForClick } from "./listening-prompts";
+import { documentWords, missingNames, NAME_NOT_IN_DOCUMENT_MESSAGE, SORTING_AS_ORDER_MESSAGE, stepCategories } from "./question-text-checks";
 
 /**
  * The questions and required review of a listening document. It reuses the shared questions
@@ -296,6 +297,35 @@ export function sortingShapeDefects(items: unknown) {
   });
 }
 
+/**
+ * Two text checks, code only (6.5f): a sorting question whose categories are steps is an order
+ * question the order checks can't see, and a name the document never has is a made-up person or
+ * place. Each costs that question's repair, like `sorting_shape`. Explanations aren't read.
+ */
+export function questionTextDefects(items: unknown, document: { title?: string; speakers?: { name?: string }[]; turns?: { text?: string }[] }) {
+  if (!Array.isArray(items)) return [];
+  const words = documentWords([document.title ?? "", ...(document.speakers ?? []).map((speaker) => speaker.name ?? ""), ...(document.turns ?? []).map((turn) => turn.text ?? "")]);
+  return (items as unknown[]).flatMap((raw) => {
+    const parsed = quizItemSchema.safeParse(raw);
+    if (!parsed.success) return [];
+    const item = parsed.data;
+    const found: { code: string; questionId: string; message: string }[] = [];
+    if (item.kind === "classify") {
+      const steps = stepCategories(item.categories.map((category) => category.label));
+      if (steps.length) found.push({ code: "sorting_as_order", questionId: item.id, message: SORTING_AS_ORDER_MESSAGE(steps) });
+    }
+    const texts = [
+      item.prompt.text,
+      ...(item.kind === "choice" ? item.options : []),
+      ...(item.kind === "order" || item.kind === "classify" ? item.items.map((entry) => entry.text) : []),
+      ...(item.kind === "classify" ? item.categories.map((category) => category.label) : []),
+    ];
+    const missing = missingNames(texts, words);
+    if (missing.length) found.push({ code: "name_not_in_document", questionId: item.id, message: NAME_NOT_IN_DOCUMENT_MESSAGE(missing) });
+    return found;
+  });
+}
+
 export const listeningQuestionsPart = (): RecipePart => ({
   ...baseQuestions,
   needs: ["source", "document"],
@@ -339,7 +369,7 @@ export const listeningQuestionsPart = (): RecipePart => ({
     const extra = await setDefects(output.items, document, activity);
     return {
       ...output,
-      found: [...output.found, ...orderDefects(output.items), ...sortingShapeDefects(output.items), ...extra.filter((defect) => (targeted ? defect.code !== "mission_not_covered" : true))],
+      found: [...output.found, ...orderDefects(output.items), ...sortingShapeDefects(output.items), ...questionTextDefects(output.items, document), ...extra.filter((defect) => (targeted ? defect.code !== "mission_not_covered" : true))],
     } satisfies QuestionsOutput;
   },
   items: {

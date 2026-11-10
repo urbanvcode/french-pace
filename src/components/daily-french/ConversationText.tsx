@@ -224,6 +224,7 @@ export default function ConversationText({
         >
           <ControlButton
             variant="icon"
+            size="inline"
             tooltip={active ? `Arrêter : ${label}` : `Écouter : ${label}`}
             aria-pressed={active}
             onClick={() => {
@@ -254,6 +255,7 @@ export default function ConversationText({
           {showTranslate && (
           <ControlButton
             variant="icon"
+            size="inline"
             tooltip={
               open ? `Masquer la traduction : ${label}` : `Traduire : ${label}`
             }

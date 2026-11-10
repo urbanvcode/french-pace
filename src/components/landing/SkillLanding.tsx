@@ -49,7 +49,7 @@ import {
 } from "@/lib/landing-library";
 import { cefrName } from "@/lib/cefr";
 import { lessonDepthKey } from "@/lib/lesson-build-view";
-import type { LandingItem, LandingSkill } from "@/lib/server/skill-landing";
+import type { LandingItem, LandingSkill, LibrarySkill } from "@/lib/server/skill-landing";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { useGlide } from "@/lib/use-glide";
 import { landingCopy } from "./landing-copy";
@@ -67,11 +67,11 @@ function create(skill: LandingSkill) {
 }
 
 /** The mark that says what sort of thing a row is: an exam set, a writing exercise, a lesson. */
-function kindIcon(item: Pick<LandingItem, "format">, skill: LandingSkill) {
+function kindIcon(item: Pick<LandingItem, "format">, skill: LibrarySkill) {
   if (item.format === "exam") return ActivityListIcon;
   return skill === "writing" ? EditIcon : skillIcons[skill];
 }
-function KindIcon({ skill, ...props }: { skill: LandingSkill; size: number; "aria-hidden": "true" }) {
+function KindIcon({ skill, ...props }: { skill: LibrarySkill; size: number; "aria-hidden": "true" }) {
   const Icon = kindIcon({ format: "lesson" }, skill);
   return <Icon {...props} />;
 }
@@ -83,7 +83,7 @@ function standing(item: LandingItem) {
   return statusLabel[item.status];
 }
 
-function Standing({ item, skill }: { item: LandingItem; skill: LandingSkill }) {
+function Standing({ item, skill }: { item: LandingItem; skill: LibrarySkill }) {
   const words = standing(item);
   if (item.status === "preparing" || item.status === "partial" || item.status === "failed")
     return (
@@ -149,7 +149,7 @@ function Row({
   retry,
 }: {
   item: LandingItem;
-  skill: LandingSkill;
+  skill: LibrarySkill;
   index: number;
   retry: ReturnType<typeof useRetry>;
 }) {
@@ -307,7 +307,7 @@ function LibraryControls({
   setQuery,
 }: {
   items: LandingItem[];
-  skill: LandingSkill;
+  skill: LibrarySkill;
   query: LibraryQuery;
   setQuery: (next: LibraryQuery) => void;
 }) {
@@ -385,7 +385,8 @@ const Count = ({ n }: { n: number }) => (
   </span>
 );
 
-function Library({ skill, items }: { skill: LandingSkill; items: LandingItem[] }) {
+/** The library: what's left, what's done, search, filters and sort. The speaking landing shares it (12.6). */
+export function Library({ skill, items }: { skill: LibrarySkill; items: LandingItem[] }) {
   const [query, setQuery] = useState(emptyQuery);
   // Open on what's left to do; with nothing left, on everything rather than an empty tab.
   const [tab, setTab] = useState<"todo" | "done" | "all">(() =>

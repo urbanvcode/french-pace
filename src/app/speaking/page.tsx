@@ -1,27 +1,21 @@
 import { db } from "@/lib/db";
-import SpeakingScriptMode from "@/components/speaking/SpeakingScriptMode";
-import SkillLibrary from "@/components/SkillLibrary";
-import type { CSSProperties } from "react";
-import home from "./SpeakingHome.module.css";
-import { CreateLessonButton } from "@/components/lesson-creator/LessonCreator";
-import {
-  Mic,
-  MessageSquare,
-  Award,
-  Layers,
-  Headphones,
-  Flame,
-  Clock,
-} from "lucide-react";
-import { AiIcon, BackIcon, ContinueIcon } from "@/components/ui/icons";
 import Link from "next/link";
+import SpeakingScriptMode from "@/components/speaking/SpeakingScriptMode";
 import FreeFlowConversation from "@/components/speaking/FreeFlowConversation";
 import type { OralTaskItem } from "@/components/speaking/GuidedSpeakingLesson";
 import SpeakingLessonSession from "@/components/speaking/SpeakingLessonSession";
 import SpeakingAudioMenu from "@/components/speaking/SpeakingAudioMenu";
-import { getExamLibraryItems, examSkillItems } from "@/lib/server/exam-library";
+import SpeakingLanding from "@/components/speaking/SpeakingLanding";
+import { Library } from "@/components/landing/SkillLanding";
+import { ControlLink } from "@/components/ui/ControlButton";
+import { AiIcon, BackIcon, iconSize } from "@/components/ui/icons";
+import PageWash from "@/components/ui/PageWash";
+import SkillMark from "@/components/ui/SkillMark";
+import Surface from "@/components/ui/Surface";
+import t from "@/components/ui/Type.module.css";
+import { getSpeakingLibrary } from "@/lib/server/skill-landing";
 import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
-import { skillColors } from "@/lib/skill-appearance";
+import s from "./SpeakingPage.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +40,6 @@ export default async function SpeakingPage({
       <SpeakingScriptMode exam={exam} level={schedule?.currentLevel || "B1"} />
     );
   }
-  const examItems = await getExamLibraryItems("speaking");
   const requestedMode = search.mode || (search.promptId ? "lesson" : undefined);
   const activeMode =
     requestedMode === "conversation" || requestedMode === "lesson"
@@ -179,289 +172,77 @@ export default async function SpeakingPage({
   // Calculate quick stats
   const avgWpm = Math.round(speakingActivity._avg.wpm || 0);
 
+  if (!activeMode) {
+    const items = await getSpeakingLibrary(NON_PRACTICE_SPEAKING_KINDS);
+    return <SpeakingLanding items={items} sessions={totalSubmissions} pace={avgWpm} />;
+  }
+
+  const task = search.promptId ? mappedTasks.find((item) => item.id === search.promptId) : undefined;
+  const lessons =
+    activeMode === "lesson" && !task
+      ? (await getSpeakingLibrary(NON_PRACTICE_SPEAKING_KINDS)).filter((item) => item.format === "lesson")
+      : [];
+
   return (
-    <div
-      className="speaking-page-shell"
-      style={{ maxWidth: 1480, margin: "0 auto", padding: "1.5rem 1.25rem" }}
-    >
-      {/* Top Breadcrumb & Return button if in a specific mode */}
-      {activeMode ? (
-        <div style={{ marginBottom: "1.25rem" }}>
-          <Link
-            href="/speaking"
-            className="row align-center gap-xs small muted"
-            style={{
-              display: "inline-flex",
-              textDecoration: "none",
-              fontWeight: 500,
-            }}
-          >
-            <BackIcon size={15} /> Retour à l&apos;accueil Expression Orale
-          </Link>
-          {activeMode !== "conversation" && <SpeakingAudioMenu />}
-        </div>
-      ) : (
-        /* Hero */
-        <section className={`${home.home} ${home.hero}`}>
-          <div>
-            <span className={home.eyebrow}>Expression orale</span>
-            <h1>
-              Parler, dialoguer, progresser<span>.</span>
-            </h1>
-            <p>
-              Préparez ce que vous allez dire, conversez librement ou
-              entraînez-vous aux épreuves TCF et TEF. Chaque séance garde ses
-              expressions utiles à réemployer.
-            </p>
-            <div className={home.heroActions}>
-              <CreateLessonButton skill="speaking" className="button primary" />
-              <small>Préparation sans enregistrement · Conversation · Épreuves</small>
-            </div>
-          </div>
-          <div className={home.stats}>
-            <span className={home.eyebrow}>Votre activité orale</span>
-            <div className={home.statRow}>
-              <div className={home.stat}>
-                <span>Séances</span>
-                <strong>{totalSubmissions}</strong>
-              </div>
-              <div className={home.stat}>
-                <span>Débit moyen</span>
-                <strong>{avgWpm > 0 ? `${avgWpm} mots/min` : "—"}</strong>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+    <div className={s.page} data-page="speaking-mode" data-mode={activeMode}>
+      <PageWash skill="speaking" />
+      <div className={s.bar}>
+        <ControlLink href="/speaking" variant="quiet" size="row" icon={<BackIcon size={iconSize.md} />}>
+          Expression orale
+        </ControlLink>
+        {activeMode !== "conversation" && <SpeakingAudioMenu />}
+      </div>
 
-      {/* Mode Render Switch */}
       {activeMode === "conversation" ? (
-        <div className="stack" style={{ gap: "1rem" }}>
-          <div
-            className="row between align-center"
-            style={{ marginBottom: "0.5rem" }}
-          >
-            <div>
-              <span className="eyebrow">LE STUDIO ORAL · CONVERSATION</span>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: "clamp(24px, 2.5vw, 34px)",
-                  letterSpacing: "-1px",
-                }}
-              >
-                Un échange, mille progrès.
-              </h2>
-              <p className="muted small" style={{ marginTop: 6 }}>
-                Conversation libre en tête-à-tête · Écoutez, osez, recommencez.
-              </p>
-            </div>
-            <span
-              className="badge small"
-              style={{ background: "var(--soft)", color: "var(--green)" }}
-            >
-              Pratique à votre rythme
+        <>
+          <header className={s.head}>
+            <span className={s.titleRow}>
+              <SkillMark skill="speaking" size="lg" />
+              <span className={s.titles}>
+                <h1 className={t.pageTitle}>Conversation libre</h1>
+                <span className={t.meta}>En tête-à-tête, à votre rythme · Écoutez, osez, recommencez.</span>
+              </span>
             </span>
-          </div>
+          </header>
+          {/* FreeFlowConversation is rebuilt in 12.7. */}
           <FreeFlowConversation />
-        </div>
-      ) : activeMode === "lesson" ? (
-        <div className="stack" style={{ gap: "1rem" }}>
-          {search.promptId &&
-          mappedTasks.some((task) => task.id === search.promptId) ? (
-            <SpeakingLessonSession
-              task={mappedTasks.find((task) => task.id === search.promptId)!}
-            />
-          ) : (
-            <section className="speaking-exam-library">
-              <header className="speaking-exam-library-heading">
-                <div>
-                  <span className="eyebrow">ATELIER D’EXPRESSION ORALE</span>
-                  <h1>Vos leçons guidées</h1>
-                  <p>
-                    Créez une mise en situation TCF ou TEF adaptée à votre
-                    niveau, puis retrouvez-la ici pour la reprendre quand vous
-                    voulez.
-                  </p>
-                </div>
-                <Link
-                  href="/new?skill=speaking&exam=tcf&step=2"
-                  className="button primary"
-                >
-                  <AiIcon size={16} /> Créer une leçon
-                </Link>
-              </header>
-              <div className="speaking-exam-library-list">
-                {mappedTasks.length ? (
-                  mappedTasks.map((task) => (
-                    <Link
-                      href={`/speaking?mode=lesson&promptId=${encodeURIComponent(task.id)}`}
-                      className="speaking-exam-library-item"
-                      key={task.id}
-                    >
-                      <span className="speaking-exam-library-icon">
-                        <Award size={20} />
-                      </span>
-                      <span className="speaking-exam-library-copy">
-                        <span>
-                          {task.type} <b>{task.level}</b>
-                        </span>
-                        <strong>{task.title}</strong>
-                        <small>
-                          {task.scenario.slice(0, 150)}
-                          {task.scenario.length > 150 ? "…" : ""}
-                        </small>
-                      </span>
-                      <span className="speaking-exam-library-arrow">
-                        <ContinueIcon size={18} />
-                      </span>
-                    </Link>
-                  ))
-                ) : (
-                  <div className="speaking-exam-empty">
-                    <span>
-                      <AiIcon size={20} />
-                    </span>
-                    <h2>Votre première leçon vous attend</h2>
-                    <p>
-                      Choisissez un niveau, un examen et un sujet. L’IA
-                      préparera une consigne complète avec conseils et temps de
-                      parole.
-                    </p>
-                    <Link
-                      className="button primary"
-                      href="/new?skill=speaking&exam=tcf&step=2"
-                    >
-                      Créer ma première leçon
-                    </Link>
-                  </div>
-                )}
-              </div>
-              <p className="speaking-exam-library-footnote">
-                Les leçons enregistrées apparaissent aussi dans{" "}
-                <Link href="/lessons">Votre bibliothèque</Link>.
-              </p>
-            </section>
-          )}
-        </div>
+        </>
+      ) : task ? (
+        // SpeakingLessonSession is rebuilt in 12.8.
+        <SpeakingLessonSession task={task} />
       ) : (
-        /* Landing overview: three ways to practise, then the library */
-        <div className={home.home}>
-          <div>
-            <div className={home.sectionHead}>
-              <span className={home.eyebrow}>Trois façons de pratiquer</span>
-              <h2>Choisissez votre entraînement</h2>
-            </div>
-            <div className={home.modes}>
-              {[
-                {
-                  href: "/speaking?mode=script",
-                  icon: <Mic size={20} />,
-                  color: skillColors.speaking,
-                  tag: "Sans enregistrement",
-                  title: "Préparer ce que je dis",
-                  text: "Apprenez quoi dire et ce que cela veut dire, répétez à voix haute, jouez la scène puis simulez l’épreuve.",
-                  action: "Choisir ma tâche",
-                },
-                {
-                  href: "/speaking?mode=conversation",
-                  icon: <MessageSquare size={20} />,
-                  color: skillColors.speaking,
-                  tag: "Libre",
-                  title: "Conversation libre",
-                  text: "Parlez de ce que vous voulez avec un interlocuteur naturel, avec un suivi de votre aisance et de vos connecteurs.",
-                  action: "Lancer la conversation",
-                },
-                {
-                  href: "/new?skill=speaking&exam=tcf&step=2",
-                  icon: <Award size={20} />,
-                  color: skillColors.speaking,
-                  tag: "TCF · TEF",
-                  title: "Leçons et épreuves",
-                  text: "Mises en situation d’examen avec minuteur de préparation, consigne de l’examinateur et grille d’évaluation.",
-                  action: "S’entraîner aux épreuves",
-                },
-              ].map((mode) => (
-                <Link
-                  key={mode.href}
-                  href={mode.href}
-                  className={home.mode}
-                  style={{ "--mode": mode.color } as CSSProperties}
-                >
-                  <span className={home.modeTop}>
-                    <span className={home.modeIcon}>{mode.icon}</span>
-                    <span className={home.tag}>{mode.tag}</span>
-                  </span>
-                  <span>
-                    <h3>{mode.title}</h3>
-                    <p>{mode.text}</p>
-                  </span>
-                  <span className={home.modeFoot}>
-                    {mode.action}
-                    <ContinueIcon size={16} />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Skill Library History */}
-          <SkillLibrary
-            skill="speaking"
-            totalLabel="séances et épreuves"
-            items={[
-              ...examSkillItems(examItems),
-              ...dbPrompts.map((prompt) => {
-                const type = prompt.promptType.toLowerCase();
-                const exam =
-                  type.startsWith("tcf") || type.startsWith("task")
-                    ? "TCF Canada"
-                    : type.startsWith("tef") || type.startsWith("section")
-                      ? "TEF Canada"
-                      : "Français général";
-                const task = type.includes("task1")
-                  ? "Tâche 1"
-                  : type.includes("task2")
-                    ? "Tâche 2"
-                    : type.includes("task3")
-                      ? "Tâche 3"
-                      : type.includes("sectiona")
-                        ? "Section A"
-                        : type.includes("sectionb")
-                          ? "Section B"
-                          : type.includes("opinion")
-                            ? "Monologue d’opinion"
-                            : "Dialogue naturel";
-                return {
-                  id: prompt.id,
-                  title: prompt.title,
-                  href: `/speaking?mode=lesson&promptId=${prompt.id}`,
-                  label: exam,
-                  exam,
-                  task,
-                  searchText: `${exam} ${task} ${
-                    task === "Tâche 1"
-                      ? "entretien interview se presenter questions personnelles"
-                      : task === "Tâche 2"
-                        ? "interaction renseignements poser des questions information telephone"
-                        : task === "Tâche 3"
-                          ? "opinion argumentation monologue point de vue"
-                          : task === "Section A"
-                            ? "telephone petite annonce demande renseignements information"
-                            : task === "Section B"
-                              ? "convaincre persuasion argumenter objection"
-                              : task === "Monologue d’opinion"
-                                ? "opinion argumentation point de vue"
-                                : "dialogue conversation echange"
-                  }`,
-                  level: prompt.targetCefr,
-                  detail: `${prompt.speakMinutes ?? 3} min de parole · ${prompt.scenario.slice(0, 42)}...`,
-                  createdAt: prompt.createdAt,
-                };
-              }),
-            ]}
-          />
-        </div>
+        <>
+          <Surface as="header" material="panel" padding="none" tint="speaking" className={`${s.lessonsHead} motion-enter`}>
+            <span className={s.titleRow}>
+              <SkillMark skill="speaking" size="lg" />
+              <span className={s.titles}>
+                <h1 className={t.pageTitle}>Vos leçons guidées</h1>
+                <span className={t.meta}>
+                  Créez une mise en situation TCF ou TEF adaptée à votre niveau, puis reprenez-la quand vous voulez.
+                </span>
+              </span>
+            </span>
+            <ControlLink
+              href="/new?skill=speaking&exam=tcf&step=2"
+              variant={lessons.length ? "secondary" : "primary"}
+              size="comfortable"
+              icon={<AiIcon size={iconSize.md} />}
+            >
+              {lessons.length ? "Créer une leçon" : "Créer ma première leçon"}
+            </ControlLink>
+          </Surface>
+          {lessons.length ? (
+            <Library skill="speaking" items={lessons} />
+          ) : (
+            <p className={`${t.meta} ${s.onWash}`}>
+              Choisissez un niveau, un examen et un sujet : l’IA préparera une consigne complète avec conseils et temps
+              de parole.
+            </p>
+          )}
+          <p className={`${t.meta} ${s.onWash}`}>
+            Les leçons enregistrées apparaissent aussi dans <Link href="/lessons">votre bibliothèque</Link>.
+          </p>
+        </>
       )}
     </div>
   );
