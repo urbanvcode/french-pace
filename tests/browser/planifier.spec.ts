@@ -523,7 +523,8 @@ for (const theme of ["light", "dark"])
           });
           return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         };
-        const fill = lum(box.x + 6, box.y + 3);
+        // Inside the fill at its left middle, clear of the rounded edge's hairline and the dot.
+        const fill = lum(box.x + 4, box.y + box.height / 2);
         const panel = lum(box.x - 4, box.y + box.height / 2);
         const [hi, lo] = fill > panel ? [fill, panel] : [panel, fill];
         return (hi + 0.05) / (lo + 0.05);

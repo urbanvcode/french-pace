@@ -160,7 +160,8 @@ export default function ActivityCard({
     <div className={`${s.place} motion-enter`} style={{ "--motion-order": Math.min(order, 11) } as CSSProperties}>
     <Surface
       as="article"
-      material="panel"
+      // In the Planifier the cards sit inside the day's glass panel: a card surface, not glass in glass.
+      material={planifier ? "surface" : "panel"}
       padding="none"
       tint={skill}
       id={`activity-card-${task.scheduleId}-${a.id}`}
@@ -249,7 +250,6 @@ export default function ActivityCard({
               {planifier && (
                 <ControlButton
                   variant="icon"
-                  size="row"
                   tooltip="Voir les consignes et la méthode"
                   aria-label={`Voir les consignes : ${a.title}`}
                   onClick={planifier.onInfo}
@@ -260,7 +260,6 @@ export default function ActivityCard({
               {task.reportAttemptId && (
                 <ControlButton
                   variant="icon"
-                  size="row"
                   tooltip="Voir le dernier bilan"
                   aria-label={`Voir le dernier bilan : ${copy.heading}`}
                   onClick={() => router.push(`${href}&attempt=${encodeURIComponent(task.reportAttemptId!)}&report=1`)}
@@ -271,7 +270,6 @@ export default function ActivityCard({
               {onDelete && (
                 <ControlButton
                   variant="icon"
-                  size="row"
                   danger
                   tooltip="Supprimer l’activité personnalisée"
                   aria-label={`Supprimer l’activité personnalisée : ${copy.heading}`}

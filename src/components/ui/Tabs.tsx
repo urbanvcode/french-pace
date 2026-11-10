@@ -144,11 +144,11 @@ export default function Tabs<T extends string>({
   if (!overflowing) return tablist;
   return (
     <div className={`${s.scroller} ${className}`}>
-      <ControlButton variant="icon" size="row" tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
+      <ControlButton variant="icon" size={size} tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
         <PreviousIcon size={iconSize.md} />
       </ControlButton>
       {tablist}
-      <ControlButton variant="icon" size="row" tooltip={scrollLabels[1]} disabled={!cut.end} tabIndex={-1} onClick={() => scrollBy(1)}>
+      <ControlButton variant="icon" size={size} tooltip={scrollLabels[1]} disabled={!cut.end} tabIndex={-1} onClick={() => scrollBy(1)}>
         <NextIcon size={iconSize.md} />
       </ControlButton>
     </div>

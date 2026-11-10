@@ -51,7 +51,11 @@
   padding: 0;
   list-style: none;
 }
-.focus {
+/* The word chip, a soft step of the competence's colour so it reads on the frosted popup in both
+   themes (user, 10 Nov: the grammar point was "barely visible"); a hairline of the same colour. */
+.focus.focus {
+  border-color: color-mix(in srgb, var(--dot, var(--ink)) 30%, transparent);
+  background: color-mix(in srgb, var(--dot, var(--ink)) 12%, transparent);
   color: var(--ink);
 }
 .dot {
