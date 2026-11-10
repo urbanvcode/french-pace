@@ -20,10 +20,8 @@ const Composer = forwardRef<
     /** Given only on a connection that accepts pictures: the control, paste and drop all need it. */
     onImage?: (file: File) => void;
     placeholder?: string;
-    /** On a plain page: a white box instead of glass. */
-    plain?: boolean;
   }
->(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage, placeholder, plain = false }, ref) {
+>(function Composer({ value, onChange, onSend, sending, disabled, waitingForConnection, attached, onImage, placeholder }, ref) {
   const picker = useRef<HTMLInputElement>(null);
   const canSend = !disabled && !sending && !waitingForConnection && !!value.trim();
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -46,7 +44,7 @@ const Composer = forwardRef<
   return (
     <Surface
       as="form"
-      material={plain ? "surface" : "panel"}
+      material="surface"
       padding="none"
       className={s.composer}
       data-composer

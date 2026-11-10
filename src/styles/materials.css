@@ -209,6 +209,21 @@ html[data-page-glass="off"] .material-panel[data-tint] {
   background: var(--wash-c, var(--aura-peach));
 }
 
+/* The wash leaving (PageWash `dispersing`): its colours drift apart and fade, once. Reduced motion
+ * keeps only a short fade (--motion-disperse is short there and --motion-shift is 0). */
+.page-wash[data-dispersing] i {
+  animation: wash-disperse var(--motion-disperse) var(--motion-ease) forwards;
+}
+.page-wash[data-dispersing] i:nth-child(1) { --disperse-to: translate(calc(-1 * var(--motion-shift, 0px) * 12), calc(-1 * var(--motion-shift, 0px) * 10)); }
+.page-wash[data-dispersing] i:nth-child(2) { --disperse-to: translate(calc(var(--motion-shift, 0px) * 14), calc(-1 * var(--motion-shift, 0px) * 4)); }
+.page-wash[data-dispersing] i:nth-child(3) { --disperse-to: translate(calc(var(--motion-shift, 0px) * 2), calc(var(--motion-shift, 0px) * 14)); }
+@keyframes wash-disperse {
+  to {
+    opacity: 0;
+    transform: var(--disperse-to) scale(calc(1 + (1 - var(--motion-zoom, 1)) * 12));
+  }
+}
+
 /* Muted text directly on the wash needs the same darker ink as text on glass. Measured on the real
  * page: --ink-muted falls to 3.2:1 there (tests/browser/home-contrast.spec.ts). */
 html:not([data-page-glass="off"]) body:has(.page-wash:not([data-contained])) {

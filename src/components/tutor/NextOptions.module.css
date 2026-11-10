@@ -37,8 +37,12 @@
   align-items: center;
   gap: var(--space-2);
   max-width: 100%;
-  min-height: var(--control-row-h);
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+  /* The height of a comfortable ControlButton, so an action beside it matches, with the mark inset
+   * by the same amount on every side. */
+  --step-h: 40px;
+  --step-inset: calc((var(--step-h) - var(--control-inline-icon)) / 2);
+  min-height: var(--step-h);
+  padding: var(--step-inset) var(--space-4) var(--step-inset) var(--step-inset);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
   background: var(--surface-card);
@@ -91,6 +95,7 @@
 }
 .actionStep {
   display: inline-flex;
+  align-items: center;
 }
 .steps[data-layout="cards"] .actionStep {
   align-items: center;

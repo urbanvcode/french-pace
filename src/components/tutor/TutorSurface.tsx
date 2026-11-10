@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import Tabs from "@/components/ui/Tabs";
+import PageWash from "@/components/ui/PageWash";
 import { AddIcon, CloseIcon, ExpandIcon, HistoryIcon, iconSize } from "@/components/ui/icons";
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
-import { useTutorBackdrop, type TutorBackdrop } from "@/lib/tutor/look";
+import { motionMs } from "@/lib/motion";
 import { usePlaceGlide } from "@/lib/use-glide";
 import { replyToText } from "@/lib/tutor/parts";
 import type { TutorForm } from "@/lib/tutor/prompt";
@@ -21,20 +21,30 @@ import { TurnNotice } from "./TurnNotice";
 import { useTutor } from "./TutorProvider";
 import s from "./TutorPage.module.css";
 
-/** TEMPORARY: the review's switch between the colour wash and a plain page. Goes once the user picks. */
-function BackdropSwitch({ backdrop, onBackdrop }: { backdrop: TutorBackdrop; onBackdrop: (next: TutorBackdrop) => void }) {
-  return (
-    <Tabs
-      label="Fond du tuteur (aperçu)"
-      size="row"
-      value={backdrop}
-      onChange={onBackdrop}
-      items={[
-        { id: "wash", label: "Dégradé" },
-        { id: "plain", label: "Uni" },
-      ]}
-    />
-  );
+/**
+ * The full page is plain, except the start of a new chat, which sits on the flag colours. The first
+ * message sends them drifting apart (PageWash `dispersing`); they come back with a new conversation.
+ */
+function StartWash({ shown }: { shown: boolean }) {
+  const [present, setPresent] = useState(shown);
+  const [dispersing, setDispersing] = useState(false);
+  useEffect(() => {
+    if (shown) {
+      setPresent(true);
+      setDispersing(false);
+      return;
+    }
+    if (!present) return;
+    setDispersing(true);
+    const timer = setTimeout(() => {
+      setPresent(false);
+      setDispersing(false);
+    }, motionMs("--motion-disperse"));
+    return () => clearTimeout(timer);
+    // Only the change of `shown` starts or stops it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+  return present ? <PageWash dispersing={dispersing} /> : null;
 }
 
 /** The tutor itself, in either form. The form sets the width and how much sits in the header. */
@@ -49,7 +59,6 @@ export default function TutorSurface({
 }) {
   const session = useTutor();
   const { chat, attached, activate, focusRequest } = session;
-  const [backdrop, setBackdrop] = useTutorBackdrop();
   const [showHistory, setShowHistory] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -118,7 +127,6 @@ export default function TutorSurface({
       waitingForConnection={!session.ready || !chat.loaded}
       onImage={attached.imagesAccepted ? session.attachImage : undefined}
       placeholder={liveNext?.choices.length ? "Ou écrivez votre réponse…" : undefined}
-      plain={backdrop === "plain"}
       attached={attachedControl}
     />
   );
@@ -146,10 +154,10 @@ export default function TutorSurface({
     <div
       className={s.surface}
       data-tutor-surface={form}
-      data-backdrop={backdrop}
       data-ready={(chat.loaded && (session.ready || session.offline)) || undefined}
       data-history-open={showHistory || undefined}
     >
+      {!mini && <StartWash shown={empty && chat.loaded} />}
       {showHistory && !mini && (
         <aside className={s.aside}>{history}</aside>
       )}
@@ -157,7 +165,6 @@ export default function TutorSurface({
         <header className={s.head}>
           <h1 className={s.title}>{chat.title || "Tuteur"}</h1>
           <div className={s.headTools}>
-            <BackdropSwitch backdrop={backdrop} onBackdrop={setBackdrop} />
             <LevelControl
               compact={mini}
               level={session.level}

@@ -55,6 +55,7 @@ ${links}{"type":"add-to-plan","label":"...","title":"...","skill":"writing","min
 const NEXT = `Suite : dans "next", propose ce que l'apprenant peut faire ensuite, d'un seul clic, selon la conversation.
 "steps" : 2 ou 3 éléments. {"kind":"reply","text":"Donnez-moi un exemple.","intent":"example"} est un message court que l'apprenant t'enverra, écrit à la première personne et qui te vouvoie, 8 mots au plus ; "intent" vaut example, quiz, explain, simpler, deeper, practice, word, plan ou other. {"kind":"action","action":{...}} reprend un bouton ci-dessous, seulement s'il sert vraiment ici et n'est pas déjà dans "parts".
 "choices" : seulement si ta réponse se termine par une question posée à l'apprenant (pas pour un quiz) : 2 à 4 réponses courtes qu'il pourrait choisir, dans ses mots. Sinon [].
+Si ta réponse finit par une question, ses réponses possibles vont dans "choices", jamais dans "steps" ; "steps" propose alors autre chose (un exemple, un test, une explication).
 Ne répète pas son dernier message. Varie : pas toujours les mêmes propositions.`;
 
 const LENGTH = {

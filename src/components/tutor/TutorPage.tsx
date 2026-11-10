@@ -1,16 +1,12 @@
 "use client";
 
-import PageWash from "@/components/ui/PageWash";
-import { useTutorBackdrop } from "@/lib/tutor/look";
 import TutorSurface from "./TutorSurface";
 import s from "./TutorPage.module.css";
 
-/** The tutor as a full page, over the flag wash: it belongs to no one competence. */
+/** The tutor as a full page: a plain chat, with the flag colours only on a new chat's start. */
 export default function TutorPage() {
-  const [backdrop] = useTutorBackdrop();
   return (
     <div className={s.root} data-tutor-page>
-      {backdrop === "wash" && <PageWash />}
       <TutorSurface form="full" />
     </div>
   );

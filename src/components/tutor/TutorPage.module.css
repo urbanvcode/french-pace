@@ -99,19 +99,6 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-/* The reply on its way: the tutor's mark, where the answer will be. */
-.replyWait {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-}
-.waitMark {
-  display: inline-block;
-  width: var(--space-7);
-  height: var(--space-7);
-}
 .reply {
   display: grid;
   gap: var(--space-3);

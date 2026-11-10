@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import LottieMark from "@/components/ui/LottieMark";
 import { ImageIcon, iconSize } from "@/components/ui/icons";
 import QuotedText from "@/components/ui/QuotedText";
 import type { StoredMessage } from "@/lib/tutor/request";
@@ -84,11 +83,6 @@ export default function MessageList({
             <div key={turn.key} ref={markLatest(isLast)} className={s.turnPiece} data-turn>
               {turn.learner && <Question text={turn.learner.text} hadImage={turn.learner.hadImage} />}
               {turn.pending && <Question text={turn.pending} pending />}
-              {turn.pending && (
-                <div className={s.replyWait} aria-hidden="true" data-reply-wait>
-                  <LottieMark name="tutor" className={s.waitMark} />
-                </div>
-              )}
               {reply && <ReplyContainer message={reply} onAction={onAction} copyText={copyText(reply)} />}
               {/* The tutor's question, answered: the answer stays ticked, the others recede. */}
               {next && used?.kind === "choice" && <NextChoices choices={next.choices} picked={used.text} onSend={onSend} />}
