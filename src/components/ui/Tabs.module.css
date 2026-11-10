@@ -64,6 +64,18 @@
   padding: 5px 15px;
   border-radius: var(--r-pill);
 }
+/* Sizes that match ControlButton's (12.13c): the bar's outer height equals a comfortable control
+   (40) or a capsule row (--control-row-h), the tab fills it inside the bar's padding. */
+.segmented.comfortable .tab {
+  min-height: calc(40px - 6px);
+}
+.segmented.row {
+  height: var(--control-row-h);
+}
+.segmented.row .tab {
+  min-height: calc(var(--control-row-h) - 6px);
+  padding-inline: 18px;
+}
 /* Full ink in a segmented bar: it often sits on a page's colour wash (12.13, measured at 4.23). */
 .segmented .tab {
   color: var(--ink);

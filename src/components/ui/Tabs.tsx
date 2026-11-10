@@ -31,6 +31,7 @@ export default function Tabs<T extends string>({
   fill = false,
   className = "",
   scrollLabels = ["Défiler vers la gauche", "Défiler vers la droite"],
+  size = "default",
 }: {
   items: TabItem<T>[];
   value: T;
@@ -43,6 +44,11 @@ export default function Tabs<T extends string>({
   className?: string;
   /** The two scroll buttons' names, shown only when the options don't fit. */
   scrollLabels?: [string, string];
+  /**
+   * The bar's outer height, matching ControlButton's size of the same name, so a segmented bar and
+   * the pills, round buttons and capsules beside it share one height (12.13c). "default" is as before.
+   */
+  size?: "default" | "comfortable" | "row";
 }) {
   const bar = useRef<HTMLDivElement | null>(null);
   // The bar moves into a scroller when it overflows, so the effects follow the element itself.
@@ -108,7 +114,7 @@ export default function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`${s.bar} ${s[variant]} ${fill ? s.fill : ""} ${overflowing ? "" : className}`}
+      className={`${s.bar} ${s[variant]} ${size !== "default" ? s[size] : ""} ${fill ? s.fill : ""} ${overflowing ? "" : className}`}
       data-cut-start={cut.start || undefined}
       data-cut-end={cut.end || undefined}
     >

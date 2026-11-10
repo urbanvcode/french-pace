@@ -62,8 +62,12 @@
 .day[data-state="rest"] {
   background: color-mix(in srgb, var(--surface-strong) 60%, transparent);
 }
-.day[data-outside] {
-  opacity: 0.55;
+/* Outside the month or without a session: quieter by colour, never by opacity, so they stay readable. */
+.day.day:disabled {
+  opacity: 1;
+}
+.day[data-outside] .number {
+  font-weight: 400;
 }
 .number {
   position: relative;

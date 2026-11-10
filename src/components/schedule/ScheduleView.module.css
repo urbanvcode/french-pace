@@ -245,10 +245,12 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.streak {
+/* On the bare wash: full ink, so it reads at its strongest colour. */
+.streak.streak {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  color: var(--ink);
 }
 .streak svg {
   color: var(--flag-3);

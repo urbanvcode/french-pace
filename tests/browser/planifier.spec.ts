@@ -38,6 +38,9 @@ async function seed() {
           cefrLevel: "A2",
           learningStage: (["discovery", "recognition", "application", "recall"] as const)[n],
           guidance: "Une consigne.",
+          steps: ["Lisez la consigne.", "Faites l’exercice sans notes.", "Vérifiez vos réponses."],
+          focusItems: n === 1 ? ["Les questions avec est-ce que"] : undefined,
+          deliverable: "Trois questions écrites et vérifiées.",
           checked: past,
           brief: {
             version: "brief-v1",
@@ -99,10 +102,12 @@ async function open(page: Page, theme: string, width: number, height = 900) {
   await page.waitForTimeout(1600);
 }
 
-/** The next week's Monday, a study day whatever today is. */
+/** The last week's Monday: a study day still to do, whatever today is and wherever the page is. */
 async function studyDay(p: Page) {
   await p.getByRole("tab", { name: "Semaine", exact: true }).click();
-  await p.getByRole("button", { name: "Semaine suivante", exact: true }).click();
+  const next = p.getByRole("button", { name: "Semaine suivante", exact: true });
+  while (await next.isEnabled()) await next.click();
+  await expect(p.locator("[data-part=week-strip] h2")).toHaveText("Semaine 3");
   await p.locator("[data-part=week-day]").first().click();
 }
 
@@ -481,6 +486,56 @@ test.describe("identity and readability", () => {
       expect(readings.filter((r) => r.ratio < r.needs), "text below its minimum").toEqual([]);
     });
 });
+
+for (const theme of ["light", "dark"])
+  test(`the popup's grammar chip is readable and a quiet step from the popup: ${theme}`, async ({ page }) => {
+    // The user, 10 Nov: the grammar point sat in "a grey box ... barely visible".
+    await open(page, theme, 1440);
+    await studyDay(page);
+    await page.getByRole("button", { name: "Voir les consignes : Le passé composé avec être", exact: true }).click();
+    const dialog = page.locator("dialog:modal");
+    await expect(dialog.locator("[data-part=detail-head][data-tint=grammar]")).toBeVisible();
+    await expect(dialog.locator("ol li")).toHaveCount(3);
+    const chip = dialog.locator("[data-part=detail-focus] li > span").first();
+    await expect(chip).toBeVisible();
+    await page.addStyleTag({ content: "[data-shelf] { visibility: hidden !important; }" });
+    await page.waitForTimeout(900);
+    const readings = await measure(page, ["[data-part=detail-focus]"]);
+    expect(readings.length).toBeGreaterThan(0);
+    expect(readings.filter((r) => r.ratio < r.needs), "chip text below its minimum").toEqual([]);
+    const box = (await chip.boundingBox())!;
+    const shot = (await page.screenshot({ animations: "disabled" })).toString("base64");
+    const ratio = await page.evaluate(
+      async ({ shot, box }) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${shot}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        const lum = (x: number, y: number) => {
+          const [r, g, b] = context.getImageData(Math.round(x), Math.round(y), 1, 1).data;
+          const c = [r, g, b].map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+        const fill = lum(box.x + 6, box.y + 3);
+        const panel = lum(box.x - 4, box.y + box.height / 2);
+        const [hi, lo] = fill > panel ? [fill, panel] : [panel, fill];
+        return (hi + 0.05) / (lo + 0.05);
+      },
+      { shot, box },
+    );
+    expect(ratio, `fill against the popup, ${theme}`).toBeGreaterThanOrEqual(1.08);
+    expect(ratio, `fill against the popup, ${theme}: not a dark pill`).toBeLessThan(1.6);
+    // Marking it done from the popup: the two buttons share one height.
+    const heights = await dialog.locator("footer button").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().height)));
+    expect(new Set(heights).size).toBe(1);
+  });
 
 test.describe("motion", () => {
   test("things arrive in order and grow once, then nothing runs while idle", async ({ page }) => {

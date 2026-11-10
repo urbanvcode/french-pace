@@ -139,6 +139,45 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           if (own !== outer && el.closest("label, [class*=search], [class*=field], td"))
             found.push({ rule: "painted inner box", what: `${name(el)} in ${own}` });
         }
+      // One height per row (12.13c, the user: "are these all different sizes?"): a Tabs bar, a
+      // capsule and the pills and round buttons laid out beside them in the same flex row share one
+      // outer height. A capsule's own buttons are inside it and aren't compared.
+      const rowItems = new Map<Element, Element[]>();
+      for (const rootEl of roots)
+        for (const el of rootEl.querySelectorAll(
+          "[role=tablist][class*=Tabs-module__][class*=__segmented], [class*=ControlButton-module__][class*=__group], [class*=ControlButton-module__][class*=__control]",
+        )) {
+          if (!visible(el)) continue;
+          const isGroup = (node: Element | null) => !!node && /ControlButton-module__[^ ]*__group\b/.test(String(node.className));
+          if (!isGroup(el) && /ControlButton-module__[^ ]*__control\b/.test(String(el.className))) {
+            let up = el.parentElement;
+            while (up && !isGroup(up)) up = up.parentElement;
+            if (up) continue;
+          }
+          // Climb through single-child wrappers (a tooltip's span, a scroller) to the row's own child.
+          let item: Element = el;
+          while (item.parentElement && item.parentElement.children.length === 1 && getComputedStyle(item.parentElement).display !== "flex")
+            item = item.parentElement;
+          const row = item.parentElement;
+          if (!row) continue;
+          const style = getComputedStyle(row);
+          if (!/flex/.test(style.display) || !/^row/.test(style.flexDirection)) continue;
+          rowItems.set(row, [...(rowItems.get(row) || []), el]);
+        }
+      for (const items of rowItems.values()) {
+        const boxes = items.map((el) => ({ el, r: el.getBoundingClientRect() }));
+        for (let i = 0; i < boxes.length; i++)
+          for (let j = i + 1; j < boxes.length; j++) {
+            const [a, b] = [boxes[i], boxes[j]];
+            const overlap = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+            if (overlap <= 0) continue;
+            if (Math.abs(a.r.height - b.r.height) > 1)
+              found.push({
+                rule: "row height",
+                what: `${name(a.el)} is ${Math.round(a.r.height)}px beside ${name(b.el)} at ${Math.round(b.r.height)}px`,
+              });
+          }
+      }
       // One finding per rule and element is enough to act on.
       return [...new Map(found.map((f) => [`${f.rule}|${f.what}`, f])).values()];
     },

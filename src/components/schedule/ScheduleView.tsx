@@ -669,6 +669,7 @@ export default function ScheduleView({
       <div className={s.views} data-part="views">
         <div className={s.viewControls}>
           <Tabs<View>
+            size="row"
             label="Vue du programme"
             value={view === "activities" || view === "catchup" ? ("" as View) : view}
             onChange={selectView}
