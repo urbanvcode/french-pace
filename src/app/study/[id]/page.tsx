@@ -125,7 +125,7 @@ export default async function Study({
   return (
     <>
       <PageWash skill={skill} />
-      <div className={h.head}>
+      <div className={h.head} data-lesson-head>
         <nav className={h.back} aria-label="Navigation de la leçon">
           <ControlLink
             href={mode === "listening" ? "/listening" : "/reading"}

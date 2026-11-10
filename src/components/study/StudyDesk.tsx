@@ -6,7 +6,11 @@ import { openTutor } from "@/lib/tutor/open";
 import VisualSelect from "@/components/ui/VisualSelect";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { Sentence, VocabularyItem, LessonConnector } from "@prisma/client-frenchprep-v4";
+import type {
+  Sentence,
+  VocabularyItem,
+  LessonConnector,
+} from "@prisma/client-frenchprep-v4";
 import {
   AudioLines,
   BookmarkPlus,
@@ -74,6 +78,7 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import d from "./StudyDesk.module.css";
+import { useSideGlide } from "@/lib/use-glide";
 import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 import type { LessonPartName } from "@/lib/lesson-parts";
@@ -113,7 +118,10 @@ function SidePanel({
   className = "",
   children,
   ...props
-}: { focus: boolean; className?: string; children: ReactNode } & Record<string, unknown>) {
+}: { focus: boolean; className?: string; children: ReactNode } & Record<
+  string,
+  unknown
+>) {
   return focus ? (
     <div className={className} {...props}>
       {children}
@@ -227,6 +235,14 @@ export default function StudyDesk({
       sequence: number;
     } | null>(null),
     [notes, setNotes] = useState("");
+  // The reading card and the rail slide aside as a tool's panel opens beside them (12.4).
+  const textColumn = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
+  useSideGlide([textColumn, railRef], sideOpen);
+  // A tool chosen in the sheet starts at its own top, not where the last tool was scrolled to.
+  useEffect(() => {
+    document.getElementById("study-tools-panel")?.scrollTo({ top: 0 });
+  }, [sideTab]);
   const lessonId = sentences[0]?.lessonId || "lesson";
   useTrackedAudio(audio, audioUrl, {
     title: "Écoute de la leçon",
@@ -339,7 +355,9 @@ export default function StudyDesk({
           ".workspace-side [data-word-key]",
         ),
       ).find((item) => item.dataset.wordKey === key);
-      const match = filteredWords.find((w) => normalizeForSearch(w.french) === key);
+      const match = filteredWords.find(
+        (w) => normalizeForSearch(w.french) === key,
+      );
       if (match) setOpenWord(match.id || match.french);
       card?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
@@ -693,8 +711,60 @@ export default function StudyDesk({
     nodes.push(...plain(text.slice(last), text, last));
     return nodes;
   }
-  return formatQuotedNodes((
-    <div className={`adaptive-workspace ${d.desk}`} data-mode={mode} data-layout={layout} data-side-open={sideOpen || undefined}>
+  /** The four tools' round buttons, on the rail beside the text and, on a phone, in the open sheet. */
+  const railButtons = (
+    <>
+      {(
+        [
+          [
+            "words",
+            "Mots de la leçon",
+            <WordIcon key="words" size={iconSize.md} />,
+          ],
+          [
+            "connectors",
+            "Liens logiques",
+            <ConnectorIcon key="links" size={iconSize.md} />,
+          ],
+          [
+            "analysis",
+            "Analyse du texte",
+            <AiIcon key="analysis" size={iconSize.md} />,
+          ],
+          ["notes", "Mes notes", <NoteIcon key="notes" size={iconSize.md} />],
+        ] as const
+      ).map(([tool, name, icon]) => {
+        const current = sideOpen && sideTab === tool;
+        return (
+          <ControlButton
+            key={tool}
+            variant="icon"
+            tooltip={current ? `Fermer : ${name}` : name}
+            aria-label={name}
+            aria-pressed={current}
+            aria-controls="study-tools-panel"
+            onClick={() => {
+              if (current) return setSideOpen(false);
+              setSideTab(tool);
+              setSideOpen(true);
+              if (tool === "analysis" && !deepAnalysis && !loadingAnalysis)
+                void fetchDeepAnalysis();
+            }}
+          >
+            {icon}
+          </ControlButton>
+        );
+      })}
+    </>
+  );
+
+  return formatQuotedNodes(
+    <div
+      className={`adaptive-workspace ${d.desk}`}
+      data-mode={mode}
+      data-layout={layout}
+      data-side-open={sideOpen || undefined}
+    >
       <Surface
         material="panel"
         padding="none"
@@ -729,21 +799,21 @@ export default function StudyDesk({
             />
           )}
           {layout === "desk" && (
-          <ControlButton
-            size="row"
-            aria-expanded={sideOpen}
-            aria-controls="study-tools-panel"
-            icon={
-              sideOpen ? (
-                <HidePanelIcon size={iconSize.md} />
-              ) : (
-                <ShowPanelIcon size={iconSize.md} />
-              )
-            }
-            onClick={() => setSideOpen((value) => !value)}
-          >
-            {sideOpen ? "Masquer les outils" : "Afficher les outils"}
-          </ControlButton>
+            <ControlButton
+              size="row"
+              aria-expanded={sideOpen}
+              aria-controls="study-tools-panel"
+              icon={
+                sideOpen ? (
+                  <HidePanelIcon size={iconSize.md} />
+                ) : (
+                  <ShowPanelIcon size={iconSize.md} />
+                )
+              }
+              onClick={() => setSideOpen((value) => !value)}
+            >
+              {sideOpen ? "Masquer les outils" : "Afficher les outils"}
+            </ControlButton>
           )}
         </div>
       </Surface>
@@ -759,7 +829,7 @@ export default function StudyDesk({
               }
         }
       >
-        <div className="stack">
+        <div className="stack" ref={textColumn}>
           {mode === "listening" && videoId && (
             <div className="panel">
               <iframe
@@ -787,11 +857,14 @@ export default function StudyDesk({
               }}
             />
           )}
-          {mode === "listening" && !audioUrl && !videoId && !lessonSentences.length && (
-            <p className="notice">
-              Cette leçon ne contient aucun média lisible.
-            </p>
-          )}
+          {mode === "listening" &&
+            !audioUrl &&
+            !videoId &&
+            !lessonSentences.length && (
+              <p className="notice">
+                Cette leçon ne contient aucun média lisible.
+              </p>
+            )}
           {audioUrl && mode === "listening" && (
             <section className="player">
               <div className="study-player-header">
@@ -882,10 +955,10 @@ export default function StudyDesk({
                 {timingSource === "voice"
                   ? "Minutage issu de la voix."
                   : timingSource === "none"
-                  ? "Cette source ne fournit pas de minutage vérifié."
-                  : timingSource === "ai-estimated"
-                    ? "Minutage estimé par IA : vérifiez-le avec l’audio."
-                    : "Minutage issu des sous-titres."}
+                    ? "Cette source ne fournit pas de minutage vérifié."
+                    : timingSource === "ai-estimated"
+                      ? "Minutage estimé par IA : vérifiez-le avec l’audio."
+                      : "Minutage issu des sous-titres."}
               </p>
             </section>
           )}
@@ -1137,36 +1210,11 @@ export default function StudyDesk({
         </div>
         {layout === "focus" && showTranscript && (
           <ControlGroup
+            ref={railRef}
             className={d.rail}
             aria-label="Outils de la leçon"
           >
-            {([
-              ["words", "Mots de la leçon", <WordIcon key="words" size={iconSize.md} />],
-              ["connectors", "Liens logiques", <ConnectorIcon key="links" size={iconSize.md} />],
-              ["analysis", "Analyse du texte", <AiIcon key="analysis" size={iconSize.md} />],
-              ["notes", "Mes notes", <NoteIcon key="notes" size={iconSize.md} />],
-            ] as const).map(([tool, name, icon]) => {
-              const current = sideOpen && sideTab === tool;
-              return (
-                <ControlButton
-                  key={tool}
-                  variant="icon"
-                  tooltip={current ? `Fermer : ${name}` : name}
-                  aria-label={name}
-                  aria-pressed={current}
-                  aria-controls="study-tools-panel"
-                  onClick={() => {
-                    if (current) return setSideOpen(false);
-                    setSideTab(tool);
-                    setSideOpen(true);
-                    if (tool === "analysis" && !deepAnalysis && !loadingAnalysis)
-                      void fetchDeepAnalysis();
-                  }}
-                >
-                  {icon}
-                </ControlButton>
-              );
-            })}
+            {railButtons}
           </ControlGroup>
         )}
         {sideOpen && (
@@ -1175,7 +1223,8 @@ export default function StudyDesk({
             className={`stack sticky workspace-side ${layout === "focus" ? `${d.sheet} material-panel motion-fade-in` : ""}`}
             aria-label={layout === "focus" ? "Outils de la leçon" : undefined}
             onKeyDown={(event) => {
-              if (layout === "focus" && event.key === "Escape") setSideOpen(false);
+              if (layout === "focus" && event.key === "Escape")
+                setSideOpen(false);
             }}
           >
             {layout === "focus" && (
@@ -1218,6 +1267,12 @@ export default function StudyDesk({
                 >
                   <CloseIcon size={iconSize.md} />
                 </ControlButton>
+                <ControlGroup
+                  className={d.sheetRail}
+                  aria-label="Outils de la leçon"
+                >
+                  {railButtons}
+                </ControlGroup>
               </header>
             )}
             {!showTranscript ? (
@@ -1236,27 +1291,33 @@ export default function StudyDesk({
             ) : (
               <>
                 {layout !== "focus" && (
-                <Tabs
-                  className={d.sideTabs}
-                  label="Outils de la leçon"
-                  idPrefix="study-side"
-                  fill
-                  value={sideTab}
-                  onChange={(next) => {
-                    setSideTab(next);
-                    if (next === "analysis" && !deepAnalysis && !loadingAnalysis)
-                      void fetchDeepAnalysis();
-                  }}
-                  items={[
-                    { id: "words", label: "Mots" },
-                    { id: "connectors", label: "Liens" },
-                    { id: "analysis", label: "Analyse" },
-                    { id: "notes", label: "Notes" },
-                  ]}
-                />
+                  <Tabs
+                    className={d.sideTabs}
+                    label="Outils de la leçon"
+                    idPrefix="study-side"
+                    fill
+                    value={sideTab}
+                    onChange={(next) => {
+                      setSideTab(next);
+                      if (
+                        next === "analysis" &&
+                        !deepAnalysis &&
+                        !loadingAnalysis
+                      )
+                        void fetchDeepAnalysis();
+                    }}
+                    items={[
+                      { id: "words", label: "Mots" },
+                      { id: "connectors", label: "Liens" },
+                      { id: "analysis", label: "Analyse" },
+                      { id: "notes", label: "Notes" },
+                    ]}
+                  />
                 )}
                 {sideTab === "words" && (
-                  <SidePanel focus={layout === "focus"} className={`lesson-word-bank ${d.sidePanel}`}
+                  <SidePanel
+                    focus={layout === "focus"}
+                    className={`lesson-word-bank ${d.sidePanel}`}
                     aria-live="polite"
                   >
                     <div className={d.sideHead}>
@@ -1481,7 +1542,9 @@ export default function StudyDesk({
                                 className="selection-icon-action"
                                 aria-label={`Écouter ${selected.french}`}
                                 onClick={() =>
-                                  void playFrenchAudio(selected.french, { source: { title: "Mot de la leçon" } })
+                                  void playFrenchAudio(selected.french, {
+                                    source: { title: "Mot de la leçon" },
+                                  })
                                 }
                               >
                                 <Volume2 size={16} />
@@ -1514,7 +1577,8 @@ export default function StudyDesk({
                                     context: {
                                       kind: "word",
                                       title: `Mot : ${selected.french}`,
-                                      text: selected.contextSentence || undefined,
+                                      text:
+                                        selected.contextSentence || undefined,
                                     },
                                     draft: `Expliquez-moi « ${selected.french} » dans cette phrase, avec des équivalents pour le TCF ou le TEF.`,
                                   })
@@ -1541,7 +1605,11 @@ export default function StudyDesk({
                           <li
                             key={key}
                             className={`${d.wordRow} motion-enter`}
-                            style={{ "--motion-order": Math.min(wordIndex, 8) } as React.CSSProperties}
+                            style={
+                              {
+                                "--motion-order": Math.min(wordIndex, 8),
+                              } as React.CSSProperties
+                            }
                             data-word-key={normalizeForSearch(w.french)}
                             data-open={open || undefined}
                             data-saved={isSaved || undefined}
@@ -1564,7 +1632,9 @@ export default function StudyDesk({
                               onClick={() => {
                                 setOpenWord(open ? null : key);
                                 if (!open)
-                                  scrollToSentenceOrQuote(w.contextSentence || w.french);
+                                  scrollToSentenceOrQuote(
+                                    w.contextSentence || w.french,
+                                  );
                               }}
                             />
                             <div className={d.wordHead}>
@@ -1587,13 +1657,21 @@ export default function StudyDesk({
                               <ControlButton
                                 variant="icon"
                                 tooltip={`Écouter ${w.french}`}
-                                onClick={() => void playFrenchAudio(w.french, { source: { title: "Mot de la leçon" } })}
+                                onClick={() =>
+                                  void playFrenchAudio(w.french, {
+                                    source: { title: "Mot de la leçon" },
+                                  })
+                                }
                               >
                                 <ListenIcon size={iconSize.md} />
                               </ControlButton>
                               <ControlButton
                                 variant="icon"
-                                tooltip={isSaved ? `${w.french} est déjà enregistré` : `Retenir ${w.french}`}
+                                tooltip={
+                                  isSaved
+                                    ? `${w.french} est déjà enregistré`
+                                    : `Retenir ${w.french}`
+                                }
                                 aria-pressed={isSaved}
                                 disabled={isSaved || pending}
                                 onClick={() => save(w.id)}
@@ -1606,9 +1684,15 @@ export default function StudyDesk({
                               </ControlButton>
                             </ControlGroup>
                             {(w.definitionFrench || w.english) && (
-                              <span className={`${t.meta} ${d.wordMeaning}`} lang={w.definitionFrench ? "fr" : "en"}>
+                              <span
+                                className={`${t.meta} ${d.wordMeaning}`}
+                                lang={w.definitionFrench ? "fr" : "en"}
+                              >
                                 {w.definitionFrench ? (
-                                  <InteractiveText text={w.definitionFrench} showVocabularyLink={false} />
+                                  <InteractiveText
+                                    text={w.definitionFrench}
+                                    showVocabularyLink={false}
+                                  />
                                 ) : (
                                   w.english
                                 )}
@@ -1637,13 +1721,22 @@ export default function StudyDesk({
                                   </div>
                                 )}
                                 {w.english && w.definitionFrench && (
-                                  <span className={`${t.meta} ${d.wordEnglish}`} lang="en">
-                                    <TranslateIcon size={iconSize.xs} aria-hidden="true" /> {w.english}
+                                  <span
+                                    className={`${t.meta} ${d.wordEnglish}`}
+                                    lang="en"
+                                  >
+                                    <TranslateIcon
+                                      size={iconSize.xs}
+                                      aria-hidden="true"
+                                    />{" "}
+                                    {w.english}
                                   </span>
                                 )}
                                 <div className={d.wordFoot}>
                                   <span className={t.meta}>
-                                    {w.grammarFrench || w.notes || "Vocabulaire clé"}
+                                    {w.grammarFrench ||
+                                      w.notes ||
+                                      "Vocabulaire clé"}
                                   </span>
                                   <ControlButton
                                     variant="icon"
@@ -1668,15 +1761,15 @@ export default function StudyDesk({
                         );
                       })}
                     </ul>
-                      {!filteredWords.length && (
-                        <p className={`${t.meta} ${d.empty}`}>
-                          {words.length === 0
-                            ? missingParts.includes("vocabulary")
-                              ? "Le vocabulaire n’est pas encore disponible. Survolez le texte pour enregistrer des expressions."
-                              : "Aucun mot-clé répertorié pour cette leçon. Survolez le texte pour enregistrer des expressions."
-                            : "Aucun mot ne correspond à ce filtre."}
-                        </p>
-                      )}
+                    {!filteredWords.length && (
+                      <p className={`${t.meta} ${d.empty}`}>
+                        {words.length === 0
+                          ? missingParts.includes("vocabulary")
+                            ? "Le vocabulaire n’est pas encore disponible. Survolez le texte pour enregistrer des expressions."
+                            : "Aucun mot-clé répertorié pour cette leçon. Survolez le texte pour enregistrer des expressions."
+                          : "Aucun mot ne correspond à ce filtre."}
+                      </p>
+                    )}
                   </SidePanel>
                 )}
                 {sideTab === "connectors" && (
@@ -1685,7 +1778,8 @@ export default function StudyDesk({
                       <div className={d.sideHeadCopy}>
                         <h3 className={t.panelTitle}>Liens logiques</h3>
                         <span className={t.meta}>
-                          Les mots charnières qui enchaînent les idées de ce texte.
+                          Les mots charnières qui enchaînent les idées de ce
+                          texte.
                         </span>
                       </div>
                       <Badge>{filteredConnectors.length}</Badge>
@@ -1694,14 +1788,24 @@ export default function StudyDesk({
                       label="Rechercher un connecteur"
                       placeholder="Rechercher un connecteur…"
                       value={connectorSearch}
-                      onChange={(event) => setConnectorSearch(event.target.value)}
+                      onChange={(event) =>
+                        setConnectorSearch(event.target.value)
+                      }
                     />
                     {categories
-                      .filter((cat) => filteredConnectors.some((x) => x.category === cat))
+                      .filter((cat) =>
+                        filteredConnectors.some((x) => x.category === cat),
+                      )
                       .map((cat) => {
-                        const group = filteredConnectors.filter((x) => x.category === cat);
+                        const group = filteredConnectors.filter(
+                          (x) => x.category === cat,
+                        );
                         return (
-                          <section key={cat} className={d.linkGroup} aria-label={categoryLabel(cat)}>
+                          <section
+                            key={cat}
+                            className={d.linkGroup}
+                            aria-label={categoryLabel(cat)}
+                          >
                             <h4 className={`${t.label} ${d.linkGroupHead}`}>
                               {categoryLabel(cat)}
                               <span className={t.meta}>{group.length}</span>
@@ -1709,24 +1813,40 @@ export default function StudyDesk({
                             <ul className={d.wordList}>
                               {group.map((c, index) => {
                                 const occurrences = sentences.filter((s) =>
-                                  normalizeForSearch(s.frenchText).includes(normalizeForSearch(c.connector)),
+                                  normalizeForSearch(s.frenchText).includes(
+                                    normalizeForSearch(c.connector),
+                                  ),
                                 );
                                 const isSaved = saved.has(c.connector);
                                 const key = `link:${c.connector}`;
                                 const open = openWord === key;
-                                const contextExcerpt = occurrences[0]?.frenchText
-                                  ? connectorExcerpt(occurrences[0].frenchText, c.connector)
+                                const contextExcerpt = occurrences[0]
+                                  ?.frenchText
+                                  ? connectorExcerpt(
+                                      occurrences[0].frenchText,
+                                      c.connector,
+                                    )
                                   : "";
                                 return (
                                   <li
                                     key={c.connector}
                                     className={`${d.wordRow} motion-enter`}
                                     data-connector-text={c.connector}
-                                    style={{ "--motion-order": Math.min(index, 8) } as React.CSSProperties}
-                                    data-connector-key={normalizeForSearch(c.connector)}
+                                    style={
+                                      {
+                                        "--motion-order": Math.min(index, 8),
+                                      } as React.CSSProperties
+                                    }
+                                    data-connector-key={normalizeForSearch(
+                                      c.connector,
+                                    )}
                                     data-open={open || undefined}
-                                    onMouseEnter={() => setActiveConnector(c.connector)}
-                                    onMouseLeave={() => setActiveConnector(null)}
+                                    onMouseEnter={() =>
+                                      setActiveConnector(c.connector)
+                                    }
+                                    onMouseLeave={() =>
+                                      setActiveConnector(null)
+                                    }
                                   >
                                     <SurfaceButton
                                       className={d.wordToggle}
@@ -1734,12 +1854,16 @@ export default function StudyDesk({
                                       aria-label={`${c.connector} : ${open ? "replier" : "voir dans le texte et en détail"}`}
                                       onClick={() => {
                                         setOpenWord(open ? null : key);
-                                        if (!open) scrollToSentenceOrQuote(c.connector);
+                                        if (!open)
+                                          scrollToSentenceOrQuote(c.connector);
                                       }}
                                     />
                                     <div className={d.wordHead}>
                                       <span className={d.wordTerm} lang="fr">
-                                        <InteractiveText text={c.connector} showVocabularyLink={false} />
+                                        <InteractiveText
+                                          text={c.connector}
+                                          showVocabularyLink={false}
+                                        />
                                       </span>
                                       <span className={t.meta}>
                                         {occurrences.length > 0
@@ -1748,35 +1872,65 @@ export default function StudyDesk({
                                         {c.register ? ` · ${c.register}` : ""}
                                       </span>
                                     </div>
-                                    <ControlGroup bare className={d.wordActions} aria-label={`Actions pour ${c.connector}`}>
+                                    <ControlGroup
+                                      bare
+                                      className={d.wordActions}
+                                      aria-label={`Actions pour ${c.connector}`}
+                                    >
                                       <ControlButton
                                         variant="icon"
                                         tooltip={`Prononcer « ${c.connector} »`}
                                         onClick={() =>
-                                          void playFrenchAudio(c.connector, { source: { title: "Connecteur de la leçon" } })
+                                          void playFrenchAudio(c.connector, {
+                                            source: {
+                                              title: "Connecteur de la leçon",
+                                            },
+                                          })
                                         }
                                       >
                                         <ListenIcon size={iconSize.md} />
                                       </ControlButton>
                                       <ControlButton
                                         variant="icon"
-                                        tooltip={isSaved ? `« ${c.connector} » est déjà enregistré` : `Retenir « ${c.connector} »`}
+                                        tooltip={
+                                          isSaved
+                                            ? `« ${c.connector} » est déjà enregistré`
+                                            : `Retenir « ${c.connector} »`
+                                        }
                                         aria-pressed={isSaved}
                                         disabled={isSaved || pending}
-                                        onClick={() => save(c.connector, "connector")}
+                                        onClick={() =>
+                                          save(c.connector, "connector")
+                                        }
                                       >
-                                        {isSaved ? <SavedWordIcon size={iconSize.md} /> : <SaveWordIcon size={iconSize.md} />}
+                                        {isSaved ? (
+                                          <SavedWordIcon size={iconSize.md} />
+                                        ) : (
+                                          <SaveWordIcon size={iconSize.md} />
+                                        )}
                                       </ControlButton>
                                     </ControlGroup>
-                                    <span className={`${t.meta} ${d.wordMeaning}`}>
-                                      <InteractiveText text={c.explanation} showVocabularyLink={false} />
+                                    <span
+                                      className={`${t.meta} ${d.wordMeaning}`}
+                                    >
+                                      <InteractiveText
+                                        text={c.explanation}
+                                        showVocabularyLink={false}
+                                      />
                                     </span>
                                     {open && (
-                                      <div className={`${d.wordDetail} motion-unfold`}>
+                                      <div
+                                        className={`${d.wordDetail} motion-unfold`}
+                                      >
                                         {contextExcerpt && (
                                           <div className={d.wordContext}>
-                                            <span className={t.label}>Dans le texte</span>
-                                            <span className={d.wordQuote} lang="fr">
+                                            <span className={t.label}>
+                                              Dans le texte
+                                            </span>
+                                            <span
+                                              className={d.wordQuote}
+                                              lang="fr"
+                                            >
                                               «{" "}
                                               <InteractiveText
                                                 text={contextExcerpt}
@@ -1801,7 +1955,9 @@ export default function StudyDesk({
                                                 context: {
                                                   kind: "lesson-sentence",
                                                   title: `Connecteur : ${c.connector}`,
-                                                  text: contextExcerpt || c.explanation,
+                                                  text:
+                                                    contextExcerpt ||
+                                                    c.explanation,
                                                 },
                                                 draft: `Expliquez-moi l’usage de « ${c.connector} » (${c.category}), avec des équivalents et des exemples d’examen.`,
                                               })
@@ -1821,7 +1977,8 @@ export default function StudyDesk({
                       })}
                     {!filteredConnectors.length && (
                       <p className={`${t.meta} ${d.empty}`}>
-                        {connectorScope === "text" && inTextConnectors.length === 0
+                        {connectorScope === "text" &&
+                        inTextConnectors.length === 0
                           ? missingParts.includes("connectors")
                             ? "Les connecteurs de ce document ne sont pas encore disponibles."
                             : "Aucun connecteur explicite détecté dans ce document."
@@ -1834,7 +1991,9 @@ export default function StudyDesk({
                       hint={`Ajouter les ${allMergedConnectors.length} connecteurs utiles au TCF / TEF, au-delà de ce texte.`}
                       checked={connectorScope === "all"}
                       onChange={(event) => {
-                        setConnectorScope(event.target.checked ? "all" : "text");
+                        setConnectorScope(
+                          event.target.checked ? "all" : "text",
+                        );
                         setSelectedCategory(null);
                         setConnectorSearch("");
                       }}
@@ -1843,17 +2002,20 @@ export default function StudyDesk({
                 )}
                 {sideTab === "analysis" && (
                   <SidePanel focus={layout === "focus"} className={d.sidePanel}>
-                  <FullAnalysisView
-                    analysis={deepAnalysis}
-                    loading={loadingAnalysis}
-                    onRefresh={() => void fetchDeepAnalysis(true)}
-                    skill={mode}
-                    onSelectSentence={scrollToSentenceOrQuote}
-                  />
+                    <FullAnalysisView
+                      analysis={deepAnalysis}
+                      loading={loadingAnalysis}
+                      onRefresh={() => void fetchDeepAnalysis(true)}
+                      skill={mode}
+                      onSelectSentence={scrollToSentenceOrQuote}
+                    />
                   </SidePanel>
                 )}
                 {sideTab === "notes" && (
-                  <SidePanel focus={layout === "focus"} className={`lesson-notes ${d.sidePanel}`}>
+                  <SidePanel
+                    focus={layout === "focus"}
+                    className={`lesson-notes ${d.sidePanel}`}
+                  >
                     <div className={d.sideHeadCopy}>
                       <h3 className={t.panelTitle}>Mes notes</h3>
                       <span className={t.meta}>
@@ -1880,6 +2042,6 @@ export default function StudyDesk({
           </aside>
         )}
       </div>
-    </div>
-  ));
+    </div>,
+  );
 }

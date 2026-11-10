@@ -78,6 +78,7 @@ test("a lesson missing its connectors shows what it has and says what's missing"
   await expect(page.locator(`#sentence-${sentenceIds[0]}`)).toBeVisible();
   await expect(page.locator('[id^="sentence-"]')).toHaveCount(sentenceIds.length);
   await expect(page.locator("[data-lesson-quiz] [data-choice-rows]").first()).toBeVisible();
+  await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
   await expect(page.getByRole("button", { name: "Retenir la gratuité", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -87,6 +88,7 @@ test("a lesson missing translations and words says so in the panel and under eac
   await saveAnalysisByParts(id, without("sentences", "vocabularies"));
   await page.goto(`/study/${id}?mode=reading`);
   await expectMissing(page, "Les traductions et le vocabulaire ne sont pas encore disponibles ; le reste peut déjà être étudié.", "Traductions", "Vocabulaire");
+  await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
   await expect(page.getByText(/^Le vocabulaire n’est pas encore disponible\. Survolez/)).toBeVisible();
   await page.getByRole("button", { name: /Afficher la traduction/ }).first().click();
   await expect(page.locator(".translation").first()).toHaveText("Traduction pas encore disponible.");
@@ -99,6 +101,7 @@ test("a lesson missing its questions has no quiz, and the rest reads", async ({ 
   await page.goto(`/study/${id}?mode=reading`);
   await expectMissing(page, "Les questions ne sont pas encore disponibles ; le reste peut déjà être étudié.", "Questions de compréhension");
   await expect(page.locator("[data-lesson-quiz]")).toHaveCount(0);
+  await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
   await expect(page.getByRole("button", { name: "Retenir la gratuité", exact: true })).toBeVisible();
 });
 
@@ -110,6 +113,7 @@ test("word interactions work on a partial lesson", async ({ page }) => {
   const word = page.locator(".interactive-word").first();
   await word.hover();
   await expect(page.locator(".interactive-word-hover-tooltip").first()).toBeVisible();
+  await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
   await page.getByRole("button", { name: "Retenir la gratuité", exact: true }).click();
   await expect.poll(() => db.vocabularyItem.count({ where: { lessonId: id, saved: true } })).toBe(1);
 });
@@ -132,6 +136,7 @@ test("lessons saved the old way, ready or waiting, show no note and read as befo
   const ready = await lesson();
   await saveAnalysis(ready, sampleAnalysis);
   await page.goto(`/study/${ready}?mode=reading`);
+  await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
   await expect(page.getByRole("button", { name: "Retenir la gratuité", exact: true })).toBeVisible();
   await expect(page.getByText(NOTE)).toHaveCount(0);
   await expect(page.getByText("MAKE THIS LESSON YOURS")).toHaveCount(0);

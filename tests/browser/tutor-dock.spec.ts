@@ -346,8 +346,10 @@ test.describe("the docked tutor", () => {
 
   test("from the study desk: a connector", async ({ page }) => {
     await openLesson(page);
-    await page.getByRole("tab", { name: "Liens" }).click();
+    await page.getByRole("button", { name: "Liens logiques", exact: true }).click();
     const connector = sampleAnalysis.connectors[0].connector;
+    // 12.4: a link's row opens in place to show its tutor question.
+    await page.getByRole("button", { name: `${connector} : voir dans le texte et en détail` }).click();
     await page.getByRole("button", { name: `Demander au tuteur IA à propos de ${connector}` }).click();
     await expect(chips(page)).toContainText(`Connecteur : ${connector}`);
     await expect(box(page)).toHaveValue(new RegExp(connector));
@@ -356,9 +358,8 @@ test.describe("the docked tutor", () => {
   test("from the analysis, with the page attached since it names no context", async ({ page }) => {
     // With AI blocked, the route answers with its own rule-based analysis.
     await openLesson(page);
-    await page.getByRole("tab", { name: "Analyse" }).click();
-    await page.locator(".analysis-synthesis-tip summary").click();
-    await page.getByRole("button", { name: "Approfondir avec le Tuteur IA" }).click();
+    await page.getByRole("button", { name: "Analyse du texte", exact: true }).click();
+    await page.getByRole("button", { name: "Approfondir avec le tuteur IA" }).click();
     await expect(dock(page)).toBeVisible();
     await expect(chips(page)).toContainText("Écran");
     await expect(box(page)).toHaveValue(/Conseil stratégique/);

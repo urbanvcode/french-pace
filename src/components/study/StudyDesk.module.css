@@ -4,6 +4,15 @@
 .desk {
   --desk-accent: var(--skill-reading);
 }
+/* A legacy dark rule paints the outermost thing named "-workspace" with var(--paper), !important,
+ * which hid the wash behind the whole desk. As materials.css does for panels: the desk's own --paper
+ * is clear, and what's inside gets the real one back. */
+:global(html[data-theme="dark"]) .desk {
+  --paper: transparent;
+}
+:global(html[data-theme="dark"]) .desk > * {
+  --paper: var(--surface-card);
+}
 .desk[data-mode="listening"] {
   --desk-accent: var(--skill-listening);
 }
@@ -137,12 +146,13 @@
   display: grid;
   justify-content: center;
   align-items: start;
-  grid-template-columns: minmax(0, 50rem) auto 0;
+  /* The card and the rail glide to their new place in code (useSideGlide): the grid itself
+   * changes at once. The rail is one capsule wide, the row height. */
+  grid-template-columns: minmax(0, 50rem) var(--control-row-h) 0;
   column-gap: var(--space-3);
-  transition: grid-template-columns var(--motion-slow) var(--motion-ease);
 }
 .desk[data-layout="focus"][data-side-open] .grid.grid {
-  grid-template-columns: minmax(0, 50rem) auto var(--study-sheet-w);
+  grid-template-columns: minmax(0, 50rem) var(--control-row-h) var(--study-sheet-w);
 }
 /* The four tools as one upright capsule of round icons beside the card: no tab bar, no arrows. */
 .rail.rail {
@@ -182,6 +192,12 @@
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--line);
 }
+/* On a phone the open sheet covers the rail, so the rail comes with it, under its head. */
+.sheetRail.sheetRail {
+  display: none;
+  grid-column: 1 / -1;
+  justify-self: start;
+}
 .sheetMark {
   display: grid;
   place-items: center;
@@ -218,12 +234,18 @@
     column-gap: 0;
     row-gap: var(--space-3);
   }
+  .desk[data-side-open] .rail.rail {
+    display: none;
+  }
+  .sheetRail.sheetRail {
+    display: inline-flex;
+  }
+  /* The rail lies flat above the card, at its right, staying under the bar as you read. */
   .rail.rail {
-    position: fixed;
-    right: var(--space-3);
-    bottom: var(--space-3);
-    top: auto;
-    z-index: 41;
+    order: -1;
+    justify-self: end;
+    top: calc(var(--control-row-h) + 3 * var(--space-3));
+    z-index: 2;
     flex-direction: row;
   }
   .sheet.sheet {
@@ -245,11 +267,6 @@
 @media (max-width: 600px) {
   .desk[data-layout="focus"] .textPanel.textPanel {
     padding: var(--space-4);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .desk[data-layout="focus"] .grid.grid {
-    transition: none;
   }
 }
 /* In the sheet, the tools sit on the sheet itself: no panel inside a panel. */
@@ -406,4 +423,29 @@
   align-items: center;
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
+}
+
+/* The text's own small marks, on the type scale in the desk (12.4): the sentence numbers and the
+ * tags on highlighted words (level, kind of link, number) were 8 to 10 px, and the link kinds in
+ * capitals. They stay small and quiet, at the scale's smallest step, in sentence case. */
+.desk :global(.transcript .sentence-tools > span) {
+  font-size: var(--type-xs);
+}
+.desk :global(.transcript) :is(:global(.connector-mini-badge), :global(.keyword-mini-badge), :global(.number-mini-badge)) {
+  font-size: var(--type-xxs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* The highlighted links keep their kind's colour, drawn toward the ink so they read at 4.5 or more
+ * on their tint in light and dark; their small tag takes the same ink. */
+.desk :global(.transcript .connector-highlight) {
+  color: color-mix(in srgb, currentColor 72%, var(--ink));
+}
+.desk :global(.transcript .connector-mini-badge) {
+  color: inherit;
+  opacity: 1;
+}
+/* A word of the text is one token: « 30 % » never breaks between its number and its sign. */
+.desk :global(.transcript .interactive-word) {
+  white-space: nowrap;
 }
