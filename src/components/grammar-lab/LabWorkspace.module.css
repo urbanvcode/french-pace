@@ -274,141 +274,6 @@
   text-align: center;
 }
 
-/* My lessons. */
-.history {
-  display: grid;
-  min-width: 0;
-}
-.historyHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-5) var(--space-3);
-}
-.historyTitle {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.historyTitle h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-5) var(--space-4);
-  border-bottom: 1px solid var(--line);
-}
-.historySearch {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-.history > .error {
-  padding: var(--space-3) var(--space-5) 0;
-}
-.rows {
-  display: grid;
-  transition: opacity var(--motion-base) var(--motion-ease);
-}
-.rows[aria-busy="true"] {
-  opacity: 0.6;
-}
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-5);
-  border-bottom: 1px solid var(--line);
-  transition: background var(--motion-base) var(--motion-ease);
-}
-.row:hover,
-.row:focus-within {
-  background: color-mix(in srgb, var(--grammar) 5%, transparent);
-}
-.rowLink.rowLink {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-2) 0;
-  border-radius: var(--r-md);
-  color: var(--ink);
-  text-decoration: none;
-}
-.rowCopy {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.rowTitle {
-  font-size: var(--type-base);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rowLink.rowLink:hover .rowTitle {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--grammar) 60%, transparent);
-  text-underline-offset: 0.2em;
-}
-.rowMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.mobileTag {
-  display: none;
-}
-.rowTags {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 260px;
-  min-width: 0;
-}
-.rowTag.rowTag {
-  min-height: calc(var(--control-row-h) - var(--space-2));
-  max-width: 130px;
-  padding-inline: var(--space-3);
-}
-.rowTag.rowTag > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rowDate {
-  white-space: nowrap;
-}
-.rowActions {
-  opacity: 0.7;
-  transition: opacity var(--motion-base) var(--motion-ease);
-}
-.row:hover .rowActions,
-.row:focus-within .rowActions {
-  opacity: 1;
-}
-.historyFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-}
-.pageNumber {
-  padding: 0 var(--space-2);
-  white-space: nowrap;
-}
-
 /* The demonstration lessons, folded. */
 .shelf {
   display: grid;
@@ -481,12 +346,6 @@
   .topicGrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rowTags {
-    display: none;
-  }
-  .mobileTag {
-    display: inline;
-  }
 }
 @media (max-width: 760px) {
   .topicScroller {
@@ -497,20 +356,10 @@
   .workspace {
     gap: var(--space-5);
   }
-  .row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-2);
-    padding-inline: var(--space-4);
-  }
-  .rowDate {
-    display: none;
-  }
-  .catalogueHead,
-  .historyHead {
+  .catalogueHead {
     padding: var(--space-4) var(--space-4) var(--space-3);
   }
-  .categories,
-  .filters {
+  .categories {
     padding-inline: var(--space-4);
   }
   .tools,
@@ -531,7 +380,7 @@
   }
 }
 
-/* ---- Take A: the question leads. One wide panel asks it; the catalogue spreads out below. ---- */
+/* The question panel leads (take A, the user's pick); the catalogue spreads out below it. */
 .ask {
   padding: var(--space-6);
   min-width: 0;
@@ -653,6 +502,10 @@
   .askLevel,
   .askCreate {
     flex: 1 1 100%;
+  }
+  /* Six levels share a phone's width without scrolling. */
+  .askLevel.askLevel [role="tab"][role="tab"] {
+    padding-inline: var(--space-2);
   }
   .askCreate .create.create {
     width: 100%;

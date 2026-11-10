@@ -3,14 +3,11 @@ import { useMemo, useState, type CSSProperties } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import Badge from "@/components/ui/Badge";
-import Chip from "@/components/ui/Chip";
 import Tabs from "@/components/ui/Tabs";
 import SearchField from "@/components/ui/SearchField";
 import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
 import {
   DeleteIcon,
-  DurationIcon,
   LevelIcon,
   LoadingIcon,
   MyLessonsIcon,
@@ -66,19 +63,16 @@ const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
 /**
- * « Mes leçons » as a place to look a concept up (12.11). Two takes compared live with the user:
- * "shelves" groups the lessons under their family with the frequent concepts on top; "index" lists
- * every concept A–Z beside the lessons that teach it.
+ * « Mes leçons » as a place to look a concept up (12.11; the user picked the index over shelves):
+ * every concept of my lessons A–Z, beside the lessons that teach the chosen one.
  */
 export default function LabLibrary({
-  take,
   items,
   ready,
   working,
   onRegenerate,
   onRemove,
 }: {
-  take: "shelves" | "index";
   items: LabHistoryItem[];
   ready: boolean;
   working: Record<string, string>;
@@ -136,9 +130,7 @@ export default function LabLibrary({
           Mes leçons <span className={s.count}>{items.length}</span>
         </h2>
         <p className={t.meta}>
-          {take === "index"
-            ? "Retrouvez une notion, puis la leçon qui l’explique."
-            : "Vos leçons rangées par famille, et les notions qui reviennent."}
+          Retrouvez une notion, puis la leçon qui l’explique.
         </p>
       </div>
     </header>
@@ -166,117 +158,6 @@ export default function LabLibrary({
     </div>
   );
 
-  if (take === "shelves") {
-    const frequent = [...concepts]
-      .sort((a, b) => b.lessons.length - a.lessons.length || a.name.localeCompare(b.name, "fr"))
-      .slice(0, 14);
-    const shelves = GRAMMAR_CATEGORIES.map((c) => ({
-      ...c,
-      lessons: shown.filter((i) => i.category === c.id),
-    })).filter((c) => c.lessons.length);
-    return (
-      <Surface
-        as="section"
-        material="panel"
-        padding="none"
-        id="mes-lecons"
-        className={`${s.panel} motion-enter`}
-        style={{ "--motion-order": 2 } as CSSProperties}
-        aria-labelledby="lab-history-title"
-        data-library="shelves"
-      >
-        {head}
-        <div className={s.bar}>
-          {search}
-          <Tabs
-            label="Niveau des leçons"
-            value={level}
-            onChange={setLevel}
-            size="row"
-            items={[
-              { id: "all", label: "Tous", icon: <LevelIcon size={iconSize.sm} aria-hidden="true" /> },
-              ...levels.map((l) => ({ id: l, label: l })),
-            ]}
-          />
-        </div>
-        {frequent.length > 0 && (
-          <div className={s.frequent} role="group" aria-label="Notions fréquentes">
-            <span className={t.label}>Notions fréquentes</span>
-            <div className={s.chips}>
-              {frequent.map((c) => (
-                <Chip
-                  key={c.key}
-                  selected={concept === c.key}
-                  count={c.lessons.length}
-                  title={c.description || undefined}
-                  onClick={() => setConcept(concept === c.key ? "" : c.key)}
-                >
-                  {c.name}
-                </Chip>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className={s.shelves} key={`${level}-${concept}-${key}`}>
-          {shelves.map((shelf, si) => {
-            const Icon = grammarCategoryIcons[shelf.id];
-            return (
-              <section key={shelf.id} className={s.shelf} aria-label={shelf.title}>
-                <div className={s.shelfHead}>
-                  <SectionHeading as="h3" icon={Icon} tone="grammar">
-                    {shelf.shortTitle}
-                  </SectionHeading>
-                  <span className={t.meta}>
-                    {shelf.lessons.length} leçon{shelf.lessons.length > 1 ? "s" : ""}
-                  </span>
-                </div>
-                <div className={s.cards}>
-                  {shelf.lessons.map((item, i) => (
-                    <article
-                      key={item.id}
-                      className={`${s.card} motion-enter`}
-                      data-history-lesson={item.id}
-                      style={{ "--motion-order": Math.min(si * 2 + i, 10) } as CSSProperties}
-                    >
-                      <SurfaceButton href={`/grammar-lab/${item.id}`} className={s.cardLink}>
-                        <span className={s.cardMeta}>
-                          {levelTag(item.level)}
-                          {item.minutes && (
-                            <span className={s.minutes}>
-                              <DurationIcon size={iconSize.xs} aria-hidden="true" />
-                              {item.minutes} min
-                            </span>
-                          )}
-                          <span className={s.date}>{shortDate(item.updatedAt)}</span>
-                        </span>
-                        <span className={s.cardTitle}>{item.title}</span>
-                        {item.summary && <span className={s.cardText}>{item.summary}</span>}
-                        {item.concepts.length > 0 && (
-                          <span className={s.cardConcepts}>
-                            {item.concepts.slice(0, 3).map((c) => (
-                              <Badge key={c.label} tone="word">
-                                {conceptName(c.label)}
-                              </Badge>
-                            ))}
-                            {item.concepts.length > 3 && (
-                              <span className={t.meta}>+{item.concepts.length - 3}</span>
-                            )}
-                          </span>
-                        )}
-                      </SurfaceButton>
-                      {actions(item)}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-          {!shown.length && empty}
-        </div>
-      </Surface>
-    );
-  }
-
   // The index: every concept A–Z on the left, the lessons that teach the chosen one on the right.
   const listed = concepts.filter(
     (c) =>
@@ -295,7 +176,6 @@ export default function LabLibrary({
       className={`${s.panel} motion-enter`}
       style={{ "--motion-order": 2 } as CSSProperties}
       aria-labelledby="lab-history-title"
-      data-library="index"
     >
       {head}
       <div className={s.bar}>

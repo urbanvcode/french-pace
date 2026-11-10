@@ -80,127 +80,18 @@
   opacity: 0;
   transition: opacity var(--motion-base) var(--motion-ease);
 }
-:is(.card, .row):hover .actions,
-:is(.card, .row):focus-within .actions {
+.row:hover .actions,
+.row:focus-within .actions {
   opacity: 1;
 }
+/* Without hover (touch), the actions stay in view, so the title leaves them room. */
 @media (hover: none) {
   .actions {
     opacity: 1;
   }
-}
-
-/* ---- Shelves: the frequent concepts, then one shelf per family. ---- */
-.frequent {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.shelves {
-  display: grid;
-  gap: var(--space-6);
-  padding: var(--space-5);
-}
-.shelf {
-  display: grid;
-  gap: var(--space-3);
-}
-.shelfHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.shelfHead::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-  order: 1;
-}
-.shelfHead > :last-child {
-  order: 2;
-}
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: var(--space-3);
-}
-.card {
-  position: relative;
-  min-width: 0;
-}
-.cardLink.cardLink {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  height: 100%;
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--surface-card) 72%, transparent);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    border-color var(--motion-base) var(--motion-ease),
-    background var(--motion-base) var(--motion-ease),
-    box-shadow var(--motion-base) var(--motion-ease),
-    translate var(--motion-base) var(--motion-ease);
-}
-.card:hover .cardLink.cardLink,
-.cardLink.cardLink:focus-visible {
-  border-color: color-mix(in srgb, var(--grammar) 40%, var(--line));
-  background: var(--surface-card);
-  box-shadow: var(--shadow-2);
-  translate: 0 calc(var(--motion-lift) * -1);
-}
-.card:hover .actions {
-  translate: 0 calc(var(--motion-lift) * -1);
-}
-.cardMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-row-h);
-  padding-right: calc(var(--control-row-h) * 2);
-  font-size: var(--type-xs);
-  color: var(--ink-muted);
-}
-.minutes {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.date::before {
-  content: "· ";
-}
-.cardTitle {
-  font-size: var(--type-base);
-  font-weight: 600;
-  line-height: 1.35;
-}
-.cardText {
-  font-size: var(--type-sm);
-  line-height: 1.5;
-  color: var(--ink-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.cardConcepts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
+  .rowLink.rowLink {
+    padding-right: calc(var(--control-row-h) * 2 + var(--space-5));
+  }
 }
 
 /* ---- Index: concepts A–Z beside the lessons that teach the chosen one. ---- */
@@ -376,27 +267,23 @@
 }
 @media (max-width: 620px) {
   .head,
-  .bar,
-  .frequent,
-  .shelves {
+  .bar {
     padding-inline: var(--space-4);
   }
-  .rowLink.rowLink,
   .detailHead {
     padding-inline: var(--space-4);
   }
+  .rowLink.rowLink {
+    padding-left: var(--space-4);
+    padding-right: calc(var(--control-row-h) * 2 + var(--space-5));
+  }
   .row .actions {
+    opacity: 1;
     top: var(--space-3);
     translate: none;
     right: var(--space-3);
   }
   .rowGo {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .card:hover .cardLink.cardLink,
-  .card:hover .actions {
-    translate: none;
   }
 }

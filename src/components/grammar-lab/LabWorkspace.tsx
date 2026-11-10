@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from
 import { useRouter } from "next/navigation";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { post } from "@/components/ui";
-import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import QuotedText from "@/components/ui/QuotedText";
 import PageWash from "@/components/ui/PageWash";
@@ -15,27 +15,21 @@ import Chip from "@/components/ui/Chip";
 import Tabs from "@/components/ui/Tabs";
 import SearchField from "@/components/ui/SearchField";
 import TextArea from "@/components/ui/TextArea";
-import FilterGroup from "@/components/ui/FilterGroup";
 import { RowMark } from "@/components/ui/SectionHeading";
 import {
   AiIcon,
   AllCategoriesIcon,
   AlphabeticalIcon,
   CloseIcon,
-  DeleteIcon,
   DisclosureIcon,
   GoIcon,
-  KeywordIcon,
   LevelIcon,
   LoadingIcon,
   MyLessonsIcon,
   NextIcon,
   NotionIcon,
   OptionsIcon,
-  PreviousIcon,
-  RefreshIcon,
   SelectedIcon,
-  SortIcon,
   iconSize,
 } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
@@ -46,7 +40,7 @@ import {
   filterLabTopics,
   topicTags,
 } from "@/lib/grammar-lab/catalogue";
-import type { LabHistoryPage, LabHistoryItem } from "@/lib/grammar-lab/history";
+import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import { grammarCategoryIcons, grammarTypeIcon } from "./grammar-marks";
 import LabLibrary from "./LabLibrary";
 import s from "./LabWorkspace.module.css";
@@ -62,16 +56,12 @@ const categoryName = (id: string) =>
   GRAMMAR_CATEGORIES.find((c) => c.id === id)?.shortTitle;
 
 export default function LabWorkspace({
-  initialHistory,
+  initialShelf,
   references,
-  library,
-  initialShelf = [],
 }: {
-  initialHistory: LabHistoryPage;
+  /** Every saved lesson, for « Mes leçons »'s index of concepts. */
+  initialShelf: LabHistoryItem[];
   references: Reference[];
-  /** A take for « Mes leçons » (12.11): its lessons as shelves or as an index of concepts. */
-  library?: "shelves" | "index";
-  initialShelf?: LabHistoryItem[];
 }) {
   const router = useRouter(),
     { provider, ready } = useAIProvider(),
@@ -88,15 +78,7 @@ export default function LabWorkspace({
     [creating, setCreating] = useState(false),
     [createError, setCreateError] = useState(""),
     [shelfOpen, setShelfOpen] = useState(false);
-  const [history, setHistory] = useState(initialHistory),
-    [historyQuery, setHistoryQuery] = useState(""),
-    [historyCategory, setHistoryCategory] = useState(""),
-    [historyLevel, setHistoryLevel] = useState(""),
-    [tag, setTag] = useState(""),
-    [historySort, setHistorySort] = useState("recent"),
-    [page, setPage] = useState(1),
-    [refresh, setRefresh] = useState(0),
-    [loading, setLoading] = useState(false),
+  const [refresh, setRefresh] = useState(0),
     [historyError, setHistoryError] = useState(""),
     [working, setWorking] = useState<Record<string, string>>({}),
     [shelf, setShelf] = useState(initialShelf);
@@ -112,62 +94,14 @@ export default function LabWorkspace({
           topics: topics.filter((t) => t.level === level),
         })).filter((g) => g.topics.length);
   useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(
-      async () => {
-        setLoading(true);
-        setHistoryError("");
-        try {
-          const params = new URLSearchParams({
-            q: historyQuery,
-            category: historyCategory || "all",
-            level: historyLevel || "all",
-            tag,
-            sort: historySort,
-            page: String(page),
-          });
-          const r = await fetch(`/api/grammar-lab?${params}`, {
-            signal: controller.signal,
-            cache: "no-store",
-          });
-          const data = await r.json();
-          if (!r.ok) throw new Error(data.error);
-          if (!controller.signal.aborted) setHistory(data);
-        } catch (e) {
-          if (!controller.signal.aborted)
-            setHistoryError(
-              e instanceof Error
-                ? e.message
-                : "Impossible de charger les leçons.",
-            );
-        } finally {
-          if (!controller.signal.aborted) setLoading(false);
-        }
-      },
-      historyQuery ? 220 : 0,
-    );
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [
-    historyQuery,
-    historyCategory,
-    historyLevel,
-    tag,
-    historySort,
-    page,
-    refresh,
-  ]);
-  useEffect(() => {
-    if (!library || !refresh) return;
+    if (!refresh) return;
     const controller = new AbortController();
     fetch("/api/grammar-lab?view=shelf", { signal: controller.signal, cache: "no-store" })
       .then((r) => r.json())
       .then((data) => !controller.signal.aborted && data.items && setShelf(data.items))
       .catch(() => {});
     return () => controller.abort();
-  }, [library, refresh]);
+  }, [refresh]);
   function choose(item: GrammarTopic) {
     setSelected(item);
     setTopic(item.title);
@@ -251,7 +185,6 @@ export default function LabWorkspace({
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error);
-      setPage(1);
       setRefresh((n) => n + 1);
     } catch (e) {
       setHistoryError(
@@ -562,7 +495,7 @@ export default function LabWorkspace({
               icon={<MyLessonsIcon size={iconSize.md} aria-hidden="true" />}
             >
               Mes leçons
-              <span className={s.count}>{history.allTotal}</span>
+              <span className={s.count}>{shelf.length}</span>
             </ControlLink>
           </div>
           <div className={s.askHead}>
@@ -579,6 +512,7 @@ export default function LabWorkspace({
                 value={level}
                 onChange={(l) => !creating && setLevel(l)}
                 size="row"
+                fill
                 items={LAB_LEVELS.map((l) => ({ id: l, label: l }))}
               />
             </div>
@@ -649,255 +583,18 @@ export default function LabWorkspace({
         {catalogueTools}
         {catalogueResults}
       </Surface>
-      {library ? (
-        <>
-          {historyError && (
+      {historyError && (
             <p role="alert" className={s.error}>
               {historyError}
             </p>
           )}
           <LabLibrary
-            take={library}
             items={shelf}
             ready={ready}
             working={working}
             onRegenerate={(item) => void regenerate(item)}
             onRemove={(item) => void remove(item)}
           />
-        </>
-      ) : (
-      <Surface
-        as="section"
-        material="panel"
-        padding="none"
-        id="mes-lecons"
-        className={`${s.history} motion-enter`}
-        style={{ "--motion-order": 2 } as CSSProperties}
-        aria-labelledby="lab-history-title"
-      >
-        <header className={s.historyHead}>
-          <RowMark icon={MyLessonsIcon} tone="grammar" size="lg" />
-          <div className={s.historyTitle}>
-            <h2 id="lab-history-title" className={t.panelTitle}>
-              Mes leçons <span className={s.count}>{history.allTotal}</span>
-            </h2>
-            <p className={t.meta}>Vos créations et leurs versions, au même endroit.</p>
-          </div>
-        </header>
-        <div className={s.filters}>
-          <SearchField
-            label="Rechercher dans mes leçons"
-            className={s.historySearch}
-            value={historyQuery}
-            onChange={(e) => {
-              setHistoryQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Titre, sujet ou tag…"
-          />
-          <FilterGroup
-            label="Catégorie"
-            allLabel="Toutes les catégories"
-            icon={<AllCategoriesIcon size={iconSize.md} aria-hidden="true" />}
-            value={historyCategory}
-            onChange={(v) => {
-              setHistoryCategory(v);
-              setPage(1);
-            }}
-            options={GRAMMAR_CATEGORIES.map((c) => {
-              const Icon = grammarCategoryIcons[c.id];
-              return {
-                value: c.id,
-                label: c.shortTitle,
-                icon: <Icon size={iconSize.md} aria-hidden="true" />,
-                colour: "var(--skill-grammar)",
-              };
-            })}
-          />
-          <FilterGroup
-            label="Niveau"
-            allLabel="Tous les niveaux"
-            icon={<LevelIcon size={iconSize.md} aria-hidden="true" />}
-            value={historyLevel}
-            onChange={(v) => {
-              setHistoryLevel(v);
-              setPage(1);
-            }}
-            options={LAB_LEVELS.map((l) => ({ value: l, label: l, icon: levelBadge(l) }))}
-          />
-          <FilterGroup
-            label="Tag"
-            allLabel="Tous les tags"
-            icon={<KeywordIcon size={iconSize.md} aria-hidden="true" />}
-            value={tag}
-            onChange={(v) => {
-              setTag(v);
-              setPage(1);
-            }}
-            options={[
-              ...(tag && !history.tags.some((tg) => tg.label === tag)
-                ? [{ value: tag, label: tag }]
-                : []),
-              ...history.tags.map((tg) => ({
-                value: tg.label,
-                label: `${tg.label} (${tg.count})`,
-              })),
-            ]}
-          />
-          <FilterGroup
-            label="Ordre"
-            allLabel="Plus récentes"
-            icon={<SortIcon size={iconSize.md} aria-hidden="true" />}
-            value={historySort === "recent" ? "" : historySort}
-            onChange={(v) => {
-              setHistorySort(v || "recent");
-              setPage(1);
-            }}
-            options={[
-              { value: "oldest", label: "Plus anciennes" },
-              { value: "az", label: "Titre A–Z" },
-            ]}
-          />
-        </div>
-        {historyError && (
-          <p role="alert" className={s.error}>
-            {historyError}
-            <ControlButton
-              size="row"
-              variant="quiet"
-              icon={<RefreshIcon size={iconSize.md} aria-hidden="true" />}
-              onClick={() => setRefresh((n) => n + 1)}
-            >
-              Actualiser
-            </ControlButton>
-          </p>
-        )}
-        <div className={s.rows} aria-busy={loading}>
-          {history.items.map((item, i) => {
-            const Icon = grammarCategoryIcons[item.category];
-            return (
-              <article
-                className={`${s.row} motion-enter`}
-                key={`${item.id}-${item.revisionId}`}
-                data-history-lesson={item.id}
-                style={{ "--motion-order": Math.min(i, 8) } as CSSProperties}
-              >
-                <SurfaceButton className={s.rowLink} href={`/grammar-lab/${item.id}`}>
-                  <RowMark icon={Icon} tone="grammar" />
-                  <span className={s.rowCopy}>
-                    <span className={s.rowTitle}>{item.title}</span>
-                    <span className={s.rowMeta}>
-                      {levelBadge(item.level)}
-                      <span>{categoryName(item.category)}</span>
-                      <span>Version {item.number}</span>
-                      {item.tags[0] && (
-                        <span className={s.mobileTag}>{item.tags[0]}</span>
-                      )}
-                    </span>
-                  </span>
-                </SurfaceButton>
-                <div className={s.rowTags}>
-                  {item.tags.slice(0, 2).map((tg) => (
-                    <Chip
-                      key={tg}
-                      className={s.rowTag}
-                      selected={tag === tg}
-                      title={tg}
-                      aria-label={`Filtrer par le tag ${tg}`}
-                      onClick={() => {
-                        setTag(tg);
-                        setPage(1);
-                      }}
-                    >
-                      {tg}
-                    </Chip>
-                  ))}
-                  {item.tags.length > 2 && (
-                    <span className={t.meta} title={item.tags.slice(2).join(", ")}>
-                      +{item.tags.length - 2}
-                    </span>
-                  )}
-                </div>
-                <time className={`${t.meta} ${s.rowDate}`} dateTime={item.updatedAt}>
-                  {new Date(item.updatedAt).toLocaleDateString("fr-FR", {
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </time>
-                <ControlGroup className={s.rowActions} aria-label={`Actions pour ${item.title}`}>
-                  <ControlButton
-                    variant="icon"
-                    tooltip="Régénérer la leçon"
-                    aria-label={`Régénérer ${item.title}`}
-                    disabled={!ready || !!working[item.id]}
-                    onClick={() => void regenerate(item)}
-                  >
-                    {working[item.id] === "regenerate" ? (
-                      <LoadingIcon size={iconSize.md} className="motion-turn" />
-                    ) : (
-                      <RefreshIcon size={iconSize.md} />
-                    )}
-                  </ControlButton>
-                  <ControlButton
-                    variant="icon"
-                    danger
-                    tooltip="Supprimer la leçon"
-                    aria-label={`Supprimer ${item.title}`}
-                    disabled={!!working[item.id]}
-                    onClick={() => void remove(item)}
-                  >
-                    <DeleteIcon size={iconSize.md} />
-                  </ControlButton>
-                </ControlGroup>
-              </article>
-            );
-          })}
-          {!history.items.length && !loading && (
-            <div className={s.empty}>
-              <RowMark icon={NotionIcon} tone="grammar" size="lg" />
-              <h3 className={s.emptyTitle}>
-                {history.allTotal
-                  ? "Aucune leçon pour ces filtres."
-                  : "Vos leçons prendront place ici."}
-              </h3>
-              <p className={t.meta}>
-                {history.allTotal
-                  ? "Modifiez la recherche, la catégorie ou les tags."
-                  : "Choisissez une notion ou créez votre propre sujet pour commencer."}
-              </p>
-            </div>
-          )}
-        </div>
-        <footer className={s.historyFoot}>
-          <span role="status" className={t.meta}>
-            {loading
-              ? "Actualisation…"
-              : `${history.total} leçon${history.total === 1 ? "" : "s"}`}
-          </span>
-          <ControlGroup aria-label="Pages des leçons" className={s.pager}>
-            <ControlButton
-              variant="icon"
-              tooltip="Page précédente"
-              disabled={loading || history.page <= 1}
-              onClick={() => setPage(history.page - 1)}
-            >
-              <PreviousIcon size={iconSize.md} />
-            </ControlButton>
-            <span className={`${t.meta} ${s.pageNumber}`}>
-              {history.page} / {history.pageCount}
-            </span>
-            <ControlButton
-              variant="icon"
-              tooltip="Page suivante"
-              disabled={loading || history.page >= history.pageCount}
-              onClick={() => setPage(history.page + 1)}
-            >
-              <NextIcon size={iconSize.md} />
-            </ControlButton>
-          </ControlGroup>
-        </footer>
-      </Surface>
-      )}
       <Surface
         as="section"
         material="panel"

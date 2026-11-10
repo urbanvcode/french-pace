@@ -1,4 +1,6 @@
-import { test, expect } from "./fixtures";
+import { test, expect, type Page } from "./fixtures";
+import { expectConformance } from "./design-conformance";
+import { measureTextContrast } from "./text-contrast";
 import { db as isolatedDb } from "../../src/lib/db";
 import { randomUUID } from "node:crypto";
 import { demoLesson, LAB_DEMOS } from "../../src/lib/grammar-lab/fixtures";
@@ -180,8 +182,8 @@ test("preview is link-only and custom generation opens the new system", async ({
     page.locator(".sidebar").getByRole("link", { name: /Grammaire Lab/ }),
   ).toHaveCount(0);
   await page
-    .getByRole("group", { name: "Niveau des notions" })
-    .getByRole("button", { name: "A1", exact: true })
+    .getByRole("tablist", { name: "Niveau des notions" })
+    .getByRole("tab", { name: "A1", exact: true })
     .click();
   await expect(
     page.locator(
@@ -468,4 +470,95 @@ test("ordering sessions expose shuffled tokens and restore the submitted order",
       .getByRole("region", { name: "Votre série", exact: true })
       .locator("[data-quiz-results]"),
   ).toContainText("Ils parlent français.");
+});
+
+/* 12.11, the workshop on the design language: the question panel leads, the chosen notion pops out
+ * as its own card, the catalogue below, and « Mes leçons » as an index of concepts. Light and dark,
+ * every width the standard names, contrast measured on the real page. */
+const SCOPE = ['[data-grammar-lab="workspace"]'];
+/** Anything past the window's edge; the page wash parks its blobs there on purpose, clipped. */
+const overflowing = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    if (document.documentElement.scrollWidth > innerWidth)
+      found.push(`page ${document.documentElement.scrollWidth} > ${innerWidth}`);
+    for (const wash of document.querySelectorAll<HTMLElement>(".page-wash")) {
+      const style = getComputedStyle(wash);
+      if (style.position !== "fixed" || style.overflow !== "hidden")
+        found.push(`page-wash not clipped: ${style.position} ${style.overflow}`);
+    }
+    for (const element of document.querySelectorAll('[data-grammar-lab="workspace"] *')) {
+      if (element.closest(".page-wash, [role=region], [role=tablist], nav")) continue;
+      const box = element.getBoundingClientRect();
+      if (box.width && box.right > innerWidth + 1)
+        found.push(`${element.tagName.toLowerCase()}.${String(element.className).slice(0, 50)} right ${Math.round(box.right)}`);
+    }
+    return found.slice(0, 12);
+  });
+async function openWorkshop(page: Page, theme: "light" | "dark", width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.addInitScript((value) => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme: value, accent: "green" }));
+  }, theme);
+  await page.goto("/grammar-lab");
+  await expect(page.locator("button[data-topic-id]").first()).toBeVisible();
+  await page.addStyleTag({ content: ".smart-tutor { display: none !important; }" });
+}
+test.describe("design language", () => {
+  const lowContrast = async (page: Page) =>
+    (await measureTextContrast(page, SCOPE)).filter((r) => r.ratio < r.needs);
+  for (const theme of ["light", "dark"] as const)
+    for (const width of [1440, 1024, 768, 664, 390])
+      test(`${theme} ${width}: conformance, contrast, no sideways scroll`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await openWorkshop(page, theme, width);
+        // No uppercase eyebrows, no native selects, one title for the page.
+        await expect(page.locator('[data-grammar-lab="workspace"] select')).toHaveCount(0);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grammaire");
+        // The six levels share the row without scrolling.
+        const levels = page.getByRole("tablist", { name: "Votre niveau" });
+        expect(await levels.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await page.waitForTimeout(1200);
+        expect(await lowContrast(page)).toEqual([]);
+        expect(await overflowing(page)).toEqual([]);
+        await expectConformance(page, SCOPE, [
+          { name: "at rest" },
+          {
+            name: "a notion chosen",
+            open: async (p) => {
+              await p.locator("button[data-topic-id]").first().click();
+              await p.evaluate(() => window.scrollTo(0, 0));
+            },
+          },
+          {
+            name: "my need unfolded",
+            open: async (p) => p.getByRole("button", { name: /Préciser mon besoin/ }).click(),
+          },
+        ]);
+        // The chosen notion stands apart: its own raised card, with its title and a way to remove it.
+        const picked = page.locator('[aria-live="polite"]').filter({ hasText: "Notion choisie" });
+        await expect(picked).toBeVisible();
+        await expect(picked.getByRole("button", { name: "Retirer la notion" })).toBeVisible();
+        expect(await picked.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+        expect(await lowContrast(page)).toEqual([]);
+        expect(await overflowing(page)).toEqual([]);
+      });
+
+  test("my lessons are an index of concepts: one picked shows its meaning and its lessons", async ({ page }) => {
+    await openWorkshop(page, "light", 1440);
+    const library = page.locator("#mes-lecons");
+    const index = library.getByRole("navigation", { name: "Index des notions" });
+    await expect(index.getByRole("button", { name: /^Toutes les leçons/ })).toHaveAttribute("aria-pressed", "true");
+    // The demo lessons seeded above teach the pronoun Y: pick it in the index.
+    const concept = index.getByRole("button", { name: /^Y\s*\d+$/ });
+    await concept.click();
+    await expect(concept).toHaveAttribute("aria-pressed", "true");
+    await expect(library.getByRole("heading", { level: 3 })).toHaveText("Y");
+    await expect(library.locator(`[data-history-lesson="${ids["y-en"]}"]`)).toBeVisible();
+    // Search narrows the index; a lesson opens from its row.
+    await library.getByRole("searchbox", { name: "Rechercher dans mes leçons" }).fill("zzzz-aucune");
+    await expect(index.getByText("Aucune notion trouvée.")).toBeVisible();
+    await library.getByRole("searchbox", { name: "Rechercher dans mes leçons" }).fill("");
+    await expectConformance(page, ["#mes-lecons"], [{ name: "a concept picked" }]);
+  });
 });

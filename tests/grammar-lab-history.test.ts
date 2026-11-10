@@ -152,3 +152,15 @@ test("history pages metadata on the server, combines filters and safely deletes 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("a Studio lesson's own category, concepts and families give its family before its title does (12.11)", async () => {
+  const { lessonCategory } = await import("../src/lib/grammar-lab/history");
+  // The plan's families lead.
+  assert.equal(lessonCategory(["pronoun"], "Temps", [], "Le passé composé"), "pronoms");
+  // A Studio lesson names its category, in either case or as the short title.
+  assert.equal(lessonCategory([], "Pronoms", [], "Y et EN"), "pronoms");
+  assert.equal(lessonCategory([], "temps", [], "Passé composé ou imparfait ?"), "temps");
+  // Else its concepts' families, else what its title says; never « Phrases » by default alone.
+  assert.equal(lessonCategory([], null, ["agreement"], "Une leçon"), "accords");
+  assert.equal(lessonCategory([], "", [], "Introduction au subjonctif présent"), "modes");
+});
