@@ -15,7 +15,7 @@ import {
   ListChecks,
   Flag,
 } from "lucide-react";
-import { CorrectIcon, DurationIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
+import { CorrectIcon, DurationIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { stageLabels } from "@/lib/schedule/engine";
 import { preparePlannerLesson } from "@/lib/schedule/lesson-draft";
@@ -25,6 +25,8 @@ import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { PlanifierDialog, skills } from "./PlannerPrimitives";
 import ActivityDetail from "./ActivityDetail";
 import DayRow, { dayRowClass } from "@/components/dashboard/DayRow";
+import ActivityCard, { activityCardGrid } from "@/components/flashcards/ActivityCard";
+import { localDate } from "@/lib/schedule/planner";
 import s from "./ActivityBoard.module.css";
 import StageLabel from "./StageLabel";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -46,6 +48,8 @@ export type ActivityBoardProps = {
   showOverview?: boolean;
   /** Home opens the next activity larger with « Commencer »; the Planifier keeps every row plain. */
   expandNext?: boolean;
+  /** The Planifier's day grid (12.13c): 12.15's shared card, numbered, with info, play and the tick. */
+  cards?: { dateKey: string };
 };
 
 export default function ActivityBoard({
@@ -60,6 +64,7 @@ export default function ActivityBoard({
   dashboard = false,
   showOverview = true,
   expandNext = true,
+  cards,
 }: ActivityBoardProps) {
   const router = useRouter();
   const progress = usePlannerProgress(preview ? undefined : scheduleId);
@@ -205,7 +210,36 @@ export default function ActivityBoard({
           </strong>
         </div>
       )}
-      {!detailOnly && (
+      {!detailOnly && cards && (
+        <div className={`${activityCardGrid} ${s.cards}`} aria-label="Activités de la séance" data-part="activity-cards">
+          {orderedActivities.map((a, index) => (
+            <Fragment key={a.id}>
+              {index === firstCompleted && index > 0 && (
+                <p className={s.cardsDivider} data-part="done-divider">
+                  <CorrectIcon size={iconSize.sm} aria-hidden="true" /> Activités terminées
+                </p>
+              )}
+              <div id={`task-${a.id}`} className={s.cardPlace}>
+                <ActivityCard
+                  task={{ scheduleId: scheduleId || "", dateKey: cards.dateKey, activity: a }}
+                  today={localDate()}
+                  order={index}
+                  pending={!!pending}
+                  onToggle={() => onToggle?.(a)}
+                  planifier={{
+                    number: activities.indexOf(a) + 1,
+                    onInfo: () => setSelected(a.id),
+                    launch: launchState(a),
+                    onLaunch: () => launch(a),
+                    toggleLabel: `${a.checked ? "Décocher" : "Terminer"} : ${a.title}`,
+                  }}
+                />
+              </div>
+            </Fragment>
+          ))}
+        </div>
+      )}
+      {!detailOnly && !cards && (
         <div className={s.grid} aria-label="Activités de la séance">
           {orderedActivities.map((a, index) => {
             const copy = studentActivityCopy(a);

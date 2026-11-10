@@ -56,6 +56,7 @@ export function ProgressBar({
   label,
   colour,
   className = "",
+  arrive = false,
 }: {
   value: number;
   max: number;
@@ -63,9 +64,11 @@ export function ProgressBar({
   /** A colour token for the fill, such as a competence's (var(--skill-listening)). */
   colour?: string;
   className?: string;
+  /** Grow from empty once when it first shows (12.13c), after `--motion-order` × the stagger. */
+  arrive?: boolean;
 }) {
   return (
-    <span className={`${s.bar} ${className}`}>
+    <span className={`${s.bar} ${arrive ? s.arrive : ""} ${className}`}>
       <span
         className={s.barFill}
         style={{

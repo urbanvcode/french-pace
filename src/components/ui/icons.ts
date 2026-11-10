@@ -221,6 +221,9 @@ export const AllActivitiesIcon = List;
 export const StreakIcon = Flame;
 export const RestDayIcon = Leaf;
 export const MilestoneIcon = Target;
+/** 12.13c: a week of days (« Votre organisation ») and a month grid. */
+export const WeekIcon = CalendarRange;
+export const MonthIcon = CalendarDays;
 /** The day's thread: its mission, words and structure. */
 export const ThreadIcon = Compass;
 /** Opens or closes a row's details in place. */

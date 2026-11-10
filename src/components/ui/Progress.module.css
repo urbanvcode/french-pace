@@ -182,6 +182,16 @@
   transform-origin: left center;
   transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
 }
+/* Opt-in: the fill grows from empty once on arrival; later changes use the transition above. */
+.arrive .barFill {
+  animation: bar-arrive var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+@keyframes bar-arrive {
+  from {
+    transform: scaleX(0);
+  }
+}
 /* The real bar, unseen, for what it says rather than how it looks. */
 .bar progress {
   position: absolute;

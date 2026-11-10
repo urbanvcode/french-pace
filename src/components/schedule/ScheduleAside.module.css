@@ -1,0 +1,191 @@
+/* The Planifier's right column (12.13c). Tokens only; competence colours are identity. */
+.aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.panel.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+}
+.titles {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+.value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* La semaine en un regard: one column per day, its time by competence. */
+.chart {
+  --glance-height: calc(var(--space-7) * 3);
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.day {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-radius: var(--r-md);
+  transition: background-color var(--motion-base) var(--motion-ease);
+}
+.day:hover {
+  background: var(--surface-soft);
+}
+.day:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+}
+.column {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: var(--glance-height);
+}
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(100%, calc(var(--space-6) + var(--space-1)));
+  height: calc(var(--stack-share) * 100%);
+  min-height: var(--space-2);
+}
+.part {
+  position: relative;
+  flex-basis: 0;
+  min-height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--part-colour) 20%, var(--surface-strong));
+}
+.part::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--part-colour);
+  transform: scaleY(var(--part-done));
+  transform-origin: center bottom;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.dayName {
+  font-size: var(--type-sm);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.day[aria-pressed="true"] .dayName {
+  font-weight: 600;
+  color: var(--ink);
+}
+.day[aria-current="date"] .dayName {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: var(--space-1);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.swatch {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--r-circle);
+  background: var(--swatch, var(--action-tone));
+}
+.swatch[data-skill="listening"] { --swatch: var(--skill-listening); }
+.swatch[data-skill="speaking"] { --swatch: var(--skill-speaking); }
+.swatch[data-skill="reading"] { --swatch: var(--skill-reading); }
+.swatch[data-skill="writing"] { --swatch: var(--skill-writing); }
+.swatch[data-skill="grammar"] { --swatch: var(--skill-grammar); }
+.swatch[data-skill="vocabulary"] { --swatch: var(--skill-vocabulary); }
+
+/* Vos compétences */
+.lead {
+  margin: 0;
+}
+.lead strong {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.skills {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+.skill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.skillName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.skillName > :last-child {
+  font-weight: 500;
+}
+.skillTime {
+  white-space: nowrap;
+}
+.skillBar {
+  grid-column: 1 / -1;
+  display: block;
+}
+.skillBar > * {
+  height: var(--space-1);
+}
+
+.nextLink {
+  justify-self: start;
+  margin-top: var(--space-1);
+}
+
+@media (max-width: 680px) {
+  .panel.panel {
+    padding: var(--space-5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .part::after,
+  .day {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .part::after,
+:global(html[data-reduced-motion="true"]) .day {
+  transition: none;
+}

@@ -20,6 +20,7 @@ import {
   OpenIcon,
   PartialIcon,
   PlayIcon,
+  InfoIcon,
   ReportIcon,
   RestartIcon,
   TodayIcon,
@@ -76,6 +77,20 @@ export const stateMarks = {
   planned: { label: "Planifiée", icon: UpcomingIcon, tone: "neutral" },
 } as const;
 
+/**
+ * The Planifier's card (12.13c): the same card, with what its day grid always had. Its number in the
+ * day, the info button (the popup with the mission and the method), its own launch (a lesson draft,
+ * the last place, a prepared attempt) and its old control names. A click on the card opens the popup.
+ */
+export type PlanifierCardParts = {
+  number: number;
+  onInfo: () => void;
+  launch: { label: string; resumed: boolean };
+  onLaunch: () => void;
+  /** The tick's name, which names the work. */
+  toggleLabel: string;
+};
+
 const when = (value: string) =>
   new Date(value).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -94,6 +109,7 @@ export default function ActivityCard({
   pending,
   onToggle,
   onDelete,
+  planifier,
 }: {
   task: ActivityTask;
   today: string;
@@ -101,18 +117,21 @@ export default function ActivityCard({
   pending: boolean;
   onToggle: () => void;
   onDelete?: () => void;
+  planifier?: PlanifierCardParts;
 }) {
   const router = useRouter();
   const a = task.activity;
   const skill = (a.skill in skills ? a.skill : "reading") as SkillId;
   const copy = studentActivityCopy(a);
-  const state = cardState(task, today);
+  const state: CardState =
+    planifier?.launch.resumed && !a.checked ? "progress" : cardState(task, today);
   const badge = stateMarks[state];
   const href = scheduledActivityLink(a, task.scheduleId) || "/flashcards?tab=activities";
   const open = task.resumeAttemptId ? `${href}&attempt=${encodeURIComponent(task.resumeAttemptId)}` : href;
   const summary = copy.objective || (a.guidance !== copy.heading && a.guidance !== copy.context ? a.guidance : "");
-  const action =
-    state === "failed"
+  const action = planifier
+    ? { label: state === "done" ? "Revoir" : planifier.launch.resumed ? "Reprendre" : "Commencer", icon: state === "done" ? OpenIcon : planifier.launch.resumed ? ContinueIcon : PlayIcon }
+    : state === "failed"
       ? { label: "Réessayer", icon: RestartIcon }
       : state === "generating"
         ? { label: "Ouvrir", icon: OpenIcon }
@@ -132,6 +151,9 @@ export default function ActivityCard({
   const Icon = badge.icon;
   const ActionIcon = action.icon;
   const toggleLabel = a.checked ? "Marquer comme non terminée" : "Marquer comme terminée";
+  // In the Planifier the day is known: its own state marks stay quiet unless they say something.
+  const showBadge = !planifier || !["today", "planned", "overdue"].includes(state);
+  const go = planifier ? planifier.onLaunch : () => router.push(open);
   return (
     // The arrival is on the wrapper: motion-enter's fill holds a transform that would cancel the lift.
     <div className={`${s.place} motion-enter`} style={{ "--motion-order": Math.min(order, 11) } as CSSProperties}>
@@ -145,11 +167,13 @@ export default function ActivityCard({
       data-skill={skill}
       data-state={state}
       data-custom={task.custom || undefined}
+      data-variant={planifier ? "planifier" : undefined}
       aria-label={copy.heading}
       onClick={(event: MouseEvent) => {
         const target = event.target as Element;
         if (target.closest("button,a,.interactive-word,.global-word-menu") || window.getSelection()?.toString().trim()) return;
-        router.push(open);
+        if (planifier) planifier.onInfo();
+        else router.push(open);
       }}
     >
       <Motif className={s.motif} aria-hidden="true" />
@@ -162,14 +186,24 @@ export default function ActivityCard({
         <span className={s.tickPlace}>
           <TickRing
             checked={!!a.checked}
-            tooltip={toggleLabel}
-            label={`${toggleLabel} : ${copy.heading}`}
+            tooltip={planifier ? (a.checked ? "Annuler la validation" : "Valider après votre pratique") : toggleLabel}
+            label={planifier ? planifier.toggleLabel : `${toggleLabel} : ${copy.heading}`}
             disabled={pending}
             onToggle={onToggle}
           />
         </span>
       </div>
       <h3 className={`${t.panelTitle} ${s.name}`}>
+        {planifier ? (
+          <span className={s.numbered}>
+            <span className={`${t.meta} ${s.number}`} aria-hidden="true">
+              {String(planifier.number).padStart(2, "0")}
+            </span>
+            <span className={s.nameText}>
+              <InteractiveText text={copy.heading} />
+            </span>
+          </span>
+        ) : (
         <Link
           href={open}
           className={s.nameLink}
@@ -179,21 +213,26 @@ export default function ActivityCard({
         >
           <InteractiveText text={copy.heading} />
         </Link>
+        )}
       </h3>
       {copy.context && <p className={`${t.meta} ${s.context}`}>{copy.context}</p>}
       {summary && <p className={`${t.body} ${s.summary}`}>{summary}</p>}
+      {(showBadge || task.custom || recent) && (
       <div className={s.state}>
+        {showBadge && (
         <Badge tone={badge.tone} icon={<Icon size={iconSize.sm} className={state === "generating" ? s.turning : undefined} aria-hidden="true" />}>
           {badge.label}
         </Badge>
+        )}
         {task.custom && (
           <Badge icon={<AddIcon size={iconSize.sm} aria-hidden="true" />}>À la demande</Badge>
         )}
         {recent && <span className={t.meta}>{recent}</span>}
       </div>
+      )}
       <footer className={s.foot}>
         <span className={`${t.meta} ${s.marks}`}>
-          <span className={s.markItem}>{formatDate(task.dateKey)}</span>
+          {!planifier && <span className={s.markItem}>{formatDate(task.dateKey)}</span>}
           <span className={s.markItem}>
             <DurationIcon size={iconSize.sm} aria-hidden="true" />
             {formatMinutes(a.minutes)}
@@ -204,8 +243,19 @@ export default function ActivityCard({
           </span>
         </span>
         <span className={s.actions}>
-          {(task.reportAttemptId || onDelete) && (
+          {(task.reportAttemptId || onDelete || planifier) && (
             <ControlGroup className={s.more}>
+              {planifier && (
+                <ControlButton
+                  variant="icon"
+                  size="row"
+                  tooltip="Voir les consignes et la méthode"
+                  aria-label={`Voir les consignes : ${a.title}`}
+                  onClick={planifier.onInfo}
+                >
+                  <InfoIcon size={iconSize.md} />
+                </ControlButton>
+              )}
               {task.reportAttemptId && (
                 <ControlButton
                   variant="icon"
@@ -236,8 +286,9 @@ export default function ActivityCard({
             variant={state === "done" ? "secondary" : "primary"}
             size="row"
             icon={<ActionIcon size={iconSize.md} />}
-            aria-label={`${action.label} : ${copy.heading}`}
-            onClick={() => router.push(open)}
+            aria-label={planifier ? planifier.launch.label : `${action.label} : ${copy.heading}`}
+            tooltip={planifier ? planifier.launch.label : undefined}
+            onClick={go}
           >
             {action.label}
           </ControlButton>

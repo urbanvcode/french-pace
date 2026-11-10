@@ -85,6 +85,20 @@
   }
 }
 
+/* A column rises from its foot (12.13c: the week chart). Set the final height on the element. */
+@keyframes motion-rise {
+  from {
+    transform: scaleY(var(--motion-grow-from));
+  }
+}
+
+/* A ring or line draws itself once (12.13c: the goal ring). Needs pathLength="100" on the shape. */
+@keyframes motion-draw {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
 @keyframes motion-breathe {
   50% {
     opacity: 0.55;
@@ -160,6 +174,14 @@
   transform-origin: left center;
   animation: motion-grow var(--motion-slow-reveal) var(--motion-ease-out) both;
   animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+.motion-rise {
+  transform-origin: center bottom;
+  animation: motion-rise var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+.motion-draw {
+  animation: motion-draw var(--motion-slow-reveal) var(--motion-ease-out) both;
 }
 .motion-breathe {
   animation: motion-breathe var(--motion-loop) ease-in-out infinite;
