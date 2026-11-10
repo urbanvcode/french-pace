@@ -1,4 +1,5 @@
 import { COMMON_FRENCH_CONNECTORS } from "./connectors";
+import { EXPRESSIONS } from "./french-local-grammar";
 
 /** Remove presentation copied from a lesson without removing meaningful accents. */
 export function cleanLexicalText(text: string) {
@@ -94,10 +95,13 @@ export const commonFrenchExpressions = [
   "sans doute",
   "à nouveau",
   "de nouveau",
-].filter((text) => /\s/.test(text));
+  // H.1 part 4: locutions with their kind, in french-local-grammar.ts.
+  ...Object.keys(EXPRESSIONS),
+].filter((text, index, all) => /\s/.test(text) && all.indexOf(text) === index);
 
 /** Short, stable glosses make the hover useful before a learner saves a phrase. */
 export const commonFrenchExpressionGlosses: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(EXPRESSIONS).map(([phrase, [, gloss]]) => [phrase, gloss])),
   "avoir beau": "to do something in vain / even though · avoir beau + infinitif exprime un effort sans résultat ou une concession",
   "avoir besoin de": "to need · exprime un besoin nécessaire",
   "avoir envie de": "to feel like · exprime un souhait",
@@ -179,6 +183,12 @@ export const commonFrenchExpressionGlosses: Record<string, string> = {
   "d'ailleurs": "besides, incidentally · ajoute une remarque",
 };
 
+/** The gloss of an expression as hovered: « parce qu' » is « parce que ». */
+export function expressionGloss(phrase: string) {
+  const key = cleanLexicalText(phrase).toLocaleLowerCase("fr");
+  return commonFrenchExpressionGlosses[key] ?? commonFrenchExpressionGlosses[key.replace(/qu'$/u, "que")];
+}
+
 export function tokenizeExpressionText(
   text: string,
   expressions: string[] = commonFrenchExpressions,
@@ -187,7 +197,8 @@ export function tokenizeExpressionText(
 }
 
 export function isFrenchLookupToken(text: string) {
-  return /^[\p{L}\p{M}]+(?:(?:[-'’‘]|\s+)[\p{L}\p{M}]+)*$/u.test(text.trim());
+  // « parce qu' »: an expression may end on its elided « que ».
+  return /^[\p{L}\p{M}]+(?:(?:[-'’‘]|\s+)[\p{L}\p{M}]+)*(?:\s+qu['’‘])?$/iu.test(text.trim());
 }
 
 const adverbBienAfter =
@@ -197,22 +208,31 @@ export function createExpressionTokenizer(
 ) {
   const phrases = [
     ...new Set(
-      expressions.map(cleanLexicalText).filter((value) => /\s/.test(value)),
+      expressions
+        .map(cleanLexicalText)
+        .filter((value) => /\s/.test(value))
+        // « parce qu'il », « depuis qu'elle »: the elided « que » belongs to the expression.
+        .flatMap((value) =>
+          / que$/u.test(value) ? [value, value.replace(/que$/u, "qu'")] : [value],
+        ),
     ),
   ].sort((a, b) => b.length - a.length);
-  const patterns = phrases.map((phrase) =>
-    phrase
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      .replace(/'/g, "['’‘]")
-      .replace(/ /g, "\\s+")
-      .replace(/[\u00c0-\u017f]/g, (character) =>
-        character.normalize("NFD") === character
-          ? character
-          : `(?:${character}|${character.normalize("NFD")})`,
-      ),
+  const patterns = phrases.map(
+    (phrase) =>
+      phrase
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+        .replace(/'/g, "['’‘]")
+        .replace(/ /g, "\\s+")
+        .replace(/[À-ſ]/g, (character) =>
+          character.normalize("NFD") === character
+            ? character
+            : `(?:${character}|${character.normalize("NFD")})`,
+        ) +
+      // A phrase ending on an apostrophe is followed by a letter: « qu'il ».
+      (phrase.endsWith("'") ? "" : "(?![\\p{L}\\p{M}\\p{N}])"),
   );
   const expression = patterns.length
-    ? `(?<![\\p{L}\\p{M}\\p{N}])(?:${patterns.join("|")})(?![\\p{L}\\p{M}\\p{N}])|`
+    ? `(?<![\\p{L}\\p{M}\\p{N}])(?:${patterns.join("|")})|`
     : "";
   const pattern = new RegExp(
     `${expression}[\\p{L}\\p{M}\\p{N}]+(?:[-'’][\\p{L}\\p{M}\\p{N}]+)*|[^\\p{L}\\p{M}\\p{N}'’-]+|.`,

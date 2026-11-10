@@ -68,7 +68,8 @@ export async function likelyFrenchAnalyses<T extends Reading>(form: string, anal
       return subjectBefore;
     });
   }
-  const ranked = rankFrenchAnalyses(kept.length ? kept : analyses);
+  let ranked = rankFrenchAnalyses(kept.length ? kept : analyses);
+  if (context) ranked = await byConstruction(key, ranked, context);
   // Readings that differ by person (lefff lists « puisse » as 1st and as 3rd): the one that
   // agrees with the subject before the form first; with no pronoun there, a noun, so 3rd.
   const person = context ? subjectPerson(key, context) : undefined;
@@ -77,6 +78,33 @@ export async function likelyFrenchAnalyses<T extends Reading>(form: string, anal
   const verbsInOrder = ranked.filter((reading) => reading.partOfSpeech === "verbe");
   if (!verbsInOrder.some(agrees) || verbsInOrder.every(agrees)) return ranked;
   const reordered = [...verbsInOrder.filter(agrees), ...verbsInOrder.filter((reading) => !agrees(reading))];
+  let next = 0;
+  return ranked.map((reading) => (reading.partOfSpeech === "verbe" ? reordered[next++] : reading));
+}
+
+const betweenAuxiliaryAndParticiple = new Set("ne n' pas plus jamais déjà encore bien tout très toujours souvent vraiment aussi même rien".split(" "));
+/** Verb readings in the order the construction asks for; other readings keep their places. */
+async function byConstruction<T extends Reading>(form: string, ranked: T[], context: string): Promise<T[]> {
+  const verbs = ranked.filter((reading) => reading.partOfSpeech === "verbe");
+  if (verbs.length < 2) return ranked;
+  const at = findWord(context, form);
+  if (at < 0) return ranked;
+  const before = (context.slice(0, at).toLocaleLowerCase("fr").replace(/[’‘]/gu, "'").match(/[\p{L}\p{M}]+'?/gu) ?? []).reverse();
+  // Sentence start only: after a comma, « …, explique Pierre » is an inverted 3rd person.
+  const clauseStart = /(?:^|[.!?«\n])\s*$/u.test(context.slice(0, at));
+  let first: ((reading: T) => boolean) | undefined;
+  // « a été remis », « étions partis »: after avoir or être, the past participle.
+  for (const word of before.slice(0, 4)) {
+    if (betweenAuxiliaryAndParticiple.has(word)) continue;
+    const readings = await analyzeFrenchForm(word.replace(/'$/u, ""));
+    if (readings.some((reading) => reading.partOfSpeech === "verbe" && ["avoir", "être"].includes(reading.lemma)))
+      first = (reading) => reading.features.includes("participe") && reading.features.includes("passé");
+    break;
+  }
+  // « Prenez la deuxième rue »: a verb opening its clause with no subject is an imperative.
+  if (!first && clauseStart) first = (reading) => reading.features.includes("impératif");
+  if (!first || !verbs.some(first)) return ranked;
+  const reordered = [...verbs.filter(first), ...verbs.filter((reading) => !first!(reading))];
   let next = 0;
   return ranked.map((reading) => (reading.partOfSpeech === "verbe" ? reordered[next++] : reading));
 }

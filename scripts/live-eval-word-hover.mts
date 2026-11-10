@@ -72,7 +72,7 @@ function copyVocabulary(source: string) {
   return { rows: rows.length, saved: rows.filter((row) => Number(row.saved) === 1).length };
 }
 
-const [{ GET: searchRoute }, { POST: contextRoute }, text, { frenchHoverParts, reflexiveVerbLookup }, { hoveredSentence, sentenceContext, findWord }, { frenchFunctionGloss }, { frenchQuantity, splitFrenchQuantities }, { englishFormGloss }, { normalizeWord }, { onGenerationCall }, { isLimitError }, { db }] =
+const [{ GET: searchRoute }, { POST: contextRoute }, text, { frenchHoverParts, reflexiveVerbLookup, isLexicalizedElision }, { hoveredSentence, sentenceContext, findWord }, { frenchFunctionGloss }, { frenchQuantity, splitFrenchQuantities }, { englishFormGloss }, { normalizeWord }, { onGenerationCall }, { isLimitError }, { db }] =
   await Promise.all([
     import("../src/app/api/vocabulary/search/route"),
     import("../src/app/api/vocabulary/context/route"),
@@ -87,7 +87,8 @@ const [{ GET: searchRoute }, { POST: contextRoute }, text, { frenchHoverParts, r
     import("../src/lib/generation/providers/errors"),
     import("../src/lib/db"),
   ]);
-const { cleanLexicalText, commonFrenchExpressions, commonFrenchExpressionGlosses, createExpressionTokenizer } = text;
+const { cleanLexicalText, commonFrenchExpressions, createExpressionTokenizer, expressionGloss } = text;
+const { aroundOf, expressionKind, properNounLabel } = await import("../src/lib/french-local-grammar");
 
 // --- Copied from InteractiveText.tsx (H.1 part 2). Keep in step if the component changes.
 // The first run (part 1) used the copy at commit fc327c98, with the old first-match sentence. ---
@@ -103,22 +104,25 @@ function hoverWords(sentence: string) {
       const at = offset;
       offset += token.length;
       const quantity = frenchQuantity(token);
-      const isWord = !!lookup || !!quantity || /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
+      const isWord = !!lookup || !!quantity || /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*(?:\s+qu['’])?$/iu.test(token);
       if (!isWord) return null;
-      const cleaned = lookup || (quantity ? token.trim() : cleanLexicalText(token).toLocaleLowerCase("fr").replace(/^(?:l|d)['’]/, "").replace(/['’]$/, "").trim());
+      const cleaned = lookup || (quantity ? token.trim() : cleanLexicalText(token).toLocaleLowerCase("fr").replace(isLexicalizedElision(token) ? /^$/ : /^(?:l|d)['’]/, "").replace(/\s/u.test(token) ? /^$/ : /['’]$/, "").trim());
       return { token, offset: at, word: reflexiveVerbLookup(parts, index) || cleaned };
     })
     .filter((part): part is { token: string; offset: number; word: string } => !!part);
 }
 type Shown = { translation?: string; contextLabel?: string; formLabel?: string; canonical?: string; partOfSpeech?: string; source: string };
 /** handleMouseEnterWord after its wait: built-ins, then the GET, then the popup's choice of line. */
-async function hover(word: string, sentence: string): Promise<{ shown: Shown; getMs: number | null; localMs: number; status?: number; raw?: unknown; error?: string }> {
+type Nearby = { token: string; around: ReturnType<typeof aroundOf>; atSentenceStart: boolean };
+async function hover(word: string, sentence: string, nearby?: Nearby): Promise<{ shown: Shown; getMs: number | null; localMs: number; status?: number; raw?: unknown; error?: string }> {
   const started = performance.now();
   const lexicalContext = sentence; // wordSentence(): the hovered token's own sentence
-  const staticGloss = commonFrenchExpressionGlosses[cleanLexicalText(word).toLocaleLowerCase("fr")];
+  const staticGloss = expressionGloss(word);
+  const key = cleanLexicalText(word).toLocaleLowerCase("fr");
+  const kind = staticGloss || commonFrenchExpressions.some((phrase) => cleanLexicalText(phrase).toLocaleLowerCase("fr") === key) ? expressionKind(word) : undefined;
   const number = frenchQuantity(word);
   if (number) return { shown: { canonical: number.text, translation: number.spoken, contextLabel: number.label, source: "number" }, getMs: null, localMs: performance.now() - started };
-  const builtIn = frenchFunctionGloss(word, lexicalContext);
+  const builtIn = frenchFunctionGloss(word, lexicalContext, nearby?.around);
   if (builtIn) return { shown: { canonical: builtIn.canonical, translation: builtIn.english, formLabel: builtIn.label, source: "function-word" }, getMs: null, localMs: performance.now() - started };
   const localMs = performance.now() - started;
   // lookupWord: the same cut again, then the GET.
@@ -150,8 +154,8 @@ async function hover(word: string, sentence: string): Promise<{ shown: Shown; ge
     shown: {
       translation: (formMeaning ? `${formMeaning} (${baseMeaning})` : tr) || staticGloss || "Pas encore dans votre dictionnaire",
       contextLabel: data.contextHelp?.explanation || data.formAnalysis?.note || (data.contextualWord ? "Sens probable dans cette phrase" : staticGloss ? "Sens de l'expression" : data.matches?.length > 1 ? "Sens du dictionnaire ; vérification de la phrase disponible dans les options du mot." : undefined),
-      formLabel,
-      partOfSpeech: data.formAnalysis?.partOfSpeech || data.contextualWord?.partOfSpeech || data.word?.partOfSpeech,
+      formLabel: kind ? undefined : formLabel,
+      partOfSpeech: kind || data.formAnalysis?.partOfSpeech || data.contextualWord?.partOfSpeech || data.word?.partOfSpeech || (nearby ? properNounLabel(nearby.token, nearby.atSentenceStart) : undefined),
       canonical: data.formAnalysis?.canonical || data.contextualWord?.french || data.word?.french,
       source,
     },
@@ -182,13 +186,16 @@ const plan = items.map((item) => {
   const block = item.block || item.sentence;
   const inBlock = Math.max(0, block.indexOf(item.sentence));
   const chosen = hoveredSentence({ rendered: block, offset: inBlock + hovered.offset, token: hovered.token });
+  // wordNeighbours(): what sits right before and after the token, as shown.
+  const at = inBlock + hovered.offset;
+  const nearby = { token: hovered.token, around: aroundOf(block.slice(0, at), block.slice(at + hovered.token.length)), atSentenceStart: /(?:^|[.!?…\n])\s*[«"(]?\s*$/u.test(block.slice(0, at)) };
   // The app cuts at the next mark and drops it, so "the right sentence" means a part of it.
-  return { item, word: hovered.word, token: hovered.token, unmatched: "unmatched" in hovered, chosen, sentenceOk: norm(item.sentence).includes(norm(chosen)) };
+  return { item, word: hovered.word, token: hovered.token, unmatched: "unmatched" in hovered, chosen, nearby, sentenceOk: norm(item.sentence).includes(norm(chosen)) };
 });
 
 async function hoverPass(phase: string, pass: number) {
   for (const entry of plan) {
-    const result = await hover(entry.word, entry.chosen);
+    const result = await hover(entry.word, entry.chosen, entry.nearby);
     record({ phase, pass, id: entry.item.id, word: entry.word, token: entry.token, unmatched: entry.unmatched, sentenceOk: entry.sentenceOk, chosen: entry.chosen, waitMs: HOVER_WAIT_MS, ...result, renderReadyMs: HOVER_WAIT_MS + result.localMs + (result.getMs ?? 0) });
   }
 }

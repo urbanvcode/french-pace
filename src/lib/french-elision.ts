@@ -74,3 +74,8 @@ export function reflexiveVerbLookup(parts: FrenchHoverPart[], index: number) {
   if (beforeSpace && /^se$/iu.test(beforeSpace.text)) return `se ${word}`;
   return undefined;
 }
+
+/** « aujourd'hui », « d'ailleurs »: an apostrophe inside one word, not an elided article. */
+export function isLexicalizedElision(token: string) {
+  return lexicalized.has(token.toLocaleLowerCase("fr").replace(/[’‘]/gu, "'"));
+}

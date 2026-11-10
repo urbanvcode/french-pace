@@ -1,4 +1,4 @@
-type Gloss = { canonical: string; label: string; english: string };
+import { aroundInContext, functionWordInContext, type Around, type Gloss } from "./french-local-grammar";
 // Built-in language help is independent of the learner's saved dictionary.
 const entries: Record<string, [string, string]> = {
   je: ["pronom sujet · 1re personne du singulier", "I"],
@@ -98,10 +98,18 @@ const nounAfter = (canonical: string) =>
     `(?:^|[^\\p{L}])(?:l['’]|d['’]|(?:un|le|du|ce|cet|mon|ton|son|notre|votre|leur|en|de|au)\\s+)${canonical}(?![\\p{L}])`,
     "iu",
   );
-export function frenchFunctionGloss(word: string, context = ""): Gloss | undefined {
+/**
+ * A function word's part of speech and gloss. `around` is the hovered occurrence's
+ * neighbours; without it, the first whole-word occurrence in `context` is used.
+ */
+export function frenchFunctionGloss(word: string, context = "", around?: Around): Gloss | undefined {
   let canonical = word.normalize("NFC").toLocaleLowerCase("fr").replace(/[’‘]/g, "'").trim();
   const aliases: Record<string, string> = { ca: "ça", "cést": "c'est", "cest": "c'est", "m'": "me", "t'": "te", "s'": "se", "n'": "ne", "j'": "je", "qu'": "que" };
   canonical = aliases[canonical] || canonical;
+  // The sentence settles what the word is doing (H.1, french-local-grammar.ts).
+  const nearby = around ?? aroundInContext(context, canonical);
+  const local = nearby && functionWordInContext(canonical, nearby);
+  if (local) return local;
   if (canonical === "l'") return { canonical: "l’", label: "forme élidée de le ou la · article ou pronom selon la phrase", english: "the / him / her / it (depends on the sentence)" };
   const entry = entries[canonical];
   if (!entry) return undefined;

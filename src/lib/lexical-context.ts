@@ -1,5 +1,6 @@
 import { analyzeFrenchForm } from "./french-morphology";
 import { likelyFrenchAnalyses } from "./french-likely-reading";
+import { PRENOMINAL_ADJECTIVES } from "./french-local-grammar";
 import { lexicalKey } from "./lexical-match";
 
 export function lookupSurfaceForm(query: string) {
@@ -13,6 +14,14 @@ const determiners = new Set(
   "le la les l' un une des du ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs chaque plusieurs quelques aucun aucune certains certaines quel quels quelle quelles".split(
     " ",
   ),
+);
+const copulas = new Set(
+  "suis es est sommes êtes sont étais était étions étiez étaient serai seras sera serons serez seront serais serait seraient sois soit soyons soyez soient fus fut furent reste restes restent restait restaient resté restée restés restées rester devient deviennent devenait devenu devenue devenus devenues semble semblent semblait semblaient paraît paraissent paraissait".split(" "),
+);
+const copulaAdverbs = new Set("très si trop plus moins assez bien vraiment toujours déjà pas encore aussi tout tellement particulièrement plutôt".split(" "));
+/** Verbs whose compound past takes être: « est parti » is a verb, not an adjective. */
+const etreVerbs = new Set(
+  "aller arriver descendre devenir entrer monter mourir naître partir passer rester retourner sortir tomber venir revenir rentrer repartir redescendre remonter ressortir intervenir parvenir survenir décéder apparaître".split(" "),
 );
 const gerundClitics = new Set(
   "me m' te t' se s' le la les l' lui leur nous vous y".split(" "),
@@ -28,7 +37,7 @@ const verbModifiers = new Set(
 export async function contextualPartOfSpeech(
   query: string,
   context: string,
-): Promise<"nom" | "verbe" | "préposition" | undefined> {
+): Promise<"nom" | "verbe" | "préposition" | "adjectif" | undefined> {
   const form = lexicalKey(lookupSurfaceForm(query));
   if (!context || !/^[\p{L}\p{M}]+$/u.test(form)) return undefined;
   // Readings the sentence rules out (« plus » as plaire after « ne soit ») don't count.
@@ -36,7 +45,7 @@ export async function contextualPartOfSpeech(
   const supported = new Set(analyses.map((entry) => entry.partOfSpeech));
   const contextKey = lexicalKey(context);
   const tokens = [...contextKey.matchAll(/[\p{L}\p{M}]+(?:')?/gu)];
-  const choices: ("nom" | "verbe" | "préposition" | undefined)[] = [];
+  const choices: ("nom" | "verbe" | "préposition" | "adjectif" | undefined)[] = [];
   for (let index = 0; index < tokens.length; index++) {
     if (tokens[index][0] !== form) continue;
     const before: string[] = [];
@@ -52,7 +61,7 @@ export async function contextualPartOfSpeech(
       if (/[^\s]/u.test(gap)) break;
       before.unshift(tokens[previous][0]);
     }
-    let category: "nom" | "verbe" | "préposition" | undefined;
+    let category: "nom" | "verbe" | "préposition" | "adjectif" | undefined;
     // Compound tenses: an attested past participle follows avoir/être,
     // possibly separated by negation, clitics and adverbs. Use morphology
     // rather than a list of auxiliary spellings so all tenses work.
@@ -100,6 +109,62 @@ export async function contextualPartOfSpeech(
       let previous = before.length - 1;
       while (previous > 0 && gerundClitics.has(before[previous])) previous--;
       if (before[previous] === "en") category = "verbe";
+    }
+    const next = tokens[index + 1];
+    const nextWord =
+      next &&
+      !/[^\s]/u.test(
+        contextKey.slice(tokens[index].index! + tokens[index][0].length, next.index),
+      )
+        ? next[0]
+        : undefined;
+    // After être, rester, devenir, sembler, paraître (adverbs between): an adjective, as in
+    // « est resté ferme », « est très heureuse ». Not after « été » (« a été signé » is a
+    // passive), not in a pronominal past (« s'est réveillé »), not for a verb whose past
+    // takes être (« est parti »).
+    if (!category && supported.has("adjectif")) {
+      let previous = before.length - 1;
+      while (previous >= 0 && copulaAdverbs.has(before[previous])) previous--;
+      const reflexive = previous > 0 && /^(?:se|s'|me|m'|te|t'|nous|vous)$/u.test(before[previous - 1]);
+      const etreVerb = analyses.some(
+        (entry) => entry.partOfSpeech === "verbe" && etreVerbs.has(entry.lemma),
+      );
+      if (previous >= 0 && copulas.has(before[previous]) && !reflexive && !etreVerb)
+        category = "adjectif";
+    }
+    // Determiner, a prenominal adjective, a noun: « la dernière attaque », « un bon début ».
+    if (
+      !category &&
+      supported.has("adjectif") &&
+      PRENOMINAL_ADJECTIVES.has(form) &&
+      determiners.has(before.at(-1) ?? "") &&
+      nextWord &&
+      (await analyzeFrenchForm(nextWord)).some((entry) => entry.partOfSpeech === "nom")
+    )
+      category = "adjectif";
+    // A noun and its participle: « les policiers engagés », « décision prise ».
+    if (
+      !category &&
+      supported.has("adjectif") &&
+      analyses.some((entry) => entry.features.includes("participe") && entry.features.includes("passé")) &&
+      before.length &&
+      // « un rendu précis »: the lexicon lists « un » as a noun too; a determiner isn't one here.
+      !determiners.has(before.at(-1)!)
+    ) {
+      const readings = await analyzeFrenchForm(before.at(-1)!);
+      if (readings.length && readings.every((entry) => entry.partOfSpeech === "nom"))
+        category = "adjectif";
+    }
+    // A verb followed by an infinitive: « Trump compte téléphoner ».
+    if (!category && supported.has("verbe") && nextWord) {
+      const readings = await analyzeFrenchForm(nextWord);
+      if (
+        readings.length &&
+        readings.every(
+          (entry) => entry.partOfSpeech === "verbe" && entry.features.includes("infinitif"),
+        )
+      )
+        category = "verbe";
     }
     // Subject + optional negation, pronouns or common adverbs: “tu les dépenses”.
     for (let start = before.length - 1; !category && start >= 0; start--) {

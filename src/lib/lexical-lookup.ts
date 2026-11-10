@@ -25,9 +25,9 @@ export async function contextualFrenchVerb(query: string, context: string) {
   const verbs = analyses.filter((entry) => entry.partOfSpeech === "verbe");
   // Context establishes the category, but cannot disambiguate two different verbs.
   if (new Set(verbs.map((entry) => entry.lemma)).size !== 1) return undefined;
-  return (
-    verbs.find((entry) => entry.features.includes("indicatif")) || verbs[0]
-  );
+  // In the order the sentence gives (french-likely-reading.ts): « a été remis » is the
+  // participle, not the passé simple « remis » that « indicatif » first used to pick.
+  return verbs[0];
 }
 function readSavedWords() {
   return db.vocabularyItem.findMany({ where: { saved: true } });

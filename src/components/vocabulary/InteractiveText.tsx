@@ -1,7 +1,16 @@
 "use client";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-import { frenchHoverParts, reflexiveVerbLookup } from "@/lib/french-elision";
+import {
+  frenchHoverParts,
+  isLexicalizedElision,
+  reflexiveVerbLookup,
+} from "@/lib/french-elision";
 import { frenchFunctionGloss } from "@/lib/french-function-gloss";
+import {
+  aroundOf,
+  expressionKind,
+  properNounLabel,
+} from "@/lib/french-local-grammar";
 import WordContextHelp from "./WordContextHelp";
 import { cachedHoverLookup, hoverLookupKey } from "@/lib/hover-lookup-cache";
 import {
@@ -16,8 +25,8 @@ import { frenchQuantity, splitFrenchQuantities } from "@/lib/french-quantities";
 import {
   cleanLexicalText,
   commonFrenchExpressions,
-  commonFrenchExpressionGlosses,
   createExpressionTokenizer,
+  expressionGloss,
   isFrenchLookupToken,
 } from "@/lib/french-expression-text";
 import { savedExpressionCatalog } from "@/lib/expression-catalog-client";
@@ -632,6 +641,22 @@ export default function InteractiveText({
     });
   };
 
+  /** What sits right before and after the hovered word, as the learner sees it. */
+  const wordNeighbours = (element: HTMLElement) => {
+    const container = containerRef.current;
+    if (!container || !container.contains(element)) return undefined;
+    const rendered = container.textContent || "";
+    const token = element.textContent || "";
+    const offset = textOffsetWithin(container, element);
+    if (offset < 0) return undefined;
+    const before = rendered.slice(0, offset);
+    return {
+      token,
+      around: aroundOf(before, rendered.slice(offset + token.length)),
+      atSentenceStart: /(?:^|[.!?…\n])\s*[«"(]?\s*$/u.test(before),
+    };
+  };
+
   const handleMouseEnterWord = (
     e: React.MouseEvent,
     word: string,
@@ -647,10 +672,21 @@ export default function InteractiveText({
       word,
       context || contextText || text,
     );
-    const staticGloss =
-      commonFrenchExpressionGlosses[
-        cleanLexicalText(word).toLocaleLowerCase("fr")
-      ];
+    // The hovered word's neighbours as shown: they settle « le » article or pronoun, « en »
+    // pronoun or preposition (french-local-grammar.ts).
+    const nearby = wordNeighbours(e.currentTarget as HTMLElement);
+    const staticGloss = expressionGloss(word);
+    // A fixed expression is labelled as one: « locution prépositive », « locution verbale »…
+    // Only a real expression: « se passe » (a pronominal verb) has a space but isn't one.
+    const key = cleanLexicalText(word).toLocaleLowerCase("fr");
+    const kind =
+      language === "fr" &&
+      (staticGloss ||
+        recognizedExpressions.some(
+          (phrase) => cleanLexicalText(phrase).toLocaleLowerCase("fr") === key,
+        ))
+        ? expressionKind(word)
+        : undefined;
     hoverTimeoutRef.current = setTimeout(async () => {
       if (hoverVersion.current !== version) return;
       const number = language === "fr" ? frenchQuantity(word) : null;
@@ -667,7 +703,7 @@ export default function InteractiveText({
       }
       const builtIn =
         language === "fr"
-          ? frenchFunctionGloss(word, lexicalContext)
+          ? frenchFunctionGloss(word, lexicalContext, nearby?.around)
           : undefined;
       if (builtIn) {
         setHoverTooltip({
@@ -685,6 +721,7 @@ export default function InteractiveText({
         ...position,
         translation: staticGloss,
         contextLabel: staticGloss ? "Sens de l'expression" : undefined,
+        partOfSpeech: kind,
         loading: true,
       });
       try {
@@ -748,11 +785,17 @@ export default function InteractiveText({
                         : data.matches?.length > 1
                           ? "Sens du dictionnaire ; vérification de la phrase disponible dans les options du mot."
                           : undefined),
-                formLabel,
+                // An expression's kind replaces the form of one of its words.
+                formLabel: kind ? undefined : formLabel,
                 partOfSpeech:
+                  kind ||
                   data.formAnalysis?.partOfSpeech ||
                   data.contextualWord?.partOfSpeech ||
-                  data.word?.partOfSpeech,
+                  data.word?.partOfSpeech ||
+                  // « Lula », « RN »: nothing else says what it is.
+                  (nearby
+                    ? properNounLabel(nearby.token, nearby.atSentenceStart)
+                    : undefined),
                 canonical:
                   data.formAnalysis?.canonical ||
                   data.contextualWord?.french ||
@@ -1416,7 +1459,8 @@ export default function InteractiveText({
       const isWord =
         !!lookup ||
         !!quantity ||
-        /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
+        // « parce qu' » ends on the elided « que » of the expression.
+        /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*(?:\s+qu['’])?$/iu.test(token);
       if (!isWord) {
         return (
           <React.Fragment key={`${keyPrefix}-${idx}`}>
@@ -1451,8 +1495,9 @@ export default function InteractiveText({
           ? token.trim()
           : cleanLexicalText(token)
               .toLocaleLowerCase("fr")
-              .replace(/^(?:l|d)['’]/, "")
-              .replace(/['’]$/, "")
+              // « d'ailleurs », « d'abord » are words of their own, not « de » + a word.
+              .replace(isLexicalizedElision(token) ? /^$/ : /^(?:l|d)['’]/, "")
+              .replace(/\s/u.test(token) ? /^$/ : /['’]$/, "")
               .trim());
 
       // « s'agit » is looked up as the pronominal verb; clicks still report the word itself.
