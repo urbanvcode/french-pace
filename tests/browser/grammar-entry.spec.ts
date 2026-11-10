@@ -137,7 +137,7 @@ test("saved lesson actions regenerate through the new pipeline and require confi
     level: string;
     provider: string;
   }[] = [];
-  await page.route(//api/grammar-lab?view=shelf/, (route) =>
+  await page.route(/\/api\/grammar-lab\?view=shelf/, (route) =>
     route.fulfill({ json: { items: deleted ? [] : [lesson] } }),
   );
   await page.route("**/api/grammar-lab/studio/lessons/generate", (route) => {
@@ -381,7 +381,7 @@ test("a Studio lesson in the queue is announced, and the list refreshes once it 
   page,
 }) => {
   let reads = 0;
-  await page.route(//api/grammar-lab?view=shelf/, async (route) => {
+  await page.route(/\/api\/grammar-lab\?view=shelf/, async (route) => {
     reads++;
     return route.continue();
   });
