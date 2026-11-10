@@ -211,7 +211,10 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
       "while returning",
     );
     await expect(hover.locator(".word-hover-lemma")).toHaveText("← rentrer");
-    await expect(hover).toHaveCSS("animation-name", "wordHoverOpen");
+    // H.1: the wrapper never animates (a fading wrapper let the text behind show through the
+    // frost); the surface arrives with the shared motion-pop, solid.
+    await expect(hover).toHaveCSS("animation-name", "none");
+    await expect(hover.locator(".interactive-word-hover-box")).toHaveCSS("animation-name", "motion-pop");
     await expect(hover).toHaveCSS("opacity", "1");
     await expect(hover.locator(".word-hover-note")).toContainText(
       "En + participe présent",
@@ -432,5 +435,67 @@ test.describe("Épuré reading aids", () => {
     await expect(panel).toContainText("pendant le retour");
     await page.waitForTimeout(600);
     await page.screenshot({ path: "test-results/focus-help-panel.png" });
+  });
+});
+
+// H.1: with no saved card, the popup says the word isn't in the learner's dictionary yet and
+// what to do next, fits a phone's width, and never says « Cliquez » on a touch screen.
+async function openUnsavedWordPage(page: import("@playwright/test").Page) {
+  await page.route("**/api/providers", (route) => route.fulfill({ json: [{ id: "gemini", configured: true }] }));
+  await page.route("**/api/vocabulary/search*", (route) =>
+    route.fulfill({
+      json:
+        route.request().method() === "POST"
+          ? { preview: { french: "voisin", english: "neighbour", cefrLevel: "A2", definitionFrench: "Le voisin arrose son jardin.", examples: [] } }
+          : {
+              word: null,
+              contextualWord: null,
+              contextHelp: null,
+              matches: [],
+              formAnalysis: { canonical: "arroser", form: "arrose", partOfSpeech: "verbe", label: "indicatif présent · 3e personne du singulier", kind: "inflection" },
+            },
+    }),
+  );
+  await page.goto("/vocabulary?mode=dictionary");
+  await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("voisin");
+  await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+  return page.locator("dialog .interactive-word").filter({ hasText: /^arrose$/ }).first();
+}
+
+test("a word with no saved card says it isn't in your dictionary yet and what to do next", async ({ page }) => {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const word = await openUnsavedWordPage(page);
+    await word.hover();
+    const hover = page.locator(".interactive-word-hover-tooltip");
+    await expect(hover).toContainText("Pas encore dans votre dictionnaire");
+    await expect(hover).toContainText("Cliquez pour vérifier son sens ici ou l'ajouter.");
+    await expect(hover).not.toContainText("Sens non disponible");
+    // It fits the window, and no line runs out of its box.
+    const fit = await hover.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const lines = [...element.querySelectorAll("span, strong")].filter((line) => line.scrollWidth > line.clientWidth + 1 && getComputedStyle(line).display !== "inline");
+      return { left: box.left, right: box.right, viewport: window.innerWidth, overflowing: lines.length };
+    });
+    expect(fit.left).toBeGreaterThanOrEqual(0);
+    expect(fit.right).toBeLessThanOrEqual(fit.viewport);
+    expect(fit.overflowing).toBe(0);
+    await page.mouse.move(0, 0);
+  }
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test("the next step never says « Cliquez »", async ({ page }) => {
+    const word = await openUnsavedWordPage(page);
+    expect(await page.evaluate(() => window.matchMedia("(hover: none)").matches)).toBe(true);
+    // A browser may still send a pointer « enter » before the tap: the hint then says « Touchez ».
+    await word.hover();
+    const hint = page.locator(".interactive-word-hover-tooltip");
+    await expect(hint).toContainText("Touchez pour vérifier son sens ici ou l'ajouter.");
+    await expect(hint).not.toContainText("Cliquez");
+    await word.tap();
+    await expect(page.getByRole("dialog", { name: "Actions pour arrose" })).toBeVisible();
+    await expect(page.getByText("Cliquez pour vérifier son sens", { exact: false })).toHaveCount(0);
   });
 });

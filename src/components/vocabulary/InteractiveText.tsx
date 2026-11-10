@@ -1,9 +1,23 @@
 "use client";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-import { frenchHoverParts } from "@/lib/french-elision";
+import {
+  frenchHoverParts,
+  isLexicalizedElision,
+  reflexiveVerbLookup,
+} from "@/lib/french-elision";
 import { frenchFunctionGloss } from "@/lib/french-function-gloss";
+import {
+  aroundOf,
+  expressionKind,
+  properNounLabel,
+} from "@/lib/french-local-grammar";
 import WordContextHelp from "./WordContextHelp";
 import { cachedHoverLookup, hoverLookupKey } from "@/lib/hover-lookup-cache";
+import {
+  hoveredSentence,
+  sentenceContext,
+  textOffsetWithin,
+} from "@/lib/hover-sentence";
 import WordMeaningCheck from "./WordMeaningCheck";
 import { verifiedContextForm } from "@/lib/word-context-result";
 import type { WordContextResult } from "@/lib/word-context-result";
@@ -11,8 +25,8 @@ import { frenchQuantity, splitFrenchQuantities } from "@/lib/french-quantities";
 import {
   cleanLexicalText,
   commonFrenchExpressions,
-  commonFrenchExpressionGlosses,
   createExpressionTokenizer,
+  expressionGloss,
   isFrenchLookupToken,
 } from "@/lib/french-expression-text";
 import { savedExpressionCatalog } from "@/lib/expression-catalog-client";
@@ -31,6 +45,11 @@ import { createPortal } from "react-dom";
 import { formLabelWithPronouns, type WordForm } from "./WordFormAnalysis";
 import { englishFormGloss } from "@/lib/english-form-gloss";
 import { useWordHoverStyle } from "@/lib/word-hover-style";
+import {
+  notSavedLine,
+  notSavedNextStep,
+  touchOnly,
+} from "@/lib/word-hover-copy";
 import WordHoverFocus from "./WordHoverFocus";
 import dynamic from "next/dynamic";
 import { normalizeWord } from "@/lib/vocabulary";
@@ -147,6 +166,12 @@ interface TextSpan {
 const menuJobKey = (value: { word: string; context?: string }) =>
   JSON.stringify([value.word, value.context || ""]);
 
+/** The rest on a word before its popup opens, the quicker switch when one is already up, and
+ * how long a popup stays once the pointer leaves, so crossing a gap doesn't make it blink. */
+const HOVER_OPEN_DELAY_MS = 180;
+const HOVER_SWITCH_DELAY_MS = 60;
+const HOVER_CLOSE_DELAY_MS = 120;
+
 function tokenizeExpressionTextForParts(value: string) {
   return (value.match(/[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*/gu) || []).map(
     cleanLexicalText,
@@ -176,28 +201,6 @@ function ignoreClickForTextSelection(
   return true;
 }
 
-/** Keep dictionary sense ranking local to the sentence containing the hovered item. */
-function sentenceContext(context: string, word: string) {
-  const source = context.replace(/\r/g, "");
-  const lower = source.toLocaleLowerCase("fr");
-  const needle = word.toLocaleLowerCase("fr");
-  const index = lower.indexOf(needle);
-  if (index < 0) return source;
-  const before = source.slice(0, index);
-  const after = source.slice(index + word.length);
-  const start =
-    Math.max(
-      before.lastIndexOf("."),
-      before.lastIndexOf("!"),
-      before.lastIndexOf("?"),
-      before.lastIndexOf("\n"),
-    ) + 1;
-  const ends = [".", "!", "?", "\n"]
-    .map((mark) => after.indexOf(mark))
-    .filter((at) => at >= 0);
-  const end = ends.length ? Math.min(...ends) : after.length;
-  return source.slice(start, index + word.length + end).trim() || source;
-}
 
 const capitalize = (value: string) =>
   value.charAt(0).toLocaleUpperCase("fr") + value.slice(1);
@@ -362,6 +365,8 @@ export default function InteractiveText({
     anchorY: number;
     sequence: number;
     context?: string;
+    /** The clicked word's own sentence, sent by every lookup and check in the menu. */
+    sentence: string;
   } | null>(null);
   const [checkedMeaning, setCheckedMeaning] = useState<
     WordContextResult["help"] | null
@@ -474,6 +479,11 @@ export default function InteractiveText({
     loading?: boolean;
   } | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hoverCloseRef = useRef<NodeJS.Timeout | null>(null);
+  /** Whether a popup is up, read when the next word is hovered. */
+  const hoverOpenRef = useRef(false);
+  /** The word the popup was last placed for, so only a new word makes it glide. */
+  const glideAnchorRef = useRef<HTMLElement | null>(null);
   const hoverStyle = useWordHoverStyle();
   // One setting styles the hover, the word card and the selection toolbar.
   const readingStyle = hoverStyle;
@@ -491,7 +501,15 @@ export default function InteractiveText({
   useLayoutEffect(() => {
     const element = hoverRef.current;
     if (!element || !hoverTooltip || menu || cardOpen) return;
-    if (!element.matches(":popover-open")) element.showPopover();
+    // Already up for another word: glide to the new place instead of arriving again. Only for a
+    // new word: when the same word's content grows, the popup settles in place at once.
+    const wasOpen = element.matches(":popover-open");
+    if (!wasOpen) element.showPopover();
+    element.toggleAttribute(
+      "data-gliding",
+      wasOpen && glideAnchorRef.current !== hoverAnchorRef.current,
+    );
+    glideAnchorRef.current = hoverAnchorRef.current;
     const fit = () => {
       const viewport = window.visualViewport;
       const left = viewport?.offsetLeft || 0;
@@ -622,8 +640,45 @@ export default function InteractiveText({
     return () => {
       hoverVersion.current++;
       if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+      if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
     };
   }, []);
+  useEffect(() => {
+    hoverOpenRef.current = !!hoverTooltip;
+  }, [hoverTooltip]);
+
+  /** The hovered word's own sentence, from where it sits in this text (not its first match). */
+  const wordSentence = (
+    element: HTMLElement,
+    word: string,
+    context: string,
+  ) => {
+    const container = containerRef.current;
+    if (!container || !container.contains(element))
+      return sentenceContext(context, word);
+    return hoveredSentence({
+      rendered: container.textContent || "",
+      offset: textOffsetWithin(container, element),
+      token: element.textContent || word,
+      context,
+    });
+  };
+
+  /** What sits right before and after the hovered word, as the learner sees it. */
+  const wordNeighbours = (element: HTMLElement) => {
+    const container = containerRef.current;
+    if (!container || !container.contains(element)) return undefined;
+    const rendered = container.textContent || "";
+    const token = element.textContent || "";
+    const offset = textOffsetWithin(container, element);
+    if (offset < 0) return undefined;
+    const before = rendered.slice(0, offset);
+    return {
+      token,
+      around: aroundOf(before, rendered.slice(offset + token.length)),
+      atSentenceStart: /(?:^|[.!?…\n])\s*[«"(]?\s*$/u.test(before),
+    };
+  };
 
   const handleMouseEnterWord = (
     e: React.MouseEvent,
@@ -632,17 +687,33 @@ export default function InteractiveText({
   ) => {
     const version = ++hoverVersion.current;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    // Coming from another word: keep its popup up, and move it here sooner.
+    if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
+    hoverCloseRef.current = null;
+    const wait = hoverOpenRef.current ? HOVER_SWITCH_DELAY_MS : HOVER_OPEN_DELAY_MS;
     hoverAnchorRef.current = e.currentTarget as HTMLElement;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
-    const lexicalContext = sentenceContext(
-      context || contextText || text,
+    const lexicalContext = wordSentence(
+      e.currentTarget as HTMLElement,
       word,
+      context || contextText || text,
     );
-    const staticGloss =
-      commonFrenchExpressionGlosses[
-        cleanLexicalText(word).toLocaleLowerCase("fr")
-      ];
+    // The hovered word's neighbours as shown: they settle « le » article or pronoun, « en »
+    // pronoun or preposition (french-local-grammar.ts).
+    const nearby = wordNeighbours(e.currentTarget as HTMLElement);
+    const staticGloss = expressionGloss(word);
+    // A fixed expression is labelled as one: « locution prépositive », « locution verbale »…
+    // Only a real expression: « se passe » (a pronominal verb) has a space but isn't one.
+    const key = cleanLexicalText(word).toLocaleLowerCase("fr");
+    const kind =
+      language === "fr" &&
+      (staticGloss ||
+        recognizedExpressions.some(
+          (phrase) => cleanLexicalText(phrase).toLocaleLowerCase("fr") === key,
+        ))
+        ? expressionKind(word)
+        : undefined;
     hoverTimeoutRef.current = setTimeout(async () => {
       if (hoverVersion.current !== version) return;
       const number = language === "fr" ? frenchQuantity(word) : null;
@@ -659,7 +730,7 @@ export default function InteractiveText({
       }
       const builtIn =
         language === "fr"
-          ? frenchFunctionGloss(word, lexicalContext)
+          ? frenchFunctionGloss(word, lexicalContext, nearby?.around)
           : undefined;
       if (builtIn) {
         setHoverTooltip({
@@ -668,6 +739,8 @@ export default function InteractiveText({
           canonical: builtIn.canonical,
           translation: builtIn.english,
           formLabel: builtIn.label,
+          // What the pronoun stands for (« y = à + une chose, ou un lieu »), under the label.
+          contextLabel: builtIn.note,
           loading: false,
         });
         return;
@@ -677,6 +750,7 @@ export default function InteractiveText({
         ...position,
         translation: staticGloss,
         contextLabel: staticGloss ? "Sens de l'expression" : undefined,
+        partOfSpeech: kind,
         loading: true,
       });
       try {
@@ -711,18 +785,24 @@ export default function InteractiveText({
         const formMeaning =
           !data.contextHelp?.meaning &&
           data.formAnalysis?.kind === "inflection" &&
-          data.formAnalysis.partOfSpeech === "verbe"
+          data.formAnalysis.partOfSpeech === "verbe" &&
+          // « s'agit » shown with the « agir » card: that card's meaning isn't s'agir's form.
+          (!data.contextualWord ||
+            normalizeWord(data.contextualWord.french) ===
+              normalizeWord(data.formAnalysis.canonical))
             ? englishFormGloss(baseMeaning, formLabel)
             : undefined;
         setHoverTooltip((prev) =>
           hoverVersion.current === version && prev && prev.word === word
             ? {
                 ...prev,
-                translation:
-                  tr ||
-                  staticGloss ||
-                  "Sens non disponible dans le dictionnaire local.",
+                // No saved card and no built-in meaning: the learner's words are the
+                // dictionary, so say it isn't in theirs yet and what to do next.
+                translation: tr || staticGloss || notSavedLine(),
                 contextLabel:
+                  (!tr && !staticGloss && clickToOpen
+                    ? notSavedNextStep(touchOnly())
+                    : undefined) ||
                   data.contextHelp?.explanation ||
                   data.formAnalysis?.note ||
                   (formLabel?.startsWith("gérondif")
@@ -734,11 +814,17 @@ export default function InteractiveText({
                         : data.matches?.length > 1
                           ? "Sens du dictionnaire ; vérification de la phrase disponible dans les options du mot."
                           : undefined),
-                formLabel,
+                // An expression's kind replaces the form of one of its words.
+                formLabel: kind ? undefined : formLabel,
                 partOfSpeech:
+                  kind ||
                   data.formAnalysis?.partOfSpeech ||
                   data.contextualWord?.partOfSpeech ||
-                  data.word?.partOfSpeech,
+                  data.word?.partOfSpeech ||
+                  // « Lula », « RN »: nothing else says what it is.
+                  (nearby
+                    ? properNounLabel(nearby.token, nearby.atSentenceStart)
+                    : undefined),
                 canonical:
                   data.formAnalysis?.canonical ||
                   data.contextualWord?.french ||
@@ -757,7 +843,7 @@ export default function InteractiveText({
             : prev,
         );
       }
-    }, 180);
+    }, wait);
   };
 
   const handleMouseEnterInfo = (
@@ -767,18 +853,29 @@ export default function InteractiveText({
   ) => {
     hoverVersion.current++;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
+    hoverCloseRef.current = null;
     hoverAnchorRef.current = e.currentTarget as HTMLElement;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
-    hoverTimeoutRef.current = setTimeout(() => {
-      setHoverTooltip({ ...position, word: label, translation: description });
-    }, 180);
+    hoverTimeoutRef.current = setTimeout(
+      () => {
+        setHoverTooltip({ ...position, word: label, translation: description });
+      },
+      hoverOpenRef.current ? HOVER_SWITCH_DELAY_MS : HOVER_OPEN_DELAY_MS,
+    );
   };
 
+  // Leaving a word: the popup stays a moment, so crossing the gap to the next word doesn't blink;
+  // the next word's hover cancels the close and the popup glides there instead.
   const handleMouseLeaveWord = () => {
     hoverVersion.current++;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-    setHoverTooltip(null);
+    if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
+    hoverCloseRef.current = setTimeout(() => {
+      hoverCloseRef.current = null;
+      setHoverTooltip(null);
+    }, HOVER_CLOSE_DELAY_MS);
   };
 
   useEffect(() => {
@@ -834,6 +931,7 @@ export default function InteractiveText({
     event: React.MouseEvent | React.KeyboardEvent | HTMLElement,
     word: string,
     context = "",
+    knownSentence?: string,
   ) => {
     window.dispatchEvent(
       new CustomEvent("frenchprep:close-word-menus", { detail: instanceId }),
@@ -843,11 +941,15 @@ export default function InteractiveText({
         ? event
         : (event.currentTarget as HTMLElement);
     setHoverTooltip(null);
+    const sentence =
+      knownSentence ||
+      wordSentence(target, word, context || contextText || text);
     const rect = target.getBoundingClientRect();
     const width = 340;
     setMenu({
       word,
       context: context || contextText || text,
+      sentence,
       anchorX: rect.left + rect.width / 2,
       anchorY: rect.top + rect.height / 2,
       sequence: ++menuSequence.current,
@@ -866,7 +968,7 @@ export default function InteractiveText({
     setAddWordError("");
     setChecking(true);
     const version = ++lookupVersion.current;
-    lookupWord(word, context || contextText || text, true)
+    lookupWord(word, sentence, true)
       .then((result) => {
         if (lookupVersion.current === version) {
           setCheckedMeaning(result.contextHelp || null);
@@ -900,7 +1002,7 @@ export default function InteractiveText({
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
         const version = ++lookupVersion.current;
-        void lookupWord(menu.word, menu.context || contextText || text, true)
+        void lookupWord(menu.word, menu.sentence, true)
           .then((result) => {
             if (!active || lookupVersion.current !== version) return;
             setMeaning(
@@ -1397,7 +1499,8 @@ export default function InteractiveText({
       const isWord =
         !!lookup ||
         !!quantity ||
-        /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*$/u.test(token);
+        // « parce qu' » ends on the elided « que » of the expression.
+        /^[\p{L}\p{M}\p{N}]+(?:(?:[-'’]|\s+)[\p{L}\p{M}\p{N}]+)*(?:\s+qu['’])?$/iu.test(token);
       if (!isWord) {
         return (
           <React.Fragment key={`${keyPrefix}-${idx}`}>
@@ -1432,10 +1535,14 @@ export default function InteractiveText({
           ? token.trim()
           : cleanLexicalText(token)
               .toLocaleLowerCase("fr")
-              .replace(/^(?:l|d)['’]/, "")
-              .replace(/['’]$/, "")
+              // « d'ailleurs », « d'abord » are words of their own, not « de » + a word.
+              .replace(isLexicalizedElision(token) ? /^$/ : /^(?:l|d)['’]/, "")
+              .replace(/\s/u.test(token) ? /^$/ : /['’]$/, "")
               .trim());
 
+      // « s'agit » is looked up as the pronominal verb; clicks still report the word itself.
+      const hovered =
+        (language === "fr" && reflexiveVerbLookup(parts, idx)) || cleaned;
       const isInteractive =
         language === "en"
           ? !!cleaned
@@ -1460,10 +1567,10 @@ export default function InteractiveText({
                 return;
               }
               onWordClick?.(cleaned);
-              openMenu(e, cleaned, contextText || text);
+              openMenu(e, hovered, contextText || text);
             }}
             onMouseEnter={(e) =>
-              handleMouseEnterWord(e, cleaned, contextText || text)
+              handleMouseEnterWord(e, hovered, contextText || text)
             }
             onMouseLeave={handleMouseLeaveWord}
             tabIndex={clickToOpen && wordTabStops ? 0 : undefined}
@@ -1477,7 +1584,7 @@ export default function InteractiveText({
                   setMenu(null);
                   return;
                 }
-                openMenu(e, cleaned, contextText || text);
+                openMenu(e, hovered, contextText || text);
               }
             }}
           >
@@ -1854,11 +1961,15 @@ export default function InteractiveText({
             }}
           >
             {hoverStyle === "focus" ? (
-              <div className="interactive-word-hover-box word-hover-box-focus">
-                <WordHoverFocus data={hoverTooltip} />
+              <div className="interactive-word-hover-box word-hover-box-focus material-popover">
+                {/* Keyed by word: moving to another word cross-fades the content, not the box. */}
+                <div className="word-hover-swap" key={hoverTooltip.word}>
+                  <WordHoverFocus data={hoverTooltip} />
+                </div>
               </div>
             ) : (
-              <div className="interactive-word-hover-box">
+              <div className="interactive-word-hover-box material-popover">
+                <div className="word-hover-swap" key={hoverTooltip.word}>
                 {(() => {
                   const base = hoverTooltip.canonical || hoverTooltip.word;
                   const inflected =
@@ -1919,6 +2030,7 @@ export default function InteractiveText({
                         : "Sens indisponible"}
                     </span>
                   )}
+                </div>
               </div>
             )}
           </div>
@@ -1982,7 +2094,9 @@ export default function InteractiveText({
                       <button
                         type="button"
                         key={part}
-                        onClick={(event) => openMenu(event, part, menu.context)}
+                        onClick={(event) =>
+                          openMenu(event, part, menu.context, menu.sentence)
+                        }
                       >
                         {part}
                       </button>
@@ -2291,10 +2405,7 @@ export default function InteractiveText({
                     <WordMeaningCheck
                       key={`verify:${menu.sequence}`}
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 1200)}
+                      sentence={menu.sentence.slice(0, 1200)}
                       provider={provider}
                       ready={ready}
                       onResolved={(help) => {
@@ -2305,12 +2416,9 @@ export default function InteractiveText({
                   )}
                   {language === "fr" && (
                     <WordContextHelp
-                      key={`${menu.word}:${menu.context || contextText || text}`}
+                      key={`${menu.word}:${menu.sentence}`}
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 4000)}
+                      sentence={menu.sentence.slice(0, 4000)}
                       provider={provider}
                       ready={ready}
                     />
@@ -2349,13 +2457,10 @@ export default function InteractiveText({
                   </button>
                   {!checking && !hasSavedCard && language === "fr" && (
                     <WordContextHelp
-                      key={`translate:${menu.word}:${menu.context || contextText || text}`}
+                      key={`translate:${menu.word}:${menu.sentence}`}
                       action="translate"
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 4000)}
+                      sentence={menu.sentence.slice(0, 4000)}
                       provider={provider}
                       ready={ready}
                     />
@@ -2366,13 +2471,10 @@ export default function InteractiveText({
                       : ["explain", "examples"]) as ("explain" | "examples")[]
                   ).map((action) => (
                     <WordContextHelp
-                      key={`${action}:${menu.word}:${menu.context || contextText || text}`}
+                      key={`${action}:${menu.word}:${menu.sentence}`}
                       action={action}
                       word={menu.word}
-                      sentence={sentenceContext(
-                        menu.context || contextText || text,
-                        menu.word,
-                      ).slice(0, 4000)}
+                      sentence={menu.sentence.slice(0, 4000)}
                       provider={provider}
                       ready={ready}
                     />
@@ -2384,10 +2486,7 @@ export default function InteractiveText({
                         <WordCollectionAction
                           key={`complete:${menu.word}`}
                           word={meaning.french || menu.word}
-                          context={sentenceContext(
-                            menu.context || contextText || text,
-                            menu.word,
-                          )}
+                          context={menu.sentence}
                           existing
                           keepOpen
                           pending={generationPending}
@@ -2456,11 +2555,15 @@ export default function InteractiveText({
                       {(language === "fr" || !!meaning?.french) && (
                         <WordCollectionAction
                           key={menu.word}
-                          word={meaning?.french || menu.word}
-                          context={sentenceContext(
-                            menu.context || contextText || text,
-                            menu.word,
-                          )}
+                          word={
+                            meaning?.french ||
+                            // « s'agit » is saved as « s'agir », the verb it belongs to.
+                            (/^(?:s'|se )/u.test(menu.word)
+                              ? formAnalysis?.canonical
+                              : undefined) ||
+                            menu.word
+                          }
+                          context={menu.sentence}
                           existing={false}
                           keepOpen
                           pending={generationPending}

@@ -1,4 +1,5 @@
 import { verifiedContextForm } from "@/lib/word-context-result";
+import { englishFormGloss } from "@/lib/english-form-gloss";
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { cleanLexicalText } from "@/lib/french-expression-text";
 import { engineFor } from "@/lib/generation/flags";
@@ -15,6 +16,7 @@ import {
 import { vocabularySearchKey } from "@/lib/vocabulary-search";
 import { withoutArticle } from "@/lib/lexical-match";
 import { contextualPartOfSpeech } from "@/lib/lexical-context";
+import { likelyFrenchAnalyses } from "@/lib/french-likely-reading";
 import { cachedContextHelp } from "@/lib/server/word-context-help";
 import {
   correctKnownLevel,
@@ -84,6 +86,85 @@ function bestContextualMatch<
     ? scored[0].word
     : null;
 }
+type SavedCard = Awaited<ReturnType<typeof findSavedLexicalMatches>>[number];
+function cardReply(word: SavedCard) {
+  return {
+    id: word.id,
+    french: word.french,
+    english: word.english,
+    definitionFrench: word.definitionFrench,
+    grammarFrench: word.grammarFrench,
+    partOfSpeech: word.partOfSpeech,
+    cefrLevel: word.cefrLevel,
+    notes: word.notes,
+    contextSentence: word.contextSentence,
+    learned: Boolean(word.learnedAt) || word.status === "mastered",
+    status: word.status,
+    difficulty: word.difficulty,
+    favorite: word.favorite,
+    repetitions: word.repetitions,
+    saved: word.saved,
+    detailsJson: word.detailsJson,
+  };
+}
+/**
+ * « s'agit », « se passe »: the pronominal verb's own card. Without one, hover shows the plain
+ * verb's card as that card's meaning, with a note that the pronominal verb may mean something
+ * else (« se défendre » keeps « défendre », « s'agir » doesn't), and the menu still offers to
+ * save the pronominal verb. Undefined when the rest isn't a verb.
+ */
+async function pronominalVerb(query: string, context: string, cached: boolean) {
+  const parts = query.match(/^(s'|se )(.+)$/iu);
+  if (!parts) return undefined;
+  const surface = parts[2];
+  const readings = await likelyFrenchAnalyses(
+    surface,
+    (await analyzeFrenchForm(surface)).filter(
+      (analysis) => analysis.partOfSpeech === "verbe",
+    ),
+    context,
+  );
+  const reading = readings[0];
+  if (!reading) return undefined;
+  const lemma = reading.lemma;
+  const infinitive = /^[aeiouyhâàéèêëîïôûœ]/iu.test(lemma)
+    ? `s'${lemma}`
+    : `se ${lemma}`;
+  const own = await findSavedLexicalMatches(infinitive, "verbe", false, cached, context);
+  const plain = own.length
+    ? []
+    : await findSavedLexicalMatches(lemma, "verbe", false, cached, context);
+  const card = own.length === 1 ? await correctKnownLevel(own[0]) : null;
+  const contextHelp = context ? await cachedContextHelp(query, context) : null;
+  const formAnalysis = verifiedContextForm(
+    {
+      form: query,
+      canonical: infinitive,
+      partOfSpeech: "verbe",
+      label: frenchFormLabel(reading.features, context, surface),
+      kind: "inflection" as const,
+      ...(!own.length && plain[0]
+        ? {
+            note: `Sens de votre fiche « ${plain[0].french} ». « ${infinitive} » n’est pas encore dans votre dictionnaire et peut avoir un autre sens.`,
+          }
+        : {}),
+    },
+    contextHelp,
+    query,
+  );
+  const related = !own.length && plain.length === 1 ? plain[0] : null;
+  return Response.json({
+    matches: own.length > 1 ? own : [],
+    contextHelp,
+    // Shown on hover as the plain verb's meaning; the menu reads `word`, so it still offers
+    // to save the pronominal verb.
+    contextualWord: related
+      ? { french: related.french, english: related.english, partOfSpeech: related.partOfSpeech }
+      : null,
+    formAnalysis,
+    word: card ? cardReply(card) : null,
+  });
+}
 export async function GET(request: Request) {
   try {
     const query = cleanLexicalText(
@@ -92,6 +173,12 @@ export async function GET(request: Request) {
     const context =
       new URL(request.url).searchParams.get("context")?.trim() || "";
     if (!query) return Response.json({ word: null });
+    const pronominal = await pronominalVerb(
+      query,
+      context,
+      new URL(request.url).searchParams.get("fresh") !== "1",
+    );
+    if (pronominal) return pronominal;
     const formQuery = query.replace(
       /^(?:que\s+(?:(?:je|tu|il|elle|on|nous|vous|ils|elles)\s+|j['’])?|qu['’](?:il|elle|on|ils|elles)\s+)/iu,
       "",
@@ -122,7 +209,8 @@ export async function GET(request: Request) {
               Number(b.features.includes("présent")) -
               Number(a.features.includes("présent")),
           )
-      : wholeAnalyses;
+      : // « agit » is present, and « plus » in « à plus de » isn't plaire.
+        await likelyFrenchAnalyses(formQuery, wholeAnalyses, context);
     const requestedPartOfSpeech =
       new URL(request.url).searchParams.get("partOfSpeech") ||
       (clitics ? "verbe" : await contextualPartOfSpeech(query, context));
@@ -247,37 +335,54 @@ export async function GET(request: Request) {
     }
     const contextHelp = context ? await cachedContextHelp(query, context) : null;
     formAnalysis = verifiedContextForm(formAnalysis, contextHelp, query) ?? null;
+    // « Décision prise »: a participle used as an adjective, with no adjective card. Its verb's
+    // card gives the meaning, named as that verb's, and the label stays « adjectif ».
+    let verbOfParticiple: SavedCard | null = null;
+    if (requestedPartOfSpeech === "adjectif" && !matches.length && !contextualWord) {
+      const participle = analyses.find(
+        (analysis) =>
+          analysis.partOfSpeech === "verbe" &&
+          analysis.features.includes("participe") &&
+          analysis.features.includes("passé"),
+      );
+      const cards = participle
+        ? await findSavedLexicalMatches(
+            participle.lemma,
+            "verbe",
+            false,
+            new URL(request.url).searchParams.get("fresh") !== "1",
+            context,
+          )
+        : [];
+      if (cards.length === 1) {
+        verbOfParticiple = cards[0];
+        if (formAnalysis && !contextHelp)
+          formAnalysis = {
+            ...formAnalysis,
+            note: `Participe passé de « ${cards[0].french} », employé ici comme adjectif.`,
+          };
+      }
+    }
+    const participleEnglish = verbOfParticiple
+      ? englishFormGloss(verbOfParticiple.english, "participe passé")
+      : undefined;
+    const shownBeside = contextualWord || verbOfParticiple;
     return Response.json({
       matches: matches.length > 1 ? matches : [],
       contextHelp,
-      contextualWord: contextualWord
+      contextualWord: shownBeside
         ? {
-            french: contextualWord.french,
-            english: contextualWord.english,
-            partOfSpeech: contextualWord.partOfSpeech,
+            french: shownBeside.french,
+            // « taken (to take) »: the participle's meaning first, then its verb's.
+            english:
+              !contextualWord && participleEnglish
+                ? `${participleEnglish} (${shownBeside.english})`
+                : shownBeside.english,
+            partOfSpeech: shownBeside.partOfSpeech,
           }
         : null,
       formAnalysis,
-      word: word
-        ? {
-            id: word.id,
-            french: word.french,
-            english: word.english,
-            definitionFrench: word.definitionFrench,
-            grammarFrench: word.grammarFrench,
-            partOfSpeech: word.partOfSpeech,
-            cefrLevel: word.cefrLevel,
-            notes: word.notes,
-            contextSentence: word.contextSentence,
-            learned: Boolean(word.learnedAt) || word.status === "mastered",
-            status: word.status,
-            difficulty: word.difficulty,
-            favorite: word.favorite,
-            repetitions: word.repetitions,
-            saved: word.saved,
-            detailsJson: word.detailsJson,
-          }
-        : null,
+      word: word ? cardReply(word) : null,
     });
   } catch (error) {
     return failure(error);
