@@ -128,6 +128,7 @@ import {
   ExternalLink,
   Video,
   Headphones,
+  Zap,
 } from "lucide-react";
 
 export {
@@ -365,6 +366,9 @@ export const SelectAllIcon = CheckCheck;
 export const SourceIcon = ExternalLink;
 export const VideoIcon = Video;
 export const SourceAudioIcon = Headphones;
+/** A verb as it is used in a text (an action word), and the questions that check a text was understood. */
+export const VerbIcon = Zap;
+export const ComprehensionIcon = CircleHelp;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
