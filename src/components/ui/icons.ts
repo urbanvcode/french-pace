@@ -4,7 +4,13 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  CircleCheck,
   GraduationCap,
+  Megaphone,
+  MessagesSquare,
+  ListOrdered,
+  GitCompare,
+  Brain,
   ClipboardCheck,
   Shapes,
   FileBadge,
@@ -221,6 +227,9 @@ export const AllActivitiesIcon = List;
 export const StreakIcon = Flame;
 export const RestDayIcon = Leaf;
 export const MilestoneIcon = Target;
+/** 12.13c: a week of days (« Votre organisation ») and a month grid. */
+export const WeekIcon = CalendarRange;
+export const MonthIcon = CalendarDays;
 /** The day's thread: its mission, words and structure. */
 export const ThreadIcon = Compass;
 /** Opens or closes a row's details in place. */
@@ -243,6 +252,24 @@ export const AllCategoriesIcon = LayoutGrid;
 export const ActivityListIcon = ListChecks;
 export const ListIcon = List;
 export const PlaceIcon = Compass;
+/* 12.15, Activités: an activity's last report, what's late and what's coming. */
+export const ReportIcon = FileCheck2;
+export const CatchUpIcon = CalendarX2;
+export const UpcomingIcon = CalendarClock;
+/** Do the same exercise again, and start an activity over from nothing. */
+export const RepeatExerciseIcon = CopyPlus;
+export const StartOverIcon = ListRestart;
+
+/* What a filter is about, on its pill (FilterGroup, 12.15). FilterIcon is only for « all filters »;
+ * a sort shows SortIcon. */
+export const LevelIcon = GraduationCap;
+export const TaskIcon = ClipboardCheck;
+export const FormatIcon = Shapes;
+export const ExamIcon = FileBadge;
+export const StatusIcon = CircleDot;
+export const StageIcon = Signpost;
+export const DateIcon = CalendarRange;
+
 /* Readability pass (Planifier, Mes progrès): a longer explanation kept behind a small info mark. */
 export const InfoIcon = Info;
 
@@ -267,15 +294,16 @@ export const WritingAidIcon = TextCursorInput;
 export const VoiceIcon = AudioWaveform;
 export const TextSizeIcon = Type;
 
-/* What a filter is about, on its pill (FilterGroup, 12.15). FilterIcon is only for « all filters »;
- * a sort shows SortIcon. */
-export const LevelIcon = GraduationCap;
-export const TaskIcon = ClipboardCheck;
-export const FormatIcon = Shapes;
-export const ExamIcon = FileBadge;
-export const StatusIcon = CircleDot;
-export const StageIcon = Signpost;
-export const DateIcon = CalendarRange;
+/* 12.15, the activity creator: what a listening or speaking task is about. */
+export const ArgumentIcon = Megaphone;
+export const AnnouncementIcon = Megaphone;
+export const DialogueIcon = MessagesSquare;
+export const SequenceIcon = ListOrdered;
+export const CompareIcon = GitCompare;
+export const InferenceIcon = Brain;
+
+/** A choice that is chosen, in a list of choices (12.15, the activity creator). */
+export const SelectedIcon = CircleCheck;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

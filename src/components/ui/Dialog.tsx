@@ -45,7 +45,7 @@ export default function Dialog({
   children?: ReactNode;
   role?: "dialog" | "alertdialog";
   /** "wide" for a dialog that holds a list or a form, such as the Planifier's. */
-  size?: "small" | "regular" | "wide";
+  size?: "small" | "regular" | "wide" | "large";
   /** A round « Fermer » button in the corner, for dialogs with no cancel action of their own. */
   closeButton?: boolean;
   /**
@@ -88,7 +88,10 @@ export default function Dialog({
     return () => {
       dialog.close();
       document.body.style.overflow = scroll;
-      if (opener instanceof HTMLElement && opener.isConnected)
+      // Back to what opened it, unless the learner has moved on (typing in a field meanwhile).
+      const now = document.activeElement;
+      const stillHere = !now || now === document.body || dialog.contains(now);
+      if (stillHere && opener instanceof HTMLElement && opener.isConnected)
         opener.focus({ preventScroll: true });
     };
     // initialFocus is read once, when the dialog opens.

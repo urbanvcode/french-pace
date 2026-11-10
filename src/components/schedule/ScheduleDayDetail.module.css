@@ -1,138 +1,84 @@
-/* The Planifier's day (12.13): one panel, rows with dividers. Type comes from ui/Type.module.css. */
+/* The Planifier's day (12.13c): the study app's order, one glass panel, tokens only. */
 .panel.panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
   min-width: 0;
   padding: var(--space-6);
   border-radius: var(--r-xl);
-  color: var(--ink);
 }
 .head {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
-  padding-bottom: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
 }
 .titles {
   display: grid;
   gap: var(--space-1);
   min-width: 0;
 }
-.date::first-letter {
-  text-transform: uppercase;
-}
-.tools {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-3);
-}
-.count {
-  position: relative;
+.date {
+  margin-top: var(--space-1);
   font-variant-numeric: tabular-nums;
 }
-.rows {
-  border-top: 1px solid var(--line);
+.time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
-.row {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--line);
-}
-.noteRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-bottom: 0;
-}
-/* « Fil du jour » (12.13b): the day's anchor. The topic leads, the situation reads as the scenario
- * with a thin flag mark, the words have presence, the grammar point is named. */
+
+/* Fil du jour: the box from the study app, on a soft fill inside the panel (not a second glass). */
 .thread {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-5) 0;
-  border-top: 1px solid var(--line);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
 }
-.threadLabel {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.threadHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
 }
-.threadTheme {
-  font-weight: 400;
-}
-.threadTopic {
-  margin: 0;
-}
-.threadTopic::first-letter {
-  text-transform: uppercase;
-}
-.scenario {
-  position: relative;
-  margin: 0;
-  padding-left: var(--space-4);
-  font-size: var(--type-lg);
-  line-height: 1.55;
-  color: var(--ink);
-}
-/* A thin mark in the flag colours, beside the text: not a border on a card. */
-.scenario::before {
-  content: "";
-  position: absolute;
-  top: var(--space-1);
-  bottom: var(--space-1);
-  left: 0;
-  width: 3px;
-  border-radius: var(--r-pill);
-  background: var(--flag-1);
-}
-/* Today's agenda (user, 2026-11-08: "it's like today's agenda: words and then grammar"): numbered
- * steps, each a row with a quiet mark that becomes a tick when its activity is done. */
-.agenda {
+.threadMark {
   display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.step {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: start;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
-}
-.stepMark {
-  display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-circle);
-  font-size: var(--type-sm);
-  font-weight: 600;
+  width: calc(var(--space-7) + var(--space-2));
+  height: calc(var(--space-7) + var(--space-2));
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  color: var(--flag-3);
+}
+:global(html[data-theme="dark"]) .threadMark {
+  color: var(--flag-3-bright);
+}
+:global(html[data-theme="dark"]) .topic {
+  overflow-wrap: anywhere;
+}
+.situation {
   color: var(--ink-muted);
 }
-.step[data-done] .stepMark {
-  border-color: var(--surface-strong);
-  background: var(--surface-strong);
-  color: var(--ink);
-}
-.stepBody {
+.targets {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  margin: 0;
+}
+.target {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.target dd {
+  margin: 0;
   min-width: 0;
-  padding-top: 2px;
 }
-.stepTitle {
-  font-weight: 500;
-}
-.words {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -140,21 +86,153 @@
   padding: 0;
   list-style: none;
 }
-.grammar {
-  display: inline-flex;
+.dot {
+  flex-shrink: 0;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--r-circle);
+  background: var(--chip-dot, var(--ink-muted));
+}
+[data-skill="vocabulary"] > .dot {
+  --chip-dot: var(--skill-vocabulary);
+}
+[data-skill="grammar"] > .dot {
+  --chip-dot: var(--skill-grammar);
+}
+
+/* Objectif du jour: its ring and the next step. */
+.goal {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--type-lg);
+  gap: var(--space-2) var(--space-3);
+}
+.goalText {
+  min-width: 0;
+}
+.goalName {
+  font-weight: 600;
   color: var(--ink);
 }
-.grammarName {
-  font-weight: 500;
+.next {
+  max-width: 100%;
 }
-.threadNext {
-  justify-self: start;
+
+/* The validated count over one segment per activity, in its competence's colour. */
+.progress {
+  display: grid;
+  gap: var(--space-2);
 }
+.segments {
+  display: flex;
+  gap: var(--space-1);
+  height: var(--space-2);
+}
+.segment {
+  position: relative;
+  flex-basis: 0;
+  min-width: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--segment-colour) 22%, var(--surface-strong));
+}
+.segment::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--segment-colour);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.segment[data-checked]::after {
+  transform: scaleX(1);
+}
+
+.overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-base);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.validate {
+  position: relative;
+  display: inline-flex;
+}
+.bloom {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.empty {
+  padding: var(--space-3) 0;
+}
+
+.rest {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+.restIcon {
+  color: var(--ink-muted);
+}
+
+.notes {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.noteStatus {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.noteStatus[data-state="error"] {
+  color: var(--state-incorrect-ink);
+}
+
 @media (max-width: 680px) {
   .panel.panel {
     padding: var(--space-5);
   }
+  .thread {
+    padding: var(--space-4);
+  }
+  .target {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .segment::after {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .segment::after {
+  transition: none;
 }

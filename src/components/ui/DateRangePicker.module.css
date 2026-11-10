@@ -66,3 +66,12 @@
   color: var(--ink-faint);
   opacity: 0.5;
 }
+
+/* Quick ranges above the month (12.15). */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}

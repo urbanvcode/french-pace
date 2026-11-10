@@ -239,7 +239,7 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   const board = page.getByLabel("Activités de la séance").first();
   const tile = board.locator("article").first();
   await expect(tile).toBeVisible();
-  // Rows (12.13), not tiles: no side border carries a colour; any divider is the neutral line.
+  // Cards (12.13c): no side border carries a colour; any edge is the neutral line, the same all round.
   const borders = await tile.evaluate((element) => {
     const style = getComputedStyle(element);
     const probe = document.createElement("i");
@@ -247,11 +247,14 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
     element.append(probe);
     const line = getComputedStyle(probe).color;
     probe.remove();
-    return { left: style.borderLeftWidth, right: style.borderRightWidth, top: style.borderTopColor, line, topWidth: style.borderTopWidth };
+    return { left: style.borderLeftWidth, right: style.borderRightWidth, top: style.borderTopColor, leftColour: style.borderLeftColor, line, topWidth: style.borderTopWidth };
   });
-  expect(borders.left).toBe("0px");
-  expect(borders.right).toBe("0px");
-  if (borders.topWidth !== "0px") expect(borders.top).toBe(borders.line);
+  expect(borders.left).toBe(borders.right);
+  expect(borders.left).toBe(borders.topWidth);
+  if (borders.topWidth !== "0px") {
+    expect(borders.top).toBe(borders.line);
+    expect(borders.leftColour).toBe(borders.line);
+  }
   const info = tile.getByRole("button", { name: /Voir les consignes/ }).last();
   await tile.click({ position: { x: 8, y: 8 } });
   await expect(
@@ -271,8 +274,8 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   await expect(
     dialog.getByRole("heading", { name: "La méthode" }),
   ).toBeVisible();
-  // One meta line carries the competence mark (12.13), no icon tile above the title.
-  await expect(dialog.locator("[data-part=activity-detail] > p").first().locator("svg").first()).toBeVisible();
+  // The popup's head carries the competence mark (12.13c), tinted in its colour.
+  await expect(dialog.locator("[data-part=detail-head] svg").first()).toBeVisible();
   expect((await dialog.locator("h2").first().innerText()).length).toBeLessThan(
     120,
   );

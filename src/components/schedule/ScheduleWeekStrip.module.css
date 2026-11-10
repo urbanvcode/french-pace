@@ -1,0 +1,133 @@
+/* « Semaine n » (12.13c): seven tiles, the selected one outlined by the shared SelectionGlide. */
+.panel.panel {
+  /* Above the day panel below it, so the arrows' tooltips open over it. */
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.titles {
+  display: grid;
+  gap: var(--space-1);
+}
+.tiles {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  --glide-radius: var(--r-lg);
+}
+.tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  text-align: center;
+  transition:
+    background-color var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease);
+}
+.tile:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+}
+.tile:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.tile[data-state="rest"] {
+  border-color: transparent;
+  background: var(--surface-soft);
+}
+.tile[data-state="past"] .number,
+.tile[data-state="done"] .number {
+  color: var(--ink-muted);
+}
+.name {
+  font-size: var(--type-sm);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.number {
+  position: relative;
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+/* Today: a short line under its date, in the flag's first colour. */
+.tile[aria-current="date"] .number::after {
+  content: "";
+  position: absolute;
+  right: 15%;
+  bottom: calc(var(--space-1) * -1);
+  left: 15%;
+  height: 2px;
+  border-radius: var(--r-pill);
+  background: var(--flag-1);
+}
+:global(html[data-theme="dark"]) .tile[aria-current="date"] .number::after {
+  background: var(--flag-1-bright);
+}
+.tile[aria-pressed="true"] .name {
+  font-weight: 600;
+  color: var(--ink);
+}
+.time {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-5);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+.bar {
+  display: block;
+  width: 80%;
+  margin-top: var(--space-1);
+}
+
+@media (max-width: 680px) {
+  .panel.panel {
+    padding: var(--space-4);
+  }
+  .tiles {
+    gap: var(--space-1);
+  }
+  .tile {
+    padding: var(--space-2) 0;
+  }
+  .number {
+    font-size: var(--type-lg);
+  }
+  .marks {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}

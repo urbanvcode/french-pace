@@ -1,0 +1,75 @@
+/* A competence's done against planned (12.13c). Tokens only; its colour is the competence's. */
+.meter {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--meter-colour) 18%, var(--surface-strong));
+}
+.meter[data-empty] {
+  background: var(--surface-strong);
+}
+.meter[data-skill="listening"] { --meter-colour: var(--skill-listening); }
+.meter[data-skill="speaking"] { --meter-colour: var(--skill-speaking); }
+.meter[data-skill="reading"] { --meter-colour: var(--skill-reading); }
+.meter[data-skill="writing"] { --meter-colour: var(--skill-writing); }
+.meter[data-skill="grammar"] { --meter-colour: var(--skill-grammar); }
+.meter[data-skill="vocabulary"] { --meter-colour: var(--skill-vocabulary); }
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--meter-colour);
+  transform: scaleX(var(--meter-share));
+  transform-origin: left center;
+  transition: transform var(--motion-slow-reveal) var(--motion-ease-out);
+  animation: meter-arrive var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+/* The end of the done part: a small ring of the panel's surface around the colour. */
+.end {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--meter-share) * 100%);
+  width: calc(var(--space-2) + var(--space-1));
+  height: calc(var(--space-2) + var(--space-1));
+  border: 2px solid var(--surface-card);
+  border-radius: var(--r-circle);
+  background: var(--meter-colour);
+  transform: translate(-50%, -50%);
+  transition: left var(--motion-slow-reveal) var(--motion-ease-out);
+  animation: meter-end var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+@keyframes meter-arrive {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes meter-end {
+  from {
+    left: 0;
+    opacity: 0;
+  }
+}
+.meter progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill,
+  .end {
+    transition: none;
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .fill,
+:global(html[data-reduced-motion="true"]) .end {
+  transition: none;
+  animation: none;
+}

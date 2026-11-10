@@ -182,7 +182,7 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   await page.goto(url);
   const { questions } = fixture.exercise;
   await expect(count(page)).toHaveText(`Question 1 sur ${questions.length}`);
-  await expect(page.getByText("VOS TEXTES").first()).toBeVisible();
+  await expect(page.getByText("Vos textes · lisez avant de répondre").first()).toBeVisible();
   await chooseWrong(page, questions[0]);
   await saved(page);
   // Answers are still the option's text on the server, as every old row is.
@@ -208,14 +208,14 @@ test("a reading activity: its texts, saving, a reload, the correction and reopen
   // The same quiz carries on to its results, with focus on them; it doesn't start again.
   await expect(results).toBeFocused();
   await expect(results.locator("[data-results-next]")).toContainText("Relisez les passages");
-  await expect(page.getByText("VOS TEXTES")).toHaveCount(0);
+  await expect(page.getByText("Vos textes · lisez avant de répondre")).toHaveCount(0);
   await expect((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).status).toBe("completed");
   await expect(results.locator("[data-results-analysis] a")).toHaveAttribute("href", new RegExp(`/analyser\\?source=activity&id=${id}`));
   // Coming back later opens on the same results.
   await page.reload();
   await expect(results.locator("[data-results-score]")).toContainText(`${questions.length - 1} sur ${questions.length}`);
   await results.getByRole("button", { name: "Revoir la question 1" }).click();
-  await expect(page.getByText("VOS TEXTES").first()).toBeVisible();
+  await expect(page.getByText("Vos textes · lisez avant de répondre").first()).toBeVisible();
   await expect(page.locator("[data-quiz-feedback]")).toContainText("Le document le dit clairement.");
   await page.locator("[data-quiz-back-to-results]").click();
   await expect(results).toBeVisible();

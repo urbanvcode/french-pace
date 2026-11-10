@@ -216,8 +216,8 @@ test("a pick grades at once, shows the key only then, and the score stored is th
   expect(row.questionCount).toBe(2);
   expect(new URL(page.url()).searchParams.get("session")).toBe(session.id);
   // The history counts it.
-  await page.getByRole("button", { name: /Historique/ }).click();
-  await expect(page.getByRole("button", { name: /Historique/ })).toContainText("1");
+  await page.getByRole("tab", { name: /Historique/ }).click();
+  await expect(page.getByRole("tab", { name: /Historique/ })).toContainText("1");
 });
 
 test("a word's stored grade still follows the answer when the session ends", async ({ page }) => {
@@ -570,7 +570,7 @@ test("the history deletes a session through the shared confirmation", async ({ p
   await dialog.getByRole("button", { name: "Supprimer" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => db.practiceSession.count({ where: { id: session.id } })).toBe(0);
-  await expect(page.getByRole("link", { name: /Ouvrir la révision/ })).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /Ouvrir la révision/ })).toHaveCount(0);
 });
 
 test.describe("old stored sessions still open", () => {
@@ -719,7 +719,7 @@ test.describe("Analyser and back", () => {
     const session = await finished();
     await noSound(page);
     await page.goto("/flashcards?tab=history");
-    await page.getByRole("link", { name: /Ouvrir la révision/ }).first().click();
+    await page.getByRole("row", { name: /Ouvrir la révision/ }).first().click();
     await expect(page.locator("[data-results-score]")).toContainText("1 sur 3");
     await expect(page).toHaveURL(new RegExp(`tab=history&session=${session.id}`));
     await page.locator("[data-results-analysis]").getByRole("link", { name: "Analyser mes réponses" }).click();

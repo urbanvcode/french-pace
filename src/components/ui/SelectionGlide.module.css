@@ -1,0 +1,39 @@
+/* One outline for a group's selected item, gliding between items (12.13c). Tokens only. */
+.glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: var(--glide-w, 0);
+  height: var(--glide-h, 0);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--glide-radius, var(--r-lg));
+  opacity: 0;
+  transform: translate(var(--glide-x, 0), var(--glide-y, 0));
+  pointer-events: none;
+}
+.glide[data-shown="true"] {
+  opacity: 1;
+}
+.glide[data-ready="true"] {
+  transition:
+    transform var(--motion-emphasis) var(--motion-ease-out),
+    width var(--motion-emphasis) var(--motion-ease-out),
+    height var(--motion-emphasis) var(--motion-ease-out),
+    opacity var(--motion-fast) var(--motion-ease);
+}
+/* Before script, or if the glide is missing: the selected item outlines itself. */
+.fallback[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+:global([data-glide="true"]) > .fallback[aria-pressed="true"] {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glide[data-ready="true"] {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .glide[data-ready="true"] {
+  transition: none;
+}

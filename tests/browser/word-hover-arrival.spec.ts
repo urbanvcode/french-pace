@@ -53,6 +53,10 @@ async function openActivity(page: Page) {
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "La méthode" })).toBeVisible();
   await dialog.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  // The dialog opens under the pointer, which may rest on one of its words (12.13c's popup puts
+  // words where the card's info button was): move it clear and let that word's popup close first.
+  await page.mouse.move(0, 0);
+  await expect(popup(page)).toHaveCount(0);
   return dialog;
 }
 

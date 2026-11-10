@@ -235,6 +235,12 @@
   --chip-edge: color-mix(in srgb, var(--ink) 12%, transparent);
   /* The lead news picture beside its headline (home's À la une). */
   --news-lead-width: 168px;
+  /* An activity card (12.15): its competence's icon drawn large and faint in a corner, as its motif,
+     and the ring that marks the one in progress. */
+  --card-motif-size: 132px;
+  --card-motif-share: 9%;
+  --card-ring-width: 2px;
+  --card-min-height: 248px;
 
   /* Brand (components/ui/Brand.tsx). Heights of the logo and of the square mark and loader.
      The SVGs in public/brand keep their own colours; these are only sizes and timing.
@@ -270,6 +276,7 @@
 
 html[data-theme="dark"] {
   --panel-tint-share: 9%;
+  --card-motif-share: 14%;
   --surface-page: #19191d;
   --surface-card: #25252b;
   --surface-soft: #303037;

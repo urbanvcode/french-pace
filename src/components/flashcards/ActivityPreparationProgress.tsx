@@ -6,6 +6,7 @@ import {
   type ActivityPreparation,
 } from "@/lib/activity-preparation";
 import GenerationSparkles from "@/components/GenerationSparkles";
+import t from "@/components/ui/Type.module.css";
 import s from "./ActivityPreparationProgress.module.css";
 
 export default function ActivityPreparationProgress({
@@ -61,14 +62,14 @@ export default function ActivityPreparationProgress({
         )}
       </div>
       <div className={s.copy} role="status" aria-live="polite">
-        <span className={s.eyebrow}>
+        <span className={t.label}>
           {queued
-            ? "DANS UN INSTANT"
+            ? "Dans un instant"
             : finished
-              ? "TOUT EST PRÊT"
+              ? "Tout est prêt"
               : failed
-                ? "PRÉPARATION INTERROMPUE"
-                : "UN INSTANT POUR APPRENDRE"}
+                ? "Préparation interrompue"
+                : "Un instant pour apprendre"}
         </span>
         <h3>{label}</h3>
         <p>

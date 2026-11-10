@@ -44,12 +44,10 @@ test("revision panels do not overlap in any mode and counters stay transparent i
     }
   }
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
-  const counters = page.locator(".revision-heading-stats > span");
-  await expect(counters).toHaveCount(2);
-  for (const counter of await counters.all()) {
-    await expect(counter).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(counter).toHaveCSS("background-image", "none");
-  }
+  // 12.15: the saved and due counts sit in the mode switch's « Révision » line.
+  const revision = page.getByRole("tab", { name: "Révision", exact: true });
+  await expect(revision).toContainText("à revoir");
+  await expect(revision).toContainText("mots enregistrés");
   await expect
     .poll(() =>
       page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

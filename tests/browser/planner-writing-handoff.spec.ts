@@ -1,4 +1,6 @@
 import { test, expect } from "./fixtures";
+// The writing landing's own name for its create button (12.2), so a wording change can't break this.
+import { landingCopy } from "../../src/components/landing/landing-copy";
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 test("planned writing task, theme and expected output reach the generator", async ({
   page,
@@ -10,7 +12,7 @@ test("planned writing task, theme and expected output reach the generator", asyn
   });
   await page.goto("/writing");
   await page
-    .getByRole("button", { name: "Créer une leçon", exact: true })
+    .getByRole("button", { name: landingCopy.writing.create, exact: true })
     .first()
     .click();
   await expect(page.locator(".lesson-creator")).toBeVisible();
@@ -61,7 +63,7 @@ test("writing options show the requirements for each parcours and fit mobile", a
 }) => {
   await page.goto("/writing");
   await page
-    .getByRole("button", { name: "Créer une leçon", exact: true })
+    .getByRole("button", { name: landingCopy.writing.create, exact: true })
     .first()
     .click();
   await page.evaluate(() =>

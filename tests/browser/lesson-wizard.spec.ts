@@ -1,4 +1,6 @@
 import { test, expect, whenHydrated } from "./fixtures";
+// The writing landing's own name for its create button (12.2), so a wording change can't break this.
+import { landingCopy } from "../../src/components/landing/landing-copy";
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
@@ -46,7 +48,7 @@ test("all competencies use the same wizard, with accessible steps and no dropdow
 }) => {
   await page.goto("/writing");
   const create = page
-    .getByRole("button", { name: "Créer une leçon", exact: true })
+    .getByRole("button", { name: landingCopy.writing.create, exact: true })
     .first();
   await whenHydrated(create);
   await create.click();
@@ -111,7 +113,7 @@ test("planner oral and listening settings preserve their objective through gener
   await page.goto("/schedule");
   // Planned activities open in Activités ("Ouvrir l’activité"), not in a creator.
   await page
-    .getByRole("button", { name: "Ouvrir l’activité", exact: true })
+    .getByRole("button", { name: /^Ouvrir l’activité : / })
     .first()
     .click();
   await expect(page).toHaveURL(
@@ -123,7 +125,7 @@ test("planner oral and listening settings preserve their objective through gener
   // The wizard itself still opens from a planned brief, as the planner sends it.
   await page.goto("/schedule");
   await expect(
-    page.getByRole("button", { name: "Ouvrir l’activité", exact: true }).first(),
+    page.getByRole("button", { name: /^Ouvrir l’activité : / }).first(),
   ).toBeVisible();
   const oral = preparePlannerLesson(
     {

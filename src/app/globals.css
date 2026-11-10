@@ -652,13 +652,14 @@ select:focus {
   color: var(--green);
   font-weight: 600;
 }
+/* The shared error line (ErrorMessage), on the state tokens (12.15). */
 .error {
-  background: #fff0ed;
-  border: 1px solid #e7b1a9;
-  padding: 13px 16px;
-  border-radius: 6px;
-  color: #a43d32;
-  font-size: 12px;
+  background: var(--state-incorrect-soft);
+  border: 1px solid color-mix(in srgb, var(--state-incorrect) 35%, transparent);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
   white-space: pre-wrap;
 }
 .notice {
@@ -6160,17 +6161,6 @@ html[data-theme="dark"] .settings-language button.active {
   border-radius: 9999px;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
-}
-
-@keyframes audioPillSlideUp {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 16px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
 }
 
 .global-audio-playing,
@@ -32767,7 +32757,6 @@ html[data-theme="dark"] main .page .nav-label {
   color: var(--muted);
 }
 html[data-theme="dark"] main .page .eyebrow,
-html[data-theme="dark"] main .page .revision-eyebrow,
 html[data-theme="dark"] main .page .connected-label,
 html[data-theme="dark"] main .page .home-panel-heading svg {
   color: var(--green);
@@ -32981,7 +32970,6 @@ html[data-theme="dark"] .essentials-active-notice {
 }
 
 html[data-theme="dark"] .revision-choice-tabs,
-html[data-theme="dark"] .revision-toggle-row,
 html[data-theme="dark"] .home-planner-footer,
 html[data-theme="dark"] .agenda-session-badge {
   background-color: var(--paper) !important;
@@ -32991,34 +32979,18 @@ html[data-theme="dark"] .agenda-session-badge {
 }
 html[data-theme="dark"] .revision-resume-icon,
 html[data-theme="dark"] .revision-question-main,
-html[data-theme="dark"] .revision-quiz-aside,
-html[data-theme="dark"] .revision-table,
-html[data-theme="dark"] .revision-table tbody tr,
-html[data-theme="dark"] .revision-history-toolbar,
-html[data-theme="dark"] .revision-topic-block,
-html[data-theme="dark"] .revision-question-map button {
+html[data-theme="dark"] .revision-topic-block {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);
   border-color: var(--line);
 }
-html[data-theme="dark"] .revision-heading-stats b,
 html[data-theme="dark"] .revision-resume-callout b {
   color: var(--ink);
-}
-html[data-theme="dark"] .revision-question-map button.current,
-html[data-theme="dark"] .revision-question-map button.correct {
-  background: var(--soft-strong) !important;
-  color: var(--green);
-  border-color: var(--green);
 }
 html[data-theme="dark"] .revision-kind-pill.grammar {
   background: var(--soft-strong);
   color: var(--green);
-}
-html[data-theme="dark"] .revision-level-pill {
-  background: var(--soft);
-  color: var(--muted);
 }
 html[data-theme="dark"] .lesson-library-overview article,
 html[data-theme="dark"] .lesson-library-total,
@@ -33917,13 +33889,8 @@ html[data-theme="dark"]
 html[data-theme="dark"] .inspector-tabs,
 html[data-theme="dark"] .revision-question-main,
 html[data-theme="dark"] .revision-answer-option,
-html[data-theme="dark"] .revision-question-map button,
 html[data-theme="dark"] .revision-mode-option,
-html[data-theme="dark"] .revision-topic-option,
-html[data-theme="dark"] .revision-search,
-html[data-theme="dark"] .revision-search input,
-html[data-theme="dark"] .revision-level-filter button,
-html[data-theme="dark"] .revision-kind-filter button {
+html[data-theme="dark"] .revision-topic-option {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--ink) !important;
@@ -33966,9 +33933,7 @@ html[data-theme="dark"] .practice-choice-grid > button:hover,
 html[data-theme="dark"]
   .revision-answer-option:hover:not([aria-disabled="true"]),
 html[data-theme="dark"] .revision-mode-option:hover,
-html[data-theme="dark"] .revision-topic-option:hover,
-html[data-theme="dark"] .revision-level-filter button:hover,
-html[data-theme="dark"] .revision-kind-filter button:hover {
+html[data-theme="dark"] .revision-topic-option:hover {
   background: var(--soft-strong) !important;
   color: var(--ink) !important;
   border-color: var(--green) !important;
@@ -34020,10 +33985,7 @@ html[data-theme="dark"]
   color: var(--ink) !important;
   border-color: var(--green) !important;
 }
-html[data-theme="dark"] .revision-answer-option > span,
-html[data-theme="dark"] .revision-question-map button,
-html[data-theme="dark"] .revision-level-pill,
-html[data-theme="dark"] .revision-kind-filter button.active {
+html[data-theme="dark"] .revision-answer-option > span {
   background: var(--soft-strong) !important;
   color: var(--green) !important;
   border-color: var(--line) !important;
@@ -35797,58 +35759,30 @@ html[data-theme="dark"]
 /* Dark mode: revision setup, review feedback, and lesson creation surfaces. */
 html[data-theme="dark"] .revision-vocabulary-catalog,
 html[data-theme="dark"] .revision-vocabulary-theme-option,
-html[data-theme="dark"] .revision-vocabulary-default-button,
-html[data-theme="dark"] .revision-series-choice,
-html[data-theme="dark"] .revision-feedback {
+html[data-theme="dark"] .revision-series-choice {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--ink) !important;
   border-color: var(--line) !important;
 }
-html[data-theme="dark"] .revision-vocabulary-catalog :is(h3, b, strong), html[data-theme="dark"] .revision-series-choice :is(b, strong), html[data-theme="dark"] .revision-feedback :is(b, strong) {
+html[data-theme="dark"] .revision-vocabulary-catalog :is(h3, b, strong), html[data-theme="dark"] .revision-series-choice :is(b, strong) {
   color: var(--ink) !important;
 }
-html[data-theme="dark"] .revision-vocabulary-catalog :is(p, small), html[data-theme="dark"] .revision-series-choice small, html[data-theme="dark"] .revision-feedback > p, html[data-theme="dark"] .revision-feedback-reason p {
+html[data-theme="dark"] .revision-vocabulary-catalog :is(p, small), html[data-theme="dark"] .revision-series-choice small {
   color: var(--muted) !important;
 }
 html[data-theme="dark"] .revision-vocabulary-theme-option:hover,
-html[data-theme="dark"] .revision-vocabulary-theme-option.selected,
-html[data-theme="dark"] .revision-vocabulary-default-button:hover,
-html[data-theme="dark"] .revision-vocabulary-default-button.selected {
+html[data-theme="dark"] .revision-vocabulary-theme-option.selected {
   background: var(--soft-strong) !important;
   color: var(--ink) !important;
   border-color: var(--green) !important;
 }
 html[data-theme="dark"] .revision-vocabulary-theme-option > svg,
-html[data-theme="dark"] .revision-vocabulary-theme-option > strong,
-html[data-theme="dark"] .revision-vocabulary-default-button > svg {
+html[data-theme="dark"] .revision-vocabulary-theme-option > strong {
   color: var(--green) !important;
 }
 html[data-theme="dark"] .revision-vocabulary-theme-option > strong {
   background: var(--soft-strong) !important;
-}
-html[data-theme="dark"] .revision-vocabulary-toggle input {
-  accent-color: var(--green);
-}
-html[data-theme="dark"] .revision-feedback.needs-work {
-  background: #28221f !important;
-  border-color: #65483c !important;
-}
-html[data-theme="dark"]
-  .revision-feedback.needs-work
-  .revision-feedback-verdict {
-  color: #efb08f !important;
-}
-html[data-theme="dark"]
-  .revision-feedback.needs-work
-  .revision-feedback-verdict
-  b,
-html[data-theme="dark"] .revision-feedback.needs-work > p b {
-  color: #f1c5ae !important;
-}
-html[data-theme="dark"] .revision-feedback-reason {
-  border-top-color: var(--line) !important;
-  color: var(--green) !important;
 }
 
 html[data-theme="dark"] .creator-choice-section,
@@ -38761,9 +38695,6 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
   cursor: not-allowed;
   opacity: 0.5;
 }
-.lesson-quiz-header .revision-eyebrow {
-  display: block;
-}
 .lesson-quiz-progress {
   width: 100%;
   height: 4px;
@@ -38817,9 +38748,6 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
   flex-wrap: wrap;
   gap: 8px;
 }
-.lesson-quiz .revision-quiz-layout {
-  margin-top: 20px;
-}
 .lesson-quiz .revision-question-main {
   padding: clamp(17px, 2.5vw, 30px);
 }
@@ -38867,41 +38795,6 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
   color: #fff;
   background: #a75e50;
 }
-.lesson-quiz .revision-question-navigation {
-  margin: 22px 0 14px;
-  padding-top: 0;
-  padding-bottom: 14px;
-  border-top: 0;
-}
-.lesson-quiz .revision-question-map button.unattempted {
-  background: var(--paper);
-  color: var(--muted);
-}
-.lesson-quiz .revision-question-map button.attempted {
-  border-color: color-mix(in srgb, var(--green) 50%, var(--line));
-  background: var(--soft);
-  color: var(--green-strong);
-  font-weight: 750;
-}
-.lesson-quiz .revision-question-map button.correct {
-  border-color: var(--green);
-  background: var(--soft-strong);
-  color: var(--green-strong);
-  font-weight: 800;
-}
-.lesson-quiz .revision-question-map button.incorrect {
-  border-color: #c98576;
-  background: #fbf1ed;
-  color: #945143;
-  font-weight: 800;
-}
-.lesson-quiz .revision-question-map button.current {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 24%, transparent);
-}
-.lesson-quiz .revision-question-map button.flagged {
-  outline: 1px dashed #bc7654;
-  outline-offset: 2px;
-}
 .lesson-quiz .quiz-footer {
   position: static;
   display: flex;
@@ -38919,33 +38812,6 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
 .exercise-attempt .attempt-scores.interrupted {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-@media (max-width: 900px) {
-  .lesson-quiz .revision-quiz-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lesson-quiz .revision-quiz-aside {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 5px 15px;
-  }
-  .lesson-quiz .revision-quiz-aside > strong {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    margin: 0;
-  }
-  .lesson-quiz .revision-quiz-aside > p {
-    margin: 0;
-  }
-  .lesson-quiz .revision-mini-stats {
-    grid-column: 1/-1;
-    grid-template-columns: 1fr 1fr;
-  }
-  .lesson-quiz .revision-aside-note {
-    grid-column: 1/-1;
-    margin-top: 5px;
-  }
-}
 @media (max-width: 640px) {
   .lesson-quiz-heading {
     flex-direction: column;
@@ -38957,14 +38823,6 @@ html[data-theme="dark"] .pl-history-delete:hover:not(:disabled) {
     gap: 4px 12px;
     margin-top: 0;
     font-size: 10px;
-  }
-  .lesson-quiz .revision-question-navigation {
-    align-items: stretch;
-    flex-wrap: wrap;
-  }
-  .lesson-quiz .revision-question-map {
-    order: 3;
-    width: 100%;
   }
   .lesson-quiz .quiz-footer {
     align-items: stretch;
@@ -39013,33 +38871,6 @@ html[data-theme="dark"] .lesson-quiz .revision-answer-option.wrong {
 html[data-theme="dark"] .lesson-quiz .revision-answer-option.wrong > span {
   background: #8e5149 !important;
   color: #fff !important;
-}
-html[data-theme="dark"] .lesson-quiz .revision-quiz-aside {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-}
-html[data-theme="dark"] .lesson-quiz .revision-question-map button.unattempted {
-  background: var(--paper) !important;
-  color: var(--muted) !important;
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .lesson-quiz .revision-question-map button.attempted {
-  background: #293b33 !important;
-  color: #b4dfc3 !important;
-  border-color: #557565 !important;
-}
-html[data-theme="dark"] .lesson-quiz .revision-question-map button.correct {
-  background: #203a2c !important;
-  color: #a8e5bd !important;
-  border-color: #57936d !important;
-}
-html[data-theme="dark"] .lesson-quiz .revision-question-map button.incorrect {
-  background: #3a2926 !important;
-  color: #ffc1b2 !important;
-  border-color: #a96b60 !important;
-}
-html[data-theme="dark"] .lesson-quiz .revision-question-map button.current {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 35%, transparent) !important;
 }
 
 /* Analyse overview and synthesis */
@@ -43551,12 +43382,6 @@ html[data-theme="dark"]
   .pl-view-controls .pl-tabs { width: 100%; }
 }
 
-.revision-feedback.partial { border-color: #c69a52; background: color-mix(in srgb, #c69a52 8%, var(--paper)); }
-.revision-feedback.partial .revision-feedback-verdict { color: #aa782d; }
-
-.revision-question-navigation button.partial { color: #aa782d; }
-.revision-question-navigation button.partial { border-color: #c69a52; background: color-mix(in srgb, #c69a52 8%, var(--paper)); }
-
 .practice-audio-option { display:flex; align-items:center; gap:8px; min-width:0; }
 .practice-audio-option > button, .practice-audio-option > label { flex:1; min-width:0; }
 
@@ -43676,7 +43501,6 @@ html[data-theme="dark"] .grammar-v3-contrast-grid h3, html[data-theme="dark"] .g
 /* Quiz actions stay beside their content; popup coordinates use the top layer. */
 .grammar-translation-popover[popover] { margin:0; inset:auto; transform:none; }
 .practice-prompt-instruction { color:var(--ink); font-weight:700; }
-.practice-question-meta .revision-level-pill { color:var(--ink); font-weight:700; }
 .practice-prompt-sentence { padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
 .practice-prompt-sentence > .practice-audio-control { margin-left:8px; }
 .practice-feedback-actions { display:flex; align-items:center; gap:8px; margin-left:auto; flex-shrink:0; }

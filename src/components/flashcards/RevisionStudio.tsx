@@ -1,6 +1,18 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
+import PageWash from "@/components/ui/PageWash";
+import Tabs from "@/components/ui/Tabs";
+import Surface from "@/components/ui/Surface";
+import SectionHeading from "@/components/ui/SectionHeading";
+import DataTable from "@/components/ui/DataTable";
+import { ProgressBar } from "@/components/ui/Progress";
+import ModeSwitch from "@/components/ui/ModeSwitch";
+import Chip from "@/components/ui/Chip";
+import Toggle from "@/components/ui/Toggle";
+import SearchField from "@/components/ui/SearchField";
+import t from "@/components/ui/Type.module.css";
+import h from "./RevisionStudio.module.css";
 import ScheduledActivities from "./ScheduledActivities";
 import RevisionQuiz from "./RevisionQuiz";
 import { Skeleton } from "@/components/ui/Progress";
@@ -17,6 +29,8 @@ import {
   DurationIcon,
   HintIcon,
   HistoryIcon,
+  ActivityListIcon,
+  RevisionIcon,
   LoadingIcon,
   PlayIcon,
   RestartIcon,
@@ -651,76 +665,57 @@ export default function RevisionStudio({
 
   return formatQuotedNodes(
     <div className="revision-studio practice-workspace">
-      <header className="revision-heading">
-        <div>
-          <span className="revision-eyebrow">VOTRE ATELIER DE PRATIQUE</span>
-          <h1>
-            Activités <span>& révision</span>
-          </h1>
-          <p>Un peu de pratique. Des acquis qui restent.</p>
-        </div>
-        <div className="revision-heading-stats">
-          <span>
-            <WordIcon size={16} />
-            <b>{overview?.savedCount ?? "—"}</b> mots enregistrés
-          </span>
-          <span>
-            <DurationIcon size={16} />
-            <b>{overview?.dueCount ?? "—"}</b> à revoir
-          </span>
+      <PageWash />
+      <header className={h.head} data-activites-head>
+        <div className={h.headText}>
+          <h1 className={t.pageTitle}>Activités & révision</h1>
+          <p className={`${t.meta} ${h.onWash}`}>Un peu de pratique. Des acquis qui restent.</p>
         </div>
       </header>
 
-      <nav
-        className="revision-tabs practice-destinations"
-        aria-label="Activités et révision"
-      >
-        <SurfaceButton
-          aria-label="Activités du jour"
-          aria-pressed={view === "activities"}
-          className={view === "activities" ? "active" : ""}
-          onClick={() => {
-            setView("activities");
-            setError("");
-          }}
-        >
-          <ClipboardList size={16} /> Activités du jour
-        </SurfaceButton>
-        <SurfaceButton
-          aria-label="Révision"
-          aria-pressed={view !== "activities"}
-          className={view !== "activities" ? "active" : ""}
-          onClick={() => {
-            setView(session?.status === "in_progress" ? "quiz" : "setup");
-            setError("");
-          }}
-        >
-          <AiIcon size={16} /> Révision
-        </SurfaceButton>
-      </nav>
+      <ModeSwitch<"activities" | "revision">
+        label="Activités et révision"
+        className={h.switch}
+        value={view === "activities" ? "activities" : "revision"}
+        onChange={(next) => {
+          setError("");
+          if (next === "activities") setView("activities");
+          else setView(session?.status === "in_progress" ? "quiz" : "setup");
+        }}
+        items={[
+          {
+            id: "activities",
+            label: "Activités du jour",
+            icon: ActivityListIcon,
+            tone: "flag-1",
+          },
+          {
+            id: "revision",
+            label: "Révision",
+            icon: RevisionIcon,
+            tone: "flag-3",
+            count: overview?.dueCount,
+            countLabel: overview ? `${overview.dueCount} à revoir · ${overview.savedCount} mots enregistrés` : undefined,
+          },
+        ]}
+      />
       {view !== "activities" && (
-        <nav className="revision-tabs" aria-label="Séances de révision">
-          <SurfaceButton
-            className={view !== "history" && view !== "detail" ? "active" : ""}
-            onClick={() => {
-              setView(session?.status === "in_progress" ? "quiz" : "setup");
-              setError("");
-            }}
-          >
-            <PlayIcon size={16} /> Ma séance
-          </SurfaceButton>
-          <SurfaceButton
-            className={view === "history" || view === "detail" ? "active" : ""}
-            onClick={() => {
+        <Tabs<"session" | "history">
+          label="Séances de révision"
+          className={h.switch}
+          value={view === "history" || view === "detail" ? "history" : "session"}
+          onChange={(next) => {
+            setError("");
+            if (next === "history") {
               setView("history");
               setHistoryPage(1);
-              setError("");
-            }}
-          >
-            <HistoryIcon size={16} /> Historique{" "}
-            <span>{overview?.history.total ?? "—"}</span>
-          </SurfaceButton>
-        </nav>
+            } else setView(session?.status === "in_progress" ? "quiz" : "setup");
+          }}
+          items={[
+            { id: "session", label: "Ma séance", icon: <PlayIcon size={iconSize.md} aria-hidden="true" /> },
+            { id: "history", label: "Historique", icon: <HistoryIcon size={iconSize.md} aria-hidden="true" />, count: overview?.history.total },
+          ]}
+        />
       )}
 
       <ErrorMessage message={error} />
@@ -735,19 +730,12 @@ export default function RevisionStudio({
       )}
 
       {view === "setup" && (
-        <section className="revision-setup panel" data-mode={mode}>
-          <div className="revision-section-heading">
-            <div>
-              <span className="revision-eyebrow">PRÉPARER UNE SÉANCE</span>
-              <h2>Composez votre séance.</h2>
-              <p>
-                Choisissez votre contenu et votre objectif. Vous pourrez faire
-                une pause à tout moment.
-              </p>
-            </div>
-            <span className="revision-heading-icon">
-              <AiIcon size={19} />
-            </span>
+        <section className="revision-setup" data-mode={mode}>
+          {/* The setup's steps are cards of their own, so the setup itself is no panel (no cards in a card). */}
+          <div className={h.setupHead}>
+            <SectionHeading icon={RevisionIcon} tone="flag-3">Préparer une séance</SectionHeading>
+            <h2 className={t.panelTitle}>Composez votre séance.</h2>
+            <p className={`${t.meta} ${h.onWash}`}>Choisissez votre contenu et votre objectif. Vous pourrez faire une pause à tout moment.</p>
           </div>
 
           {overview?.active && (
@@ -902,27 +890,16 @@ export default function RevisionStudio({
                 )}
                 {(mode === "mixed" || mode === "flashcards") &&
                   !selectedSeriesId && (
-                    <label className="revision-toggle-row">
-                      <span>
-                        <b>
-                          {mode === "flashcards"
-                            ? "Inclure toutes les cartes"
-                            : "Ajouter des mots enregistrés"}
-                        </b>
-                        <small>
-                          Les mots à revoir passent en premier, puis les autres
-                          mots enregistrés.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={includeOtherSaved}
-                        onChange={(event) => {
-                          setIncludeOtherSaved(event.target.checked);
-                          clearManualGeneration();
-                        }}
-                      />
-                    </label>
+                    <Toggle
+                      className={h.toggle}
+                      label={mode === "flashcards" ? "Inclure toutes les cartes" : "Ajouter des mots enregistrés"}
+                      hint="Les mots à revoir passent en premier, puis les autres mots enregistrés."
+                      checked={includeOtherSaved}
+                      onChange={(event) => {
+                        setIncludeOtherSaved(event.target.checked);
+                        clearManualGeneration();
+                      }}
+                    />
                   )}
               </section>
             )}
@@ -1004,46 +981,33 @@ export default function RevisionStudio({
                 {!selectedSeriesId &&
                   selectedVocabularyThemes.length === 0 &&
                   !randomVocabulary && (
-                    <label className="revision-toggle-row revision-vocabulary-toggle">
-                      <span>
-                        <b>Ajouter des mots enregistrés</b>
-                        <small>
-                          Inclure aussi les mots qui ne sont pas encore dus pour
-                          révision.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={includeOtherSaved}
-                        onChange={(event) => {
-                          setIncludeOtherSaved(event.target.checked);
-                          clearManualGeneration();
-                        }}
-                      />
-                    </label>
+                    <Toggle
+                      className={h.toggle}
+                      label="Ajouter des mots enregistrés"
+                      hint="Inclure aussi les mots qui ne sont pas encore dus pour révision."
+                      checked={includeOtherSaved}
+                      onChange={(event) => {
+                        setIncludeOtherSaved(event.target.checked);
+                        clearManualGeneration();
+                      }}
+                    />
                   )}
-                <label
-                  className={`revision-search revision-vocabulary-theme-search ${randomVocabulary ? "is-disabled" : ""}`}
-                >
-                  <SearchIcon size={17} />
-                  <input
-                    disabled={randomVocabulary}
-                    value={vocabularyThemeSearch}
-                    onChange={(event) =>
-                      setVocabularyThemeSearch(event.target.value)
-                    }
-                    placeholder="Rechercher un thème…"
-                    aria-label="Rechercher un thème de vocabulaire"
-                  />
-                </label>
+                <SearchField
+                  className={h.search}
+                  label="Rechercher un thème de vocabulaire"
+                  disabled={randomVocabulary}
+                  value={vocabularyThemeSearch}
+                  onChange={(event) => setVocabularyThemeSearch(event.target.value)}
+                  placeholder="Rechercher un thème…"
+                />
                 <div className="revision-vocabulary-choice-row">
-                  <SurfaceButton
-                    className={`revision-vocabulary-default-button ${selectedVocabularyThemes.length === 0 && !selectedSeriesId && !randomVocabulary ? "selected" : ""}`}
-                    aria-pressed={
+                  <Chip
+                    selected={
                       selectedVocabularyThemes.length === 0 &&
                       !selectedSeriesId &&
                       !randomVocabulary
                     }
+                    icon={<WordIcon size={iconSize.sm} aria-hidden="true" />}
                     disabled={randomVocabulary}
                     onClick={() => {
                       setSelectedVocabularyThemes([]);
@@ -1054,11 +1018,11 @@ export default function RevisionStudio({
                       setError("");
                     }}
                   >
-                    <WordIcon size={15} /> Mots à réviser
-                  </SurfaceButton>
-                  <SurfaceButton
-                    className={`revision-vocabulary-default-button revision-vocabulary-random ${randomVocabulary ? "selected" : ""}`}
-                    aria-pressed={randomVocabulary}
+                    Mots à réviser
+                  </Chip>
+                  <Chip
+                    selected={randomVocabulary}
+                    icon={<AiIcon size={iconSize.sm} aria-hidden="true" />}
                     onClick={() => {
                       const enableRandom = !randomVocabulary;
                       setSelectedVocabularyThemes([]);
@@ -1069,8 +1033,8 @@ export default function RevisionStudio({
                       setError("");
                     }}
                   >
-                    <AiIcon size={15} /> Aléatoire · tous les thèmes
-                  </SurfaceButton>
+                    Aléatoire · tous les thèmes
+                  </Chip>
                 </div>
                 <div
                   className="revision-vocabulary-theme-list"
@@ -1142,29 +1106,18 @@ export default function RevisionStudio({
                     </p>
                   </div>
                 </div>
-                <label className="revision-search">
-                  <SearchIcon size={17} />
-                  <input
-                    value={topicSearch}
-                    onChange={(event) => setTopicSearch(event.target.value)}
-                    placeholder="Rechercher une notion…"
-                    aria-label="Rechercher une notion de grammaire"
-                  />
-                </label>
-                <div
-                  className="revision-level-filter"
-                  role="group"
-                  aria-label="Filtrer par niveau"
-                >
+                <SearchField
+                  className={h.search}
+                  label="Rechercher une notion de grammaire"
+                  value={topicSearch}
+                  onChange={(event) => setTopicSearch(event.target.value)}
+                  placeholder="Rechercher une notion…"
+                />
+                <div className={h.chipRow} role="group" aria-label="Filtrer par niveau">
                   {["Tous", ...levels].map((level) => (
-                    <SurfaceButton
-                      key={level}
-                      className={topicLevel === level ? "active" : ""}
-                      aria-pressed={topicLevel === level}
-                      onClick={() => setTopicLevel(level)}
-                    >
+                    <Chip key={level} selected={topicLevel === level} onClick={() => setTopicLevel(level)}>
                       {level}
-                    </SurfaceButton>
+                    </Chip>
                   ))}
                 </div>
                 <div
@@ -1420,36 +1373,27 @@ export default function RevisionStudio({
       )}
 
       {view === "history" && (
-        <section className="revision-history panel">
-          <div className="revision-section-heading">
-            <div>
-              <span className="revision-eyebrow">VOTRE PARCOURS</span>
-              <h2>Historique des révisions</h2>
-              <p>
-                Retrouvez vos séances, leurs résultats et les notions
-                travaillées.
-              </p>
-            </div>
-            <div className="revision-history-total">
-              {history?.total ?? 0}
-              <small>séances</small>
-            </div>
+        <Surface as="section" material="panel" padding="none" className={`revision-history ${h.panel}`}>
+          <div className={h.panelHead}>
+            <SectionHeading icon={HistoryIcon} tone="flag-1">Votre parcours</SectionHeading>
+            <h2 className={t.panelTitle}>Historique des révisions</h2>
+            <p className={t.meta}>
+              Retrouvez vos séances, leurs résultats et les notions travaillées · {history?.total ?? 0} séance
+              {(history?.total ?? 0) === 1 ? "" : "s"}
+            </p>
           </div>
-          <div className="revision-history-toolbar">
-            <label className="revision-search">
-              <SearchIcon size={17} />
-              <input
-                value={historyQuery}
-                onChange={(event) => {
-                  setHistoryQuery(event.target.value);
-                  setHistoryPage(1);
-                }}
-                placeholder="Rechercher une notion…"
-                aria-label="Rechercher dans l’historique"
-              />
-            </label>
+          <div className={h.toolbar}>
+            <SearchField
+              label="Rechercher dans l’historique"
+              value={historyQuery}
+              onChange={(event) => {
+                setHistoryQuery(event.target.value);
+                setHistoryPage(1);
+              }}
+              placeholder="Rechercher une notion…"
+            />
             <div
-              className="revision-kind-filter"
+              className={h.chipRow}
               role="group"
               aria-label="Filtrer par contenu"
             >
@@ -1461,153 +1405,89 @@ export default function RevisionStudio({
                 { id: "flashcards", label: "Cartes mémoire" },
                 { id: "essentials", label: "Essentiels" },
               ].map((item) => (
-                <SurfaceButton
+                <Chip
                   key={item.id}
-                  className={historyKind === item.id ? "active" : ""}
+                  selected={historyKind === item.id}
                   onClick={() => {
                     setHistoryKind(item.id);
                     setHistoryPage(1);
                   }}
                 >
-                  <Filter size={13} />
                   {item.label}
-                </SurfaceButton>
+                </Chip>
               ))}
             </div>
           </div>
-          {history?.items.length ? (
-            <div className="revision-table-wrap">
-              <table className="revision-table">
-                <thead>
-                  <tr>
-                    <th>
-                      <SurfaceButton
-                        onClick={() => void updateSort("date")}
-                      >
-                        Date{" "}
-                        {historySort === "date"
-                          ? historyDirection === "desc"
-                            ? "↓"
-                            : "↑"
-                          : ""}
-                      </SurfaceButton>
-                    </th>
-                    <th>Contenu</th>
-                    <th>
-                      <SurfaceButton
-                        onClick={() => void updateSort("score")}
-                      >
-                        Résultat{" "}
-                        {historySort === "score"
-                          ? historyDirection === "desc"
-                            ? "↓"
-                            : "↑"
-                          : ""}
-                      </SurfaceButton>
-                    </th>
-                    <th>
-                      <SurfaceButton
-                        onClick={() => void updateSort("duration")}
-                      >
-                        Durée{" "}
-                        {historySort === "duration"
-                          ? historyDirection === "desc"
-                            ? "↓"
-                            : "↑"
-                          : ""}
-                      </SurfaceButton>
-                    </th>
-                    <th>
-                      <span className="visually-hidden">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.items.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="revision-history-row"
-                      role="link"
-                      tabIndex={0}
-                      aria-label={`Ouvrir la révision ${modeName(item.kind)} du ${formatDate(item.completedAt || item.createdAt)}`}
-                      aria-disabled={busy}
-                      onClick={() => {
-                        if (!busy) void openHistoryItem(item.id);
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          event.target === event.currentTarget &&
-                          !busy &&
-                          (event.key === "Enter" || event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          void openHistoryItem(item.id);
-                        }
-                      }}
-                    >
-                      <td data-label="Date">
-                        {formatDate(item.completedAt || item.createdAt)}
-                      </td>
-                      <td data-label="Contenu">
-                        <span className={`revision-kind-pill ${item.kind}`}>
-                          {item.kind === "grammar" ? (
-                            <HintIcon size={14} />
-                          ) : (
-                            <WordIcon size={14} />
-                          )}
-                          {modeName(item.kind)}
-                        </span>
-                        <small>
-                          {item.meta.topicTitles?.join(" · ") ||
-                            item.meta.wordTitles?.join(" · ") ||
-                            `${item.questionCount} questions`}
-                        </small>
-                      </td>
-                      <td data-label="Résultat">
-                        <b className="revision-result-score">
-                          {item.score}/{item.questionCount}
-                        </b>
-                        <div className="revision-table-track">
-                          <span
-                            style={{
-                              width: `${item.questionCount ? (item.score / item.questionCount) * 100 : 0}%`,
-                            }}
-                          />
-                        </div>
-                      </td>
-                      <td data-label="Durée">
-                        {formatDuration(item.durationSeconds)}
-                      </td>
-                      <td className="revision-table-actions">
-                        <ControlButton
-                          variant="icon"
-                          tooltip="Supprimer cette révision"
-                          disabled={busy}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setDeleteTarget(item.id);
-                          }}
-                        >
-                          <DeleteIcon size={iconSize.md} />
-                        </ControlButton>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="revision-history-empty">
-              <HistoryIcon size={22} />
-              <b>Aucune révision trouvée</b>
-              <p>Vos séances terminées apparaîtront ici.</p>
-            </div>
-          )}
+          <DataTable<HistoryItem>
+            label="Vos révisions"
+            caption="Vos séances de révision, triables"
+            rows={history?.items || []}
+            rowKey={(item) => item.id}
+            rowLabel={(item) => `Ouvrir la révision ${modeName(item.kind)} du ${formatDate(item.completedAt || item.createdAt)}`}
+            onOpen={(item) => {
+              if (!busy) void openHistoryItem(item.id);
+            }}
+            sortState={{ column: historySort, descending: historyDirection === "desc" }}
+            onSort={(next) => void updateSort(next.column)}
+            columns={[
+              { id: "date", label: "Date", sort: () => 0, render: (item) => formatDate(item.completedAt || item.createdAt) },
+              {
+                id: "content",
+                label: "Contenu",
+                main: true,
+                render: (item) => (
+                  <span className={h.cellStack}>
+                    <span className={h.cellLine}>
+                      {item.kind === "grammar" ? <HintIcon size={iconSize.sm} aria-hidden="true" /> : <WordIcon size={iconSize.sm} aria-hidden="true" />}
+                      {modeName(item.kind)}
+                    </span>
+                    <span className={t.meta}>
+                      {item.meta.topicTitles?.join(" · ") || item.meta.wordTitles?.join(" · ") || `${item.questionCount} questions`}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                id: "score",
+                label: "Résultat",
+                sort: () => 0,
+                render: (item) => (
+                  <span className={h.cellStack}>
+                    <span>
+                      {item.score}/{item.questionCount}
+                    </span>
+                    <ProgressBar value={item.score} max={item.questionCount || 1} label={`Résultat : ${item.score} sur ${item.questionCount}`} className={h.score} />
+                  </span>
+                ),
+              },
+              { id: "duration", label: "Durée", sort: () => 0, render: (item) => formatDuration(item.durationSeconds) },
+            ]}
+            actions={(item) => (
+              <ControlButton
+                variant="icon"
+                danger
+                tooltip="Supprimer cette révision"
+                disabled={busy}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setDeleteTarget(item.id);
+                }}
+              >
+                <DeleteIcon size={iconSize.md} />
+              </ControlButton>
+            )}
+            empty={
+              <span className={h.empty}>
+                <HistoryIcon size={iconSize.lg} aria-hidden="true" />
+                <span className={t.body}>Aucune révision trouvée</span>
+                <span className={t.meta}>Vos séances terminées apparaîtront ici.</span>
+              </span>
+            }
+          />
           {history && history.pageCount > 1 && (
-            <div className="revision-pagination">
-              <span>
-                Page {history.page} sur {history.pageCount} · {history.total}{" "}
-                séances
+            <div className={h.pages}>
+              <span className={t.meta}>
+                Page {history.page} sur {history.pageCount} · {history.total} séances
               </span>
               <div>
                 <ControlButton
@@ -1629,7 +1509,7 @@ export default function RevisionStudio({
               </div>
             </div>
           )}
-        </section>
+        </Surface>
       )}
 
       <Confirmation

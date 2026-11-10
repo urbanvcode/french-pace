@@ -9,7 +9,7 @@ import SearchField from "@/components/ui/SearchField";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { AllActivitiesIcon, CloseIcon, CorrectIcon, RestartIcon, TodayIcon, iconSize } from "@/components/ui/icons";
+import { AllActivitiesIcon, AllCategoriesIcon, CloseIcon, CorrectIcon, LevelIcon, RestartIcon, StageIcon, StatusIcon, TodayIcon, iconSize } from "@/components/ui/icons";
 import SectionHeading from "@/components/ui/SectionHeading";
 import {
   activitiesFor,
@@ -197,6 +197,7 @@ export default function ScheduleActivityList({
         />
         <FilterGroup
           label="Compétence"
+          icon={<AllCategoriesIcon size={iconSize.md} />}
           allLabel="Toutes"
           value={skill}
           onChange={setSkill}
@@ -212,6 +213,7 @@ export default function ScheduleActivityList({
         />
         <FilterGroup
           label="Étape"
+          icon={<StageIcon size={iconSize.md} />}
           allLabel="Toutes"
           iconOnly
           value={stage}
@@ -223,6 +225,7 @@ export default function ScheduleActivityList({
         />
         <FilterGroup
           label="Niveau"
+          icon={<LevelIcon size={iconSize.md} />}
           value={level}
           onChange={setLevel}
           options={[...new Set(rows.map((r) => r.activity.cefrLevel).filter(Boolean) as string[])]
@@ -231,6 +234,7 @@ export default function ScheduleActivityList({
         />
         <FilterGroup
           label="Statut"
+          icon={<StatusIcon size={iconSize.md} />}
           value={status}
           onChange={setStatus}
           options={Object.entries(statuses).map(([id, label]) => ({ value: id, label }))}

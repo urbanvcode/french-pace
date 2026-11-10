@@ -44,13 +44,13 @@
 }
 .eyebrow {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-xxs);
   font-weight: 600;
   letter-spacing: 0.15em;
 }
 .copy h3 {
   margin: 0;
-  font-size: clamp(21px, 4vw, 27px);
+  font-size: var(--type-3xl);
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.035em;
@@ -58,7 +58,7 @@
 }
 .copy p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-sm);
   line-height: 1.7;
   text-wrap: balance;
 }
@@ -77,7 +77,7 @@
   align-items: center;
   gap: 7px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .steps li + li::before {
   content: "";
@@ -111,7 +111,7 @@
   justify-content: center;
   gap: 10px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .clock {
   font-variant-numeric: tabular-nums;
@@ -169,7 +169,7 @@
   align-items: center;
   gap: 7px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .outcomes svg {
   color: var(--ink-muted);

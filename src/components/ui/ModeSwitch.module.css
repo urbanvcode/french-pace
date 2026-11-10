@@ -1,0 +1,164 @@
+/* A page's mode switch (ModeSwitch, 12.15): glass segments on the wash, the chosen one raised on a
+ * thumb that glides to it. Tokens only. */
+.switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--modes), minmax(0, 1fr));
+  gap: var(--space-1);
+  width: min(100%, 40rem);
+  padding: var(--space-1);
+  border-radius: var(--r-xl);
+  isolation: isolate;
+}
+.compact {
+  width: min(100%, 26rem);
+}
+/* The thumb: a raised surface under the chosen segment, gliding between them. */
+.thumb {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  z-index: -1;
+  width: var(--thumb-w);
+  border-radius: calc(var(--r-xl) - var(--space-1));
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-1);
+  transform: translateX(var(--thumb-x));
+  transition:
+    transform var(--motion-emphasis) var(--motion-ease-out),
+    width var(--motion-emphasis) var(--motion-ease-out);
+}
+.segment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: calc(var(--r-xl) - var(--space-1));
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.compact .segment {
+  padding: var(--space-2) var(--space-3);
+}
+.segment:hover:not([aria-selected="true"]) {
+  transform: translateY(calc(-1 * var(--motion-lift)));
+}
+.segment:active {
+  transform: scale(var(--motion-zoom));
+}
+.segment:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.mark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
+}
+.compact .mark {
+  width: 2rem;
+  height: 2rem;
+}
+.mark[data-tone="flag-1"] { --tone: var(--flag-1); }
+.mark[data-tone="flag-3"] { --tone: var(--flag-3); }
+.mark[data-tone="listening"] { --tone: var(--skill-listening); }
+.mark[data-tone="speaking"] { --tone: var(--skill-speaking); }
+.mark[data-tone="reading"] { --tone: var(--skill-reading); }
+.mark[data-tone="writing"] { --tone: var(--skill-writing); }
+.mark[data-tone="grammar"] { --tone: var(--skill-grammar); }
+.mark[data-tone="vocabulary"] { --tone: var(--skill-vocabulary); }
+:global(html[data-theme="dark"]) .mark[data-tone="flag-1"] { --tone: var(--flag-1-bright); }
+:global(html[data-theme="dark"]) .mark[data-tone="flag-3"] { --tone: var(--flag-3-bright); }
+.segment[aria-selected="true"] .mark {
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-raised));
+  color: var(--tone);
+}
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  font-size: var(--type-base);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+.segment[aria-selected="true"] .name {
+  font-weight: 500;
+  color: var(--ink);
+}
+.meta {
+  overflow: hidden;
+  font-size: var(--type-sm);
+  line-height: 1.4;
+  color: var(--ink-muted);
+  text-overflow: ellipsis;
+}
+@media (max-width: 560px) {
+  .segment {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .mark {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb,
+  .segment,
+  .mark {
+    transition: none;
+  }
+  .segment:hover:not([aria-selected="true"]),
+  .segment:active {
+    transform: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .thumb,
+:global(html[data-reduced-motion="true"]) .segment {
+  transition: none;
+}
+:global(html[data-reduced-motion="true"]) .segment:hover:not([aria-selected="true"]),
+:global(html[data-reduced-motion="true"]) .segment:active {
+  transform: none;
+}
+/* A legacy dark rule paints every button inside a page; the thumb is the only fill here. */
+:global(html[data-theme="dark"]) .segment {
+  background-color: transparent !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .thumb {
+  background: var(--surface-strong);
+}
+/* A segment's count, quieter than its name, like a tab's (12.15). */
+.count {
+  margin-left: var(--space-2);
+  color: var(--ink-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

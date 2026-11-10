@@ -37,23 +37,23 @@
 }
 .briefHeader h3 {
   margin: 7px 0 0;
-  font-size: 19px;
+  font-size: var(--type-xl);
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: var(--type-xxs);
   font-weight: 650;
   letter-spacing: 0.13em;
   color: var(--muted);
 }
 .wordHint {
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
 }
 .instructions {
   display: grid;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--type-md);
   line-height: 1.8;
 }
 .instructions p {
@@ -81,7 +81,7 @@
   border-radius: 999px;
   background: transparent;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--type-xs);
   cursor: pointer;
 }
 .preparationFailed {
@@ -95,11 +95,11 @@
 }
 .preparationFailed p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-sm);
   line-height: 1.7;
 }
 .preparationFailed details {
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .preparationFailed summary {
@@ -108,12 +108,12 @@
 .documentHidden {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .missionDetails {
   border-top: 1px solid var(--line);
   padding-top: 14px;
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.8;
 }
 .missionDetails summary {
@@ -136,7 +136,7 @@
 }
 .focusChips > span {
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--skill);
   background: color-mix(in srgb, var(--skill) 8%, var(--paper));
   border-radius: 6px;
@@ -152,7 +152,7 @@
   min-width: 0;
 }
 .resourceRow small {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
   line-height: 1.5;
 }
@@ -171,13 +171,13 @@
   padding-top: 14px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .activityEvaluation {
   display: grid;
   gap: 22px;
   line-height: 1.75;
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 .activityEvaluation > header {
   display: flex;
@@ -199,14 +199,14 @@
 .activityEvaluation header p {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .outcome {
   background: var(--paper);
   border: 1px solid var(--line);
   padding: 6px 10px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .targetResults {
   display: grid;
@@ -227,7 +227,7 @@
 }
 .targetResults blockquote {
   margin: 8px 0;
-  font-size: 13px;
+  font-size: var(--type-sm);
   color: var(--muted);
 }
 .targetResults p {
@@ -241,7 +241,7 @@
 }
 .correctionRow span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .correctionRow p {
   margin-top: 8px;
@@ -283,7 +283,7 @@
   align-items: center;
   gap: 8px;
   color: var(--skill);
-  font-size: 11px;
+  font-size: var(--type-xxs);
   font-weight: 700;
   letter-spacing: .09em;
   text-transform: uppercase;
@@ -291,23 +291,23 @@
 .evaluationHero h2 {
   margin: 0;
   max-width: 850px;
-  font-size: clamp(20px, 2vw, 29px);
+  font-size: var(--type-3xl);
   line-height: 1.3;
 }
 .evaluationHero > p {
   max-width: 900px;
-  font-size: 15px;
+  font-size: var(--type-base);
 }
 .evaluationCounts {
   display: flex;
   flex-wrap: wrap;
   gap: 18px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .evaluationCounts strong {
   color: var(--ink);
-  font-size: 18px;
+  font-size: var(--type-xl);
   margin-right: 4px;
 }
 .evaluationColumns {
@@ -324,12 +324,12 @@
 }
 .evaluationSectionHeading h3,
 .nextPracticePanel h3 {
-  font-size: 18px;
+  font-size: var(--type-xl);
   margin-top: 3px;
 }
 .sectionCount {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .correctionList,
 .targetResults {
@@ -351,12 +351,12 @@
 }
 .correctionNumber {
   color: var(--skill);
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 700;
 }
 .activityEvaluation .correctionKind {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-xxs);
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -374,18 +374,18 @@
 .activityEvaluation .correctionExplanation {
   margin-top: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .activityEvaluation .targetResult {
   display: block;
 }
 .targetTitle { align-items: flex-start; }
 .targetTitle svg { color: var(--skill); flex-shrink: 0; margin-top: 3px; }
-.targetTitle strong { flex: 1; font-size: 13px; line-height: 1.45; }
-.targetTitle span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.targetTitle strong { flex: 1; font-size: var(--type-sm); line-height: 1.45; }
+.targetTitle span { color: var(--muted); font-size: var(--type-xxs); white-space: nowrap; }
 .activityEvaluation .targetResult blockquote {
   margin: 8px 0 0 28px;
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .evidenceHighlight {
@@ -406,7 +406,7 @@
 }
 .activityEvaluation .targetResult p {
   margin: 7px 0 0 28px;
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .nextPracticePanel {
   padding: 20px 24px;
@@ -429,7 +429,7 @@
 .evaluationReferences summary {
   cursor: pointer;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .evaluationReferences .originalResponse {
   overflow-wrap: anywhere;
@@ -464,8 +464,8 @@
   border-bottom: 1px solid var(--line);
 }
 .historyMenuHeader > div { display: grid; gap: 2px; }
-.historyMenuHeader strong { font-size: 14px; }
-.historyMenuHeader small { color: var(--muted); font-size: 11px; }
+.historyMenuHeader strong { font-size: var(--type-md); }
+.historyMenuHeader small { color: var(--muted); font-size: var(--type-xxs); }
 .historyMenuHeader .icon { width: 34px; height: 34px; }
 .historyMenuActions { display: flex; align-items: center; gap: 6px; }
 .historyMenuList { overflow: auto; padding: 5px 10px; }
@@ -473,15 +473,15 @@
 .historyMenuRow:last-child { border-bottom: 0; }
 .historyOpen { flex: 1; min-width: 0; display: grid; gap: 5px; padding: 9px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .historyOpen:hover { background: color-mix(in srgb, var(--skill) 7%, var(--paper)); }
-.historyMenuTitle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 650; }
-.historyMenuMeta { font-size: 11px; color: var(--muted); }
+.historyMenuTitle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--type-xs); font-weight: 650; }
+.historyMenuMeta { font-size: var(--type-xxs); color: var(--muted); }
 .historyDelete { display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
 .historyRepeat { display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; border: 0; border-radius: 8px; background: transparent; color: var(--skill); cursor: pointer; }
 .historyRepeat:hover { background: color-mix(in srgb, var(--skill) 9%, var(--paper)); }
 .historyRepeat:disabled { opacity: .4; cursor: default; }
 .historyDelete:hover { background: color-mix(in srgb, var(--state-incorrect) 10%, var(--paper)); color: var(--state-incorrect-ink); }
 .historyDelete:disabled { opacity: .4; cursor: default; }
-.historyEmpty { padding: 10px; color: var(--muted); font-size: 12px; }
+.historyEmpty { padding: 10px; color: var(--muted); font-size: var(--type-xs); }
 .heading,
 .actions {
   display: flex;
@@ -492,7 +492,7 @@
 }
 .heading h2 {
   margin: 10px 0;
-  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  font-size: var(--type-3xl);
 }
 .heading p,
 .card p {
@@ -504,7 +504,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--type-base);
   color: var(--muted);
 }
 .card {
@@ -580,7 +580,7 @@
 }
 .actions > span {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .heading {
@@ -596,7 +596,7 @@
 }
 .heading .meta {
   color: var(--skill);
-  font-size: 12px;
+  font-size: var(--type-xs);
   gap: 10px;
 }
 .heading .meta > svg {
@@ -613,11 +613,11 @@
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .card details {
   padding: 14px 0;
-  font-size: 13px;
+  font-size: var(--type-sm);
   line-height: 1.8;
 }
 .card details summary {
@@ -679,15 +679,15 @@
 .helpDetails[open] .helpChevron { transform: rotate(180deg); }
 .helpDetails ul { padding: 0 16px 16px; margin: 0; list-style: none; gap: 0; }
 .helpDetails li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); }
-.hintNumber { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--muted) 8%, var(--paper)); color: var(--muted); font-size: 11px; }
-.stageBadge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--muted) 6%, var(--paper)); color: var(--muted); font-size: 12px; line-height: 1.4; }
+.hintNumber { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--muted) 8%, var(--paper)); color: var(--muted); font-size: var(--type-xxs); }
+.stageBadge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--muted) 6%, var(--paper)); color: var(--muted); font-size: var(--type-xs); line-height: 1.4; }
 
 /* Calendar options compare the same days in parallel columns. */
 .scheduleOption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 18px; padding: 4px 0; text-align: left; }
 .scheduleColumn { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 8px; }
 .scheduleColumn + .scheduleColumn { border-left: 1px solid var(--line); padding-left: 18px; }
-.scheduleDay { display: inline-block; font-size: .7rem; line-height: 1.3; font-weight: 650; text-transform: capitalize; letter-spacing: .03em; color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, var(--paper)); padding: 4px 8px; border-radius: 6px; }
-.scheduleTask { font-size: .88rem; line-height: 1.6; font-weight: 400; color: var(--ink); }
+.scheduleDay { display: inline-block; font-size: var(--type-xs); line-height: 1.3; font-weight: 650; text-transform: capitalize; letter-spacing: .03em; color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, var(--paper)); padding: 4px 8px; border-radius: 6px; }
+.scheduleTask { font-size: var(--type-base); line-height: 1.6; font-weight: 400; color: var(--ink); }
 @media (max-width: 600px) { .scheduleOption { grid-template-columns: 1fr; gap: 12px; } .scheduleColumn + .scheduleColumn { border-left: 0; border-top: 1px solid var(--line); padding: 12px 0 0; } }
 
 .introBrief[hidden] { display: none; }
@@ -703,7 +703,7 @@
 .grammarReference {
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: 13px;
+  font-size: var(--type-sm);
   overflow: hidden;
 }
 .grammarReference > summary {
@@ -716,7 +716,7 @@
 }
 .grammarReference > summary::-webkit-details-marker { display: none; }
 .grammarReference > summary > span { display: grid; gap: 4px; flex: 1; min-width: 0; }
-.grammarReference small { font-size: 11px; color: var(--muted); }
+.grammarReference small { font-size: var(--type-xxs); color: var(--muted); }
 .grammarReference svg { color: var(--skill); flex-shrink: 0; }
 .grammarReference[open] .referenceChevron { transform: rotate(180deg); }
 .referenceLessons { display: grid; border-top: 1px solid var(--line); padding: 4px 8px; }
@@ -735,3 +735,22 @@
 .grammarReference > summary:hover { background: color-mix(in srgb, var(--muted) 8%, var(--paper)); }
 .grammarReference > summary:focus-visible { outline: 2px solid var(--skill); outline-offset: -2px; }
 .referenceLessons button:disabled { opacity: .6; cursor: wait; }
+
+/* 12.15: a preparation that failed or is under way, said in a glass panel with its one action. */
+.notice.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.noticeIcon {
+  flex-shrink: 0;
+  color: var(--state-warn-ink);
+}
+.noticeText {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--space-1);
+}

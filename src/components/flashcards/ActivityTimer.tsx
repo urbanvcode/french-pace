@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, Timer } from "lucide-react";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import { DurationIcon, PauseIcon, PlayIcon, iconSize } from "@/components/ui/icons";
 import s from "./ActivityTimer.module.css";
 
 export default function ActivityTimer({
@@ -67,12 +67,8 @@ export default function ActivityTimer({
   const seconds = Math.floor(elapsed / 1000);
   const display = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   return (
-    <div
-      className={s.timer}
-      role="group"
-      aria-label="Chronomètre de l’activité"
-    >
-      <Timer size={17} aria-hidden="true" />
+    <ControlGroup className={s.timer} aria-label="Chronomètre de l’activité">
+      <DurationIcon size={iconSize.md} aria-hidden="true" />
       <div className={s.reading}>
         <span className={s.caption}>
           {completed ? "Temps passé" : running ? "Temps écoulé" : "En pause"}
@@ -82,23 +78,15 @@ export default function ActivityTimer({
         </span>
       </div>
       {!completed && (
-        <TooltipButton
-          className={s.control}
-          tooltip={
-            running
-              ? "Mettre le chronomètre en pause"
-              : "Reprendre le chronomètre"
-          }
-          aria-label={
-            running
-              ? "Mettre le chronomètre en pause"
-              : "Reprendre le chronomètre"
-          }
+        <ControlButton
+          variant="icon"
+          tooltip={running ? "Mettre le chronomètre en pause" : "Reprendre le chronomètre"}
+          aria-label={running ? "Mettre le chronomètre en pause" : "Reprendre le chronomètre"}
           onClick={() => setRunning((value) => !value)}
         >
-          {running ? <Pause size={17} /> : <Play size={17} />}
-        </TooltipButton>
+          {running ? <PauseIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
+        </ControlButton>
       )}
-    </div>
+    </ControlGroup>
   );
 }

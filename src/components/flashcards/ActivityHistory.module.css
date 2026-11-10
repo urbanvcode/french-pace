@@ -1,0 +1,59 @@
+/* « Vos pratiques » (12.15): a head, then the attempts as rows with dividers. Tokens only. */
+.popover {
+  width: min(24rem, calc(100vw - var(--space-5)));
+}
+.menu {
+  display: grid;
+  gap: var(--space-2);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.headText {
+  display: grid;
+  gap: var(--space-1);
+}
+.list {
+  display: grid;
+  max-height: min(22rem, 60vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.open {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: var(--space-1) 0;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.open:hover {
+  background: var(--surface-soft);
+}
+.title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty {
+  padding: var(--space-2);
+}

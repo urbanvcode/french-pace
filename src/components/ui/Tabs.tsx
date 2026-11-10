@@ -10,6 +10,10 @@ export type TabItem<T extends string> = {
   label: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
+  /** A quiet count after the label, such as how many items the tab holds. */
+  count?: number;
+  /** A fuller name than the visible label, when the label is a short form of it. */
+  ariaLabel?: string;
 };
 
 /**
@@ -27,6 +31,7 @@ export default function Tabs<T extends string>({
   fill = false,
   className = "",
   scrollLabels = ["Défiler vers la gauche", "Défiler vers la droite"],
+  size = "default",
 }: {
   items: TabItem<T>[];
   value: T;
@@ -39,6 +44,11 @@ export default function Tabs<T extends string>({
   className?: string;
   /** The two scroll buttons' names, shown only when the options don't fit. */
   scrollLabels?: [string, string];
+  /**
+   * The bar's outer height, matching ControlButton's size of the same name, so a segmented bar and
+   * the pills, round buttons and capsules beside it share one height (12.13c). "default" is as before.
+   */
+  size?: "default" | "comfortable" | "row";
 }) {
   const bar = useRef<HTMLDivElement | null>(null);
   // The bar moves into a scroller when it overflows, so the effects follow the element itself.
@@ -104,7 +114,7 @@ export default function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`${s.bar} ${s[variant]} ${fill ? s.fill : ""} ${overflowing ? "" : className}`}
+      className={`${s.bar} ${s[variant]} ${size !== "default" ? s[size] : ""} ${fill ? s.fill : ""} ${overflowing ? "" : className}`}
       data-cut-start={cut.start || undefined}
       data-cut-end={cut.end || undefined}
     >
@@ -117,6 +127,7 @@ export default function Tabs<T extends string>({
           id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
           aria-controls={idPrefix ? `${idPrefix}-panel-${item.id}` : undefined}
           aria-selected={item.id === value}
+          aria-label={item.ariaLabel}
           disabled={item.disabled}
           tabIndex={item.id === value ? 0 : -1}
           onClick={() => onChange(item.id)}
@@ -124,6 +135,7 @@ export default function Tabs<T extends string>({
         >
           {item.icon}
           <span>{item.label}</span>
+          {item.count !== undefined && <span className={s.count}>{item.count}</span>}
         </button>
       ))}
     </div>
@@ -132,11 +144,11 @@ export default function Tabs<T extends string>({
   if (!overflowing) return tablist;
   return (
     <div className={`${s.scroller} ${className}`}>
-      <ControlButton variant="icon" size="row" tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
+      <ControlButton variant="icon" size={size} tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
         <PreviousIcon size={iconSize.md} />
       </ControlButton>
       {tablist}
-      <ControlButton variant="icon" size="row" tooltip={scrollLabels[1]} disabled={!cut.end} tabIndex={-1} onClick={() => scrollBy(1)}>
+      <ControlButton variant="icon" size={size} tooltip={scrollLabels[1]} disabled={!cut.end} tabIndex={-1} onClick={() => scrollBy(1)}>
         <NextIcon size={iconSize.md} />
       </ControlButton>
     </div>
