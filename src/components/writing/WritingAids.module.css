@@ -30,36 +30,16 @@
   flex-wrap: wrap;
   gap: var(--space-1);
 }
-.stop {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-circle);
-  background: var(--surface-card);
-  color: var(--ink);
-  font: inherit;
+/* The stops are round ControlButtons; the one in view is filled in the competence's colour. */
+.stop.stop {
   font-size: var(--type-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background var(--motion-base),
-    border-color var(--motion-base),
-    color var(--motion-base);
 }
-.stop:hover {
-  border-color: var(--line-strong);
-}
-.stop[aria-current="step"] {
+.stop.stop[aria-current="step"] {
   border-color: transparent;
   background: color-mix(in srgb, var(--aid-colour) 22%, var(--surface-card));
-}
-.stop:focus-visible {
-  outline: 2px solid var(--ink-muted);
-  outline-offset: -3px;
+  color: var(--ink);
 }
 .srOnly {
   position: absolute;
@@ -316,7 +296,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stop,
   .foldArrow {
     transition: none;
   }

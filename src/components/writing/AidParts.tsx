@@ -2,7 +2,6 @@
 
 import { type ReactNode } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import TooltipButton from "@/components/ui/TooltipButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import {
   DisclosureIcon,
@@ -49,9 +48,9 @@ export function AidSteps({
       </span>
       <nav className={a.stops} aria-label={name}>
         {Array.from({ length: count }, (_, index) => (
-          <TooltipButton
+          <ControlButton
             key={index}
-            type="button"
+            variant="icon"
             className={a.stop}
             tooltip={stepTooltip(index)}
             aria-label={stepName(index)}
@@ -59,7 +58,7 @@ export function AidSteps({
             onClick={() => onChange(index)}
           >
             {index + 1}
-          </TooltipButton>
+          </ControlButton>
         ))}
       </nav>
       <ControlGroup aria-label="Parcourir">

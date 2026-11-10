@@ -320,7 +320,7 @@ export default function WritingEditor({
           ? "Revoir l’évaluation enregistrée"
           : "Évaluer mon texte";
   return (
-    <div className={`${w.workshop} ${embedded ? `${w.embedded}` : ""}`}>
+    <div className={`${w.workshop} ${embedded ? w.embedded : ""}`} data-writing-workshop>
       {!embedded && <PageWash skill="writing" />}
       {!embedded && (
         <header className={`${w.head} motion-enter`}>

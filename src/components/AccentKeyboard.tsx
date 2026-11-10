@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 
 import WritingSuggestions from "./writing/WritingSuggestions";
 import ControlButton from "./ui/ControlButton";
+import SurfaceButton from "./ui/SurfaceButton";
 import { CapitalsIcon, iconSize } from "./ui/icons";
 import k from "./AccentKeyboard.module.css";
 
@@ -142,8 +143,10 @@ export default function AccentKeyboard({
       field.value[start - 1].toLowerCase() === replaceBase
     ) {
       // The typed letter's case wins: « E » then « é » gives « É ».
-      if (field.value[start - 1] !== field.value[start - 1].toLowerCase())
-        letter = letter.toLocaleUpperCase("fr");
+      letter =
+        field.value[start - 1] !== field.value[start - 1].toLowerCase()
+          ? letter.toLocaleUpperCase("fr")
+          : letter.toLocaleLowerCase("fr");
       start -= 1;
     }
     const value = field.value.slice(0, start) + letter + field.value.slice(end);
@@ -176,9 +179,8 @@ export default function AccentKeyboard({
                 {group.keys.map((letter) => {
                   const character = upper ? letter.toLocaleUpperCase("fr") : letter;
                   return (
-                    <button
+                    <SurfaceButton
                       key={letter}
-                      type="button"
                       className={k.key}
                       disabled={disabled}
                       aria-label={`Insérer ${character}`}
@@ -194,7 +196,7 @@ export default function AccentKeyboard({
                       }
                     >
                       {character}
-                    </button>
+                    </SurfaceButton>
                   );
                 })}
               </span>

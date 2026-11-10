@@ -18,15 +18,12 @@ import { ProgressBar } from "@/components/ui/Progress";
 import {
   AiIcon,
   BackIcon,
-  CompareIcon,
   ConfirmIcon,
   ContinueIcon,
   CopyIcon,
   EditIcon,
   HintIcon,
   ModelAnswerIcon,
-  NextIcon,
-  PreviousIcon,
   ReportIcon,
   SelectedIcon,
   SequenceIcon,
@@ -38,25 +35,11 @@ import CorrectionHighlight from "./CorrectionHighlight";
 import e from "./WritingEvaluation.module.css";
 
 /**
- * « Mon évaluation » (12.5). Three takes for the user to compare live, behind a review switch that
- * goes once one is chosen: a marked copy with a side column, guided steps, and before / after.
- * The marking is unchanged; only how it is shown.
+ * « Mon évaluation » (12.5, the user's pick of three takes): the copy leads, marked with its
+ * corrections; a column beside it holds the score, the level, the five criteria (each opens on its
+ * justification), the correction in view with « Appliquer », and the priorities. « Version
+ * améliorée » and « Réécrire » are tabs above the copy. The marking is unchanged.
  */
-export type EvaluationTake = "copy" | "steps" | "compare";
-const takeNames: Record<EvaluationTake, string> = {
-  copy: "A · Copie annotée",
-  steps: "B · Étapes guidées",
-  compare: "C · Avant / après",
-};
-function initialTake(): EvaluationTake {
-  if (typeof window === "undefined") return "copy";
-  try {
-    const value = new URLSearchParams(window.location.search).get("take") || localStorage.getItem("frenchprep:12.5-take");
-    if (value === "steps" || value === "compare" || value === "copy") return value;
-  } catch {}
-  return "copy";
-}
-
 export default function WritingEvaluation({
   result,
   sourceText,
@@ -74,20 +57,11 @@ export default function WritingEvaluation({
 }) {
   const rewriteScope = useRef<HTMLElement>(null);
   const own = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const [take, setTakeState] = useState<EvaluationTake>(initialTake);
-  const setTake = (next: EvaluationTake) => {
-    setTakeState(next);
-    try {
-      localStorage.setItem("frenchprep:12.5-take", next);
-    } catch {}
-  };
   const [selected, setSelected] = useState<number | null>(null),
     [criterion, setCriterion] = useState<string | null>(null),
     [revision, setRevision] = useState(sourceText),
     [copied, setCopied] = useState(false),
     [copyView, setCopyView] = useState<"copy" | "model" | "practice">("copy"),
-    [step, setStep] = useState<"report" | "corrections" | "rewrite">("report"),
-    [card, setCard] = useState(0),
     [applied, setApplied] = useState<number[]>([]);
   const score = evaluationScore(result);
   const errors = result.corrections.filter((item) => item.kind !== "suggestion");
@@ -106,10 +80,7 @@ export default function WritingEvaluation({
     const item = result.corrections[index];
     setRevision((value) => applySafeCorrection(value, item.original, item.corrected));
     setApplied((list) => (list.includes(index) ? list : [...list, index]));
-    if (thenRewrite) {
-      if (take === "steps") setStep("rewrite");
-      else if (take === "copy") setCopyView("practice");
-    }
+    if (thenRewrite) setCopyView("practice");
   };
 
   // The copy with its corrections marked in place.
@@ -409,7 +380,6 @@ export default function WritingEvaluation({
     </section>
   );
 
-  /* A · Copie annotée: the copy leads, a column beside it holds the marks and the correction in view. */
   const takeCopy = () => {
     const open = criteria.find((item) => item.key === criterion);
     return (
@@ -546,233 +516,5 @@ export default function WritingEvaluation({
     );
   };
 
-  /* B · Étapes guidées: the report, then each correction in turn, then rewriting. */
-  const takeSteps = () => {
-    const steps = [
-      { id: "report" as const, label: "1 · Bilan", icon: <ReportIcon size={iconSize.md} /> },
-      {
-        id: "corrections" as const,
-        label: `2 · Corrections${result.corrections.length ? ` (${result.corrections.length})` : ""}`,
-        icon: <EditIcon size={iconSize.md} />,
-      },
-      { id: "rewrite" as const, label: "3 · Réécrire", icon: <ModelAnswerIcon size={iconSize.md} /> },
-    ];
-    const current = result.corrections[card];
-    return (
-      <div className={e.stepsTake}>
-        <Tabs
-          label="Détails de l’évaluation"
-          idPrefix={`evaluation-${own}`}
-          size="row"
-          fill
-          value={step}
-          onChange={setStep}
-          items={steps}
-        />
-        <div
-          role="tabpanel"
-          id={`evaluation-${own}-panel-${step}`}
-          aria-labelledby={`evaluation-${own}-tab-${step}`}
-          className={`${e.stack} motion-step-forward`}
-          key={step}
-        >
-          {step === "report" ? (
-            <>
-              <header className={e.hero}>
-                {ring()}
-                <div className={e.heroText}>
-                  {levelHead}
-                  <p className={`${t.body} ${e.summary}`}>
-                    <InteractiveText text={result.summary} />
-                  </p>
-                  {lengthLine}
-                </div>
-              </header>
-              <ul className={e.reportCriteria}>
-                {criteria.map((item, index) => (
-                  <li key={item.key} className="motion-enter" style={{ "--motion-order": index } as CSSProperties}>
-                    <div className={e.reportCriterionHead}>
-                      <span className={`${t.body} ${e.reportLabel}`}>{item.label}</span>
-                      <ProgressBar value={item.score} max={item.max} label={item.label} colour="var(--skill-writing)" arrive />
-                      <strong className={e.criterionScore}>
-                        {item.score}
-                        <span className={t.meta}>/{item.max}</span>
-                      </strong>
-                    </div>
-                    <p className={t.meta}>
-                      <InteractiveText text={item.explanation} />
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              {requirementsPart}
-              {connectorsPart}
-              {prioritiesPart}
-              <div className={e.actions}>
-                <ControlButton
-                  variant="primary"
-                  size="row"
-                  className={e.lead}
-                  icon={<ContinueIcon size={iconSize.md} />}
-                  onClick={() => setStep(result.corrections.length ? "corrections" : "rewrite")}
-                >
-                  {result.corrections.length ? "Voir les corrections" : "Passer à la réécriture"}
-                </ControlButton>
-              </div>
-            </>
-          ) : step === "corrections" ? (
-            <>
-              {noCorrections}
-              {current && (
-                <section className={e.focusCard} aria-label={`Correction ${card + 1}`} key={card}>
-                  <div className={e.partHead}>
-                    <span className={t.label}>
-                      {kindName(current.kind)} · {card + 1} sur {result.corrections.length}
-                    </span>
-                    <span className={e.dots} aria-hidden="true">
-                      {result.corrections.map((_, index) => (
-                        <i key={index} data-on={index === card || undefined} data-done={applied.includes(index) || undefined} />
-                      ))}
-                    </span>
-                  </div>
-                  <div className={e.focusChange}>{correctionChange(card)}</div>
-                  <p className={t.body}>
-                    <InteractiveText text={current.explanation} />
-                  </p>
-                  {repeatedNote(card)}
-                  <div className={e.focusActions}>
-                    {applyButton(card, false)}
-                    <span className={e.focusNav}>
-                      <ControlButton
-                        variant="icon"
-                        size="row"
-                        tooltip="Correction précédente"
-                        aria-label="Correction précédente"
-                        disabled={card === 0}
-                        onClick={() => setCard(card - 1)}
-                      >
-                        <PreviousIcon size={iconSize.md} />
-                      </ControlButton>
-                      <ControlButton
-                        variant="icon"
-                        size="row"
-                        tooltip={card === result.corrections.length - 1 ? "Passer à la réécriture" : "Correction suivante"}
-                        aria-label={card === result.corrections.length - 1 ? "Passer à la réécriture" : "Correction suivante"}
-                        onClick={() => (card === result.corrections.length - 1 ? setStep("rewrite") : setCard(card + 1))}
-                      >
-                        <NextIcon size={iconSize.md} />
-                      </ControlButton>
-                    </span>
-                  </div>
-                </section>
-              )}
-              {copyPart()}
-            </>
-          ) : (
-            <div className={e.twoColumns}>
-              {modelPart}
-              {practicePart}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  /* C · Avant / après: a strip of marks, then the copy beside the improved version. */
-  const takeCompare = () => (
-    <div className={e.compareTake}>
-      <header className={e.strip}>
-        {ring("small")}
-        {levelHead}
-        <ul className={e.stripCriteria}>
-          {criteria.map((item) => (
-            <li key={item.key} title={item.explanation}>
-              <span className={t.meta}>{item.label}</span>
-              <strong className={e.criterionScore}>
-                {item.score}
-                <span className={t.meta}>/{item.max}</span>
-              </strong>
-              <ProgressBar value={item.score} max={item.max} label={item.label} colour="var(--skill-writing)" arrive />
-            </li>
-          ))}
-        </ul>
-      </header>
-      <p className={`${t.body} ${e.summary}`}>
-        <InteractiveText text={result.summary} />
-      </p>
-      {lengthLine}
-      <div className={e.twoColumns}>
-        {copyPart("Votre texte, annoté")}
-        <section className={e.part} aria-label="Version améliorée">
-          <div className={e.partHead}>
-            <h3 className={e.partTitle}>
-              <CompareIcon size={iconSize.md} aria-hidden="true" />
-              Version améliorée
-            </h3>
-            <ControlButton
-              variant="icon"
-              size="row"
-              tooltip="Retravailler cette version"
-              aria-label="Retravailler cette version"
-              disabled={busy}
-              onClick={() => onUse(result.rewrite)}
-            >
-              <EditIcon size={iconSize.md} />
-            </ControlButton>
-          </div>
-          <div className={`${t.body} ${e.paper} ${e.paperBetter}`} lang="fr">
-            <InteractiveText text={result.rewrite} />
-          </div>
-        </section>
-      </div>
-      <section className={e.part} aria-label="Comprendre les changements">
-        <h3 className={e.partTitle}>Comprendre les changements</h3>
-        {noCorrections}
-        <ol className={e.corrections}>
-          {result.corrections.map((item, index) => (
-            <li key={index} className={e.correction} data-kind={item.kind}>
-              <span className={e.number}>{index + 1}</span>
-              <div className={e.correctionMain}>
-                <span className={t.label}>{kindName(item.kind)}</span>
-                {correctionChange(index)}
-                <p className={t.meta}>
-                  <InteractiveText text={item.explanation} />
-                </p>
-                {repeatedNote(index)}
-              </div>
-              {applyButton(index)}
-            </li>
-          ))}
-        </ol>
-      </section>
-      <div className={e.twoColumns}>
-        {requirementsPart}
-        {prioritiesPart}
-      </div>
-      {connectorsPart}
-      <details className={e.rewriteFold}>
-        <summary className={t.body}>
-          <EditIcon size={iconSize.md} aria-hidden="true" /> Réécrire ma copie
-        </summary>
-        {practicePart}
-      </details>
-    </div>
-  );
-
-  return (
-    <div className={e.evaluation} data-take={take}>
-      <div className={e.reviewSwitch} role="group" aria-label="Essai de mise en page (à choisir)">
-        <span className={t.meta}>Mise en page à comparer</span>
-        <Tabs<EvaluationTake>
-          label="Essai de mise en page"
-          size="row"
-          value={take}
-          onChange={setTake}
-          items={(Object.keys(takeNames) as EvaluationTake[]).map((id) => ({ id, label: takeNames[id] }))}
-        />
-      </div>
-      {take === "copy" ? takeCopy() : take === "steps" ? takeSteps() : takeCompare()}
-    </div>
-  );
+  return <div className={e.evaluation}>{takeCopy()}</div>;
 }
