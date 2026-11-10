@@ -14,7 +14,6 @@ import SurfaceButton from "@/components/ui/SurfaceButton";
 import t from "@/components/ui/Type.module.css";
 import {
   ContinueIcon,
-  DictionaryIcon,
   FrequencyIcon,
   ListenIcon,
   LoadingIcon,
@@ -184,7 +183,7 @@ export default function DictionaryLookup({
       aria-labelledby={headingId}
     >
       <div className={styles.copy}>
-        <RowMark icon={DictionaryIcon} tone="vocabulary" size="lg" />
+        <RowMark icon={SearchIcon} tone="vocabulary" size="lg" />
         <div className={styles.copyText}>
           <h2 id={headingId} className={t.panelTitle}>
             Quel mot cherchez-vous ?
