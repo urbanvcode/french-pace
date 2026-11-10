@@ -739,7 +739,7 @@ export default function LabWorkspace({
                       <strong>{existingLesson!.title}</strong>. Retrouvez-la directement,
                       sans nouvelle génération.
                     </p>
-                    {!selected && matchingLessons.length > 1 && (
+                    {!selected && matchingLessons.length > 0 && (
                       <ul className={s.matches} aria-label="Leçons déjà disponibles">
                         {matchingLessons.slice(0, 3).map((lesson) => (
                           <li key={lesson.id}>
