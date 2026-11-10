@@ -6,6 +6,8 @@
  *                      "Verre et voile de couleur" setting off it is a white card, on the same layout
  *   .material-liquid   level 2: frost with a bright rim, for a few floating pieces only
  *   .material-refract  added to level 2 by LiquidGlass when the browser can bend the background
+ *   .material-popover  frost for a small piece floating over reading text (the word popup): its fill
+ *                      alone hides the text behind, from its first frame, and the blur only adds
  *
  * --frost runs from 0 (clearest) to 1 (most frosted). The slider in Réglages sets it on <html>.
  * The derived values live inside the classes, not on :root, so a --frost set on any ancestor
@@ -19,6 +21,8 @@
   --material-text-fill-min: 70%;
   /* Liquid carries only short labels and icons, so it may go clearer. */
   --material-liquid-fill-min: 55%;
+  /* A popup over reading text: the text behind must never read through, blur or not (H.1). */
+  --material-popover-fill-min: 90%;
   /* For glass with no text on it, such as scrims. */
   --material-clear-fill-min: 30%;
   /* The clear centre of bending glass with icons only, at the clearest setting. */
@@ -41,6 +45,7 @@
 }
 
 html[data-theme="dark"] {
+  --material-popover-fill-min: 92%;
   /* Dark glass over a pale block needs more fill than light glass over a dark one. */
   --material-liquid-fill-min: 68%;
   --material-refract-fill-min: 30%;
@@ -65,7 +70,8 @@ html[data-theme="dark"] {
 .material-frost,
 .material-panel,
 .material-liquid,
-.material-dialog {
+.material-dialog,
+.material-popover {
   --ink-muted: var(--material-ink-soft);
   --muted: var(--material-ink-soft);
   --material-amount: clamp(0, var(--frost), 1);
@@ -89,6 +95,12 @@ html[data-theme="dark"] {
 .material-panel,
 .material-dialog {
   --material-fill-min: var(--material-text-fill-min);
+  box-shadow: var(--shadow-2);
+}
+
+/* Over reading text the fill does the hiding, so it starts near opaque; the blur is a bonus. */
+.material-popover {
+  --material-fill-min: var(--material-popover-fill-min);
   box-shadow: var(--shadow-2);
 }
 

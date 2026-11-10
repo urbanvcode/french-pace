@@ -166,6 +166,12 @@ interface TextSpan {
 const menuJobKey = (value: { word: string; context?: string }) =>
   JSON.stringify([value.word, value.context || ""]);
 
+/** The rest on a word before its popup opens, the quicker switch when one is already up, and
+ * how long a popup stays once the pointer leaves, so crossing a gap doesn't make it blink. */
+const HOVER_OPEN_DELAY_MS = 180;
+const HOVER_SWITCH_DELAY_MS = 60;
+const HOVER_CLOSE_DELAY_MS = 120;
+
 function tokenizeExpressionTextForParts(value: string) {
   return (value.match(/[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*/gu) || []).map(
     cleanLexicalText,
@@ -473,6 +479,9 @@ export default function InteractiveText({
     loading?: boolean;
   } | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hoverCloseRef = useRef<NodeJS.Timeout | null>(null);
+  /** Whether a popup is up, read when the next word is hovered. */
+  const hoverOpenRef = useRef(false);
   const hoverStyle = useWordHoverStyle();
   // One setting styles the hover, the word card and the selection toolbar.
   const readingStyle = hoverStyle;
@@ -490,7 +499,10 @@ export default function InteractiveText({
   useLayoutEffect(() => {
     const element = hoverRef.current;
     if (!element || !hoverTooltip || menu || cardOpen) return;
-    if (!element.matches(":popover-open")) element.showPopover();
+    // Already up (another word): glide to the new place instead of arriving again.
+    const wasOpen = element.matches(":popover-open");
+    if (!wasOpen) element.showPopover();
+    element.toggleAttribute("data-gliding", wasOpen);
     const fit = () => {
       const viewport = window.visualViewport;
       const left = viewport?.offsetLeft || 0;
@@ -621,8 +633,12 @@ export default function InteractiveText({
     return () => {
       hoverVersion.current++;
       if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+      if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
     };
   }, []);
+  useEffect(() => {
+    hoverOpenRef.current = !!hoverTooltip;
+  }, [hoverTooltip]);
 
   /** The hovered word's own sentence, from where it sits in this text (not its first match). */
   const wordSentence = (
@@ -664,6 +680,10 @@ export default function InteractiveText({
   ) => {
     const version = ++hoverVersion.current;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    // Coming from another word: keep its popup up, and move it here sooner.
+    if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
+    hoverCloseRef.current = null;
+    const wait = hoverOpenRef.current ? HOVER_SWITCH_DELAY_MS : HOVER_OPEN_DELAY_MS;
     hoverAnchorRef.current = e.currentTarget as HTMLElement;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
@@ -814,7 +834,7 @@ export default function InteractiveText({
             : prev,
         );
       }
-    }, 180);
+    }, wait);
   };
 
   const handleMouseEnterInfo = (
@@ -824,18 +844,29 @@ export default function InteractiveText({
   ) => {
     hoverVersion.current++;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
+    hoverCloseRef.current = null;
     hoverAnchorRef.current = e.currentTarget as HTMLElement;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const position = tooltipPosition(rect);
-    hoverTimeoutRef.current = setTimeout(() => {
-      setHoverTooltip({ ...position, word: label, translation: description });
-    }, 180);
+    hoverTimeoutRef.current = setTimeout(
+      () => {
+        setHoverTooltip({ ...position, word: label, translation: description });
+      },
+      hoverOpenRef.current ? HOVER_SWITCH_DELAY_MS : HOVER_OPEN_DELAY_MS,
+    );
   };
 
+  // Leaving a word: the popup stays a moment, so crossing the gap to the next word doesn't blink;
+  // the next word's hover cancels the close and the popup glides there instead.
   const handleMouseLeaveWord = () => {
     hoverVersion.current++;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-    setHoverTooltip(null);
+    if (hoverCloseRef.current) clearTimeout(hoverCloseRef.current);
+    hoverCloseRef.current = setTimeout(() => {
+      hoverCloseRef.current = null;
+      setHoverTooltip(null);
+    }, HOVER_CLOSE_DELAY_MS);
   };
 
   useEffect(() => {
@@ -1921,11 +1952,15 @@ export default function InteractiveText({
             }}
           >
             {hoverStyle === "focus" ? (
-              <div className="interactive-word-hover-box word-hover-box-focus">
-                <WordHoverFocus data={hoverTooltip} />
+              <div className="interactive-word-hover-box word-hover-box-focus material-popover">
+                {/* Keyed by word: moving to another word cross-fades the content, not the box. */}
+                <div className="word-hover-swap" key={hoverTooltip.word}>
+                  <WordHoverFocus data={hoverTooltip} />
+                </div>
               </div>
             ) : (
-              <div className="interactive-word-hover-box">
+              <div className="interactive-word-hover-box material-popover">
+                <div className="word-hover-swap" key={hoverTooltip.word}>
                 {(() => {
                   const base = hoverTooltip.canonical || hoverTooltip.word;
                   const inflected =
@@ -1986,6 +2021,7 @@ export default function InteractiveText({
                         : "Sens indisponible"}
                     </span>
                   )}
+                </div>
               </div>
             )}
           </div>
