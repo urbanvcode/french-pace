@@ -642,6 +642,12 @@
   font-weight: 600;
 }
 
+@media (max-width: 1100px) {
+  /* Too little room for whole headlines beside the title: the strip keeps its title and play. */
+  .chapters {
+    display: none;
+  }
+}
 @media (max-width: 1024px) {
   .lead {
     grid-template-columns: minmax(0, 1fr);

@@ -893,7 +893,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
               <ControlButton
                 variant="icon"
                 tinted={readerListening}
-                className={n.toned}
+                className={`${n.toned} easy-news-tts-button ${readerListening ? "active" : ""}`}
                 tooltip={
                   readerListening
                     ? readerAudioPaused

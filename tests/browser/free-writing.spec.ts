@@ -70,7 +70,7 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
   );
   await page.goto("/text-analysis");
   await page
-    .getByRole("button", { name: "Écriture libre", exact: true })
+    .getByRole("tab", { name: "Écriture libre", exact: true })
     .click();
   const editor = page.getByRole("textbox", {
     name: "Votre texte libre en français",
@@ -84,18 +84,18 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
   await expect(editor).toHaveValue("Je suis aller au marché");
   await editor.fill("Je suis aller au marché.");
   await page
-    .getByRole("button", { name: "Comprendre un texte", exact: true })
+    .getByRole("tab", { name: "Comprendre un texte", exact: true })
     .click();
   await expect(
     page.getByRole("textbox", { name: "Texte français à analyser" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Écriture libre", exact: true })
+    .getByRole("tab", { name: "Écriture libre", exact: true })
     .click();
   await expect(editor).toHaveValue("Je suis aller au marché.");
   await page.reload();
   await page
-    .getByRole("button", { name: "Écriture libre", exact: true })
+    .getByRole("tab", { name: "Écriture libre", exact: true })
     .click();
   await expect(editor).toHaveValue("Je suis aller au marché.");
   await page
@@ -114,7 +114,7 @@ test("free writing preserves drafts, inserts accents and shows tailored feedback
   const history = page.getByRole("dialog", { name: "Historique des textes" });
   await expect(history).toBeVisible();
   await expect(
-    history.getByRole("textbox", { name: "Rechercher dans l’historique" }),
+    history.getByRole("searchbox", { name: "Rechercher dans l’historique" }),
   ).toBeFocused();
   await history
     .getByRole("button", { name: /Je suis aller au marché/ })

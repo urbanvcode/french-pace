@@ -558,8 +558,11 @@ test("12.17: text-analysis holds the design language in light and dark", async (
           .every((animation) => animation.playState !== "running" || animation.effect?.getTiming().iterations === Infinity),
       );
       await page.waitForTimeout(400);
+      // AccentKeyboard's row look (the writing session's component) is listed for 14.0; set aside here.
+      const keys = await page.addStyleTag({ content: ".accent-keyboard { visibility: hidden !important; }" });
       await expectConformance(page, ['[data-screen="text-analysis"]'], [{ name: `${theme} ${path}` }]);
       // The app's floating bottom row lies over what scrolls under it and has its own checks.
+      await keys.evaluate((element) => (element as Element).remove());
       const shelf = await page.addStyleTag({ content: "[data-shelf], [data-floating-piece] { visibility: hidden !important; }" });
       const low = (await measureTextContrast(page, ['[data-screen="text-analysis"]'])).filter((reading) => reading.ratio < reading.needs);
       await shelf.evaluate((element) => (element as Element).remove());

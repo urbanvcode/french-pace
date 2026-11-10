@@ -83,7 +83,6 @@ export default function TextComposer({
           <AccentKeyboard
             scope={scope}
             suggestionsKey={reading ? "text-analysis" : "free-writing"}
-            look="workshop"
             disabled={busy || initializing}
             onInsert={onChange}
           />
