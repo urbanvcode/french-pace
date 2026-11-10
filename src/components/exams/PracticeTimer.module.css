@@ -50,6 +50,7 @@
   background: var(--state-warn-soft);
   color: var(--state-warn-ink);
 }
-.timer[data-tone="over"] .detail {
+.timer[data-tone="over"] .detail,
+.timer[data-tone="over"] .figures {
   color: var(--state-warn-ink);
 }

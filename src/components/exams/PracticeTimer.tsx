@@ -233,6 +233,7 @@ function PracticeClock({
   return (
     <div
       className={s.timer}
+      data-exam-timer="practice"
       data-tone={over ? "over" : mark ? "soon" : "calm"}
       data-paused={paused || undefined}
     >
@@ -293,7 +294,11 @@ function SimulationClock({
         : passedMark(left, span.current?.total ?? 0, t.left);
   const announced = useAnnouncement(mark);
   return (
-    <div className={s.timer} data-tone={left === 0 ? "over" : mark ? "soon" : "calm"}>
+    <div
+      className={s.timer}
+      data-exam-timer="simulation"
+      data-tone={left === 0 ? "over" : mark ? "soon" : "calm"}
+    >
       <DurationIcon size={iconSize.md} aria-hidden="true" />
       <span className={s.reading}>
         <span role="timer" aria-label={label ?? t.simulation} className={s.figures}>
