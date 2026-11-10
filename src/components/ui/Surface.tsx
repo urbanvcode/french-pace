@@ -13,8 +13,12 @@ type SurfaceProps = HTMLAttributes<HTMLElement> & {
   padding?: "none" | "compact" | "regular" | "roomy";
   /** Adds the hover response of a clickable card. The caller provides the link or button. */
   interactive?: boolean;
-  /** A panel that belongs to one competence: a faint tint of its colour over the glass. */
-  tint?: SkillId;
+  /**
+   * A panel that belongs to one competence: a faint tint of its colour over the glass. "own" (12.17)
+   * tints it with the `--panel-tint` the caller sets, from a token, for an identity that isn't a
+   * competence (a Daily French situation's tone, a news rubrique).
+   */
+  tint?: SkillId | "own";
   ref?: Ref<HTMLElement>;
 };
 

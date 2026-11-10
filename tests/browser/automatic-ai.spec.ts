@@ -113,7 +113,7 @@ test("an unusable provider response shows retry guidance without a JSON-entry wo
   );
   await page.goto("/text-analysis?mode=writing");
   await page
-    .getByRole("button", { name: "Écriture libre", exact: true })
+    .getByRole("tab", { name: "Écriture libre", exact: true })
     .click();
   await page
     .getByRole("textbox", { name: "Votre texte libre en français" })

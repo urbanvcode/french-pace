@@ -252,7 +252,7 @@ test("editor suggestion controls stay centered, animate and fit light, dark and 
     fullPage: true,
     animations: "disabled",
   });
-  await page.getByRole("heading", { name: "Du sens aux nuances." }).click();
+  await page.locator("h1").first().click();
   await expect(dialog).toBeHidden();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await trigger.click();

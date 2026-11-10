@@ -1,0 +1,965 @@
+/* Actualités (12.17), direction A « L’édition », the user's pick: a front page you read down. The
+ * day leads, then « Le résumé du jour » as a strip, the filters, the lead story and the rest as
+ * calm rows (or cards). Flag wash and glass; each rubric's colour is --news-category-ink
+ * (easyNewsCategoryStyle). Tokens only. */
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-1) var(--space-7);
+  color: var(--ink);
+}
+
+/* The day. */
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+}
+.headCopy {
+  min-width: 0;
+}
+.headLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.headLabel svg {
+  color: var(--aura-indigo);
+}
+.head h1 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.head h1::first-letter {
+  text-transform: uppercase;
+}
+.head p {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+}
+.headTools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.notice svg {
+  flex-shrink: 0;
+  color: var(--state-warn);
+}
+
+/* « Le résumé du jour »: a strip with its headlines; the press opens it to read or listen. */
+.broadcast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
+}
+.broadcastHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.play {
+  --control-tint: var(--aura-indigo);
+}
+.broadcastTitles h2 {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+}
+.broadcastTitles span {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.chapters {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+/* Three headlines that share the strip's room and shorten with an ellipsis: no fade, so every
+ * word that shows can be read. */
+.chapters li {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 16rem;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  font-size: var(--type-sm);
+}
+.chapterMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--news-category-ink) 14%, var(--surface-card));
+  color: var(--news-category-ink);
+}
+.chapterTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The filters: search, progress and view on one line, the rubrics under it. */
+.filters {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.filterLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.search {
+  flex: 1;
+  min-width: 0;
+}
+.narrow {
+  display: none;
+}
+.rubrics {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.rubrics > * {
+  flex-shrink: 0;
+}
+.rubricChip svg {
+  color: var(--news-category-ink);
+}
+.rubricChip[aria-pressed="true"],
+.rubricChip[aria-pressed="true"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--news-category-ink) 35%, transparent);
+  background: color-mix(in srgb, var(--news-category-ink) 16%, var(--surface-card));
+  color: var(--ink);
+}
+.rubricChip[aria-pressed="true"] svg {
+  color: var(--news-category-ink);
+}
+
+/* A story's shared pieces. */
+.noPhoto {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: color-mix(in srgb, var(--news-category-ink) 14%, var(--surface-card));
+  color: var(--news-category-ink);
+}
+.videoMark {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.studied {
+  color: var(--ink);
+  font-weight: 600;
+}
+.studied svg {
+  color: var(--news-category-ink);
+}
+.go {
+  --control-tint: var(--news-category-ink);
+}
+.rubric {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: color-mix(in srgb, var(--news-category-ink) 70%, var(--ink));
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.goQuiet.goQuiet {
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+/* The lead story. */
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+}
+.leadPhoto {
+  position: relative;
+  display: block;
+  min-height: 20rem;
+}
+.leadPhoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.leadCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+.leadLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.leadCopy h2 {
+  margin: 0;
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.leadCopy p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.55;
+}
+.leadFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+.lead h2 a,
+.row h3 a,
+.card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.lead h2 a:hover,
+.row h3 a:hover,
+.card h3 a:hover {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--news-category-ink) 50%, transparent);
+  text-underline-offset: 4px;
+}
+.lead h2 a:focus-visible,
+.row h3 a:focus-visible,
+.card h3 a:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* The other stories. */
+.library {
+  display: grid;
+  gap: var(--space-4);
+}
+.libraryTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.libraryTitle span {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 400;
+}
+.rows {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+}
+.row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.row:hover,
+.row:focus-within {
+  background: color-mix(in srgb, var(--news-category-ink) 6%, transparent);
+}
+.thumb {
+  position: relative;
+  display: block;
+  width: 8rem;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--r-md);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rowCopy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rowCopy h3,
+.cardCopy h3 {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.rowCopy p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.rowActions,
+.cardFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The listen and source tools wait in their capsule until the row is pointed at or focused. */
+.rowActions .tools {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.row:hover .tools,
+.row:focus-within .tools {
+  opacity: 1;
+}
+@media (hover: none) {
+  .rowActions .tools {
+    opacity: 1;
+  }
+}
+/* Studied: the row and card step back to quiet ink, and come back on hover. */
+.row[data-done]:not(:hover):not(:focus-within) h3,
+.card[data-done]:not(:hover):not(:focus-within) h3,
+.lead[data-done]:not(:hover):not(:focus-within) h2 {
+  color: var(--ink-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4);
+}
+.card.card {
+  --panel-tint: var(--news-category-ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  transition:
+    box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.card:hover,
+.card:focus-within {
+  box-shadow: var(--shadow-3), inset 0 1px 0 var(--material-rim);
+}
+.card:hover {
+  transform: translateY(calc(var(--space-1) * -0.5));
+}
+.card[data-done]:not(:hover):not(:focus-within) {
+  --panel-tint-share: 0%;
+}
+.cardPhoto {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+}
+.cardPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cardCopy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.cardFoot {
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.quiet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+.emptyMark {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-7) * 1.75);
+  aspect-ratio: 1;
+  margin-bottom: var(--space-2);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--aura-indigo) 12%, var(--surface-card));
+  color: var(--aura-indigo);
+}
+.empty h3 {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+}
+.empty p {
+  max-width: 30rem;
+  margin: 0 0 var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* The archives. */
+.archiveBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+.calendar {
+  display: grid;
+  gap: var(--space-3);
+}
+.calendar > header,
+.calendar > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.calendar h3 {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.calendar h3::first-letter {
+  text-transform: uppercase;
+}
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.weekday {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  text-align: center;
+}
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.day[data-edition] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.day[data-edition]::after,
+.legend i {
+  width: var(--space-1);
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--aura-indigo);
+}
+.day[data-edition]::after {
+  content: "";
+  position: absolute;
+  bottom: 12%;
+}
+.day:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+.day[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--aura-indigo) 16%, var(--surface-card));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--aura-indigo);
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.legend i {
+  display: inline-block;
+}
+.recent {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+.recentRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--ink-muted);
+}
+.recentRow:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.recentMark {
+  display: grid;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--aura-indigo) 12%, var(--surface-card));
+  color: var(--aura-indigo);
+}
+.recentCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-sm);
+}
+.recentCopy strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.addForm {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.addForm > :first-child {
+  justify-self: stretch;
+}
+.digestLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  /* Too little room for whole headlines beside the title: the strip keeps its title and play. */
+  .chapters {
+    display: none;
+  }
+}
+@media (max-width: 1024px) {
+  .lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .leadPhoto {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+  .filterLine {
+    flex-wrap: wrap;
+  }
+  .search {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline;
+  }
+  .filterLine {
+    justify-content: space-between;
+  }
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .head h1 {
+    font-size: var(--type-3xl);
+  }
+  .broadcast {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .row {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  .thumb {
+    width: 5rem;
+  }
+  .rowActions {
+    grid-column: 2;
+  }
+  .rowActions .tools {
+    opacity: 1;
+  }
+  .leadCopy {
+    padding: var(--space-4);
+  }
+  .leadCopy h2 {
+    font-size: var(--type-2xl);
+  }
+  .archiveBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  /* One column: the list and the grid would read the same, so the switch steps aside. */
+  .filterLine > [role="group"] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .card.card,
+  .rowActions .tools {
+    transition: none;
+  }
+  .card:hover {
+    transform: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .card:hover {
+  transform: none;
+}
+
+/* « Le résumé du jour » as « Le journal parlé » (12.17, the user's pick): listening leads. The
+ * subject being heard is on stage (its photo and its text, with the words lit as they are spoken),
+ * the subjects are listed beside it, and a player bar sits at the foot. */
+/* Sized to its content, so with room to spare nothing is cut and nothing scrolls (the user, 12.17);
+ * only a short window scrolls the body. */
+.journal.journal {
+  width: min(1180px, calc(100vw - var(--space-6)));
+  max-height: calc(100dvh - var(--space-6));
+}
+/* The old dialog's fixed height steps aside: the journal is as tall as what it shows (the user,
+ * 12.17). The broadcast and the audio panel keep their full frame. */
+.fit.fit.fit {
+  height: fit-content;
+}
+/* Centred in the window (the user, 11 Nov): it hugs what it shows, so it grows evenly from the
+ * middle when the audio panel opens or the subject changes. */
+.journal.journal {
+  margin-block: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal.journal,
+  .journal .stage {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .journal.journal,
+:global(html[data-reduced-motion="true"]) .journal .stage {
+  animation: none;
+}
+.journalPane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.journalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.journalTitles {
+  min-width: 0;
+}
+.journalTitles h2 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.journalTitles p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.journalBody.journalBody {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: var(--space-4) var(--space-6);
+}
+.journalGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+.stage {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface-card);
+}
+.stagePhoto {
+  display: grid;
+  width: 100%;
+  height: clamp(9rem, 26dvh, 17rem);
+  object-fit: cover;
+}
+.stageCopy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.stageLabel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.stageText {
+  margin: 0;
+  font-size: var(--type-lg);
+  line-height: 1.6;
+}
+.stageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chapterList {
+  display: grid;
+  gap: 0;
+}
+.chapter {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.chapter:hover {
+  background: var(--surface-soft);
+}
+.chapter[aria-current="true"] {
+  background: color-mix(in srgb, var(--news-category-ink, var(--aura-indigo)) 12%, var(--surface-card));
+}
+.chapterNumber {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chapter[aria-current="true"] .chapterNumber {
+  background: color-mix(in srgb, var(--news-category-ink, var(--aura-indigo)) 22%, var(--surface-card));
+  color: var(--ink);
+}
+.chapterCopy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.chapterLabel {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.journalWaiting {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-5);
+  color: var(--ink-muted);
+  text-align: center;
+}
+.journalWaiting strong {
+  color: var(--ink);
+}
+.journalManual {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: 44rem;
+}
+.journalManual p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.journalManual > :nth-last-child(2) {
+  justify-self: stretch;
+}
+.playerBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.playerProgress {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.playerMeta {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .journalGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chapterList {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .journalHead,
+  .journalBody.journalBody,
+  .playerBar {
+    padding-inline: var(--space-4);
+  }
+  .journalHead {
+    flex-direction: column;
+  }
+  .journalTitles h2 {
+    font-size: var(--type-2xl);
+  }
+  .stageText {
+    font-size: var(--type-lg);
+  }
+  .playerMeta {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter {
+    transition: none;
+  }
+}

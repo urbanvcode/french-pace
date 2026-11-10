@@ -10,14 +10,14 @@ import {
   PronounIcon,
   SentenceIcon,
   TenseIcon,
-  VerbIcon,
+  VerbConstructionIcon,
 } from "@/components/ui/icons";
 
 /** What a grammar category is about, as one icon (12.11): the catalogue's chips, my lessons' rows. */
 export const grammarCategoryIcons: Record<GrammarCategory, LucideIcon> = {
   temps: TenseIcon,
   modes: MoodIcon,
-  verbes: VerbIcon,
+  verbes: VerbConstructionIcon,
   pronoms: PronounIcon,
   accords: AgreementIcon,
   phrases: SentenceIcon,
@@ -27,7 +27,7 @@ export const grammarCategoryIcons: Record<GrammarCategory, LucideIcon> = {
 const typeIcons: Record<string, LucideIcon> = {
   tense: TenseIcon,
   mood: MoodIcon,
-  verb: VerbIcon,
+  verb: VerbConstructionIcon,
   pronoun: PronounIcon,
   structure: SentenceIcon,
   determiner: DeterminerIcon,
