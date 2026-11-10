@@ -29,7 +29,7 @@
   line-height: 1.1;
 }
 .titleDot {
-  color: var(--aura-indigo);
+  color: color-mix(in srgb, var(--aura-indigo) 60%, var(--ink));
 }
 .heroCopy p {
   margin: 0;
@@ -419,7 +419,7 @@
   font-size: var(--type-sm);
 }
 .topicCategory {
-  color: var(--scene-color);
+  color: color-mix(in srgb, var(--scene-color) 70%, var(--ink));
   font-size: var(--type-sm);
   font-weight: 600;
 }

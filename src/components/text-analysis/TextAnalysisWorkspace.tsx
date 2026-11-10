@@ -1244,7 +1244,7 @@ export default function TextAnalysisWorkspace() {
     selectMode(workspaceMode, true);
   }
   return (
-    <div className={`${s.workspace} ${d.page}`}>
+    <div className={`${s.workspace} ${d.page}`} data-screen="text-analysis">
       <PageWash />
       <header className={d.head}>
         <div className={d.headCopy}>

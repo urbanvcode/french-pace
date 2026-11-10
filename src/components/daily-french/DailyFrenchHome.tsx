@@ -312,7 +312,7 @@ export default function DailyFrenchHome({
   }
 
   return formatQuotedNodes(
-    <div className={s.studio}>
+    <div className={s.studio} data-screen="daily-french">
       <PageWash />
       <header className={s.hero}>
         <div className={s.heroCopy}>
@@ -802,7 +802,6 @@ export default function DailyFrenchHome({
                 const state = done ? "done" : resume ? "progress" : "new";
                 const href = `/daily-french/${item.id}${resume ? `?attemptId=${item.latestAttempt!.id}` : ""}`;
                 const chosen = selectedIds.includes(item.id);
-                const tag = situationTag(`${item.topic} ${item.titleFrench}`);
                 return (
                   <div key={item.id} className={`${s.place} motion-enter`} style={order(Math.min(index, 11))}>
                     <Surface
@@ -917,7 +916,6 @@ export default function DailyFrenchHome({
                           <span>
                             {item.attemptCount} essai{item.attemptCount === 1 ? "" : "s"}
                           </span>
-                          {tag && tag !== item.category && <span>{tag}</span>}
                         </span>
                         <span className={s.cardActions}>
                           <ControlGroup

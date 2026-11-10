@@ -229,7 +229,7 @@ test("news edition has a featured story, searchable progress filters, categories
   await page.getByRole("button", { name: /Voir plus d’articles/ }).click();
   await expect(page.getByRole("article")).toHaveCount(13);
   await page.screenshot({
-    path: ".tmp-ui/news-redesign/edition-light.png",
+    path: "test-results/ui-shots/news-redesign/edition-light.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -287,7 +287,7 @@ test("news edition has a featured story, searchable progress filters, categories
     )
     .toBe(true);
   await page.screenshot({
-    path: ".tmp-ui/news-redesign/edition-dark-mobile.png",
+    path: "test-results/ui-shots/news-redesign/edition-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -444,7 +444,7 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
   });
   await expect(subtitles).not.toContainText("La ville prépare");
   await dialog.screenshot({
-    path: ".tmp-ui/news-broadcast/app-desktop.png",
+    path: "test-results/ui-shots/news-broadcast/app-desktop.png",
     animations: "disabled",
   });
   await broadcast
@@ -478,7 +478,7 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
     )
     .toBe(true);
   await dialog.screenshot({
-    path: ".tmp-ui/news-broadcast/app-mobile.png",
+    path: "test-results/ui-shots/news-broadcast/app-mobile.png",
     animations: "disabled",
   });
   await page.keyboard.press("Escape");
@@ -499,7 +499,7 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
   await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot({
-    path: ".tmp-ui/news-redesign/digest-light.png",
+    path: "test-results/ui-shots/news-redesign/digest-light.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -526,7 +526,7 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
   await expect(heading).toBeVisible();
   expect((await heading.boundingBox())!.width).toBeGreaterThan(280);
   await page.screenshot({
-    path: ".tmp-ui/news-redesign/digest-dark-mobile.png",
+    path: "test-results/ui-shots/news-redesign/digest-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -672,7 +672,7 @@ test("news reader keeps both versions, learning filters, word actions and saved 
   ).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot({
-    path: ".tmp-ui/news-redesign/reader-light.png",
+    path: "test-results/ui-shots/news-redesign/reader-light.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -707,7 +707,7 @@ test("news reader keeps both versions, learning filters, word actions and saved 
     )
     .toBe(true);
   await page.screenshot({
-    path: ".tmp-ui/news-redesign/reader-dark-mobile.png",
+    path: "test-results/ui-shots/news-redesign/reader-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -724,7 +724,7 @@ test("news archives preserve calendar navigation, article addition and confirmed
   });
   await expect(archive).toBeVisible();
   await page.screenshot({
-    path: ".tmp-ui/news-redesign/archives-light.png",
+    path: "test-results/ui-shots/news-redesign/archives-light.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -1020,7 +1020,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     toolbar.getByRole("button", { name: "Voix premium", exact: true }),
   ).toHaveAttribute("aria-expanded", "true");
   await page.screenshot({
-    path: ".tmp-ui/news-audio/sidebar-open.png",
+    path: "test-results/ui-shots/news-audio/sidebar-open.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -1069,7 +1069,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     .click();
   await page.mouse.move(0, 0);
   await page.screenshot({
-    path: ".tmp-ui/news-audio/credits-desktop.png",
+    path: "test-results/ui-shots/news-audio/credits-desktop.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -1149,7 +1149,7 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
     .getByRole("region", { name: "Enregistrements du journal", exact: true })
     .scrollIntoViewIfNeeded();
   await page.screenshot({
-    path: ".tmp-ui/news-audio/generated-dark-mobile.png",
+    path: "test-results/ui-shots/news-audio/generated-dark-mobile.png",
     fullPage: true,
     animations: "disabled",
   });
@@ -1361,7 +1361,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     ).toBeVisible();
   }
   await dialog.screenshot({
-    path: ".tmp-ui/news-broadcast/presenter-opening-desktop.png",
+    path: "test-results/ui-shots/news-broadcast/presenter-opening-desktop.png",
     animations: "disabled",
   });
   const firstRange = newsWordRange(recordedDigest.sections[0].summary, words)!;
@@ -1404,7 +1404,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     broadcast.getByRole("region", { name: "Sous-titres du journal" }),
   ).toContainText("La ville prépare");
   await dialog.screenshot({
-    path: ".tmp-ui/news-broadcast/elevenlabs-desktop.png",
+    path: "test-results/ui-shots/news-broadcast/elevenlabs-desktop.png",
     animations: "disabled",
   });
   await broadcast
@@ -1483,7 +1483,7 @@ test("broadcast recordings follow timestamps, switch presenter gender, seek and 
     )
     .toBe(true);
   await dialog.screenshot({
-    path: ".tmp-ui/news-broadcast/elevenlabs-mobile.png",
+    path: "test-results/ui-shots/news-broadcast/elevenlabs-mobile.png",
     animations: "disabled",
   });
   await page
@@ -1559,7 +1559,7 @@ test("redesigned filter hover contrast and focus rings remain readable in light 
   await environment.click();
   await check(environment);
   await page.screenshot({
-    path: ".tmp-ui/news-audio/hover-light.png",
+    path: "test-results/ui-shots/news-audio/hover-light.png",
     fullPage: true,
     animations: "disabled",
   });

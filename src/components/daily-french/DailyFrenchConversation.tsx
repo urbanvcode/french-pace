@@ -286,7 +286,7 @@ export default function DailyFrenchConversation({
       }}
     >
       {formatQuotedNodes(
-        <div className={c.scene} style={categoryStyle(conversation.category)}>
+        <div className={c.scene} style={categoryStyle(conversation.category)} data-screen="daily-french">
           <PageWash />
           <nav className={c.nav} aria-label="Navigation de la scène">
             <ControlLink href="/daily-french#historique" size="row" icon={<BackIcon size={iconSize.sm} />}>

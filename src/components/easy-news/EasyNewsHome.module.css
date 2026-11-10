@@ -224,7 +224,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--news-category-ink);
+  color: color-mix(in srgb, var(--news-category-ink) 70%, var(--ink));
   font-size: var(--type-sm);
   font-weight: 600;
 }

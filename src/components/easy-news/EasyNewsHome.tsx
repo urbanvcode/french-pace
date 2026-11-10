@@ -663,7 +663,7 @@ export default function EasyNewsHome({
   }).format(new Date(`${edition.dateKey}T12:00:00`));
 
   return formatQuotedNodes(
-    <div className={n.page}>
+    <div className={n.page} data-screen="easy-news">
       <PageWash />
       <header className={n.head}>
         <div className={n.headCopy}>

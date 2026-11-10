@@ -42,7 +42,7 @@
   color: var(--scene-color);
 }
 .sceneKind {
-  color: var(--scene-color);
+  color: color-mix(in srgb, var(--scene-color) 70%, var(--ink));
   font-size: var(--type-sm);
   font-weight: 600;
 }
@@ -313,7 +313,7 @@
   height: 100%;
 }
 .welcomeLead {
-  color: var(--scene-color);
+  color: color-mix(in srgb, var(--scene-color) 70%, var(--ink));
   font-size: var(--type-sm);
   font-weight: 600;
 }

@@ -730,7 +730,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
   };
 
   return formatQuotedNodes(
-    <div className={n.page} style={easyNewsCategoryStyle(story.category)}>
+    <div className={n.page} style={easyNewsCategoryStyle(story.category)} data-screen="easy-news">
       <PageWash />
       <header className={`${n.head} ${imageUrl ? "" : n.headPlain}`}>
         {imageUrl && (
