@@ -118,6 +118,7 @@ import {
   Hash,
   PanelRightClose,
   PanelRightOpen,
+  BookmarkPlus,
 } from "lucide-react";
 
 export {
@@ -328,6 +329,8 @@ export const KeywordIcon = Tag;
 export const NumbersIcon = Hash;
 export const HidePanelIcon = PanelRightClose;
 export const ShowPanelIcon = PanelRightOpen;
+/** Keep a word of the lesson in my vocabulary; once kept it shows SavedWordIcon. */
+export const SaveWordIcon = BookmarkPlus;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

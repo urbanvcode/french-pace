@@ -50,12 +50,17 @@ import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SearchField from "@/components/ui/SearchField";
 import Slider from "@/components/ui/Slider";
 import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import TextArea from "@/components/ui/TextArea";
 import t from "@/components/ui/Type.module.css";
 import {
   AiIcon,
   CloseIcon,
+  DisclosureIcon,
+  ListenIcon,
+  SavedWordIcon,
+  SaveWordIcon,
   ConnectorIcon,
   HidePanelIcon,
   KeywordIcon,
@@ -183,6 +188,7 @@ export default function StudyDesk({
     [loadingAnalysis, setLoadingAnalysis] = useState(false),
     [wordFilter, setWordFilter] = useState<"all" | "learning" | "saved">("all"),
     [wordSearch, setWordSearch] = useState(""),
+    [openWord, setOpenWord] = useState<string | null>(null),
     [connectorSearch, setConnectorSearch] = useState(""),
     [wordFocusRequest, setWordFocusRequest] = useState<{
       term: string;
@@ -302,9 +308,11 @@ export default function StudyDesk({
       const key = normalizeForSearch(wordFocusRequest.term);
       const card = Array.from(
         document.querySelectorAll<HTMLElement>(
-          ".workspace-side .word-bank-card",
+          ".workspace-side [data-word-key]",
         ),
       ).find((item) => item.dataset.wordKey === key);
+      const match = filteredWords.find((w) => normalizeForSearch(w.french) === key);
+      if (match) setOpenWord(match.id || match.french);
       card?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -685,7 +693,7 @@ export default function StudyDesk({
           </li>
         </ol>
         <div className={d.toolbarActions}>
-          {sideOpen && (
+          {sideOpen && layout !== "focus" && (
             <Slider
               compact
               className={d.panelSize}
@@ -721,7 +729,6 @@ export default function StudyDesk({
             sideOpen && layout !== "focus"
               ? `minmax(0, 1fr) ${sideWidth}px`
               : "minmax(0, 1fr)",
-          ...(layout === "focus" ? ({ "--sheet-w": `${sideWidth}px` } as React.CSSProperties) : {}),
         }}
       >
         <div className="stack">
@@ -1429,23 +1436,22 @@ export default function StudyDesk({
                     )}
 
                     {/* Full Word Bank List */}
-                    <div className="word-bank-list" style={{ marginTop: 6 }}>
-                      {filteredWords.map((w) => {
+                    <ul className={d.wordList}>
+                      {filteredWords.map((w, wordIndex) => {
                         const isSaved = saved.has(w.id);
                         const sourceSentence = w.contextSentence
                           ? findSentenceForQuote(w.contextSentence)
                           : undefined;
+                        const key = w.id || w.french;
+                        const open = openWord === key;
                         return (
-                          <div
-                            key={w.id || w.french}
-                            className="word-bank-card"
+                          <li
+                            key={key}
+                            className={`${d.wordRow} motion-enter`}
+                            style={{ "--motion-order": Math.min(wordIndex, 8) } as React.CSSProperties}
                             data-word-key={normalizeForSearch(w.french)}
-                            onClick={() => {
-                              if (w.contextSentence)
-                                scrollToSentenceOrQuote(w.contextSentence);
-                              else scrollToSentenceOrQuote(w.french);
-                            }}
-                            style={{ cursor: "pointer" }}
+                            data-open={open || undefined}
+                            data-saved={isSaved || undefined}
                             onMouseEnter={() =>
                               setHoveredPassageTerm(
                                 sourceSentence
@@ -1458,137 +1464,120 @@ export default function StudyDesk({
                             }
                             onMouseLeave={() => setHoveredPassageTerm(null)}
                           >
-                            <div className="word-bank-card-header">
-                              <div
-                                className="row"
-                                style={{ gap: 6, alignItems: "center" }}
-                              >
-                                <strong lang="fr" style={{ fontSize: 14 }}>
-                                  <InteractiveText
-                                    text={w.french}
-                                    showVocabularyLink={false}
-                                  />
-                                </strong>
-                                {w.cefrLevel && (
-                                  <span className="badge small">
-                                    {w.cefrLevel}
-                                  </span>
-                                )}
-                                {w.partOfSpeech && (
-                                  <span className="small muted">
-                                    {w.partOfSpeech}
-                                  </span>
-                                )}
-                              </div>
-                              <div
-                                className="word-bank-actions"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <button
-                                  type="button"
-                                  className="word-bank-action"
-                                  aria-label={`Écouter ${w.french}`}
-                                  onClick={() => void playFrenchAudio(w.french, { source: { title: "Mot de la leçon" } })}
-                                >
-                                  <Volume2 size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className={`word-bank-action ${isSaved ? "is-saved" : ""}`}
-                                  aria-label={
-                                    isSaved
-                                      ? `${w.french} est déjà enregistré`
-                                      : `Retenir ${w.french}`
-                                  }
-                                  aria-pressed={isSaved}
-                                  disabled={isSaved || pending}
-                                  onClick={() => save(w.id)}
-                                >
-                                  {isSaved ? (
-                                    <Check size={15} />
-                                  ) : (
-                                    <BookmarkPlus size={15} />
-                                  )}
-                                </button>
-                              </div>
-                            </div>
-
-                            {w.definitionFrench && (
-                              <p className="word-bank-def">
+                            <SurfaceButton
+                              className={d.wordToggle}
+                              aria-expanded={open}
+                              aria-label={`${w.french} : ${open ? "replier" : "voir dans le texte et en détail"}`}
+                              onClick={() => {
+                                setOpenWord(open ? null : key);
+                                if (!open)
+                                  scrollToSentenceOrQuote(w.contextSentence || w.french);
+                              }}
+                            />
+                            <div className={d.wordHead}>
+                              <span className={d.wordTerm} lang="fr">
                                 <InteractiveText
-                                  text={w.definitionFrench}
+                                  text={w.french}
                                   showVocabularyLink={false}
                                 />
-                              </p>
-                            )}
-
-                            {w.english && (
-                              <details
-                                className="word-bank-english"
-                                onClick={(e) => e.stopPropagation()}
+                              </span>
+                              {w.cefrLevel && <Badge>{w.cefrLevel}</Badge>}
+                              {w.partOfSpeech && (
+                                <span className={t.meta}>{w.partOfSpeech}</span>
+                              )}
+                              <DisclosureIcon size={iconSize.sm} aria-hidden="true" className={d.wordChevron} />
+                            </div>
+                            <ControlGroup
+                              bare
+                              className={d.wordActions}
+                              aria-label={`Actions pour ${w.french}`}
+                            >
+                              <ControlButton
+                                variant="icon"
+                                tooltip={`Écouter ${w.french}`}
+                                onClick={() => void playFrenchAudio(w.french, { source: { title: "Mot de la leçon" } })}
                               >
-                                <summary>Anglais</summary>
-                                <p lang="en">{w.english}</p>
-                              </details>
+                                <ListenIcon size={iconSize.md} />
+                              </ControlButton>
+                              <ControlButton
+                                variant="icon"
+                                tooltip={isSaved ? `${w.french} est déjà enregistré` : `Retenir ${w.french}`}
+                                aria-pressed={isSaved}
+                                disabled={isSaved || pending}
+                                onClick={() => save(w.id)}
+                              >
+                                {isSaved ? (
+                                  <SavedWordIcon size={iconSize.md} />
+                                ) : (
+                                  <SaveWordIcon size={iconSize.md} />
+                                )}
+                              </ControlButton>
+                            </ControlGroup>
+                            {(w.definitionFrench || w.english) && (
+                              <span className={`${t.meta} ${d.wordMeaning}`} lang={w.definitionFrench ? "fr" : "en"}>
+                                {w.definitionFrench ? (
+                                  <InteractiveText text={w.definitionFrench} showVocabularyLink={false} />
+                                ) : (
+                                  w.english
+                                )}
+                              </span>
                             )}
-
-                            {w.contextSentence && (
-                              <div className="word-bank-context">
-                                <span className="word-bank-context-label">
-                                  {sourceSentence
-                                    ? mode === "reading"
-                                      ? "Dans le texte"
-                                      : "Dans la transcription"
-                                    : "Exemple d’usage"}
-                                </span>
-                                <p lang="fr">
-                                  «{" "}
-                                  <InteractiveText
-                                    text={w.contextSentence}
-                                    targetWord={w.french}
-                                    showVocabularyLink={false}
-                                  />{" "}
-                                  »
-                                </p>
+                            {open && (
+                              <div className={`${d.wordDetail} motion-unfold`}>
+                                {w.contextSentence && (
+                                  <div className={d.wordContext}>
+                                    <span className={t.label}>
+                                      {sourceSentence
+                                        ? mode === "reading"
+                                          ? "Dans le texte"
+                                          : "Dans la transcription"
+                                        : "Exemple d’usage"}
+                                    </span>
+                                    <span className={d.wordQuote} lang="fr">
+                                      «{" "}
+                                      <InteractiveText
+                                        text={w.contextSentence}
+                                        targetWord={w.french}
+                                        showVocabularyLink={false}
+                                      />{" "}
+                                      »
+                                    </span>
+                                  </div>
+                                )}
+                                {w.english && w.definitionFrench && (
+                                  <span className={`${t.meta} ${d.wordEnglish}`} lang="en">
+                                    <TranslateIcon size={iconSize.xs} aria-hidden="true" /> {w.english}
+                                  </span>
+                                )}
+                                <div className={d.wordFoot}>
+                                  <span className={t.meta}>
+                                    {w.grammarFrench || w.notes || "Vocabulaire clé"}
+                                  </span>
+                                  <ControlButton
+                                    variant="icon"
+                                    tooltip={`Demander au tuteur IA à propos de ${w.french}`}
+                                    onClick={() =>
+                                      openTutor({
+                                        context: {
+                                          kind: "word",
+                                          title: `Mot : ${w.french}`,
+                                          text: w.contextSentence || undefined,
+                                        },
+                                        draft: `Expliquez-moi « ${w.french} » dans cette phrase, avec des astuces pour l’utiliser aux examens.`,
+                                      })
+                                    }
+                                  >
+                                    <AiIcon size={iconSize.md} />
+                                  </ControlButton>
+                                </div>
                               </div>
                             )}
-
-                            <div
-                              className="word-bank-footer"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <span className="small muted">
-                                {w.grammarFrench ||
-                                  w.notes ||
-                                  "Vocabulaire clé"}
-                              </span>
-                              <button
-                                type="button"
-                                className="word-bank-action"
-                                aria-label={`Demander au tuteur IA à propos de ${w.french}`}
-                                onClick={() =>
-                                  openTutor({
-                                    context: {
-                                      kind: "word",
-                                      title: `Mot : ${w.french}`,
-                                      text: w.contextSentence || undefined,
-                                    },
-                                    draft: `Expliquez-moi « ${w.french} » dans cette phrase, avec des astuces pour l’utiliser aux examens.`,
-                                  })
-                                }
-                              >
-                                <Sparkles size={15} />
-                              </button>
-                            </div>
-                          </div>
+                          </li>
                         );
                       })}
-
+                    </ul>
                       {!filteredWords.length && (
-                        <p
-                          className="small muted"
-                          style={{ textAlign: "center", padding: "16px 0" }}
-                        >
+                        <p className={`${t.meta} ${d.empty}`}>
                           {words.length === 0
                             ? missingParts.includes("vocabulary")
                               ? "Le vocabulaire n’est pas encore disponible. Survolez le texte pour enregistrer des expressions."
@@ -1596,7 +1585,6 @@ export default function StudyDesk({
                             : "Aucun mot ne correspond à ce filtre."}
                         </p>
                       )}
-                    </div>
                   </Surface>
                 )}
                 {sideTab === "connectors" && (

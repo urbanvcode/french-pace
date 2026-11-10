@@ -137,24 +137,42 @@
   font-size: var(--type-lg);
   line-height: 1.95;
 }
+/* The sheet slots in beside the page: the page moves left to make room (as the tutor's dock does),
+ * so the steps bar and the text stay in view. */
+:global(body):has(.sheet) {
+  --study-sheet-w: clamp(20rem, 27vw, 25rem);
+}
+:global(body):has(.desk[data-layout="focus"]) :global(.main) {
+  transition: margin-right var(--motion-slow) var(--motion-ease);
+}
+:global(body):has(.sheet) :global(.main) {
+  margin-right: calc(var(--study-sheet-w) + var(--space-4));
+}
 .sheet.sheet {
   position: fixed;
   top: var(--space-4);
   right: var(--space-4);
   bottom: var(--space-4);
   z-index: 40;
-  width: min(var(--sheet-w, 22rem), calc(100vw - 2 * var(--space-4)));
+  width: var(--study-sheet-w);
   padding: var(--space-4);
   padding-top: calc(var(--control-capsule-icon) + 2 * var(--space-3));
   overflow-y: auto;
+  border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: var(--surface-page);
-  box-shadow: var(--shadow-3);
+  box-shadow: var(--shadow-2);
 }
 .sheetClose.sheetClose {
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
+}
+@media (max-width: 860px) {
+  /* Too narrow to share: the sheet rises over the page from the bottom instead. */
+  :global(body):has(.sheet) :global(.main) {
+    margin-right: 0;
+  }
 }
 @media (max-width: 600px) {
   .desk[data-layout="focus"] .textPanel.textPanel {
@@ -169,10 +187,146 @@
     max-height: 75vh;
   }
 }
+@media (min-width: 601px) and (max-width: 860px) {
+  .sheet.sheet {
+    top: auto;
+    width: min(26rem, calc(100vw - 2 * var(--space-4)));
+    max-height: 70vh;
+  }
+}
 /* In the sheet, the tools sit on the sheet itself: no panel inside a panel. */
 .sheet .sidePanel.sidePanel {
   padding: var(--space-2) 0 0;
   border: 0;
   background: none;
   box-shadow: none;
+}
+
+/* The lesson's words (12.4's side panel rethink): quiet rows divided by a line, each with its term,
+ * level and kind, one line of meaning, and listen and keep at hand. A row opens in place to show the
+ * word in the text, its English and a question for the tutor, and points to its sentence. */
+.wordList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wordRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-top: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.wordRow:hover,
+.wordRow[data-open] {
+  background: color-mix(in srgb, var(--desk-accent) 7%, transparent);
+}
+.wordRow[data-open] + .wordRow,
+.wordRow:hover + .wordRow {
+  border-top-color: transparent;
+}
+/* The whole row opens it; words, buttons and links keep their own clicks above it. */
+.wordToggle.wordToggle {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+.wordHead,
+.wordMeaning,
+.wordDetail {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  pointer-events: none;
+}
+.wordHead :is(a, button, :global(.interactive-word)),
+.wordMeaning :global(.interactive-word),
+.wordDetail :is(a, button, :global(.interactive-word)) {
+  pointer-events: auto;
+}
+.wordActions {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  grid-row: 1;
+}
+.wordHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.wordTerm {
+  font-size: var(--type-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.wordChevron {
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.wordRow[data-open] .wordChevron {
+  transform: rotate(180deg);
+}
+.wordMeaning {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wordRow[data-open] .wordMeaning {
+  display: block;
+}
+.wordActions :global(button[aria-pressed="true"]) {
+  color: var(--desk-accent);
+}
+.wordDetail {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+.wordContext {
+  display: grid;
+  gap: var(--space-1);
+}
+.wordQuote {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  font-size: var(--type-sm);
+  font-style: italic;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.wordEnglish {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.wordFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.empty {
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wordRow,
+  .wordChevron {
+    transition: none;
+  }
 }
