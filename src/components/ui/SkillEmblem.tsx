@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import { emblemWord } from "@/lib/emblem-words";
 import { readMarkLook, subscribeMarkLook, type MarkLookName } from "@/lib/mark-look";
 import s from "./SkillEmblem.module.css";
 
@@ -13,10 +14,8 @@ const wave = [26, 40, 62, 46, 84, 64, 106, 78, 122, 96, 130, 96, 118, 74, 102, 5
 /* Reading: lines of a page, one of them the line that answers the question. */
 const lines = [196, 176, 208, 150, 192, 168, 116];
 const EVIDENCE = 3;
-/* Writing: a line of handwriting, tall loops and small ones, then the pen lifts off. */
-const tall = "c 21 -12 39 -60 24 -72 c -15 -9 -21 45 6 72";
-const small = "c 15 -6 24 -24 12 -27 c -12 -3 -15 27 9 27";
-const cursive = `M16 100 ${[tall, small, tall, tall, small, tall].join(" ")} c 12 0 28 -6 40 -14`;
+/* The writing emblem's word follows the language set on the page (`data-flag-set`), French when unset. */
+const readFlagSet = () => document.documentElement.dataset.flagSet;
 
 function Listening() {
   return (
@@ -58,30 +57,35 @@ function Reading() {
   );
 }
 
-function Writing() {
+/* Writing: a word written by hand in one stroke, the pen's dot leading it, then underlined. */
+function Writing({ set }: { set?: string }) {
+  const { word, path, marks } = emblemWord(set);
   return (
-    <g>
+    <g data-word={word}>
       <line className={`${s.rule} ${s.quiet}`} x1={8} y1={101} x2={232} y2={101} />
-      <line className={`${s.rule} ${s.quiet}`} x1={8} y1={132} x2={232} y2={132} />
-      <path
-        className={`${s.stroke} ${s.strongStroke} motion-draw`}
-        pathLength={100}
-        d={cursive}
-      />
+      <path className={`${s.stroke} ${s.strongStroke} motion-draw`} pathLength={100} d={path} />
+      {marks.map(([cx, cy]) => (
+        <circle key={`${cx}-${cy}`} className={`${s.part} ${s.strong} motion-mark`} style={order(30)} cx={cx} cy={cy} r={3.5} />
+      ))}
       <path
         className={`${s.stroke} ${s.quietStroke} motion-draw`}
-        style={order(14)}
+        style={order(32)}
         pathLength={100}
-        d="M30 118 C 80 112, 150 114, 206 110"
+        d="M24 122 C 80 117, 150 119, 214 114"
       />
-      <circle className={`${s.part} ${s.strong} motion-mark`} style={order(18)} cx={218} cy={86} r={6} />
+      <circle
+        className={`${s.pen} ${s.strong} motion-pen`}
+        style={{ offsetPath: `path("${path}")` } as CSSProperties}
+        r={6}
+      />
     </g>
   );
 }
 
 /**
  * A competence's emblem, for the hero of its landing (12.2): a sound wave for listening, the lines
- * of a page with the answering line marked for reading, a pen stroke for writing. Drawn from
+ * of a page with the answering line marked for reading, a word written by hand for writing (« Bonjour »,
+ * from the language set: see lib/emblem-words.ts). Drawn from
  * tokens, in the competence's colour, or in the page's ink when the learner chose the plain look
  * (« Animations de la file, du son et du tuteur »). It draws itself once on arrival, and again each
  * time `replay` changes, such as when the hero's main action is hovered. Nothing moves while idle,
@@ -97,11 +101,12 @@ export default function SkillEmblem({
   className?: string;
 }) {
   const [look, setLook] = useState<MarkLookName>("lottie");
+  const [set, setSet] = useState<string | undefined>();
   useEffect(() => {
     setLook(readMarkLook());
+    setSet(readFlagSet());
     return subscribeMarkLook(setLook);
   }, []);
-  const Drawing = { listening: Listening, reading: Reading, writing: Writing }[skill];
   return (
     <svg
       className={`${s.emblem} ${className}`}
@@ -111,7 +116,13 @@ export default function SkillEmblem({
       aria-hidden="true"
       focusable="false"
     >
-      <Drawing key={replay} />
+      {skill === "listening" ? (
+        <Listening key={replay} />
+      ) : skill === "reading" ? (
+        <Reading key={replay} />
+      ) : (
+        <Writing key={replay} set={set} />
+      )}
     </svg>
   );
 }

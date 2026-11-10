@@ -30,6 +30,12 @@
 .emblem[data-skill="reading"] .part {
   transform-origin: left center;
 }
+/* The pen's dot rides the word's own path (offset-path in the drawing's units) and rests at its end. */
+.pen {
+  transform-box: view-box;
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+}
 .rule {
   stroke: color-mix(in srgb, var(--emblem-colour) var(--emblem-quiet-share), transparent);
   stroke-width: 1.5;

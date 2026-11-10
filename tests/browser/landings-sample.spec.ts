@@ -206,6 +206,27 @@ test.describe("with a full library", () => {
     }
   });
 
+  test("the writing emblem writes « Bonjour » from the language set, the pen resting at its end", async ({ page }) => {
+    await open(page, "light", 1440);
+    await choose(page, "Écriture");
+    await expect(page.locator('svg[data-skill="writing"] [data-word]')).toHaveAttribute("data-word", "Bonjour");
+    // A set with no path of its own falls back to the French word, never to nothing.
+    await page.evaluate(() => (document.documentElement.dataset.flagSet = "german"));
+    await choose(page, "Lecture");
+    await choose(page, "Écriture");
+    await expect(page.locator('svg[data-skill="writing"] [data-word]')).toHaveAttribute("data-word", "Bonjour");
+    const [pen, end] = await page.evaluate(() => {
+      const svg = document.querySelector('svg[data-skill="writing"]') as SVGSVGElement;
+      const word = svg.querySelector("path") as SVGPathElement;
+      const dot = svg.querySelector("circle.motion-pen")!.getBoundingClientRect();
+      const last = word.getPointAtLength(word.getTotalLength());
+      const point = new DOMPoint(last.x, last.y).matrixTransform(word.getScreenCTM()!);
+      return [[dot.x + dot.width / 2, dot.y + dot.height / 2], [point.x, point.y]];
+    });
+    expect(Math.abs(pen[0] - end[0])).toBeLessThan(2);
+    expect(Math.abs(pen[1] - end[1])).toBeLessThan(2);
+  });
+
   test("the plain look draws the emblem in the page's ink", async ({ page }) => {
     await open(page, "dark", 1440, { look: "drawn" });
     await expect(page.locator('svg[data-skill="listening"]')).toHaveAttribute("data-look", "plain");
