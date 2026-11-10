@@ -229,7 +229,6 @@
   /* The shared dark rule paints a secondary button with these, so the tint holds in both themes. */
   --paper: color-mix(in srgb, var(--card-skill) 14%, var(--surface-card));
   --line: color-mix(in srgb, var(--card-skill) 30%, transparent);
-  min-height: var(--control-capsule-icon);
   padding-inline: var(--space-3);
   border-color: color-mix(in srgb, var(--card-skill) 30%, transparent);
   background: color-mix(in srgb, var(--card-skill) 12%, var(--surface-card));

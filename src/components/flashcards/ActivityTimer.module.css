@@ -1,12 +1,17 @@
 /* The activity's clock (12.15): a capsule in the head, its pause a round icon. Tokens only. */
 /* The capsule is ControlGroup's, so the clock shares its row's height. */
 .timer.timer {
+  box-sizing: border-box;
+  min-height: var(--control-row-h);
   gap: var(--space-2);
   padding-left: var(--space-3);
   color: var(--ink-muted);
 }
+/* Label and time on one line, so the clock is the row's height. */
 .reading {
-  display: grid;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 .caption {
   font-size: var(--type-xxs);

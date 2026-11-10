@@ -1,6 +1,30 @@
 /* « Une activité pour aujourd’hui » (12.15), in the shared Dialog: the steps as Tabs, the competences
  * as tiles with their mark, each competence's choices as rows, then the topic, level and time, and a
  * launch bar. Tokens only, so light and dark come from one rule set. */
+/* The chosen competence's colour leads the creator: its chosen chips and its main action are tinted
+ * with it, never charcoal (the user, 12.15). Chip and ControlButton paint their chosen and primary
+ * states from --action and --on-action, so the creator redefines those two here. */
+.tone_grammar { --activity-color: var(--skill-grammar); }
+.tone_vocabulary { --activity-color: var(--skill-vocabulary); }
+.tone_reading { --activity-color: var(--skill-reading); }
+.tone_listening { --activity-color: var(--skill-listening); }
+.tone_writing { --activity-color: var(--skill-writing); }
+.tone_speaking { --activity-color: var(--skill-speaking); }
+.dialog {
+  --action: color-mix(in srgb, var(--activity-color) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--activity-color) 24%, var(--surface-card));
+  --on-action: var(--ink);
+}
+.chips > [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--activity-color);
+}
+.launch.launch {
+  --action: color-mix(in srgb, var(--activity-color) 20%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--activity-color) 28%, var(--surface-card));
+}
+.launch.launch svg {
+  color: var(--activity-color);
+}
 .form {
   display: grid;
   gap: var(--space-4);
@@ -18,52 +42,10 @@
   display: none;
 }
 
-/* The six competences: one row of tiles on a wide screen, three or two on narrower ones. */
-.skills {
+/* The competences: one row of chips with their marks. */
+.skillsBlock {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-2);
-}
-/* A tile: the competence's mark beside its name, its hint beneath. */
-.skill.skill {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
-  color: var(--ink);
-  transition:
-    border-color var(--motion-base) var(--motion-ease),
-    background var(--motion-base) var(--motion-ease);
-}
-.skill.skill:hover {
-  border-color: var(--line-strong);
-}
-.skill[data-skill="listening"] { --skill-tone: var(--skill-listening); }
-.skill[data-skill="speaking"] { --skill-tone: var(--skill-speaking); }
-.skill[data-skill="reading"] { --skill-tone: var(--skill-reading); }
-.skill[data-skill="writing"] { --skill-tone: var(--skill-writing); }
-.skill[data-skill="grammar"] { --skill-tone: var(--skill-grammar); }
-.skill[data-skill="vocabulary"] { --skill-tone: var(--skill-vocabulary); }
-.selected.selected {
-  border-color: var(--skill-tone);
-  background: color-mix(in srgb, var(--skill-tone) var(--panel-tint-share), var(--surface-card));
-  box-shadow: inset 0 0 0 1px var(--skill-tone);
-}
-.skillName {
-  min-width: 0;
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.skillHint {
-  grid-column: 1 / -1;
-  font-size: var(--type-xs);
-  line-height: 1.4;
-  color: var(--ink-muted);
 }
 
 .workspace {
@@ -92,36 +74,45 @@
   gap: var(--space-2);
 }
 
-/* A choice row: its mark, a name over a quieter hint; chosen, its own surface says so (no extra badge). */
+/* An option: every one the same box, of equal height within its group, with its mark, a name over a
+ * quieter hint, and an indicator (round for one choice, a rounded square for several). The chosen one
+ * takes the competence's colour. */
 .formats {
   display: grid;
-  gap: var(--space-1);
+  grid-auto-rows: 1fr;
+  gap: var(--space-1) var(--space-2);
 }
 .formatsTwo {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .format.format {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid transparent;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background: transparent;
+  background: var(--surface-card);
   color: var(--ink);
-  transition: background var(--motion-fast) var(--motion-ease);
+  transition:
+    border-color var(--motion-fast) var(--motion-ease),
+    background var(--motion-fast) var(--motion-ease);
 }
 .format.format:hover:not(:disabled) {
-  background: var(--surface-soft);
+  border-color: var(--line-strong);
+}
+.format.format:disabled {
+  opacity: 0.55;
 }
 .formatSelected.formatSelected {
-  border-color: var(--line-strong);
-  background: var(--surface-card);
+  border-color: var(--activity-color);
+  background: color-mix(in srgb, var(--activity-color) var(--panel-tint-share), var(--surface-card));
+  box-shadow: inset 0 0 0 1px var(--activity-color);
 }
 .formatMark {
   display: inline-grid;
-  flex-shrink: 0;
   place-items: center;
   width: var(--row-mark-size);
   height: var(--row-mark-size);
@@ -130,12 +121,11 @@
   color: var(--ink-muted);
 }
 .formatSelected .formatMark {
-  background: color-mix(in srgb, var(--activity-color) var(--panel-tint-share), var(--surface-card));
+  background: color-mix(in srgb, var(--activity-color) 16%, var(--surface-card));
   color: var(--activity-color);
 }
 .formatText {
   display: grid;
-  flex: 1;
   gap: 2px;
   min-width: 0;
 }
@@ -147,6 +137,23 @@
   font-size: var(--type-xs);
   line-height: 1.4;
   color: var(--ink-muted);
+}
+.indicator {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  color: var(--surface-card);
+}
+.indicator[data-multi] {
+  border-radius: var(--r-xs);
+}
+.formatSelected .indicator {
+  border-color: var(--activity-color);
+  background: var(--activity-color);
+  box-shadow: inset 0 0 0 3px var(--surface-card);
 }
 
 /* Step 2: what was chosen, then the topic, level and time. */
@@ -170,6 +177,14 @@
   min-width: 0;
 }
 
+/* Where the body scrolls, its lower edge fades rather than cutting a card in half. */
+.dialog [role="region"] {
+  mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--space-5)), transparent);
+}
+.form {
+  padding-bottom: var(--space-4);
+}
+
 /* In the Dialog's own actions row, outside the scrolling body, so it is always in view. */
 .launchBar {
   display: flex;
@@ -178,12 +193,38 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--line);
 }
+/* The day's choice, summed up and plain: the competence's mark beside its name and format, then level
+ * and time as small marks. */
 .summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.summaryText {
   display: grid;
   gap: 2px;
+  min-width: 0;
+}
+.summaryName {
+  font-size: var(--type-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.summaryMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.summaryMark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .footerActions {
   display: inline-flex;
@@ -191,24 +232,12 @@
   margin-left: auto;
 }
 
-@media (max-width: 900px) {
-  .skills {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 @media (max-width: 560px) {
-  .skills {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .formatsTwo {
     grid-template-columns: minmax(0, 1fr);
   }
-  .skillHint {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skill.skill,
   .format.format {
     transition: none;
   }

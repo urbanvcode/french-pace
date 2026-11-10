@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -36,7 +36,7 @@ import TextField from "@/components/ui/TextField";
 import t from "@/components/ui/Type.module.css";
 import { ErrorMessage } from "@/components/ui";
 import { localDate, formatDate } from "@/lib/schedule/planner";
-import { skillColorFor, type SkillId } from "@/lib/skill-appearance";
+import { type SkillId } from "@/lib/skill-appearance";
 import {
   listeningTypes,
   listeningTypeLabels,
@@ -144,6 +144,16 @@ export default function OnDemandActivity({
     announcement: AnnouncementIcon,
     dictation: skillIcons.writing,
   };
+  const skillChoices: { id: SkillId; hint: string }[] = [
+    { id: "grammar", hint: "Les règles en action" },
+    { id: "vocabulary", hint: "Des mots à réutiliser" },
+    { id: "reading", hint: "Lire et comprendre" },
+    { id: "listening", hint: "Écouter et comprendre" },
+    { id: "writing", hint: "Les tâches d’examen" },
+    { id: "speaking", hint: "Apprendre quoi dire" },
+  ];
+  /** One option card: its mark, its name over its hint, and an indicator that says one choice (round)
+   * or several (a check). Every option has the same box; the chosen one takes the competence's colour. */
   const formatRow = (
     key: string,
     Icon: LucideIcon,
@@ -151,7 +161,7 @@ export default function OnDemandActivity({
     hint: string,
     selected: boolean,
     onPick: () => void,
-    extra: { disabled?: boolean; title?: string } = {},
+    extra: { disabled?: boolean; title?: string; multi?: boolean } = {},
   ) => (
     <SurfaceButton
       key={key}
@@ -168,6 +178,7 @@ export default function OnDemandActivity({
         <span className={s.formatName}>{label}</span>
         <span className={s.formatHint}>{hint}</span>
       </span>
+      <span className={s.indicator} data-multi={extra.multi || undefined} aria-hidden="true" />
     </SurfaceButton>
   );
   const formId = useId();
@@ -206,10 +217,28 @@ export default function OnDemandActivity({
         onClose={close}
         actions={
       <div className={s.launchBar}>
-        <span className={s.summary} aria-live="polite">
-          <span className={t.label}>Votre parenthèse du jour</span>
-          <span className={t.body}>
-            {skillNames[skill]} · {level} · {minutes} min
+        <span className={s.summary} aria-live="polite" aria-label={`Votre parenthèse du jour : ${skillNames[skill]}, ${selectedFormat}, ${level}, ${minutes} min`}>
+          <SkillMark skill={skill as SkillId} size="md" />
+          <span className={s.summaryText} aria-hidden="true">
+            <span className={s.summaryName}>
+              {skillNames[skill]} · {selectedFormat}
+            </span>
+            <span className={s.summaryMarks}>
+              <span className={s.summaryMark}>
+                <LevelIcon size={iconSize.sm} />
+                {level}
+              </span>
+              <span className={s.summaryMark}>
+                <DurationIcon size={iconSize.sm} />
+                {minutes} min
+              </span>
+              {skill === "listening" && (
+                <span className={s.summaryMark}>
+                  <SearchIcon size={iconSize.sm} />
+                  {listeningObjectives.length} objectif{listeningObjectives.length > 1 ? "s" : ""}
+                </span>
+              )}
+            </span>
           </span>
         </span>
         <span className={s.footerActions}>
@@ -219,7 +248,7 @@ export default function OnDemandActivity({
             </ControlButton>
           )}
           {step === 1 ? (
-            <ControlButton key="continue" variant="primary" size="row" icon={<ContinueIcon size={iconSize.md} />} onClick={() => setStep(2)}>
+            <ControlButton key="continue" variant="primary" size="row" className={s.launch} icon={<ContinueIcon size={iconSize.md} />} onClick={() => setStep(2)}>
               Continuer
             </ControlButton>
           ) : (
@@ -228,6 +257,7 @@ export default function OnDemandActivity({
               type="submit"
               form={formId}
               variant="primary"
+              className={s.launch}
               size="row"
               disabled={busy}
               icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : <ContinueIcon size={iconSize.md} />}
@@ -238,12 +268,11 @@ export default function OnDemandActivity({
         </span>
       </div>
         }
-        className={s.dialog}
+        className={`${s.dialog} ${s[`tone_${skill}`] || ""}`}
       >
         <form
           id={formId}
           className={s.form}
-          style={{ "--activity-color": skillColorFor(skill) } as CSSProperties}
           onChange={() => {
             requestId.current = null;
           }}
@@ -333,30 +362,20 @@ export default function OnDemandActivity({
               if ((event.target as Element).closest("button")) requestId.current = null;
             }}
           >
-            <div role="group" aria-label="Compétence" className={s.skills} hidden={step !== 1}>
-              {(
-                [
-                  { id: "grammar", hint: "Les règles en action" },
-                  { id: "vocabulary", hint: "Des mots à réutiliser" },
-                  { id: "reading", hint: "Lire et comprendre" },
-                  { id: "listening", hint: "Écouter et comprendre" },
-                  { id: "writing", hint: "Les tâches d’examen" },
-                  { id: "speaking", hint: "Apprendre quoi dire" },
-                ] as { id: SkillId; hint: string }[]
-              ).map(({ id, hint }) => (
-                <SurfaceButton
-                  key={id}
-                  className={`${s.skill} ${skill === id ? s.selected : ""}`}
-                  data-skill={id}
-                  aria-pressed={skill === id}
-                  aria-label={`${skillNames[id]} ${hint}`}
-                  onClick={() => setSkill(id)}
-                >
-                  <SkillMark skill={id} size="sm" />
-                  <span className={s.skillName}>{skillNames[id]}</span>
-                  <span className={s.skillHint}>{hint}</span>
-                </SurfaceButton>
-              ))}
+            <div className={s.skillsBlock} hidden={step !== 1}>
+              <div role="group" aria-label="Compétence" className={s.chips}>
+                {skillChoices.map(({ id, hint }) => (
+                  <Chip
+                    key={id}
+                    selected={skill === id}
+                    aria-label={`${skillNames[id]} ${hint}`}
+                    icon={<SkillMark skill={id} size="sm" />}
+                    onClick={() => setSkill(id)}
+                  >
+                    {skillNames[id]}
+                  </Chip>
+                ))}
+              </div>
             </div>
             {/* The chosen tile names the competence; its choices follow (Écoute's two per row). */}
             <div className={`${s.workspace} motion-fade-in`} hidden={step !== 1} key={skill} data-skill={skill}>
@@ -368,7 +387,7 @@ export default function OnDemandActivity({
                       { id: "dialogue", Icon: ConversationIcon, label: "Conversation", hint: "Un échange entre plusieurs personnes" },
                       { id: "news", Icon: NewsIcon, label: "Bulletin d’actualité", hint: "Un fait réel, récent ou archivé, raconté simplement" },
                       { id: "explainer", Icon: LessonIcon, label: "Comprendre un sujet", hint: "On explique un sujet réel, comment et pourquoi" },
-                      { id: "argument", Icon: ArgumentIcon, label: "Point de vue argumenté", hint: "Un avis, ses raisons et une réponse à ceux qui pensent autrement" },
+                      { id: "argument", Icon: ArgumentIcon, label: "Point de vue argumenté", hint: "Un avis, ses raisons et une réponse aux objections" },
                     ].map((item) =>
                       formatRow(item.id, item.Icon, item.label, item.hint, listeningPresentation === item.id, () => {
                         setListeningPresentation(item.id);
@@ -493,7 +512,7 @@ export default function OnDemandActivity({
                           else if (skill === "reading") setReadingCount(count as 1 | 2);
                           else setFormat(id);
                         },
-                        { disabled: unfit, title: mismatch },
+                        { disabled: unfit, title: mismatch, multi: skill === "listening" },
                       );
                     })}
                   </div>

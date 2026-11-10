@@ -381,6 +381,7 @@ export default function ActivityCollection({
           ) : (
             <ControlButton
               variant="icon"
+              size="row"
               className={task.activity.checked ? s.rowQuiet : s.rowRound}
               tooltip={launch}
               aria-label={`${launch} : ${title}`}
@@ -430,6 +431,7 @@ export default function ActivityCollection({
       <div className={s.bar}>
         <Tabs<Range>
           label="Date et statut"
+          size="row"
           className={s.ranges}
           value={range}
           onChange={filter(setRange)}
@@ -490,6 +492,7 @@ export default function ActivityCollection({
           </ControlGroup>
           <Tabs<"cards" | "list">
             label="Affichage"
+            size="row"
             value={view}
             onChange={setLayout}
             items={[
