@@ -146,7 +146,7 @@ export function buildTutorPrompt(input: TutorPromptInput) {
     past.length ? `Conversation jusqu'ici :\n<donnees>\n${past.join("\n")}\n</donnees>` : "",
     past.length
       ? ""
-      : `Premier message de la conversation : ajoute aussi "title", un titre court en français (3 à 6 mots, sans guillemets) qui nomme le sujet, par exemple "Le subjonctif après bien que".`,
+      : `Premier message de la conversation : l'objet JSON doit aussi avoir le champ "title" (obligatoire) : {"title":"...","parts":[...],"next":{...}}, un titre court en français, 3 à 6 mots, sans guillemets, qui nomme le sujet, par exemple "Le subjonctif après bien que" ou "Lettre de remboursement".`,
     `Dernier message de l'apprenant :\n<donnees>\n${message}\n</donnees>`,
     input.depth && input.depth !== "normal" ? `Rappel : ${input.depth === "fast" ? "mode rapide, réponse très courte" : "mode détaillé, réponse complète et longue"}.` : "",
     `Réponds maintenant, par l'objet JSON seul.`,

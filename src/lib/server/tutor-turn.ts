@@ -6,7 +6,8 @@ import { classifyTutorFailure, tutorErrorResponse, TutorError } from "@/lib/tuto
 import { buildTutorPrompt, FORM_LIMITS, replyLimits } from "@/lib/tutor/prompt";
 import { checkReplyQuizzes, withinLimit, type QuizCallPurpose } from "@/lib/tutor/quiz-check";
 import { askForReply } from "@/lib/tutor/reply";
-import { readTitle, tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
+import { conversationTitle, readTitle, tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
+import type { TutorPart } from "@/lib/tutor/parts";
 import { nextFor } from "@/lib/tutor/suggestions";
 import { readTutorSnapshot } from "./tutor-snapshot";
 import { conversationExists, findSavedTurn, recentTurns, saveTurn } from "./tutor-store";
@@ -116,7 +117,8 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     text: input.text,
     parts,
     next,
-    title: input.conversationId ? null : readTitle(raw),
+    // The tutor's own title; failing that, its French version of a message written in another language.
+    title: input.conversationId ? null : (readTitle(raw) ?? frenchTitle(parts)),
     attached: attachedLabels(input.context, sections),
     hadImage: !!input.image,
   });
@@ -142,6 +144,11 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
       },
     },
   };
+}
+
+function frenchTitle(parts: readonly TutorPart[]) {
+  const rephrase = parts.find((part) => part.kind === "rephrase");
+  return rephrase?.kind === "rephrase" ? conversationTitle(rephrase.french.replace(/[«»]/gu, "").replace(/[.!?]+$/u, "")) : null;
 }
 
 /** The route's half: every failure leaves as a typed value, with its cause kept in the log only. */

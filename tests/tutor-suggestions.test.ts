@@ -375,3 +375,10 @@ test("a new conversation takes the tutor's short French title, from the same cal
   const plain = await runTutorTurn(input({ text: "how do you say hello" }), async () => JSON.stringify({ parts: [{ kind: "text", text: "Bonjour." }] }));
   assert.equal(plain.title, "how do you say hello");
 });
+
+test("with no title from the tutor, a message in English is named by its French version", async () => {
+  const reply = await runTutorTurn(input({ text: "give me conjugation for 4 verbs" }), async () =>
+    JSON.stringify({ parts: [{ kind: "rephrase", french: "Donnez-moi la conjugaison de quatre verbes." }, { kind: "text", text: "Voici." }] }),
+  );
+  assert.equal(reply.title, "Donnez-moi la conjugaison de quatre verbes");
+});
