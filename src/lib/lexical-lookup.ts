@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { normalizeWord } from "./vocabulary";
 import {
   lexicalMatches,
   validatedFormMatches,
@@ -78,6 +79,20 @@ async function savedWords(cached: boolean) {
 export function forgetSavedWordSnapshot() {
   snapshot = undefined;
 }
+/**
+ * A family entry already turned into its own card, found by its key. Hover uses it instead of
+ * rebuilding the whole catalog to make the card again, which took about half a second.
+ */
+async function madeFromFamily(entry: CatalogEntry) {
+  const key = normalizeWord(entry.french);
+  const rows = await db.vocabularyItem.findMany({
+    where: { normalizedKey: { in: [key, `${key}::${entry.partOfSpeech}`] } },
+  });
+  return (
+    rows.find((row) => row.partOfSpeech === entry.partOfSpeech) ||
+    rows.find((row) => !row.partOfSpeech || !entry.partOfSpeech)
+  );
+}
 export async function findSavedLexicalMatches(
   query: string,
   partOfSpeech?: string,
@@ -106,7 +121,8 @@ export async function findSavedLexicalMatches(
       if (seen.has(identity)) continue;
       seen.add(identity);
       const word = entry.parentId
-        ? await reuseVocabularyCard(entry.french, entry.partOfSpeech)
+        ? ((cached && (await madeFromFamily(entry))) ||
+          (await reuseVocabularyCard(entry.french, entry.partOfSpeech)))
         : words.find((row) => row.id === entry.id);
       if (word) matches.set(word.id, word);
     }
