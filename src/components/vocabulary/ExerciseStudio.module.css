@@ -57,9 +57,14 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.formats [role="checkbox"] {
+/* The formats are pills at the row height like every control (12.9), not 64px tiles. */
+.formats [role="checkbox"][role] {
   width: 100%;
-  min-height: 64px;
+  min-height: var(--control-row-h);
+  height: var(--control-row-h);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .preferences {
   display: grid;

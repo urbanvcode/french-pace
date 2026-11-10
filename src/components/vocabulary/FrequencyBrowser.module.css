@@ -152,3 +152,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Quiet text straight on the wash, nearer the ink to keep 4.5 at the wash's strongest. */
+.pager .muted,
+.source {
+  color: color-mix(in srgb, var(--ink) 55%, var(--ink-muted));
+}

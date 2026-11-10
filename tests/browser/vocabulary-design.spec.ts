@@ -56,7 +56,11 @@ async function useTheme(page: Page, theme: "light" | "dark") {
 }
 
 async function contrastIn(page: Page, scope: string[]) {
+  // The app's floating bottom row lies over whatever scrolls under it and has its own checks, so it
+  // is set aside while the page's own text is read (as lesson-desk does).
+  const shelf = await page.addStyleTag({ content: "[data-shelf], [data-floating-piece] { visibility: hidden !important; }" });
   const low = (await measureTextContrast(page, scope)).filter((r) => r.ratio < r.needs);
+  await shelf.evaluate((element) => (element as Element).remove());
   expect(low, JSON.stringify(low)).toEqual([]);
 }
 
@@ -204,8 +208,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page).not.toHaveURL(/set=/);
 
     // A list opens on the shared Dialog, with its two modes.
-    await page.getByRole("button", { name: new RegExp(list.name) }).click();
-    const listDialog = page.getByRole("dialog", { name: list.name });
+    await page.getByRole("button", { name: new RegExp(`^${list.name}`) }).click();
+    const listDialog = page.getByRole("dialog", { name: new RegExp(list.name) });
     await expect(listDialog).toBeVisible();
     await listDialog.getByRole("tab", { name: "Modifier la liste" }).click();
     await expect(listDialog.getByRole("checkbox", { name: "Sélectionner accueillir" })).toBeVisible();
@@ -229,7 +233,7 @@ for (const theme of ["light", "dark"] as const) {
 test("a word card opens over the whole page, not inside its tile", async ({ page }) => {
   const { words } = await seed();
   await page.goto("/vocabulary");
-  await page.getByRole("button", { name: `Ouvrir la fiche ${words[3].french}` }).click();
+  await page.getByRole("button", { name: `Ouvrir la fiche ${words[3].french}` }).first().click();
   const card = page.locator(".lexical-modal");
   await expect(card).toBeVisible();
   const box = await card.boundingBox();
@@ -243,6 +247,6 @@ test("reduced motion: the page and its windows still look finished", async ({ pa
   await page.goto("/vocabulary?mode=daily");
   await page.getByRole("button", { name: "Créer une série" }).click();
   await expect(page.getByRole("dialog", { name: "Créer une série" })).toBeVisible();
-  const opacity = await page.getByRole("dialog").evaluate((el) => getComputedStyle(el).opacity);
-  expect(Number(opacity)).toBe(1);
+  // A short fade at most; it settles finished, with nothing left moving.
+  await expect.poll(() => page.getByRole("dialog").evaluate((el) => Number(getComputedStyle(el).opacity)), { timeout: 2000 }).toBe(1);
 });

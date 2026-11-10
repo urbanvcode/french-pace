@@ -1626,7 +1626,10 @@ export default function DailyWords({
           </Surface>
           <Dialog
             open={creating}
-            onClose={() => setCreating(false)}
+            onClose={() => {
+              setCreating(false);
+              setBrowsing(false);
+            }}
             size="large"
             closeButton
             scrollBody

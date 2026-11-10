@@ -25,7 +25,8 @@ export type ConformanceState = {
 export type Violation = { state: string; rule: string; what: string };
 
 // AnswerRow is the quiz's shared answer row (10.2), used by every quiz screen.
-const SHARED = /(ControlButton|Chip|Tabs|SurfaceButton|ChoiceCards|Dialog|AnswerRow)-module__/;
+// VisualOptions is the shared pill choice (12.15: "VisualOptions are pills"), as in ExerciseStudio (12.9).
+const SHARED = /(ControlButton|Chip|Tabs|SurfaceButton|ChoiceCards|Dialog|AnswerRow|VisualOptions)-module__/;
 
 /** Reads the page against the rules, inside `scope` and any open modal dialog. */
 export async function readConformance(page: Page, scope: string[]): Promise<Omit<Violation, "state">[]> {
