@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { skillColors } from "@/lib/skill-appearance";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -8,37 +7,32 @@ import DailyWords from "@/components/vocabulary/DailyWords";
 import WordCard from "@/components/vocabulary/WordCard";
 import { wordDetailsSchema, normalizeWord } from "@/lib/vocabulary";
 import { searchVocabulary } from "@/lib/vocabulary-search";
-import "./workspace.css";
+import PageWash from "@/components/ui/PageWash";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import SkillMark from "@/components/ui/SkillMark";
+import { RowMark } from "@/components/ui/SectionHeading";
+import { ControlLink } from "@/components/ui/ControlButton";
+import t from "@/components/ui/Type.module.css";
 import {
-  ArrowLeft,
-  ArrowDownAZ,
-  ArrowUpAZ,
-  CalendarArrowDown,
-  CalendarArrowUp,
-  ArrowDownUp,
-  BookOpen,
-  BrainCircuit,
-  LibraryBig,
-  Search,
-  Sparkles,
-  WandSparkles,
-  Layers,
-  Compass,
-  Bookmark,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  Star,
-  Check,
-  Filter,
-  Lightbulb,
-  X,
-  RotateCcw,
-  ArrowUpRight,
-} from "lucide-react";
+  BackIcon,
+  CloseIcon,
+  DictionaryIcon,
+  EssentialsIcon,
+  ExpressionIcon,
+  FrequencyIcon,
+  GoIcon,
+  RevisionIcon,
+  SavedWordIcon,
+  SearchIcon,
+  SeriesIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import VocabularyLibraryTabs from "@/components/vocabulary/VocabularyLibraryTabs";
+import v from "./Vocabulary.module.css";
 import CardUpdates from "@/components/vocabulary/CardUpdates";
 import CollectionPagination from "@/components/vocabulary/CollectionPagination";
-import DictionaryFilters from "@/components/vocabulary/DictionaryFilters";
 import DictionaryControls from "@/components/vocabulary/DictionaryControls";
 import DictionaryTable, {
   type DictionaryRow,
@@ -52,7 +46,6 @@ import DictionaryLookup from "@/components/vocabulary/DictionaryLookup";
 import DictionaryLiveSync from "@/components/vocabulary/DictionaryLiveSync";
 import FrequencyBrowser from "@/components/vocabulary/FrequencyBrowser";
 import {
-  PronunciationModeControl,
   PronunciationModeProvider,
 } from "@/components/vocabulary/PronunciationToggle";
 import ExerciseStudio from "@/components/vocabulary/ExerciseStudio";
@@ -65,6 +58,8 @@ import {
 } from "@/lib/vocabulary-themes";
 
 export const dynamic = "force-dynamic";
+
+const order = (n: number) => ({ "--motion-order": n }) as CSSProperties;
 
 function plain(value: string) {
   return value
@@ -562,7 +557,7 @@ export default async function Vocabulary({
                 scroll={false}
                 className="vocabulary-series-back"
               >
-                <ArrowLeft size={14} />{" "}
+                <BackIcon size={iconSize.sm} />{" "}
                 {activityReturn ? "Retour à l’activité" : "Toutes les séries"}
               </Link>
               <span className="eyebrow">
@@ -587,10 +582,10 @@ export default async function Vocabulary({
               className="vocabulary-series-close"
               aria-label="Fermer la série"
             >
-              <X size={19} />
+              <CloseIcon size={iconSize.lg} />
             </Link>
             <div className="vocabulary-series-count">
-              <Layers size={16} />
+              <SeriesIcon size={iconSize.md} />
               {words.length} mots
               {set && (
                 <div className="series-count-refresh">
@@ -640,41 +635,41 @@ export default async function Vocabulary({
       </div>
     ) : null;
   return (
-    <div
-      className="vocabulary-workspace"
-      style={
-        {
-          "--vocab-accent": skillColors.vocabulary,
-          "--skill-reading": "#484850",
-        } as CSSProperties
-      }
-    >
-      <div className="page-heading row between align-center">
-        <div>
-          <span className="eyebrow">LES MOTS OUVRENT DES PORTES</span>
-          <h1>Vocabulaire</h1>
-          <p className="muted">
+    <div className={v.page} data-page="vocabulary" data-skill="vocabulary">
+      <PageWash skill="vocabulary" />
+      <header className={`${v.head} motion-enter`} style={order(0)}>
+        <div className={v.headText}>
+          <span className={v.headLabel}>
+            <SkillMark skill="vocabulary" size="md" />
+            <span className={t.label}>Les mots ouvrent des portes</span>
+          </span>
+          <h1 className={t.pageTitle}>Vocabulaire</h1>
+          <p className={`${t.body} ${v.lede}`}>
             Découvrez, comprenez, utilisez et retenez les mots dans leur
             contexte authentique.
           </p>
         </div>
-        <Link
-          href="/flashcards"
-          className="vocabulary-review-link app-tooltip-trigger"
+        <Surface
+          as={SurfaceButton}
+          {...({ href: "/flashcards" } as Record<string, string>)}
+          material="panel"
+          padding="none"
+          className={`${v.review} motion-lift`}
           aria-label={`${due} mots à réviser`}
-          data-tooltip="Réviser mes mots"
         >
-          <span>
-            <RotateCcw size={21} />
+          <RowMark icon={RevisionIcon} tone="vocabulary" size="lg" />
+          <span className={v.reviewText}>
+            <span className={v.reviewCount}>{due}</span>
+            <span className={t.meta}>à réviser</span>
           </span>
-          <b>{due}</b>
-          <small>à réviser</small>
-          <ArrowUpRight size={16} />
-        </Link>
-      </div>
+          <span className={v.round} aria-hidden="true">
+            <GoIcon size={iconSize.md} />
+          </span>
+        </Surface>
+      </header>
 
       <nav
-        className="vocabulary-destinations"
+        className={v.destinations}
         aria-label="Espaces de vocabulaire"
       >
         {[
@@ -682,43 +677,45 @@ export default async function Vocabulary({
             id: "dictionary",
             title: "Dictionnaire & Répertoire",
             text: "Vos mots, leurs nuances",
-            Icon: LibraryBig,
+            Icon: DictionaryIcon,
           },
           {
             id: "daily",
             title: "Créer une série",
             text: "Un sujet, de nouvelles découvertes",
-            Icon: BrainCircuit,
+            Icon: SeriesIcon,
           },
           {
             id: "shortcuts",
             title: "Expressions",
             text: "Le français qui se parle",
-            Icon: Lightbulb,
+            Icon: ExpressionIcon,
           },
           {
             id: "essentials",
             title: "Repères essentiels",
             text: "Les bases à portée de main",
-            Icon: Compass,
+            Icon: EssentialsIcon,
           },
-        ].map(({ id, title, text, Icon }) => (
-          <Link
-            href={`/vocabulary?mode=${id}`}
+        ].map(({ id, title, text, Icon }, index) => (
+          <Surface
+            as={SurfaceButton}
+            {...({ href: `/vocabulary?mode=${id}` } as Record<string, string>)}
             key={id}
+            material="panel"
+            padding="none"
+            tint={activeMode === id ? "vocabulary" : undefined}
             data-destination={id}
             aria-current={activeMode === id ? "page" : undefined}
-            className={activeMode === id ? "active" : ""}
+            className={`${v.destination} motion-enter motion-lift`}
+            style={order(index + 1)}
           >
-            <span className="vocabulary-destination-icon">
-              <Icon size={25} />
+            <RowMark icon={Icon} tone="vocabulary" size="lg" />
+            <span className={v.destinationText}>
+              <span className={v.destinationTitle}>{title}</span>
+              <span className={t.meta}>{text}</span>
             </span>
-            <span>
-              <b>{title}</b>
-              <small>{text}</small>
-            </span>
-            <ArrowUpRight className="vocabulary-destination-arrow" size={16} />
-          </Link>
+          </Surface>
         ))}
       </nav>
 
@@ -744,7 +741,7 @@ export default async function Vocabulary({
           <header>
             <div>
               <Link href="/lessons" className="vocabulary-series-back">
-                <ArrowLeft size={14} /> Mes leçons
+                <BackIcon size={iconSize.sm} /> Mes leçons
               </Link>
               <span className="eyebrow">PARCOURS ENREGISTRÉ</span>
               <h2>{pack.title}</h2>
@@ -754,7 +751,7 @@ export default async function Vocabulary({
               </p>
             </div>
             <span className="vocabulary-series-count">
-              <Layers size={16} />
+              <SeriesIcon size={iconSize.md} />
               {words.length} mots
             </span>
           </header>
@@ -809,56 +806,24 @@ export default async function Vocabulary({
         <>
           <DictionaryLiveSync />
           <DictionaryLookup initialQuery={search.q || ""} />
-          <section
-            className="dictionary-hub-nav"
-            aria-label="Dictionnaire et répertoire"
-          >
-            <div className="dictionary-hub-intro">
-              <span className="eyebrow">VOTRE ESPACE DE VOCABULAIRE</span>
-              <h2>
+          <section className={v.hub} aria-label="Dictionnaire et répertoire">
+            <div className={v.hubIntro}>
+              <h2 className={t.panelTitle}>
                 {activeView === "collection"
                   ? "Vos mots enregistrés"
                   : "Le français fréquent"}
               </h2>
-              <p>
+              <p className={`${t.meta} ${v.muted}`}>
                 {activeView === "collection"
                   ? "Retrouvez vos fiches, explorez les mots par catégorie et reprenez votre apprentissage."
                   : "Explorez les mots les plus utiles et ajoutez ceux que vous souhaitez apprendre."}
               </p>
             </div>
-            <div className="dictionary-hub-actions">
-              <nav
-                className="dictionary-hub-tabs"
-                aria-label="Choisir une bibliothèque"
-              >
-                <Link
-                  href="/vocabulary?mode=dictionary&view=collection"
-                  className={activeView === "collection" ? "active" : ""}
-                >
-                  <Layers size={16} />
-                  <span>Ma collection</span>
-                  <b>{total}</b>
-                </Link>
-                <Link
-                  href="/vocabulary?mode=dictionary&view=corpus"
-                  className={activeView === "corpus" ? "active" : ""}
-                >
-                  <Compass size={16} />
-                  <span>Répertoire fréquent</span>
-                  <b>{FREQUENCY_WORDS.length.toLocaleString("fr-FR")}</b>
-                </Link>
-              </nav>
-              {activeView === "collection" && (
-                <a
-                  href="/api/anki"
-                  className="dictionary-export app-tooltip-trigger"
-                  aria-label="Exporter ma collection"
-                  data-tooltip="Exporter ma collection"
-                >
-                  <Bookmark size={17} />
-                </a>
-              )}
-            </div>
+            <VocabularyLibraryTabs
+              view={activeView}
+              total={total}
+              frequent={FREQUENCY_WORDS.length}
+            />
           </section>
 
           {/* VIEW A: CORPUS BROWSER */}
@@ -874,102 +839,98 @@ export default async function Vocabulary({
           {/* VIEW B: PERSONAL COLLECTION WITH ADVANCED GRAMMAR & LIFECYCLE FILTERS */}
           {activeView === "collection" && (
             <section
-              className="dictionary-collection"
+              className={v.collection}
               aria-labelledby="dictionary-collection-title"
             >
               <PronunciationModeProvider>
-                <header className="dictionary-collection-heading">
-                  <div>
-                    <span className="eyebrow">MA COLLECTION</span>
-                    <h2 id="dictionary-collection-title">
+                <header className={v.collectionHead}>
+                  <div className={v.collectionTitle}>
+                    <h3
+                      id="dictionary-collection-title"
+                      className={v.collectionName}
+                    >
                       Vos fiches de vocabulaire
-                    </h2>
-                    <p>Chaque mot enregistré, classé et prêt à revoir.</p>
+                    </h3>
+                    <p className={`${t.meta} ${v.muted}`}>
+                      Chaque mot enregistré, classé et prêt à revoir.
+                    </p>
                   </div>
                   <CardUpdates count={matchingCount} />
                 </header>
 
                 <DictionaryControls
-                  cardsOnly
-                  layout={layout}
-                  activeFilters={
-                    [
-                      search.q,
-                      search.pos,
-                      search.theme,
-                      search.level,
-                      search.status,
-                      search.diff,
-                      search.favorite,
-                      search.list,
-                    ].filter(Boolean).length
-                  }
-                >
-                  <DictionaryFilters
-                    values={{
-                      pos: search.pos || "",
-                      theme: search.theme || "",
-                      list: search.list || "",
-                      status: search.status || "",
-                      level: search.level || "",
-                      diff: search.diff || "",
-                      favorite: search.favorite || "",
-                      sort: customTableSort ? "custom" : sort,
-                    }}
-                    categories={[
-                      { value: "", label: "Tous les mots", count: total },
-                      { value: "verbe", label: "Verbes", count: verbCount },
-                      { value: "nom", label: "Noms", count: nounCount },
-                      {
-                        value: "adjectif",
-                        label: "Adjectifs",
-                        count: adjCount,
-                      },
-                      { value: "adverbe", label: "Adverbes", count: advCount },
-                      {
-                        value: "connecteur",
-                        label: "Connecteurs",
-                        count: connCount,
-                      },
-                      {
-                        value: "locution",
-                        label: "Locutions",
-                        count: locutionCount,
-                      },
-                    ]}
-                    themes={VOCABULARY_THEMES.map(({ id, label }) => ({
-                      value: id,
-                      label,
-                      count: vocabularyThemeCounts[id] || 0,
-                    }))}
-                    lists={customLists.map((list) => ({
-                      value: list.id,
-                      label: list.name,
-                      count: list._count.words,
-                    }))}
-                  />
-                </DictionaryControls>
+                  values={{
+                    q: search.q || "",
+                    pos: search.pos || "",
+                    theme: search.theme || "",
+                    list: search.list || "",
+                    status: search.status || "",
+                    level: search.level || "",
+                    diff: search.diff || "",
+                    favorite: search.favorite || "",
+                    sort: customTableSort ? "custom" : sort,
+                  }}
+                  categories={[
+                    { value: "verbe", label: "Verbes", count: verbCount },
+                    { value: "nom", label: "Noms", count: nounCount },
+                    { value: "adjectif", label: "Adjectifs", count: adjCount },
+                    { value: "adverbe", label: "Adverbes", count: advCount },
+                    {
+                      value: "connecteur",
+                      label: "Connecteurs",
+                      count: connCount,
+                    },
+                    {
+                      value: "locution",
+                      label: "Locutions",
+                      count: locutionCount,
+                    },
+                  ]}
+                  themes={VOCABULARY_THEMES.map(({ id, label }) => ({
+                    value: id,
+                    label,
+                    count: vocabularyThemeCounts[id] || 0,
+                  }))}
+                  lists={customLists.map((list) => ({
+                    value: list.id,
+                    label: list.name,
+                    count: list._count.words,
+                  }))}
+                />
                 {/* Search Suggestions */}
                 {!!suggestions.length && (
-                  <div className="search-suggestions">
-                    <WandSparkles size={17} />
-                    <span>
-                      <b>Vouliez-vous dire…</b>
-                      <small>
-                        FrenchPrep a trouvé des mots proches dans votre
-                        collection.
-                      </small>
+                  <Surface
+                    as="div"
+                    material="panel"
+                    padding="none"
+                    className={v.suggestions}
+                  >
+                    <span className={v.suggestionsText}>
+                      <RowMark icon={SearchIcon} tone="vocabulary" />
+                      <span className={v.stack}>
+                        <span className={t.label}>Vouliez-vous dire…</span>
+                        <span className={`${t.meta} ${v.muted}`}>
+                          Des mots proches dans votre collection.
+                        </span>
+                      </span>
                     </span>
-                    {suggestions.map((item) => (
-                      <Link
-                        key={item.french}
-                        href={`/vocabulary?mode=dictionary&q=${encodeURIComponent(item.french)}`}
-                      >
-                        {item.french}
-                        <small>{item.english}</small>
-                      </Link>
-                    ))}
-                  </div>
+                    <span className={v.suggestionLinks}>
+                      {suggestions.map((item) => (
+                        <ControlLink
+                          key={item.french}
+                          size="row"
+                          variant="secondary"
+                          icon={<WordIcon size={iconSize.sm} />}
+                          href={`/vocabulary?mode=dictionary&q=${encodeURIComponent(item.french)}`}
+                        >
+                          <span lang="fr">{item.french}</span>
+                          <span className={v.suggestionEnglish} lang="en">
+                            {item.english}
+                          </span>
+                        </ControlLink>
+                      ))}
+                    </span>
+                  </Surface>
                 )}
 
                 {matchingCount > pageSize && !ids && (
@@ -1007,13 +968,20 @@ export default async function Vocabulary({
                     }))}
                   />
                 ) : (
-                  <div className="word-grid dictionary-collection-grid">
-                    {collectionRows.map((word) => (
-                      <WordCard
+                  <div
+                    className={`word-grid dictionary-collection-grid ${v.grid}`}
+                  >
+                    {collectionRows.map((word, index) => (
+                      <div
                         key={word.id}
-                        initialOpen={search.open === word.id}
-                        word={word}
-                      />
+                        className={`${v.gridItem} motion-enter`}
+                        style={order(Math.min(index, 8))}
+                      >
+                        <WordCard
+                          initialOpen={search.open === word.id}
+                          word={word}
+                        />
+                      </div>
                     ))}
                   </div>
                 )}
@@ -1030,41 +998,43 @@ export default async function Vocabulary({
 
                 {/* Empty state */}
                 {!words.length && (
-                  <div
-                    className="empty"
-                    style={{ textAlign: "center", padding: "2.5rem 1rem" }}
+                  <Surface
+                    as="div"
+                    material="panel"
+                    padding="none"
+                    className={v.empty}
                   >
-                    <Bookmark
-                      size={32}
-                      className="muted"
-                      style={{ margin: "0 auto 0.75rem" }}
-                    />
-                    <h3>
+                    <RowMark icon={SavedWordIcon} tone="vocabulary" size="lg" />
+                    <h3 className={v.emptyTitle}>
                       {search.q
                         ? "Aucun mot de votre collection ne correspond à cette recherche."
                         : total
                           ? "Aucun mot ne correspond à ces filtres."
                           : "Votre collection attend ses premiers mots."}
                     </h3>
-                    <p
-                      className="muted small"
-                      style={{ maxWidth: 450, margin: "0.25rem auto 1rem" }}
-                    >
-                      Explorez le répertoire de mots fréquents ci-dessus ou
-                      générez une nouvelle série thématique du jour.
+                    <p className={`${t.meta} ${v.muted}`}>
+                      Explorez le répertoire de mots fréquents ou créez une
+                      nouvelle série thématique.
                     </p>
-                    <div className="row gap-xs justify-center">
-                      <Link
+                    <span className={v.emptyActions}>
+                      <ControlLink
                         href="/vocabulary?mode=dictionary&view=corpus"
-                        className="button primary"
+                        size="row"
+                        variant="secondary"
+                        icon={<FrequencyIcon size={iconSize.md} />}
                       >
-                        Explorer le répertoire fréquent →
-                      </Link>
-                      <Link href="/vocabulary?mode=daily" className="button">
-                        Créer les mots du jour
-                      </Link>
-                    </div>
-                  </div>
+                        Explorer le répertoire fréquent
+                      </ControlLink>
+                      <ControlLink
+                        href="/vocabulary?mode=daily"
+                        size="row"
+                        variant="secondary"
+                        icon={<SeriesIcon size={iconSize.md} />}
+                      >
+                        Créer une série
+                      </ControlLink>
+                    </span>
+                  </Surface>
                 )}
               </PronunciationModeProvider>
             </section>

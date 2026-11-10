@@ -382,5 +382,144 @@ export const RemoveIcon = Minus;
 export const LoopStartIcon = FlagTriangleLeft;
 export const LoopEndIcon = FlagTriangleRight;
 
+/*
+ * Vocabulary (12.9): the four spaces, the collection's filters and their options. The maps name a
+ * part of speech, a saved word's theme and an essentials category by what it is.
+ */
+import {
+  LibraryBig as VocabDictionary,
+  BookCopy as VocabSeries,
+  Compass as VocabEssentials,
+  Star as VocabStar,
+  StarOff as VocabStarOff,
+  Tags as VocabTags,
+  Feather as VocabFeather,
+  Dumbbell as VocabDumbbell,
+  Gauge as VocabGauge,
+  CalendarArrowDown as VocabNewest,
+  CalendarArrowUp as VocabOldest,
+  ArrowDownAZ as VocabAz,
+  ArrowUpAZ as VocabZa,
+  ChartNoAxesColumnIncreasing as VocabFrequency,
+  LayoutGrid as VocabGrid,
+  Shuffle as VocabShuffle,
+  Shapes as VocabShapes,
+  Languages as VocabLanguages,
+  BookOpen as VocabBookOpen,
+  Type as VocabType,
+  MessageSquare as VocabMessage,
+  Link2 as VocabLink,
+  Layers as VocabLayers,
+  CalendarDays as VocabCalendar,
+  UsersRound as VocabPeople,
+  House as VocabHouse,
+  ShoppingBag as VocabBag,
+  MessageCircleHeart as VocabHeart,
+  BriefcaseBusiness as VocabWork,
+  GraduationCap as VocabStudies,
+  HeartPulse as VocabHealth,
+  TrainFront as VocabTrain,
+  Plane as VocabPlane,
+  Utensils as VocabUtensils,
+  BookOpenText as VocabBookText,
+  Leaf as VocabLeaf,
+  Cpu as VocabTech,
+  Banknote as VocabMoney,
+  ClipboardList as VocabAdmin,
+  Radio as VocabRadio,
+  Smile as VocabSmile,
+  Bookmark as VocabBookmark,
+  Clock3 as VocabClock,
+  CircleCheck as VocabCheck,
+  TriangleAlert as VocabAlert,
+  Hash as VocabHash,
+  Palette as VocabPalette,
+  Ruler as VocabRuler,
+  SpellCheck as VocabSpell,
+  Shirt as VocabShirt,
+  CookingPot as VocabPot,
+  Apple as VocabApple,
+  type LucideIcon as VocabLucideIcon,
+} from "lucide-react";
+/** « Dictionnaire & Répertoire »: the saved words and the frequent words. */
+export const DictionaryIcon = VocabDictionary;
+/** « Créer une série »: a set of new words on one subject. */
+export const SeriesIcon = VocabSeries;
+/** « Repères essentiels »: the basics to find one's way. */
+export const EssentialsIcon = VocabEssentials;
+export const FavoriteIcon = VocabStar;
+export const NotFavoriteIcon = VocabStarOff;
+export const ThemeIcon = VocabTags;
+/** What kind of word it is (verb, noun…). */
+export const WordKindIcon = VocabShapes;
+export const DifficultyIcon = VocabGauge;
+export const EasyIcon = VocabFeather;
+export const HardIcon = VocabDumbbell;
+export const NewestIcon = VocabNewest;
+export const OldestIcon = VocabOldest;
+export const AlphabeticalIcon = VocabAz;
+export const ReverseAlphabeticalIcon = VocabZa;
+/** How common a word is: « Répertoire fréquent », a word's frequency. */
+export const FrequencyIcon = VocabFrequency;
+/** Cards laid out as a grid, beside ListIcon's list. */
+export const GridViewIcon = VocabGrid;
+export const RandomIcon = VocabShuffle;
+/** A word's learning status: to learn, learning, learned, to review. */
+export const learningStatusIcons: Record<string, VocabLucideIcon> = {
+  to_learn: VocabBookmark,
+  learning: VocabClock,
+  mastered: VocabCheck,
+  review: VocabAlert,
+};
+/** A saved word's part of speech, by the database value. */
+export const partOfSpeechIcons: Record<string, VocabLucideIcon> = {
+  verbe: VocabLanguages,
+  nom: VocabBookOpen,
+  adjectif: VocabType,
+  adverbe: VocabMessage,
+  connecteur: VocabLink,
+  locution: VocabLayers,
+};
+/** A saved word's theme, by the id in vocabulary-themes.ts. */
+export const vocabularyThemeIcons: Record<string, VocabLucideIcon> = {
+  daily: VocabCalendar,
+  personal: VocabPeople,
+  housing: VocabHouse,
+  clothing: VocabShirt,
+  relations: VocabHeart,
+  work: VocabWork,
+  studies: VocabStudies,
+  health: VocabHealth,
+  transport: VocabTrain,
+  travel: VocabPlane,
+  food: VocabUtensils,
+  shopping: VocabBag,
+  society: VocabBookText,
+  language: VocabLanguages,
+  nature: VocabLeaf,
+  culture: VocabBookText,
+  technology: VocabTech,
+  finance: VocabMoney,
+  administration: VocabAdmin,
+  media: VocabRadio,
+  emotions: VocabSmile,
+  sports: VocabDumbbell,
+};
+/** An essentials category, by its id in vocabulary-essentials.ts. */
+export const essentialCategoryIcons: Record<string, VocabLucideIcon> = {
+  numbers: VocabHash,
+  dates: VocabClock,
+  space: VocabEssentials,
+  colors: VocabPalette,
+  amounts: VocabRuler,
+  alphabet: VocabSpell,
+  clothing: VocabShirt,
+  kitchen: VocabPot,
+  cooking: VocabUtensils,
+  housing: VocabHouse,
+  home: VocabHouse,
+  food: VocabApple,
+};
+
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

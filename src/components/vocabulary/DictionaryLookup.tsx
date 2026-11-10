@@ -1,18 +1,30 @@
 "use client";
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState, type CSSProperties } from "react";
 import { openWordCard } from "@/lib/open-word-card";
+import Badge from "@/components/ui/Badge";
+import Chip, { ChipRow } from "@/components/ui/Chip";
+import ControlButton from "@/components/ui/ControlButton";
+import Dialog from "@/components/ui/Dialog";
+import SearchField from "@/components/ui/SearchField";
+import { RowMark } from "@/components/ui/SectionHeading";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import t from "@/components/ui/Type.module.css";
 import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  Loader2,
-  Search,
-  Sparkles,
-  Volume2,
-  X,
-} from "lucide-react";
+  ContinueIcon,
+  DictionaryIcon,
+  FrequencyIcon,
+  ListenIcon,
+  LoadingIcon,
+  RestartIcon,
+  RevealIcon,
+  SaveWordIcon,
+  SearchIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { playFrenchAudio } from "@/lib/audioSettings";
@@ -47,8 +59,8 @@ export default function DictionaryLookup({
   initialQuery?: string;
 }) {
   const { provider, ready } = useAIProvider();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
+  const headingId = useId();
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(initialQuery);
   const [searched, setSearched] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,7 +113,7 @@ export default function DictionaryLookup({
       setPrompt("");
       setResponse("");
     }
-    dialog.current?.showModal();
+    setOpen(true);
     try {
       const result = await post("/api/vocabulary/search", {
         query: searchedQuery,
@@ -116,7 +128,7 @@ export default function DictionaryLookup({
       setPrompt("");
       setResponse("");
       if (result.word?.id) {
-        dialog.current?.close();
+        setOpen(false);
         openWordCard(result.word.id);
         window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
         return;
@@ -146,7 +158,7 @@ export default function DictionaryLookup({
         saveWord: preview,
         familyEntries,
       });
-      dialog.current?.close();
+      setOpen(false);
       openWordCard(result.word.id);
       window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
     } catch (e) {
@@ -158,252 +170,284 @@ export default function DictionaryLookup({
     }
   }
   const rank = preview ? frequencyRank(preview.french) : undefined;
+  const close = () => {
+    if (!saving) setOpen(false);
+  };
   return formatQuotedNodes(
-    <section className="dictionary-lookup panel">
-      <div className="dictionary-lookup-copy">
-        <div className="lookup-icon">
-          <Sparkles size={21} />
-        </div>
-        <div>
-          <span className="eyebrow">DICTIONNAIRE INTELLIGENT</span>
-          <h2>Quel mot cherchez-vous ?</h2>
-          <p>
+    <Surface
+      as="section"
+      material="panel"
+      padding="none"
+      tint="vocabulary"
+      className={`${styles.panel} motion-enter`}
+      style={{ "--motion-order": 5 } as CSSProperties}
+      aria-labelledby={headingId}
+    >
+      <div className={styles.copy}>
+        <RowMark icon={DictionaryIcon} tone="vocabulary" size="lg" />
+        <div className={styles.copyText}>
+          <h2 id={headingId} className={t.panelTitle}>
+            Quel mot cherchez-vous ?
+          </h2>
+          <p className={`${t.meta} ${styles.muted}`}>
             Entrez un mot, une forme conjuguée ou une orthographe approximative.
             Découvrez son sens et les mots proches.
           </p>
         </div>
       </div>
       <form
-        className="dictionary-search-box"
+        className={styles.search}
         onSubmit={(e) => {
           e.preventDefault();
           void lookup();
         }}
       >
-        <Search size={20} />
-        <input
-          aria-label="Mot à chercher"
+        <SearchField
+          label="Mot à chercher"
           maxLength={100}
           value={query}
           onChange={(e) => updateQuery(e.target.value)}
           placeholder="Ex. accueillir, démarche, se débrouiller…"
-        />
-        <button
-          className="button primary dictionary-lookup-button app-tooltip-trigger"
-          aria-label={busy ? "Recherche…" : "Rechercher"}
-          data-tooltip="Rechercher un mot"
-          disabled={!ready || busy || !query.trim()}
+          className={styles.field}
         >
-          {busy ? (
+          <ControlButton
+            type="submit"
+            variant="icon"
+            size="row"
+            tooltip={busy ? "Recherche…" : "Rechercher un mot"}
+            aria-label={busy ? "Recherche…" : "Rechercher"}
+            className={styles.go}
+            disabled={!ready || busy || !query.trim()}
+          >
+            {busy ? (
+              <LoadingIcon size={iconSize.md} className="motion-turn" />
+            ) : (
+              <ContinueIcon size={iconSize.md} />
+            )}
+          </ControlButton>
+        </SearchField>
+      </form>
+      <ChipRow label="Idées de recherche" className={styles.examples}>
+        <span className={`${t.meta} ${styles.muted}`}>Idées de recherche</span>
+        {["accueillir", "démarche", "pourtant", "se débrouiller"].map((item) => (
+          <Chip
+            key={item}
+            lang="fr"
+            selected={query === item}
+            icon={<WordIcon size={iconSize.sm} aria-hidden="true" />}
+            onClick={() => updateQuery(item)}
+          >
+            {item}
+          </Chip>
+        ))}
+      </ChipRow>
+      <Dialog
+        open={open}
+        onClose={close}
+        dismissible={!saving}
+        size="wide"
+        closeButton
+        scrollBody
+        className={styles.dialog}
+        icon={<RowMark icon={busy ? SearchIcon : WordIcon} tone="vocabulary" size="lg" />}
+        title={
+          busy ? (
+            <>Un instant, on explore « {searched} »</>
+          ) : preview ? (
+            <span lang="fr">{preview.french}</span>
+          ) : prompt ? (
+            "Préparez votre aperçu"
+          ) : (
+            "La recherche n’a pas abouti"
+          )
+        }
+        description={
+          busy
+            ? "Recherche du mot, de son sens et de ses usages."
+            : preview
+              ? <span lang="en">{preview.english}</span>
+              : undefined
+        }
+        actions={
+          !busy && preview ? (
             <>
-              <Loader2 size={16} className={styles.spin} />
+              <span className={`${t.meta} ${styles.muted}`}>
+                Un nouveau mot à faire vôtre.
+              </span>
+              <ControlButton
+                variant="primary"
+                size="comfortable"
+                disabled={saving}
+                icon={
+                  saving ? (
+                    <LoadingIcon size={iconSize.md} className="motion-turn" />
+                  ) : (
+                    <SaveWordIcon size={iconSize.md} />
+                  )
+                }
+                onClick={() => void save()}
+              >
+                {saving ? "Enregistrement…" : "Ajouter à ma collection"}
+              </ControlButton>
             </>
+          ) : error && !preview && !busy ? (
+            <ControlButton
+              variant="secondary"
+              size="comfortable"
+              icon={<RestartIcon size={iconSize.md} />}
+              onClick={() => void lookup(searched)}
+            >
+              Réessayer
+            </ControlButton>
+          ) : undefined
+        }
+      >
+        <div className={styles.body}>
+          {busy ? (
+            <div className={styles.loading}>
+              <VocabularyProgress
+                busy
+                label="Recherche et préparation de la fiche…"
+              />
+            </div>
           ) : (
             <>
-              <ArrowRight size={18} />
-            </>
-          )}
-        </button>
-      </form>
-      <div className="lookup-examples">
-        <span>Idées de recherche</span>
-        {["accueillir", "démarche", "pourtant", "se débrouiller"].map(
-          (item) => (
-            <button key={item} onClick={() => updateQuery(item)}>
-              {item}
-            </button>
-          ),
-        )}
-      </div>
-      <dialog
-        ref={dialog}
-        className={styles.dialog}
-        aria-labelledby={titleId}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
-        }}
-      >
-        <div className={styles.shell}>
-          <header className={styles.top}>
-            <span>
-              <Sparkles size={16} /> EXPLORER UN MOT
-            </span>
-            <button
-              autoFocus
-              aria-label="Fermer l’aperçu"
-              onClick={() => dialog.current?.close()}
-            >
-              <X size={20} />
-            </button>
-          </header>
-          <div className={styles.body}>
-            {busy ? (
-              <div className={styles.loading} role="status">
-                <div className={styles.orbit}>
-                  <Search size={30} />
-                  <span />
-                </div>
-                <span className={styles.eyebrow}>UN INSTANT, ON EXPLORE…</span>
-                <h2 id={titleId}>« {searched} »</h2>
-                <p>Recherche du mot, de son sens et de ses usages.</p>
-                <VocabularyProgress
-                  busy
-                  label="Recherche et préparation de la fiche…"
-                />
-                <div className={styles.skeleton} />
-                <div className={styles.skeleton} />
-              </div>
-            ) : (
-              <>
-                {preview ? (
-                  <>
-                    <div className={styles.badges}>
-                      <span>
-                        <BookOpen size={13} /> Nouveau dans votre collection
-                      </span>
-                      <span>{preview.cefrLevel}</span>
-                      {rank && <span>{frequencyLabel(rank)}</span>}
-                    </div>
-                    {correctedFrom && (
-                      <div className={styles.correction}>
-                        <Sparkles size={18} />
-                        <div>
-                          <strong>
-                            Vous vouliez dire « {preview.french} » ?
-                          </strong>
-                          <p>
-                            Suggestion pour « {correctedFrom} ». Vérifiez le
-                            sens ci-dessous.
-                          </p>
-                        </div>
-                      </div>
+              {preview && (
+                <>
+                  <div className={styles.badges}>
+                    <Badge tone="word" icon={<SaveWordIcon size={iconSize.xs} aria-hidden="true" />}>
+                      Nouveau dans votre collection
+                    </Badge>
+                    <Badge>{preview.cefrLevel}</Badge>
+                    {rank && (
+                      <Badge icon={<FrequencyIcon size={iconSize.xs} aria-hidden="true" />}>
+                        {frequencyLabel(rank)}
+                      </Badge>
                     )}
-                    <div className={styles.wordHeading}>
-                      <div>
-                        <h2 id={titleId} lang="fr">
-                          {preview.french}
-                        </h2>
-                        <p lang="en">{preview.english}</p>
-                      </div>
-                      <button
-                        className={styles.audio}
-                        aria-label="Écouter le mot"
-                        onClick={() =>
-                          void playFrenchAudio(preview.french, { source: { title: "Dictionnaire" } }).catch((e) =>
-                            setError(
-                              e instanceof Error
-                                ? e.message
-                                : "Lecture audio impossible.",
-                            ),
-                          )
-                        }
-                      >
-                        <Volume2 size={22} />
-                      </button>
+                    <ControlButton
+                      variant="icon"
+                      size="row"
+                      tooltip="Écouter le mot"
+                      aria-label="Écouter le mot"
+                      className={styles.listen}
+                      onClick={() =>
+                        void playFrenchAudio(preview.french, {
+                          source: { title: "Dictionnaire" },
+                        }).catch((e) =>
+                          setError(
+                            e instanceof Error
+                              ? e.message
+                              : "Lecture audio impossible.",
+                          ),
+                        )
+                      }
+                    >
+                      <ListenIcon size={iconSize.md} />
+                    </ControlButton>
+                  </div>
+                  {correctedFrom && (
+                    <div className={styles.correction}>
+                      <SearchIcon size={iconSize.md} aria-hidden="true" />
+                      <span className={styles.stack}>
+                        <span className={t.label}>
+                          Vous vouliez dire « {preview.french} » ?
+                        </span>
+                        <span className={`${t.meta} ${styles.muted}`}>
+                          Suggestion pour « {correctedFrom} ». Vérifiez le sens
+                          ci-dessous.
+                        </span>
+                      </span>
                     </div>
-                    <div className={styles.definition}>
-                      <span className={styles.eyebrow}>LE SENS</span>
-                      <p lang="fr">
-                        <InteractiveText
-                          text={preview.definitionFrench}
-                          clickToOpen
-                        />
-                      </p>
-                    </div>
-                    <div className={styles.examples}>
-                      <span className={styles.eyebrow}>EN QUELQUES MOTS</span>
+                  )}
+                  <section className={styles.section}>
+                    <h3 className={styles.sectionTitle}>Le sens</h3>
+                    <p lang="fr" className={t.body}>
+                      <InteractiveText
+                        text={preview.definitionFrench}
+                        clickToOpen
+                      />
+                    </p>
+                  </section>
+                  <section className={styles.section}>
+                    <h3 className={styles.sectionTitle}>En quelques mots</h3>
+                    <ol className={styles.examples2}>
                       {preview.examples.slice(0, 2).map((example, i) => (
-                        <article key={i}>
-                          <span>{String(i + 1).padStart(2, "0")}</span>
-                          <div>
-                            <p lang="fr">
+                        <li key={i}>
+                          <span className={styles.number} aria-hidden="true">
+                            {i + 1}
+                          </span>
+                          <span className={styles.stack}>
+                            <span lang="fr" className={t.body}>
                               <InteractiveText
                                 text={example.french}
                                 targetWord={preview.french}
                                 clickToOpen
                               />
-                            </p>
-                            <p lang="en">{example.english}</p>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <h2 id={titleId}>
-                    {prompt
-                      ? "Préparez votre aperçu"
-                      : "La recherche n’a pas abouti"}
-                  </h2>
-                )}
-                {prompt && (
-                  <div className={styles.manual}>
-                    <ManualExchange
-                      prompt={prompt}
-                      response={response}
-                      setResponse={setResponse}
-                    />
-                    <button
-                      className="button primary"
-                      disabled={!response || busy}
-                      onClick={() => void lookup(searched, true)}
-                    >
-                      Afficher l’aperçu
-                    </button>
-                  </div>
-                )}
-                {!!suggestions.length && (
-                  <div className={styles.suggestions}>
-                    <span className={styles.eyebrow}>ORTHOGRAPHES PROCHES</span>
-                    <p>Vous pensiez à un autre mot ?</p>
-                    <div>
-                      {suggestions.map((item) => (
-                        <button
-                          key={item.french}
-                          disabled={saving}
-                          onClick={() => {
-                            updateQuery(item.french);
-                            void lookup(item.french);
-                          }}
-                        >
-                          <span>
-                            <strong>{item.french}</strong>
-                            <small>{item.english}</small>
+                            </span>
+                            <span lang="en" className={`${t.meta} ${styles.muted}`}>
+                              {example.english}
+                            </span>
                           </span>
-                          <ArrowRight size={15} />
-                        </button>
+                        </li>
                       ))}
-                    </div>
+                    </ol>
+                  </section>
+                </>
+              )}
+              {prompt && (
+                <div className={styles.manual}>
+                  <ManualExchange
+                    prompt={prompt}
+                    response={response}
+                    setResponse={setResponse}
+                  />
+                  <ControlButton
+                    variant="primary"
+                    size="comfortable"
+                    icon={<RevealIcon size={iconSize.md} />}
+                    disabled={!response || busy}
+                    onClick={() => void lookup(searched, true)}
+                  >
+                    Afficher l’aperçu
+                  </ControlButton>
+                </div>
+              )}
+              {!!suggestions.length && (
+                <section className={styles.section}>
+                  <h3 className={styles.sectionTitle}>Orthographes proches</h3>
+                  <p className={`${t.meta} ${styles.muted}`}>
+                    Vous pensiez à un autre mot ?
+                  </p>
+                  <div className={styles.near}>
+                    {suggestions.map((item) => (
+                      <SurfaceButton
+                        key={item.french}
+                        className={styles.nearRow}
+                        disabled={saving}
+                        onClick={() => {
+                          updateQuery(item.french);
+                          void lookup(item.french);
+                        }}
+                      >
+                        <span className={styles.stack}>
+                          <span lang="fr" className={styles.nearWord}>
+                            {item.french}
+                          </span>
+                          <span lang="en" className={`${t.meta} ${styles.muted}`}>
+                            {item.english}
+                          </span>
+                        </span>
+                        <ContinueIcon size={iconSize.md} aria-hidden="true" />
+                      </SurfaceButton>
+                    ))}
                   </div>
-                )}
-              </>
-            )}
-            <ErrorMessage message={error} />
-            {error && !preview && !busy && (
-              <button className="button" onClick={() => void lookup(searched)}>
-                Réessayer
-              </button>
-            )}
-          </div>
-          {!busy && preview && (
-            <footer className={styles.footer}>
-              <span>Un nouveau mot à faire vôtre.</span>
-              <button
-                className="button primary"
-                disabled={saving}
-                onClick={() => void save()}
-              >
-                {saving ? (
-                  <Loader2 size={16} className={styles.spin} />
-                ) : (
-                  <Check size={16} />
-                )}
-                {saving ? "Enregistrement…" : "Ajouter à ma collection"}
-              </button>
-            </footer>
+                </section>
+              )}
+            </>
           )}
+          <ErrorMessage message={error} />
         </div>
-      </dialog>
-    </section>,
+      </Dialog>
+    </Surface>,
   );
 }
