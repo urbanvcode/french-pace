@@ -40,19 +40,19 @@
 [data-status="recording"] .halo {
   opacity: 1;
 }
-.mic.mic {
+.mic.mic.mic {
   position: relative;
   border-color: transparent;
   background: var(--rec-accent);
   color: var(--on-skill);
   box-shadow: var(--shadow-control);
 }
-.mic.mic:hover:not(:disabled) {
+.mic.mic.mic:hover:not(:disabled) {
   border-color: transparent;
   background: color-mix(in srgb, var(--rec-accent) 86%, var(--ink));
   color: var(--on-skill);
 }
-.mic.mic:disabled {
+.mic.mic.mic:disabled {
   opacity: 1;
   background: color-mix(in srgb, var(--rec-accent) 40%, var(--surface-card));
 }

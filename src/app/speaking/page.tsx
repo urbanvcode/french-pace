@@ -22,9 +22,11 @@ export const dynamic = "force-dynamic";
 export default async function SpeakingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; promptId?: string }>;
+  searchParams: Promise<{ mode?: string; promptId?: string; talk?: string }>;
 }) {
   const search = await searchParams;
+  // The conversation's arrangement while the user compares three (12.8).
+  const talk = search.talk === "columns" || search.talk === "popups" ? search.talk : "rail";
   if (search.mode === "script") {
     const schedule = await db.studySchedule.findFirst({
       where: { active: true },
@@ -204,11 +206,10 @@ export default async function SpeakingPage({
               </span>
             </span>
           </header>
-          {/* FreeFlowConversation is rebuilt in 12.7. */}
-          <FreeFlowConversation />
+          <FreeFlowConversation arrangement={talk} />
         </>
       ) : task ? (
-        <SpeakingLessonSession task={task} />
+        <SpeakingLessonSession task={task} arrangement={talk} />
       ) : (
         <>
           <Surface as="header" material="panel" padding="none" tint="speaking" className={`${s.lessonsHead} motion-enter`}>

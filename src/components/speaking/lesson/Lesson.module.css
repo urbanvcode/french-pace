@@ -250,6 +250,13 @@
 .stagePanel.stagePanel {
   border-radius: var(--r-xl);
 }
+.bare {
+  display: grid;
+  min-width: 0;
+}
+.bare .speakHead {
+  padding: 0 var(--space-2);
+}
 .stageBody {
   display: grid;
   gap: var(--space-5);
@@ -268,63 +275,8 @@
   gap: var(--space-4);
   min-width: 0;
 }
-.rail.rail {
-  display: grid;
-  border-radius: var(--r-xl);
-}
 .railGrid[data-rail="closed"] {
   grid-template-columns: minmax(0, 1fr);
-}
-/* One section open at a time; its name is on its toggle (as 12.6's activity rail). */
-.railSection + .railSection {
-  border-top: 1px solid var(--line);
-}
-.sectionToggle.sectionToggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3) var(--space-5);
-  color: var(--ink);
-  text-align: start;
-}
-.sectionToggle.sectionToggle:hover {
-  background: var(--surface-soft);
-}
-.railSection:first-child .sectionToggle.sectionToggle {
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
-}
-.railSection:last-child .sectionToggle.sectionToggle[aria-expanded="false"] {
-  border-radius: 0 0 var(--r-xl) var(--r-xl);
-}
-.sectionIcon {
-  display: inline-grid;
-  place-items: center;
-  width: var(--row-mark-size);
-  height: var(--row-mark-size);
-  border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--lesson-accent) 12%, var(--surface-card));
-  color: var(--lesson-accent);
-}
-.sectionName {
-  flex: 1;
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.sectionCount {
-  font-size: var(--type-xs);
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-.sectionChevron {
-  color: var(--ink-muted);
-  transition: transform var(--motion-base) var(--motion-ease);
-}
-[aria-expanded="true"] > .sectionChevron {
-  transform: rotate(180deg);
-}
-.sectionBody {
-  padding: 0 var(--space-5) var(--space-5);
 }
 .headRow.headRow {
   display: flex;
@@ -351,10 +303,5 @@
   }
   .head {
     align-items: flex-start;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sectionChevron {
-    transition: none;
   }
 }

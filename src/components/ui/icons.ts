@@ -4,6 +4,12 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  BriefcaseBusiness,
+  Coffee,
+  House,
+  Plane,
+  Shuffle,
+  Utensils,
   CircleCheck,
   GraduationCap,
   Megaphone,
@@ -347,6 +353,14 @@ export const HidePanelIcon = PanelRightClose;
 export const ShowPanelIcon = PanelRightOpen;
 /** Keep a word of the lesson in my vocabulary; once kept it shows SavedWordIcon. */
 export const SaveWordIcon = BookmarkPlus;
+
+/** The conversation's topics (12.8): free talk, daily life, settling in, travel, work, leisure. */
+export const TopicFreeIcon = Shuffle;
+export const TopicDailyIcon = Coffee;
+export const TopicSettleIcon = House;
+export const TopicTravelIcon = Plane;
+export const TopicWorkIcon = BriefcaseBusiness;
+export const TopicLeisureIcon = Utensils;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
