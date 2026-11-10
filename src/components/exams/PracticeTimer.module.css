@@ -4,8 +4,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-row-h);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  box-sizing: border-box;
+  height: var(--control-row-h);
+  padding: 0 var(--space-1) 0 var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
   background: var(--surface-card);
@@ -14,6 +15,13 @@
     color var(--motion-slow) var(--motion-ease),
     border-color var(--motion-slow) var(--motion-ease),
     background-color var(--motion-slow) var(--motion-ease);
+}
+/* The pause button sits inside the capsule, so the capsule keeps the row's height beside the pills
+ * next to it (12.4: the user disliked a taller clock). */
+.timer > :global(button) {
+  width: calc(var(--control-row-h) - 2 * var(--space-1) - 2px);
+  height: calc(var(--control-row-h) - 2 * var(--space-1) - 2px);
+  min-height: 0;
 }
 .timer:not(:has(button)) {
   padding-right: var(--space-3);

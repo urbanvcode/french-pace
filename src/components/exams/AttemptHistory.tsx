@@ -4,7 +4,9 @@ import { useEffect, useState, type CSSProperties } from "react";
 import Badge from "@/components/ui/Badge";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { Skeleton } from "@/components/ui/Progress";
+import RingMeter from "@/components/ui/RingMeter";
 import Surface from "@/components/ui/Surface";
+import type { SkillId } from "@/lib/skill-appearance";
 import t from "@/components/ui/Type.module.css";
 import {
   CorrectIcon,
@@ -37,12 +39,15 @@ export default function AttemptHistory({
   currentId,
   refreshKey,
   onCurrentDeleted,
+  skill,
 }: {
   reference: string;
   family: "reading" | "competency";
   currentId?: string;
   refreshKey?: string;
   onCurrentDeleted: () => void;
+  /** The competence of this series: a finished attempt then shows its score as a ring of its colour. */
+  skill?: SkillId;
 }) {
   const [attempts, setAttempts] = useState<Attempt[]>([]),
     [busy, setBusy] = useState(""),
@@ -133,6 +138,7 @@ export default function AttemptHistory({
         <ul className={s.list}>
           {attempts.map((a, i) => {
             const done = a.status === "completed";
+            const share = done && skill && a.total ? (a.score ?? 0) / a.total : null;
             return (
               <li
                 key={a.id}
@@ -141,9 +147,15 @@ export default function AttemptHistory({
                 data-current={a.id === currentId || undefined}
                 style={{ "--motion-order": i } as CSSProperties}
               >
-                <span className={s.statusIcon} aria-hidden="true">
-                  {done ? <CorrectIcon size={iconSize.sm} /> : <PlayIcon size={iconSize.sm} />}
-                </span>
+                {share !== null && skill ? (
+                  <RingMeter share={share} tone={skill} size="sm" className={s.ring}>
+                    {Math.round(share * 100)}%
+                  </RingMeter>
+                ) : (
+                  <span className={s.statusIcon} aria-hidden="true">
+                    {done ? <CorrectIcon size={iconSize.sm} /> : <PlayIcon size={iconSize.sm} />}
+                  </span>
+                )}
                 <div className={s.copy}>
                   <span className={s.name}>
                     {a.mode === "simulation"

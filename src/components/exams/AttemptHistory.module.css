@@ -107,3 +107,6 @@
     justify-content: flex-end;
   }
 }
+.ring {
+  flex-shrink: 0;
+}
