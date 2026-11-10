@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import AnswerRow, { type AnswerState } from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
@@ -80,8 +80,41 @@ const partLook = {
 } as const;
 
 /** French the learner can click: the shared word menu, with cited terms emphasised. */
+/**
+ * The word menu splits a cited phrase into word and space pieces, each its own element. This marks
+ * the first and last piece of each run (`data-edge`), so the stylesheet rounds the phrase's two ends
+ * and it reads as one highlight. Runs only when the text changes.
+ */
+function useHighlightEdges(text: string) {
+  const host = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const root = host.current;
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let previous: HTMLElement | null = null;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent) continue;
+      const piece = node.parentElement?.closest<HTMLElement>(".inline-quoted-term") ?? null;
+      if (piece) {
+        piece.removeAttribute("data-edge");
+        if (!previous) piece.dataset.edge = "start";
+      } else if (previous) {
+        previous.dataset.edge = previous.dataset.edge === "start" ? "start end" : "end";
+      }
+      previous = piece;
+    }
+    if (previous) previous.dataset.edge = previous.dataset.edge === "start" ? "start end" : "end";
+  }, [text]);
+  return host;
+}
+
 function Words({ text, context }: { text: string; context?: string }) {
-  return <InteractiveText text={text.replace(/ ([?!:;])/gu, " $1")} contextText={context} />;
+  const host = useHighlightEdges(text);
+  return (
+    <span ref={host} className={s.words}>
+      <InteractiveText text={text.replace(/ ([?!:;])/gu, " $1")} contextText={context} />
+    </span>
+  );
 }
 
 function PartHead({ kind, children }: { kind: keyof typeof partLook; children?: ReactNode }) {

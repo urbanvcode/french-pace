@@ -261,15 +261,32 @@
 
 /* The word an example or a rule's sample is about, cited between « » by the tutor: highlighted in the
  * part's own tone, never green. */
+/* The word menu splits a cited phrase into word and space pieces, each its own element: the pieces
+ * meet with no padding or rounding of their own, and the first and last (`data-edge`, set in
+ * ReplyParts) round the phrase's two ends, so it reads as one rounded highlight. */
+.words {
+  display: contents;
+}
 .exampleText :global(.inline-quoted-term),
 .ruleLine dd :global(.inline-quoted-term) {
-  padding: 0 var(--space-1);
-  border-radius: var(--r-xs);
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
   background: color-mix(in srgb, var(--highlight-tone) calc(var(--tint-share) * 2), transparent);
   color: var(--ink);
   font-weight: 600;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+}
+.exampleText :global(.inline-quoted-term[data-edge~="start"]),
+.ruleLine dd :global(.inline-quoted-term[data-edge~="start"]) {
+  padding-left: var(--space-1);
+  border-top-left-radius: var(--r-xs);
+  border-bottom-left-radius: var(--r-xs);
+}
+.exampleText :global(.inline-quoted-term[data-edge~="end"]),
+.ruleLine dd :global(.inline-quoted-term[data-edge~="end"]) {
+  padding-right: var(--space-1);
+  border-top-right-radius: var(--r-xs);
+  border-bottom-right-radius: var(--r-xs);
 }
 .exampleText {
   --highlight-tone: var(--skill-listening);

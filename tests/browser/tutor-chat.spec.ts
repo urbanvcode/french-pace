@@ -286,3 +286,19 @@ test("a conversation can be renamed from its header and from the history; Escape
   await expect(page.locator("[data-history-row]", { hasText: "Les salutations" })).toBeVisible();
   await expect(head.getByRole("heading", { level: 1 })).toHaveText("Les salutations");
 });
+
+test("a highlighted phrase is one rounded band, and « Bien qu'il » keeps its apostrophe", async ({ page }) => {
+  const conversation = await seed("Surlignage", [
+    {
+      question: "Le subjonctif ?",
+      parts: [{ kind: "rule", title: "Subjonctif", lines: [{ use: "Conjonctions", sample: "« Bien qu'il pleuve », nous sortons." }] }],
+    },
+  ]);
+  await openConversation(page, conversation.id);
+  const sample = page.locator('[data-part="rule"] dd').first();
+  await expect(sample).toHaveText("Bien qu'il pleuve, nous sortons.");
+  const edges = await sample.locator("[data-edge]").evaluateAll((pieces) => pieces.map((piece) => (piece as HTMLElement).dataset.edge));
+  expect(edges).toEqual(["start", "end"]);
+  const inner = await sample.locator(".inline-quoted-term:not([data-edge])").first().evaluate((piece) => getComputedStyle(piece).borderTopLeftRadius);
+  expect(inner).toBe("0px");
+});
