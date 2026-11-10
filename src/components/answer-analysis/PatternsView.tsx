@@ -18,7 +18,7 @@ import {
   ReviewNextIcon,
   iconSize,
 } from "@/components/ui/icons";
-import { misses, type MissedQuestion, type PatternTarget } from "@/lib/quiz/patterns";
+import { isWritingTarget, misses, type MissedQuestion, type PatternTarget } from "@/lib/quiz/patterns";
 import type { PatternsReply } from "@/lib/server/answer-patterns";
 import ResultsChart, { describeGroup } from "./ResultsChart";
 import s from "./PatternsView.module.css";
@@ -39,7 +39,9 @@ const shortDate = (iso: string | null) =>
 
 /** « Manquée dans 4 tentatives sur 10 », the part that says how often it comes back. */
 const recurrence = (target: PatternTarget) =>
-  `Manquée dans ${plural(target.missedAttempts, "tentative")} sur ${target.attempts}`;
+  isWritingTarget(target)
+    ? `Dans ${plural(target.missedAttempts, "texte")} sur ${target.attempts}`
+    : `Manquée dans ${plural(target.missedAttempts, "tentative")} sur ${target.attempts}`;
 
 function BackButton() {
   return (
@@ -266,7 +268,7 @@ export default function PatternsView() {
         </Surface>
       ) : (
         <div className={s.body} aria-busy={busy} data-stale={busy || undefined}>
-          {data.attempts === 0 || data.scored === 0 ? (
+          {data.attempts === 0 || (data.scored === 0 && data.writingFaults === 0) ? (
             <Surface padding="regular" className={s.block} data-patterns-empty>
               <p className={s.note}>
                 {data.attempts === 0
@@ -277,8 +279,10 @@ export default function PatternsView() {
           ) : (
             <>
               <p className={s.summary} data-patterns-summary>
-                {plural(data.attempts, "tentative")} · {plural(data.right, "réponse")} {data.right > 1 ? "justes" : "juste"} sur {data.scored}
+                {plural(data.attempts, "tentative")}
+                {data.scored > 0 && ` · ${plural(data.right, "réponse")} ${data.right > 1 ? "justes" : "juste"} sur ${data.scored}`}
                 {data.withoutTarget > 0 && ` · ${plural(data.withoutTarget, "réponse")} sans cible connue`}
+                {data.writingFaults > 0 && ` · ${plural(data.writingFaults, "faute")} d’écriture`}
                 {data.truncated && " · les plus anciennes tentatives ne sont pas comptées"}
               </p>
               {data.targets.length > 0 && (
