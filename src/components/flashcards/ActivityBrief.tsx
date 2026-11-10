@@ -4,10 +4,11 @@ import {
   Target,
   BookOpen,
   ChevronDown,
-  Eye,
-  EyeOff,
 } from "lucide-react";
-import { AddIcon, HintIcon } from "@/components/ui/icons";
+import { AddIcon, HintIcon, MinimizeIcon, RevealIcon, iconSize } from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
+import t from "@/components/ui/Type.module.css";
+
 import TooltipButton from "@/components/ui/TooltipButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { instructionsWithDocument } from "@/lib/schedule/student-copy";
@@ -46,7 +47,7 @@ export default function ActivityBrief({
     <div className={s.brief}>
       <header className={s.briefHeader}>
         <div>
-          <span className={s.eyebrow}>LA PRATIQUE DU JOUR</span>
+          <span className={t.label}>La pratique du jour</span>
           <h3>La consigne</h3>
         </div>
         {suggestedWords && (
@@ -63,16 +64,16 @@ export default function ActivityBrief({
       {brief.turns.length > 0 && (
         <section className={s.document} aria-label="Document du jour">
           <header>
-            <span className={s.eyebrow}>DOCUMENT DU JOUR</span>
-            <button
-              type="button"
-              className={s.documentToggle}
+            <span className={t.label}>Document du jour</span>
+            <ControlButton
+              variant="quiet"
+              size="row"
+              icon={documentHidden ? <RevealIcon size={iconSize.md} /> : <MinimizeIcon size={iconSize.md} />}
               aria-expanded={!documentHidden}
               onClick={() => setDocumentHidden((hidden) => !hidden)}
             >
-              {documentHidden ? <Eye size={15} /> : <EyeOff size={15} />}
               {documentHidden ? "Afficher le document" : "Masquer le document"}
-            </button>
+            </ControlButton>
           </header>
           {documentHidden ? (
             <p className={s.documentHidden}>

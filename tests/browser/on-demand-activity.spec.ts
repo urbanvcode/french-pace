@@ -75,7 +75,7 @@ test("custom activities can be deleted from cards and lists, while planned activ
     .getByRole("button", { name: "Supprimer", exact: true })
     .click();
   await expect(deleteCard).toHaveCount(0);
-  await page.getByRole("button", { name: "Vue liste", exact: true }).click();
+  await page.getByRole("tab", { name: "Vue liste", exact: true }).click();
   await page
     .getByRole("button", {
       name: "Supprimer l’activité personnalisée : custom-list",

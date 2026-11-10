@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumn,
 } from "lucide-react";
 import GenerationSparkles from "@/components/GenerationSparkles";
+import t from "@/components/ui/Type.module.css";
 import s from "./ActivityPreparationProgress.module.css";
 
 export default function ActivityProcessingProgress({
@@ -43,8 +44,8 @@ export default function ActivityProcessingProgress({
         <GenerationSparkles variant="task" />
       </div>
       <div className={s.copy} role="status" aria-live="polite">
-        <span className={s.eyebrow}>
-          {correction ? "UN INSTANT POUR PROGRESSER" : "ON GARDE LE FIL"}
+        <span className={t.label}>
+          {correction ? "Un instant pour progresser" : "On garde le fil"}
         </span>
         <h3>
           {correction

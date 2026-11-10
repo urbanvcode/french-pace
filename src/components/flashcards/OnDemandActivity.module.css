@@ -229,10 +229,10 @@ dialog.dialog[open] {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 10px 0;
+  padding: 10px var(--space-3);
   border: 0;
   border-bottom: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--muted);
   text-align: left;
@@ -293,45 +293,13 @@ dialog.dialog[open] {
   font-size: 10px;
   line-height: 1.5;
 }
+/* The level, time and exam choices are the shared Chip (12.15). */
 .exams,
 .levels,
 .durations {
   display: flex;
-  padding: 3px;
-  gap: 2px;
-  border-radius: 11px;
-  background: rgb(120 120 130 / 7%);
-}
-.exams button,
-.levels button,
-.durations button {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  min-height: 34px;
-  padding: 8px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 550;
-  cursor: pointer;
-}
-.durations small {
-  font-size: 8px;
-  font-weight: 400;
-}
-.exams .chipSelected,
-.levels .chipSelected,
-.durations .chipSelected {
-  background: var(--studio-selected);
-  color: var(--ink);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 .parameters {
   display: grid;
@@ -434,10 +402,7 @@ dialog.dialog[open] {
 }
 /* Legacy dark rules target every button inside main; isolate this studio. */
 :global(html[data-theme="dark"]) .dialog .skill,
-:global(html[data-theme="dark"]) .dialog .format,
-:global(html[data-theme="dark"]) .dialog .exams button,
-:global(html[data-theme="dark"]) .dialog .levels button,
-:global(html[data-theme="dark"]) .dialog .durations button {
+:global(html[data-theme="dark"]) .dialog .format {
   background: transparent !important;
   color: var(--muted) !important;
   border-color: var(--line) !important;
@@ -445,8 +410,7 @@ dialog.dialog[open] {
 :global(html[data-theme="dark"]) .dialog .skill {
   border-color: transparent !important;
 }
-:global(html[data-theme="dark"]) .dialog .skill.selected,
-:global(html[data-theme="dark"]) .dialog button.chipSelected {
+:global(html[data-theme="dark"]) .dialog .skill.selected {
   background: var(--studio-selected) !important;
   color: var(--ink) !important;
 }
@@ -888,7 +852,7 @@ dialog.dialog[open] {
 /* Selection lives on the option surface, without a separate badge. */
 .dialog .format {
   padding-inline: 10px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
 }
 .dialog .formatSelected,
 :global(html[data-theme="dark"]) .dialog .formatSelected {
@@ -968,7 +932,7 @@ dialog.dialog[open] {
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
-  border-radius: 10px;
+  border-radius: var(--r-circle);
   color: var(--activity-color);
   background: color-mix(in srgb, var(--activity-color) 11%, transparent);
 }

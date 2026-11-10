@@ -1,0 +1,46 @@
+/* The one-line text field (TextField). Mirrors TextArea, as a pill. */
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.label {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.field .input {
+  width: 100%;
+  min-height: var(--control-row-h);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-base);
+  transition: border-color var(--motion-fast) var(--motion-ease);
+}
+.input::placeholder {
+  color: var(--ink-muted);
+}
+.field .input:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+.field .input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+.input:disabled {
+  opacity: 0.6;
+}
+.hint {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .input {
+    transition: none;
+  }
+}

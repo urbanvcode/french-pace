@@ -32,14 +32,11 @@ import { skillColorFor, skills as skillAppearance, type SkillId } from "@/lib/sk
 import ActivityQuiz from "./ActivityQuiz";
 import { activityDraftKey } from "./activity-quiz";
 import type { QuizViewChange } from "@/components/quiz-system";
-import { AddIcon, AiIcon, BackIcon, CorrectIcon, DeleteIcon, HistoryIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
+import { AiIcon, BackIcon, LoadingIcon, MinimizeIcon, RestartIcon, RevealIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { useRouter } from "next/navigation";
 import {
   BookOpenText,
-  ChevronDown,
-  CopyPlus,
   Languages,
-  ListRestart,
   SpellCheck,
   Headphones,
   PenLine,
@@ -68,7 +65,6 @@ function isQualityRejection(message: string) {
     message,
   );
 }
-import StageLabel from "@/components/schedule/StageLabel";
 import { GRAMMAR_SECTION_LABELS } from "@/lib/schedule/grammar-sections";
 import type {
   activityAttemptView,
@@ -76,6 +72,11 @@ import type {
   activityResources,
 } from "@/lib/server/scheduled-activities";
 import s from "./ScheduledActivities.module.css";
+import t from "@/components/ui/Type.module.css";
+import Surface from "@/components/ui/Surface";
+import Dialog from "@/components/ui/Dialog";
+import ActivityShellHead from "./ActivityShellHead";
+import ActivityHistory from "./ActivityHistory";
 import aidStyles from "@/components/writing/WritingAssistance.module.css";
 
 type Attempt = Awaited<ReturnType<typeof activityAttemptView>>;
@@ -135,14 +136,12 @@ export default function ScheduledActivities({
   } | null>(null);
   const [help, setHelp] = useState(false);
   const [saveStatus, setSaveStatus] = useState(""),
-    [historyOpen, setHistoryOpen] = useState(false),
     [quizView, setQuizView] = useState<QuizViewChange>({ phase: "loading", index: 0 }),
     // A new number starts the quiz again from the attempt; a correction made in the quiz keeps it.
     [quizStart, setQuizStart] = useState(0),
     [documentHidden, setDocumentHidden] = useState(false);
   const attemptRef = useRef<Attempt | null>(null),
     writingSave = useRef<(() => Promise<void>) | null>(null),
-    historyMenuRef = useRef<HTMLDivElement | null>(null),
     studioRef = useRef<HTMLElement | null>(null),
     quizFlush = useRef<(() => Promise<void>) | null>(null),
     inFlight = useRef(false),
@@ -157,22 +156,6 @@ export default function ScheduledActivities({
     if (initialReport && resultsOpen)
       requestAnimationFrame(() => studioRef.current?.querySelector("[data-quiz-results]")?.scrollIntoView({ block: "start" }));
   }, [initialReport, attempt?.id, resultsOpen]);
-  useEffect(() => {
-    if (!historyOpen) return;
-    const dismiss = (event: MouseEvent) => {
-      if (!historyMenuRef.current?.contains(event.target as Node))
-        setHistoryOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setHistoryOpen(false);
-    };
-    document.addEventListener("mousedown", dismiss);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("mousedown", dismiss);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [historyOpen]);
   const recall = currentActivity ? activityNeedsRecall(currentActivity) : false;
   const helpVisible = !recall || help || !!attempt?.helpUsed;
   const registerWritingSave = useCallback(
@@ -332,7 +315,6 @@ export default function ScheduledActivities({
       });
       requestId.current = newRequestId;
       install(result.attempt);
-      setHistoryOpen(false);
       await refreshHistory();
     } catch (cause) {
       setError((cause as Error).message);
@@ -479,7 +461,6 @@ export default function ScheduledActivities({
       install(
         (await get<{ attempt: Attempt }>(`${endpoint}?attempt=${id}`)).attempt,
       );
-      setHistoryOpen(false);
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
@@ -667,261 +648,81 @@ export default function ScheduledActivities({
       aria-label="Mission planifiée"
       style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
     >
-      <div className={s.back}>
-        <TooltipButton
-          className={s.icon}
-          tooltip="Toutes les activités"
-          aria-label="Toutes les activités"
-          onClick={() => router.push("/flashcards?tab=activities")}
-        >
-          <BackIcon size={18} />
-        </TooltipButton>
-        <span>Votre atelier de pratique</span>
-      </div>
       <ErrorMessage message={error} />
       <div className={s.activityIntro}>
-        <header
-          className={`${s.heading} ${!attempt?.writingPrompt && !showQuizResults ? s.collapsibleHeading : ""}`}
-          onClick={(event) => {
-            if (attempt?.writingPrompt || showQuizResults) return;
-            const target = event.target as HTMLElement;
-            if (target.closest("button, a, input, select, textarea, [role=button], [data-header-actions]")) return;
-            setExpandedBriefId(expandedBriefId === a.id ? null : a.id);
-          }}
-        >
-          {!attempt?.writingPrompt && !showQuizResults && (
-            <button
-              type="button"
-              className={s.briefSurfaceToggle}
-              aria-label="Consigne et objectifs"
-              aria-expanded={expandedBriefId === a.id}
-              aria-controls={`activity-brief-${a.id}`}
-              onClick={() => setExpandedBriefId(expandedBriefId === a.id ? null : a.id)}
-            />
-          )}
-          <div>
-            <div className={s.meta}>
-              {a.skill === "grammar" ? (
-                <SpellCheck size={22} />
-              ) : a.skill === "speaking" ? (<Mic size={22} />) : a.skill === "listening" ? (<Headphones size={22} />) : a.skill === "reading" ? (
-                <BookOpenText size={22} />
-              ) : a.skill === "writing" ? (
-                <PenLine size={22} />
-              ) : (
-                <Languages size={22} />
-              )}{" "}
-              {a.skill === "grammar"
-                ? "Grammaire"
-                : a.skill === "speaking" ? "Expression orale" : a.skill === "listening" ? "Écoute" : a.skill === "reading"
-                  ? "Lecture"
-                  : a.skill === "writing"
-                    ? "Écriture"
-                    : "Vocabulaire"}{" "}
-              · {a.cefrLevel} · {formatMinutes(a.minutes)}
-              {!attempt?.writingPrompt && !showQuizResults && (
-                <ChevronDown aria-hidden="true" size={16} className={expandedBriefId === a.id ? s.briefChevronOpen : undefined} />
-              )}
-            </div>
-            <h2>
-              <InteractiveText
-                text={exercise?.title || studentActivityCopy(a).heading}
-              />
-            </h2>
-            <span className={s.stageBadge}>
-              <StageLabel stage={a.learningStage} />
-            </span>
-          </div>
-          <div className={s.headerActions} data-header-actions>
-            {attempt && (
+        <ActivityShellHead
+          activity={a}
+          title={exercise?.title || studentActivityCopy(a).heading}
+          briefId={`activity-brief-${a.id}`}
+          briefOpen={expandedBriefId === a.id}
+          foldable={!attempt?.writingPrompt && !showQuizResults}
+          onBrief={() => setExpandedBriefId(expandedBriefId === a.id ? null : a.id)}
+          onBack={() => router.push("/flashcards?tab=activities")}
+          timer={
+            attempt ? (
               <ActivityTimer
                 key={attempt.id}
                 attemptId={attempt.id}
-                completed={attempt.status === "completed"}
+                completed={attempt.status === "completed" || attempt.status === "failed"}
               />
-            )}
-            <div className={s.historyAnchor} ref={historyMenuRef}>
-              <TooltipButton
-                className={s.icon}
-                tooltip={`Historique (${detail?.history.length || 0})`}
-                aria-label={`Historique (${detail?.history.length || 0})`}
-                aria-expanded={historyOpen}
-                aria-controls="activity-history-menu"
-                disabled={busy}
-                onClick={() => setHistoryOpen(!historyOpen)}
-              >
-                <HistoryIcon size={20} />
-              </TooltipButton>
-              {historyOpen && (
-                <div
-                  className={s.historyMenu}
-                  id="activity-history-menu"
-                  role="region"
-                  aria-label="Historique de cette activité"
-                >
-                  <div className={s.historyMenuHeader}>
-                    <div>
-                      <strong>Vos pratiques</strong>
-                      <small>
-                        {detail?.history.length || 0} essai
-                        {detail?.history.length === 1 ? "" : "s"}
-                      </small>
-                    </div>
-                    <span className={s.historyMenuActions}>
-                    {detail?.task && (
-                      <TooltipButton
-                        className={s.icon}
-                        tooltip="Nouvelle pratique"
-                        aria-label="Nouvelle pratique"
-                        disabled={busy || !ready}
-                        onClick={() => {
-                          setHistoryOpen(false);
-                          void generateAttempt(true);
-                        }}
-                      >
-                        <AddIcon size={18} />
-                      </TooltipButton>
-                    )}
-                    {detail?.task && !!detail.history.length && (
-                      <TooltipButton
-                        className={s.icon}
-                        tooltip="Recommencer à zéro"
-                        aria-label="Recommencer à zéro"
-                        disabled={busy || !ready}
-                        onClick={() => {
-                          setHistoryOpen(false);
-                          void restartActivity();
-                        }}
-                      >
-                        <ListRestart size={18} />
-                      </TooltipButton>
-                    )}
-                    </span>
-                  </div>
-                  <div className={s.historyMenuList}>
-                    {!detail?.history.length && (
-                      <p className={s.historyEmpty}>
-                        Votre première pratique apparaîtra ici.
-                      </p>
-                    )}
-                    {detail?.history.map((item) => (
-                      <div className={s.historyMenuRow} key={item.id}>
-                        <button
-                          type="button"
-                          className={s.historyOpen}
-                          disabled={busy}
-                          onClick={() => void openAttempt(item.id)}
-                        >
-                          <span className={s.historyMenuTitle}>
-                            {item.title}
-                          </span>
-                          <span className={s.historyMenuMeta}>
-                            {new Date(item.createdAt).toLocaleString("fr-FR")} ·{" "}
-                            {item.status === "completed"
-                              ? "Corrigée"
-                              : item.status === "failed"
-                                ? "À réessayer"
-                                : "À reprendre"}
-                            {item.helpUsed ? " · Avec aide" : ""}
-                          </span>
-                        </button>
-                        {item.format && (
-                          <TooltipButton
-                            className={s.historyRepeat}
-                            tooltip="Refaire ce même exercice"
-                            aria-label={`Refaire ce même exercice : ${item.title}`}
-                            disabled={busy || !ready}
-                            onClick={() => void repeatExercise(item.id)}
-                          >
-                            <CopyPlus size={16} />
-                          </TooltipButton>
-                        )}
-                        <TooltipButton
-                          className={s.historyDelete}
-                          tooltip="Supprimer cette pratique"
-                          aria-label={`Supprimer cette pratique : ${item.title}`}
-                          disabled={
-                            busy ||
-                            ["generating", "evaluating"].includes(item.status)
-                          }
-                          onClick={() => void deleteAttempt(item.id)}
-                        >
-                          <DeleteIcon size={15} />
-                        </TooltipButton>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className={s.actions}>
-              {detail?.task && attempt?.exercise && (
-                <TooltipButton
-                  className={s.icon}
-                  tooltip="Refaire ce même exercice en gardant ma réponse"
-                  aria-label="Refaire ce même exercice en gardant ma réponse"
-                  disabled={busy || !ready}
-                  onClick={() => void repeatExercise(attempt.id)}
-                >
-                  <CopyPlus size={20} />
-                </TooltipButton>
-              )}
-              {detail?.task && (
-                <TooltipButton
-                  className={s.icon}
-                  tooltip={
-                    attempt?.exercise
-                      ? "Nouvelle pratique"
-                      : attempt
-                        ? "Reprendre la préparation"
-                        : "Pratiquer"
-                  }
-                  aria-label={
-                    attempt?.exercise
-                      ? "Nouvelle pratique"
-                      : attempt
-                        ? "Reprendre la préparation"
-                        : "Pratiquer"
-                  }
-                  disabled={busy || !ready}
-                  onClick={() => void generateAttempt(!!attempt?.exercise || !!attempt?.unreadable)}
-                >
-                  <AiIcon size={21} />
-                </TooltipButton>
-              )}
-              {detail?.task && (
-                <TooltipButton
-                  className={s.icon}
-                  tooltip={
-                    detail.task.activity.checked
-                      ? "Annuler la validation"
-                      : "Valider l’activité"
-                  }
-                  aria-label={
-                    detail.task.activity.checked
-                      ? "Annuler la validation"
-                      : "Valider l’activité"
-                  }
-                  aria-pressed={!!detail.task.activity.checked}
-                  disabled={busy}
-                  onClick={() => void validate()}
-                >
-                  {detail.task.activity.checked ? (
-                    <RestartIcon size={19} />
-                  ) : (
-                    <CorrectIcon size={20} />
-                  )}
-                </TooltipButton>
-              )}
-              {saveStatus && <span role="status">{saveStatus}</span>}
-            </div>
-          </div>
-        </header>
+            ) : null
+          }
+          history={
+            <ActivityHistory
+              history={detail?.history || []}
+              canCreate={!!detail?.task}
+              busy={busy}
+              ready={ready}
+              onOpen={(id) => void openAttempt(id)}
+              onRepeat={(id) => void repeatExercise(id)}
+              onDelete={(id) => void deleteAttempt(id)}
+              onNew={() => void generateAttempt(true)}
+              onStartOver={() => void restartActivity()}
+            />
+          }
+          canPractise={!!detail?.task}
+          practiceLabel={attempt?.exercise ? "Nouvelle pratique" : attempt ? "Reprendre la préparation" : "Pratiquer"}
+          onPractise={() => void generateAttempt(!!attempt?.exercise || !!attempt?.unreadable)}
+          onRepeat={detail?.task && attempt?.exercise ? () => void repeatExercise(attempt.id) : undefined}
+          checked={!!detail?.task?.activity.checked}
+          onValidate={detail?.task ? () => void validate() : undefined}
+          busy={busy}
+          ready={ready}
+          saveStatus={saveStatus}
+        />
         {!attempt?.writingPrompt && !showQuizResults && (
           <div id={`activity-brief-${a.id}`} className={s.introBrief} hidden={expandedBriefId !== a.id}>
             {brief}
           </div>
         )}
       </div>
+      {attempt?.status === "failed" && !attempt.exercise && !busy && (
+        <Surface material="panel" padding="none" className={s.notice} role="alert" data-preparation-failed>
+          <WarningIcon size={iconSize.lg} aria-hidden="true" className={s.noticeIcon} />
+          <div className={s.noticeText}>
+            <h3 className={t.panelTitle}>La préparation n’a pas abouti</h3>
+            <p className={t.meta}>
+              {isQualityRejection(attempt.error || "")
+                ? "Le contrôle qualité a écarté les versions proposées. Rien n’est perdu : relancez la préparation pour obtenir une nouvelle version."
+                : "Rien n’est perdu : relancez la préparation pour obtenir votre activité."}
+            </p>
+          </div>
+          <ControlButton
+            variant="primary"
+            size="row"
+            icon={<RestartIcon size={iconSize.md} />}
+            disabled={busy || !ready}
+            onClick={() => void generateAttempt(true)}
+          >
+            Réessayer
+          </ControlButton>
+        </Surface>
+      )}
+      {attempt && ["generating", "pending"].includes(attempt.status) && !busy && (
+        <Surface material="panel" padding="none" className={s.notice} role="status" data-preparing>
+          <ActivityProcessingProgress />
+        </Surface>
+      )}
       {attempt?.unreadable && (
         <div className={s.card} role="status">
           <p>Cette activité ne peut plus être ouverte. Recréez-la pour continuer.</p>
@@ -938,55 +739,46 @@ export default function ScheduledActivities({
           consultables.
         </p>
       )}
-      {(busy || (loadingTitle && error)) && (
-        <PlannerDialog
-          title={
-            busy
-              ? loadingTitle || "Enregistrement en cours"
-              : "La demande n’a pas abouti"
-          }
-          onClose={() => {
-            if (!busy) setLoadingTitle("");
-          }}
-        >
-          <div className={s.loadingPopup}>
-            {busy && loadingTitle === "Préparation de votre activité" ? (
-              <ActivityPreparationProgress preparation={jobPreparation} listening={currentActivity?.skill === "listening"} />
-            ) : busy ? (
-              <ActivityProcessingProgress key={loadingTitle} correction={loadingTitle === "Correction de vos réponses"} />
-            ) : (
-              <>
-                {isQualityRejection(error) ? (
-                  // Learners see what happened and what to do; reviewer notes stay folded away.
-                  <div className={s.preparationFailed} role="alert">
-                    <strong>Cette activité n’est pas encore prête</strong>
-                    <p>
-                      Le contrôle qualité a écarté les versions proposées parce
-                      qu’elles ne respectaient pas nos critères (une seule bonne
-                      réponse, consignes cohérentes). Rien n’est perdu : revenez
-                      à l’activité et relancez la préparation pour obtenir une
-                      nouvelle version.
-                    </p>
-                    <details>
-                      <summary>Détails techniques</summary>
-                      <p>{error}</p>
-                    </details>
-                  </div>
-                ) : (
-                  <ErrorMessage message={error} />
-                )}
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => setLoadingTitle("")}
-                >
-                  Revenir à l’activité
-                </button>
-              </>
-            )}
-          </div>
-        </PlannerDialog>
-      )}
+      <Dialog
+        open={busy || !!(loadingTitle && error)}
+        title={busy ? loadingTitle || "Enregistrement en cours" : "La demande n’a pas abouti"}
+        dismissible={!busy}
+        closeButton={!busy}
+        onClose={() => {
+          if (!busy) setLoadingTitle("");
+        }}
+        actions={
+          busy ? undefined : (
+            <ControlButton variant="primary" size="row" icon={<BackIcon size={iconSize.md} />} onClick={() => setLoadingTitle("")}>
+              Revenir à l’activité
+            </ControlButton>
+          )
+        }
+      >
+        <div className={s.loadingPopup}>
+          {busy && loadingTitle === "Préparation de votre activité" ? (
+            <ActivityPreparationProgress preparation={jobPreparation} listening={currentActivity?.skill === "listening"} />
+          ) : busy ? (
+            <ActivityProcessingProgress key={loadingTitle} correction={loadingTitle === "Correction de vos réponses"} />
+          ) : isQualityRejection(error) ? (
+            // Learners see what happened and what to do; reviewer notes stay folded away.
+            <div className={s.preparationFailed} role="alert">
+              <span className={t.label}>Cette activité n’est pas encore prête</span>
+              <p className={t.body}>
+                Le contrôle qualité a écarté les versions proposées parce qu’elles ne respectaient pas nos critères (une
+                seule bonne réponse, consignes cohérentes). Rien n’est perdu : revenez à l’activité et relancez la
+                préparation pour obtenir une nouvelle version.
+              </p>
+              <details>
+                <summary className={t.meta}>Détails techniques</summary>
+                <p className={t.meta}>{error}</p>
+              </details>
+            </div>
+          ) : (
+            <ErrorMessage message={error} />
+          )}
+        </div>
+      </Dialog>
       {createSeries && a.skill === "vocabulary" && (
         <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
           <DailyWords series={[]} themeCounts={{}} activityDraft={{ theme: vocabularyDraftFor(a).theme, instructions: a.guidance || a.objective || a.title, words: [...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()] }} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); await openResource(id); }} />
@@ -1048,16 +840,12 @@ export default function ScheduledActivities({
       )}
       {exercise?.format === "reading" && !showQuizResults && (
         <div className={s.card}>
-          <span className={s.eyebrow}>
-            VOS TEXTES · LISEZ AVANT DE RÉPONDRE
-          </span>
+          <span className={t.label}>Vos textes · lisez avant de répondre</span>
           <div className={s.readingPassages} style={exercise.passages.length === 1 ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}>
             {exercise.passages.map((passage, index) => (
               <article className={s.readingPassage} key={index}>
                 <div className={s.passageHeader}>
-                  <span className={s.eyebrow}>
-                    TEXTE {index === 0 ? "A" : "B"}
-                  </span>
+                  <span className={t.label}>Texte {index === 0 ? "A" : "B"}</span>
                   <div className={s.passageActions}>
                   <PracticeAudioButton text={passage.text} label="Écouter le texte" accessibleLabel={`Écouter le texte ${index === 0 ? "A" : "B"}`} buttonClassName={aidStyles.aidTool} />
                   <ReadingPassageTranslation
@@ -1096,9 +884,7 @@ export default function ScheduledActivities({
       {dayDocument && !showQuizResults && (
         <div className={s.card}>
           <div className={s.passageHeader}>
-            <span className={s.eyebrow}>
-              DOCUMENT DU JOUR · LISEZ AVANT DE RÉPONDRE
-            </span>
+            <span className={t.label}>Document du jour · lisez avant de répondre</span>
             <div className={s.passageActions}>
               <PracticeAudioButton
                 text={dayDocument.turns.map((t) => t.text).join("\n")}
@@ -1106,14 +892,15 @@ export default function ScheduledActivities({
                 accessibleLabel="Écouter le document du jour"
                 buttonClassName={aidStyles.aidTool}
               />
-              <button
-                type="button"
-                className={s.documentToggle}
+              <ControlButton
+                variant="quiet"
+                size="row"
+                icon={documentHidden ? <RevealIcon size={iconSize.md} /> : <MinimizeIcon size={iconSize.md} />}
                 aria-expanded={!documentHidden}
                 onClick={() => setDocumentHidden((hidden) => !hidden)}
               >
                 {documentHidden ? "Afficher le document" : "Masquer le document"}
-              </button>
+              </ControlButton>
             </div>
           </div>
           <article className={s.readingPassage}>

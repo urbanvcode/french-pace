@@ -8,6 +8,10 @@ export type TabItem<T extends string> = {
   label: ReactNode;
   icon?: ReactNode;
   disabled?: boolean;
+  /** A quiet count after the label, such as how many items the tab holds. */
+  count?: number;
+  /** A fuller name than the visible label, when the label is a short form of it. */
+  ariaLabel?: string;
 };
 
 /**
@@ -72,6 +76,7 @@ export default function Tabs<T extends string>({
           id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
           aria-controls={idPrefix ? `${idPrefix}-panel-${item.id}` : undefined}
           aria-selected={item.id === value}
+          aria-label={item.ariaLabel}
           disabled={item.disabled}
           tabIndex={item.id === value ? 0 : -1}
           onClick={() => onChange(item.id)}
@@ -79,6 +84,7 @@ export default function Tabs<T extends string>({
         >
           {item.icon}
           <span>{item.label}</span>
+          {item.count !== undefined && <span className={s.count}>{item.count}</span>}
         </button>
       ))}
     </div>

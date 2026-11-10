@@ -35,6 +35,14 @@
   position: relative;
   z-index: 1;
 }
+/* While the brief can fold, a click on the text reaches the fold control under it; links, buttons
+ * and words keep their own. */
+.head[data-foldable] .main {
+  pointer-events: none;
+}
+.head[data-foldable] .main :is(a, button, [role="button"], :global(.interactive-word)) {
+  pointer-events: auto;
+}
 .main {
   display: grid;
   justify-items: start;

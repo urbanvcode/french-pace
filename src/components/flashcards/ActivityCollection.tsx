@@ -12,6 +12,7 @@ import FilterGroup from "@/components/ui/FilterGroup";
 import SearchField from "@/components/ui/SearchField";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
+import Tabs from "@/components/ui/Tabs";
 import t from "@/components/ui/Type.module.css";
 import {
   AddIcon,
@@ -358,20 +359,19 @@ export default function ActivityCollection({
       {confirmDialog}
       <ErrorMessage message={error} />
       <div className={s.bar}>
-        <div className={s.ranges} role="group" aria-label="Date et statut">
-          {ranges.map(({ id, label, short, icon: Icon }) => (
-            <Chip
-              key={id}
-              aria-label={label}
-              selected={range === id}
-              icon={<Icon size={iconSize.md} aria-hidden="true" />}
-              count={tasks.filter((task) => inRange(task, id)).length}
-              onClick={() => filter(setRange)(id)}
-            >
-              {short}
-            </Chip>
-          ))}
-        </div>
+        <Tabs<Range>
+          label="Date et statut"
+          className={s.ranges}
+          value={range}
+          onChange={filter(setRange)}
+          items={ranges.map(({ id, label, short, icon: Icon }) => ({
+            id,
+            label: short,
+            ariaLabel: label,
+            icon: <Icon size={iconSize.md} aria-hidden="true" />,
+            count: tasks.filter((task) => inRange(task, id)).length,
+          }))}
+        />
         <div className={s.barActions}>
           <ControlButton variant="icon" size="row" tooltip="Voir le programme" aria-label="Voir le programme" onClick={() => router.push("/schedule")}>
             <PlannerIcon size={iconSize.md} />
@@ -418,14 +418,16 @@ export default function ActivityCollection({
             <ControlButton variant="icon" tooltip="Réinitialiser les filtres" aria-label="Réinitialiser les filtres" disabled={!hasFilters} onClick={reset}>
               <RestartIcon size={iconSize.md} />
             </ControlButton>
-            <span className={s.divider} aria-hidden="true" />
-            <ControlButton variant="icon" tooltip="Vue cartes" aria-label="Vue cartes" aria-pressed={view === "cards"} onClick={() => setLayout("cards")}>
-              <QuestionsIcon size={iconSize.md} />
-            </ControlButton>
-            <ControlButton variant="icon" tooltip="Vue liste" aria-label="Vue liste" aria-pressed={view === "list"} onClick={() => setLayout("list")}>
-              <ListIcon size={iconSize.md} />
-            </ControlButton>
           </ControlGroup>
+          <Tabs<"cards" | "list">
+            label="Affichage"
+            value={view}
+            onChange={setLayout}
+            items={[
+              { id: "cards", label: "Cartes", ariaLabel: "Vue cartes", icon: <QuestionsIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "list", label: "Liste", ariaLabel: "Vue liste", icon: <ListIcon size={iconSize.md} aria-hidden="true" /> },
+            ]}
+          />
         </div>
         <div className={s.skills} role="group" aria-label="Compétence">
           <Chip aria-label="Toutes les compétences" selected={skill === "all"} onClick={() => filter(setSkill)("all")}>

@@ -19,7 +19,9 @@ import {
   Brain,
   Megaphone,
 } from "lucide-react";
-import { AddIcon, AiIcon, BackIcon, ContinueIcon, DurationIcon, LoadingIcon } from "@/components/ui/icons";
+import { AddIcon, AiIcon, BackIcon, ContinueIcon, DurationIcon, EditIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
+import Chip from "@/components/ui/Chip";
+import ControlButton from "@/components/ui/ControlButton";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { ErrorMessage } from "@/components/ui";
@@ -428,22 +430,16 @@ export default function OnDemandActivity({
                       <div className={s.exams}>
                         {(Object.keys(speakingTaskCatalog) as SpeakingExam[]).map(
                           (exam) => (
-                            <button
-                              type="button"
+                            <Chip
                               key={exam}
-                              aria-pressed={speakingExam === exam}
-                              className={
-                                speakingExam === exam ? s.chipSelected : ""
-                              }
+                              selected={speakingExam === exam}
                               onClick={() => {
                                 setSpeakingExam(exam);
-                                setSpeakingTask(
-                                  speakingTaskCatalog[exam].tasks[0].id,
-                                );
+                                setSpeakingTask(speakingTaskCatalog[exam].tasks[0].id);
                               }}
                             >
                               {speakingTaskCatalog[exam].label}
-                            </button>
+                            </Chip>
                           ),
                         )}
                       </div>
@@ -488,22 +484,16 @@ export default function OnDemandActivity({
                       <div className={s.exams}>
                         {(Object.keys(writingTaskCatalog) as WritingExam[]).map(
                           (exam) => (
-                            <button
-                              type="button"
+                            <Chip
                               key={exam}
-                              aria-pressed={writingExam === exam}
-                              className={
-                                writingExam === exam ? s.chipSelected : ""
-                              }
+                              selected={writingExam === exam}
                               onClick={() => {
                                 setWritingExam(exam);
-                                setWritingTask(
-                                  writingTaskCatalog[exam].tasks[0].id,
-                                );
+                                setWritingTask(writingTaskCatalog[exam].tasks[0].id);
                               }}
                             >
                               {writingTaskCatalog[exam].label}
-                            </button>
+                            </Chip>
                           ),
                         )}
                       </div>
@@ -675,13 +665,15 @@ export default function OnDemandActivity({
                   >
                     <div className={s.recapTop}>
                       <span>Votre activité</span>
-                      <button
-                        type="button"
+                      <ControlButton
+                        variant="quiet"
+                        size="row"
+                        icon={<EditIcon size={iconSize.md} />}
                         disabled={busy}
                         onClick={() => setStep(1)}
                       >
                         Modifier
-                      </button>
+                      </ControlButton>
                     </div>
                     <h4>
                       <span className={s.recapIcon} aria-hidden="true">
@@ -733,15 +725,9 @@ export default function OnDemandActivity({
                       </span>
                       <div className={s.levels}>
                         {["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => (
-                          <button
-                            type="button"
-                            key={value}
-                            aria-pressed={level === value}
-                            className={level === value ? s.chipSelected : ""}
-                            onClick={() => setLevel(value)}
-                          >
+                          <Chip key={value} selected={level === value} onClick={() => setLevel(value)}>
                             {value}
-                          </button>
+                          </Chip>
                         ))}
                       </div>
                     </div>
@@ -752,16 +738,9 @@ export default function OnDemandActivity({
                       </span>
                       <div className={s.durations}>
                         {[5, 10, 15, 20, 30, 45, 60].map((value) => (
-                          <button
-                            type="button"
-                            key={value}
-                            aria-pressed={minutes === value}
-                            className={minutes === value ? s.chipSelected : ""}
-                            onClick={() => setMinutes(value)}
-                          >
-                            {value}
-                            <small>min</small>
-                          </button>
+                          <Chip key={value} selected={minutes === value} onClick={() => setMinutes(value)}>
+                            {value} min
+                          </Chip>
                         ))}
                       </div>
                     </div>
@@ -779,40 +758,37 @@ export default function OnDemandActivity({
               </div>
               <div className={s.footerActions}>
                 {step === 2 && (
-                  <button
-                    type="button"
-                    className={s.back}
+                  <ControlButton
+                    variant="secondary"
+                    size="row"
+                    icon={<BackIcon size={iconSize.md} />}
                     disabled={busy}
                     onClick={() => setStep(1)}
                   >
-                    <BackIcon size={16} />
                     Retour
-                  </button>
+                  </ControlButton>
                 )}
                 {step === 1 ? (
-                  <button
+                  <ControlButton
                     key="continue"
-                    type="button"
-                    className={s.submit}
+                    variant="primary"
+                    size="row"
+                    icon={<ContinueIcon size={iconSize.md} />}
                     onClick={() => setStep(2)}
                   >
-                    <ContinueIcon size={18} />
                     Continuer
-                  </button>
+                  </ControlButton>
                 ) : (
-                  <button
+                  <ControlButton
                     key="create"
                     type="submit"
-                    className={s.submit}
+                    variant="primary"
+                    size="row"
                     disabled={busy}
+                    icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : <ContinueIcon size={iconSize.md} />}
                   >
-                    {busy ? (
-                      <LoadingIcon size={18} className="spin" />
-                    ) : (
-                      <ContinueIcon size={18} />
-                    )}
                     {busy ? "Création de l’activité…" : "Créer et commencer"}
-                  </button>
+                  </ControlButton>
                 )}
               </div>
             </footer>

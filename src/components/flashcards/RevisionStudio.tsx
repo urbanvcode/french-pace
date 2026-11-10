@@ -2,6 +2,10 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import PageWash from "@/components/ui/PageWash";
+import Tabs from "@/components/ui/Tabs";
+import Chip from "@/components/ui/Chip";
+import Toggle from "@/components/ui/Toggle";
+import SearchField from "@/components/ui/SearchField";
 import t from "@/components/ui/Type.module.css";
 import h from "./RevisionStudio.module.css";
 import ScheduledActivities from "./ScheduledActivities";
@@ -20,6 +24,8 @@ import {
   DurationIcon,
   HintIcon,
   HistoryIcon,
+  ActivityListIcon,
+  RevisionIcon,
   LoadingIcon,
   PlayIcon,
   RestartIcon,
@@ -672,56 +678,37 @@ export default function RevisionStudio({
         </div>
       </header>
 
-      <nav
-        className="revision-tabs practice-destinations"
-        aria-label="Activités et révision"
-      >
-        <SurfaceButton
-          aria-label="Activités du jour"
-          aria-pressed={view === "activities"}
-          className={view === "activities" ? "active" : ""}
-          onClick={() => {
-            setView("activities");
-            setError("");
-          }}
-        >
-          <ClipboardList size={16} /> Activités du jour
-        </SurfaceButton>
-        <SurfaceButton
-          aria-label="Révision"
-          aria-pressed={view !== "activities"}
-          className={view !== "activities" ? "active" : ""}
-          onClick={() => {
-            setView(session?.status === "in_progress" ? "quiz" : "setup");
-            setError("");
-          }}
-        >
-          <AiIcon size={16} /> Révision
-        </SurfaceButton>
-      </nav>
+      <Tabs<"activities" | "revision">
+        label="Activités et révision"
+        className={h.switch}
+        value={view === "activities" ? "activities" : "revision"}
+        onChange={(next) => {
+          setError("");
+          if (next === "activities") setView("activities");
+          else setView(session?.status === "in_progress" ? "quiz" : "setup");
+        }}
+        items={[
+          { id: "activities", label: "Activités du jour", icon: <ActivityListIcon size={iconSize.md} aria-hidden="true" /> },
+          { id: "revision", label: "Révision", icon: <RevisionIcon size={iconSize.md} aria-hidden="true" /> },
+        ]}
+      />
       {view !== "activities" && (
-        <nav className="revision-tabs" aria-label="Séances de révision">
-          <SurfaceButton
-            className={view !== "history" && view !== "detail" ? "active" : ""}
-            onClick={() => {
-              setView(session?.status === "in_progress" ? "quiz" : "setup");
-              setError("");
-            }}
-          >
-            <PlayIcon size={16} /> Ma séance
-          </SurfaceButton>
-          <SurfaceButton
-            className={view === "history" || view === "detail" ? "active" : ""}
-            onClick={() => {
+        <Tabs<"session" | "history">
+          label="Séances de révision"
+          className={h.switch}
+          value={view === "history" || view === "detail" ? "history" : "session"}
+          onChange={(next) => {
+            setError("");
+            if (next === "history") {
               setView("history");
               setHistoryPage(1);
-              setError("");
-            }}
-          >
-            <HistoryIcon size={16} /> Historique{" "}
-            <span>{overview?.history.total ?? "—"}</span>
-          </SurfaceButton>
-        </nav>
+            } else setView(session?.status === "in_progress" ? "quiz" : "setup");
+          }}
+          items={[
+            { id: "session", label: "Ma séance", icon: <PlayIcon size={iconSize.md} aria-hidden="true" /> },
+            { id: "history", label: "Historique", icon: <HistoryIcon size={iconSize.md} aria-hidden="true" />, count: overview?.history.total },
+          ]}
+        />
       )}
 
       <ErrorMessage message={error} />
@@ -903,27 +890,16 @@ export default function RevisionStudio({
                 )}
                 {(mode === "mixed" || mode === "flashcards") &&
                   !selectedSeriesId && (
-                    <label className="revision-toggle-row">
-                      <span>
-                        <b>
-                          {mode === "flashcards"
-                            ? "Inclure toutes les cartes"
-                            : "Ajouter des mots enregistrés"}
-                        </b>
-                        <small>
-                          Les mots à revoir passent en premier, puis les autres
-                          mots enregistrés.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={includeOtherSaved}
-                        onChange={(event) => {
-                          setIncludeOtherSaved(event.target.checked);
-                          clearManualGeneration();
-                        }}
-                      />
-                    </label>
+                    <Toggle
+                      className={h.toggle}
+                      label={mode === "flashcards" ? "Inclure toutes les cartes" : "Ajouter des mots enregistrés"}
+                      hint="Les mots à revoir passent en premier, puis les autres mots enregistrés."
+                      checked={includeOtherSaved}
+                      onChange={(event) => {
+                        setIncludeOtherSaved(event.target.checked);
+                        clearManualGeneration();
+                      }}
+                    />
                   )}
               </section>
             )}
@@ -1005,46 +981,33 @@ export default function RevisionStudio({
                 {!selectedSeriesId &&
                   selectedVocabularyThemes.length === 0 &&
                   !randomVocabulary && (
-                    <label className="revision-toggle-row revision-vocabulary-toggle">
-                      <span>
-                        <b>Ajouter des mots enregistrés</b>
-                        <small>
-                          Inclure aussi les mots qui ne sont pas encore dus pour
-                          révision.
-                        </small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={includeOtherSaved}
-                        onChange={(event) => {
-                          setIncludeOtherSaved(event.target.checked);
-                          clearManualGeneration();
-                        }}
-                      />
-                    </label>
+                    <Toggle
+                      className={h.toggle}
+                      label="Ajouter des mots enregistrés"
+                      hint="Inclure aussi les mots qui ne sont pas encore dus pour révision."
+                      checked={includeOtherSaved}
+                      onChange={(event) => {
+                        setIncludeOtherSaved(event.target.checked);
+                        clearManualGeneration();
+                      }}
+                    />
                   )}
-                <label
-                  className={`revision-search revision-vocabulary-theme-search ${randomVocabulary ? "is-disabled" : ""}`}
-                >
-                  <SearchIcon size={17} />
-                  <input
-                    disabled={randomVocabulary}
-                    value={vocabularyThemeSearch}
-                    onChange={(event) =>
-                      setVocabularyThemeSearch(event.target.value)
-                    }
-                    placeholder="Rechercher un thème…"
-                    aria-label="Rechercher un thème de vocabulaire"
-                  />
-                </label>
+                <SearchField
+                  className={h.search}
+                  label="Rechercher un thème de vocabulaire"
+                  disabled={randomVocabulary}
+                  value={vocabularyThemeSearch}
+                  onChange={(event) => setVocabularyThemeSearch(event.target.value)}
+                  placeholder="Rechercher un thème…"
+                />
                 <div className="revision-vocabulary-choice-row">
-                  <SurfaceButton
-                    className={`revision-vocabulary-default-button ${selectedVocabularyThemes.length === 0 && !selectedSeriesId && !randomVocabulary ? "selected" : ""}`}
-                    aria-pressed={
+                  <Chip
+                    selected={
                       selectedVocabularyThemes.length === 0 &&
                       !selectedSeriesId &&
                       !randomVocabulary
                     }
+                    icon={<WordIcon size={iconSize.sm} aria-hidden="true" />}
                     disabled={randomVocabulary}
                     onClick={() => {
                       setSelectedVocabularyThemes([]);
@@ -1055,11 +1018,11 @@ export default function RevisionStudio({
                       setError("");
                     }}
                   >
-                    <WordIcon size={15} /> Mots à réviser
-                  </SurfaceButton>
-                  <SurfaceButton
-                    className={`revision-vocabulary-default-button revision-vocabulary-random ${randomVocabulary ? "selected" : ""}`}
-                    aria-pressed={randomVocabulary}
+                    Mots à réviser
+                  </Chip>
+                  <Chip
+                    selected={randomVocabulary}
+                    icon={<AiIcon size={iconSize.sm} aria-hidden="true" />}
                     onClick={() => {
                       const enableRandom = !randomVocabulary;
                       setSelectedVocabularyThemes([]);
@@ -1070,8 +1033,8 @@ export default function RevisionStudio({
                       setError("");
                     }}
                   >
-                    <AiIcon size={15} /> Aléatoire · tous les thèmes
-                  </SurfaceButton>
+                    Aléatoire · tous les thèmes
+                  </Chip>
                 </div>
                 <div
                   className="revision-vocabulary-theme-list"
@@ -1143,29 +1106,18 @@ export default function RevisionStudio({
                     </p>
                   </div>
                 </div>
-                <label className="revision-search">
-                  <SearchIcon size={17} />
-                  <input
-                    value={topicSearch}
-                    onChange={(event) => setTopicSearch(event.target.value)}
-                    placeholder="Rechercher une notion…"
-                    aria-label="Rechercher une notion de grammaire"
-                  />
-                </label>
-                <div
-                  className="revision-level-filter"
-                  role="group"
-                  aria-label="Filtrer par niveau"
-                >
+                <SearchField
+                  className={h.search}
+                  label="Rechercher une notion de grammaire"
+                  value={topicSearch}
+                  onChange={(event) => setTopicSearch(event.target.value)}
+                  placeholder="Rechercher une notion…"
+                />
+                <div className={h.chipRow} role="group" aria-label="Filtrer par niveau">
                   {["Tous", ...levels].map((level) => (
-                    <SurfaceButton
-                      key={level}
-                      className={topicLevel === level ? "active" : ""}
-                      aria-pressed={topicLevel === level}
-                      onClick={() => setTopicLevel(level)}
-                    >
+                    <Chip key={level} selected={topicLevel === level} onClick={() => setTopicLevel(level)}>
                       {level}
-                    </SurfaceButton>
+                    </Chip>
                   ))}
                 </div>
                 <div
@@ -1437,20 +1389,17 @@ export default function RevisionStudio({
             </div>
           </div>
           <div className="revision-history-toolbar">
-            <label className="revision-search">
-              <SearchIcon size={17} />
-              <input
-                value={historyQuery}
-                onChange={(event) => {
-                  setHistoryQuery(event.target.value);
-                  setHistoryPage(1);
-                }}
-                placeholder="Rechercher une notion…"
-                aria-label="Rechercher dans l’historique"
-              />
-            </label>
+            <SearchField
+              label="Rechercher dans l’historique"
+              value={historyQuery}
+              onChange={(event) => {
+                setHistoryQuery(event.target.value);
+                setHistoryPage(1);
+              }}
+              placeholder="Rechercher une notion…"
+            />
             <div
-              className="revision-kind-filter"
+              className={h.chipRow}
               role="group"
               aria-label="Filtrer par contenu"
             >
@@ -1462,17 +1411,16 @@ export default function RevisionStudio({
                 { id: "flashcards", label: "Cartes mémoire" },
                 { id: "essentials", label: "Essentiels" },
               ].map((item) => (
-                <SurfaceButton
+                <Chip
                   key={item.id}
-                  className={historyKind === item.id ? "active" : ""}
+                  selected={historyKind === item.id}
                   onClick={() => {
                     setHistoryKind(item.id);
                     setHistoryPage(1);
                   }}
                 >
-                  <Filter size={13} />
                   {item.label}
-                </SurfaceButton>
+                </Chip>
               ))}
             </div>
           </div>

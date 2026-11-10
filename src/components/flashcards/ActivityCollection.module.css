@@ -16,7 +16,10 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-.ranges,
+/* The range tabs hug their options and scroll sideways on a narrow screen (shared Tabs). */
+.ranges {
+  min-width: 0;
+}
 .skills {
   display: flex;
   flex-wrap: wrap;
@@ -49,12 +52,6 @@
 }
 .utilities {
   flex-shrink: 0;
-}
-.divider {
-  align-self: stretch;
-  width: 1px;
-  margin: var(--space-1) var(--space-1);
-  background: var(--line);
 }
 .advanced {
   display: flex;

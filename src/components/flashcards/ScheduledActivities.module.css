@@ -735,3 +735,22 @@
 .grammarReference > summary:hover { background: color-mix(in srgb, var(--muted) 8%, var(--paper)); }
 .grammarReference > summary:focus-visible { outline: 2px solid var(--skill); outline-offset: -2px; }
 .referenceLessons button:disabled { opacity: .6; cursor: wait; }
+
+/* 12.15: a preparation that failed or is under way, said in a glass panel with its one action. */
+.notice.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.noticeIcon {
+  flex-shrink: 0;
+  color: var(--state-warn-ink);
+}
+.noticeText {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--space-1);
+}

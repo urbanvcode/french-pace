@@ -66,7 +66,7 @@ test("each card draws its state", async ({ page }) => {
 
 test("validated cards show their tick, and the done range lists them", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Validées", exact: true }).click();
+  await page.getByRole("tab", { name: "Validées", exact: true }).click();
   const done = page.locator(`${GRID} article[data-state="done"]`).first();
   await expect(done).toContainText("Validée");
   await expect(done.getByRole("button", { name: /^Marquer comme non terminée/ })).toHaveAttribute("aria-pressed", "true");
@@ -94,7 +94,7 @@ test("validating a card blooms once and saves for real", async ({ page }) => {
   await today.getByRole("button", { name: `Marquer comme terminée : ${name}` }).click();
   // Validated, the card leaves « Aujourd'hui »; it shows under « Validées », ticked.
   await expect(card(page, name)).toHaveCount(0);
-  await page.getByRole("button", { name: "Validées", exact: true }).click();
+  await page.getByRole("tab", { name: "Validées", exact: true }).click();
   await expect(card(page, name).getByRole("button", { name: /^Marquer comme non terminée/ })).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -102,7 +102,7 @@ test("the bloom plays when a card becomes done in view", async ({ page }) => {
   await open(page);
   const name = (await page.locator(`${GRID} article[data-state="today"]`).first().getAttribute("aria-label"))!;
   // Under « Toutes », found by its name, the card stays in view once validated.
-  await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+  await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
   await page.getByRole("searchbox", { name: "Rechercher une activité" }).fill(name);
   const target = page.locator(`${GRID} article[data-state="today"]`).first();
   await target.getByRole("button", { name: `Marquer comme terminée : ${name}` }).click();
@@ -129,8 +129,8 @@ for (const theme of ["light", "dark"] as const) {
     await expectConformance(page, SCOPE, [
       { name: "today" },
       { name: "a card hovered", open: async (p) => p.locator(`${GRID} article`).first().hover() },
-      { name: "all", open: async (p) => p.getByRole("button", { name: "Toutes les activités", exact: true }).click() },
-      { name: "validated", open: async (p) => p.getByRole("button", { name: "Validées", exact: true }).click() },
+      { name: "all", open: async (p) => p.getByRole("tab", { name: "Toutes les activités", exact: true }).click() },
+      { name: "validated", open: async (p) => p.getByRole("tab", { name: "Validées", exact: true }).click() },
       { name: "detailed filters", open: async (p) => p.getByRole("button", { name: "Filtres détaillés" }).click() },
       {
         name: "a filter's options",
@@ -148,7 +148,7 @@ for (const theme of ["light", "dark"] as const) {
         name: "table",
         open: async (p) => {
           await p.getByRole("searchbox", { name: "Rechercher une activité" }).fill("");
-          await p.getByRole("button", { name: "Vue liste" }).click();
+          await p.getByRole("tab", { name: "Vue liste" }).click();
         },
       },
       { name: "table, a row hovered", open: async (p) => p.locator("[data-activity-table] tbody tr").nth(1).hover() },
@@ -160,7 +160,7 @@ for (const theme of ["light", "dark"] as const) {
       for (const range of ["Toutes les activités", "Validées"]) {
         const low = (await measureTextContrast(page, [GRID, "header"])).filter((r) => r.ratio < r.needs);
         expect(low, low.map((r) => `${r.text}: ${r.ratio.toFixed(2)}`).join("\n")).toEqual([]);
-        await page.getByRole("button", { name: range, exact: true }).click();
+        await page.getByRole("tab", { name: range, exact: true }).click();
         await page.waitForTimeout(500);
       }
       const hovered = page.locator(`${GRID} article`).first();
@@ -213,9 +213,9 @@ test("nothing moves while idle, apart from the card being prepared", async ({ pa
 test("the filters are shared controls in one glass panel, with no native input", async ({ page }) => {
   await open(page);
   const list = page.locator(LIST);
-  await expect(list.getByRole("button", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-pressed", "true");
-  await list.getByRole("button", { name: "À venir", exact: true }).click();
-  await expect(list.getByRole("button", { name: "À venir", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
+  await list.getByRole("tab", { name: "À venir", exact: true }).click();
+  await expect(list.getByRole("tab", { name: "À venir", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(list.getByRole("status")).toContainText("36 / 75 activités");
   await list.getByRole("button", { name: "Grammaire", exact: true }).click();
   await expect(list.getByText("À venir · Grammaire")).toBeVisible();
@@ -232,7 +232,7 @@ test("the filters are shared controls in one glass panel, with no native input",
   await page.keyboard.press("Escape");
   await expect(list.getByRole("button", { name: /^Dates : / })).not.toHaveText(/Toutes/);
   await list.getByRole("button", { name: "Réinitialiser les filtres" }).first().click();
-  await expect(list.getByRole("button", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-pressed", "true");
+  await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
   await list.getByRole("searchbox", { name: "Rechercher une activité" }).fill("logement");
   await list.getByRole("button", { name: "Effacer la recherche" }).click();
   await expect(list.getByRole("searchbox", { name: "Rechercher une activité" })).toHaveValue("");
@@ -241,8 +241,8 @@ test("the filters are shared controls in one glass panel, with no native input",
 test("the table sorts every page, its rows open, and the choice of view is kept", async ({ page }) => {
   await open(page);
   const list = page.locator(LIST);
-  await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
-  await list.getByRole("button", { name: "Vue liste" }).click();
+  await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
+  await list.getByRole("tab", { name: "Vue liste" }).click();
   const table = page.locator("[data-activity-table]");
   await expect(table.locator("tbody tr")).toHaveCount(25);
   await table.getByRole("button", { name: "Durée", exact: true }).click();
@@ -252,7 +252,7 @@ test("the table sorts every page, its rows open, and the choice of view is kept"
   await list.getByRole("button", { name: "Page suivante" }).click();
   await expect(list.getByText("26–50 sur 75 activités")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Vue liste" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("tab", { name: "Vue liste" })).toHaveAttribute("aria-selected", "true");
   const row = page.locator("[data-activity-table] tbody tr").first();
   const box = (await row.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.55, box.y + box.height / 2);
@@ -293,17 +293,17 @@ test("the filter panel and table fit every width with no sideways page scroll", 
   for (const width of [1440, 1024, 768, 390]) {
     await open(page, "light", width);
     await page.getByRole("button", { name: "Filtres détaillés" }).click();
-    await page.getByRole("button", { name: "Vue liste" }).click();
+    await page.getByRole("tab", { name: "Vue liste" }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `width ${width}`).toBe(true);
-    await page.getByRole("button", { name: "Vue cartes" }).click();
+    await page.getByRole("tab", { name: "Vue cartes" }).click();
   }
 });
 
 test("list view is a real list: compact rows, never a card, the state drawn small", async ({ page }) => {
   await open(page);
   const list = page.locator(LIST);
-  await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
-  await list.getByRole("button", { name: "Vue liste" }).click();
+  await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
+  await list.getByRole("tab", { name: "Vue liste" }).click();
   const table = page.locator("[data-activity-table]");
   await expect(table.locator("tbody tr")).toHaveCount(25);
   await expect(page.locator(`${GRID}, [data-activity-table] article`)).toHaveCount(0);
@@ -315,7 +315,7 @@ test("list view is a real list: compact rows, never a card, the state drawn smal
     await expect(row.getByRole("button", { name: /^(Reprendre|Ouvrir) l’activité : / })).toHaveCount(1);
   }
   // States from the fixture, drawn as small marks.
-  await list.getByRole("button", { name: "Activités d’aujourd’hui" }).click();
+  await list.getByRole("tab", { name: "Activités d’aujourd’hui" }).click();
   for (const [state, text] of [["progress", "En cours"], ["generating", "En préparation"], ["failed", "Préparation interrompue"]])
     await expect(table.locator(`tbody tr[data-state="${state}"]`).first()).toContainText(text);
   // The report waits in a capsule until the row is hovered.
@@ -326,7 +326,7 @@ test("list view is a real list: compact rows, never a card, the state drawn smal
   await withReport.hover();
   await expect.poll(() => capsule.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
   // Validating from a row saves and blooms.
-  await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+  await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
   const target = table.locator('tbody tr[data-state="planned"]').first();
   const ring = target.getByRole("button", { name: /^Marquer comme terminée : / });
   const name = (await ring.getAttribute("aria-label"))!.replace("Marquer comme terminée : ", "");
@@ -338,8 +338,8 @@ for (const view of ["Vue cartes", "Vue liste"])
   test(`a competence filter shows only that competence: ${view}`, async ({ page }) => {
     await open(page);
     const list = page.locator(LIST);
-    await list.getByRole("button", { name: view }).click();
-    await list.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+    await list.getByRole("tab", { name: view }).click();
+    await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
     await list.getByRole("button", { name: "Écoute", exact: true }).click();
     await expect(list.getByText("Toutes les activités · Écoute")).toBeVisible();
     const skillsShown =
@@ -349,7 +349,7 @@ for (const view of ["Vue cartes", "Vue liste"])
     expect(skillsShown.length).toBeGreaterThan(0);
     expect(new Set(skillsShown)).toEqual(new Set(["listening"]));
     // And again after paging and changing the range, so no row is left from before.
-    await list.getByRole("button", { name: "Validées", exact: true }).click();
+    await list.getByRole("tab", { name: "Validées", exact: true }).click();
     const after =
       view === "Vue cartes"
         ? await page.locator(`${GRID} article`).evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.skill))

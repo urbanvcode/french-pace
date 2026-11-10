@@ -39,10 +39,10 @@ for (const theme of ["light", "dark"] as const)
       await openList(page);
       await shot("01-list-today-cards");
       for (const [name, label] of [["02-range-overdue", "Activités manquées et non terminées"], ["03-range-future", "À venir"], ["04-range-done", "Validées"], ["05-range-all-cards", "Toutes les activités"]] as const) {
-        await page.getByRole("button", { name: label, exact: true }).click();
+        await page.getByRole("tab", { name: label, exact: true }).click();
         await shot(name);
       }
-      await page.getByRole("button", { name: "Vue liste" }).click();
+      await page.getByRole("tab", { name: "Vue liste" }).click();
       await shot("06-all-table");
       await page.getByRole("button", { name: "Activité", exact: true }).click();
       await shot("07-table-sorted-title", false);
@@ -56,7 +56,7 @@ for (const theme of ["light", "dark"] as const)
       }
       await page.getByRole("button", { name: "Grammaire", exact: true }).first().click();
       await shot("10-skill-grammar-table");
-      await page.getByRole("button", { name: "Vue cartes" }).click();
+      await page.getByRole("tab", { name: "Vue cartes" }).click();
       await shot("11-skill-grammar-cards");
       await page.getByRole("searchbox", { name: "Rechercher une activité" }).first().fill("zzzz");
       await shot("12-search-no-result");
@@ -99,7 +99,7 @@ for (const theme of ["light", "dark"] as const)
       await seedActivities("none");
       await openList(page);
       await shot("21-none");
-      await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+      await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
       await shot("22-none-all");
       await page.getByRole("tab", { name: "Révision", exact: true }).click();
       await page.waitForTimeout(800);

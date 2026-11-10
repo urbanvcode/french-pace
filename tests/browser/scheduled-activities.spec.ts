@@ -343,7 +343,7 @@ test("vocabulary activities use the shared quiz cards and restore their question
   await expect(firstOption).toHaveAttribute("aria-checked", "true");
   await page.screenshot({ path: test.info().outputPath("vocabulary-quiz.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => page.locator("body *").evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1 && !element.closest(".sr-only") && getComputedStyle(element).position !== "fixed").map((element) => ({ tag: element.tagName, class: String(element.className) })).slice(0, 20))).toEqual([]);
+  await expect.poll(() => page.locator("body *").evaluateAll((elements) => elements.filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1 && !element.closest(".sr-only, .page-wash") && getComputedStyle(element).position !== "fixed").map((element) => ({ tag: element.tagName, class: String(element.className) })).slice(0, 20))).toEqual([]);
 });
 test("activity focus tags support expression hover and click actions", async ({ page }) => {
   await setup(page);
@@ -595,7 +595,7 @@ test("collection resumes the saved attempt and toggles completion from cards and
   await page.goto("/flashcards?tab=activities");
   const collection = page.getByRole("region", { name: "Activités planifiées" });
   await collection
-    .getByRole("button", { name: "Toutes les activités", exact: true })
+    .getByRole("tab", { name: "Toutes les activités", exact: true })
     .click();
   // 12.15: a card's one action is « Reprendre » (the list keeps « Reprendre l’activité »).
   await expect(
@@ -609,7 +609,7 @@ test("collection resumes the saved attempt and toggles completion from cards and
   ).toHaveAttribute("aria-pressed", "true");
   expect(writes).toBe(1);
   await collection
-    .getByRole("button", { name: "Vue liste", exact: true })
+    .getByRole("tab", { name: "Vue liste", exact: true })
     .click();
   await collection
     .getByRole("button", { name: /^Marquer comme non terminée :/ })
@@ -621,7 +621,7 @@ test("collection resumes the saved attempt and toggles completion from cards and
   await page.reload();
   // Filters reset to today's activities after a reload.
   await collection
-    .getByRole("button", { name: "Toutes les activités", exact: true })
+    .getByRole("tab", { name: "Toutes les activités", exact: true })
     .click();
   await expect(
     collection.getByRole("button", { name: /^Reprendre l’activité :/ }),
@@ -835,7 +835,9 @@ test("starting over explains the reset, removes every version and creates a fres
   expect(resets).toBe(0);
   await mission.getByRole("button", { name: /^Historique/ }).click();
   await mission.getByRole("button", { name: "Recommencer à zéro" }).click();
-  await dialog.getByRole("button", { name: "Recommencer à zéro" }).click();
+  // 12.15: « Vos pratiques » is the shared Popover, which fades out as the confirmation opens; the
+  // confirmation is the alert dialog.
+  await page.getByRole("alertdialog").getByRole("button", { name: "Recommencer à zéro" }).click();
   await expect.poll(() => resets).toBe(1);
   await expect.poll(() => generation).toBe(3);
   expect(history.map((item) => item.id)).toEqual(["attempt-3"]);
@@ -1092,7 +1094,7 @@ test("activity collection scales through cards and sortable lists with shared fi
     collection.getByText("1–12 sur 30 activités", { exact: true }),
   ).toBeVisible();
   await collection
-    .getByRole("button", { name: "Vue liste", exact: true })
+    .getByRole("tab", { name: "Vue liste", exact: true })
     .click();
   await expect(collection.locator("tbody tr")).toHaveCount(25);
   await expect(
@@ -1135,8 +1137,8 @@ test("activity collection scales through cards and sortable lists with shared fi
   await expect(collection.locator("tbody tr")).toHaveCount(20);
   await page.reload();
   await expect(
-    collection.getByRole("button", { name: "Vue liste", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    collection.getByRole("tab", { name: "Vue liste", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
   await page.setViewportSize({ width: 390, height: 844 });
   // The sidebar animates its margin when crossing the mobile breakpoint.
   await expect
@@ -1147,7 +1149,7 @@ test("activity collection scales through cards and sortable lists with shared fi
     )
     .toBe(true);
   await collection
-    .getByRole("button", { name: "Vue cartes", exact: true })
+    .getByRole("tab", { name: "Vue cartes", exact: true })
     .click();
   await expect(collection.getByRole("heading", { level: 3 })).toHaveCount(12);
   // The sidebar animates its margin when crossing the mobile breakpoint.
@@ -1158,9 +1160,10 @@ test("activity collection scales through cards and sortable lists with shared fi
       ),
     )
     .toBe(true);
+  // 12.15: the view switch is the shared Tabs, with a short visible label.
   await expect(
-    collection.getByRole("button", { name: "Vue cartes", exact: true }),
-  ).toHaveText("");
+    collection.getByRole("tab", { name: "Vue cartes", exact: true }),
+  ).toHaveText("Cartes");
 });
 
 test("missed activities badge filters unfinished past activities in both views", async ({ page }) => {
@@ -1177,13 +1180,13 @@ test("missed activities badge filters unfinished past activities in both views",
   await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { tasks } }));
   await page.goto("/flashcards?tab=activities");
   const collection = page.getByRole("region", { name: "Activités planifiées" });
-  const missed = collection.getByRole("button", { name: "Activités manquées et non terminées" });
+  const missed = collection.getByRole("tab", { name: "Activités manquées et non terminées" });
   await expect(missed).toContainText("2");
   await missed.click();
-  await expect(missed).toHaveAttribute("aria-pressed", "true");
+  await expect(missed).toHaveAttribute("aria-selected", "true");
   await expect(collection.getByRole("heading", { name: /Mission manquée/ })).toHaveCount(2);
   await expect(collection.getByRole("heading", { name: "Mission du jour" })).toHaveCount(0);
-  await collection.getByRole("button", { name: "Vue liste" }).click();
+  await collection.getByRole("tab", { name: "Vue liste" }).click();
   await expect(collection.locator("tbody tr")).toHaveCount(2);
 });
 
