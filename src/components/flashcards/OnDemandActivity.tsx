@@ -734,12 +734,12 @@ export default function OnDemandActivity({
                     <div role="group" aria-label="Durée" className={s.group}>
                       <span className={s.sectionLabel}>
                         <DurationIcon size={14} />
-                        <b>Votre temps</b>
+                        <b>Votre temps · minutes</b>
                       </span>
                       <div className={s.durations}>
                         {[5, 10, 15, 20, 30, 45, 60].map((value) => (
-                          <Chip key={value} selected={minutes === value} onClick={() => setMinutes(value)}>
-                            {value} min
+                          <Chip key={value} aria-label={`${value} min`} selected={minutes === value} onClick={() => setMinutes(value)}>
+                            {value}
                           </Chip>
                         ))}
                       </div>

@@ -334,9 +334,13 @@ test("list view is a real list: compact rows, never a card, the state drawn smal
   await expect(table.getByRole("button", { name: `Marquer comme non terminée : ${name}` }).first()).toHaveAttribute("aria-pressed", "true");
 });
 
+// The user's report (12.15): « Écoute » showing Grammaire and Vocabulaire cards, at 1214 px with the
+// menu collapsed. Checked from a cold load at that width, and at 1440 and 1024, in both views.
+for (const width of [1440, 1214, 1024])
 for (const view of ["Vue cartes", "Vue liste"])
-  test(`a competence filter shows only that competence: ${view}`, async ({ page }) => {
-    await open(page);
+  test(`a competence filter shows only that competence: ${view} at ${width}`, async ({ page }) => {
+    if (width < 1440) await page.addInitScript(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
+    await open(page, "light", width);
     const list = page.locator(LIST);
     await list.getByRole("tab", { name: view }).click();
     await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();

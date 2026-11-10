@@ -56,7 +56,11 @@ test("all five grammar questions separate scenarios, tasks and long answer claus
       const option = page.getByRole("radio").first();
       // Two parallel rules, one line each.
       await expect(option.locator("[data-choice-option-text] > *")).not.toHaveCount(0);
-      await option.click({ position: { x: 10, y: 10 } });
+      // The whole row is the target, from a corner. The far one: in compact mode the menu's strip
+      // covers the page's left 16 px down to y 658 (12.20 layout, reported in 12.15), and this
+      // option sits within it.
+      const corner = (await option.boundingBox())!;
+      await option.click({ position: { x: corner.width - 10, y: 10 } });
       await expect(option).toHaveAttribute("aria-checked", "true");
       await page.setViewportSize({ width: 390, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

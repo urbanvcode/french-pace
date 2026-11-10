@@ -739,8 +739,10 @@ export default function ScheduledActivities({
           consultables.
         </p>
       )}
+      {/* Leaves at once, without the exit fade: the page behind must take focus back (a quiz's results). */}
+      {(busy || !!(loadingTitle && error)) && (
       <Dialog
-        open={busy || !!(loadingTitle && error)}
+        open
         title={busy ? loadingTitle || "Enregistrement en cours" : "La demande n’a pas abouti"}
         dismissible={!busy}
         closeButton={!busy}
@@ -779,6 +781,7 @@ export default function ScheduledActivities({
           )}
         </div>
       </Dialog>
+      )}
       {createSeries && a.skill === "vocabulary" && (
         <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
           <DailyWords series={[]} themeCounts={{}} activityDraft={{ theme: vocabularyDraftFor(a).theme, instructions: a.guidance || a.objective || a.title, words: [...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()] }} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); await openResource(id); }} />

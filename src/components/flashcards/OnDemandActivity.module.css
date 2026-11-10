@@ -293,13 +293,23 @@ dialog.dialog[open] {
   font-size: 10px;
   line-height: 1.5;
 }
-/* The level, time and exam choices are the shared Chip (12.15). */
+/* The level, time and exam choices are the shared Chip (12.15), on one line where they fit. */
 .exams,
 .levels,
 .durations {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .parameters .group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .levels,
+  .durations {
+    gap: var(--space-1);
+  }
 }
 .parameters {
   display: grid;
