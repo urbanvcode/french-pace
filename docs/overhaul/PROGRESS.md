@@ -8301,3 +8301,16 @@ The user, 10 Nov, on « Le parcours »: "i liked to keep aujourd'hui, semaine mo
 - Each day's activities are numbered cards in their competence's colour, with the details, start and tick in one place; the day's thread, goal, progress bar and notes sit where they always did.
 - « Vos compétences » and your path show more at a glance: your total in the six colours, what's done this week and what's left for each competence, and today marked on your path.
 - An activity's details are easier to read: a coloured head, clear word and grammar chips, numbered steps and the goal at the end.
+
+## Listening re-measured on fresh sets: Chunk 6.5f (10 Nov 2026, branch `claude/overhaul-6-5f-remeasure-44198c`, cut from `cc0dd92a`, no code changed, version left for the manager)
+
+**In plain language.** Fresh listening sets made with today's code and prompt rule, read by Opus and Sonnet. Both judges fault a question in **4 of 40 sets, 10.0% (range 2.8–23.7%)**. That's under the 15% target on the figure, but not firmly, which would have needed at most 1 of 41. `listening` stays on `legacy`; nothing moved. Full report: [6.5f-listening-remeasure-report.md](6.5f-listening-remeasure-report.md).
+
+- **Method.** The 6.5c gate on its 42 cells, live Luna only (`gpt-6-luna`, no fallbacks, paid keys blank, under the lock), 3 at once, rule on then rule off (`--plain-off`). 6.5e's panel prompt word for word, one blind read per judge per side, key sealed. A set counts when both judges fault the same question.
+- **Rule on:** 40 of 42 finished (1 dialogue still "trop écrit" after 2 repairs, 1 reference text unreachable). Both judges: 4 of 40; any one: 12 of 40; Opus 11, Sonnet 6; agreement 83%, kappa 0.49.
+- **Against 6.5e** (8 of 41 on Fable, Opus and Sol): a different panel. Opus alone, the judge in both, faults 9 of 41 before and 11 of 40 now, so no improvement shows.
+- **The 4:** `h-news-B2` q7, an order written as a sorting question (« D’abord / Ensuite / Enfin ») with the wrong key; `03-30-1` q2 and `03-12-2` q5, unmarked orders that shipped with the `order_not_stated` note; `03-09-1` q2, which names a person (« Lina ») who isn't in the document. **Order is still the commonest fault, 3 of 4.**
+- **Plainer rule's re-test:** off 6 of 42 by both judges, against 4 of 40 on; Opus 11 against 11. No difference shows, so the rule stays on. One read a side, not two, to stay in budget.
+- **Times** (3 at once, shared Luna): complete median 161 s on, 124 s off (6.5c: 126 s); first content median 68.5 s and 44.5 s. The on side's median call took 23.5 s against 18.4 s and 14.4 s, so the gap is Luna, not the code. Against BASELINE's single runs (A2 154 s, C1 331 s, nothing shown before the end): faster, especially to first content.
+- **Proposed, not started (manager's go):** code refuses sorting categories that are order words; code checks that names in stems and options are in the document; and the user's call on "order not stated" as a block, which would have stopped the other 2 but rewrote 9 of 16 clean sets in 6.5e's test.
+- **Cost:** 440 Luna calls, 0 paid; about 643k judge tokens.
