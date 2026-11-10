@@ -11,6 +11,12 @@ export type ScoringVersion = {
 /** Newest first. Add a row, and bump `scoringVersion`, whenever a result could come out differently. */
 export const scoringVersions: readonly ScoringVersion[] = [
   {
+    id: "practice-ability-v4",
+    from: "2026-11-10",
+    changes:
+      "Writing and speaking (M.2): when the tasks are two or more levels apart, the range reaches from the lowest task's anchor to the highest's, and the explanation says the tasks differ. The centre, level and NCLC don't change, nor anything with tasks at most one level apart. Comprehension is unchanged.",
+  },
+  {
     id: "practice-ability-v3",
     from: "2026-11-07",
     changes:
