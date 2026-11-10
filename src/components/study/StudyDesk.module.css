@@ -121,47 +121,54 @@
 }
 
 /* The second take, « focus » (12.4, to compare with the kept layout): the text leads alone in a
- * calm column, the bar stays at hand as you read, and the tools open as a sheet over the right edge
- * when a word is chosen or « Afficher les outils » is pressed. */
+ * calm centred column and the bar stays at hand as you read. The tools open as a sheet that slots in
+ * right beside the reading card: the card and the sheet are one centred pair, so opening it slides
+ * the card left and the sheet grows into the room beside it (the user: "slot in next to the reading
+ * card"). Closing it slides the card back to the centre. */
+.desk[data-layout="focus"] {
+  --study-sheet-w: clamp(20rem, 27vw, 25rem);
+}
 .desk[data-layout="focus"] .toolbar.toolbar {
   position: sticky;
   top: var(--space-3);
   z-index: 3;
 }
+.desk[data-layout="focus"] .grid.grid {
+  display: grid;
+  justify-content: center;
+  align-items: start;
+  grid-template-columns: minmax(0, 50rem) auto 0;
+  column-gap: var(--space-3);
+  transition: grid-template-columns var(--motion-slow) var(--motion-ease);
+}
+.desk[data-layout="focus"][data-side-open] .grid.grid {
+  grid-template-columns: minmax(0, 50rem) auto var(--study-sheet-w);
+}
+/* The four tools as one upright capsule of round icons beside the card: no tab bar, no arrows. */
+.rail.rail {
+  position: sticky;
+  top: calc(var(--control-row-h) + 3 * var(--space-3));
+  flex-direction: column;
+  padding: var(--control-capsule-pad);
+}
+.rail :global(button[aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--desk-accent) 18%, var(--surface-card));
+  color: var(--desk-accent);
+}
 .desk[data-layout="focus"] .textPanel.textPanel {
-  width: min(100%, 50rem);
-  margin-inline: auto;
   padding: var(--space-7) var(--space-7) var(--space-6);
 }
 .desk[data-layout="focus"] .textPanel :global(.transcript) {
   font-size: var(--type-lg);
   line-height: 1.95;
 }
-/* The sheet slots in beside the page: the page moves left to make room (as the tutor's dock does),
- * so the steps bar and the text stay in view. */
-:global(body):has(.sheet) {
-  --study-sheet-w: clamp(20rem, 27vw, 25rem);
-}
-:global(body):has(.desk[data-layout="focus"]) :global(.main) {
-  transition: margin-right var(--motion-slow) var(--motion-ease);
-}
-:global(body):has(.sheet) :global(.main) {
-  margin-right: calc(var(--study-sheet-w) + var(--space-4));
-}
+/* The panel scrolls with the page: one scroll, never a second one inside it. */
 .sheet.sheet {
-  position: fixed;
-  top: var(--space-4);
-  right: var(--space-4);
-  bottom: var(--space-4);
-  z-index: 40;
-  width: var(--study-sheet-w);
+  position: relative;
+  min-width: 0;
   padding: var(--space-4);
   padding-top: calc(var(--control-capsule-icon) + 2 * var(--space-3));
-  overflow-y: auto;
-  border: 1px solid var(--line);
   border-radius: var(--r-xl);
-  background: var(--surface-page);
-  box-shadow: var(--shadow-2);
 }
 .sheetClose.sheetClose {
   position: absolute;
@@ -169,29 +176,42 @@
   right: var(--space-3);
 }
 @media (max-width: 860px) {
-  /* Too narrow to share: the sheet rises over the page from the bottom instead. */
-  :global(body):has(.sheet) :global(.main) {
-    margin-right: 0;
+  /* Too narrow to share: the card keeps the width and the sheet rises from the bottom over it. */
+  .desk[data-layout="focus"] .grid.grid,
+  .desk[data-layout="focus"][data-side-open] .grid.grid {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: var(--space-3);
+  }
+  .rail.rail {
+    position: fixed;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    top: auto;
+    z-index: 41;
+    flex-direction: row;
+  }
+  .sheet.sheet {
+    position: fixed;
+    top: auto;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    z-index: 40;
+    max-height: 72vh;
+    overflow-y: auto;
+    padding-bottom: calc(var(--control-row-h) + var(--space-4));
+    box-shadow: var(--shadow-3);
   }
 }
 @media (max-width: 600px) {
   .desk[data-layout="focus"] .textPanel.textPanel {
     padding: var(--space-4);
   }
-  .sheet.sheet {
-    top: auto;
-    left: var(--space-2);
-    right: var(--space-2);
-    bottom: var(--space-2);
-    width: auto;
-    max-height: 75vh;
-  }
 }
-@media (min-width: 601px) and (max-width: 860px) {
-  .sheet.sheet {
-    top: auto;
-    width: min(26rem, calc(100vw - 2 * var(--space-4)));
-    max-height: 70vh;
+@media (prefers-reduced-motion: reduce) {
+  .desk[data-layout="focus"] .grid.grid {
+    transition: none;
   }
 }
 /* In the sheet, the tools sit on the sheet itself: no panel inside a panel. */
@@ -329,4 +349,24 @@
   .wordChevron {
     transition: none;
   }
+}
+
+/* « Liens » grouped by what they do (12.4): a small heading per kind with the text's own mark for
+ * it, then the same quiet rows as the words. */
+.linkGroup {
+  display: grid;
+  gap: var(--space-1);
+}
+.linkGroupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+.linkSwatch.linkSwatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  padding: 0;
+  border-radius: var(--r-circle);
 }
