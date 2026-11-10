@@ -87,6 +87,8 @@ test("forms read the likely way: present before passé simple, « plus » the ad
   assert.ok(!notAnyMore.some((reading) => reading.lemma === "plaire"));
   const pleased = await likelyFrenchAnalyses("plus", await analyzeFrenchForm("plus"), "Je plus à tout le monde.");
   assert.ok(pleased.some((reading) => reading.lemma === "plaire"));
+  const voulu = await likelyFrenchAnalyses("voulu", await analyzeFrenchForm("voulu"), "Un changement de parcours, voulu par la préfecture.");
+  assert.ok(voulu.some((reading) => reading.lemma === "vouloir" && reading.partOfSpeech === "verbe"));
   const vit = await likelyFrenchAnalyses("vit", await analyzeFrenchForm("vit"), "Le sanctuaire vit au rythme d'une occupation.");
   assert.equal(vit[0].lemma, "vivre");
   assert.ok(!vit.some((reading) => reading.partOfSpeech === "nom"));
@@ -123,22 +125,27 @@ test("saved cards are kept between hovers and re-read when they change; pronomin
     await db.vocabularyItem.create({ data: { french: "juge", english: "judge", partOfSpeech: "nom", saved: true, normalizedKey: "juge" } });
     assert.equal((await findSavedLexicalMatches("juge", undefined, false, true))[0]?.english, "judge");
 
-    // « s'agit » with only « agir » saved: no meaning passed off as this one, a note instead.
+    // « s'agit » with only « agir » saved: agir's meaning, said to be agir's, and no saved card.
     await db.vocabularyItem.create({ data: { french: "agir", english: "to act", partOfSpeech: "verbe", saved: true, normalizedKey: "agir" } });
     const sentence = "Il s'agit d'une diplomate arrivée par avion";
     const without = await search("s'agit", sentence);
     assert.equal(without.word, null);
     assert.equal(without.formAnalysis.canonical, "s'agir");
     assert.match(without.formAnalysis.label, /présent/u);
-    assert.match(without.formAnalysis.note, /« s'agir » n’est pas encore dans votre dictionnaire.*« agir » : to act/u);
+    assert.equal(without.contextualWord?.english, "to act");
+    assert.match(without.formAnalysis.note, /Sens de votre fiche « agir »\. « s'agir » n’est pas encore dans votre dictionnaire/u);
     await db.vocabularyItem.create({ data: { french: "s'agir", english: "to be about, to concern", partOfSpeech: "verbe", saved: true, normalizedKey: "s'agir" } });
     const own = await search("s'agit", sentence);
     assert.equal(own.word?.english, "to be about, to concern");
     assert.equal(own.formAnalysis.note, undefined);
+    assert.equal(own.contextualWord, null);
     // « plus » isn't plaire, even with plaire saved.
     await db.vocabularyItem.create({ data: { french: "plaire", english: "to please", partOfSpeech: "verbe", saved: true, normalizedKey: "plaire" } });
     const more = await search("plus", "Il pourra frapper à plus de 800 kilomètres");
     assert.notEqual(more.word?.french, "plaire");
+    const noLonger = await search("plus", "Que l'acte de vote ne soit plus respecté, ça veut dire beaucoup");
+    assert.notEqual(noLonger.word?.french, "plaire");
+    assert.notEqual(noLonger.formAnalysis?.canonical, "plaire");
   } finally {
     await db.$disconnect();
     delete process.env.FRENCHPREP_TEST_DATABASE_URL;

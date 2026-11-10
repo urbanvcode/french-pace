@@ -144,7 +144,7 @@ async function hover(word: string, sentence: string): Promise<{ shown: Shown; ge
     "";
   const formLabel = data.formAnalysis ? data.formAnalysis.label : undefined;
   const baseMeaning = data.contextualWord?.english || data.word?.english || undefined;
-  const formMeaning = !data.contextHelp?.meaning && data.formAnalysis?.kind === "inflection" && data.formAnalysis.partOfSpeech === "verbe" ? englishFormGloss(baseMeaning, formLabel) : undefined;
+  const formMeaning = !data.contextHelp?.meaning && data.formAnalysis?.kind === "inflection" && data.formAnalysis.partOfSpeech === "verbe" && (!data.contextualWord || normalizeWord(data.contextualWord.french) === normalizeWord(data.formAnalysis.canonical)) ? englishFormGloss(baseMeaning, formLabel) : undefined;
   const source = data.contextHelp?.meaning ? "context-help" : data.contextualWord ? "card-by-sentence" : data.word ? "card" : data.matches?.length ? "cards" : staticGloss ? "expression" : "none";
   return {
     shown: {

@@ -21,7 +21,7 @@ export async function contextualFrenchVerb(query: string, context: string) {
   const form = lookupSurfaceForm(query);
   if ((await contextualPartOfSpeech(query, context)) !== "verbe")
     return undefined;
-  const analyses = await analyzeFrenchForm(form);
+  const analyses = await likelyFrenchAnalyses(form, await analyzeFrenchForm(form), context);
   const verbs = analyses.filter((entry) => entry.partOfSpeech === "verbe");
   // Context establishes the category, but cannot disambiguate two different verbs.
   if (new Set(verbs.map((entry) => entry.lemma)).size !== 1) return undefined;

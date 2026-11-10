@@ -714,7 +714,11 @@ export default function InteractiveText({
         const formMeaning =
           !data.contextHelp?.meaning &&
           data.formAnalysis?.kind === "inflection" &&
-          data.formAnalysis.partOfSpeech === "verbe"
+          data.formAnalysis.partOfSpeech === "verbe" &&
+          // « s'agit » shown with the « agir » card: that card's meaning isn't s'agir's form.
+          (!data.contextualWord ||
+            normalizeWord(data.contextualWord.french) ===
+              normalizeWord(data.formAnalysis.canonical))
             ? englishFormGloss(baseMeaning, formLabel)
             : undefined;
         setHoverTooltip((prev) =>

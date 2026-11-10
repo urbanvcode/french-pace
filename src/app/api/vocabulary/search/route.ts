@@ -107,9 +107,10 @@ function cardReply(word: SavedCard) {
   };
 }
 /**
- * « s'agit », « se passe »: the pronominal verb's own card. Without one, the plain verb's card
- * is named in a note, not shown as the meaning: « agir » (to act) isn't what « il s'agit de »
- * means. Undefined when the rest isn't a verb.
+ * « s'agit », « se passe »: the pronominal verb's own card. Without one, hover shows the plain
+ * verb's card as that card's meaning, with a note that the pronominal verb may mean something
+ * else (« se défendre » keeps « défendre », « s'agir » doesn't), and the menu still offers to
+ * save the pronominal verb. Undefined when the rest isn't a verb.
  */
 async function pronominalVerb(query: string, context: string, cached: boolean) {
   const parts = query.match(/^(s'|se )(.+)$/iu);
@@ -143,17 +144,22 @@ async function pronominalVerb(query: string, context: string, cached: boolean) {
       kind: "inflection" as const,
       ...(!own.length && plain[0]
         ? {
-            note: `« ${infinitive} » n’est pas encore dans votre dictionnaire. Votre fiche « ${plain[0].french} » : ${plain[0].english}. Le verbe pronominal peut avoir un autre sens.`,
+            note: `Sens de votre fiche « ${plain[0].french} ». « ${infinitive} » n’est pas encore dans votre dictionnaire et peut avoir un autre sens.`,
           }
         : {}),
     },
     contextHelp,
     query,
   );
+  const related = !own.length && plain.length === 1 ? plain[0] : null;
   return Response.json({
     matches: own.length > 1 ? own : [],
     contextHelp,
-    contextualWord: null,
+    // Shown on hover as the plain verb's meaning; the menu reads `word`, so it still offers
+    // to save the pronominal verb.
+    contextualWord: related
+      ? { french: related.french, english: related.english, partOfSpeech: related.partOfSpeech }
+      : null,
     formAnalysis,
     word: card ? cardReply(card) : null,
   });

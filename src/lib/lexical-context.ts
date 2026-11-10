@@ -1,4 +1,5 @@
 import { analyzeFrenchForm } from "./french-morphology";
+import { likelyFrenchAnalyses } from "./french-likely-reading";
 import { lexicalKey } from "./lexical-match";
 
 export function lookupSurfaceForm(query: string) {
@@ -27,7 +28,8 @@ export async function contextualPartOfSpeech(
 ): Promise<"nom" | "verbe" | "préposition" | undefined> {
   const form = lexicalKey(lookupSurfaceForm(query));
   if (!context || !/^[\p{L}\p{M}]+$/u.test(form)) return undefined;
-  const analyses = await analyzeFrenchForm(form);
+  // Readings the sentence rules out (« plus » as plaire after « ne soit ») don't count.
+  const analyses = await likelyFrenchAnalyses(form, await analyzeFrenchForm(form), context);
   const supported = new Set(analyses.map((entry) => entry.partOfSpeech));
   const contextKey = lexicalKey(context);
   const tokens = [...contextKey.matchAll(/[\p{L}\p{M}]+(?:')?/gu)];

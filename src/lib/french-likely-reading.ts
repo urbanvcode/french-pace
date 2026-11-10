@@ -50,9 +50,10 @@ export async function likelyFrenchAnalyses<T extends Reading>(form: string, anal
   if (rareNouns.has(key) && hasVerb) kept = kept.filter((reading) => reading.partOfSpeech !== "nom");
   const verbs = kept.filter((reading) => reading.partOfSpeech === "verbe");
   const others = kept.filter((reading) => reading.partOfSpeech !== "verbe");
-  // A verb reading that is only a passé simple or a participle, beside an everyday adverb,
-  // noun or adjective reading (« plus »), needs the sentence to support it.
-  if (context && verbs.length && others.length && verbs.every((reading) => verbScore(reading) === 3 || reading.features.includes("participe"))) {
+  // A verb reading that is only a passé simple or a participle, beside an everyday adverb
+  // reading (« plus »), needs the sentence to support it. Not beside an adjective: a
+  // participle is often used as one (« voulu par la préfecture »).
+  if (context && verbs.length && others.some((reading) => reading.partOfSpeech === "adverbe") && verbs.every((reading) => verbScore(reading) === 3 || reading.features.includes("participe"))) {
     const { before, after } = neighbours(key, context);
     const afterReadings = after ? await analyzeFrenchForm(after) : [];
     const beforeReadings = before ? await analyzeFrenchForm(before) : [];
