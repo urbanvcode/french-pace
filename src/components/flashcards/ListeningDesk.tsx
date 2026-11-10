@@ -13,15 +13,19 @@ import s from "./ListeningDesk.module.css";
  */
 export default function ListeningDesk({
   layout = "dock",
+  pinned = true,
   player,
   questions,
 }: {
+  /** The folded bar stays at the top while answering; on the results and corrections it doesn't, so
+   * its glass never sits over text being read. */
+  pinned?: boolean;
   layout?: ListeningLayout;
   player: ReactNode;
   questions?: ReactNode;
 }) {
   return (
-    <div className={s.desk} data-layout={layout}>
+    <div className={s.desk} data-layout={layout} data-pinned={pinned || undefined}>
       {/* An open listening activity is one competence's screen: listening's wash, not the flags of the
           Activités list (as the speaking activity does since 12.6). */}
       <PageWash skill="listening" />

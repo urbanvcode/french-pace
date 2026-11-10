@@ -32,7 +32,7 @@
 
 /* The folded player is a slim bar that stays at the top while the questions scroll. Unfolded, or
  * with the transcript or notes open, it is taller and scrolls with the page. */
-.desk[data-layout="dock"] .player {
+.desk[data-layout="dock"][data-pinned] .player {
   position: sticky;
   top: var(--dock-top);
   z-index: 4;

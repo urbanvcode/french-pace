@@ -33,6 +33,7 @@ import {
   Waves,
 } from "lucide-react";
 import {
+  AudioFileIcon,
   CollapseIcon,
   ConfirmIcon,
   CorrectIcon,
@@ -205,6 +206,9 @@ export default function ActivityListeningPlayer({
   });
   const [manifest, setManifest] = useState<ListeningAudio | null>(null);
   const [sourceAudio, setSourceAudio] = useState<ListeningAudio | null>(null);
+  // The studio has looked up the kept recordings: only then can "no audio yet" be said.
+  const [audioChecked, setAudioChecked] = useState(false);
+  const markAudioChecked = useCallback(() => setAudioChecked(true), []);
   const selectAudio = useCallback(
     (next: ListeningAudio | null) =>
       setSourceAudio((current) => (current?.id === next?.id ? current : next)),
@@ -764,6 +768,7 @@ export default function ActivityListeningPlayer({
             attemptId={attemptId}
             exercise={exercise}
             onSelect={selectAudio}
+            onChecked={markAudioChecked}
           />
           {layout === "dock" &&
             tool(
@@ -797,6 +802,12 @@ export default function ActivityListeningPlayer({
           ))}
         </details>
       ) : null}
+      {audioChecked && !sourceAudio && (
+        <p className={`${s.noAudio} motion-fade-in`}>
+          <AudioFileIcon size={iconSize.sm} aria-hidden="true" />
+          Pas encore d’audio pour cette écoute : le studio audio, en haut à droite, en prépare un.
+        </p>
+      )}
       {sourceAudio && (
         <>
           {backgroundControlsOpen && (

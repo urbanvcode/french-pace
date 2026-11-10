@@ -91,10 +91,13 @@ export default function ActivityAudioStudio({
   attemptId,
   exercise: inputExercise,
   onSelect,
+  onChecked,
 }: {
   attemptId: string;
   exercise: AudioExercise;
   onSelect: (audio: ListeningAudio | null) => void;
+  /** Once the kept recordings have been looked up, whether or not one was chosen (12.3). */
+  onChecked?: () => void;
 }) {
   const exercise = useMemo(() => activityAudioExercise(inputExercise), [inputExercise]);
   // Opens on the free voice. The paid one is only preselected when Réglages says so, and nothing
@@ -285,8 +288,9 @@ export default function ActivityAudioStudio({
       setLoaded((state) =>
         state.versions ? state : { ...state, versions: true },
       );
+      onChecked?.();
     }
-  }, [attemptId, choose]);
+  }, [attemptId, choose, onChecked]);
   useEffect(() => {
     selectedRef.current = "";
     setSelected("");
