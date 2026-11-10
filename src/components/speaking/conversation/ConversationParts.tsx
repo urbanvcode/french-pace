@@ -490,11 +490,11 @@ export function Suggestions({ c }: C) {
   );
 }
 
-/** The foot of the room: an error if there is one, and the suggestions. */
+/** Under the room, apart from it: an error if there is one, and the suggestions, on their own glass. */
 export function RoomFoot({ c }: C) {
   if (!c.errorMessage && !c.activeSuggestions.length) return null;
   return (
-    <div className={s.composer}>
+    <Surface as="section" material="panel" padding="none" className={`${s.composer} ${s.ideas}`} aria-label="Un peu d’inspiration">
       {c.errorMessage && (
         <p role="alert" className={s.error}>
           <WarningIcon size={iconSize.md} aria-hidden="true" />
@@ -502,7 +502,7 @@ export function RoomFoot({ c }: C) {
         </p>
       )}
       <Suggestions c={c} />
-    </div>
+    </Surface>
   );
 }
 

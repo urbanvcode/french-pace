@@ -374,6 +374,10 @@
   gap: var(--space-3);
   min-width: 0;
 }
+.ideas.ideas {
+  border-top: 0;
+  border-radius: var(--r-xl);
+}
 .bar.bar {
   display: flex;
   align-items: center;

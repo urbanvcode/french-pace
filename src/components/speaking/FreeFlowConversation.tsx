@@ -57,7 +57,7 @@ export default function FreeFlowConversation(props: ConversationProps) {
   );
 }
 
-/** The room (the partner and tools, the exchange, the suggestions), then your turn floating below. */
+/** The room (the partner and tools, the exchange); below it, apart, the suggestions and your turn. */
 function Room({ c, tools }: { c: Conversation; tools?: ReactNode }) {
   return (
     <div className={s.roomStack}>
@@ -67,8 +67,8 @@ function Room({ c, tools }: { c: Conversation; tools?: ReactNode }) {
           <RoomTools c={c} extra={tools} />
         </header>
         <Timeline c={c} />
-        <RoomFoot c={c} />
       </Surface>
+      <RoomFoot c={c} />
       <MessageBar c={c} />
     </div>
   );
