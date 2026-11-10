@@ -694,6 +694,32 @@ export default function ActivityListeningPlayer({
                   : listeningTypeLabels[exercise.listeningType]}
             </h3>
           </div>
+          {layout === "dock" && (
+            // The cast stays in the folded bar: who is in the document, and who is speaking now.
+            <ul className={s.dockCast} aria-label="Personnages">
+              {exercise.speakers.map((speaker, index) => {
+                const talking = speakingNow && currentSpeaker === speaker.id;
+                return (
+                  <li
+                    key={speaker.id}
+                    data-voice={index % VOICE_COUNT}
+                    data-speaking={talking || undefined}
+                    className={s.dockPerson}
+                  >
+                    <span className={s.dockPortrait}>
+                      <Avatar
+                        seed={storyKey ? `${storyKey}:${speaker.name}` : `${attemptId}:${speaker.id}`}
+                        speaking={talking}
+                        gender={speaker.gender}
+                        small
+                      />
+                    </span>
+                    <span className={s.dockName}>{speaker.name}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
         <ControlGroup className={s.tools} aria-label="Outils de l’écoute">
           {tool(

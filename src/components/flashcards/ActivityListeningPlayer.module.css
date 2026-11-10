@@ -11,10 +11,10 @@
 }
 
 /* Each speaker's colour, by their order. */
-:is(.person, .message)[data-voice="0"] { --speaker: var(--voice-0); }
-:is(.person, .message)[data-voice="1"] { --speaker: var(--voice-1); }
-:is(.person, .message)[data-voice="2"] { --speaker: var(--voice-2); }
-:is(.person, .message)[data-voice="3"] { --speaker: var(--voice-3); }
+:is(.person, .message, .dockPerson)[data-voice="0"] { --speaker: var(--voice-0); }
+:is(.person, .message, .dockPerson)[data-voice="1"] { --speaker: var(--voice-1); }
+:is(.person, .message, .dockPerson)[data-voice="2"] { --speaker: var(--voice-2); }
+:is(.person, .message, .dockPerson)[data-voice="3"] { --speaker: var(--voice-3); }
 
 /* ---- Head: the mark, the kind of listening, and the tools in one capsule. ---- */
 .header {
@@ -656,4 +656,52 @@
 .player[data-layout="lean"] .transport {
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
+}
+
+/* The dock's cast: small portraits beside the title, the one speaking ringed in their colour. */
+.dockCast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 0 var(--space-3);
+  padding: 0 0 0 var(--space-4);
+  border-left: 1px solid var(--line);
+  list-style: none;
+}
+.dockPerson {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  transition: color var(--motion-fast) var(--motion-ease);
+}
+.dockPortrait {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-circle);
+  box-shadow: 0 0 0 2px transparent;
+  transition: box-shadow var(--motion-fast) var(--motion-ease);
+}
+.dockPerson[data-speaking] {
+  color: var(--speaker);
+}
+.dockPerson[data-speaking] .dockPortrait {
+  box-shadow: 0 0 0 2px var(--speaker);
+}
+@media (max-width: 767px) {
+  .dockCast {
+    margin-left: 0;
+    padding-left: var(--space-3);
+  }
+  .dockName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
