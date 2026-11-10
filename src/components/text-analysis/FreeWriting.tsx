@@ -20,6 +20,9 @@ import type { freeWritingSchema } from "@/lib/writing/free-writing";
 import TextComposer from "./TextComposer";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import s from "./TextAnalysisWorkspace.module.css";
+import w from "./FreeWriting.module.css";
+import Surface from "@/components/ui/Surface";
+import { AnalyseIcon, FinishIcon, MoveUpIcon, iconSize } from "@/components/ui/icons";
 
 type Result = z.infer<typeof freeWritingSchema>;
 type Entry = { id: string; text: string; result: Result };
@@ -200,12 +203,6 @@ export default function FreeWriting({
   }
   return (
     <div className={s.freeWriting}>
-      <div className={s.readingToolbar}>
-        <span>
-          <CheckCheck size={14} /> Écriture libre
-        </span>
-        <span>À votre rythme, sans sujet imposé</span>
-      </div>
       <div ref={editor}>
         <TextComposer
           mode="writing"
@@ -248,15 +245,18 @@ export default function FreeWriting({
         </p>
       )}
       {entry && (
-        <section
+        <Surface
+          as="section"
+          material="panel"
+          padding="none"
           ref={resultSection}
-          className={s.freeResult}
+          className={`${s.freeResult} ${w.result} motion-enter`}
           aria-label="Bilan de votre écrit"
         >
-          <header className={s.resultBar}>
-            <span>
-              <CheckCheck size={16} /> Bilan de votre écrit
-            </span>
+          <header className={w.resultHead}>
+            <h2>
+              <FinishIcon size={iconSize.md} aria-hidden="true" /> Bilan de votre écrit
+            </h2>
             <ControlGroup aria-label="Actions du bilan">
               <ControlButton
                 variant="icon"
@@ -264,7 +264,7 @@ export default function FreeWriting({
                 disabled={busy || transferDisabled}
                 onClick={() => onTransfer(entry.text)}
               >
-                <BookOpen size={16} />
+                <AnalyseIcon size={iconSize.md} />
               </ControlButton>
               <ControlButton
                 variant="icon"
@@ -273,12 +273,12 @@ export default function FreeWriting({
                   editor.current?.scrollIntoView({ behavior: "smooth" })
                 }
               >
-                <ArrowUp size={16} />
+                <MoveUpIcon size={iconSize.md} />
               </ControlButton>
             </ControlGroup>
           </header>
           {text !== entry.text && (
-            <p className={s.versionNote}>
+            <p className={w.note}>
               Ce bilan porte sur la version enregistrée. Votre brouillon reste
               disponible au-dessus.
             </p>
@@ -295,11 +295,11 @@ export default function FreeWriting({
               editor.current?.scrollIntoView({ behavior: "smooth" });
             }}
           />
-          <details className={s.levelEvidence}>
+          <details className={w.level}>
             <summary>À propos du niveau estimé</summary>
             <p>{entry.result.levelEvidence}</p>
           </details>
-        </section>
+        </Surface>
       )}
     </div>
   );

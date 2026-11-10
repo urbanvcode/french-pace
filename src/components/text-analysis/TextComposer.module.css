@@ -1,0 +1,96 @@
+/* The composer (12.17): one glass panel, a quiet line of steps under it. Tokens only. */
+.layout {
+  display: grid;
+  gap: var(--space-4);
+}
+.card {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+}
+.field {
+  padding: var(--space-5) var(--space-6) 0;
+}
+.field textarea {
+  min-height: 16rem;
+  font-size: var(--type-lg);
+  line-height: 1.7;
+}
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+.limit {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.accents {
+  padding: var(--space-3) var(--space-6);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.count,
+.over {
+  flex: 1;
+  min-width: 12rem;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.over {
+  color: var(--state-incorrect-ink);
+  font-weight: 600;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.steps li > span:last-child {
+  display: grid;
+}
+.steps strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.stepMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  aspect-ratio: 1;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--aura-indigo) 12%, var(--surface-card));
+  color: var(--aura-indigo);
+}
+@media (max-width: 760px) {
+  .field {
+    padding: var(--space-4) var(--space-4) 0;
+  }
+  .accents {
+    padding: var(--space-3) var(--space-4);
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
