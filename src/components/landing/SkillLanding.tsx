@@ -47,6 +47,7 @@ import {
   statusLabel,
   type LibraryQuery,
 } from "@/lib/landing-library";
+import { cefrName } from "@/lib/cefr";
 import { lessonDepthKey } from "@/lib/lesson-build-view";
 import type { LandingItem, LandingSkill } from "@/lib/server/skill-landing";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -327,7 +328,11 @@ function LibraryControls({
       )}
       {options.levels.length > 1 && (
         <FilterGroup label="Niveau" icon={<LevelIcon size={iconSize.md} />} value={query.level} onChange={(level) => set({ level })}
-          options={options.levels.map((value) => ({ value, label: value }))} />
+          options={options.levels.map((value) => {
+            // A level's badge beside its CECRL name (« B1 » Seuil); « Niveaux variés » has neither.
+            const name = cefrName(value);
+            return name ? { value, label: name, icon: <Badge size="default">{value}</Badge> } : { value, label: value };
+          })} />
       )}
       {skill === "writing" && options.tasks.length > 1 && (
         <FilterGroup label="Tâche" icon={<TaskIcon size={iconSize.md} />} value={query.task} allLabel="Toutes" onChange={(task) => set({ task })}
