@@ -1,4 +1,6 @@
 import { test, expect, whenHydrated } from "./fixtures";
+// The writing landing's own name for its create button (12.2), so a wording change can't break this.
+import { landingCopy } from "../../src/components/landing/landing-copy";
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 import { db } from "../../src/lib/db";
 import { generateFullCurriculum } from "../../src/lib/ai/curriculum-generator";
@@ -46,7 +48,7 @@ test("all competencies use the same wizard, with accessible steps and no dropdow
 }) => {
   await page.goto("/writing");
   const create = page
-    .getByRole("button", { name: "Créer une leçon", exact: true })
+    .getByRole("button", { name: landingCopy.writing.create, exact: true })
     .first();
   await whenHydrated(create);
   await create.click();
