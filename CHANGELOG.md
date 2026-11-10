@@ -2,6 +2,18 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+8 — 2026-11-10 · Development
+
+- Hovering a word now uses the sentence you're pointing at, not the first sentence where the same letters appear, and « Vérifier le sens » checks that sentence too.
+- Hovering is quicker with a big dictionary: about a quarter of a second, instead of up to nearly a second.
+- The grammar line under a word is decided by the sentence: articles against pronouns (« le » in « je le vois » and in « le chat »), « des, du, de », adjectives, adverbs, conjunctions, and a verb's tense and person.
+- Object pronouns say what they are: direct or indirect object for « le, la, les, lui, leur, me, te, se, nous, vous », and « en » and « y » as adverbial pronouns with what they stand for.
+- About 65 more fixed expressions are recognised as one, each labelled, and pronominal verbs such as « il s'agit » are looked up whole.
+- Names such as « Lula » or « RN » are labelled as proper nouns instead of showing nothing.
+- A word you haven't saved now says « Pas encore dans votre dictionnaire » and how to check or add it.
+- The word popup is solid from its first frame, rises gently into place, and glides from word to word instead of blinking.
+- « Vérifier le sens » stops with a clear message after 45 seconds, and a recheck says whether the sense changed.
+
 ## 1.7.16+7 — 2026-11-10 · Development
 
 - Compréhension orale, Compréhension écrite and Expression écrite open on what to do next: your draft, or the newest session you haven't done, with one button to continue.
