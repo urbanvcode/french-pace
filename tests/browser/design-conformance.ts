@@ -10,7 +10,8 @@ import { expect, type Page } from "./fixtures";
  *  - no native date inputs or selects;
  *  - no glass panel inside another one (rows and dividers inside a card, not cards in cards);
  *  - no uppercase eyebrows;
- *  - no painted inner box: a field's input or a table cell's content drawn in a fill of its own.
+ *  - no painted inner box: a field's input or a table cell's content drawn in a fill of its own;
+ *  - no generic filter glyph on a filter's pill or options (12.15).
  */
 export type ConformanceState = {
   name: string;
@@ -88,6 +89,10 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
       for (const rootEl of roots) {
         for (const el of rootEl.querySelectorAll("input[type=date], input[type=datetime-local], select"))
           if (visible(el)) found.push({ rule: "native input", what: name(el) });
+        // A filter says what it filters and what each option is (12.15): the generic filter glyph
+        // belongs only to a control that opens all the filters, never to a filter's pill or option.
+        for (const el of rootEl.querySelectorAll('[aria-label^="Filtrer :"] svg.lucide-list-filter, [role=radiogroup] svg.lucide-list-filter, [data-filter-option] svg.lucide-list-filter'))
+          if (visible(el)) found.push({ rule: "generic filter icon", what: name(el.closest("button") || el) });
         for (const el of rootEl.querySelectorAll(".material-panel .material-panel"))
           if (visible(el)) found.push({ rule: "card in a card", what: name(el) });
         const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
