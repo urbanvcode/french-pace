@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+12 — 2026-11-10 · Development
+
+- Listening questions get two more automatic checks before you see them: a sorting question whose boxes are only steps (« D’abord », « Ensuite », « Enfin ») is rewritten as a proper order question, and a question may no longer name someone the recording never mentions.
+
 ## 1.7.16+11 — 2026-11-10 · Development
 
 - A finished reading or exam series opens on a clearer « Votre bilan »: your score as a ring in the competence's colour, with how many answers were right, wrong or left blank, and the estimated CECR and NCLC beside it; a short animation marks the moment you hand in.
