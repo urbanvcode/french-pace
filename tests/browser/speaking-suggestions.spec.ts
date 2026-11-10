@@ -46,7 +46,7 @@ test("conversation suggestions show complete text and task tags", async ({
   );
 
   await page.goto("/speaking?mode=conversation");
-  const workspace = page.locator(".speaking-chat-workspace");
+  const workspace = page.locator('[data-part="conversation"]');
   const input = workspace.getByRole("textbox", {
     name: "Votre message en français",
   });
@@ -54,17 +54,17 @@ test("conversation suggestions show complete text and task tags", async ({
   await input.fill("Je pense que ce sujet mérite d'être discuté.");
   await workspace.getByRole("button", { name: "Envoyer" }).click();
 
-  const suggestionCard = workspace.locator(".speaking-chatbox-card").first();
+  const suggestionCard = workspace.locator('[data-part="suggestion"]').first();
   await expect(suggestionCard).toContainText(completeSuggestion);
   await expect(suggestionCard).toContainText("Argument");
   await expect(suggestionCard).toContainText("Conclusion");
   await expect(
-    suggestionCard.locator(".speaking-card-tag").first(),
+    suggestionCard.getByLabel("Type de suggestion"),
   ).toBeVisible();
   await expect
     .poll(() =>
       suggestionCard
-        .locator(".speaking-card-text")
+        .locator('[data-part="suggestion-text"]')
         .evaluate((element) => getComputedStyle(element).whiteSpace),
     )
     .toBe("normal");
@@ -76,6 +76,7 @@ test("conversation suggestions show complete text and task tags", async ({
   await workspace
     .getByRole("button", { name: "Afficher le coach", exact: true })
     .click();
-  await expect(workspace).toContainText("Construire une réponse développée");
+  // The coach's parts are sections that open one at a time (12.8).
+  await workspace.getByRole("button", { name: /Construire une réponse développée/ }).click();
   await expect(workspace).toContainText("Position claire");
 });

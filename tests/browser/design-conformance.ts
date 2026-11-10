@@ -23,8 +23,9 @@ export type ConformanceState = {
 
 export type Violation = { state: string; rule: string; what: string };
 
-// AnswerRow is the quiz's shared answer row (10.2), used by every quiz screen.
-const SHARED = /(ControlButton|Chip|Tabs|SurfaceButton|ChoiceCards|Dialog|AnswerRow)-module__/;
+// AnswerRow is the quiz's shared answer row (10.2), used by every quiz screen. VisualOptions (the
+// choices of VisualSelect) and Popover's MenuItem are shared ui pieces too (12.8).
+const SHARED = /(ControlButton|Chip|Tabs|SurfaceButton|ChoiceCards|Dialog|AnswerRow|VisualOptions|Popover)-module__/;
 
 /** Reads the page against the rules, inside `scope` and any open modal dialog. */
 export async function readConformance(page: Page, scope: string[]): Promise<Omit<Violation, "state">[]> {
@@ -54,7 +55,7 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
         return Math.round(h * 10) / 10;
       };
       // The shared size steps: the label sizes and round icons, and the capsule's row height.
-      const steps = new Set([32, 34, 38, 40, 44, px("var(--control-row-h)"), px("var(--control-capsule-icon)"), px("var(--control-inline-icon)")]);
+      const steps = new Set([32, 34, 38, 40, 44, px("var(--control-row-h)"), px("var(--control-capsule-icon)"), px("var(--control-inline-icon)"), px("var(--control-hero-icon)")]);
       const typeScale = new Set(
         ["xxs", "xs", "sm", "base", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "8xl"]
           .map((step) => root.getPropertyValue(`--type-${step}`).trim())
@@ -82,7 +83,7 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
             continue;
           }
           // Rows and choice cards take their content's height; compact choices are pills and are checked.
-          if (/(SurfaceButton|AnswerRow)-module__/.test(String(el.className))) continue;
+          if (/(SurfaceButton|AnswerRow|VisualOptions|Popover)-module__/.test(String(el.className))) continue;
           // The remove « × » inside an attached chip is part of that pill, sized to it (12.15).
           if (el.parentElement && /Chip-module__[^ ]*attached/.test(String(el.parentElement.className))) continue;
           if (/ChoiceCards-module__/.test(String(el.className)) && !el.closest("[class*=ChoiceCards-module__chips]")) continue;

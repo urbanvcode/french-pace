@@ -1,0 +1,613 @@
+/* The conversation (12.8): the room, its turns, your turn, the coach and the attempts, on the
+ * speaking colour. Tokens only. */
+.conversation {
+  --talk-accent: var(--skill-speaking);
+  --talk-soft: color-mix(in srgb, var(--talk-accent) var(--tint-share), var(--surface-card));
+  /* No charcoal: the main actions are soft fills of purple (as 12.6). */
+  --action: color-mix(in srgb, var(--skill-speaking) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-speaking) 24%, var(--surface-card));
+  --on-action: var(--ink);
+  --room-h: min(80vh, 50rem);
+  /* The columns follow the conversation's own width (a lesson's rail can take room), not the window's. */
+  container: talk / inline-size;
+  min-width: 0;
+  color: var(--ink);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ellipsis {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Arrangements ---- */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.columns[data-history] {
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+}
+.columns[data-coach] {
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 20rem);
+}
+.columns[data-history][data-coach] {
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr) minmax(17rem, 20rem);
+}
+.railGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  gap: var(--space-4);
+  align-items: start;
+}
+.side.side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+  max-height: var(--room-h);
+  overflow-y: auto;
+}
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.sideTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.sideTitle > svg {
+  color: var(--talk-accent);
+}
+.coachColumn {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.coachHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+  padding: 0 var(--space-2);
+}
+.settingsPopover.settingsPopover,
+.sidePopover.sidePopover {
+  --popover-room: calc(min(26rem, 100vw - 16px) - 2 * var(--popover-pad-x) - 2px);
+  width: min(26rem, calc(100vw - 16px));
+  max-width: min(26rem, calc(100vw - 16px));
+}
+.popoverCoach {
+  display: grid;
+  gap: var(--space-2);
+}
+.flatRail.flatRail {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+/* ---- The room ---- */
+/* The room grows with your turn's suggestions; the exchange keeps a steady height and scrolls on
+ * its own, so nothing squeezes it. */
+.room.room {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  min-width: 0;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.roomHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.partner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.portrait {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  height: var(--row-mark-size-lg);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--talk-accent) 18%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.partnerText {
+  display: grid;
+  min-width: 0;
+}
+.partnerName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+/* On a phone the tools take two lines rather than run off the screen. */
+.toolGroup.toolGroup {
+  flex-shrink: 1;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+@media (max-width: 560px) {
+  .toolGroup.toolGroup {
+    border-radius: var(--r-xl);
+  }
+}
+.settings {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Topics: rows with a mark, the chosen one ticked. */
+.topicPopover.topicPopover {
+  --popover-room: calc(min(28rem, 100vw - 16px) - 2 * var(--popover-pad-x) - 2px);
+  width: min(28rem, calc(100vw - 16px));
+  max-width: min(28rem, calc(100vw - 16px));
+}
+.topics {
+  display: grid;
+  gap: var(--space-1);
+}
+.topic.topic {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-align: start;
+}
+.topic.topic:hover {
+  background: var(--surface-soft);
+}
+.topic.topic[aria-pressed="true"] {
+  background: var(--talk-soft);
+}
+.topicMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--talk-accent) 12%, var(--surface-card));
+  color: var(--talk-accent);
+}
+.topicText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.topicTitle {
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.topicTick {
+  flex-shrink: 0;
+  color: var(--talk-accent);
+}
+
+/* ---- The exchange ---- */
+.timelineWrap {
+  position: relative;
+  height: clamp(18rem, 48vh, 34rem);
+}
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-5);
+  overflow-y: auto;
+}
+.marker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.marker::before,
+.marker::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.turn {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+.turn[data-role="user"] {
+  justify-items: end;
+}
+.bubble {
+  display: grid;
+  gap: var(--space-2);
+  max-width: min(78%, 40rem);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg) var(--r-lg) var(--r-lg) var(--r-xs);
+  background: var(--surface-card);
+  font-size: var(--type-base);
+  line-height: 1.55;
+}
+.turn[data-role="user"] .bubble {
+  border-color: transparent;
+  border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg);
+  background: var(--talk-soft);
+}
+.bubbleHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.bubbleName {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.translation {
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--line);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-style: italic;
+}
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.thinking > svg {
+  color: var(--talk-accent);
+}
+.meta {
+  padding: 0 var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+/* A more natural way of saying it: neutral, under your turn, never green. */
+.correction {
+  display: grid;
+  gap: var(--space-2);
+  max-width: min(78%, 40rem);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+}
+.correctionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.correctionPhrase {
+  font-size: var(--type-base);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.explanation {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.explanation > svg {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+  color: var(--talk-accent);
+}
+.inlineTools {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+/* The karaoke button floats at the exchange's lower corner. */
+.sync.sync {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  box-shadow: var(--shadow-control);
+}
+.sync.sync {
+  background: var(--talk-soft);
+  color: var(--ink);
+}
+
+/* ---- Your turn ---- */
+.composer {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+}
+/* Your turn: one floating glass capsule under the room, apart from it. */
+.roomStack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ideas.ideas {
+  border-top: 0;
+  border-radius: var(--r-xl);
+}
+.bar.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding: var(--control-capsule-pad);
+  padding-left: var(--space-2);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-capsule);
+}
+.form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.message.message {
+  flex: 1;
+  min-width: 0;
+}
+.suggestions {
+  display: grid;
+  gap: var(--space-2);
+}
+.suggestionsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.suggestionList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.suggestion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.suggestion + .suggestion {
+  border-top: 1px solid var(--line);
+}
+/* The whole row is the choice: a soft lift on hover, the chosen one in the speaking tint. */
+.suggestion {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background-color var(--motion-base) var(--motion-ease);
+}
+.suggestion:hover {
+  background: var(--surface-soft);
+}
+.suggestion[data-chosen] {
+  background: var(--talk-soft);
+}
+.suggestion[data-chosen] .suggestionNumber {
+  border-color: transparent;
+  background: var(--talk-accent);
+  color: var(--on-skill);
+}
+@media (prefers-reduced-motion: reduce) {
+  .suggestion {
+    transition: none;
+  }
+}
+.suggestionNumber,
+.number {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--talk-accent) 40%, transparent);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--talk-accent) 14%, var(--surface-card));
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.suggestionText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* ---- Attempts ---- */
+.history {
+  display: grid;
+  gap: var(--space-3);
+}
+.sessions {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sessionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sessionRow + .sessionRow {
+  border-top: 1px solid var(--line);
+}
+.session.session {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  text-align: start;
+}
+.session.session:hover {
+  background: var(--surface-soft);
+}
+.session.session[aria-current="true"] {
+  background: var(--talk-soft);
+}
+.sessionTitle {
+  overflow: hidden;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- The coach ---- */
+.numbered {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.numbered > li {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.stepText {
+  display: grid;
+  gap: var(--space-1);
+}
+.stepName {
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.plain {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.intents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dialogBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Three columns need room: the attempts move above the room first, then everything stacks. */
+@container talk (max-width: 64rem) {
+  .columns[data-history][data-coach] {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 18rem);
+  }
+  .columns[data-history][data-coach] > .side {
+    grid-column: 1 / -1;
+    max-height: none;
+  }
+}
+@container talk (max-width: 50rem) {
+  .columns,
+  .columns[data-history],
+  .columns[data-coach],
+  .columns[data-history][data-coach] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .railGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .roomHead,
+  .composer {
+    padding: var(--space-3) var(--space-4);
+  }
+  .timeline {
+    padding: var(--space-4);
+  }
+  .bubble,
+  .correction {
+    max-width: 92%;
+  }
+  .form {
+    flex-wrap: wrap;
+  }
+  .message.message {
+    flex-basis: 100%;
+  }
+}

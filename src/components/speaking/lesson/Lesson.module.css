@@ -1,0 +1,315 @@
+/* The saved speaking lesson (12.8): three arrangements of one set of parts. Tokens only. */
+.lesson {
+  /* No charcoal on the lesson (as 12.6's activity): primary actions are soft fills of purple. */
+  --lesson-accent: var(--skill-speaking);
+  --action: color-mix(in srgb, var(--skill-speaking) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-speaking) 24%, var(--surface-card));
+  --on-action: var(--ink);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--ink);
+}
+
+/* ---- Head ---- */
+.headPanel.headPanel {
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.headMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* ---- Parts ---- */
+.brief {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 72ch;
+}
+.scenario {
+  white-space: pre-line;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.block {
+  display: block;
+}
+.accentIcon {
+  flex-shrink: 0;
+  color: var(--lesson-accent);
+}
+
+/* The preparation clock as a ring with its controls beside it. */
+.prepRing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+.ringFigures {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.prepSide {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+/* The answer's thread: numbered steps on a line; then the tips. */
+.thread {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.thread::before {
+  content: "";
+  position: absolute;
+  top: var(--space-3);
+  bottom: var(--space-3);
+  left: calc(var(--space-6) / 2 - 0.5px);
+  border-left: 1px solid var(--line);
+}
+.thread > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.threadNumber {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--lesson-accent) 40%, transparent);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--lesson-accent) 16%, var(--surface-card));
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.threadText {
+  display: grid;
+  gap: var(--space-1);
+}
+.threadStep {
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.tips {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tips > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.tips > li > svg {
+  margin-top: var(--space-1);
+  color: var(--lesson-accent);
+}
+
+/* ---- Speaking ---- */
+.speak {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.speakHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+.speakTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+.speakTitle > span {
+  display: grid;
+  gap: var(--space-1);
+}
+.speakTitle > svg {
+  margin-top: var(--space-1);
+}
+.conversation,
+.monologue {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.error {
+  margin: 0;
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+}
+
+/* A dialogue finished: neutral, under a line. */
+.done {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.doneMark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--lesson-accent);
+}
+
+/* ---- Result ---- */
+.result {
+  display: grid;
+  gap: var(--space-4);
+}
+.resultHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.resultHead > span {
+  display: grid;
+  gap: var(--space-1);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.columns > section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.connectors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.model {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.modelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ---- Layouts ---- */
+.stagePanel.stagePanel {
+  border-radius: var(--r-xl);
+}
+.bare {
+  display: grid;
+  min-width: 0;
+}
+.bare .speakHead {
+  padding: 0 var(--space-2);
+}
+.stageBody {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  min-width: 0;
+}
+/* Rail: speaking leads, the rail is one panel of sections divided by lines. */
+.railGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  gap: var(--space-4);
+  align-items: start;
+}
+.main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.railGrid[data-rail="closed"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.headRow.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+@media (max-width: 960px) {
+  .railGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .headPanel.headPanel {
+    padding: var(--space-4);
+  }
+  .stageBody {
+    padding: var(--space-4);
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .head {
+    align-items: flex-start;
+  }
+}
