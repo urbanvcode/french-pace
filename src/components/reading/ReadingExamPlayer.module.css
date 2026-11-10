@@ -18,7 +18,8 @@
   background: #585858 !important;
   border-color: #585858 !important;
 }
-.answerActions {
+.answerActions,
+.resultActions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -29,29 +30,20 @@
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
-/* The finished series (quiz results catch-up): the bilan, the tasks, then what to do next. Tokens only. */
 .resultSection {
   display: grid;
-  gap: var(--space-5);
+  gap: 22px;
 }
-.nextStep {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
+.resultActions {
+  padding: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
 }
-.nextActions,
-.nextMode {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-.nextModeLabel {
-  font-size: var(--type-sm);
-  font-weight: 600;
-  color: var(--ink-muted);
+.reviewButton {
+  color: #257894 !important;
+  border-color: color-mix(in srgb, #257894 30%, var(--line)) !important;
+  background: color-mix(in srgb, #257894 6%, var(--paper)) !important;
 }
 .finishButton {
   color: #a77625 !important;
@@ -72,6 +64,50 @@
   background: var(--green);
   border-radius: 20px;
   transition: width 0.2s;
+}
+.trainingGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 14px;
+}
+.trainingCard {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.trainingCard:hover {
+  border-color: var(--green);
+  background: var(--soft);
+}
+.trainingCard > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 7px;
+}
+.trainingCard b {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.trainingCard small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.trainingIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: var(--soft);
+  color: var(--green);
 }
 .mapButton.mapCorrect {
   background: linear-gradient(
