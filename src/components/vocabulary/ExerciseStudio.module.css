@@ -1,10 +1,9 @@
+/* No card inside the panel that holds it (12.9): the setup is a section below a line. */
 .setup {
   display: grid;
-  gap: 22px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 22px;
-  background: var(--paper);
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
   min-width: 0;
 }
 .formats,
@@ -86,25 +85,15 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
 }
-.targets label,
+/* The fields are the shared TextField (12.9); it draws its own label and box. */
 .theme {
-  display: grid;
-  gap: 9px;
-  font-size: 12px;
-  font-weight: 600;
   min-width: 0;
 }
-.targets input,
-.theme input {
-  width: 100%;
-  min-width: 0;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 400;
+.hint {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
 }
 .actions {
   display: flex;
@@ -114,8 +103,7 @@
 }
 @media (max-width: 700px) {
   .setup {
-    padding: 16px;
-    gap: 18px;
+    gap: var(--space-4);
   }
   .formats [role="group"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
