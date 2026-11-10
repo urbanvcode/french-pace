@@ -265,63 +265,71 @@
 }
 .options {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
+/* An answer card (the user: "the option card can be better"): a letter tile in the reading colour,
+ * the French beside it, a soft lift on hover. Chosen, the card takes a soft reading fill and its tile
+ * goes solid. Soft green only for a right answer. */
 .option {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 3.6rem;
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-4);
+  min-height: 4rem;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   background: var(--surface-card);
+  box-shadow: var(--shadow-control);
   color: var(--ink);
   font-size: var(--type-base);
-  line-height: 1.45;
+  line-height: 1.5;
   cursor: pointer;
   transition:
     background var(--motion-base) var(--motion-ease),
     border-color var(--motion-base) var(--motion-ease),
-    box-shadow var(--motion-base) var(--motion-ease);
+    box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
 }
 .option:hover:not([aria-disabled="true"]) {
-  background: var(--surface-soft);
+  border-color: color-mix(in srgb, var(--skill-reading) 35%, var(--line));
+  box-shadow: var(--shadow-1);
+  transform: translateY(-1px);
 }
 .option:focus-visible {
-  outline: 2px solid var(--ink-muted);
+  outline: 2px solid var(--skill-reading);
   outline-offset: -3px;
 }
 .option[aria-disabled="true"] {
   cursor: default;
 }
 .option[data-state="picked"] {
-  border-color: color-mix(in srgb, var(--skill-reading) 55%, var(--line));
-  background: color-mix(in srgb, var(--skill-reading) 10%, var(--surface-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--skill-reading) 55%, transparent);
+  border-color: color-mix(in srgb, var(--skill-reading) 60%, var(--line));
+  background: color-mix(in srgb, var(--skill-reading) 9%, var(--surface-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--skill-reading) 60%, transparent);
 }
-/* Soft green is for a right answer only. */
 .option[data-state="right"] {
   border-color: var(--state-correct);
   background: var(--state-correct-soft);
+  box-shadow: none;
   color: var(--state-correct-ink);
 }
 .option[data-state="wrong"] {
   border-color: var(--state-incorrect);
   background: var(--state-incorrect-soft);
+  box-shadow: none;
   color: var(--state-incorrect-ink);
 }
 .letter {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--r-circle);
-  background: var(--surface-soft);
-  color: var(--ink-muted);
-  font-size: var(--type-xs);
-  font-weight: 600;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--skill-reading) 12%, var(--surface-card));
+  color: var(--skill-reading);
+  font-size: var(--type-md);
+  font-weight: 700;
   transition:
     background var(--motion-base) var(--motion-ease),
     color var(--motion-base) var(--motion-ease);
@@ -597,6 +605,7 @@
     transition: none;
   }
   .mapButton.mapButton:hover,
+  .option:hover:not([aria-disabled="true"]),
   .trainingCard:hover .go {
     transform: none;
   }
