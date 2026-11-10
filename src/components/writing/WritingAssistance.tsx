@@ -13,7 +13,7 @@ import {
   CopyIcon,
   DisclosureIcon,
   EditIcon,
-  FormulaIcon,
+  PhrasesIcon,
   HintIcon,
   HistoryIcon,
   LessonIcon,
@@ -77,7 +77,7 @@ const tabIcons = {
   ideas: HintIcon,
   outline: SequenceIcon,
   model_answer: ModelAnswerIcon,
-  formulas: FormulaIcon,
+  formulas: PhrasesIcon,
 };
 const tabIds: Record<Tab, string> = {
   brief: "writing-assistance-tab-brief",

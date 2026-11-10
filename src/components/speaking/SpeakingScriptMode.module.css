@@ -1,403 +1,278 @@
-:global(body):has(.page),
+/* « Préparer ce que je dis » (12.6, kept layout). Tokens only, so light and dark come from one rule set. */
 .page {
-  --bg: #f5f5f7;
-  --paper: #fff;
-  --ink: #29292e;
-  --muted: #7a7a85;
-  --line: #e6e6ec;
-  --soft: #eeeef3;
-  --soft-strong: #e6e6ed;
-}
-:global(html[data-theme="dark"] body):has(.page),
-:global(html[data-theme="dark"]) .page {
-  --bg: #19191d;
-  --paper: #25252b;
-  --ink: #f1f1f5;
-  --muted: #a4a4b0;
-  --line: #ffffff16;
-  --soft: #303037;
-  --soft-strong: #3b3b44;
-}
-.page {
-  --oral-accent: #9c6caa;
-  --oral-soft: color-mix(in srgb, var(--oral-accent) 8%, var(--paper));
-  --oral-line: color-mix(in srgb, var(--oral-accent) 26%, var(--line));
-  max-width: 1180px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 28px 20px 64px;
-  display: grid;
-  gap: 30px;
+  padding-bottom: var(--space-7);
   color: var(--ink);
 }
-:global(html[data-theme="dark"]) .page {
-  --oral-accent: #c9a2d4;
-}
-.back {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 11px;
-  text-decoration: none;
-}
-.back:hover {
-  background: var(--soft);
-}
-.back:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -3px;
-}
-.eyebrow {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.hero {
+.bar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 32px;
 }
-.hero h1 {
-  margin: 12px 0 14px;
-  font-size: clamp(36px, 5.5vw, 58px);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 1;
-}
-.hero h1 > span {
-  color: var(--oral-accent);
-}
-.hero p {
-  max-width: 600px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.75;
-}
-.heroArt {
-  position: relative;
-  flex-shrink: 0;
-  width: 250px;
-  height: 160px;
-  display: grid;
-  place-items: center;
-}
-.heroArt::before {
-  content: "";
-  position: absolute;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--oral-accent) 12%, transparent),
-    transparent 70%
-  );
-}
-.heroIcon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 74px;
-  height: 74px;
-  border-radius: 24px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--oral-accent);
-  box-shadow: 0 10px 30px #20202c0a;
-}
-.bubbleA,
-.bubbleB {
-  position: absolute;
-  padding: 7px 12px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  font-size: 11px;
-  box-shadow: 0 6px 20px #20202c08;
-  white-space: nowrap;
-}
-.bubbleA {
-  top: 6px;
-  left: -6px;
-  border-radius: 14px 14px 14px 4px;
-  transform: rotate(-4deg);
-}
-.bubbleB {
-  bottom: 10px;
-  right: -4px;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--oral-soft);
-  border-color: var(--oral-line);
-  transform: rotate(3deg);
+.onWash {
+  padding-left: var(--space-2);
+  color: var(--ink);
 }
 
-.page [role="group"] button[aria-pressed="true"]:not([aria-label]):not(.task),
-.page [role="group"] button[aria-pressed="true"]:not([aria-label]):not(.task):hover {
-  background: var(--ink) !important;
-  border-color: transparent !important;
-  color: var(--paper) !important;
-}
-.composer {
+/* The head: the title and its line, and a scene of two lines around the competence's mark. */
+.hero.hero {
   display: grid;
-  gap: 22px;
-  padding: 26px 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  padding: var(--space-6) var(--space-7);
+  border-radius: var(--r-xl);
+}
+.heroText {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.lede {
+  max-width: 62ch;
+  color: var(--ink-muted);
+}
+.scene {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+}
+.bubble {
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 28px;
-  background: var(--paper);
-  box-shadow: 0 8px 40px #24243805;
+  background: var(--surface-card);
+  font-size: var(--type-sm);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.partner {
+  justify-self: start;
+  border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-xs);
+}
+.yours {
+  justify-self: end;
+  border-color: color-mix(in srgb, var(--skill-speaking) 30%, var(--line));
+  border-radius: var(--r-md) var(--r-md) var(--r-xs) var(--r-md);
+  background: color-mix(in srgb, var(--skill-speaking) 10%, var(--surface-card));
+}
+
+/* The composer. Its main action is a soft fill of the competence's colour, never charcoal, as in
+ * 12.15's creator: ControlButton paints primary from --action and --on-action. */
+.composer {
+  --action: color-mix(in srgb, var(--skill-speaking) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-speaking) 24%, var(--surface-card));
+  --on-action: var(--ink);
+}
+.composer.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
 }
 .composerHead {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-}
-.composerHead h2,
-.journey h2 {
-  margin: 6px 0 0;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 .tasks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
 }
-.task {
+/* Every task the same bordered card; a circle holds a check once chosen (12.15's creator). */
+.task.task {
   display: grid;
+  grid-template-rows: auto auto 1fr auto;
   align-content: start;
-  gap: 8px;
-  padding: 18px;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--paper);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
   color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  text-align: start;
   transition:
-    border-color 180ms,
-    box-shadow 180ms,
-    transform 180ms;
+    border-color var(--motion-fast) var(--motion-ease),
+    background var(--motion-fast) var(--motion-ease);
 }
-.task:hover {
-  border-color: var(--oral-line);
-  box-shadow: 0 6px 22px #24243808;
-  transform: translateY(-1px);
+.task.task:hover {
+  border-color: var(--line-strong);
 }
-.task:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -3px;
-}
-/* Stronger than the legacy dark pressed-button rule. */
-.page .tasks > .task.taskActive[aria-pressed="true"],
-.page .tasks > .task.taskActive[aria-pressed="true"]:hover {
-  border-color: var(--oral-line) !important;
-  background: var(--oral-soft) !important;
-  color: var(--ink) !important;
+.task.task[data-selected] {
+  border-color: color-mix(in srgb, var(--skill-speaking) 45%, var(--line));
+  background: color-mix(in srgb, var(--skill-speaking) 6%, var(--surface-card));
 }
 .taskTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  width: 100%;
 }
-.taskIcon {
-  display: grid;
+.taskMark {
+  display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--oral-accent);
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
 }
-.taskCheck {
-  color: var(--oral-accent);
+.task[data-selected] .taskMark {
+  background: color-mix(in srgb, var(--skill-speaking) 16%, var(--surface-card));
+  color: var(--skill-speaking);
 }
-.task strong {
-  font-size: 14px;
-  font-weight: 600;
+.indicator {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-circle);
 }
-.taskHint {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.55;
+.chosen {
+  color: var(--skill-speaking);
+}
+.taskName {
+  font-size: var(--type-base);
+  font-weight: 500;
 }
 .taskMeta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-2);
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
 }
-.taskMeta > span {
+.time {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--paper);
-  color: var(--muted);
-  font-size: 10px;
-}
-.settings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: end;
-  gap: 18px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.topic,
-.setting {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.topic > span,
-.setting > span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.topic input {
-  width: 100%;
-  min-height: 46px;
-  padding: 0 18px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-}
-.topic input:focus-visible {
-  outline: 2px solid var(--muted);
-  outline-offset: -2px;
-}
-.composerFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-.composerFoot p {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  font-size: 13px;
-}
-.composerFoot p span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.error {
-  margin: 0;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  font-size: 12px;
+  gap: var(--space-1);
 }
 
+/* Theme, level and length on one line where they fit. */
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+}
+.topic {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.setting {
+  display: grid;
+  gap: var(--space-2);
+}
+.settingName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.settingName svg {
+  color: var(--skill-speaking);
+}
+
+/* The foot: what will be prepared, and the one action. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.summary {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.summaryName {
+  font-weight: 500;
+}
+
+/* The four stages, each its own small panel, numbered. */
 .journey {
   display: grid;
-  gap: 6px;
+  gap: var(--space-3);
+  min-width: 0;
 }
-.journey ol {
+.steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0 0;
+  gap: var(--space-4);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.journey li {
+.step.step {
   display: grid;
   align-content: start;
-  gap: 6px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--paper);
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
 }
-.journeyIcon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-bottom: 6px;
-  border-radius: 12px;
-  background: var(--oral-soft);
-  color: var(--oral-accent);
+.stepTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
 }
-.journeyStep {
-  color: var(--muted);
-  font-size: 10px;
-}
-.journey strong {
-  font-size: 14px;
+.stepNumber {
+  font-size: var(--type-2xl);
   font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
 }
-.journey li p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+.stepName {
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .task {
+  .task.task {
     transition: none;
   }
-  .task:hover {
-    transform: none;
-  }
 }
-@media (max-width: 900px) {
-  .heroArt {
-    display: none;
-  }
-  .settings {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-  }
-  .journey ol {
+@media (max-width: 1024px) {
+  .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 560px) {
-  .page {
-    padding: 18px 16px 48px;
-  }
-  .composer {
-    padding: 20px 16px;
-  }
-  .composerHead > [role="group"] {
-    width: 100%;
-    overflow-x: auto;
-    justify-content: flex-start;
-  }
-  .setting > [role="group"] {
-    justify-self: start;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  .journey ol {
+@media (max-width: 760px) {
+  .hero.hero {
     grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-5);
   }
-  .composerFoot > button {
-    width: 100%;
+  .scene {
+    display: none;
+  }
+  .composer.composer {
+    padding: var(--space-4);
+  }
+  .foot > * {
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 560px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

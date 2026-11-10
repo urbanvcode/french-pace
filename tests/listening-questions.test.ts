@@ -923,6 +923,27 @@ test("an ordering of 2 that repairs can't fix is dropped, and the job ships with
   assert.ok(missionGaps.length > 0);
 });
 
+test("a name the document never has is repaired alone, at the cost of that repair (6.5f)", async (t) => {
+  const madeUp = choice("q2", "Quel montant Lina imaginait-elle ?", ["Cent cinquante euros", "Quatre-vingts euros", "Soixante euros", "Mille euros"], "on arrivait à cent cinquante", 1);
+  const { provider, counts, requests } = fakeProvider({
+    questions: (_request, call) => JSON.stringify(call === 1 ? choices().map((item) => (item.id === "q2" ? madeUp : item)) : [choices()[1]]),
+  });
+  const id = await runJob(t, recipeWith(provider), input());
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.questions, 2);
+  const repair = requests.filter((request) => request.responseFormat?.type === "json")[1].prompt;
+  assert.match(repair, /Tu remplaces UNIQUEMENT/u);
+  assert.match(repair, /Nom absent du document : « Lina »/u);
+  assert.ok(!JSON.stringify((await resultOf(id)).exercise.questions).includes("Lina"));
+});
+
+test("the fixture's own names pass: no repair on the clean set", async (t) => {
+  const { provider, counts } = fakeProvider({ questions: () => JSON.stringify(choices()) });
+  const id = await runJob(t, recipeWith(provider), input());
+  assert.equal(await statusOf(id), "completed");
+  assert.equal(counts.questions, 1);
+});
+
 test("shapes the player refuses are found per question: sizes, unused categories, a broken key", () => {
   const eight = Array.from({ length: 8 }, (_, at) => ({ id: `i${at}`, text: `Élément ${at}` }));
   assert.match(sortingShapeDefects([orderQuestion({ items: eight, correctOrder: eight.map((entry) => entry.id) })])[0].message, /de 3 à 7/u);
