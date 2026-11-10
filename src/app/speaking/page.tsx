@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function SpeakingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; promptId?: string }>;
+  searchParams: Promise<{ mode?: string; promptId?: string; layout?: string }>;
 }) {
   const search = await searchParams;
   if (search.mode === "script") {
@@ -208,8 +208,10 @@ export default async function SpeakingPage({
           <FreeFlowConversation />
         </>
       ) : task ? (
-        // SpeakingLessonSession is rebuilt in 12.8.
-        <SpeakingLessonSession task={task} />
+        <SpeakingLessonSession
+          task={task}
+          layout={search.layout === "rail" || search.layout === "column" ? search.layout : "stages"}
+        />
       ) : (
         <>
           <Surface as="header" material="panel" padding="none" tint="speaking" className={`${s.lessonsHead} motion-enter`}>
