@@ -52,8 +52,12 @@ export default function PracticeTargetControls({
         onChange={(event) => onFocus(event.target.value)}
         maxLength={600}
         placeholder="Ex. ne… jamais / ne… plus, logement, réponses au passé"
-        hint="Choisissez un ou plusieurs formats. « Formats variés » utilise tous les types. Le point ciblé s’applique à vos mots ou notions sélectionnés."
       />
+      {/* Outside the field: TextField's hint sits in its label, and this one is too long for a name. */}
+      <p className={t.meta}>
+        Choisissez un ou plusieurs formats. « Formats variés » utilise tous les types. Le point ciblé s’applique à vos
+        mots ou notions sélectionnés.
+      </p>
     </Surface>,
   );
 }
