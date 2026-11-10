@@ -109,7 +109,7 @@ test("a word's row opens in place, with its sentence, and keeps listen and keep 
   await tool(page, "Mots de la leçon").click();
   const word = sampleAnalysis.vocabularies[0].french;
   await expect(page.getByRole("button", { name: `Retenir ${word}`, exact: true })).toBeVisible();
-  await page.getByRole("button", { name: `${word} : voir dans le texte et en détail` }).click();
+  await page.getByRole("button", { name: `${word} : voir dans le texte et en détail` }).click({ position: { x: 4, y: 4 } });
   await expect(page.getByRole("button", { name: `${word} : replier` })).toHaveAttribute("aria-expanded", "true");
   await expect(panel(page).getByText("Dans le texte")).toBeVisible();
   await expect(page.getByRole("button", { name: `Demander au tuteur IA à propos de ${word}` })).toBeVisible();

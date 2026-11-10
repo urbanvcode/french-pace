@@ -330,6 +330,10 @@ test.describe("the docked tutor", () => {
   test("from the study desk: a word in the bank", async ({ page }) => {
     await openLesson(page);
     const word = sampleAnalysis.vocabularies[0].french;
+    // 12.4: the words open from the rail, and a word's row opens in place (from its edge: the words
+    // inside it keep their own hover menu).
+    await page.getByRole("button", { name: "Mots de la leçon", exact: true }).click();
+    await page.getByRole("button", { name: `${word} : voir dans le texte et en détail` }).click({ position: { x: 4, y: 4 } });
     await page.getByRole("button", { name: `Demander au tuteur IA à propos de ${word}` }).click();
     await expect(chips(page)).toContainText(`Mot : ${word}`);
     await expect(box(page)).toHaveValue(new RegExp(`Expliquez-moi « ${word} »`));
@@ -349,7 +353,7 @@ test.describe("the docked tutor", () => {
     await page.getByRole("button", { name: "Liens logiques", exact: true }).click();
     const connector = sampleAnalysis.connectors[0].connector;
     // 12.4: a link's row opens in place to show its tutor question.
-    await page.getByRole("button", { name: `${connector} : voir dans le texte et en détail` }).click();
+    await page.getByRole("button", { name: `${connector} : voir dans le texte et en détail` }).click({ position: { x: 4, y: 4 } });
     await page.getByRole("button", { name: `Demander au tuteur IA à propos de ${connector}` }).click();
     await expect(chips(page)).toContainText(`Connecteur : ${connector}`);
     await expect(box(page)).toHaveValue(new RegExp(connector));
