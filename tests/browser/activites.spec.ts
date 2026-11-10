@@ -138,9 +138,11 @@ for (const theme of ["light", "dark"] as const) {
       { name: "validated", open: async (p) => p.getByRole("tab", { name: "Validées", exact: true }).click() },
       { name: "detailed filters", open: async (p) => p.getByRole("button", { name: "Filtres détaillés" }).click() },
       {
-        name: "a filter's options",
-        open: async (p) => p.getByRole("button", { name: "Filtrer : Statut" }).click(),
-        close: async (p) => p.keyboard.press("Escape"),
+        name: "a stage and a level chosen",
+        open: async (p) => {
+          await p.getByRole("group", { name: "Étape" }).getByRole("button").first().click();
+          await p.getByRole("group", { name: "Niveau" }).getByRole("button").first().click();
+        },
       },
       {
         name: "the date picker",
@@ -226,9 +228,13 @@ test("the filters are shared controls in one glass panel, with no native input",
   await expect(list.getByText("À venir · Grammaire")).toBeVisible();
   await list.getByRole("button", { name: "Filtres détaillés" }).click();
   await expect(list.locator("input[type=date], select")).toHaveCount(0);
-  await list.getByRole("button", { name: "Filtrer : Niveau" }).click();
-  await page.getByRole("radio", { name: "B2", exact: true }).click();
-  await expect(list.getByRole("button", { name: "Filtrer : Niveau" })).toContainText("B2");
+  // Visible chips with counts, several at once, each shown in the line of active filters.
+  const b2 = list.getByRole("group", { name: "Niveau" }).getByRole("button", { name: /^B2/ });
+  await b2.click();
+  await expect(b2).toHaveAttribute("aria-pressed", "true");
+  const active = list.getByRole("group", { name: "Filtres actifs" });
+  await expect(active).toContainText("Niveau B2");
+  await expect(active).toContainText("Grammaire");
   // A date range from the picker: two clicks, the first day and the last.
   await list.getByRole("button", { name: /^Dates : / }).click();
   const days = page.getByRole("grid").getByRole("gridcell");
@@ -424,4 +430,37 @@ test("the compact take, for the review (dev only)", async ({ page }) => {
   const modes = modesOf(page);
   await expect(modes.getByRole("tab")).toHaveCount(2);
   await expect(modes).not.toContainText("à revoir");
+});
+
+test("the detailed filters: visible chips with counts, several at once, quick dates, removable summary", async ({ page }) => {
+  await open(page);
+  const list = page.locator(LIST);
+  await list.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
+  await list.getByRole("button", { name: "Filtres détaillés" }).click();
+  const panel = list.getByRole("group", { name: "Filtres détaillés" });
+  await expect(panel).toHaveClass(/motion-unfold/);
+  // Each stage chip has its own icon and its count; no generic filter glyph anywhere.
+  const stages = list.getByRole("group", { name: "Étape" }).getByRole("button");
+  await expect(stages).toHaveCount(6);
+  await expect(list.locator("svg.lucide-list-filter")).toHaveCount(0);
+  const counts = await stages.evaluateAll((chips) => chips.map((chip) => Number(chip.lastElementChild?.textContent)));
+  // The 2 on-demand activities have no stage, so the stages hold the other 73.
+  expect(counts.reduce((a, b) => a + b, 0)).toBe(73);
+  // Two stages at once: the list holds both, and the count line follows live.
+  const status = list.getByRole("status");
+  await stages.nth(0).click();
+  await stages.nth(2).click();
+  await expect(status).toContainText(`${counts[0] + counts[2]} / 75`);
+  // Quick ranges in the date picker.
+  await list.getByRole("button", { name: /^Dates : / }).click();
+  await page.getByRole("group", { name: "Plages rapides" }).getByRole("button", { name: "30 derniers jours" }).click();
+  await page.keyboard.press("Escape");
+  const active = list.getByRole("group", { name: "Filtres actifs" });
+  await expect(active.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(3);
+  // One removed on its own, then everything.
+  await active.getByRole("button", { name: /^Retirer le filtre : .*→/ }).click();
+  await expect(active.getByRole("button", { name: /^Retirer le filtre/ })).toHaveCount(2);
+  await active.getByRole("button", { name: "Tout effacer" }).click();
+  await expect(list.getByRole("group", { name: "Filtres actifs" })).toHaveCount(0);
+  await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
 });

@@ -81,6 +81,8 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
           }
           // Rows and choice cards take their content's height; compact choices are pills and are checked.
           if (/SurfaceButton-module__/.test(String(el.className))) continue;
+          // The remove « × » inside an attached chip is part of that pill, sized to it (12.15).
+          if (el.parentElement && /Chip-module__[^ ]*attached/.test(String(el.parentElement.className))) continue;
           if (/ChoiceCards-module__/.test(String(el.className)) && !el.closest("[class*=ChoiceCards-module__chips]")) continue;
           const h = Math.round(el.getBoundingClientRect().height * 10) / 10;
           if (![...steps].some((step) => Math.abs(step - h) <= 1))

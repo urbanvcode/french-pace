@@ -64,9 +64,8 @@ test("sweep every state for square controls and boxes", async ({ page }) => {
   await sweep(page, "cards");
   await page.getByRole("button", { name: "Filtres détaillés" }).click();
   await sweep(page, "detailed filters");
-  await page.getByRole("button", { name: "Filtrer : Statut" }).click();
-  await sweep(page, "status filter open");
-  await page.keyboard.press("Escape");
+  await page.getByRole("group", { name: "Statut" }).getByRole("button").first().click();
+  await sweep(page, "a status chosen");
   await page.getByRole("button", { name: /^Dates : / }).click();
   await sweep(page, "date picker open");
   await page.keyboard.press("Escape");

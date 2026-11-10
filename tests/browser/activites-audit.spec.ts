@@ -48,7 +48,7 @@ for (const theme of ["light", "dark"] as const)
       await shot("07-table-sorted-title", false);
       await page.getByRole("button", { name: "Filtres détaillés" }).click();
       await shot("08-advanced-filters", false);
-      const select = page.getByRole("button", { name: "Filtrer : Statut" }).first();
+      const select = page.getByRole("button", { name: /^Dates : / }).first();
       if (await select.isVisible().catch(() => false)) {
         await select.click();
         await shot("09-advanced-select-open", false);

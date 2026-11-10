@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Badge from "@/components/ui/Badge";
-import Chip from "@/components/ui/Chip";
+import Chip, { AttachedChip } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import DataTable, { type DataColumn } from "@/components/ui/DataTable";
-import DateRangePicker from "@/components/ui/DateRangePicker";
-import FilterGroup from "@/components/ui/FilterGroup";
+import DateRangePicker, { datePresets } from "@/components/ui/DateRangePicker";
 import SearchField from "@/components/ui/SearchField";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
@@ -34,6 +33,7 @@ import {
   RestartIcon,
   TodayIcon,
   UpcomingIcon,
+  LevelIcon,
   iconSize,
 } from "@/components/ui/icons";
 import { ErrorMessage } from "@/components/ui";
@@ -68,6 +68,12 @@ const ranges: { id: Range; label: string; short: string; icon: typeof TodayIcon 
   { id: "done", label: "Validées", short: "Validées", icon: CorrectIcon },
   { id: "all", label: "Toutes les activités", short: "Tout parcourir", icon: AllActivitiesIcon },
 ];
+const statusIcons: Record<string, typeof TodayIcon> = {
+  done: CorrectIcon,
+  overdue: CatchUpIcon,
+  today: TodayIcon,
+  planned: UpcomingIcon,
+};
 const skillOrder: SkillId[] = ["grammar", "vocabulary", "reading", "writing", "speaking", "listening"];
 const skillName = (skill: string) => (skill in skills ? skills[skill as SkillId].shortLabel : "Vocabulaire");
 const skillOf = (skill: string) => (skill in skills ? skill : "reading") as SkillId;
@@ -94,9 +100,9 @@ export default function ActivityCollection({
     [skill, setSkill] = useState("all"),
     [query, setQuery] = useState("");
   const [advanced, setAdvanced] = useState(false),
-    [stage, setStage] = useState(""),
-    [level, setLevel] = useState(""),
-    [status, setStatus] = useState(""),
+    [stages, setStages] = useState<string[]>([]),
+    [levels, setLevels] = useState<string[]>([]),
+    [statuses, setStatuses] = useState<string[]>([]),
     [from, setFrom] = useState(""),
     [to, setTo] = useState("");
   const [sort, setSort] = useState<{ key: Sort; descending: boolean }>({ key: "date", descending: true });
@@ -128,20 +134,26 @@ export default function ActivityCollection({
     (id === "overdue" && state(task) === "overdue") ||
     (id === "future" && state(task) === "planned") ||
     (id === "done" && state(task) === "done");
-  const filtered = tasks.filter(
-    (task) =>
-      (skill === "all" || task.activity.skill === skill) &&
-      inRange(task, range) &&
-      (!stage || task.activity.learningStage === stage) &&
-      (!level || task.activity.cefrLevel === level) &&
-      (!status || state(task) === status) &&
-      (!from || task.dateKey >= from) &&
-      (!to || task.dateKey <= to) &&
-      (!query ||
-        normalizeTopic(
-          [task.activity.title, task.activity.guidance, task.activity.objective, task.activity.focusItems?.join(" "), task.scheduleTitle].join(" "),
-        ).includes(normalizeTopic(query))),
-  );
+  const searchText = (task: Task) =>
+    normalizeTopic(
+      [task.activity.title, task.activity.guidance, task.activity.objective, task.activity.focusItems?.join(" "), task.scheduleTitle].join(" "),
+    );
+  type Facet = "skill" | "stage" | "level" | "status" | "dates";
+  /** Every filter but the one named, so a group's counts say what choosing in it would give. */
+  const matches = (task: Task, except?: Facet) =>
+    (except === "skill" || skill === "all" || task.activity.skill === skill) &&
+    inRange(task, range) &&
+    (except === "stage" || !stages.length || stages.includes(task.activity.learningStage || "")) &&
+    (except === "level" || !levels.length || levels.includes(task.activity.cefrLevel || "")) &&
+    (except === "status" || !statuses.length || statuses.includes(state(task))) &&
+    (except === "dates" || ((!from || task.dateKey >= from) && (!to || task.dateKey <= to))) &&
+    (!query || searchText(task).includes(normalizeTopic(query)));
+  const filtered = tasks.filter((task) => matches(task));
+  const countIn = (facet: Facet, test: (task: Task) => boolean) => tasks.filter((task) => matches(task, facet) && test(task)).length;
+  const toggleIn = (list: string[], set: (next: string[]) => void, id: string) => {
+    set(list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
+    setPage(1);
+  };
   const value = (task: Task, key: Sort): string | number =>
     key === "date"
       ? task.dateKey
@@ -178,14 +190,15 @@ export default function ActivityCollection({
     setRange("due");
     setSkill("all");
     setQuery("");
-    setStage("");
-    setLevel("");
-    setStatus("");
+    setStages([]);
+    setLevels([]);
+    setStatuses([]);
     setFrom("");
     setTo("");
     setPage(1);
   };
-  const hasFilters = !!(query || skill !== "all" || range !== "due" || stage || level || status || from || to);
+  const hasFilters = !!(query || skill !== "all" || range !== "due" || stages.length || levels.length || statuses.length || from || to);
+  const levelOptions = [...new Set(tasks.map((task) => task.activity.cefrLevel).filter(Boolean) as string[])].sort();
   const setLayout = (next: "cards" | "list") => {
     setView(next);
     setPage(1);
@@ -354,6 +367,17 @@ export default function ActivityCollection({
     );
   };
   const current = ranges.find((item) => item.id === range)!;
+  /** What narrows the list beyond its range, each removable on its own. */
+  const active: { id: string; label: string; remove: () => void }[] = [
+    ...(query ? [{ id: "query", label: `« ${query} »`, remove: () => filter(setQuery)("") }] : []),
+    ...(skill !== "all" ? [{ id: "skill", label: skillName(skill), remove: () => filter(setSkill)("all") }] : []),
+    ...stages.map((id) => ({ id: `stage-${id}`, label: stageLabels[id as keyof typeof stageLabels], remove: () => toggleIn(stages, setStages, id) })),
+    ...levels.map((id) => ({ id: `level-${id}`, label: `Niveau ${id}`, remove: () => toggleIn(levels, setLevels, id) })),
+    ...statuses.map((id) => ({ id: `status-${id}`, label: statusLabels[id], remove: () => toggleIn(statuses, setStatuses, id) })),
+    ...(from || to
+      ? [{ id: "dates", label: from && to ? `${formatDate(from)} → ${formatDate(to)}` : from ? `Depuis le ${formatDate(from)}` : `Jusqu’au ${formatDate(to)}`, remove: () => { setFrom(""); setTo(""); setPage(1); } }]
+      : []),
+  ];
   return (
     <section className={s.collection} aria-label="Activités planifiées">
       {confirmDialog}
@@ -446,41 +470,88 @@ export default function ActivityCollection({
           ))}
         </div>
         {advanced && (
-          <div className={`${s.advanced} motion-fade-in`} aria-label="Filtres détaillés" role="group">
-            <FilterGroup
-              label="Étape"
-              allLabel="Toutes les étapes"
-              iconOnly
-              value={stage}
-              onChange={filter(setStage)}
-              options={Object.entries(stageLabels).map(([id, label]) => {
-                const Icon = stageIcons[id as keyof typeof stageIcons];
-                return { value: id, label, icon: <Icon size={iconSize.md} /> };
-              })}
-            />
-            <FilterGroup
-              label="Niveau"
-              allLabel="Tous les niveaux"
-              value={level}
-              onChange={filter(setLevel)}
-              options={[...new Set(tasks.map((task) => task.activity.cefrLevel).filter(Boolean) as string[])].sort().map((id) => ({ value: id, label: id }))}
-            />
-            <FilterGroup
-              label="Statut"
-              allLabel="Tous les statuts"
-              value={status}
-              onChange={filter(setStatus)}
-              options={Object.entries(statusLabels).map(([id, label]) => ({ value: id, label }))}
-            />
-            <DateRangePicker
-              from={from}
-              to={to}
-              onChange={(nextFrom, nextTo) => {
-                setFrom(nextFrom);
-                setTo(nextTo);
-                setPage(1);
-              }}
-            />
+          <div className={`${s.advanced} motion-unfold`} aria-label="Filtres détaillés" role="group">
+            <div className={s.facet} role="group" aria-label="Étape">
+              <span className={t.label}>Étape</span>
+              <div className={s.facetChips}>
+                {Object.entries(stageLabels).map(([id, label]) => {
+                  const Icon = stageIcons[id as keyof typeof stageIcons];
+                  return (
+                    <Chip
+                      key={id}
+                      selected={stages.includes(id)}
+                      icon={<Icon size={iconSize.sm} aria-hidden="true" />}
+                      count={countIn("stage", (task) => task.activity.learningStage === id)}
+                      onClick={() => toggleIn(stages, setStages, id)}
+                    >
+                      {label}
+                    </Chip>
+                  );
+                })}
+              </div>
+            </div>
+            <div className={s.facet} role="group" aria-label="Niveau">
+              <span className={t.label}>Niveau</span>
+              <div className={s.facetChips}>
+                {levelOptions.map((id) => (
+                  <Chip
+                    key={id}
+                    selected={levels.includes(id)}
+                    icon={<LevelIcon size={iconSize.sm} aria-hidden="true" />}
+                    count={countIn("level", (task) => task.activity.cefrLevel === id)}
+                    onClick={() => toggleIn(levels, setLevels, id)}
+                  >
+                    {id}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            <div className={s.facet} role="group" aria-label="Statut">
+              <span className={t.label}>Statut</span>
+              <div className={s.facetChips}>
+                {Object.entries(statusLabels).map(([id, label]) => {
+                  const Icon = statusIcons[id];
+                  return (
+                    <Chip
+                      key={id}
+                      selected={statuses.includes(id)}
+                      icon={<Icon size={iconSize.sm} aria-hidden="true" />}
+                      count={countIn("status", (task) => state(task) === id)}
+                      onClick={() => toggleIn(statuses, setStatuses, id)}
+                    >
+                      {label}
+                    </Chip>
+                  );
+                })}
+              </div>
+            </div>
+            <div className={s.facet}>
+              <span className={t.label}>Dates</span>
+              <div className={s.facetChips}>
+                <DateRangePicker
+                  from={from}
+                  to={to}
+                  presets={datePresets(today)}
+                  onChange={(nextFrom, nextTo) => {
+                    setFrom(nextFrom);
+                    setTo(nextTo);
+                    setPage(1);
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+        {active.length > 0 && (
+          <div className={`${s.active} motion-fade-in`} role="group" aria-label="Filtres actifs">
+            {active.map((item) => (
+              <AttachedChip key={item.id} removeLabel={`Retirer le filtre : ${item.label}`} onRemove={item.remove}>
+                {item.label}
+              </AttachedChip>
+            ))}
+            <ControlButton variant="quiet" size="row" icon={<CloseIcon size={iconSize.md} />} onClick={reset}>
+              Tout effacer
+            </ControlButton>
           </div>
         )}
       </Surface>
