@@ -26,10 +26,6 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Each day's activities are numbered cards in their competence's colour, with the details, start and tick in one place; the day's thread, goal, progress bar and notes sit where they always did.
 - « Vos compétences » and your path show more at a glance: your total in the six colours, what's done this week and what's left for each competence, and today marked on your path.
 - An activity's details are easier to read: a coloured head, clear word and grammar chips, numbered steps and the goal at the end.
-- A finished reading or exam series opens on a clearer « Votre bilan »: your score as a ring in the competence's colour, with how many answers were right, wrong or left blank, and the estimated CECR and NCLC beside it; a short animation marks the moment you hand in.
-- Every quiz's results now lead with your score as a ring, with what to look at beside it; « Revoir les questions » is a calmer button.
-- A lesson's quiz has the new look: a clean head without capital-letter labels, a glass panel while you answer, and results that sit on the page instead of in a box inside a box.
-- « Vos tentatives de quiz » shows each try's score as a small ring, with coloured right and wrong counts when you open it.
 
 ## 1.7.16+8 — 2026-11-10 · Development
 
