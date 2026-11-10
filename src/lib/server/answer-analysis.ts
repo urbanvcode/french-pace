@@ -30,6 +30,7 @@ import type { QuestionTarget } from "@/lib/quiz/targets";
 import type { ExamUnit } from "@/lib/reading-exam";
 import { balanceChoiceAnswers, type ActivityExercise } from "@/lib/schedule/activity-content";
 import { readExercise } from "@/lib/schedule/read-exercise";
+import { writingQuestions, type CategorisedCorrection } from "@/lib/quiz/writing-analysis";
 
 export type AnalysisRefusal = "not_found" | "not_graded" | "no_questions" | "unreadable";
 
@@ -395,6 +396,37 @@ async function fromCompetencyExam(id: string): Promise<AnswerAnalysis> {
   const set = attempt.reference ? await db.practiceSession.findUnique({ where: { id: attempt.reference } }) : null;
   const units = parse(set?.questionsJson);
   if (!Array.isArray(units)) throw new AnalysisUnavailable("unreadable");
+  const config = asRecord(asRecord(parse(set?.metaJson)).config);
+  // A written exam since M.2: each task's categorised mistakes, in its task's section.
+  if (config.skill === "writing") {
+    const drafts = asRecord(meta.drafts);
+    const tasks = Array.isArray(asRecord(meta.evaluation).tasks) ? (asRecord(meta.evaluation).tasks as unknown[]) : [];
+    const questions: AnalysisQuestion[] = [];
+    tasks.forEach((task, index) => {
+      const entry = asRecord(task);
+      const id = typeof entry.id === "string" ? entry.id : `u${index + 1}`;
+      const text = typeof drafts[id] === "string" ? (drafts[id] as string) : "";
+      const corrections = Array.isArray(entry.corrections) ? (entry.corrections as CategorisedCorrection[]) : [];
+      questions.push(
+        ...writingQuestions(corrections, text, {
+          idPrefix: `${id}-c`,
+          section: `Tâche ${index + 1}`,
+          firstNumber: questions.length + 1,
+        }),
+      );
+    });
+    return finish(
+      {
+        source: "competency_exam",
+        id,
+        title: "Examen d’expression écrite",
+        formatLabel: "Examen",
+        finishedAt: attempt.completedAt?.toISOString() ?? null,
+      },
+      [],
+      questions,
+    );
+  }
   const answers = asRecord(meta.answers);
   let number = 0;
   const allDocuments: AnalysisDocument[] = [];
@@ -476,7 +508,29 @@ async function fromQuizAttempt(id: string): Promise<AnswerAnalysis> {
   );
 }
 
+// Writing (M.2): one saved correction from Practice, Free or a written activity, by its mistakes.
+
+async function fromWriting(id: string): Promise<AnswerAnalysis> {
+  const row = await db.writingSubmission.findUnique({ where: { id }, include: { prompt: true } });
+  if (!row) throw new AnalysisUnavailable("not_found");
+  const feedback = asRecord(parse(row.feedbackJson));
+  const corrections = Array.isArray(feedback.corrections) ? (feedback.corrections as CategorisedCorrection[]) : [];
+  const free = row.prompt.promptType === "free-writing";
+  return finish(
+    {
+      source: "writing",
+      id,
+      title: free ? "Écriture libre" : row.prompt.title,
+      formatLabel: "Expression écrite",
+      finishedAt: row.submittedAt.toISOString(),
+    },
+    [],
+    writingQuestions(corrections, row.userText),
+  );
+}
+
 const loaders: Record<AnalysisSource, (id: string) => Promise<AnswerAnalysis>> = {
+  writing: fromWriting,
   activity: fromActivity,
   practice: fromPractice,
   reading_exam: fromReadingExam,

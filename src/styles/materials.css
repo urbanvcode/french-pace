@@ -379,7 +379,8 @@ dialog[data-floating-clear]:modal,
     backdrop-filter: none;
     text-shadow: none;
   }
-  html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel {
+  html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel,
+  html[data-theme="dark"]:not([data-page-glass="off"]) .material-panel[data-tint] {
     --paper: var(--surface-card);
     border-color: var(--line);
   }

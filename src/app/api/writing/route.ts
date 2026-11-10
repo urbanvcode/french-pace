@@ -3,20 +3,25 @@ import { withAIQueue } from "@/lib/ai/request-queue";
 import { createHash } from "node:crypto";
 import { writingRequest } from "@/lib/writing/requests";
 import { finalizeEvaluation, readEvaluation } from "@/lib/writing/evaluation";
-import { generateWritingEvaluation } from "@/lib/writing/generate-evaluation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { writingPrompt } from "@/lib/ai/prompts";
 import { generate, providers } from "@/lib/ai/client";
 import { evaluationSchema, parseJson, wordCount } from "@/lib/schemas";
 import { failure, jsonBody } from "@/lib/http";
-import { generateValidatedJson } from "@/lib/ai/validated-json";
 import {
-  activityEvaluationPrompt,
-  discardUnsupportedActivityQuotes,
+  activityJudgementExtension,
   finalizeActivityEvaluation,
-  repairActivityEvaluationPrompt,
 } from "@/lib/writing/activity-evaluation";
+import {
+  activityFromReply,
+  activityPrompt,
+  isJudgementReply,
+  judgeActivity,
+  judgementVersion,
+  judgePractice,
+  practiceFromReply,
+  practicePrompt,
+} from "@/lib/writing/judgement/server";
 import { recordLinkedSubmission } from "@/lib/server/schedule-links";
 async function queuedPOST(req: Request) {
   try {
@@ -45,9 +50,11 @@ async function queuedPOST(req: Request) {
     const practiceInstructions = activityAttempt
       ? requireExercise(activityAttempt).instructions
       : task.instructions;
-    const prompt = activity
-      ? activityEvaluationPrompt(activity, practiceInstructions, b.userText)
-      : writingPrompt(task.instructions, b.userText, task.targetCefr, task);
+    // Chunk M.2: both go through the one writing judgement. The task's target level is not part of it.
+    const extension = activity ? activityJudgementExtension(activity) : null;
+    const prompt = extension
+      ? activityPrompt(b.userText, practiceInstructions, extension)
+      : practicePrompt(b.userText, task);
     if (!b.force) {
       const saved = await db.writingSubmission.findFirst({
         where: { promptId: b.promptId, userText: b.userText },
@@ -87,6 +94,7 @@ async function queuedPOST(req: Request) {
           task.maxWords,
           b.userText,
           ...(activity ? ["activity-evaluation-v3"] : []),
+          judgementVersion,
         ]),
       )
       .digest("hex");
@@ -96,52 +104,36 @@ async function queuedPOST(req: Request) {
       b.promptId,
       "evaluation",
       async () => {
-        const raw = b.response
-          ? parseJson(b.response)
-          : activity
-            ? await generateValidatedJson(
-                prompt,
-                (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
-                (() => {
-                  let validationAttempt = 0;
-                  return (value: unknown) => {
-                    validationAttempt++;
-                    try {
-                      return finalizeActivityEvaluation(
-                        value,
-                        b.userText,
-                        activity.skill,
-                      );
-                    } catch (error) {
-                      if (validationAttempt < 3) throw error;
-                      return finalizeActivityEvaluation(
-                        discardUnsupportedActivityQuotes(value, b.userText),
-                        b.userText,
-                        activity.skill,
-                      );
-                    }
-                  };
-                })(),
-                (issue, previousResponse) =>
-                  repairActivityEvaluationPrompt(
-                    prompt,
-                    issue,
-                    previousResponse,
-                  ),
-              )
-            : await generateWritingEvaluation(
-                prompt,
+        const ask = (p: string) =>
+          generate(b.provider, p, {
+            feature: "writing-correction",
+            task: "writing-correction",
+          });
+        const raw = b.response ? parseJson(b.response) : null;
+        // A manual reply made with an earlier rubric is still accepted, as before.
+        const result = extension
+          ? raw
+            ? isJudgementReply(raw)
+              ? activityFromReply(
+                  raw,
+                  b.userText,
+                  practiceInstructions,
+                  extension,
+                )
+              : finalizeActivityEvaluation(raw, b.userText, activity!.skill)
+            : await judgeActivity(
                 b.userText,
-                task,
-                (p) => generate(b.provider, p, { feature: "writing-correction", task: "writing-correction" }),
-              );
-        // Preserve manual exchanges made with the previous rubric.
-        const result = activity
-          ? finalizeActivityEvaluation(raw, b.userText, activity.skill)
-          : b.response &&
-              (raw as { schemaVersion?: number }).schemaVersion !== 2
-            ? evaluationSchema.parse(raw)
-            : finalizeEvaluation(raw, b.userText, task);
+                practiceInstructions,
+                extension,
+                ask,
+              )
+          : raw
+            ? isJudgementReply(raw)
+              ? practiceFromReply(raw, b.userText, task)
+              : (raw as { schemaVersion?: number }).schemaVersion === 2
+                ? finalizeEvaluation(raw, b.userText, task)
+                : evaluationSchema.parse(raw)
+            : await judgePractice(b.userText, task, ask);
         const {
           estimatedCefr,
           estimatedNclc,
@@ -173,7 +165,11 @@ async function queuedPOST(req: Request) {
         completedAt: new Date(),
       },
     });
-    const scheduled = await recordLinkedSubmission("writing", task.id, value.id);
+    const scheduled = await recordLinkedSubmission(
+      "writing",
+      task.id,
+      value.id,
+    );
     return Response.json({ ...value, scheduled });
   } catch (e) {
     return failure(e);

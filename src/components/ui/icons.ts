@@ -4,6 +4,7 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  GraduationCap,
   Megaphone,
   MessagesSquare,
   ListOrdered,
@@ -89,7 +90,6 @@ import {
   Ellipsis,
   FlaskConical,
   Palette,
-  GraduationCap,
   PlugZap,
   Database,
   Stethoscope,

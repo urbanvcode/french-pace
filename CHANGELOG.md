@@ -2,6 +2,21 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+7 — 2026-11-10 · Development
+
+- Compréhension orale, Compréhension écrite and Expression écrite open on what to do next: your draft, or the newest session you haven't done, with one button to continue.
+- Each competence has its own drawing that traces itself as the page opens: a sound wave, lines of a page, « Bonjour » written by hand.
+- Your library shows where each item stands (to do, your score, your draft's words, how many corrections), in À faire, Faites and Tout, with filters that say what they filter: exam, level (with its badge and name, « B1 · Seuil »), task and format.
+- A lesson still being prepared says so and updates by itself; one whose preparation stopped can be resumed from the list.
+
+## 1.7.16+6 — 2026-11-10 · Development
+
+- Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
+- A text that doesn't answer the question gets a low mark and says so, and still tells you what level your French shows.
+- Fewer corrections of things that weren't wrong: a comma choice is only a suggestion, and a form French accepts is left alone.
+- Exam writing results keep the same five criteria and now hold corrections for each task; a mixed result shows a wider range.
+- Your recurring writing mistakes now appear in Analyser and Mes tendances.
+
 ## 1.7.16+5 — 2026-11-10 · Development
 
 - **12.10b, the audio lab's studio controls** (manager, 2026-11-08): the scenario tiles, engine rows, sample rows, star ratings and their raw buttons, the native checkbox and textarea in « Ce que vous entendez », the ElevenLabs panel and voice browser. This chunk gave the lab the wash, no eyebrows or uppercase, token type sizes and panel material only. Audit notes and shots: `12.10-data\audit\*-audio-lab.png`. Baseline still counts AudioLab, ElevenLabsLab, ElevenVoiceBrowser and ElevenVoicePreview.

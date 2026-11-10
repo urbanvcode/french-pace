@@ -1,0 +1,35 @@
+/* ProgressRing: tokens only. The fill starts at twelve o'clock and runs clockwise. */
+.ring {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--ring-size);
+  height: var(--ring-size);
+  --ring-colour: var(--ink);
+}
+.ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.track,
+.fill {
+  fill: none;
+  stroke-width: var(--ring-stroke);
+}
+.track {
+  stroke: var(--line-strong);
+}
+.fill {
+  stroke: var(--ring-colour);
+  stroke-linecap: round;
+}
+.ring[data-empty] .track {
+  stroke-dasharray: 4 6;
+}
+.ring[data-tone="listening"] { --ring-colour: var(--skill-listening); }
+.ring[data-tone="speaking"] { --ring-colour: var(--skill-speaking); }
+.ring[data-tone="reading"] { --ring-colour: var(--skill-reading); }
+.ring[data-tone="writing"] { --ring-colour: var(--skill-writing); }
+.ring[data-tone="grammar"] { --ring-colour: var(--skill-grammar); }
+.ring[data-tone="vocabulary"] { --ring-colour: var(--skill-vocabulary); }

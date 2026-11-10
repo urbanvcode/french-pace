@@ -213,6 +213,7 @@
   --motion-swell: 1.012;
   --motion-mark-from: 0.7;
   --motion-grow-from: 0;
+  --motion-rise-from: 0.15;
 
   /* A panel that belongs to one competence takes a faint tint of its colour (Surface tint). */
   --panel-tint-share: 7%;
@@ -220,6 +221,15 @@
   --row-mark-size: 28px;
   /* A small news picture beside its headline (home's À la une). */
   --news-thumb-size: 64px;
+  /* A larger round mark, for a tile that is a way in (RowMark size="lg"). */
+  --row-mark-size-lg: 40px;
+  /* A competence's emblem in a skill landing's hero (SkillEmblem), and how much of its colour the
+   * quiet parts of the drawing take. */
+  --emblem-width: 240px;
+  --emblem-quiet-share: 32%;
+  /* How far along something is, as a small ring (ProgressRing). */
+  --ring-size: 34px;
+  --ring-stroke: 3px;
   /* A word chip (Badge tone="word"): a soft fill a step from the panel, and a hairline edge. */
   --chip-fill: color-mix(in srgb, var(--ink) 7%, transparent);
   --chip-edge: color-mix(in srgb, var(--ink) 12%, transparent);

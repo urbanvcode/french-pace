@@ -3,7 +3,7 @@ import { failure } from "@/lib/http";
 import { AnalysisUnavailable, loadAnswerAnalysis } from "@/lib/server/answer-analysis";
 
 const querySchema = z.object({
-  source: z.enum(["activity", "practice", "reading_exam", "competency_exam", "quiz"]),
+  source: z.enum(["activity", "practice", "reading_exam", "competency_exam", "quiz", "writing"]),
   id: z.string().min(1).max(180),
 });
 

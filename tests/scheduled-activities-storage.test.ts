@@ -264,6 +264,49 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       )
     ).json();
     assert.equal(reused.id, corrected.id);
+    // Chunk M.2: Activity on the one judgement. The mission's level (B1) is never in the prompt, and the
+    // level stored is the text's (C1 here), not the mission's. Before M.2 the prompt named « niveau B1 »
+    // and a reply in the judgement's shape was refused.
+    const judgedText =
+      "Notre projet, ambitieux mais réaliste, préserve la biodiversité tout en favorisant une énergie renouvelable.";
+    const judgedInput = { ...evaluationInput, userText: judgedText };
+    const judgedPrompt = (
+      await (
+        await evaluateWriting(
+          new Request("http://localhost/api/writing", { method: "POST", body: JSON.stringify(judgedInput) }),
+        )
+      ).json()
+    ).prompt as string;
+    assert.doesNotMatch(judgedPrompt, /cefrLevel|niveau B1/);
+    const crit = { score: 17, band: "C1", explanation: "Maîtrise constante.", evidence: "ambitieux mais réaliste" };
+    const judgedResponse = await evaluateWriting(
+      new Request("http://localhost/api/writing", {
+        method: "POST",
+        body: JSON.stringify({
+          ...judgedInput,
+          response: JSON.stringify({
+            onTopic: { verdict: "on_topic", reason: "Le plan répond à la consigne." },
+            level: { cefr: "C1", evidence: "Structures nuancées et vocabulaire précis." },
+            criteria: { task: crit, register: crit, coherence: crit, vocabulary: crit, accuracy: crit },
+            requirements: [{ requirement: "Réemployer le vocabulaire", status: "met", evidence: "la biodiversité" }],
+            corrections: [],
+            connectorAudit: "« tout en » est juste.",
+            taskAchievement: "Réussi.",
+            summary: "Très bon réemploi.",
+            nextSteps: ["Ajoutez une étape."],
+            rewrite: judgedText,
+            activityAssessment: evaluation.activityAssessment,
+          }),
+        }),
+      }),
+    );
+    assert.equal(judgedResponse.status, 200);
+    const judged = await judgedResponse.json();
+    assert.equal(judged.result.estimatedCefr, "C1");
+    assert.equal(
+      (await db.writingSubmission.findUniqueOrThrow({ where: { id: judged.id } })).estimatedCefr,
+      "C1",
+    );
     const taskWithReport = (
       await service.listScheduledActivities(schedule.id)
     )[0];
