@@ -6,7 +6,7 @@
   z-index: 1;
   width: var(--glide-w, 0);
   height: var(--glide-h, 0);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--glide-colour, var(--ink));
   border-radius: var(--glide-radius, var(--r-lg));
   opacity: 0;
   transform: translate(var(--glide-x, 0), var(--glide-y, 0));

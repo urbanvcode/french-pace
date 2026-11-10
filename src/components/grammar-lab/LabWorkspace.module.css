@@ -624,3 +624,182 @@
     transition: none;
   }
 }
+
+/* ---- Take A: the question leads. One wide panel asks it; the catalogue spreads out below. ---- */
+.ask {
+  padding: var(--space-6);
+  min-width: 0;
+}
+.askForm {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.askHead {
+  display: grid;
+  gap: var(--space-1);
+}
+.askTitle {
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.askRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.askField {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.askLevel {
+  min-width: 0;
+  max-width: 100%;
+}
+.askCreate {
+  display: grid;
+  gap: var(--space-2);
+}
+.askCreate .create.create {
+  width: auto;
+  min-height: var(--control-row-h);
+}
+.askSelection > .selection {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.catalogueWide .topicGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.catalogueWide .topicScroller {
+  max-height: 640px;
+}
+
+/* ---- Take B: the catalogue leads. Categories as tiles; the lesson builds on the side. ---- */
+.categoryTiles {
+  --glide-colour: color-mix(in srgb, var(--grammar) 70%, var(--ink));
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.categoryTile.categoryTile {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 62%, transparent);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    translate var(--motion-base) var(--motion-ease);
+}
+.categoryTile.categoryTile:hover {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  translate: 0 calc(var(--motion-lift) * -1);
+}
+.categoryTile.categoryTile[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--grammar) 12%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--grammar) 50%, var(--line));
+}
+.tileTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.tileName {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.tileCount {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.tileText {
+  font-size: var(--type-sm);
+  line-height: 1.45;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.explorerB {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: var(--space-5);
+  align-items: start;
+}
+.toolbarB {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) 0;
+}
+.toolbarB > .tools {
+  padding: 0 0 var(--space-3);
+  border-top: 0;
+}
+
+@media (max-width: 1280px) {
+  .categoryTiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .catalogueWide .topicGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .explorerB {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .categoryTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catalogueWide .topicGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ask {
+    padding: var(--space-4);
+  }
+  .askTitle {
+    font-size: var(--type-xl);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .categoryTile.categoryTile:hover {
+    translate: none;
+  }
+}
+.askTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.askBrand {
+  margin: 0;
+  font-size: var(--type-base);
+  font-weight: 600;
+  color: var(--ink);
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { post } from "@/components/ui";
@@ -39,7 +39,8 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
-import { GRAMMAR_TOPICS, type GrammarTopic } from "@/lib/grammar-topics";
+import { GRAMMAR_TOPICS, type GrammarCategory, type GrammarTopic } from "@/lib/grammar-topics";
+import SelectionGlide from "@/components/ui/SelectionGlide";
 import {
   GRAMMAR_CATEGORIES,
   LAB_LEVELS,
@@ -63,9 +64,12 @@ const categoryName = (id: string) =>
 export default function LabWorkspace({
   initialHistory,
   references,
+  take,
 }: {
   initialHistory: LabHistoryPage;
   references: Reference[];
+  /** Design takes for the top of the page, compared live with the user (12.11): ?take=a or b. */
+  take?: "a" | "b";
 }) {
   const router = useRouter(),
     { provider, ready } = useAIProvider(),
@@ -251,9 +255,7 @@ export default function LabWorkspace({
   }
   const SelectedMark = selected ? grammarTypeIcon(selected.type) : AiIcon;
   const levelBadge = (l: string) => <span className={s.levelTag}>{l}</span>;
-  return (
-    <div className={s.workspace} data-grammar-lab="workspace">
-      <PageWash skill="grammar" />
+  const pageHead = (
       <header className={s.pageHead}>
         <div className={s.headCopy}>
           <span className={s.kicker}>
@@ -272,32 +274,10 @@ export default function LabWorkspace({
           <span className={s.count}>{history.allTotal}</span>
         </ControlLink>
       </header>
-      <section
-        className={s.explorer}
-        aria-label="Préparer et explorer une leçon"
-      >
-        <Surface
-          as="aside"
-          id="lab-composer"
-          material="panel"
-          padding="none"
-          tint="grammar"
-          className={`${s.composer} motion-enter`}
-        >
-          <div className={s.panelHead}>
-            <h2 className={t.panelTitle}>Que souhaitez-vous éclaircir ?</h2>
-            <p className={t.meta}>
-              Choisissez une notion ou décrivez votre propre sujet.
-            </p>
-          </div>
-          <form
-            className={s.form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void create();
-            }}
-          >
-            <SearchField
+  );
+  const topicField = (
+    <>
+<SearchField
               label="Votre sujet"
               value={topic}
               disabled={creating}
@@ -323,7 +303,11 @@ export default function LabWorkspace({
                 </ControlButton>
               )}
             </SearchField>
-            <div
+    </>
+  );
+  const selectionBlock = (
+    <>
+<div
               className={`${s.selection} motion-fade-in`}
               key={selected?.id || (topic.trim().length >= 2 ? "custom" : "empty")}
               aria-live="polite"
@@ -369,7 +353,11 @@ export default function LabWorkspace({
                 </div>
               )}
             </div>
-            <div className={s.levelControl}>
+    </>
+  );
+  const levelBlock = (
+    <>
+<div className={s.levelControl}>
               <span className={t.label} id="lab-level-label">
                 Niveau de la leçon
               </span>
@@ -387,7 +375,11 @@ export default function LabWorkspace({
                 ))}
               </div>
             </div>
-            <div className={s.context}>
+    </>
+  );
+  const contextBlock = (
+    <>
+<div className={s.context}>
               <ControlButton
                 variant="quiet"
                 size="row"
@@ -420,7 +412,11 @@ export default function LabWorkspace({
                 </div>
               )}
             </div>
-            <ControlButton
+    </>
+  );
+  const createBlock = (
+    <>
+<ControlButton
               type="submit"
               variant="primary"
               size="comfortable"
@@ -447,20 +443,11 @@ export default function LabWorkspace({
                 {createError}
               </p>
             )}
-          </form>
-        </Surface>
-        <Surface
-          as="div"
-          material="panel"
-          padding="none"
-          className={`${s.catalogue} motion-enter`}
-          style={{ "--motion-order": 1 } as CSSProperties}
-        >
-          <header className={s.catalogueHead}>
-            <h2 className={t.panelTitle}>Explorer les notions</h2>
-            <Badge>{GRAMMAR_TOPICS.length} notions</Badge>
-          </header>
-          <div
+    </>
+  );
+  const categoryChips = (
+    <>
+<div
             className={s.categories}
             role="group"
             aria-label="Catégories de grammaire"
@@ -487,7 +474,11 @@ export default function LabWorkspace({
               );
             })}
           </div>
-          <div className={s.tools}>
+    </>
+  );
+  const catalogueTools = (
+    <>
+<div className={s.tools}>
             <Tabs
               label="Niveau des notions"
               value={catalogueLevel}
@@ -509,7 +500,11 @@ export default function LabWorkspace({
               ]}
             />
           </div>
-          <div className={s.resultsHead}>
+    </>
+  );
+  const catalogueResults = (
+    <>
+<div className={s.resultsHead}>
             <span className={t.label}>
               {category === "all"
                 ? "Toutes les notions"
@@ -616,8 +611,209 @@ export default function LabWorkspace({
               )}
             </div>
           </div>
-        </Surface>
-      </section>
+    </>
+  );
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void create();
+  };
+  return (
+    <div className={s.workspace} data-grammar-lab="workspace" data-take={take || undefined}>
+      <PageWash skill="grammar" />
+      {take !== "a" && pageHead}
+      {take === "a" ? (
+        <>
+          <Surface
+            as="section"
+            id="lab-composer"
+            material="panel"
+            padding="none"
+            tint="grammar"
+            className={`${s.ask} motion-enter`}
+          >
+            <form className={s.askForm} onSubmit={submit}>
+              <div className={s.askTop}>
+                <span className={s.kicker}>
+                  <SkillMark skill="grammar" size="md" />
+                  <h1 className={s.askBrand}>Grammaire</h1>
+                  <Badge>Aperçu</Badge>
+                </span>
+                <ControlLink
+                  href="#mes-lecons"
+                  icon={<MyLessonsIcon size={iconSize.md} aria-hidden="true" />}
+                >
+                  Mes leçons
+                  <span className={s.count}>{history.allTotal}</span>
+                </ControlLink>
+              </div>
+              <div className={s.askHead}>
+                <h2 className={s.askTitle}>Que souhaitez-vous éclaircir ?</h2>
+                <p className={t.meta}>
+                  Choisissez une notion dans le catalogue ou décrivez votre propre sujet.
+                </p>
+              </div>
+              <div className={s.askRow}>
+                <div className={s.askField}>{topicField}</div>
+                <div className={s.askLevel}>
+                  <Tabs
+                    label="Votre niveau"
+                    value={level}
+                    onChange={(l) => !creating && setLevel(l)}
+                    size="row"
+                    items={LAB_LEVELS.map((l) => ({ id: l, label: l }))}
+                  />
+                </div>
+                <div className={s.askCreate}>{createBlock}</div>
+              </div>
+              {topic.trim().length >= 2 && (
+                <div className={s.askSelection}>{selectionBlock}</div>
+              )}
+              {contextBlock}
+            </form>
+          </Surface>
+          <Surface
+            as="div"
+            material="panel"
+            padding="none"
+            className={`${s.catalogue} ${s.catalogueWide} motion-enter`}
+            style={{ "--motion-order": 1 } as CSSProperties}
+          >
+            <header className={s.catalogueHead}>
+              <h2 className={t.panelTitle}>Explorer les notions</h2>
+              <Badge>{GRAMMAR_TOPICS.length} notions</Badge>
+            </header>
+            {categoryChips}
+            {catalogueTools}
+            {catalogueResults}
+          </Surface>
+        </>
+      ) : take === "b" ? (
+        <>
+          <div
+            className={s.categoryTiles}
+            role="group"
+            aria-label="Catégories de grammaire"
+          >
+            <SelectionGlide watch={category} />
+            {[
+              {
+                id: "all",
+                shortTitle: "Tout",
+                description: "Toutes les notions du catalogue, de A1 à C2.",
+              },
+              ...GRAMMAR_CATEGORIES,
+            ].map((c, i) => {
+              const Icon =
+                c.id === "all"
+                  ? AllCategoriesIcon
+                  : grammarCategoryIcons[c.id as GrammarCategory];
+              return (
+                <SurfaceButton
+                  key={c.id}
+                  aria-pressed={category === c.id}
+                  className={`${s.categoryTile} motion-enter`}
+                  style={{ "--motion-order": i } as CSSProperties}
+                  onClick={() => setCategory(c.id)}
+                >
+                  <span className={s.tileTop}>
+                    <RowMark icon={Icon} tone="grammar" />
+                    <span className={s.tileName}>{c.shortTitle}</span>
+                    <span className={s.tileCount}>
+                      {c.id === "all"
+                        ? GRAMMAR_TOPICS.length
+                        : GRAMMAR_TOPICS.filter((tp) => tp.category === c.id).length}
+                    </span>
+                  </span>
+                  <span className={s.tileText}>{c.description}</span>
+                </SurfaceButton>
+              );
+            })}
+          </div>
+          <section
+            className={s.explorerB}
+            aria-label="Préparer et explorer une leçon"
+          >
+            <Surface
+              as="div"
+              material="panel"
+              padding="none"
+              className={`${s.catalogue} motion-enter`}
+              style={{ "--motion-order": 2 } as CSSProperties}
+            >
+              <div className={s.toolbarB}>
+                <div className={s.askField}>{topicField}</div>
+                {catalogueTools}
+              </div>
+              {catalogueResults}
+            </Surface>
+            <Surface
+              as="aside"
+              id="lab-composer"
+              material="panel"
+              padding="none"
+              tint="grammar"
+              className={`${s.composer} motion-enter`}
+              style={{ "--motion-order": 3 } as CSSProperties}
+            >
+              <div className={s.panelHead}>
+                <h2 className={t.panelTitle}>Votre leçon</h2>
+                <p className={t.meta}>
+                  Une notion du catalogue, ou le sujet tapé dans la recherche.
+                </p>
+              </div>
+              <form className={s.form} onSubmit={submit}>
+                {selectionBlock}
+                {levelBlock}
+                {contextBlock}
+                {createBlock}
+              </form>
+            </Surface>
+          </section>
+        </>
+      ) : (
+        <section
+          className={s.explorer}
+          aria-label="Préparer et explorer une leçon"
+        >
+          <Surface
+            as="aside"
+            id="lab-composer"
+            material="panel"
+            padding="none"
+            tint="grammar"
+            className={`${s.composer} motion-enter`}
+          >
+            <div className={s.panelHead}>
+              <h2 className={t.panelTitle}>Que souhaitez-vous éclaircir ?</h2>
+              <p className={t.meta}>
+                Choisissez une notion ou décrivez votre propre sujet.
+              </p>
+            </div>
+            <form className={s.form} onSubmit={submit}>
+              {topicField}
+              {selectionBlock}
+              {levelBlock}
+              {contextBlock}
+              {createBlock}
+            </form>
+          </Surface>
+          <Surface
+            as="div"
+            material="panel"
+            padding="none"
+            className={`${s.catalogue} motion-enter`}
+            style={{ "--motion-order": 1 } as CSSProperties}
+          >
+            <header className={s.catalogueHead}>
+              <h2 className={t.panelTitle}>Explorer les notions</h2>
+              <Badge>{GRAMMAR_TOPICS.length} notions</Badge>
+            </header>
+            {categoryChips}
+            {catalogueTools}
+            {catalogueResults}
+          </Surface>
+        </section>
+      )}
       <Surface
         as="section"
         material="panel"
