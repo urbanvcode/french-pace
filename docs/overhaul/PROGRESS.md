@@ -7496,3 +7496,38 @@ The oral exam goes through the same exam route with its own prompt (and Gemini a
 **Tests added.** `writing-judgement.test.ts` (27, fakes only), `exam-evaluate-judgement.test.ts` (7, the real route on the test database with the model stubbed), `writing-patterns.test.ts` (6), one more in `m1-writing-score.test.ts`, and an Activity check in `scheduled-activities-storage.test.ts`. **Tests that failed before:** on the old exam route, 4 of the 7 route tests fail (fixed labels, corrections, repair of a four-criteria reply, manual mode) and the 3 others (old manual format, oral prompt and path, oral refusal) pass on both, as they should. On the old writing route, the Activity check fails (the prompt said « niveau B1 » and a judged reply was refused).
 
 **No schema change.** Everything new is inside existing JSON columns.
+
+### Stage 5: re-measure (Luna, M.1's method and pack)
+
+Full numbers, before and after, in [M2-writing-judgement-report.md](M2-writing-judgement-report.md); the data in `E:\Generation\fp-work\M.2-data`. 132 reads, 167 calls (150 planned, 17 repairs), 2 locked batches of 6 at once, lock released after each; all `gpt-6-luna` at reasoning high.
+
+| Target | Before (M.1) | After (M.2) |
+|---|---:|---:|
+| Same level re-marked, 90% | Practice 91%, Exam 91% | Practice 93% (others read once) |
+| Faults caught, 90% | 94%, 98%, 97%, **Exam 85%** | 96%, 90%, 94%, Exam 96% |
+| Clean reads with a false error, at most 15% | 0 | 0 |
+| Wrong corrections on learner texts, at most 15% | 0 to 4% | **Practice 20% (5 of 25), miss**; Free 0, Activity 8%, Exam 4% |
+| Within one level, 90% | all pass, **Activity 85%** | all 100% |
+| Same level across screens, 80% | **64%** | 83% (84% with Activity) |
+
+**Range widening, decided from these numbers:** widen when tasks are 2+ levels apart, to the lowest and highest tasks' anchors (`practice-ability-v4`). Re-marking moved a text by at most one level, and one-level spreads appeared on candidates who wrote everything at one level, so one level apart is noise; two or more is the learner's own unevenness. 200 of the 338 pinned expression cases change, range only.
+
+**The miss, and what would close it:** say that a punctuation choice is a suggestion unless it changes the meaning, and that a form usage accepts stands. Not built: it needs about 40 more Luna calls to measure, and building it unmeasured would make these numbers describe a prompt that no longer ships.
+
+**Mine, named.** (1) The split into a browser-safe entry came late: my first version had the Practice result screen, a browser component, import the judgement's index, which reached the AI queue and `node:async_hooks`. Turbopack then failed every writing page; 16 browser specs failed on it, and a test now guards it. (2) I ran the deliberate break of stage 6 while the full unit suite was running in the background, so that run could have read the broken file; it didn't fail on it, and the final suite ran on the finished source. (3) Prettier on a folder reformatted two writing routes and two pattern files outside the chunk; I put them back. (4) The first build failed because Prisma couldn't replace its engine while the Luna run had it open; it passed after the run. (5) The build rewrote `next-env.d.ts` and it slipped into a commit; put back in the next one.
+
+### Stage 6: checks
+
+On the finished source: typecheck clean, `check:design` 0, `check-green` 0, `npm test`, the writing, exam, Analyser and Mes tendances browser specs (retries off, 1 worker), `FRENCHPREP_BLOCK_AI=1 npm run build`. Results are filled in below when the final run ends.
+
+**Deliberate breaks, each caught, good copy put back:** the practice target leaked back into the judgement's instructions (2 tests failed); `judgeWriting` exported from the browser-safe index (the guard test failed); the widening threshold raised from 2 to 3 (the v4 fixture test failed). The route tests were also run against the old exam and writing routes: 4 exam tests and the Activity check fail there.
+
+### Stage 7: for the user before merge
+
+What changes in a stored or shown score is listed with numbers in the report. Nothing already finished changes. **No schema change.**
+
+**Changelog bullets** (learner words):
+- Your writing now gets one level, judged the same way in practice, free writing, activities and exams, and a practice task's level no longer changes the level you get.
+- A text that doesn't answer the question gets a low mark and says so, and still tells you what level your French shows.
+- Exam writing results keep the same five criteria and now hold corrections for each task; a mixed result shows a wider range.
+- Your recurring writing mistakes now appear in Analyser and Mes tendances.
