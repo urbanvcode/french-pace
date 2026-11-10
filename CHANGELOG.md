@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+11 — 2026-11-10 · Development
+
+- A finished reading or exam series opens on a clearer « Votre bilan »: your score as a ring in the competence's colour, with how many answers were right, wrong or left blank, and the estimated CECR and NCLC beside it; a short animation marks the moment you hand in.
+- Every quiz's results now lead with your score as a ring, with what to look at beside it; « Revoir les questions » is a calmer button.
+- A lesson's quiz has the new look: a clean head without capital-letter labels, a glass panel while you answer, and results that sit on the page instead of in a box inside a box.
+- « Vos tentatives de quiz » shows each try's score as a small ring, with coloured right and wrong counts when you open it.
+
 ## 1.7.16+10 — 2026-11-10 · Development
 
 - The reading series has a new look in the reading colour: the start panel, the questions beside their text, answer cards with a letter tile, and a question map you can read at a glance; your attempts show their score as a ring.
