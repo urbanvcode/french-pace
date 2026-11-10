@@ -42,8 +42,8 @@ export function readLabel(shown) {
     .filter((entry) => entry.at >= 0)
     .sort((a, b) => a.at - b.at)
     .map((entry) => entry.code);
-  // « article contracté » also matches « article »: keep the more precise one only.
-  const parts = found.includes("artc") ? found.filter((code) => code !== "art") : found;
+  // « article contracté » names one part of speech, not two; « article indéfini … ou contraction » names two.
+  const parts = /article contracté/u.test(text) ? found.filter((code) => code !== "art") : found;
   const tense = /gérondif/u.test(text)
     ? "ger"
     : /participe présent/u.test(text)
