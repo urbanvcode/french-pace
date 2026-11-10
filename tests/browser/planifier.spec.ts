@@ -365,7 +365,8 @@ for (const theme of ["light", "dark"])
     // User, 2026-11-08, dark: an inner box in the search field and grey boxes behind every title.
     await open(page, theme, 1440);
     await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
-    await expect(page.locator("input[type=search]")).toBeVisible();
+    // Scoped to the Planifier: 12.18 made the global search an input[type=search] too.
+    await expect(page.locator("[data-part=planifier] input[type=search]")).toBeVisible();
     // The search field and the titles, as reported. The status pills, date buttons and native date
     // inputs in the same table are stage 4's (PROGRESS, 12.13 remake).
     expect(await readPaintedBoxes(page, ["label[class*=search]", "td[class*=activity]"])).toEqual([]);
