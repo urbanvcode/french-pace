@@ -742,11 +742,10 @@
 .fit.fit.fit {
   height: fit-content;
 }
-/* Anchored near the top, so opening the audio panel or changing subject grows it downward and
- * nothing already read moves. */
+/* Centred in the window (the user, 11 Nov): it hugs what it shows, so it grows evenly from the
+ * middle when the audio panel opens or the subject changes. */
 .journal.journal {
-  margin-top: var(--space-6);
-  margin-bottom: auto;
+  margin-block: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .journal.journal,
