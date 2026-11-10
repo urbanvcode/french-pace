@@ -1,6 +1,8 @@
 /*
- * Grammaire, the workshop (12.11): the study app's layout kept (the user: "Keep layout, restyle"),
- * on the design language. The grammar wash, panels of glass, the shared controls. Tokens only.
+ * Grammaire, the workshop (12.11), on the design language. The user kept the old layout below and
+ * rethought the top: one wide panel asks the question (take A, 11 Nov), the chosen notion pops out
+ * of it as its own card, and the catalogue spreads out below. Grammar wash, glass panels, shared
+ * controls. Tokens only.
  *
  * The grammar colour leads the actions: chosen chips and the main action are soft fills of it,
  * never charcoal, so the screen redefines --action for itself (as the activity creator does).
@@ -18,30 +20,10 @@
   min-width: 0;
   color: var(--ink);
 }
-
-/* The head, on the wash: the competence's mark, one title, the way to my lessons. */
-.pageHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-.headCopy {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
 .kicker {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-}
-/* On the wash, not on glass: full ink. */
-.onWash,
-.pageHead h1,
-.headCopy > p {
-  color: var(--ink);
 }
 .count {
   display: inline-grid;
@@ -68,83 +50,16 @@
   line-height: 1.7;
   letter-spacing: 0.01em;
 }
-
-/* Two panels side by side: the composer, then the catalogue. */
-.explorer {
-  display: grid;
-  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
-}
-.composer {
-  position: sticky;
-  top: var(--space-5);
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  min-width: 0;
-}
-.panelHead {
-  display: grid;
-  gap: var(--space-1);
-}
-.form {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-/* What the lesson will be about: no card inside the card, a quiet area under a line. */
-.selection {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  min-width: 0;
-}
-.selectionLabel {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.selectionTitle {
-  margin: 0;
-  font-size: var(--type-lg);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
 .tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-}
-.emptySelection {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2);
-  text-align: center;
 }
 .emptyTitle {
   margin: 0;
   font-size: var(--type-base);
   font-weight: 600;
   color: var(--ink);
-}
-.levelControl {
-  display: grid;
-  gap: var(--space-2);
-}
-.levelChoices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-.levelChoices > button {
-  justify-content: center;
 }
 .context {
   display: grid;
@@ -574,12 +489,6 @@
   }
 }
 @media (max-width: 760px) {
-  .explorer {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .composer {
-    position: static;
-  }
   .topicScroller {
     max-height: 480px;
   }
@@ -610,9 +519,6 @@
   }
   .topicScroller {
     padding: 0 var(--space-4) var(--space-4);
-  }
-  .composer {
-    padding: var(--space-4);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -670,98 +576,11 @@
   width: auto;
   min-height: var(--control-row-h);
 }
-.askSelection > .selection {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
 .catalogueWide .topicGrid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .catalogueWide .topicScroller {
   max-height: 640px;
-}
-
-/* ---- Take B: the catalogue leads. Categories as tiles; the lesson builds on the side. ---- */
-.categoryTiles {
-  --glide-colour: color-mix(in srgb, var(--grammar) 70%, var(--ink));
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-3);
-  min-width: 0;
-}
-.categoryTile.categoryTile {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: color-mix(in srgb, var(--surface-card) 62%, transparent);
-  color: var(--ink);
-  text-align: left;
-  transition:
-    background var(--motion-base) var(--motion-ease),
-    border-color var(--motion-base) var(--motion-ease),
-    box-shadow var(--motion-base) var(--motion-ease),
-    translate var(--motion-base) var(--motion-ease);
-}
-.categoryTile.categoryTile:hover {
-  background: var(--surface-card);
-  box-shadow: var(--shadow-2);
-  translate: 0 calc(var(--motion-lift) * -1);
-}
-.categoryTile.categoryTile[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--grammar) 12%, var(--surface-card));
-  border-color: color-mix(in srgb, var(--grammar) 50%, var(--line));
-}
-.tileTop {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.tileName {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--type-base);
-  font-weight: 600;
-}
-.tileCount {
-  font-size: var(--type-sm);
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-.tileText {
-  font-size: var(--type-sm);
-  line-height: 1.45;
-  color: var(--ink-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.explorerB {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
-  gap: var(--space-5);
-  align-items: start;
-}
-.toolbarB {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-5) 0;
-}
-.toolbarB > .tools {
-  padding: 0 0 var(--space-3);
-  border-top: 0;
-}
-
-@media (max-width: 1280px) {
-  .categoryTiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 @media (max-width: 1100px) {
   .catalogueWide .topicGrid {
@@ -769,12 +588,6 @@
   }
 }
 @media (max-width: 760px) {
-  .explorerB {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .categoryTiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .catalogueWide .topicGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -783,11 +596,6 @@
   }
   .askTitle {
     font-size: var(--type-xl);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .categoryTile.categoryTile:hover {
-    translate: none;
   }
 }
 .askTop {
@@ -842,6 +650,16 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 620px) {
+  .askLevel,
+  .askCreate {
+    flex: 1 1 100%;
+  }
+  .askCreate .create.create {
+    width: 100%;
+  }
+  .askTop > a {
+    margin-left: auto;
+  }
   .picked {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: var(--space-4);

@@ -48,6 +48,7 @@ import {
 } from "@/lib/grammar-lab/catalogue";
 import type { LabHistoryPage, LabHistoryItem } from "@/lib/grammar-lab/history";
 import { grammarCategoryIcons, grammarTypeIcon } from "./grammar-marks";
+import LabLibrary from "./LabLibrary";
 import s from "./LabWorkspace.module.css";
 
 type Reference = {
@@ -63,9 +64,14 @@ const categoryName = (id: string) =>
 export default function LabWorkspace({
   initialHistory,
   references,
+  library,
+  initialShelf = [],
 }: {
   initialHistory: LabHistoryPage;
   references: Reference[];
+  /** A take for « Mes leçons » (12.11): its lessons as shelves or as an index of concepts. */
+  library?: "shelves" | "index";
+  initialShelf?: LabHistoryItem[];
 }) {
   const router = useRouter(),
     { provider, ready } = useAIProvider(),
@@ -92,7 +98,8 @@ export default function LabWorkspace({
     [refresh, setRefresh] = useState(0),
     [loading, setLoading] = useState(false),
     [historyError, setHistoryError] = useState(""),
-    [working, setWorking] = useState<Record<string, string>>({});
+    [working, setWorking] = useState<Record<string, string>>({}),
+    [shelf, setShelf] = useState(initialShelf);
   const topics = useMemo(
     () => filterLabTopics(query, category, catalogueLevel, sort),
     [query, category, catalogueLevel, sort],
@@ -152,6 +159,15 @@ export default function LabWorkspace({
     page,
     refresh,
   ]);
+  useEffect(() => {
+    if (!library || !refresh) return;
+    const controller = new AbortController();
+    fetch("/api/grammar-lab?view=shelf", { signal: controller.signal, cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => !controller.signal.aborted && data.items && setShelf(data.items))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [library, refresh]);
   function choose(item: GrammarTopic) {
     setSelected(item);
     setTopic(item.title);
@@ -633,6 +649,23 @@ export default function LabWorkspace({
         {catalogueTools}
         {catalogueResults}
       </Surface>
+      {library ? (
+        <>
+          {historyError && (
+            <p role="alert" className={s.error}>
+              {historyError}
+            </p>
+          )}
+          <LabLibrary
+            take={library}
+            items={shelf}
+            ready={ready}
+            working={working}
+            onRegenerate={(item) => void regenerate(item)}
+            onRemove={(item) => void remove(item)}
+          />
+        </>
+      ) : (
       <Surface
         as="section"
         material="panel"
@@ -864,6 +897,7 @@ export default function LabWorkspace({
           </ControlGroup>
         </footer>
       </Surface>
+      )}
       <Surface
         as="section"
         material="panel"
