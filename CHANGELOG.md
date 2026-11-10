@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.16+4 — 2026-11-10 · Development
+
+- Planifier: each part of the page has a small coloured icon on its heading, and « Vos compétences » leads with the time you've validated.
+- Planifier: shorter helper text; the longer explanations are behind a small « i » you can hover or reach with the keyboard.
+- Mes progrès: your latest sessions each show a small mark in their competence's colour, and the totals' numbers stand out.
+- In an activity's details, « Votre mission », « La méthode » and « À la fin de l’activité » carry the activity's colour.
+
 ## 1.7.16+3 — 2026-11-10 · Development
 
 - Home: each card's heading has a small coloured icon, headlines and sessions read as a name with a quieter detail beneath, and vocabulary cards carry a faint rose tint.
