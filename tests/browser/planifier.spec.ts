@@ -423,7 +423,7 @@ test.describe("readability", () => {
           getComputedStyle(el.querySelector("svg")!).color,
           getComputedStyle(el).color,
         ]);
-        expect(icon, await region.getAttribute("aria-label")).not.toBe(words);
+        expect(icon, (await region.getAttribute("aria-label")) || "panel").not.toBe(words);
       }
       for (const [view, name] of [["Semaine", "week-agenda"], ["Mois", "calendar"]] as const) {
         await page.getByRole("tab", { name: view, exact: true }).click();
