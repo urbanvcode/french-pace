@@ -8726,3 +8726,47 @@ A design session on its own preview (`127.0.0.1:3113`, the worktree's own `npm c
 - Rate what you hear with stars that preview on hover, an accent switch and a notes field, and keep or set aside a sample with one tap.
 - Samples play in the app's audio player, with sound bars on the sample and line playing.
 - ElevenLabs voices show their accent in French, and the voice library is easier to browse.
+
+### 12.9 follow-up: Vocabulaire opens slowly (2026-11-12, same branch, merged with the tip `ceae8ab7` (1.7.17+11), version left for the manager)
+
+**In plain language.** Every Vocabulaire tab made the server work 1.5 to 2 seconds before sending anything, even Essentials and Expressions, which show no saved words. Almost all of it was one step: to count saved words per theme, the page read every saved word's full details (14 MB on the study app's data) and read them again once for each of the 22 themes. Now it reads only the words' tags, counts all themes in one pass, and only on the two tabs that show those counts. The server now answers in 20 to 240 ms, and every tab is usable within about half a second (production, warm). Nothing the learner sees changed.
+
+**Method.** The study app's database copied read-only (SQLite backup API, the source opened `mode=ro`) to `E:\Generation\fp-work\12.9-data\study-copy.db`: 759 saved words, 14.3 MB of `detailsJson`, 15 series, no lists; brought to 2.0's schema on the copy with `prisma db push` (its migration history differs). A production build in its own folder (`FRENCHPREP_NEXT_DIST=.next-perf`, removed after) served with `next start` on 3109, and the dev server, both Luna only with paid keys blank. `fp-work\12.9-data\measure.mjs` drives Chromium: per tab, a fresh context (cold: no cache, first visit) then 3 to 5 visits (warm, median); time to first byte and first contentful paint from the navigation timing, « usable » = the tab's own content visible (a word card, the frequency title, a notion's head, a series card, the lists' panel, the practice panel), the HTML size and the bytes and scripts transferred. Server work timed separately with a script running the page's queries against the copy (removed after).
+
+**Causes found** (query and server times on the copy):
+- The theme counts: all saved words with `detailsJson` read (72 to 99 ms) then parsed once per theme, 22 × 14 MB, about 1,000 ms, on every tab, every request.
+- The theme matching re-normalised every theme term for every tag: 466 ms for 759 words.
+- The collection's queries (the page of 36 words, 9 counts) ran on every tab, including Essentials, Expressions and the series page.
+- `GET /api/vocabulary/updates`: for the whole dictionary it parsed all details and ran one query per word for its version (759 queries, about 800 ms); for a series it ran the same loop and then discarded it. The series page sent one such request per series card (15 at once) as it loaded, queueing the lists' own request behind them.
+
+**Changes** (`app/vocabulary/page.tsx`, `lib/vocabulary-themes.ts`, `app/api/vocabulary/updates/route.ts`, `vocabulary/CardUpdates.tsx`):
+- Only the tags are read (`json_extract(detailsJson, '$.tags')`, 23 ms), only on the collection and series tabs, each word's themes worked out once, the counts and the theme filter from that.
+- The full words are read only when a search needs their forms.
+- The collection's words and counts only where they show (the collection; an open series or pack); the frequent-words view skips the collection's page.
+- A theme's normalised terms are cached: 466 → 51 ms, the same matches.
+- `updates`: a series or list counts its words (it reported all of them before too); the whole dictionary reads each word's version with its row, one query.
+- A series' or list's refresh button no longer asks the server on load (its tooltip shows its own count; its window reloads the state when it opens).
+
+**Before → after, milliseconds** (the study app's data; production median of warm visits unless named):
+
+| Tab | First byte | Usable | Usable, cold | Usable, dev | HTML now |
+|---|---|---|---|---|---|
+| saved words (/vocabulary) | 1979 → 235 | 2198 → 385 | 2569 → 1046 | 2088 → 684 | 1128 KB |
+| frequent words | 1655 → 96 | 1792 → 244 | 2015 → 263 | 1750 → 429 | 209 KB |
+| Essentials | 1772 → 19 | 2248 → 495 | 2184 → 470 | 2251 → 953 | 60 KB |
+| series | 1572 → 95 | 1659 → 165 | 1697 → 207 | 1506 → 300 | 117 KB |
+| lists | 1768 → 88 | 2699 → 522 | 2413 → 535 | 2547 → 1254 | 117 KB |
+| expressions | 1735 → 30 | 1823 → 117 | 2054 → 235 | 1722 → 306 | 127 KB |
+« Usable, cold » is a fresh browser with no cache; for the first row it is also the server's first request after starting. Dev's very first visit also compiles (15.7 s before, 14.3 s after: compiling, not this page).
+
+**Left, and why.**
+- The saved-words page still sends 1.1 MB of HTML: its 36 word cards each carry their whole details for the full card that opens from them. Trimming that means the word card loading its details when opened, which is 12.19's card: proposed for it. It costs about 150 ms of server time warm.
+- Each tab downloads about 0.6 to 0.8 MB of scripts on a first visit (the app shell, the word lists for the frequent words and the near-spelling suggestions); cached after, so warm visits load none. Left as it is.
+- Essentials and the lists become usable after one small request each once the page is ready (about 0.5 s in production); not worth reworking.
+- No index or schema change was needed.
+
+**Results**, after merging the tip (`9d02734f`): typecheck 0, `check:design` 0, `npm test` 3,107 tests, 3,106 passed, 0 failed, 1 TODO; browser (the vocabulary specs, `collection-pagination`, `exercise-quiz-flow`) 60 passed, 4 skipped (opt-in screenshots), 0 failed; `FRENCHPREP_BLOCK_AI=1 next build` passes. The 3109 servers are stopped; the worktree's `prisma/dev.db` now links to the study copy (`fp-work
+.9-data\study-copy.db`), the review copy is still at `fp-work
+.9-data\dev.db`.
+
+**Changelog bullet** (learner-visible): Vocabulaire opens much faster: every tab now shows up in about half a second instead of two or more.

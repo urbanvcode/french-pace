@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+12 — 2026-11-11 · Development
+
+- Vocabulary opens much faster: every tab now shows up in about half a second instead of two or more.
+
 ## 1.7.17+11 — 2026-11-11 · Development
 
 - The audio lab has the app's new look: glass panels over the flag colours, scenario and engine cards with icons that say what they are, and everything in French.

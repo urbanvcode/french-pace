@@ -27,15 +27,26 @@ export function normalizeVocabularyTheme(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
+// Speed (12.9 follow-up): a theme's normalised terms are worked out once, not for every tag.
+const themeTermCache = new Map<string, string[]>();
+function normalizedThemeTerms(theme: string) {
+  let terms = themeTermCache.get(theme);
+  if (!terms) {
+    const selected = VOCABULARY_THEMES.find((item) => item.id === theme || item.label === theme);
+    terms = (selected ? [selected.label, ...selected.terms] : [theme])
+      .map(normalizeVocabularyTheme)
+      .filter((term) => term.length >= 4)
+      .map((term) => ` ${term} `);
+    themeTermCache.set(theme, terms);
+  }
+  return terms;
+}
+
 export function vocabularyThemeMatches(theme: string, tag: string) {
   const normalizedTag = normalizeVocabularyTheme(tag);
   if (!normalizedTag) return false;
-  const selected = VOCABULARY_THEMES.find((item) => item.id === theme || item.label === theme);
-  const terms = selected ? [selected.label, ...selected.terms] : [theme];
-  return terms.some((term) => {
-    const normalizedTerm = normalizeVocabularyTheme(term);
-    return normalizedTerm.length >= 4 && ` ${normalizedTag} `.includes(` ${normalizedTerm} `);
-  });
+  const padded = ` ${normalizedTag} `;
+  return normalizedThemeTerms(theme).some((term) => padded.includes(term));
 }
 
 /** Add every catalog theme supported by the word card's lexical context. */
