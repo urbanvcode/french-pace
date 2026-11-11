@@ -11,6 +11,11 @@
 }
 /* The animations come from the global .motion-enter and .motion-exit classes (Dialog.tsx) and
  * the backdrop rules in materials.css: a CSS module would rename the keyframes. */
+/* On a phone the shelf runs along the top, above popups: a popup starts below it (12.1). */
+:global(html[data-shelf-place="strip"]) .dialog {
+  top: calc(var(--control-row-h) + var(--space-3));
+  max-height: calc(100dvh - var(--control-row-h) - var(--space-5));
+}
 .dialog[data-closing] {
   pointer-events: none;
 }

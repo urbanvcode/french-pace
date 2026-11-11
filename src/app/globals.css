@@ -6011,17 +6011,6 @@ html[data-theme="dark"] .settings-language button.active {
   place-items: center;
   padding: 24px;
 }
-.lesson-creator {
-  width: min(920px, 100%);
-  max-height: min(860px, calc(100vh - 48px));
-  overflow: hidden;
-  background: #fcfcfc;
-  border: 1px solid var(--green);
-  border-radius: 24px;
-  box-shadow: 0 30px 90px rgba(31, 31, 31, 0.25);
-  display: flex;
-  flex-direction: column;
-}
 .lesson-creator-head {
   display: flex;
   align-items: center;
@@ -6613,10 +6602,6 @@ html[data-theme="dark"] .settings-language button.active {
   }
   .lesson-creator-backdrop {
     padding: 10px;
-  }
-  .lesson-creator {
-    max-height: calc(100vh - 20px);
-    border-radius: 18px;
   }
   .creator-progress div:not(:last-child):after {
     display: none;
@@ -32468,12 +32453,6 @@ html[data-theme="dark"] .keyword-mini-badge {
   background: var(--soft-strong) !important;
   color: var(--green) !important;
 }
-html[data-theme="dark"] .lesson-creator {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  border-color: var(--line) !important;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.5);
-}
 html[data-theme="dark"] .lesson-creator-head,
 html[data-theme="dark"] .lesson-creator-footer {
   background: var(--paper) !important;
@@ -32496,8 +32475,7 @@ html[data-theme="dark"] .creator-progress .active b {
 }
 html[data-theme="dark"] .creator-skill-grid button,
 html[data-theme="dark"] .creator-source-grid button,
-html[data-theme="dark"] .creator-output-list span,
-html[data-theme="dark"] .lesson-creator .icon-button {
+html[data-theme="dark"] .creator-output-list span {
   background: var(--paper) !important;
   color: var(--ink) !important;
   border-color: var(--line) !important;

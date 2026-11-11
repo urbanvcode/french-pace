@@ -1,6 +1,6 @@
 {
  "colour-literal": {
-  "src/app/globals.css": 2178,
+  "src/app/globals.css": 2175,
   "src/app/vocabulary/workspace.css": 52,
   "src/components/InteractivePracticeAnswer.module.css": 1,
   "src/components/MatchingPracticeAnswer.module.css": 1,
@@ -65,7 +65,6 @@
   "src/components/grammar/GrammarGenerator.tsx": 19,
   "src/components/grammar/GrammarLessonActions.tsx": 5,
   "src/components/lesson-creator/CreationSummary.tsx": 2,
-  "src/components/lesson-creator/LessonCreator.tsx": 20,
   "src/components/lesson-creator/WritingTaskOptions.tsx": 1,
   "src/components/library/LessonLibrary.tsx": 16,
   "src/components/new-lesson/NewLessonStudio.tsx": 5,
@@ -125,7 +124,6 @@
   "src/components/grammar/GrammarLessonNav.tsx": 1,
   "src/components/grammar/GrammarPracticeStudio.tsx": 1,
   "src/components/grammar/TranslationPopover.tsx": 1,
-  "src/components/lesson-creator/LessonCreator.tsx": 5,
   "src/components/lesson-creator/WritingTaskOptions.tsx": 1,
   "src/components/library/LessonLibrary.tsx": 3,
   "src/components/new-lesson/NewLessonStudio.tsx": 2,
@@ -158,7 +156,6 @@
   "src/components/grammar/GrammarLessonNav.tsx": 1,
   "src/components/grammar/GrammarPracticeStudio.tsx": 1,
   "src/components/lesson-creator/CreationSummary.tsx": 1,
-  "src/components/lesson-creator/LessonCreator.tsx": 2,
   "src/components/new-lesson/NewLessonStudio.tsx": 2,
   "src/components/speaking/GuidedSpeakingLesson.tsx": 1,
   "src/components/speaking/PronunciationLab.tsx": 2,

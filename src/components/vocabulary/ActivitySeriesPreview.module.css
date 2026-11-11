@@ -131,14 +131,20 @@
 .example {
   color: var(--ink-muted);
 }
+/* The save stays in reach however long the list: the footer holds to the bottom of whatever
+ * scrolls (the activity's window on a phone), on a near-solid strip so the words pass under it. */
 .footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-top: var(--space-4);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-card) 94%, transparent);
 }
 .footer p {
   margin: 0;

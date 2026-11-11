@@ -22,7 +22,7 @@ export default function OpenLessonCreator() {
     const timer = window.setTimeout(() => {
       window.dispatchEvent(
         new CustomEvent("frenchprep:create-lesson", {
-          detail: { skill, exam, step },
+          detail: { skill, exam, step, chooseSkill: !requested },
         }),
       );
       router.replace(`/${skill}`);
