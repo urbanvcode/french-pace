@@ -66,16 +66,12 @@ test("dashboard creation offers both studios without navigating away", async ({
   const lesson = page.locator(".lesson-creator");
   await expect(lesson).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/");
-  await lesson
-    .getByRole("button", { name: "Expression écrite", exact: true })
-    .click();
-  await expect(lesson).toHaveAttribute("data-skill", "writing");
-  await lesson.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(
-    lesson.getByRole("heading", {
-      name: "À quoi doit ressembler cette séance ?",
-    }),
-  ).toBeVisible();
+  // 12.1: from home no competence is chosen, so the creator asks it first.
+  const question = lesson.locator("[data-question] h3").last();
+  await expect(question).toHaveText("Que voulez-vous travailler ?");
+  await lesson.getByRole("button", { name: /^Écriture/ }).click();
+  await expect(lesson.locator("[data-creator-skill]")).toHaveAttribute("data-creator-skill", "writing");
+  await expect(question).toHaveText("Pour quel parcours ?");
   await lesson.getByRole("button", { name: "Fermer", exact: true }).click();
   await expect(create).toBeFocused();
   await create.click();

@@ -79,9 +79,13 @@ test("vocabulary series also default to unrestricted invention", async ({
     return route.fulfill({ json: { prompt: "Test vocabulary prompt" } });
   });
   await page.goto("/vocabulary?mode=daily");
-  const checkbox = page.getByRole("checkbox", { name: /Choisir un thème/ });
-  await expect(checkbox).not.toBeChecked();
-  await expect(page.locator("#series-theme")).toHaveCount(0);
-  await page.locator(".series-generate-button").click();
+  // 12.9: the series creator opens from « Créer une série »; its theme is a field of its own,
+  // empty unless the learner fills it.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Créer une série", exact: true }).click();
+    await expect(page.locator("#series-theme")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
+  await expect(page.locator("#series-theme")).toHaveValue("");
+  await page.getByRole("button", { name: /^(Générer les mots|Préparer ma demande IA|Reprendre la préparation)$/ }).click();
   await expect.poll(() => body?.theme).toBe("");
 });
