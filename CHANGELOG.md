@@ -2,6 +2,25 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+33 — 2026-11-11 · Development
+
+- 14.0 design walk: « Analyser mes réponses » and « Mes tendances » now sit on the flag colour wash like the other screens.
+- 14.0 design walk: secondary grey text is slightly darker in light mode, so it reads at 4.5:1 or more on the plain page background.
+- 14.0 design walk: the Planifier's activity board uses the shared controls and icons.
+- 14.0 design walk: Daily French items take the flag colour instead of charcoal wherever the competence colour is shown.
+- 14.0 design walk: the study desk, practice answers, word and sentence lookups, resource preview and activity popups use the shared buttons, icons and colour tokens (no visible layout change).
+- 14.0 design walk: the drawn speakers' skin, hair and face colours now come from the shared tokens.
+- 14.0 design walk, shell: choice cards, picture options and the accent keys now use the shared button and icon set, so their focus ring and states match every other screen.
+- 14.0 design walk: font sizes, corner radii and animation times across the app now come from the shared scales, so the « Taille du texte » setting and reduced motion reach every screen; a few odd sizes round to the nearest step (8 to 10px badges read at 10px).
+- 14.0 design walk: on phones, the grammar workshop's three reading modes take their own row, so « S'entraîner » no longer runs under the colour toggle.
+- 14.0 design walk: the word frequency bars in word cards follow the theme's line colour.
+- 14.0: a token swap test now checks every route follows the shared colour, radius, type, material and motion tokens.
+- 14.0 design walk: the grammar studio, lab, lesson pages and word card use the shared buttons, icons and colour tokens; some lesson figure shades move to the nearest competence or tone colour.
+- 14.0 design walk: « Anciennes leçons » and the original grammar lesson page get the violet wash; in dark mode their level and category badges and card borders are readable.
+- 14.0 design walk: « Régénérer », « Supprimer », « Confirmer » and « Annuler » on old grammar lessons are labelled buttons with icons.
+- 14.0 design walk: the vocabulary explanation's highlighted word uses the vocabulary rose instead of blue.
+- 14.0 design walk: a grammar writing change was shown in green; it now uses the normal text colour (green stays for right answers).
+
 ## 1.7.17+32 — 2026-11-11 · Development
 
 - « Mes leçons » is rethought as one library of everything you made or practised: activities, lessons, vocabulary series, grammar lessons, writing prompts, Daily French conversations and exams, in one list on the flag colours.
