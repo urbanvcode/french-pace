@@ -132,3 +132,20 @@ test("the family-preview catalog kept between reads matches a fresh one and foll
   // And a word that comes back with its previews has them again.
   assert.deepEqual(vocabularyCatalog(rows), first);
 });
+
+test("texts with the same expressions share one tokenizer, which splits as before", async () => {
+  const { createExpressionTokenizer } = await import("../src/lib/french-expression-text");
+  const list = ["parce que", "tout à fait", "avoir besoin de"];
+  const first = createExpressionTokenizer([...list]);
+  assert.equal(createExpressionTokenizer([...list]), first);
+  const other = createExpressionTokenizer([...list, "en revanche"]);
+  assert.notEqual(other, first);
+  const text = "Il part parce qu'il a besoin de calme, en revanche il revient.";
+  assert.deepEqual(first(text), first(text));
+  assert.ok(first(text).includes("parce qu'"));
+  assert.ok(other(text).includes("en revanche"));
+  assert.ok(!first(text).includes("en revanche"));
+  // Many different lists keep working; the oldest are rebuilt when asked again.
+  for (let i = 0; i < 40; i++) createExpressionTokenizer([`expression numéro ${i}`]);
+  assert.deepEqual(createExpressionTokenizer([...list])(text), first(text));
+});

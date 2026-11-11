@@ -32,6 +32,8 @@ const ONLY = flag("only", "")?.split(",").filter(Boolean) ?? [];
 const OUT = flag("out", "");
 const BUDGET = args.includes("--budget");
 const LONG_BUDGET = 200;
+// Rest after the page and the setup settle, so the timing starts on a quiet page.
+const SETTLE = Number(flag("settle", 1000));
 
 const INIT = `(() => {
   window.__t0 = null; window.__ev = []; window.__lt = []; window.__frames = [];
@@ -52,7 +54,7 @@ const median = (values) => {
 
 async function settle(page) {
   await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(SETTLE);
 }
 
 async function once(browser, item) {
