@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+8 — 2026-11-11 · Development
+
+- « Le résumé du jour » opens centred on the screen and then stays still while you read, even when you open the voice panel or move between subjects.
+
 ## 1.7.17+7 — 2026-11-11 · Development
 
 - Traduire on a selected passage, clicked right after a page opens, now waits for your AI connection instead of saying none is set.
