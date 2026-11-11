@@ -5,18 +5,31 @@ import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { ShelfMark } from "@/components/ui/GlassMarks";
 import { MarkLook } from "@/components/ui/mark-look-context";
 import {
-  CancelIcon,
-  EditIcon,
+  DarkThemeIcon,
+  DeleteIcon,
+  ImageIcon,
   iconSize,
+  LightThemeIcon,
+  MenuCompactIcon,
+  MenuFullIcon,
   SaveIcon,
   SettingsIcon,
+  SystemThemeIcon,
 } from "@/components/ui/icons";
-import Toggle from "@/components/ui/Toggle";
-import { setDarkMode, useDarkMode } from "@/lib/theme-switch";
+import Tabs from "@/components/ui/Tabs";
+import TooltipButton from "@/components/ui/TooltipButton";
+import { readMenuCompact, saveMenuCompact, subscribeMenuLayout } from "@/lib/menu-layout";
+import type { ThemeChoice } from "@/lib/theme-boot";
+import { setThemeChoice, useThemeChoice } from "@/lib/theme-switch";
 import { PanelHead } from "./ShelfPanels";
 import s from "./ShelfButtons.module.css";
 
 const icon = iconSize.sm;
+const themes: { id: ThemeChoice; icon: typeof LightThemeIcon; label: string }[] = [
+  { id: "light", icon: LightThemeIcon, label: "Clair" },
+  { id: "dark", icon: DarkThemeIcon, label: "Sombre" },
+  { id: "system", icon: SystemThemeIcon, label: "Système" },
+];
 export type LearnerProfile = { name: string; picture: string | null };
 /** Enough for a small round picture, and well under what the server accepts. */
 const PICTURE_PX = 128;
@@ -62,50 +75,40 @@ async function squarePicture(file: File) {
   return canvas.toDataURL("image/jpeg", PICTURE_QUALITY);
 }
 
+type MenuForm = "full" | "compact";
+
+/** The menu's form, as Réglages, Apparence keeps it, following changes from anywhere. */
+function useMenuForm() {
+  const [menu, setMenu] = useState<MenuForm>("full");
+  useEffect(() => {
+    const read = () => setMenu(readMenuCompact() ? "compact" : "full");
+    read();
+    return subscribeMenuLayout(read);
+  }, []);
+  return menu;
+}
+
+/**
+ * Profil (rethought 11 Nov, the user's pick « Card + quick settings »): who you are on top (the
+ * picture is the button that changes it, the name is edited in place), then the two settings the
+ * learner reaches for most, theme and menu, and the way to every other setting at the foot.
+ */
 export default function ProfilePanel({ profile, onClose }: { profile: ProfileState; onClose: () => void }) {
   const { saved, failed, save } = profile;
   const [name, setName] = useState(saved.name);
   const [badPicture, setBadPicture] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const dark = useDarkMode();
+  const theme = useThemeChoice();
+  const menu = useMenuForm();
   useEffect(() => setName(saved.name), [saved.name]);
   const saveName = () => {
     if (name.trim() !== saved.name) void save({ ...saved, name: name.trim() });
   };
+  const pictureLabel = saved.picture ? "Changer la photo" : "Ajouter une photo";
   return (
     <>
       <PanelHead title="Profil" onClose={onClose} />
       <div className={s.who}>
-        {saved.picture ? (
-          // A data address the learner chose: there's nothing for the image optimiser to do.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={saved.picture} alt="Votre photo" className={s.pictureLarge} />
-        ) : (
-          // The drawn mark in the profile's tinted circle, as on the shelf (icons pass, 11 Nov).
-          <span className={`${s.portrait} ${s.flagA}`}>
-            <MarkLook.Provider value="drawn">
-              <ShelfMark kind="user" />
-            </MarkLook.Provider>
-          </span>
-        )}
-        <label className={s.nameField}>
-          <span className={s.wordsLine}>Votre nom</span>
-          <input
-            className={s.nameInput}
-            value={name}
-            maxLength={60}
-            autoComplete="off"
-            placeholder="Votre nom"
-            data-profile-name
-            onChange={(event) => setName(event.target.value)}
-            onBlur={saveName}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
-            }}
-          />
-        </label>
-      </div>
-      <div className={s.links}>
         <input
           ref={file}
           type="file"
@@ -122,16 +125,53 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
               .catch(() => setBadPicture(true));
           }}
         />
-        <ControlButton size="row" icon={<EditIcon size={icon} />} onClick={() => file.current?.click()}>
-          {saved.picture ? "Changer la photo" : "Ajouter une photo"}
-        </ControlButton>
+        <TooltipButton
+          tooltip={pictureLabel}
+          aria-label={pictureLabel}
+          className={s.avatar}
+          onClick={() => file.current?.click()}
+        >
+          {saved.picture ? (
+            // A data address the learner chose: there's nothing for the image optimiser to do.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={saved.picture} alt="" className={s.pictureLarge} />
+          ) : (
+            // The drawn mark in the profile's tinted circle, as on the shelf (icons pass, 11 Nov).
+            <span className={`${s.portrait} ${s.flagA}`}>
+              <MarkLook.Provider value="drawn">
+                <ShelfMark kind="user" />
+              </MarkLook.Provider>
+            </span>
+          )}
+          <span className={s.avatarBadge} aria-hidden="true">
+            <ImageIcon size={iconSize.xs} />
+          </span>
+        </TooltipButton>
+        <span className={s.nameField}>
+          <input
+            className={s.nameInput}
+            value={name}
+            maxLength={60}
+            autoComplete="off"
+            placeholder="Votre nom"
+            aria-label="Votre nom"
+            data-profile-name
+            onChange={(event) => setName(event.target.value)}
+            onBlur={saveName}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+          <span className={s.wordsLine}>Données locales, sur cet appareil.</span>
+        </span>
         {saved.picture && (
           <ControlButton
-            size="row"
-            icon={<CancelIcon size={icon} />}
+            variant="icon"
+            danger
+            tooltip="Retirer la photo"
             onClick={() => void save({ ...saved, picture: null })}
           >
-            Retirer
+            <DeleteIcon size={icon} />
           </ControlButton>
         )}
       </div>
@@ -140,21 +180,44 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
           {badPicture ? "Cette image n’a pas pu être lue." : "Ce changement n’a pas été enregistré."}
         </p>
       )}
-      <Toggle
-        label="Mode sombre"
-        checked={dark}
-        onChange={(event) => setDarkMode(event.currentTarget.checked)}
-        data-theme-switch
-      />
-      <div className={s.links}>
-        <ControlLink href="/settings" icon={<SettingsIcon size={icon} />}>
-          IA et réglages
+      <section className={s.quick} aria-label="Réglages rapides">
+        <h3 className={s.quickTitle}>Réglages rapides</h3>
+        <div className={s.quickRow} data-theme-switch>
+          <span className={s.quickLabel}>Thème</span>
+          <Tabs
+            label="Thème"
+            size="row"
+            value={theme}
+            onChange={(next: ThemeChoice) => setThemeChoice(next)}
+            items={themes.map(({ id, icon: Icon, label }) => ({
+              id,
+              label,
+              icon: <Icon size={iconSize.md} aria-hidden="true" />,
+            }))}
+          />
+        </div>
+        <div className={`${s.quickRow} ${s.quickMenu}`} data-menu-quick>
+          <span className={s.quickLabel}>Menu</span>
+          <Tabs
+            label="Menu"
+            size="row"
+            value={menu}
+            onChange={(next: MenuForm) => saveMenuCompact(next === "compact")}
+            items={[
+              { id: "full", label: "Complet", icon: <MenuFullIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "compact", label: "Compact", icon: <MenuCompactIcon size={iconSize.md} aria-hidden="true" /> },
+            ]}
+          />
+        </div>
+      </section>
+      <footer className={s.profileFoot}>
+        <ControlLink href="/settings" variant="quiet" icon={<SettingsIcon size={icon} />}>
+          Tous les réglages
         </ControlLink>
-        <ControlLink href="/settings?tab=data" icon={<SaveIcon size={icon} />}>
+        <ControlLink href="/settings?tab=data" variant="quiet" icon={<SaveIcon size={icon} />}>
           Sauvegarde
         </ControlLink>
-      </div>
-      <p className={s.wordsLine}>Données locales, sur cet appareil.</p>
+      </footer>
     </>
   );
 }

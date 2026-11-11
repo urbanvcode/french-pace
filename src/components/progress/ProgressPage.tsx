@@ -1,20 +1,15 @@
 import type { CSSProperties } from "react";
 import { ControlLink } from "@/components/ui/ControlButton";
-import type { LucideIcon } from "lucide-react";
 import {
   ActivityListIcon,
   ChartIcon,
-  ConversationIcon,
   HistoryIcon,
-  LessonIcon,
-  RevisionIcon,
   StreakIcon,
   TodayIcon,
   iconSize,
 } from "@/components/ui/icons";
 import InfoTip from "@/components/ui/InfoTip";
 import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
-import { skillIcons } from "@/components/ui/skill-icons";
 import PageWash from "@/components/ui/PageWash";
 import SkillBar from "@/components/ui/SkillBar";
 import SkillMark from "@/components/ui/SkillMark";
@@ -22,7 +17,8 @@ import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import t from "@/components/ui/Type.module.css";
 import { PROGRESS_WEEKS, type ProgressSummary } from "@/lib/progress-summary";
-import { skills, type SkillId } from "@/lib/skill-appearance";
+import type { SkillId } from "@/lib/skill-appearance";
+import { sessionMark } from "./session-mark";
 import s from "./ProgressPage.module.css";
 
 const skillHref: Record<SkillId, string> = {
@@ -37,19 +33,6 @@ const short = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const minutes = (n: number) => (n >= 60 ? `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, "0")}` : `${n} min`);
 const order = (n: number) => ({ "--motion-order": n }) as CSSProperties;
-
-/** A latest session's mark: its competence when it has one (by its label or kind), else what it was. */
-function sessionMark(item: ProgressSummary["recent"][number]): { icon: LucideIcon; tone: SkillId | "flag-1" } {
-  const byLabel = (Object.keys(skills) as SkillId[]).find(
-    (id) => skills[id].label === item.label || skills[id].shortLabel === item.label,
-  );
-  const id = byLabel || (item.kind === "writing" ? "writing" : item.kind === "speaking" ? "speaking" : undefined);
-  if (id) return { icon: skillIcons[id], tone: id };
-  return {
-    icon: item.kind === "conversation" ? ConversationIcon : item.kind === "revision" ? RevisionIcon : LessonIcon,
-    tone: "flag-1",
-  };
-}
 
 /**
  * « Mes progrès » (12.14, direction A picked by the user): the competences lead, one row each with

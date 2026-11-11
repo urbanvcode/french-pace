@@ -2,6 +2,26 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+29 — 2026-11-11 · Development
+
+- Profil popup rethought: your picture (click it to change) and your name edited in place on top, then « Réglages rapides » with Thème (Clair, Sombre, Système) and Menu (Complet, Compact), and « Tous les réglages » and « Sauvegarde » at the foot.
+
+## 1.7.17+28 — 2026-11-11 · Development
+
+- Home, « Mes progrès » rethought: always open, the six totals as number tiles on the left (words and grammar open their pages), the last three sessions on the right with their activity's mark, and « Tout voir » for the full page.
+
+## 1.7.17+27 — 2026-11-11 · Development
+
+- Home, « Mes progrès »: « Dernières séances » is a quiet sub-heading again, sits closer to its list, and the link to the full page reads « Tout voir » like « À la une » instead of repeating « Mes progrès ».
+
+## 1.7.17+26 — 2026-11-11 · Development
+
+- In dark mode, an open word card no longer turns the page behind it solid dark: the soft frosted backdrop shows again, as in light mode.
+
+## 1.7.17+25 — 2026-11-11 · Development
+
+- In dark mode, the Vocabulaire word cards no longer sit inside a dark rectangle: the page's colour shows between them again.
+
 ## 1.7.17+24 — 2026-11-11 · Development
 
 - Start FrenchPrep can no longer ask a question that could drop data: if a database change would lose anything, it stops, lists what would be lost and changes nothing.

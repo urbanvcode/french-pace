@@ -1,26 +1,53 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { APPEARANCE_KEY, resolveAppearance, type ThemeChoice } from "@/lib/theme-boot";
 
-/** The switch between light and dark, kept where the app has always kept it. Moved from Navbar. */
-export function setDarkMode(enabled: boolean) {
-  const theme = enabled ? "dark" : "light";
-  let preferences: Record<string, unknown> = {};
+function readSaved(): Record<string, unknown> {
   try {
-    preferences = JSON.parse(localStorage.getItem("frenchprep:appearance") || "{}");
-  } catch {}
-  const accent = ["green", "blue", "violet", "terracotta"].includes(String(preferences.accent))
-    ? String(preferences.accent)
-    : "green";
+    return JSON.parse(localStorage.getItem(APPEARANCE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Light, dark or the system's, kept where the app has always kept it (the same key Réglages,
+ * Apparence writes), and applied at once. Moved from Navbar; the profile popup's quick setting.
+ */
+export function setThemeChoice(choice: ThemeChoice) {
+  const preferences = readSaved();
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const { theme, accent, dark } = resolveAppearance({ theme: choice, accent: preferences.accent }, systemDark);
   try {
-    localStorage.setItem("frenchprep:appearance", JSON.stringify({ ...preferences, theme, accent }));
+    localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ ...preferences, theme, accent }));
   } catch {}
   const root = document.documentElement;
-  root.dataset.theme = theme;
+  root.dataset.theme = dark ? "dark" : "light";
   root.dataset.themeChoice = theme;
   root.dataset.accent = accent;
-  root.style.colorScheme = theme;
+  root.style.colorScheme = dark ? "dark" : "light";
   window.dispatchEvent(new CustomEvent("frenchprep:appearance", { detail: { theme, accent } }));
+}
+
+export function setDarkMode(enabled: boolean) {
+  setThemeChoice(enabled ? "dark" : "light");
+}
+
+/** The learner's choice (light, dark or system), following changes from this tab and others. */
+export function useThemeChoice() {
+  const [choice, setChoice] = useState<ThemeChoice>("light");
+  useEffect(() => {
+    const sync = () => setChoice(resolveAppearance(readSaved(), false).theme);
+    sync();
+    window.addEventListener("frenchprep:appearance", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("frenchprep:appearance", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+  return choice;
 }
 
 export function useDarkMode() {

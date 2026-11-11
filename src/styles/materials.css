@@ -263,6 +263,12 @@ html[data-page-glass="off"] .material-panel {
 .material-scrim {
   isolation: isolate;
 }
+/* The holder itself stays see-through: only its ::before is the scrim. The legacy dark rule in
+ * globals.css paints any class containing « -modal » (the word card's word-modal-backdrop), which
+ * made the whole page behind the card solid dark. */
+.material-scrim.material-scrim.material-scrim {
+  background-color: transparent;
+}
 .material-scrim::before {
   content: "";
   position: absolute;

@@ -483,12 +483,17 @@ test.describe("messages and profile", () => {
     await expect(button(page, "user").locator("[data-profile-picture]")).toBeVisible();
 
     await button(page, "user").click();
-    await user.locator("label", { hasText: "Mode sombre" }).click();
+    // 1.7.17+29: theme and menu are the popup's quick settings.
+    await user.getByRole("tab", { name: "Sombre" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await user.locator("label", { hasText: "Mode sombre" }).click();
+    await user.getByRole("tab", { name: "Clair" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await user.getByRole("tab", { name: "Compact" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-sidebar-hidden", "true");
+    await user.getByRole("tab", { name: "Complet" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-sidebar-hidden", "false");
 
-    await user.getByRole("button", { name: "Retirer" }).click();
+    await user.getByRole("button", { name: "Retirer la photo" }).click();
     await expect(button(page, "user").locator("[data-profile-picture]")).toHaveCount(0);
     await user.locator("[data-profile-name]").fill("");
     await user.locator("[data-profile-name]").press("Enter");
@@ -498,7 +503,7 @@ test.describe("messages and profile", () => {
     await expect(page).toHaveURL(/\/settings\?tab=data$/);
     await expect(page.getByRole("button", { name: /sauvegarde/i }).first()).toBeVisible();
     await button(page, "user").click();
-    await panel(page, "user").getByRole("link", { name: "IA et réglages" }).click();
+    await panel(page, "user").getByRole("link", { name: "Tous les réglages" }).click();
     await expect(page).toHaveURL(/\/settings$/);
   });
 });
