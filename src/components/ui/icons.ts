@@ -165,6 +165,18 @@ import {
   Video,
   Headphones,
   Zap,
+  Star,
+  ThumbsUp,
+  ThumbsDown,
+  Cpu,
+  Cloud,
+  Wallet,
+  UserRound,
+  Speech,
+  Handshake,
+  Clapperboard,
+  BedDouble,
+  CarTaxiFront,
 } from "lucide-react";
 
 export {
@@ -457,3 +469,19 @@ export const WordFamilyIcon = Network;
 export const DictationIcon = Ear;
 /* The tutor asked something: the answers to pick. */
 export const ReplyChoiceIcon = Reply;
+/* The audio lab (12.10b): a listening score, a sample kept or set aside, where an engine runs, the
+ * credits, the order a dialogue is prepared in, and what each test scenario is about. */
+export const RatingIcon = Star;
+export const KeepIcon = ThumbsUp;
+export const SetAsideIcon = ThumbsDown;
+export const LocalEngineIcon = Cpu;
+export const OnlineEngineIcon = Cloud;
+export const CreditsIcon = Wallet;
+export const BySpeakerIcon = UserRound;
+export const PronunciationIcon = Speech;
+export const AgreementIcon = Handshake;
+export const CinemaIcon = Clapperboard;
+export const HotelIcon = BedDouble;
+export const DepartureIcon = CarTaxiFront;
+/* How each line is to be played: the scene's plan of interpretation. */
+export const PerformanceIcon = Drama;

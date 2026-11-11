@@ -514,8 +514,9 @@ test("human listening scores and accent findings persist after refresh; regenera
     await review
       .getByRole("button", { name: `${metric.label} : 4 sur 5`, exact: true })
       .click();
+  // 12.10b: the accent finding is the shared Toggle, a switch.
   await review
-    .getByRole("checkbox", {
+    .getByRole("switch", {
       name: "J’entends un accent anglais dans le français",
       exact: true,
     })

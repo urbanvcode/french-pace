@@ -1,36 +1,59 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import AudioTransport, { clockTime } from "@/components/ui/AudioTransport";
+import Chip from "@/components/ui/Chip";
+import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
+import PageWash from "@/components/ui/PageWash";
+import { LoadingRow, ProgressBar } from "@/components/ui/Progress";
+import Rating from "@/components/ui/Rating";
+import SelectionGlide from "@/components/ui/SelectionGlide";
+import SoundBars from "@/components/ui/SoundBars";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import TextArea from "@/components/ui/TextArea";
+import TickBloom from "@/components/ui/TickBloom";
+import Toggle from "@/components/ui/Toggle";
 import {
-  ArrowLeft,
-  AudioLines,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  Copy,
-  Cpu,
-  Eye,
-  EyeOff,
-  FlaskConical,
-  Headphones,
-  LoaderCircle,
-  MessageCircle,
-  Pause,
-  Play,
-  RefreshCw,
-  Save,
-  Shuffle,
-  SkipBack,
-  SkipForward,
-  Sparkles,
-  Star,
-  ThumbsDown,
-  ThumbsUp,
-  Trash2,
-  Volume2,
-} from "lucide-react";
-import TooltipButton from "@/components/ui/TooltipButton";
+  AgreementIcon,
+  AudioFileIcon,
+  BackIcon,
+  BySpeakerIcon,
+  CinemaIcon,
+  ConcealIcon,
+  ConfirmIcon,
+  ConversationIcon,
+  CopyIcon,
+  DeleteIcon,
+  DepartureIcon,
+  DialogueIcon,
+  HotelIcon,
+  KeepIcon,
+  ListenIcon,
+  LoadingIcon,
+  LocalEngineIcon,
+  OnlineEngineIcon,
+  PauseIcon,
+  PerformanceIcon,
+  PlayIcon,
+  PremiumVoiceIcon,
+  PronunciationIcon,
+  RefreshIcon,
+  RestartIcon,
+  RevealIcon,
+  SaveIcon,
+  SelectedIcon,
+  SetAsideIcon,
+  SourceAudioIcon,
+  TimingIcon,
+  TopicDailyIcon,
+  VoiceIcon,
+  WarningIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import t from "@/components/ui/Type.module.css";
 import { stopFrenchAudio } from "@/lib/audioSettings";
 import {
   labCast,
@@ -42,16 +65,29 @@ import {
   type LabRating,
   type LabRun,
 } from "@/lib/audio-lab";
-import s from "./AudioLab.module.css";
-import ElevenLabsLab from "./ElevenLabsLab";
-import PageWash from "@/components/ui/PageWash";
-import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { premiumSpend } from "@/lib/audio/premium-flow";
 import type { ElevenLabConfig } from "@/lib/audio-lab-elevenlabs";
+import s from "./AudioLab.module.css";
+import ElevenLabsLab from "./ElevenLabsLab";
 
 type Snapshot = { availability: LabAvailability[]; runs: LabRun[] };
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+type IconType = typeof ConversationIcon;
+
+/** What each test scenario is about, as its tile's icon. */
+const SCENARIO_ICONS: Record<string, IconType> = {
+  "hotel-early-departure": DepartureIcon,
+  "library-cinema-phrased": TimingIcon,
+  "library-cinema": CinemaIcon,
+  "forgotten-bag": TopicDailyIcon,
+  solo: BySpeakerIcon,
+  pronunciation: PronunciationIcon,
+  hotel: HotelIcon,
+  everyday: AgreementIcon,
+};
+/** Where an engine runs: the paid cloud voice, Edge's online voices, or this computer. */
+const engineIcon = (id: string): IconType =>
+  id === "elevenlabs-v4" ? PremiumVoiceIcon : id === "edge" ? OnlineEngineIcon : LocalEngineIcon;
+
 async function command(body: unknown) {
   const response = await fetch("/api/audio-lab", {
     method: "POST",
@@ -61,6 +97,37 @@ async function command(body: unknown) {
   const value = await response.json();
   if (!response.ok) throw new Error(value.error || "La demande a échoué.");
   return value as { run?: LabRun };
+}
+
+/** A part of a panel: its title with an icon, a meta line, and utilities on the right. */
+function Block({
+  icon,
+  title,
+  meta,
+  actions,
+  level = 2,
+}: {
+  icon: ReactNode;
+  title: string;
+  meta?: ReactNode;
+  actions?: ReactNode;
+  level?: 2 | 3;
+}) {
+  const Heading = level === 2 ? "h2" : "h3";
+  return (
+    <header className={s.blockHead}>
+      <div className={s.blockText}>
+        <Heading className={`${level === 2 ? t.panelTitle : `${t.body} ${s.subTitle}`} ${s.title}`}>
+          <span className={s.titleIcon} aria-hidden="true">
+            {icon}
+          </span>
+          {title}
+        </Heading>
+        {meta && <p className={t.meta}>{meta}</p>}
+      </div>
+      {actions && <div className={s.blockActions}>{actions}</div>}
+    </header>
+  );
 }
 
 function ListeningReview({
@@ -74,7 +141,8 @@ function ListeningReview({
 }) {
   const [rating, setRating] = useState<LabRating>(run.rating);
   const [saving, setSaving] = useState(false),
-    [saved, setSaved] = useState(false);
+    [saved, setSaved] = useState(false),
+    [bloom, setBloom] = useState(0);
   const change = (value: LabRating) => {
     setRating(value);
     setSaved(false);
@@ -85,64 +153,51 @@ function ListeningReview({
       const result = await command({ action: "rate", id: run.id, rating });
       onSaved(result.run!);
       setSaved(true);
+      setBloom((value) => value + 1);
     } catch (error) {
       onError(error instanceof Error ? error.message : "Avis non enregistré.");
     } finally {
       setSaving(false);
     }
   }
+  const scored = Object.keys(rating.scores).length;
   return (
     <section className={s.review} aria-label="Votre évaluation à l’écoute">
-      <div className={s.sectionHeading}>
-        <div>
-          <span className={s.eyebrow}>Votre écoute compte</span>
-          <h2>Ce que vous entendez</h2>
-        </div>
-        <Headphones size={26} />
-      </div>
-      <p>
-        Aucun accent ni naturel n’est validé automatiquement. Écoutez plusieurs
-        répliques de chaque personne.
-      </p>
-      {labMetrics.map((metric) => (
-        <div className={s.metric} key={metric.key}>
-          <div>
-            <strong>{metric.label}</strong>
-            <small>
-              {metric.low} → {metric.high}
-            </small>
+      <Block
+        level={3}
+        icon={<SourceAudioIcon size={iconSize.md} />}
+        title="Ce que vous entendez"
+        meta="Aucun accent ni naturel n’est validé automatiquement. Écoutez plusieurs répliques de chaque personne."
+      />
+      <div className={s.metrics}>
+        {labMetrics.map((metric) => (
+          <div className={s.metric} key={metric.key}>
+            <div className={s.metricText}>
+              <span className={`${t.body} ${s.metricName}`}>{metric.label}</span>
+              <span className={t.meta}>
+                De « {metric.low} » à « {metric.high} »
+              </span>
+            </div>
+            <Rating
+              label={metric.label}
+              value={rating.scores[metric.key] || 0}
+              starTooltip={(score) =>
+                `${score}/5 · ${score === 1 ? metric.low : score === 5 ? metric.high : metric.label}`
+              }
+              onChange={(score) =>
+                change({
+                  ...rating,
+                  scores: { ...rating.scores, [metric.key]: score },
+                })
+              }
+            />
           </div>
-          <div className={s.stars} role="group" aria-label={metric.label}>
-            {[1, 2, 3, 4, 5].map((score) => (
-              <TooltipButton
-                key={score}
-                tooltip={`${score}/5 · ${score === 1 ? metric.low : score === 5 ? metric.high : metric.label}`}
-                aria-label={`${metric.label} : ${score} sur 5`}
-                aria-pressed={rating.scores[metric.key] === score}
-                className={s.star}
-                onClick={() =>
-                  change({
-                    ...rating,
-                    scores: { ...rating.scores, [metric.key]: score },
-                  })
-                }
-              >
-                <Star
-                  size={21}
-                  fill={
-                    (rating.scores[metric.key] || 0) >= score
-                      ? "currentColor"
-                      : "none"
-                  }
-                />
-              </TooltipButton>
-            ))}
-          </div>
-        </div>
-      ))}
-      <label className={s.accentFlag}>
-        <input
-          type="checkbox"
+        ))}
+        <Toggle
+          layout="row"
+          className={s.accentRow}
+          label="J’entends un accent anglais dans le français"
+          hint="L’échantillon est alors écarté."
           checked={rating.englishAccent}
           onChange={(event) =>
             change({
@@ -152,71 +207,95 @@ function ListeningReview({
             })
           }
         />
-        <span>J’entends un accent anglais dans le français</span>
-      </label>
-      <label className={s.notes}>
-        Notes d’écoute
-        <textarea
-          maxLength={2000}
-          rows={3}
-          value={rating.notes}
-          placeholder="Parfait sonne anglais ; la voix de Léa change à sa troisième réplique…"
-          onChange={(event) => change({ ...rating, notes: event.target.value })}
-        />
-      </label>
+      </div>
+      <TextArea
+        label="Notes d’écoute"
+        maxLength={2000}
+        rows={3}
+        value={rating.notes}
+        placeholder="« Parfait » sonne anglais ; la voix de Léa change à sa troisième réplique…"
+        onChange={(event) => change({ ...rating, notes: event.target.value })}
+      />
       <div className={s.reviewActions}>
-        <div
-          className={s.iconRow}
-          role="group"
-          aria-label="Décision sur cet échantillon"
-        >
-          <TooltipButton
-            tooltip="Retenir pour la comparaison"
+        <div className={s.decision} role="group" aria-label="Décision sur cet échantillon">
+          <Chip
+            icon={<KeepIcon size={iconSize.md} />}
+            selected={rating.verdict === "keep"}
             aria-label="Retenir cet échantillon"
-            disabled={
-              rating.englishAccent || Object.keys(rating.scores).length < 4
-            }
-            aria-pressed={rating.verdict === "keep"}
-            className={`${s.icon} ${rating.verdict === "keep" ? s.chosen : ""}`}
+            disabled={rating.englishAccent || scored < labMetrics.length}
             onClick={() => change({ ...rating, verdict: "keep" })}
           >
-            <ThumbsUp size={20} />
-          </TooltipButton>
-          <TooltipButton
-            tooltip="Écarter cet échantillon"
+            Retenir
+          </Chip>
+          <Chip
+            icon={<SetAsideIcon size={iconSize.md} />}
+            selected={rating.verdict === "reject"}
             aria-label="Écarter cet échantillon"
-            aria-pressed={rating.verdict === "reject"}
-            className={`${s.icon} ${rating.verdict === "reject" ? s.rejected : ""}`}
             onClick={() => change({ ...rating, verdict: "reject" })}
           >
-            <ThumbsDown size={20} />
-          </TooltipButton>
-          <small>
-            {rating.verdict === "keep"
-              ? "À retenir"
-              : rating.verdict === "reject"
-                ? "À écarter"
-                : "À évaluer"}
-          </small>
+            Écarter
+          </Chip>
+          {!rating.englishAccent && scored < labMetrics.length && (
+            <span className={t.meta}>Notez les quatre critères pour retenir.</span>
+          )}
         </div>
-        <div className={s.iconRow}>
-          {saved && <small role="status">Avis enregistré</small>}
-          <TooltipButton
-            tooltip="Enregistrer l’avis"
-            aria-label="Enregistrer l’avis"
-            className={`${s.icon} ${s.primary}`}
-            disabled={saving}
-            onClick={() => void save()}
-          >
-            {saving ? (
-              <LoaderCircle className={s.spinning} size={20} />
-            ) : (
-              <Save size={20} />
-            )}
-          </TooltipButton>
+        <div className={s.saveArea}>
+          {saved && (
+            <span role="status" className={`${t.meta} ${s.saved} motion-fade-in`}>
+              Avis enregistré
+            </span>
+          )}
+          <span className={s.bloomHost}>
+            <ControlButton
+              size="row"
+              icon={
+                saving ? (
+                  <LoadingIcon className="spin" size={iconSize.md} />
+                ) : saved ? (
+                  <ConfirmIcon size={iconSize.md} />
+                ) : (
+                  <SaveIcon size={iconSize.md} />
+                )
+              }
+              aria-label="Enregistrer l’avis"
+              disabled={saving}
+              onClick={() => void save()}
+            >
+              {saved ? "Enregistré" : "Enregistrer l’avis"}
+            </ControlButton>
+            <TickBloom trigger={bloom} />
+          </span>
         </div>
       </div>
     </section>
+  );
+}
+
+/** A setup command for an engine not ready yet, with a copy button that confirms. */
+function SetupCommand({ name, setup }: { name: string; setup: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={s.setup}>
+      <code className={s.code}>{setup}</code>
+      <ControlButton
+        variant="icon"
+        size="inline"
+        tooltip={copied ? "Commande copiée" : "Copier la commande de préparation"}
+        aria-label={`Copier la préparation de ${name}`}
+        onClick={() =>
+          void navigator.clipboard.writeText(setup).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+          })
+        }
+      >
+        {copied ? (
+          <ConfirmIcon size={iconSize.sm} className="motion-mark" />
+        ) : (
+          <CopyIcon size={iconSize.sm} />
+        )}
+      </ControlButton>
+    </div>
   );
 }
 
@@ -457,546 +536,568 @@ export default function AudioLab() {
     }
   };
   const canGenerate = profiles.some(usable);
+  const speakerIndex = (id: string) =>
+    Math.max(0, scenario.speakers.findIndex((speaker) => speaker.id === id));
   return (
-    <div className={s.lab}>
+    <div className={s.lab} data-page="audio-lab">
       <PageWash />
-      <Link href="/settings?tab=audio" className={s.back}>
-        <ArrowLeft size={16} />
+      <ControlLink
+        href="/settings?tab=audio"
+        variant="quiet"
+        icon={<BackIcon size={iconSize.md} />}
+        className={s.back}
+      >
         Audio et voix
-      </Link>
-      <header className={s.hero}>
-        <div>
-          <span className={s.eyebrow}>Atelier d’écoute</span>
-          <h1>Trouver des voix qui sonnent juste.</h1>
-          <p>Le même français. Plusieurs moteurs. Votre écoute décide.</p>
-        </div>
-      </header>
-      <div className={s.notice}>
-        <Headphones size={20} />
-        <span>
+      </ControlLink>
+      <header className={`${s.hero} motion-enter`}>
+        <h1 className={t.pageTitle}>Trouver des voix qui sonnent juste.</h1>
+        <p className={`${t.body} ${s.lead}`}>
+          L’atelier d’écoute : le même français, plusieurs moteurs, et votre
+          écoute décide.
+        </p>
+        <p className={`${t.meta} ${s.notice}`}>
+          <SourceAudioIcon size={iconSize.md} aria-hidden="true" />
           Essais séparés de vos activités. Les voix Edge restent le réglage par
-          défaut. Aucun échantillon ne modifie les voix de vos séances.
-        </span>
-      </div>
+          défaut, et aucun échantillon ne change les voix de vos séances.
+        </p>
+      </header>
       {error && (
-        <div className={s.error} role="alert">
+        <p className={`${t.meta} ${s.error} motion-fade-in`} role="alert">
+          <WarningIcon size={iconSize.md} aria-hidden="true" />
           {error}
-        </div>
+        </p>
       )}
       <ElevenLabsLab scenario={scenario} onReady={markReady} />
-      <section className={`material-panel ${s.section}`} aria-label="Configuration des essais">
-        <div className={s.sectionHeading}>
-          <div>
-            <span className={s.eyebrow}>Étape 1 · Le texte</span>
-            <h2>Un scénario commun</h2>
+      <Surface
+        as="section"
+        material="panel"
+        padding="none"
+        className={`${s.panel} motion-enter`}
+        style={{ "--motion-order": 1 } as CSSProperties}
+        aria-label="Configuration des essais"
+      >
+        <div className={s.part}>
+          <Block
+            icon={<ConversationIcon size={iconSize.lg} />}
+            title="Un scénario commun"
+            meta="Étape 1 · le texte que chaque moteur lit, à l’identique"
+          />
+          <div className={s.scenarios} role="group" aria-label="Scénario">
+            <SelectionGlide watch={scenarioId} />
+            {labScenarios.map((item, index) => {
+              const Icon = SCENARIO_ICONS[item.id] || DialogueIcon;
+              const chosen = scenarioId === item.id;
+              return (
+                <SurfaceButton
+                  key={item.id}
+                  aria-pressed={chosen}
+                  className={`${s.tile} motion-enter`}
+                  style={{ "--motion-order": index } as CSSProperties}
+                  onClick={() => setScenarioId(item.id)}
+                >
+                  <span className={s.tileIcon} aria-hidden="true">
+                    <Icon size={iconSize.lg} />
+                  </span>
+                  <span className={s.tileText}>
+                    <span className={`${t.body} ${s.tileTitle}`}>{item.title}</span>
+                    <span className={t.meta}>{item.description}</span>
+                  </span>
+                  {chosen && (
+                    <SelectedIcon
+                      size={iconSize.md}
+                      className={`${s.tileTick} motion-mark`}
+                      aria-hidden="true"
+                    />
+                  )}
+                </SurfaceButton>
+              );
+            })}
           </div>
-          <MessageCircle size={24} />
-        </div>
-        <div className={s.scenarios}>
-          {labScenarios.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              aria-pressed={scenarioId === item.id}
-              className={`${s.scenario} ${scenarioId === item.id ? s.chosen : ""}`}
-              onClick={() => setScenarioId(item.id)}
-            >
-              <AudioLines size={23} />
-              <strong>{item.title}</strong>
-              <small>{item.description}</small>
-              {scenarioId === item.id && (
-                <Check size={17} className={s.corner} />
-              )}
-            </button>
-          ))}
-        </div>
-        <div className={s.method}>
-          <span>Ordre de préparation</span>
-          <div
-            className={s.iconRow}
-            role="group"
-            aria-label="Ordre de préparation"
-          >
-            {(
-              [
+          <div className={s.method}>
+            <span className={t.label}>Ordre de préparation</span>
+            <Tabs
+              label="Ordre de préparation"
+              size="row"
+              value={order}
+              onChange={setOrder}
+              items={[
                 {
                   id: "speaker",
-                  label:
-                    "Toutes les répliques d’une personne, puis la suivante",
-                  Icon: Headphones,
+                  label: "Par personne",
+                  icon: <BySpeakerIcon size={iconSize.md} />,
+                  ariaLabel: "Toutes les répliques d’une personne, puis la suivante",
                 },
                 {
                   id: "dialogue",
-                  label: "Les répliques dans l’ordre du dialogue",
-                  Icon: Shuffle,
+                  label: "Ordre du dialogue",
+                  icon: <DialogueIcon size={iconSize.md} />,
+                  ariaLabel: "Les répliques dans l’ordre du dialogue",
                 },
-              ] as const
-            ).map(({ id, label, Icon }) => (
-              <TooltipButton
-                key={id}
-                tooltip={label}
-                aria-label={label}
-                aria-pressed={order === id}
-                className={`${s.icon} ${order === id ? s.chosen : ""}`}
-                onClick={() => setOrder(id)}
+              ]}
+            />
+            <span className={`${t.meta} ${s.methodNote}`}>
+              {order === "speaker"
+                ? "Par personne, puis assemblage dans l’ordre du dialogue."
+                : "Dans l’ordre des échanges."}{" "}
+              La voix choisie reste fixe ; l’ordre seul ne garantit pas
+              l’identité.
+            </span>
+          </div>
+          {scenario.scene && (
+            <p className={`${t.meta} ${s.scene}`}>
+              <span className={s.sceneName}>La scène</span>{" "}
+              {scenario.scene.setting} {scenario.scene.delivery}
+            </p>
+          )}
+          {scenario.scene?.performance && (
+            <div className={s.performanceHead}>
+              <span className={t.label}>
+                Intentions et continuité des personnages
+              </span>
+              <ControlButton
+                size="row"
+                variant="quiet"
+                icon={<PerformanceIcon size={iconSize.md} />}
+                tooltip={
+                  showPerformance
+                    ? "Masquer le plan d’interprétation"
+                    : "Afficher le plan d’interprétation"
+                }
+                aria-label="Afficher le plan d’interprétation"
+                aria-pressed={showPerformance}
+                onClick={() => setShowPerformance((value) => !value)}
               >
-                <Icon size={21} />
-              </TooltipButton>
+                Plan d’interprétation
+              </ControlButton>
+            </div>
+          )}
+          <div
+            className={s.script}
+            role="region"
+            aria-label="Texte commun aux moteurs"
+            tabIndex={0}
+          >
+            {scenario.turns.map((turn, i) => (
+              <p key={i} className={s.line} data-speaker={speakerIndex(turn.speakerId) % 3}>
+                <span className={s.speaker}>
+                  {
+                    scenario.speakers.find((item) => item.id === turn.speakerId)!
+                      .name
+                  }
+                </span>
+                <span className={s.lineText}>
+                  {turn.text}
+                  {showPerformance &&
+                    scenario.scene?.performance &&
+                    (() => {
+                      const plan = labPerformanceAt(scenario, i)!;
+                      return (
+                        <span className={`${s.cue} motion-unfold`}>
+                          <span className={s.cueState}>{plan.state}</span>
+                          <span>{turn.purpose}</span>
+                          <span>{plan.delivery}</span>
+                          {plan.cue && (
+                            <span>
+                              {plan.cue.delivery} {plan.cue.reason}
+                            </span>
+                          )}
+                          {turn.phrasing
+                            ?.filter((unit) => unit.pauseMs > 0)
+                            .map((unit, unitIndex) => (
+                              <span key={unitIndex}>
+                                Pause prévue : {unit.pauseMs} ms · {unit.reason}
+                              </span>
+                            ))}
+                        </span>
+                      );
+                    })()}
+                </span>
+              </p>
             ))}
           </div>
-          <small>
-            {order === "speaker"
-              ? "Par personne, puis assemblage dans l’ordre du dialogue."
-              : "Dans l’ordre des échanges."}{" "}
-            Le choix de la voix reste fixe ; l’ordre seul ne garantit pas
-            l’identité.
-          </small>
         </div>
-        {scenario.scene && (
-          <p className={s.scene}>
-            <strong>La scène</strong> {scenario.scene.setting}{" "}
-            {scenario.scene.delivery}
-          </p>
-        )}
-        {scenario.scene?.performance && (
-          <div className={s.performanceHeading}>
-            <span>Intentions et continuité des personnages</span>
-            <TooltipButton
-              tooltip={
-                showPerformance
-                  ? "Masquer le plan d’interprétation"
-                  : "Afficher le plan d’interprétation"
-              }
-              aria-label="Afficher le plan d’interprétation"
-              aria-pressed={showPerformance}
-              className={`${s.icon} ${showPerformance ? s.chosen : ""}`}
-              onClick={() => setShowPerformance((value) => !value)}
-            >
-              <FlaskConical size={20} />
-            </TooltipButton>
-          </div>
-        )}
-        <div className={s.script} aria-label="Texte commun aux moteurs">
-          {scenario.turns.map((turn, i) => (
-            <p key={i}>
-              <strong>
-                {
-                  scenario.speakers.find((item) => item.id === turn.speakerId)!
-                    .name
-                }
-              </strong>
-              <span>
-                {turn.text}
-                {showPerformance &&
-                  scenario.scene?.performance &&
-                  (() => {
-                    const plan = labPerformanceAt(scenario, i)!;
-                    return (
-                      <small className={s.performanceCue}>
-                        <b>{plan.state}</b>
-                        <span>{turn.purpose}</span>
-                        <span>{plan.delivery}</span>
-                        {plan.cue && (
-                          <span>
-                            {plan.cue.delivery} {plan.cue.reason}
-                          </span>
-                        )}
-                        {turn.phrasing
-                          ?.filter((unit) => unit.pauseMs > 0)
-                          .map((unit, unitIndex) => (
-                            <span key={unitIndex}>
-                              Pause prévue : {unit.pauseMs} ms · {unit.reason}
-                            </span>
-                          ))}
-                      </small>
-                    );
-                  })()}
-              </span>
-            </p>
-          ))}
-        </div>
-        <div className={s.sectionHeading}>
-          <div>
-            <span className={s.eyebrow}>Étape 2 · Les moteurs</span>
-            <h2>Choisissez vos comparaisons</h2>
-          </div>
-          <TooltipButton
-            tooltip="Actualiser les moteurs disponibles"
-            aria-label="Actualiser les moteurs disponibles"
-            className={s.icon}
-            onClick={() => void refresh(true)}
-          >
-            <RefreshCw size={18} />
-          </TooltipButton>
-        </div>
-        {loading && <p role="status">Vérification des runtimes…</p>}
-        <div className={s.engines}>
-          {labProfiles.map((profile) => {
-            const capability = snapshot.availability.find(
-                (item) => item.id === profile.id,
-              ),
-              enabled = usable(profile.id),
-              chosen = profiles.includes(profile.id);
-            let reason =
-              profile.id === "elevenlabs-v4"
-                ? "Connectez et estimez cet essai dans le panneau ElevenLabs"
-                : capability?.reason || "Vérification en cours";
-            if (
-              profile.id !== "elevenlabs-v4" &&
-              capability?.available &&
-              !enabled
-            )
-              reason = "Pas assez de voix distinctes pour ce scénario";
-            return (
-              <div className={s.engineWrap} key={profile.id}>
-                <button
-                  type="button"
-                  disabled={!enabled}
-                  role="checkbox"
-                  aria-checked={chosen && enabled}
-                  aria-label={profile.name}
-                  className={`${s.engine} ${chosen && enabled ? s.chosen : ""}`}
-                  onClick={() =>
-                    setProfiles((current) =>
-                      current.includes(profile.id)
-                        ? current.filter((id) => id !== profile.id)
-                        : [...current, profile.id],
-                    )
-                  }
+        <div className={s.part}>
+          <Block
+            icon={<VoiceIcon size={iconSize.lg} />}
+            title="Choisissez vos comparaisons"
+            meta="Étape 2 · les moteurs qui liront ce texte"
+            actions={
+              <ControlButton
+                variant="icon"
+                tooltip="Actualiser les moteurs disponibles"
+                onClick={() => void refresh(true)}
+              >
+                <RefreshIcon size={iconSize.md} />
+              </ControlButton>
+            }
+          />
+          {loading && <LoadingRow>Vérification des moteurs installés…</LoadingRow>}
+          <div className={s.engines}>
+            {labProfiles.map((profile, index) => {
+              const capability = snapshot.availability.find(
+                  (item) => item.id === profile.id,
+                ),
+                enabled = usable(profile.id),
+                chosen = profiles.includes(profile.id) && enabled;
+              let reason =
+                profile.id === "elevenlabs-v4"
+                  ? "Connectez et estimez cet essai dans le panneau ElevenLabs"
+                  : capability?.reason || "Vérification en cours";
+              if (
+                profile.id !== "elevenlabs-v4" &&
+                capability?.available &&
+                !enabled
+              )
+                reason = "Pas assez de voix distinctes pour ce scénario";
+              reason = reason.replace(/^Runtime disponible/, "Moteur installé");
+              const Icon = engineIcon(profile.id);
+              return (
+                <div
+                  className={`${s.engine} motion-enter`}
+                  style={{ "--motion-order": index } as CSSProperties}
+                  data-chosen={chosen || undefined}
+                  data-ready={enabled || undefined}
+                  key={profile.id}
                 >
-                  <div className={s.engineTitle}>
-                    <Cpu size={21} />
-                    <strong>{profile.name}</strong>
-                    {chosen && enabled && <CheckCircle2 size={18} />}
-                  </div>
-                  <small>{profile.description}</small>
-                  <span className={s.availability}>
-                    {profile.experimental ? "À évaluer · " : ""}
-                    {enabled ? "Disponible" : reason}
-                  </span>
-                </button>
-                {!enabled && profile.setup && (
-                  <div className={s.setup}>
-                    <code>{profile.setup}</code>
-                    <TooltipButton
-                      tooltip="Copier la commande de préparation"
-                      aria-label={`Copier la préparation de ${profile.name}`}
-                      className={s.mini}
-                      onClick={() =>
-                        void navigator.clipboard.writeText(profile.setup!)
-                      }
-                    >
-                      <Copy size={15} />
-                    </TooltipButton>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                  <SurfaceButton
+                    disabled={!enabled}
+                    role="checkbox"
+                    aria-checked={chosen}
+                    aria-label={profile.name}
+                    className={s.engineButton}
+                    onClick={() =>
+                      setProfiles((current) =>
+                        current.includes(profile.id)
+                          ? current.filter((id) => id !== profile.id)
+                          : [...current, profile.id],
+                      )
+                    }
+                  >
+                    <span className={s.engineHead}>
+                      <span className={s.tileIcon} aria-hidden="true">
+                        <Icon size={iconSize.md} />
+                      </span>
+                      <span className={`${t.body} ${s.engineName}`}>{profile.name}</span>
+                      <span className={s.check} aria-hidden="true">
+                        {chosen && <ConfirmIcon size={iconSize.sm} className="motion-mark" />}
+                      </span>
+                    </span>
+                    <span className={t.meta}>{profile.description}</span>
+                    <span className={`${t.meta} ${s.availability}`}>
+                      {profile.experimental ? "À évaluer · " : ""}
+                      {enabled ? "Disponible" : reason}
+                    </span>
+                  </SurfaceButton>
+                  {!enabled && profile.setup && (
+                    <SetupCommand name={profile.name} setup={profile.setup} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className={s.launch}>
+            <p className={t.meta}>
+              Débit régulier, intentions liées à la scène, aucun effet ni fond
+              sonore. Les hésitations sont uniquement celles du texte.
+            </p>
+            <ControlButton
+              variant="primary"
+              size="comfortable"
+              icon={
+                busy ? (
+                  <LoadingIcon className="spin" size={iconSize.md} />
+                ) : (
+                  <AudioFileIcon size={iconSize.md} />
+                )
+              }
+              tooltip="Préparer un échantillon par moteur choisi"
+              aria-label="Préparer les échantillons sélectionnés"
+              disabled={busy || !canGenerate}
+              onClick={() => void generate()}
+            >
+              Préparer les échantillons
+            </ControlButton>
+          </div>
         </div>
-        <div className={s.launch}>
-          <p>
-            Débit régulier, intentions liées à la scène, aucun effet ni fond
-            sonore. Les hésitations sont uniquement celles du texte.
-          </p>
-          <TooltipButton
-            tooltip="Préparer les échantillons sélectionnés"
-            aria-label="Préparer les échantillons sélectionnés"
-            className={`${s.icon} ${s.primary} ${s.launchButton}`}
-            disabled={busy || !canGenerate}
-            onClick={() => void generate()}
-          >
-            {busy ? (
-              <LoaderCircle className={s.spinning} size={25} />
-            ) : (
-              <Sparkles size={25} />
-            )}
-          </TooltipButton>
-        </div>
-      </section>
-      <section
-        className={`material-panel ${s.section}`}
+      </Surface>
+      <Surface
+        as="section"
+        material="panel"
+        padding="none"
+        className={`${s.panel} motion-enter`}
+        style={{ "--motion-order": 2 } as CSSProperties}
         aria-label="Comparaison des enregistrements"
       >
-        <div className={s.sectionHeading}>
-          <div>
-            <span className={s.eyebrow}>Étape 3 · Comparer</span>
-            <h2>Vos échantillons</h2>
-            <p>
-              {snapshot.runs.length} enregistrement
-              {snapshot.runs.length !== 1 ? "s" : ""} de test · conservés après
-              un rafraîchissement
-            </p>
-          </div>
-          <TooltipButton
-            tooltip={
-              blind
-                ? "Afficher les noms des moteurs"
-                : "Masquer les noms pour comparer à l’aveugle"
-            }
-            aria-label="Comparer à l’aveugle"
-            aria-pressed={blind}
-            className={`${s.icon} ${blind ? s.chosen : ""}`}
-            onClick={() => setBlind((value) => !value)}
-          >
-            {blind ? <EyeOff size={21} /> : <Eye size={21} />}
-          </TooltipButton>
-        </div>
-        {!snapshot.runs.length && (
-          <div className={s.empty}>
-            <Headphones size={38} />
-            <p>Préparez un premier échantillon pour commencer l’écoute.</p>
-          </div>
-        )}
-        <div className={s.runs}>
-          {snapshot.runs.map((run, index) => (
-            <article
-              className={`${s.run} ${run.id === selectedId ? s.selectedRun : ""}`}
-              key={run.id}
-              aria-label={blind ? `Échantillon ${index + 1}` : run.profile.name}
-            >
-              <button
-                type="button"
-                className={s.runSelect}
-                onClick={() => {
-                  setSelectedId(run.id);
-                  setTime(
-                    audio.current?.id === run.id
-                      ? audio.current.element.currentTime
-                      : 0,
-                  );
-                }}
+        <div className={s.part}>
+          <Block
+            icon={<ListenIcon size={iconSize.lg} />}
+            title="Vos échantillons"
+            meta={`Étape 3 · ${snapshot.runs.length} enregistrement${snapshot.runs.length !== 1 ? "s" : ""} de test, conservés après un rafraîchissement`}
+            actions={
+              <ControlButton
+                variant="icon"
+                tooltip={
+                  blind
+                    ? "Afficher les noms des moteurs"
+                    : "Masquer les noms pour comparer à l’aveugle"
+                }
+                aria-label="Comparer à l’aveugle"
+                aria-pressed={blind}
+                onClick={() => setBlind((value) => !value)}
               >
-                <span className={s.sampleNumber}>
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <strong>
-                    {blind ? `Échantillon ${index + 1}` : run.profile.name}
-                  </strong>
-                  <small>
-                    {run.scenario.title} ·{" "}
-                    {run.order === "speaker"
-                      ? "par personne"
-                      : "ordre du dialogue"}
-                  </small>
-                  {run.status === "ready" && (
-                    <small>
-                      {clock(run.audio!.duration)} ·{" "}
-                      {run.generationSeconds?.toFixed(1)} s de préparation ·{" "}
-                      {run.rating.verdict === "keep"
-                        ? "à retenir"
-                        : run.rating.verdict === "reject"
-                          ? "écarté"
-                          : "avis à donner"}
-                    </small>
-                  )}
-                  {run.elevenlabs && !blind && (
-                    <small>
-                      {run.elevenlabs.chargedCredits !== undefined
-                        ? `${run.elevenlabs.chargedCredits} crédits facturés`
-                        : `≈ ${run.elevenlabs.quote.estimatedCredits} crédits estimés`}
-                      {run.elevenlabs.balanceAfter !== undefined
-                        ? ` · ${run.elevenlabs.balanceAfter.toLocaleString("fr-FR")} restants`
-                        : ""}
-                    </small>
-                  )}
-                  {run.status === "ready" &&
-                    run.pacing?.some((item) => item.review) && (
-                      <small role="note">
-                        Rythme à vérifier à l’écoute · passages :{" "}
-                        {Array.from(
-                          new Set(
-                            run.pacing
-                              .filter((item) => item.review)
-                              .map((item) => item.turnIndex + 1),
-                          ),
-                        ).join(", ")}
-                      </small>
-                    )}
-                </div>
-                <ChevronRight size={17} />
-              </button>
-              {run.status === "running" || run.status === "queued" ? (
-                <div className={s.runProgress} role="status">
-                  <div>
-                    <span>
-                      {run.progress.stage}
-                      {run.progress.speaker ? ` · ${run.progress.speaker}` : ""}
-                    </span>
-                    <strong>
-                      {run.progress.completed}/{run.progress.total}
-                    </strong>
-                  </div>
-                  <progress
-                    value={run.progress.completed}
-                    max={run.progress.total}
-                    aria-label="Passages préparés"
-                  />
-                  <small>
-                    {run.progress.device ||
-                      "Le moteur sera indiqué pendant la génération"}
-                  </small>
-                </div>
-              ) : (
-                <div className={s.runActions}>
-                  {run.status === "ready" && (
-                    <TooltipButton
-                      tooltip="Écouter cet échantillon"
-                      aria-label={`Écouter l’échantillon ${index + 1}`}
-                      className={`${s.icon} ${s.primary}`}
-                      onClick={() => void play(run)}
+                {blind ? <ConcealIcon size={iconSize.md} /> : <RevealIcon size={iconSize.md} />}
+              </ControlButton>
+            }
+          />
+          {!snapshot.runs.length && (
+            <div className={`${s.empty} motion-fade-in`}>
+              <ListenIcon size={iconSize.xl} aria-hidden="true" />
+              <p className={t.meta}>Préparez un premier échantillon pour commencer l’écoute.</p>
+            </div>
+          )}
+          {!!snapshot.runs.length && (
+            <div className={s.runs}>
+              {snapshot.runs.map((run, index) => {
+                const isPlaying = playing === run.id;
+                return (
+                  <article
+                    className={`${s.run} motion-enter`}
+                    style={{ "--motion-order": index } as CSSProperties}
+                    data-selected={run.id === selectedId || undefined}
+                    data-verdict={run.rating.verdict}
+                    key={run.id}
+                    aria-label={blind ? `Échantillon ${index + 1}` : run.profile.name}
+                  >
+                    <SurfaceButton
+                      className={s.runSelect}
+                      aria-current={run.id === selectedId ? "true" : undefined}
+                      onClick={() => {
+                        setSelectedId(run.id);
+                        setTime(
+                          audio.current?.id === run.id
+                            ? audio.current.element.currentTime
+                            : 0,
+                        );
+                      }}
                     >
-                      {playing === run.id ? (
-                        <Pause size={19} />
-                      ) : (
-                        <Play size={19} />
+                      <span className={s.sampleNumber} aria-hidden="true">
+                        {isPlaying ? <SoundBars /> : String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className={s.runText}>
+                        <span className={`${t.body} ${s.runName}`}>
+                          {blind ? `Échantillon ${index + 1}` : run.profile.name}
+                        </span>
+                        <span className={t.meta}>
+                          {run.scenario.title} ·{" "}
+                          {run.order === "speaker"
+                            ? "par personne"
+                            : "ordre du dialogue"}
+                          {run.status === "ready" &&
+                            ` · ${clockTime(run.audio!.duration)} · ${run.generationSeconds?.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s de préparation`}
+                        </span>
+                        {run.elevenlabs && !blind && (
+                          <span className={t.meta}>
+                            {run.elevenlabs.chargedCredits !== undefined
+                              ? `${run.elevenlabs.chargedCredits} crédits facturés`
+                              : `≈ ${run.elevenlabs.quote.estimatedCredits} crédits estimés`}
+                            {run.elevenlabs.balanceAfter !== undefined
+                              ? ` · ${run.elevenlabs.balanceAfter.toLocaleString("fr-FR")} restants`
+                              : ""}
+                          </span>
+                        )}
+                        {run.status === "ready" &&
+                          run.pacing?.some((item) => item.review) && (
+                            <span role="note" className={`${t.meta} ${s.pace}`}>
+                              Rythme à vérifier à l’écoute · passages :{" "}
+                              {Array.from(
+                                new Set(
+                                  run.pacing
+                                    .filter((item) => item.review)
+                                    .map((item) => item.turnIndex + 1),
+                                ),
+                              ).join(", ")}
+                            </span>
+                          )}
+                      </span>
+                      {run.status === "ready" && (
+                        <span className={s.verdict}>
+                          {run.rating.verdict === "keep" ? (
+                            <>
+                              <KeepIcon size={iconSize.sm} aria-hidden="true" /> À retenir
+                            </>
+                          ) : run.rating.verdict === "reject" ? (
+                            <>
+                              <SetAsideIcon size={iconSize.sm} aria-hidden="true" /> Écarté
+                            </>
+                          ) : (
+                            "Avis à donner"
+                          )}
+                        </span>
                       )}
-                    </TooltipButton>
-                  )}
-                  <TooltipButton
-                    tooltip={
-                      run.elevenlabs
-                        ? `Nouvel essai payant · ≈ ${run.elevenlabs.quote.estimatedCredits} crédits · les deux versions sont conservées`
-                        : "Régénérer : remplacer l’ancien essai après réussite"
-                    }
-                    aria-label={`Régénérer l’échantillon ${index + 1}`}
-                    className={s.icon}
-                    disabled={busy}
-                    onClick={() => void mutate("regenerate", run)}
-                  >
-                    <RefreshCw size={18} />
-                  </TooltipButton>
-                  <TooltipButton
-                    tooltip="Supprimer cet essai et son audio de test"
-                    aria-label={`Supprimer l’échantillon ${index + 1}`}
-                    className={s.icon}
-                    disabled={busy}
-                    onClick={() => void mutate("delete", run)}
-                  >
-                    <Trash2 size={18} />
-                  </TooltipButton>
-                </div>
-              )}
-              {run.error && <p className={s.error}>{run.error}</p>}
-            </article>
-          ))}
+                    </SurfaceButton>
+                    {run.status === "running" || run.status === "queued" ? (
+                      <div className={s.runProgress} role="status">
+                        <span className={`${t.meta} ${s.progressLine}`}>
+                          <span>
+                            {run.progress.stage}
+                            {run.progress.speaker ? ` · ${run.progress.speaker}` : ""}
+                          </span>
+                          <span className={s.progressCount}>
+                            {run.progress.completed}/{run.progress.total}
+                          </span>
+                        </span>
+                        <ProgressBar
+                          value={run.progress.completed}
+                          max={run.progress.total}
+                          label="Passages préparés"
+                          colour="var(--lab-accent)"
+                        />
+                        <span className={t.meta}>
+                          {run.progress.device ||
+                            "Le moteur sera indiqué pendant la génération"}
+                        </span>
+                      </div>
+                    ) : (
+                      <ControlGroup
+                        className={s.runActions}
+                        aria-label={`Actions de l’échantillon ${index + 1}`}
+                      >
+                        {run.status === "ready" && (
+                          <ControlButton
+                            variant="icon"
+                            tooltip={isPlaying ? "Mettre en pause" : "Écouter cet échantillon"}
+                            aria-label={`Écouter l’échantillon ${index + 1}`}
+                            aria-pressed={isPlaying}
+                            onClick={() => void play(run)}
+                          >
+                            {isPlaying ? (
+                              <PauseIcon size={iconSize.md} fill="currentColor" />
+                            ) : (
+                              <PlayIcon size={iconSize.md} fill="currentColor" />
+                            )}
+                          </ControlButton>
+                        )}
+                        <ControlButton
+                          variant="icon"
+                          tooltip={
+                            run.elevenlabs
+                              ? `Nouvel essai payant · ≈ ${run.elevenlabs.quote.estimatedCredits} crédits · les deux versions sont conservées`
+                              : "Régénérer : remplacer l’ancien essai après réussite"
+                          }
+                          aria-label={`Régénérer l’échantillon ${index + 1}`}
+                          disabled={busy}
+                          onClick={() => void mutate("regenerate", run)}
+                        >
+                          <RefreshIcon size={iconSize.md} />
+                        </ControlButton>
+                        <ControlButton
+                          variant="icon"
+                          danger
+                          tooltip="Supprimer cet essai et son audio de test"
+                          aria-label={`Supprimer l’échantillon ${index + 1}`}
+                          disabled={busy}
+                          onClick={() => void mutate("delete", run)}
+                        >
+                          <DeleteIcon size={iconSize.md} />
+                        </ControlButton>
+                      </ControlGroup>
+                    )}
+                    {run.error && (
+                      <p className={`${t.meta} ${s.runError}`}>
+                        <WarningIcon size={iconSize.sm} aria-hidden="true" />
+                        {run.error}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
         {selected?.status === "ready" && selected.audio && (
-          <div className={s.listening}>
-            <div className={s.sectionHeading}>
-              <div>
-                <span className={s.eyebrow}>À l’écoute</span>
-                <h2>
-                  {blind ? "Échantillon sélectionné" : selected.profile.name}
-                </h2>
-              </div>
-              <Volume2 size={26} />
-            </div>
+          <div className={`${s.part} ${s.listening}`} key={selected.id}>
+            <Block
+              icon={<ListenIcon size={iconSize.lg} />}
+              title={blind ? "Échantillon sélectionné" : selected.profile.name}
+              meta="À l’écoute"
+            />
             {!blind && (
-              <div className={s.cast}>
-                {selected.scenario.speakers.map((speaker) => (
-                  <span key={speaker.id}>
-                    <strong>{speaker.name}</strong>
-                    {selected.cast[speaker.id].name}
-                  </span>
+              <ul className={s.cast} aria-label="Distribution">
+                {selected.scenario.speakers.map((speaker, i) => (
+                  <li key={speaker.id} className={s.castItem} data-speaker={i % 3}>
+                    <span className={s.speaker}>{speaker.name}</span>
+                    <span className={t.meta}>{selected.cast[speaker.id].name}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-            <div className={s.player}>
-              <div className={s.iconRow}>
-                <TooltipButton
+            <AudioTransport
+              className={s.transport}
+              layout="centred"
+              playing={playing === selected.id}
+              time={Math.min(time, selected.audio.duration)}
+              duration={selected.audio.duration}
+              playLabel="Écouter l’échantillon sélectionné"
+              pauseLabel="Pause de l’échantillon"
+              onToggle={() => void play(selected)}
+              onSeek={(value) => {
+                ensureAudio(selected).currentTime = value;
+                setTime(value);
+              }}
+              before={
+                <ControlButton
+                  variant="icon"
+                  size="row"
                   tooltip="Revenir au début"
-                  aria-label="Revenir au début"
-                  className={s.icon}
                   onClick={() => {
                     ensureAudio(selected).currentTime = 0;
                     setTime(0);
                   }}
                 >
-                  <SkipBack size={20} />
-                </TooltipButton>
-                <TooltipButton
-                  tooltip={playing === selected.id ? "Pause" : "Écouter"}
-                  aria-label={
-                    playing === selected.id
-                      ? "Pause de l’échantillon"
-                      : "Écouter l’échantillon sélectionné"
-                  }
-                  className={`${s.icon} ${s.primary} ${s.bigPlay}`}
-                  onClick={() => void play(selected)}
-                >
-                  {playing === selected.id ? (
-                    <Pause size={27} />
-                  ) : (
-                    <Play size={27} />
-                  )}
-                </TooltipButton>
-                <TooltipButton
-                  tooltip="Avancer de cinq secondes"
-                  aria-label="Avancer de cinq secondes"
-                  className={s.icon}
-                  onClick={() => {
-                    const element = ensureAudio(selected);
-                    element.currentTime = Math.min(
-                      selected.audio!.duration,
-                      element.currentTime + 5,
-                    );
-                    setTime(element.currentTime);
-                  }}
-                >
-                  <SkipForward size={20} />
-                </TooltipButton>
-              </div>
-              <input
-                type="range"
-                aria-label="Position dans l’échantillon"
-                min={0}
-                max={selected.audio.duration}
-                step={0.1}
-                value={Math.min(time, selected.audio.duration)}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
-                  ensureAudio(selected).currentTime = value;
-                  setTime(value);
-                }}
-              />
-              <div className={s.time}>
-                <span>{clock(time)}</span>
-                <span>{clock(selected.audio.duration)}</span>
-              </div>
-            </div>
+                  <RestartIcon size={iconSize.md} />
+                </ControlButton>
+              }
+            />
             <div
               className={s.transcript}
               role="region"
               aria-label="Transcription de l’échantillon"
+              tabIndex={0}
             >
               {selected.scenario.turns.map((turn, i) => {
                 const segment = selected.audio!.segments[i],
                   current = time >= segment.start && time < segment.end;
+                const who = selected.scenario.speakers.findIndex(
+                  (speaker) => speaker.id === turn.speakerId,
+                );
                 return (
                   <div
                     key={i}
-                    className={`${s.turn} ${current ? s.currentTurn : ""}`}
+                    className={s.turn}
+                    data-speaker={Math.max(0, who) % 3}
+                    data-current={current || undefined}
                     aria-current={current ? "true" : undefined}
                   >
-                    <strong>
-                      {
-                        selected.scenario.speakers.find(
-                          (speaker) => speaker.id === turn.speakerId,
-                        )!.name
-                      }
-                      <small>{clock(segment.start)}</small>
-                    </strong>
-                    <p>{turn.text}</p>
-                    <TooltipButton
+                    <span className={s.turnWho}>
+                      <span className={s.speaker}>
+                        {selected.scenario.speakers[Math.max(0, who)].name}
+                      </span>
+                      <span className={t.meta}>{clockTime(segment.start)}</span>
+                    </span>
+                    <span className={`${t.body} ${s.turnText}`}>{turn.text}</span>
+                    <ControlButton
+                      variant="icon"
+                      size="inline"
                       tooltip="Écouter cette réplique"
                       aria-label={`Écouter la réplique ${i + 1}`}
-                      className={s.mini}
                       onClick={() => void play(selected, segment)}
                     >
-                      <Play size={17} />
-                    </TooltipButton>
+                      {current && playing === selected.id ? (
+                        <SoundBars />
+                      ) : (
+                        <PlayIcon size={iconSize.sm} />
+                      )}
+                    </ControlButton>
                   </div>
                 );
               })}
@@ -1016,7 +1117,7 @@ export default function AudioLab() {
             />
           </div>
         )}
-      </section>
+      </Surface>
       {confirmDialog}
     </div>
   );
