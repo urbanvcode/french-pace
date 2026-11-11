@@ -69,6 +69,7 @@ import TextArea from "@/components/ui/TextArea";
 import { ProgressBar } from "@/components/ui/Progress";
 import NewsDialog from "./NewsDialog";
 import NewsAudioStudio from "./NewsAudioStudio";
+import { usePinnedCentre } from "./usePinnedCentre";
 import legacy from "./EasyNews.module.css";
 import n from "./EasyNewsHome.module.css";
 
@@ -181,6 +182,11 @@ export default function EasyNewsHome({
   // The subject on stage while the résumé is not playing (0 is « En bref »).
   const [digestChapter, setDigestChapter] = useState(0);
   const digestAudioRun = useRef(0);
+  // Opens centred; once the résumé is there it stays put as it grows (12.17, the user and the manager).
+  usePinnedCentre(
+    "dialog.easy-news-digest-dialog[open]",
+    digestOpen && digestStatus === "ready" && !broadcastOpen,
+  );
   const categories = ["Toutes", ...EASY_NEWS_CATEGORIES];
   const karaokePropsForDigestText = (text: string) => {
     const isActive =
@@ -1471,7 +1477,7 @@ export default function EasyNewsHome({
                   </div>
                 )}
               </div>
-              <div ref={setAudioPanelHost} className={legacy.audioPanelHost} />
+              <div ref={setAudioPanelHost} className={`${legacy.audioPanelHost} ${n.panelRoom}`} />
               <div ref={setBroadcastHost} className={legacy.broadcastHost} />
             </>
           );

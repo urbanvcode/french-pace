@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+9 — 2026-11-11 · Development
+
+- Grammaire has a new look: one panel asks « Que souhaitez-vous éclaircir ? » with the search, the levels and « Créer ma leçon » in one row, and the notion you choose stands out on its own card.
+- The catalogue of notions shows every family, level and order at a glance, twelve notions at a time with « Voir plus ».
+- « Mes leçons » is now an index of grammar concepts: pick one (l'imparfait, le pronom Y…) to read what it means and open the lessons that explain it.
+- A notion you already have a lesson for offers to open it instead of making a new one. Old lessons are marked « À régénérer » and can be regenerated in one click.
+- Grammar lessons are calmer: quiet styling so the colours mark the grammar, steps that are easy to follow on every screen, and clearer formulas.
+- Studio lessons now show their concepts in the workshop list and open from it.
+
+## 1.7.17+8 — 2026-11-11 · Development
+
+- « Le résumé du jour » opens centred on the screen and then stays still while you read, even when you open the voice panel or move between subjects.
+
 ## 1.7.17+7 — 2026-11-11 · Development
 
 - Traduire on a selected passage, clicked right after a page opens, now waits for your AI connection instead of saying none is set.
