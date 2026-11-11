@@ -8804,7 +8804,7 @@ A design session with the user on its own preview (`localhost:3111`, the worktre
 - From the planner the creator opens on its summary, ready to create; from home it first asks which competence.
 - On a phone, popups now start below the top bar instead of under it.
 
-## Word cards on the one language: Chunk 12.19 (2026-11-11, branch `claude/overhaul-12-19-word-cards-0514c7`, cut from `5cd178e9` (1.7.17+7), merged with the overhaul tip `6a088cfd` (1.7.17+12), version left for the manager, design session with the user live on 3112)
+## Word cards on the one language: Chunk 12.19 (2026-11-11, branch `claude/overhaul-12-19-word-cards-0514c7`, cut from `5cd178e9` (1.7.17+7), merged with the overhaul tips `6a088cfd` (1.7.17+12) and `28a6c963` (1.7.17+14), version left for the manager, design session with the user live on 3112)
 
 **In plain language.** Every word card now speaks the design language: the mini card a clicked word opens, its help panel (« Dans cette phrase », « Traduire », « Exemples »), the selection toolbar, the word tile on Vocabulaire and in a series, and the full card with all its tabs. Same places and order as before, as the user chose; the work is in the look, the controls, the icons and the motion. The user reviewed each part live and asked for changes along the way.
 
@@ -8831,4 +8831,17 @@ A design session with the user on its own preview (`localhost:3111`, the worktre
 
 **Files only lightly touched (for 14.0).** `WordCard.tsx` still has 4 raw buttons and 3 direct icons, all in the sentence workshop's result panel, which keeps its legacy `globals.css` look (`sentence-*`, `eval-*`, `err-*`, about 94 rules); `WordCardOverlay.tsx` 1 raw button; `VisualOptions` pills inside « Formats interactifs » look slightly unlike the other pills (shared component, not changed); `InteractiveText.tsx`'s hover popup was not restyled (H.1's). 12.9's proposal to load a tile's full details only when its card opens was not taken up.
 
-**Results** (filled at the end).
+**Results**, after merging the tip `28a6c963` (1.7.17+14). Typecheck 0. `check:design` 0, baseline lowered: colour literals 2,966 → 2,625 (`globals.css` 2,475 → 2,178; `WordOptionsMenu.module.css` 30 → 0, `WordSentences.module.css` 11 → 0), `backdrop-filter` 22 → 19, raw buttons in this chunk's files 53 → 5 (`WordCard.tsx` 29 → 5; `InteractiveText.tsx`, `LearningHelpPanel`, `WordCollectionAction`, `WordContextHelp`, `WordEnrichment`, `WordFrequencyIndicator`, `WordMeaningCheck`, `WordSentences`, `useWordCardResize` all to 0), direct icons 14 → 0 outside `WordCard.tsx`, AI marks 2 → 0; every file this chunk created or rewrote is at 0. `check-green` 0. `npm test` 3,107 tests, 3,106 passed, 0 failed, 1 known TODO. Browser, retries off, one worker: every `word-*`, `selection-*` and `vocabulary-*` spec, `learning-help`, `text-analysis`, `easy-news-studio`, `tutor-parts`, `dashboard`, `lesson-desk`, `lesson-quiz-flow`, `schedule-overhaul`, `settings`, `green-sweep`, `exercise-quiz-flow` and the new `word-cards-design`: 254 passed, 14 skipped (opt-in captures), 0 failed. `FRENCHPREP_BLOCK_AI=1 next build` passes.
+
+**Base failures, traced, not this chunk's.** An accidental run of the whole suite (a « word- » filter also matches this worktree's folder name) showed other failures. The same nine specs were run on a clean checkout of the tip and on this branch: the same 6 fail on both (`activity-support-picker`: the series dialog's main button is a pill where the test wants 12 px; `ai-generation-queue:11`: nested dialogs' layout; `design-popups:343`: three bending pieces where one is expected; `design-system:58`, `:109`, `:134`), 185 pass on both. The rest of that full run's failures did not repeat in isolation.
+
+**An accident, repaired.** Removing that temporary tip checkout emptied `node-lefff` in this worktree's `node_modules` (its build folder linked to it through the checkout's `node_modules` junction, though the junction itself was removed first): the same fault PROGRESS records for 4 Nov and 12.13. Restored from the overhaul folder's identical 0.3.1; a file-count comparison of every package found nothing else emptied; the build and all checks above ran after the repair. Lesson for briefs: never junction a temporary checkout's `node_modules`; run `npm ci` there instead.
+
+**Changelog bullets** (learner-visible):
+- The word card that opens when you click a word has a cleaner look: coloured icons, a soft hover, a tinted « Ajouter » and a solid surface from its first frame.
+- « Dans cette phrase », « Traduire » and « Exemples » open in a calmer panel with the word in bold in its sentence.
+- The selection toolbar's actions have coloured icons and fill softly on hover.
+- Word tiles on Vocabulaire and in series have a lighter look, and the word lights up while it is spoken.
+- The full word card has a white top, clearer controls, examples in soft rows, five new AI sentences in the same rows, and conjugation shown one tense at a time with arrows and a listen button per line.
+- The moving colours behind the full word card are gone, along with their switch in Réglages.
+- The full word card no longer opens off-place on the vocabulary page, and no longer turns see-through while it opens.
