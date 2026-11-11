@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+21 — 2026-11-11 · Development
+
+- The tutor's reply now appears as it is written, in the full page and the mini window, on the Codex connection: the first words show after about 3 seconds instead of the whole reply after 6 to 13.
+- Cards in a reply appear as each one is complete; a quiz still waits for its check. Cancel works while the reply is being written.
+- Other connections keep the existing wait state.
+
 ## 1.7.17+20 — 2026-11-11 · Development
 
 - The Examens page is rebuilt: « Où vous en êtes » leads with a TCF / TEF switch and, for each competence, your last score as a ring with its CECR and NCLC levels and a way to open the bilan or start.
