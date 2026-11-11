@@ -181,5 +181,8 @@ test("selection toolbar preserves native selection, fits the screen and retains 
   await selectText(paragraph);
   await expect(toolbar).toBeVisible();
   await expect(popover).toHaveCSS("animation-name", "none");
+  // Only the rounded capsule is painted: the legacy dark « -popover » rule left a dark rectangle
+  // around it (the user, 11 Nov).
+  await expect(page.locator(".selection-tutor-popover")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.screenshot({ path: "test-results/selection-toolbar-dark.png" });
 });

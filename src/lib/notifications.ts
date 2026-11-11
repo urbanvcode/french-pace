@@ -29,6 +29,8 @@ export type NoticeStore = {
   jobs: Notice[];
   /** What each job's status was at the last read, so what ended while away is still announced. */
   known: [string, string][] | null;
+  /** Notices taken off the bell (plan, reviews, updates): a job's notice just leaves `jobs`. */
+  dismissed?: string[];
 };
 const KEY = "frenchprep:notifications";
 /** What a device keeps: the newest jobs. Older ones are in the queue's own history. */
@@ -39,7 +41,12 @@ export function readNoticeStore(): NoticeStore {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null");
     return saved && Array.isArray(saved.read) && Array.isArray(saved.jobs)
-      ? { read: saved.read, jobs: saved.jobs, known: Array.isArray(saved.known) ? saved.known : null }
+      ? {
+          read: saved.read,
+          jobs: saved.jobs,
+          known: Array.isArray(saved.known) ? saved.known : null,
+          dismissed: Array.isArray(saved.dismissed) ? saved.dismissed : [],
+        }
       : EMPTY;
   } catch {
     return EMPTY;
@@ -94,8 +101,27 @@ export const withoutJob = (store: NoticeStore, jobId: string): NoticeStore => ({
   jobs: store.jobs.filter((notice) => notice.job?.id !== jobId),
 });
 
-/** Newest job first, then what the day asks for, and updates last. */
-export const allNotices = (store: NoticeStore, server: ServerNotice[]): Notice[] => [...store.jobs, ...server];
+/** Newest job first, then what the day asks for, and updates last; less what was taken off. */
+export const allNotices = (store: NoticeStore, server: ServerNotice[]): Notice[] => {
+  const dismissed = new Set(store.dismissed ?? []);
+  return [...store.jobs, ...server.filter((notice) => !dismissed.has(notice.id))];
+};
+
+/**
+ * Takes notices off the bell, and only the bell: a job stays in the generations' history, nothing
+ * running stops and nothing made is deleted (the user's pick, 11 Nov). A day's notice keeps its id
+ * only for that day, so the list of what was taken off stays short.
+ */
+export function dismissNotices(store: NoticeStore, notices: Notice[], server: ServerNotice[]): NoticeStore {
+  const jobs = new Set(notices.flatMap((notice) => (notice.job ? [notice.job.id] : [])));
+  const others = notices.filter((notice) => !notice.job).map((notice) => notice.id);
+  const listed = new Set(server.map((notice) => notice.id));
+  return {
+    ...store,
+    jobs: store.jobs.filter((notice) => !jobs.has(notice.job!.id)),
+    dismissed: [...new Set([...(store.dismissed ?? []).filter((id) => listed.has(id)), ...others])],
+  };
+}
 
 export const unreadOf = (notices: Notice[], read: string[]) => {
   const seen = new Set(read);

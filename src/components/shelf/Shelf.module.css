@@ -1,3 +1,8 @@
+/* The compact popup's height (11 Nov): a head, a few rows and the foot. The long panel takes
+ * --shelf-panel-max. */
+:global(:root) {
+  --shelf-panel-compact-max: 26rem;
+}
 /* The shelf: a row at the foot of the window on a computer, on the side chosen in Réglages; along the
  * top on a phone. Its panels open where these say; each panel sets only its width and what's in it. */
 :global(html[data-shelf-place="corner"]) {

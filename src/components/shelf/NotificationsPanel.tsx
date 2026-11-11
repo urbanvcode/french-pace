@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { JobMark } from "@/components/ui/ActivityMarks";
 import ControlButton from "@/components/ui/ControlButton";
+import GroupedList, { DismissButton, ListViewTools } from "@/components/ui/GroupedList";
 import {
+  ClearListIcon,
   iconSize,
   LaterIcon,
   MoreIcon,
@@ -15,6 +17,8 @@ import {
 } from "@/components/ui/icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import type { Notice, NoticeKind } from "@/lib/notifications";
+import { usePanelPrefs } from "@/lib/panel-prefs";
+import { groupRows, spanLabel, type GroupMode } from "@/lib/row-groups";
 import { PanelHead } from "./ShelfPanels";
 import s from "./ShelfButtons.module.css";
 
@@ -51,15 +55,19 @@ function Row({
   isNew,
   retry,
   onOpened,
+  onDismiss,
 }: {
   notice: Notice;
   isNew: boolean;
   retry: (notice: Notice) => Promise<void>;
   onOpened: () => void;
+  /** Off the bell only: the job stays in the generations' history. */
+  onDismiss: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [refused, setRefused] = useState(false);
   const attrs = { "data-notice": notice.kind };
+  const dismiss = <DismissButton label="Retirer la notification" onClick={onDismiss} />;
 
   if (notice.kind === "failed")
     return (
@@ -77,6 +85,7 @@ function Row({
         >
           Réessayer
         </ControlButton>
+        {dismiss}
         {refused && (
           <span className={s.refused} role="alert">
             La reprise n’a pas pu démarrer. Réessayez depuis la file.
@@ -88,10 +97,13 @@ function Row({
   if (notice.details)
     return (
       <li className={s.noticeColumn} {...attrs}>
-        <SurfaceButton className={s.noticeLink} aria-expanded={open} onClick={() => setOpen(!open)}>
-          <Words notice={notice} isNew={isNew} />
-          <MoreIcon size={icon} className={s.quiet} />
-        </SurfaceButton>
+        <span className={s.notice}>
+          <SurfaceButton className={s.noticeLink} aria-expanded={open} onClick={() => setOpen(!open)}>
+            <Words notice={notice} isNew={isNew} />
+            <MoreIcon size={icon} className={s.quiet} />
+          </SurfaceButton>
+          {dismiss}
+        </span>
         {open && (
           <ul className={`${s.details} motion-enter`} data-notice-details>
             {notice.details.map((line) => (
@@ -115,6 +127,7 @@ function Row({
         >
           <Words notice={notice} isNew={isNew} />
         </SurfaceButton>
+        {dismiss}
       </li>
     );
 
@@ -129,38 +142,87 @@ function Row({
           <Words notice={notice} isNew={isNew} />
         </span>
       )}
+      {dismiss}
     </li>
   );
+}
+
+/** A group's words: what its notices are, and when. The count sits on the row. */
+function groupHead(notices: Notice[], mode: GroupMode, span: { from: number; to: number }) {
+  const first = notices[0];
+  const when = spanLabel(span);
+  if (mode === "kind")
+    return {
+      mark: <KindMark kind={first.kind} />,
+      title: first.title,
+      line: `${first.kind === "failed" ? "N’ont pas abouti" : "Prêtes"} · ${when}`,
+    };
+  const failed = notices.filter((notice) => notice.kind === "failed").length;
+  return {
+    mark: <KindMark kind={failed ? "failed" : "ready"} />,
+    title: "Séance de travail",
+    line: failed ? `${failed} sans résultat · ${when}` : `Toutes prêtes · ${when}`,
+  };
 }
 
 export default function NotificationsPanel({
   notices,
   wasNew,
   retry,
+  dismiss,
   onClose,
   onOpened,
 }: {
   notices: Notice[];
   wasNew: string[];
   retry: (notice: Notice) => Promise<void>;
+  /** Off the bell only: a job stays in the generations' history. */
+  dismiss: (notices: Notice[]) => void;
   onClose: () => void;
   onOpened: () => void;
 }) {
+  const [{ grouping }] = usePanelPrefs();
+  // Only jobs fold together: what the day asks for, and updates, each stay a row of their own.
+  const groups = useMemo(
+    () =>
+      groupRows(notices, {
+        mode: grouping,
+        keyOf: (notice) => notice.id,
+        kindOf: (notice) => `${notice.kind}:${notice.title}`,
+        timeOf: (notice) => (notice.job ? notice.at : undefined),
+      }),
+    [notices, grouping],
+  );
+  const row = (notice: Notice): ReactNode => (
+    <Row
+      key={notice.id}
+      notice={notice}
+      isNew={wasNew.includes(notice.id)}
+      retry={retry}
+      onOpened={onOpened}
+      onDismiss={() => dismiss([notice])}
+    />
+  );
   return (
     <>
-      <PanelHead title="Notifications" onClose={onClose} />
+      <PanelHead title="Notifications" onClose={onClose} tools={<ListViewTools />} />
       {notices.length ? (
-        <ul className={s.notices}>
-          {notices.map((notice) => (
-            <Row
-              key={notice.id}
-              notice={notice}
-              isNew={wasNew.includes(notice.id)}
-              retry={retry}
-              onOpened={onOpened}
-            />
-          ))}
-        </ul>
+        <>
+          <GroupedList
+            className={s.notices}
+            aria-label="Notifications"
+            groups={groups}
+            renderRow={row}
+            head={(group) => groupHead(group.items, grouping, group)}
+            onDismissGroup={(group) => dismiss(group.items)}
+            dismissLabel={(group) => `Retirer ces ${group.items.length} notifications`}
+          />
+          <div className={s.foot}>
+            <ControlButton size="row" icon={<ClearListIcon size={icon} />} onClick={() => dismiss(notices)}>
+              Vider les notifications
+            </ControlButton>
+          </div>
+        </>
       ) : (
         <p className={s.laterWords} data-notices-empty>
           Rien de nouveau pour l’instant.

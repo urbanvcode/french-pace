@@ -868,6 +868,33 @@ test.describe("speaking workshop in Épuré", () => {
     });
   });
 
+  test("the scene rail holds its content at every width: a long task badge ends in an ellipsis with a tooltip", async ({ page }) => {
+    await mockSpeaking(page);
+    await page.goto("/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2");
+    const rail = page.getByRole("complementary", { name: "Repères de la scène" });
+    await expect(rail).toBeVisible();
+    for (const width of [2000, 1440, 1024, 768, 664, 390]) {
+      await page.setViewportSize({ width, height: width > 500 ? 1000 : 844 });
+      await page.waitForTimeout(150);
+      // Nothing in the panel reaches past its edges, and it never scrolls sideways.
+      const outside = await rail.evaluate((aside) => {
+        const card = aside.firstElementChild as HTMLElement;
+        const box = card.getBoundingClientRect();
+        const cut = [...card.querySelectorAll<HTMLElement>("*")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && (r.right > box.right + 0.5 || r.left < box.left - 0.5);
+        });
+        return { cut: cut.length, scrolls: card.scrollWidth > card.clientWidth + 1 };
+      });
+      expect(outside, `at ${width}px`).toEqual({ cut: 0, scrolls: false });
+    }
+    // In the 300px rail the task badge is cut short, so its full text shows on hover.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const badge = rail.getByText(/Tâche 2 · Exercice en interaction/).locator("..");
+    await badge.hover();
+    await expect(badge).toHaveAttribute("title", /Tâche 2 · Exercice en interaction/);
+  });
+
   test("Nouvelle pratique offers speaking on the same row and creates it", async ({
     page,
   }) => {

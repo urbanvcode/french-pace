@@ -90,10 +90,12 @@ export async function PATCH(request: Request) {
           "concurrency",
           "settings",
           "clear_finished",
+          "hide",
           "run_next",
           "move_up",
         ]),
         id: z.string().optional(),
+        ids: z.array(z.string()).max(500).optional(),
         target: z.enum(["word", "ai", "generation"]).optional(),
         enabled: z.boolean().optional(),
         maxConcurrent: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
@@ -111,6 +113,8 @@ export async function PATCH(request: Request) {
       // A shorter time takes effect now, not at the next sweep.
       await cleanUpFinishedJobs();
     } else if (input.action === "clear_finished") await hideFinishedJobs(new Date());
+    // Dismissing rows of the history: only finished jobs are hidden, nothing is stopped or deleted.
+    else if (input.action === "hide") await hideFinishedJobs(new Date(), input.ids ?? (input.id ? [input.id] : []));
     else if (input.action === "run_next" || input.action === "move_up") {
       if (!input.id) throw new JobApiError(400, "Cette génération n’est pas précisée.");
       const how = input.action === "run_next" ? "next" : "up";

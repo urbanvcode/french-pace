@@ -14,9 +14,13 @@ import { cleanupAfterMs } from "@/lib/job-queue-settings";
 const WORD_KIND = "word_add_queue";
 const WORD_ENGINE_OWNER = "word-add";
 
-async function hideRequestJobs(before: Date) {
+/** Only these rows, when named: dismissing one row or one group of the history. */
+type Only = string[] | undefined;
+const only = (ids: Only) => (ids ? { id: { in: ids } } : {});
+
+async function hideRequestJobs(before: Date, ids?: Only) {
   const rows = await db.generationJob.findMany({
-    where: { recipe: { in: REQUEST_RECIPES }, status: "completed", updatedAt: { lte: before } },
+    where: { recipe: { in: REQUEST_RECIPES }, status: "completed", updatedAt: { lte: before }, ...only(ids) },
   });
   for (const row of rows) {
     // A job with an owner belongs to it: a word still reads how its request ended.
@@ -31,9 +35,9 @@ async function hideRequestJobs(before: Date) {
   }
 }
 
-async function hideWords(before: Date) {
+async function hideWords(before: Date, ids?: Only) {
   const rows = await db.practiceSession.findMany({
-    where: { kind: WORD_KIND, status: "completed", OR: [{ completedAt: { lte: before } }, { completedAt: null, createdAt: { lte: before } }] },
+    where: { kind: WORD_KIND, status: "completed", ...only(ids), OR: [{ completedAt: { lte: before } }, { completedAt: null, createdAt: { lte: before } }] },
     select: { id: true },
   });
   for (const row of rows)
@@ -41,9 +45,9 @@ async function hideWords(before: Date) {
     await db.practiceSession.updateMany({ where: { id: row.id, status: "completed" }, data: { status: "dismissed" } });
 }
 
-async function hideEngineWords(before: Date) {
+async function hideEngineWords(before: Date, ids?: Only) {
   const rows = await db.generationJob.findMany({
-    where: { owner: WORD_ENGINE_OWNER, status: "completed", updatedAt: { lte: before } },
+    where: { owner: WORD_ENGINE_OWNER, status: "completed", updatedAt: { lte: before }, ...only(ids) },
   });
   for (const row of rows)
     await db.generationJob.updateMany({
@@ -52,12 +56,16 @@ async function hideEngineWords(before: Date) {
     });
 }
 
-/** Every finished job that ended by `before`. */
-export async function hideFinishedJobs(before: Date) {
-  await hideRequestJobs(before);
-  await hideFinishedOldRows(before);
-  await hideWords(before);
-  await hideEngineWords(before);
+/**
+ * Every finished job that ended by `before`, or only the ones named (« Retirer de la liste » on a
+ * row or a group of the history). Only finished jobs: a running, waiting, stopped or failed one is
+ * never touched, so dismissing can't stop anything.
+ */
+export async function hideFinishedJobs(before: Date, ids?: string[]) {
+  await hideRequestJobs(before, ids);
+  await hideFinishedOldRows(before, ids);
+  await hideWords(before, ids);
+  await hideEngineWords(before, ids);
 }
 
 /** What the learner's setting says should go now. */

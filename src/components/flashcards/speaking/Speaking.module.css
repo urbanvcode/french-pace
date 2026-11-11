@@ -951,6 +951,8 @@
 /* The rail's panels: Surface material="panel" paints them (12.6). */
 .railCard.railCard {
   display: grid;
+  /* One column the panel's width: a long line wraps inside it instead of widening it past the edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 18px 20px;
   border-radius: var(--r-xl);
@@ -1427,6 +1429,7 @@
 /* The task line and mission, then four sections that open one at a time. */
 .railIntro {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--line);

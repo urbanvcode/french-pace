@@ -7,6 +7,7 @@ import type { JobListItem } from "../src/lib/job-list";
 import {
   addJobEvents,
   allNotices,
+  dismissNotices,
   jobNotice,
   markOneRead,
   markRead,
@@ -17,6 +18,7 @@ import {
   type NoticeStore,
 } from "../src/lib/notifications";
 import appUpdates from "../src/lib/app-updates.json";
+import { groupRows, KIND_GAP_MS, SESSION_GAP_MS } from "../src/lib/row-groups";
 import { addDays, localDate } from "../src/lib/schedule/planner";
 import { loadServerNotices } from "../src/lib/server/notifications";
 import { learnerProfileSchema, savedLearnerProfile, saveLearnerProfile } from "../src/lib/server/learner-profile";
@@ -163,4 +165,48 @@ test("the profile is kept and only a real picture is accepted", async () => {
   } finally {
     await saveLearnerProfile(before);
   }
+});
+
+test("dismissing takes notices off the bell only: a job's, a day's, and all at once", () => {
+  const store = addJobEvents(EMPTY, [event("a", "ready"), event("b", "failed")]);
+  const server = [{ id: "plan:2026-11-11", kind: "plan" as const, title: "Votre plan", line: "6 activités" }];
+  const listed = allNotices(store, server);
+  assert.equal(listed.length, 3);
+  const one = dismissNotices(store, [listed.find((notice) => notice.job?.id === "a")!], server);
+  assert.deepEqual(allNotices(one, server).map((notice) => notice.id), ["job:b:failed", "plan:2026-11-11"]);
+  const day = dismissNotices(one, [listed.find((notice) => notice.kind === "plan")!], server);
+  assert.deepEqual(allNotices(day, server).map((notice) => notice.id), ["job:b:failed"]);
+  // A day's notice that is no longer listed is forgotten, so the list stays short.
+  assert.deepEqual(dismissNotices(day, [], []).dismissed, []);
+  const all = dismissNotices(store, listed, server);
+  assert.deepEqual(allNotices(all, server), []);
+});
+
+test("rows fold by kind across other kinds, or by work session, and never across a day or a long gap", () => {
+  const at = new Date(2026, 10, 11, 6, 30).getTime();
+  const minute = 60_000;
+  // Newest first, two kinds alternating, then a long gap, then a row of yesterday.
+  const rows = [
+    { id: "1", kind: "Correction", at },
+    { id: "2", kind: "Relecture", at: at - minute },
+    { id: "3", kind: "Correction", at: at - 2 * minute },
+    { id: "4", kind: "Relecture", at: at - 3 * minute },
+    { id: "5", kind: "Correction", at: at - 3 * minute - KIND_GAP_MS - minute },
+    { id: "6", kind: "Correction", at: at - 7 * 60 * minute },
+    { id: "7", kind: "Plan" },
+  ];
+  const rule = { keyOf: (row: (typeof rows)[number]) => row.id, kindOf: (row: (typeof rows)[number]) => row.kind, timeOf: (row: (typeof rows)[number]) => row.at };
+  const byKind = groupRows(rows, { mode: "kind", ...rule }).map((group) => group.items.map((row) => row.id));
+  assert.deepEqual(byKind, [["1", "3"], ["2", "4"], ["5"], ["6"], ["7"]]);
+  const bySession = groupRows(rows, { mode: "session", ...rule }).map((group) => group.items.map((row) => row.id));
+  assert.deepEqual(bySession, [["1", "2", "3", "4"], ["5"], ["6"], ["7"]]);
+  assert.ok(SESSION_GAP_MS < KIND_GAP_MS);
+});
+
+test("a row a little out of order still joins its group", () => {
+  const at = new Date(2026, 10, 11, 12).getTime();
+  const rows = [at - 60_000, at, at - 120_000].map((time, index) => ({ id: String(index), at: time }));
+  const groups = groupRows(rows, { mode: "kind", keyOf: (row) => row.id, kindOf: () => "x", timeOf: (row) => row.at });
+  assert.equal(groups.length, 1);
+  assert.deepEqual([groups[0].from, groups[0].to], [at - 120_000, at]);
 });
