@@ -185,13 +185,3 @@ export const readingLengths = [
   { id: "long", name: "Approfondie", hint: "750–950 mots · analyse dense", questions: 9 },
   { id: "intense", name: "Immersion", hint: "950–1200 mots · défi avancé", questions: 12 },
 ] as const;
-
-export const providerNames: Record<string, string> = {
-  manual: "Compte web · échange manuel",
-  "gemini-cli": "Gemini CLI",
-  "codex-cli": "Codex CLI",
-  gemini: "Gemini",
-  anthropic: "Claude",
-  openai: "OpenAI",
-  openrouter: "OpenRouter",
-};

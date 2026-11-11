@@ -37,7 +37,7 @@ import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
 import { skills } from "@/lib/skill-appearance";
-import { examNames, lessonSkills, providerNames, readingLengths, taskChoice, type LessonSkill } from "./catalog";
+import { examNames, lessonSkills, readingLengths, taskChoice, type LessonSkill } from "./catalog";
 import { draftFor, draftForSkill, facts, plannerKey, restoreDraft, type Draft, type OpenRequest } from "./draft";
 import { listeningSetup } from "./ListeningSetup";
 import { readingSetup } from "./ReadingSetup";
@@ -429,9 +429,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
                 <span className={s.recapText}>
                   <span className={s.recapName}>{row.name}</span>
                   <span className={s.recapAnswer}>{row.answer}</span>
-                  {(row.id === "origin" && draft.source === "ai" ? providerNames[provider] : row.detail) && (
-                    <span className={s.recapDetail}>{row.id === "origin" && draft.source === "ai" ? providerNames[provider] : row.detail}</span>
-                  )}
+                  {row.detail && <span className={s.recapDetail}>{row.detail}</span>}
                 </span>
                 <ControlButton variant="icon" size="inline" tooltip={`Modifier : ${row.name}`} disabled={busy} onClick={() => go(row.id, ids)}>
                   <EditIcon size={iconSize.sm} />

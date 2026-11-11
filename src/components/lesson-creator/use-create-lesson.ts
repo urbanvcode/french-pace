@@ -115,7 +115,9 @@ export function useCreateLesson({
         return;
       }
       if (f.sourceClip) {
-        const key = `frenchprep:rfi-exam:${JSON.stringify({ url: d.url, clipStart: d.clipStart, clipEnd: d.clipEnd, exam: d.exam, level: d.level })}`;
+        // The extract's draft is kept under its own choices, so a retry carries on from it.
+        const clipChoices = { url: d.url, clipStart: d.clipStart, clipEnd: d.clipEnd, exam: d.exam, level: d.level };
+        const key = "frenchprep:rfi-exam:" + JSON.stringify(clipChoices);
         let draftId = localStorage.getItem(key) || undefined;
         setStage("Préparation de l’extrait et transcription de l’audio choisi…");
         for (let i = 0; i < 3; i++) {

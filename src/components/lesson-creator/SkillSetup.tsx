@@ -163,6 +163,7 @@ export function originQuestion(ctx: SetupContext, made: { name: string; hint: st
     title: "D’où part la séance ?",
     name: "Point de départ",
     answer: ai ? made.name : "Votre document",
+    detail: ai ? made.hint : undefined,
     mark: mark(ai ? AiIcon : SourceIcon),
     body: (
       <Options label="Point de départ" columns={2}>
