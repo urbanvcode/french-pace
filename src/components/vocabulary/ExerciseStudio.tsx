@@ -66,11 +66,14 @@ export default function ExerciseStudio({
   setId,
   expressionCategory,
   targetWord,
+  inCard = false,
 }: {
   initialSource?: "saved" | "expression" | "set";
   setId?: string;
   expressionCategory?: string;
   targetWord?: string;
+  /** Inside a word card (12.19): the main action is the card's own tinted one, never charcoal. */
+  inCard?: boolean;
 }) {
   const { provider, ready } = useAIProvider();
   const [type, setType] = useState<string>("blank");
@@ -249,7 +252,8 @@ export default function ExerciseStudio({
         </p>
         <div className={s.actions}>
           <ControlButton
-            variant="primary"
+            variant={inCard ? "secondary" : "primary"}
+            tinted={inCard}
             size="comfortable"
             icon={<AiIcon size={iconSize.md} />}
             disabled={busy || !ready}

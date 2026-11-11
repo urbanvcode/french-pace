@@ -2,21 +2,28 @@
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { useState } from "react";
-import {
-  ArrowUpRight,
-  Lightbulb,
-  Loader2,
-  RefreshCw,
-  Sparkles,
-  Volume2,
-} from "lucide-react";
 import { ErrorMessage, ManualExchange, post } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { playFrenchAudio } from "@/lib/audioSettings";
+import ControlButton from "@/components/ui/ControlButton";
+import IconMark from "@/components/ui/IconMark";
+import {
+  AiIcon,
+  LoadingIcon,
+  RefreshIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import { wordActionTone } from "@/lib/word-action-tones";
 import InteractiveText from "./InteractiveText";
+import WordExampleRow from "./WordExampleRow";
 import styles from "./WordSentences.module.css";
 
 type Sentence = { french: string; english: string; noteFrench: string };
+
+/**
+ * « Nouvelles phrases » on the word card's Exemples tab (12.19): the AI writes five more sentences,
+ * each with what to remember, in the same rows as the card's own examples.
+ */
 export default function WordSentences({
   id,
   word,
@@ -33,7 +40,8 @@ export default function WordSentences({
     [prompt, setPrompt] = useState(""),
     [response, setResponse] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [playing, setPlaying] = useState<number | null>(null);
   async function run(submitResponse = false) {
     setBusy(true);
     setError("");
@@ -57,53 +65,47 @@ export default function WordSentences({
       setBusy(false);
     }
   }
-  return formatQuotedNodes(
-    <div className={styles.studio}>
-      <div className={styles.banner}>
-        <div className={styles.emblem}>
-          <Sparkles size={25} />
-        </div>
-        <div className={styles.intro}>
-          <span className={styles.eyebrow}>ATELIER DE PHRASES · IA</span>
-          <h4>Un mot, cinq nouvelles façons de le dire.</h4>
+  const label = busy
+    ? "Création en cours…"
+    : items.length
+      ? "Actualiser avec l’IA"
+      : "Générer cinq phrases";
+  return (
+    <section className={styles.studio} aria-label="Nouvelles phrases">
+      <header className={styles.head}>
+        <div>
+          <h3>
+            <IconMark tint={wordActionTone.examples} size="bare">
+              <AiIcon size={iconSize.md} />
+            </IconMark>
+            Cinq nouvelles phrases
+          </h3>
           <p>
-            Explorez « {word} » en contexte, avec une explication pour chaque
-            phrase.
+            {formatQuotedNodes(
+              `L’IA écrit cinq phrases avec « ${word} », et ce qu’il faut retenir de chacune.`,
+            )}
           </p>
         </div>
-        <button
-          type="button"
+        <ControlButton
+          size="comfortable"
+          tinted
           className={styles.generate}
           disabled={!ready || busy}
-          aria-label={
-            busy
-              ? "Création en cours…"
-              : items.length
-                ? "Actualiser avec l’IA"
-                : "Générer cinq phrases"
-          }
-          title={
-            items.length ? "Régénérer les exemples" : "Générer cinq phrases"
-          }
+          aria-label={label}
           onClick={() => void run()}
+          icon={
+            busy ? (
+              <LoadingIcon size={iconSize.md} className="spin" />
+            ) : items.length ? (
+              <RefreshIcon size={iconSize.md} />
+            ) : (
+              <AiIcon size={iconSize.md} />
+            )
+          }
         >
-          {busy ? (
-            <Loader2 size={17} className={styles.spin} />
-          ) : items.length ? (
-            <RefreshCw size={17} />
-          ) : (
-            <Sparkles size={17} />
-          )}
-          <span className="word-card-action-text">
-            {busy
-              ? "Création en cours…"
-              : items.length
-                ? "Actualiser avec l’IA"
-                : "Générer cinq phrases"}
-          </span>
-          {!busy && !items.length && <ArrowUpRight size={16} />}
-        </button>
-      </div>
+          {busy ? "Création…" : items.length ? "Actualiser" : "Générer"}
+        </ControlButton>
+      </header>
       {prompt && (
         <div className={styles.manual}>
           <ManualExchange
@@ -111,74 +113,56 @@ export default function WordSentences({
             response={response}
             setResponse={setResponse}
           />
-          <button
-            type="button"
-            className="button small primary"
+          <ControlButton
+            size="comfortable"
+            tinted
             disabled={!response || busy}
             onClick={() => void run(true)}
+            icon={<AiIcon size={iconSize.md} />}
           >
             Valider les cinq phrases
-          </button>
+          </ControlButton>
         </div>
       )}
       <div role="status" className={styles.status}>
-        {busy
-          ? "L’IA prépare cinq nouveaux exemples…"
-          : items.length
-            ? `${items.length} phrases à explorer · Le mot étudié est surligné`
-            : ""}
+        {busy ? "L’IA prépare cinq nouveaux exemples…" : ""}
       </div>
-      <div className={styles.cards} aria-busy={busy}>
-        {items.map((item, index) => (
-          <article className={styles.card} key={`${index}-${item.french}`}>
-            <div className={styles.cardHead}>
-              <span className={styles.number}>
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className={styles.cardLabel}>En contexte</span>
-              <button
-                type="button"
-                className={styles.audio}
-                aria-label={`Écouter la phrase ${index + 1}`}
-                title="Écouter la phrase"
-                onClick={() =>
-                  void playFrenchAudio(item.french, { source: { title: "Phrases du mot" } }).catch((e) =>
-                    setError(
-                      e instanceof Error
-                        ? e.message
-                        : "Lecture audio impossible.",
-                    ),
-                  )
-                }
-              >
-                <Volume2 size={17} />
-              </button>
-            </div>
-            <p className={styles.sentence} lang="fr">
-              <InteractiveText
-                text={item.french}
-                targetWord={word}
-                targetWordForms={targetWordForms}
-                onWordClick={onWordClick}
-              />
-            </p>
-            <div className={styles.note}>
-              <Lightbulb size={17} />
-              <div>
-                <span>Le détail à retenir</span>
-                <p lang="fr">{item.noteFrench}</p>
-              </div>
-            </div>
-            <details className={styles.translation}>
-              <summary>
-                Voir la traduction <span>EN</span>
-              </summary>
-              <p lang="en">{item.english}</p>
-            </details>
-          </article>
-        ))}
-      </div>
+      {items.length > 0 && (
+        <div className={styles.list} aria-busy={busy}>
+          {items.map((item, index) => (
+            <WordExampleRow
+              key={`${index}-${item.french}`}
+              number={index + 1}
+              listenLabel={`Écouter la phrase ${index + 1}`}
+              playing={playing === index}
+              onListen={() => {
+                setPlaying(index);
+                void playFrenchAudio(item.french, {
+                  source: { title: "Phrases du mot" },
+                  onEnded: () => setPlaying(null),
+                  onStop: () => setPlaying(null),
+                }).catch((e) => {
+                  setPlaying(null);
+                  setError(
+                    e instanceof Error ? e.message : "Lecture audio impossible.",
+                  );
+                });
+              }}
+              sentence={
+                <InteractiveText
+                  text={item.french}
+                  targetWord={word}
+                  targetWordForms={targetWordForms}
+                  onWordClick={onWordClick}
+                />
+              }
+              english={item.english}
+              note={item.noteFrench}
+            />
+          ))}
+        </div>
+      )}
       <ErrorMessage message={error} />
-    </div>,
+    </section>
   );
 }

@@ -302,6 +302,10 @@ html body :is(.word-card-modern, .word-tile-modern) mark.word-highlight {
   inset: 0;
   z-index: 210;
   display: grid;
+  /* One column the backdrop's own width, so the card's max-width can keep it inside when the
+   * backdrop moves aside for the menu (FloatingLayer). */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: var(--space-5);
 }
@@ -438,8 +442,13 @@ html body .word-card-modern .lexical-head-actions {
 html body .word-card-modern .lexical-listen {
   color: var(--word-action-listen);
 }
+/* The speed reads as its value: a small pill the height of its round neighbours. */
 html body .word-card-modern .lexical-speed-control {
-  font-size: var(--type-xxs);
+  width: auto;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  font-size: var(--type-xs);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -725,12 +734,13 @@ html body .word-card-modern .lexical-trap-heading b {
 html body .word-card-modern .lexical-trap p {
   margin: 0;
 }
-/* « En contexte »: part of the content under a hairline, not a box. */
+/* « En contexte »: a faint box (the user, 11 Nov 2026), like each example on the Exemples tab. */
 html body .word-card-modern .lexical-context-example {
   margin: var(--space-5) 0 0;
-  padding: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
   border: 0;
-  border-top: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink);
 }
 html body .word-card-modern .lexical-context-example-head {
@@ -1078,6 +1088,10 @@ html body .word-card-modern .sentence-lab-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+html body .word-card-modern .sentence-lab-card > .row {
+  display: flex;
+  justify-content: flex-end;
 }
 html body .word-card-modern .sentence-lab-textarea {
   width: 100%;

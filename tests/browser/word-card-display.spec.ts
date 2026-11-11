@@ -100,7 +100,7 @@ test("expanded tabs use the available width and adapt their columns", async ({
     if (word === "aller") {
       await page.setViewportSize({ width: 1920, height: 1080 });
       await dialog
-        .locator(".sentence-lab-textarea")
+        .locator("#sentence-lab-input")
         .fill("Je vais au travail.");
       await dialog
         .getByRole("button", {

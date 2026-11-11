@@ -97,13 +97,16 @@ import WordEnrichment from "./WordEnrichment";
 import VocabularyProgress from "./VocabularyProgress";
 import relationsStyle from "./WordRelations.module.css";
 import WordSentences from "./WordSentences";
+import WordExampleRow from "./WordExampleRow";
 import InteractiveText from "./InteractiveText";
 import { frequencyRank } from "@/lib/frequency";
 import WordFrequencyIndicator from "./WordFrequencyIndicator";
 import { useWordCardResize } from "./useWordCardResize";
 import "./WordCardRefresh.css";
 import listStyles from "./WordLists.module.css";
+import conj from "./WordConjugation.module.css";
 import TextField from "@/components/ui/TextField";
+import TextArea from "@/components/ui/TextArea";
 import WordListPopover from "./WordListPopover";
 import { PronunciationText } from "./PronunciationToggle";
 import type { WordDetails } from "@/lib/vocabulary";
@@ -581,7 +584,6 @@ export default function WordCard({
 
   const [tab, setTab] = useState<Tab>("meaning");
   const [relationSection, setRelationSection] = useState("synonyms");
-  const [exampleTranslations, setExampleTranslations] = useState<number[]>([]);
   const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -1517,7 +1519,7 @@ export default function WordCard({
             <ControlGroup className="word-tile-quick-actions">
               <ControlButton
                 variant="icon"
-                className="word-audio-btn word-tile-favorite"
+                className="word-tile-favorite"
                 aria-pressed={tileFavorite}
                 onClick={async (e) => {
                   e.stopPropagation();
@@ -1560,7 +1562,7 @@ export default function WordCard({
               </ControlButton>
               <ControlButton
                 variant="icon"
-                className="word-audio-btn word-tile-listen"
+                className="word-tile-listen"
                 onClick={(e) => void playAudio(e, rootWord.french)}
                 tooltip="Écouter la prononciation"
                 aria-label="Écouter la prononciation"
@@ -1865,7 +1867,7 @@ export default function WordCard({
                 <ControlGroup aria-label="Outils de la fiche">
                 <ControlButton
                   variant="icon"
-                  className="word-audio-btn large lexical-listen"
+                  className="lexical-listen"
                   onClick={playAudio}
                   aria-label="Écouter la prononciation"
                   tooltip="Écouter la prononciation"
@@ -1889,7 +1891,7 @@ export default function WordCard({
                   <ControlButton
                     variant="icon"
                     className={
-                      "word-audio-btn large lexical-list-trigger" +
+                      "lexical-list-trigger " +
                       (customLists.some((list) => list.containsWord)
                         ? "active"
                         : "")
@@ -2136,7 +2138,7 @@ export default function WordCard({
                   variant="icon"
                   disabled={unsavedFamily && open}
                   onClick={toggleFavorite}
-                  className={`word-audio-btn large word-favorite-header ${favorite ? "active" : ""}`}
+                  className={`word-favorite-header ${favorite ? "active" : ""}`}
                   aria-label={
                     favorite ? "Retirer des favoris" : "Ajouter aux favoris"
                   }
@@ -2152,7 +2154,7 @@ export default function WordCard({
                 </ControlButton>
                 <ControlButton
                   variant="icon"
-                  className="word-audio-btn large lexical-expand"
+                  className="lexical-expand"
                   onClick={() => {
                     cardResize.reset();
                     setExpanded((value) => !value);
@@ -2341,7 +2343,7 @@ export default function WordCard({
                             <ControlButton
                               variant="icon"
                               size="inline"
-                              className="word-audio-btn lexical-listen"
+                              className="lexical-listen"
                               onClick={(e) => playAudio(e, displaySentence!)}
                               aria-label="Écouter la phrase en français"
                               tooltip="Écouter la phrase"
@@ -2504,7 +2506,6 @@ export default function WordCard({
                 <section className={relationsStyle.tab}>
                   <div className={relationsStyle.intro}>
                     <div>
-                      <span className="eyebrow">En contexte</span>
                       <h3>Des phrases que vous pouvez réutiliser</h3>
                       <p>
                         Écoutez, explorez les mots et affichez la traduction à
@@ -2515,71 +2516,21 @@ export default function WordCard({
                   {d?.examples?.length ? (
                     <div className={relationsStyle.examples}>
                       {d.examples.map((example, index) => (
-                        <article
+                        <WordExampleRow
                           key={index}
-                          className={`${relationsStyle.example} word-example-row`}
-                        >
-                          <div className={relationsStyle.exampleTop}>
-                            <span className={relationsStyle.number}>
-                              {index + 1}
-                            </span>
-                            <small>Exemple en contexte</small>
-                            <div className="word-example-actions">
-                              <ControlButton
-                                variant="icon"
-                                size="inline"
-                                className="word-audio-btn lexical-listen"
-                                onClick={(e) => playAudio(e, example.french)}
-                                aria-label="Écouter cet exemple en français"
-                                tooltip="Écouter cet exemple"
-                              >
-                                {playingAudioText === example.french ? (
-                                  <SoundBars />
-                                ) : (
-                                  <ListenIcon size={iconSize.sm} />
-                                )}
-                              </ControlButton>
-                              <ControlButton
-                                variant="icon"
-                                size="inline"
-                                className="word-audio-btn lexical-translate"
-                                aria-label="Voir la traduction"
-                                tooltip="Voir la traduction"
-                                aria-expanded={exampleTranslations.includes(
-                                  index,
-                                )}
-                                onClick={() =>
-                                  setExampleTranslations((current) =>
-                                    current.includes(index)
-                                      ? current.filter(
-                                          (value) => value !== index,
-                                        )
-                                      : [...current, index],
-                                  )
-                                }
-                              >
-                                <TranslateIcon size={iconSize.sm} />
-                              </ControlButton>
-                            </div>
-                          </div>
-                          <div className={relationsStyle.exampleBody}>
-                            <div className="row between align-start">
-                              <p lang="fr" className={relationsStyle.sentence}>
-                                <InteractiveText
-                                  text={example.french}
-                                  targetWord={activeWord.french}
-                                  targetWordForms={targetWordForms}
-                                  onWordClick={inspectWord}
-                                />
-                              </p>
-                            </div>
-                            {exampleTranslations.includes(index) && (
-                              <p className="word-example-english" lang="en">
-                                {example.english}
-                              </p>
-                            )}
-                          </div>
-                        </article>
+                          number={index + 1}
+                          playing={playingAudioText === example.french}
+                          onListen={() => void playAudio(undefined, example.french)}
+                          sentence={
+                            <InteractiveText
+                              text={example.french}
+                              targetWord={activeWord.french}
+                              targetWordForms={targetWordForms}
+                              onWordClick={inspectWord}
+                            />
+                          }
+                          english={example.english}
+                        />
                       ))}
                     </div>
                   ) : (
@@ -2902,15 +2853,13 @@ export default function WordCard({
                             composés précisent leur source et leur auxiliaire.
                           </p>
                         </div>
-                        <Badge
-                          className="conjugation-verified-badge"
-                          icon={<SelectedIcon size={iconSize.xs} />}
-                        >
+                        <span className={conj.verified}>
+                          <SelectedIcon size={iconSize.sm} aria-hidden="true" />
                           Référence morphologique
-                        </Badge>
+                        </span>
                       </div>
                       <Tabs
-                        className="conjugation-mood-tabs"
+                        className={conj.moods}
                         label="Modes et formes verbales"
                         items={conjugationMoodTabs
                           .map((mood) => ({
@@ -2929,18 +2878,32 @@ export default function WordCard({
                         value={conjugationMood}
                         onChange={setConjugationMood}
                       />
-                      <div className="conjugation-paradigms">
+                      <div className={conj.tenses}>
                         {visibleConjugations
                           .filter((entry) => entry.mood === conjugationMood)
-                          .map((paradigm) => (
+                          .map((paradigm) => {
+                            const spoken = paradigm.forms
+                              .map((form) =>
+                                [form.pronoun, form.form].filter(Boolean).join(" "),
+                              )
+                              .join(", ");
+                            return (
                             <article
-                              className="conjugation-paradigm"
+                              className={conj.tense}
                               key={`${paradigm.mood}-${paradigm.tense}`}
                             >
-                              <header>
+                              <header className={conj.head}>
                                 <div>
                                   <h4>{paradigm.label}</h4>
-                                  <span>
+                                  <span
+                                    title={
+                                      paradigm.source === "LEFFF"
+                                        ? "Formes issues du lexique morphologique français LEFFF"
+                                        : paradigm.source === "construction"
+                                          ? "Construit avec le paradigme attesté de l’auxiliaire"
+                                          : "Tableau de la fiche générée"
+                                    }
+                                  >
                                     {paradigm.kind === "périphrase"
                                       ? "Construction verbale"
                                       : paradigm.kind === "composé"
@@ -2950,27 +2913,31 @@ export default function WordCard({
                                           : paradigm.kind === "non_personnel"
                                             ? "Sans sujet"
                                             : "Temps simple"}
+                                    {" · "}
+                                    {paradigm.source === "LEFFF"
+                                      ? "Lexique"
+                                      : paradigm.source === "construction"
+                                        ? "Construction"
+                                        : "Fiche"}
                                   </span>
                                 </div>
-                                <span
-                                  className={`conjugation-source ${paradigm.source.toLowerCase()}`}
-                                  title={
-                                    paradigm.source === "LEFFF"
-                                      ? "Formes issues du lexique morphologique français LEFFF"
-                                      : paradigm.source === "construction"
-                                        ? "Construit avec le paradigme attesté de l’auxiliaire"
-                                        : "Tableau de la fiche générée"
-                                  }
+                                <ControlButton
+                                  variant="icon"
+                                  size="inline"
+                                  className={conj.listen}
+                                  aria-label={`Écouter : ${paradigm.label}`}
+                                  tooltip="Écouter ce temps"
+                                  onClick={(e) => void playAudio(e, spoken)}
                                 >
-                                  {paradigm.source === "LEFFF"
-                                    ? "Lexique"
-                                    : paradigm.source === "construction"
-                                      ? "Construction"
-                                      : "Fiche"}
-                                </span>
+                                  {playingAudioText === spoken ? (
+                                    <SoundBars />
+                                  ) : (
+                                    <ListenIcon size={iconSize.sm} />
+                                  )}
+                                </ControlButton>
                               </header>
                               <div
-                                className={`conjugation-form-list ${paradigm.kind === "non_personnel" ? "non-personal" : ""}`}
+                                className={`${conj.forms} ${paradigm.kind === "non_personnel" ? conj.single : ""}`}
                               >
                                 {paradigm.forms.map((form, index) => {
                                   const { stem, ending } = conjugationEnding(
@@ -2983,7 +2950,7 @@ export default function WordCard({
                                   return (
                                     <div key={`${form.pronoun}-${index}`}>
                                       <span>{form.pronoun}</span>
-                                      <b>
+                                      <b lang="fr">
                                         {stem}
                                         {ending && (
                                           <strong className="word-conjugation-ending">
@@ -2996,13 +2963,14 @@ export default function WordCard({
                                 })}
                               </div>
                               {paradigm.note && (
-                                <p className="conjugation-note">
-                                  <Info size={13} />
+                                <p className={conj.note}>
+                                  <InfoIcon size={iconSize.xs} aria-hidden="true" />
                                   {paradigm.note}
                                 </p>
                               )}
                             </article>
-                          ))}
+                            );
+                          })}
                         {!visibleConjugations.some(
                           (entry) => entry.mood === conjugationMood,
                         ) && (
@@ -3013,8 +2981,8 @@ export default function WordCard({
                         )}
                       </div>
                       {inflectionGroups.length > 0 && (
-                        <div className="conjugation-coverage" role="status">
-                          <CheckCircle2 size={14} />
+                        <div className={conj.coverage} role="status">
+                          <SelectedIcon size={iconSize.sm} aria-hidden="true" />
                           <span>
                             {inflectionGroups.length -
                               unrepresentedVerbForms.length}{" "}
@@ -3333,7 +3301,7 @@ export default function WordCard({
                   />
 
                   {practiceMode === "interactive" && (
-                    <ExerciseStudio key={word.id} targetWord={word.french} />
+                    <ExerciseStudio key={word.id} targetWord={word.french} inCard />
                   )}
                   {practiceMode === "quiz" && (
                     <div className="modal-quiz-card">
@@ -3370,47 +3338,40 @@ export default function WordCard({
 
                   {practiceMode === "sentence" && (
                     <div className="sentence-lab-card">
-                      <label className="field" style={{ margin: 0 }}>
-                        <span className="row between">
-                          <b>
-                            Écrivez une phrase originale avec «{" "}
-                            {activeWord.french} »
-                          </b>
-                          <small className="muted">
-                            {sentenceInput.length} / 400
-                          </small>
-                        </span>
-                        <textarea
-                          className="sentence-lab-textarea"
-                          value={sentenceInput}
-                          onChange={(e) => setSentenceInput(e.target.value)}
-                          placeholder={`Ex. Pendant notre voyage, nous avons fait ${activeWord.french} à…`}
-                          maxLength={400}
-                        />
-                      </label>
+                      <TextArea
+                        className="field sentence-lab-field"
+                        label={`Écrivez une phrase originale avec « ${activeWord.french} »`}
+                        status={`${sentenceInput.length} / 400`}
+                        rows={4}
+                        value={sentenceInput}
+                        onChange={(e) => setSentenceInput(e.target.value)}
+                        placeholder={`Ex. Pendant notre voyage, nous avons fait ${activeWord.french} à…`}
+                        maxLength={400}
+                        id="sentence-lab-input"
+                      />
 
                       <div className="row end">
-                        <button
-                          type="button"
-                          className="button primary"
+                        <ControlButton
+                          size="comfortable"
+                          tinted
+                          className="sentence-lab-submit"
                           disabled={
                             evaluatingSentence ||
                             sentenceInput.trim().length < 4
                           }
                           onClick={evaluateSentence}
+                          icon={
+                            evaluatingSentence ? (
+                              <LoadingIcon size={iconSize.md} className="spin" />
+                            ) : (
+                              <AiIcon size={iconSize.md} />
+                            )
+                          }
                         >
-                          {evaluatingSentence ? (
-                            <>
-                              <Loader2 size={14} className="spin" />
-                              Évaluation en cours…
-                            </>
-                          ) : (
-                            <>
-                              <Send size={14} />
-                              Évaluer ma phrase avec l'IA
-                            </>
-                          )}
-                        </button>
+                          {evaluatingSentence
+                            ? "Évaluation en cours…"
+                            : "Évaluer ma phrase avec l'IA"}
+                        </ControlButton>
                       </div>
 
                       {sentenceResult && (

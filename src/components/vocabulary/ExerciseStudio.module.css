@@ -9,13 +9,13 @@
 .formats,
 .field {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
 }
 .label {
-  font-size: 12px;
-  font-weight: 650;
-  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 .summary {
   display: flex;
@@ -23,14 +23,14 @@
   gap: var(--space-2);
   min-width: 0;
 }
+/* The counts read as one quiet line of figures, not four boxes (12.19). */
+.summary {
+  column-gap: var(--space-5);
+}
 .summary span {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--paper);
   color: var(--ink-muted);
   font-size: var(--type-sm);
 }
@@ -69,18 +69,20 @@
 .preferences {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--space-5);
   border-top: 1px solid var(--line);
-  padding-top: 20px;
+  padding-top: var(--space-4);
   align-items: start;
 }
+/* Six levels as pills that keep their label on one line (« B1 » never splits). */
 .level [role="radiogroup"] {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
 }
 .level [role="radio"] {
   justify-content: center;
-  padding: 9px 6px;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
 }
 .level [role="radio"] small {
   display: none;
@@ -88,7 +90,7 @@
 .targets {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-4);
 }
 /* The fields are the shared TextField (12.9); it draws its own label and box. */
 .theme {
@@ -104,7 +106,7 @@
   display: flex;
   justify-content: flex-end;
   border-top: 1px solid var(--line);
-  padding-top: 18px;
+  padding-top: var(--space-4);
 }
 @media (max-width: 700px) {
   .setup {

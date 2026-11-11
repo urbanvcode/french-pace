@@ -1,0 +1,108 @@
+/* The word card's Conjugaison tab (12.19, rethought at the user's request): the moods as the
+ * shared tab bar, then each tense in a faint box, like the examples: its name, what it is and where
+ * its forms come from on one quiet line, a button that reads it aloud, and the forms in clean rows
+ * with the ending in colour. No borders, no badges, no hairline under every form. */
+.moods {
+  margin: var(--space-2) 0 var(--space-4);
+}
+.verified {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.verified > svg {
+  color: var(--word-action-check);
+}
+.tenses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-3);
+}
+.tense {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.head h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.head span {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.listen {
+  color: var(--word-action-listen);
+}
+:global(html[data-theme="dark"]) .listen {
+  color: var(--word-action-listen) !important;
+}
+.forms {
+  display: grid;
+  gap: 2px;
+}
+.forms > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 2px 0;
+}
+.single > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+.forms span {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.forms b {
+  color: var(--ink);
+  font-size: var(--type-base);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.forms :global(.word-conjugation-ending) {
+  color: var(--word-action-check);
+  font-weight: 700;
+}
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+.note > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.coverage {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.coverage > svg {
+  color: var(--word-action-check);
+}
