@@ -50,23 +50,27 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-/* The labelled main action (icons pass, 11 Nov): a soft, muted fill of the screen's colour, as the
- * round icons take, never charcoal or a solid colour (the user: solid is "too dark and jarring").
- * The tint is the caller's --control-tint, else the screen's (--screen-tint). */
+/* The labelled main action (icons pass, 11 Nov): a white pill, the label in ink and only its leading
+ * icon in the screen's colour (the user: "wherever there were black buttons, we should have made them
+ * white"; "White + coloured icon"). A deeper shadow and weight keep it the one that leads. The tint
+ * is the caller's --control-tint, else the screen's (--screen-tint). */
 .primary {
   --primary-tint: var(--control-tint, var(--screen-tint));
   min-height: 44px;
   padding: 12px 18px;
-  border-color: color-mix(in srgb, var(--primary-tint) 24%, transparent);
-  background: color-mix(in srgb, var(--primary-tint) 11%, var(--surface-card));
-  color: color-mix(in srgb, var(--primary-tint) 78%, var(--ink));
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
   font-weight: 600;
   box-shadow: var(--shadow-control);
 }
-.primary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--primary-tint) 40%, transparent);
-  background: color-mix(in srgb, var(--primary-tint) 17%, var(--surface-card));
+.primary > svg {
   color: color-mix(in srgb, var(--primary-tint) 78%, var(--ink));
+}
+.primary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary-tint) 30%, var(--line));
+  background: color-mix(in srgb, var(--primary-tint) 7%, var(--paper));
+  color: var(--ink);
 }
 .control.icon {
   width: 38px;
@@ -134,17 +138,19 @@
   --icon-edge: transparent;
 }
 /* A sample of the ring look inside the tinted one (/design/icons). */
-:global(html [data-icon-look] [data-icon-look="ring"]) .icon {
+:global(html [data-icon-look] [data-icon-look="ring"]) .icon:not(.iconPrimary) {
   --icon-fill: transparent;
   --icon-edge: color-mix(in srgb, var(--icon-tint) 32%, transparent);
 }
 .iconDanger {
   --icon-tint: var(--state-incorrect);
 }
-/* The main action of a small area (send, play): a stronger muted circle, never solid. */
+/* The main action of a small area (send): a white circle with its icon in the tint, lifted a
+ * little, never solid (the user, as for the labelled main action: "White, too"). */
 .control.icon.iconPrimary {
-  --icon-fill: var(--icon-on);
-  --icon-edge: color-mix(in srgb, var(--icon-tint) 40%, transparent);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
+  box-shadow: var(--shadow-control);
 }
 /* Hover, open, pressed: the circle deepens a little, the icon keeps its tint. */
 .control.icon:hover:not(:disabled) {
@@ -155,8 +161,7 @@
   color: var(--icon-ink);
 }
 .control.icon[aria-pressed="true"],
-.control.icon[aria-expanded="true"],
-.control.icon.iconPrimary:hover:not(:disabled) {
+.control.icon[aria-expanded="true"] {
   --icon-fill: var(--icon-on);
   --icon-edge: color-mix(in srgb, var(--icon-tint) 40%, transparent);
 }
@@ -203,17 +208,16 @@
   --icon-on: color-mix(in srgb, var(--icon-tint) 26%, var(--surface-card));
 }
 /* The main action and a pressed one sit on the stronger circle: their icon leans further still. */
-:global(html[data-theme="dark"]) .control.icon.iconPrimary,
 :global(html[data-theme="dark"]) .control.icon[aria-pressed="true"],
 :global(html[data-theme="dark"]) .control.icon[aria-expanded="true"] {
   --icon-ink: color-mix(in srgb, var(--icon-tint) 52%, var(--ink));
 }
-:global(html[data-theme="dark"][data-icon-look="tinted"]) .icon,
-:global(html[data-theme="dark"] [data-icon-look="tinted"]) .icon {
+:global(html[data-theme="dark"][data-icon-look="tinted"]) .icon:not(.iconPrimary),
+:global(html[data-theme="dark"] [data-icon-look="tinted"]) .icon:not(.iconPrimary) {
   --icon-fill: var(--icon-circle);
   --icon-edge: transparent;
 }
-:global(html[data-theme="dark"] [data-icon-look] [data-icon-look="ring"]) .icon {
+:global(html[data-theme="dark"] [data-icon-look] [data-icon-look="ring"]) .icon:not(.iconPrimary) {
   --icon-fill: transparent;
   --icon-edge: color-mix(in srgb, var(--icon-tint) 38%, transparent);
 }
@@ -229,12 +233,15 @@
   border-color: var(--icon-edge) !important;
 }
 :global(html[data-theme="dark"]) .control.primary {
-  border-color: color-mix(in srgb, var(--primary-tint) 36%, transparent) !important;
-  background: color-mix(in srgb, var(--primary-tint) 14%, var(--surface-card)) !important;
-  color: color-mix(in srgb, var(--primary-tint) 62%, var(--ink)) !important;
+  border-color: var(--line) !important;
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .control.primary > svg {
+  color: color-mix(in srgb, var(--primary-tint) 62%, var(--ink));
 }
 :global(html[data-theme="dark"]) .control.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary-tint) 20%, var(--surface-card)) !important;
+  background: color-mix(in srgb, var(--primary-tint) 12%, var(--paper)) !important;
 }
 :global(html[data-theme="dark"]) .control.quiet {
   background: transparent !important;

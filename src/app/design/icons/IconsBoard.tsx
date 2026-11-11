@@ -554,8 +554,8 @@ export default function IconsBoard() {
 
       <Compare
         id="primary"
-        title="4. Le bouton principal avec texte · à vérifier"
-        where="Plus de charbon ni de couleur pleine : le même remplissage doux que les cercles, dans la couleur de l’écran ou de la compétence. 103 dans l’application."
+        title="4. Le bouton principal avec texte · appliqué"
+        where="Là où il y avait du noir : une pilule blanche, le texte foncé, seule l’icône dans la couleur de l’écran ou de la compétence. « Envoyer » et les autres actions rondes principales : un cercle blanc, l’icône en couleur. 103 dans l’application."
         looks={[
           { name: "Drapeau", content: <PrimaryRow /> },
           { name: "Compétence (expression orale)", content: <PrimaryRow skill="speaking" /> },

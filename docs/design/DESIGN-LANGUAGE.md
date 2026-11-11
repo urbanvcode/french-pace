@@ -57,7 +57,7 @@ Competences: listening blue, speaking purple, reading teal, writing orange, gram
 
 See them live at `/design/kit`, with every wash at `/design/wash`.
 
-Controls: pill-shaped labelled buttons, a soft tinted main action, circular icon-only utilities in the compact menu's style with tooltips, grouped in a floating capsule. Inset focus rings. Learning filters are clickable across their whole surface.
+Controls: pill-shaped labelled buttons, a white main action with its icon in the screen's colour, circular icon-only utilities in the compact menu's style with tooltips, grouped in a floating capsule. Inset focus rings. Learning filters are clickable across their whole surface.
 
 ## Consistency: one of each
 
@@ -71,7 +71,7 @@ Built in chunks 9.1a to 9.1c, before Stage 12. One way to do each thing, so the 
 - Icon-only buttons have an accessible label and a tooltip.
 
 **Buttons**
-- `ControlButton` has four labelled kinds: `primary` (the screen's main action, a soft muted fill of the screen's colour), `secondary`, `quiet`, `danger`, plus `variant="icon"` for circular utilities.
+- `ControlButton` has four labelled kinds: `primary` (the screen's main action: a white pill, dark label, its leading icon in the screen's colour), `secondary`, `quiet`, `danger`, plus `variant="icon"` for circular utilities.
 - Sizes: `default`, `comfortable`, `row`, and for round icons `inline` (12.6): an icon tool set inside a line of text, such as « Écouter » and « Traduire » beside a reply. Related utilities sit in one `ControlGroup` capsule, without a tile for each icon.
 - Keep visible text on the main action. Use icon-only for familiar utilities: refresh, settings, history, add, copy, delete.
 - Confirmation dialogs are the exception: `ConfirmDialog`, with icon-only X and tick.
@@ -83,7 +83,7 @@ The user: "can make the icons like the side bar compact ones and animaate them, 
 
 - **A line icon in a tint, on a soft circle of that tint.** The tint says what it belongs to: the caller's `--control-tint`, else `--screen-tint` (the flag's blue, or the competence's colour on a screen with `<PageWash skill>`, through `:has` in `tokens.css`). Delete is red. The flag's two colours as tints are `--tint-flag-a` and `--tint-flag-b`.
 - **Two looks, the learner's choice** in Réglages, Apparence, Menu et boutons, « Boutons ronds » (`lib/icon-look.ts`, `data-icon-look` on `<html>`): « Anneau », the default, a thin tinted ring with the circle on hover; « Cercle », the circle always there. Inside a `ControlGroup` capsule neither paints a circle at rest.
-- **No solid colour and no charcoal.** The user: solid fills are "too dark and jarring"; "i like the icon fill colours as fill which are little muted". The main labelled action, `emphasis` (send), selected and open states are a slightly stronger muted circle. The compact menu's current page keeps its fill: it is the model.
+- **No solid colour and no charcoal.** The user: solid fills are "too dark and jarring", and "wherever there were black buttons, we should have made them white". The main labelled action is a white pill with a dark label and only its icon in the tint; `emphasis` (send) is a white circle with its icon in the tint; selected and open states are a slightly stronger muted circle. The compact menu's current page keeps its fill: it is the model.
 - **Motion on change only**: the icon grows a little on hover, the circle gives on press. The bottom row's marks are the drawn `ShelfMark`s (bell swings, envelope opens, profile nods), the tutor's bubble rises, the queue's tick blooms when a job ends. Under reduced motion nothing moves.
 - **The bottom row**: tutor, queue, sound, bell, messages and profile are separate tinted circles taking turns in the flag's two colours, with a lifted shadow. A count is the flag's red, `--mark-badge`, white figures.
 - **Play and pause** are one soft filled mark that folds from the pause's bars into the play triangle (`ui/PlayPauseMark`), in a capsule with no circle at rest (the user picked « B · sans cercle »). Stop is `StopMark`.
