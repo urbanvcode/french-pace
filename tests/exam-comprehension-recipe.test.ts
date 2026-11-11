@@ -12,6 +12,7 @@ import {
   EXAM_COMPREHENSION_RECIPE,
   checkSupports,
   settleGraphCondition,
+  routeDocumentFaults,
   documentsPrompt,
   examComprehensionInputSchema,
   examComprehensionRecipe,
@@ -140,6 +141,39 @@ test("a graph whose stated condition fits no single chart gets its condition fro
   // Charts whose extremes are all shared can't be settled: those go back to the model.
   const tied = { ...off, charts: off.charts.map((chart) => ({ ...chart, values: [10, 10, 10] })) };
   assert.equal(settleGraphCondition(tied), tied);
+});
+
+test("a table written as objects and a list left out cost no repair", async (t) => {
+  const batch = plan(["everyday"]);
+  const made = supports(batch[0]) as Record<string, unknown> & { documents: Record<string, unknown>[] };
+  const loose = { ...made, charts: undefined, documents: [{ ...made.documents[0], kind: "schedule", rows: [{ jour: "lundi", heure: "9 h" }, { jour: "mardi", heure: "10 h" }] }] };
+  const fake = fakeProvider(batch, { units: () => JSON.stringify({ units: [loose] }) });
+  const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
+  assert.deepEqual(fake.log.order, ["units", "questions", "review"]);
+  const [unit] = (await shipped(id)).units;
+  assert.deepEqual(unit.documents[0].rows, [["lundi", "9 h"], ["mardi", "10 h"]]);
+  assert.deepEqual(unit.charts, []);
+});
+
+test("a French error the review quotes from a document goes back to that document, and what's built on it is written again", async (t) => {
+  const batch = plan(["everyday", "everyday"]);
+  const faulty = batch.map(supports).map((unit) => (unit.id === "u2" ? { ...unit, documents: [{ ...unit.documents[0], body: `${POOL} Une équipe de acousticiens viendra.` }] } : unit));
+  const fake = fakeProvider(batch, {
+    units: (_request, call) => JSON.stringify({ units: call === 1 ? faulty : [batch.map(supports)[1]] }),
+    review: (request, call) =>
+      call === 1
+        ? JSON.stringify({ solved: asked(request.prompt).map((id) => ({ id, answer: 0, quote: "x" })), findings: [{ id: "u2q1", code: "french_error", severity: "blocking", quote: "une équipe de acousticiens", reason: "Il faut écrire « d’acousticiens »." }] })
+        : clean(request.prompt),
+  });
+  const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
+  assert.equal(fake.log.units.length, 2, "the document is rewritten");
+  assert.match(fake.log.units[1].prompt, /- u2 : everyday/u);
+  assert.doesNotMatch(fake.log.units[1].prompt, /- u1 : everyday/u);
+  assert.match(fake.log.units[1].prompt, /faute dans le document/u);
+  assert.doesNotMatch((await shipped(id)).units[1].documents[0].body, /de acousticiens/u);
+  // A fault in the question's own wording stays the question's.
+  const own = routeDocumentFaults([{ code: "french_error", severity: "critical", partKey: "questions", path: "u1q1", message: "Faute. (passage : « Question 1 de u1 »)" }], batch.flatMap(questions), faulty);
+  assert.equal(own[0].partKey, "questions");
 });
 
 const isUnits = (request: CompletionRequest) => request.prompt.includes("Écris SEULEMENT les supports");

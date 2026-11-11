@@ -176,18 +176,29 @@ export function graphMatches(unit: Pick<Supports, "charts" | "graphCondition">) 
 const documentKinds = ["note", "email", "notice", "label", "schedule", "article"];
 /** A document kind outside the exam's list (« lettre », « annonce ») becomes the nearest one, so a
  * label costs no repair: articles stay articles, everything else is a notice. */
+/** A table row written as an object ({"jour":"lundi","heure":"9 h"}) becomes its values, in order. */
+const rowOf = (row: unknown) =>
+  row && typeof row === "object" && !Array.isArray(row) ? Object.values(row as Record<string, unknown>).map((cell) => String(cell)) : row;
+
 export function normaliseKinds(units: unknown[]) {
-  return units.map(settleGraphCondition).map((raw) => {
-    const unit = raw as { type?: unknown; documents?: unknown };
-    if (!unit || typeof unit !== "object" || !Array.isArray(unit.documents)) return raw;
-    return {
-      ...unit,
-      documents: unit.documents.map((document: { kind?: unknown }) =>
-        document && typeof document === "object" && !documentKinds.includes(String(document.kind))
-          ? { ...document, kind: /article|presse|press/iu.test(String(document.kind)) || unit.type === "press" ? "article" : "notice" }
-          : document,
-      ),
-    };
+  return units.map((raw) => {
+    const unit = raw as { type?: unknown; documents?: unknown; charts?: unknown };
+    if (!unit || typeof unit !== "object") return raw;
+    // A list the unit has none of may be left out.
+    const filled = { ...unit, documents: unit.documents ?? [], charts: unit.charts ?? [] } as { type?: unknown; documents: unknown; charts: unknown };
+    if (!Array.isArray(filled.documents)) return settleGraphCondition(filled);
+    return settleGraphCondition({
+      ...filled,
+      documents: filled.documents.map((document: { kind?: unknown; rows?: unknown }) => {
+        if (!document || typeof document !== "object") return document;
+        const kind = documentKinds.includes(String(document.kind))
+          ? document.kind
+          : /article|presse|press/iu.test(String(document.kind)) || unit.type === "press"
+            ? "article"
+            : "notice";
+        return { ...document, kind, ...(Array.isArray(document.rows) ? { rows: document.rows.map(rowOf) } : {}) };
+      }),
+    });
   });
 }
 
@@ -478,8 +489,42 @@ export function examQuizItems(questions: unknown[]): QuizItem[] {
   });
 }
 
-export const examReviewPart = (): RecipePart =>
-  questionReviewPart({ read: (output) => examQuizItems((output as QuestionsTry).items), allowedKinds: () => ["choice"] });
+/** The passage a finding quotes, as `questionReviewPart` writes it into the message. */
+const passageOf = (message: string) => /\(passage : « ([\s\S]*) »\)$/u.exec(message)?.[1] ?? "";
+const squash = (text: string) => text.normalize("NFC").replace(/[‘’]/gu, "'").replace(/\s+/gu, " ").trim().toLocaleLowerCase("fr");
+
+/**
+ * A French error the review quotes from a document, and not from the question's own wording, is
+ * the document's to fix: it goes to the documents part for that unit, and what is built from it is
+ * written again. A question repair can't change a document, so the fault would only come back.
+ */
+export function routeDocumentFaults(found: DefectDraft[], questions: unknown[], units: unknown[]): DefectDraft[] {
+  return found.map((defect) => {
+    if (defect.code !== "french_error" || defect.severity !== "critical" || !defect.path) return defect;
+    const passage = squash(passageOf(defect.message));
+    if (passage.length < 4) return defect;
+    const question = questionSchema.safeParse(questions.find((raw) => idOf(raw) === defect.path));
+    if (!question.success) return defect;
+    const own = [question.data.questionFrench, ...Object.values(question.data.options), question.data.explanation, ...Object.values(question.data.distractorNotes)].map(squash).join(" | ");
+    if (own.includes(passage)) return defect;
+    const unitId = unitIdOf(defect.path);
+    const unit = supportsSchema.safeParse(units.find((raw) => idOf(raw) === unitId));
+    const text = unit.success ? squash(unit.data.documents.map((document) => [document.title, document.heading, document.body, ...document.rows.flat()].join(" | ")).join(" | ")) : "";
+    return text.includes(passage) ? { ...defect, partKey: "units", path: unitId, message: `${unitId} : faute dans le document. ${defect.message}` } : defect;
+  });
+}
+
+export const examReviewPart = (): RecipePart => {
+  const review = questionReviewPart({ read: (output) => examQuizItems((output as QuestionsTry).items), allowedKinds: () => ["choice"] });
+  return {
+    ...review,
+    needs: [...(review.needs ?? []), "units"],
+    async run(context) {
+      const found = (await review.run(context)) as DefectDraft[];
+      return routeDocumentFaults(found, (context.deps.questions as QuestionsTry).items, (context.deps.units as UnitsTry).units);
+    },
+  };
+};
 
 // ---------- the recipe ----------
 
