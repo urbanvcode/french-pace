@@ -17,7 +17,7 @@ import TextArea from "@/components/ui/TextArea";
 import TickBloom from "@/components/ui/TickBloom";
 import Toggle from "@/components/ui/Toggle";
 import {
-  AgreementIcon,
+  ConsensusIcon,
   AudioFileIcon,
   BackIcon,
   BySpeakerIcon,
@@ -82,7 +82,7 @@ const SCENARIO_ICONS: Record<string, IconType> = {
   solo: BySpeakerIcon,
   pronunciation: PronunciationIcon,
   hotel: HotelIcon,
-  everyday: AgreementIcon,
+  everyday: ConsensusIcon,
 };
 /** Where an engine runs: the paid cloud voice, Edge's online voices, or this computer. */
 const engineIcon = (id: string): IconType =>
