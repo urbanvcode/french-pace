@@ -24,42 +24,8 @@ import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { matchesLibrarySearch, examFormatLabels } from "@/lib/library-search";
 import { skillColorFor } from "@/lib/skill-appearance";
 
-export type LibraryKind =
-  | "listening"
-  | "reading"
-  | "writing"
-  | "grammar"
-  | "vocabulary"
-  | "speaking"
-  | "daily-french";
-export type LibraryEntity =
-  | "lesson"
-  | "writingPrompt"
-  | "grammarLesson"
-  | "dailyWordSet"
-  | "vocabularyPack"
-  | "speakingPrompt"
-  | "dailyConversation"
-  | "examSet";
-// Exam sets have their own persisted attempts and deletion path.
-export type LibraryItem = {
-  id: string;
-  kind: LibraryKind;
-  entity: LibraryEntity;
-  title: string;
-  typeLabel: string;
-  level: string;
-  date: string;
-  href: string;
-  tags: string[];
-  summary: string;
-  activity: string;
-  activityCount: number;
-  format?: "lesson" | "exam";
-  exam?: string;
-  scope?: string;
-  tasks?: string[];
-};
+import type { LibraryItem, LibraryKind } from "@/lib/library-items";
+export type { LibraryEntity, LibraryItem, LibraryKind } from "@/lib/library-items";
 
 const kinds: { id: LibraryKind; label: string; icon: typeof BookOpen }[] = [
   { id: "listening", label: "Compréhension orale", icon: Headphones },

@@ -110,7 +110,7 @@ test.describe("design 9.1c", () => {
           await expect(page.locator(readySelector).first()).toBeVisible();
           await ready(page, theme);
           if (name === "lessons-library")
-            measures["library card text"] = await contrast(page, ".lesson-library-card-content h3");
+            measures["library card text"] = await contrast(page, "[data-screen=lessons] tbody a");
           if (name === "planifier")
             measures["planner number badge"] = await contrast(page, "[class*=ActivityBoard_number]");
           saveMeasures(theme);

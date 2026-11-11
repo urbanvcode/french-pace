@@ -1,0 +1,155 @@
+/* « Mes leçons » (12.22): a mixed screen, so the flag's colours; tokens only, light and dark from
+ * one rule set. The kinds lead as icon tabs, one glass panel holds the search and the table. */
+.library {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.kinds {
+  max-width: 100%;
+}
+.panel.panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.kbd {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--ink-muted);
+  font-family: inherit;
+  white-space: nowrap;
+}
+.filters,
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.count {
+  margin: 0;
+  padding: 0 var(--space-1);
+  color: var(--ink-muted);
+}
+
+.titleCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cellStack {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cellLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.rowName {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.rowName:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.rowLine,
+.progress,
+.date {
+  color: var(--ink-muted);
+}
+.date {
+  white-space: nowrap;
+}
+/* The kinds take the flag's two colours in turn, as the compact menu's marks do. */
+.shelfIcon {
+  color: var(--tint-flag-a);
+  flex: none;
+}
+.shelfIcon:is(
+  [data-shelf="lessons"],
+  [data-shelf="grammar"],
+  [data-shelf="conversations"]
+) {
+  color: var(--tint-flag-b);
+}
+.rowMore {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.panel tr:hover .rowMore,
+.panel tr:focus-within .rowMore {
+  opacity: 1;
+}
+.panel tr[data-chosen] {
+  background: var(--surface-soft);
+}
+@media (hover: none) {
+  .rowMore {
+    opacity: 1;
+  }
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+.empty > :last-child {
+  color: var(--ink-muted);
+}
+
+/* Narrower, the table keeps what names a row: Suivi goes first, then Genre, Niveau and Date (the
+ * kind and level still read under each title), so it never scrolls sideways. */
+@media (max-width: 900px) {
+  .panel :is(th, td):nth-child(4) {
+    display: none;
+  }
+}
+.narrowOnly {
+  display: none;
+}
+@media (max-width: 640px) {
+  .panel :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5)) {
+    display: none;
+  }
+  .panel :is(th, td):first-child {
+    min-width: 0;
+  }
+  .narrowOnly {
+    display: inline;
+  }
+}
+@media (max-width: 760px) {
+  .panel.panel {
+    padding: var(--space-3);
+  }
+  .kbd {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rowMore {
+    transition: none;
+  }
+}
