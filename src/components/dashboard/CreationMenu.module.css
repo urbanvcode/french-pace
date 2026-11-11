@@ -42,7 +42,7 @@
   background: var(--surface-soft);
 }
 /* Each choice's mark, as in the compact menu: a line icon in a flag colour on a soft circle of it. */
-.mark {
+.option .mark {
   display: grid;
   place-items: center;
   width: var(--control-capsule-icon);
