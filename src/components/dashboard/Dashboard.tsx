@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ControlLink } from "@/components/ui/ControlButton";
 import {
   ChartIcon,
+  GoIcon,
   ConversationIcon,
   MoreIcon,
   RestartIcon,
@@ -180,8 +181,14 @@ export default function Dashboard({
             </ul>
             <div className={s.recentHead}>
               <h2>Dernières séances</h2>
-              <ControlLink href="/progress" variant="quiet" size="row" icon={<ChartIcon size={iconSize.md} />}>
-                Mes progrès
+              <ControlLink
+                href="/progress"
+                variant="quiet"
+                size="row"
+                icon={<GoIcon size={iconSize.md} />}
+                aria-label="Voir tous mes progrès"
+              >
+                Tout voir
               </ControlLink>
             </div>
             {data.recent.length ? (

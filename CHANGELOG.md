@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+27 — 2026-11-11 · Development
+
+- Home, « Mes progrès »: « Dernières séances » is a quiet sub-heading again, sits closer to its list, and the link to the full page reads « Tout voir » like « À la une » instead of repeating « Mes progrès ».
+
 ## 1.7.17+26 — 2026-11-11 · Development
 
 - In dark mode, an open word card no longer turns the page behind it solid dark: the soft frosted backdrop shows again, as in light mode.
