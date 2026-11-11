@@ -63,6 +63,18 @@ test("the queue closes to its summary, by its « Fermer » and by Escape", async
   await page.keyboard.press("Escape");
   await expect(bar).toHaveAttribute("data-expanded", "false");
   await expect(summary).toBeFocused();
+  // A row's details fold first: the first Escape closes them, the next one the queue.
+  await summary.press("Enter");
+  const actions = bar.getByRole("button", { name: /^Actions pour/ }).first();
+  await actions.click();
+  await expect(actions).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(actions).toHaveAttribute("aria-expanded", "false");
+  await expect(actions).toBeFocused();
+  await expect(bar).toHaveAttribute("data-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveAttribute("data-expanded", "false");
+  await expect(summary).toBeFocused();
 });
 
 for (const route of ["/", "/vocabulary", "/grammar", "/settings", "/schedule"])

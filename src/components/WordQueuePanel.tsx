@@ -296,6 +296,14 @@ export default function WordQueuePanel({
           if (event.key !== "Escape" || event.defaultPrevented) return;
           if (!event.currentTarget.contains(event.target as Node)) return;
           event.preventDefault();
+          // A row's details open inside: Escape folds them first, back on their button, and only
+          // closes the queue when nothing in it is open.
+          const unfolded = event.currentTarget.querySelector<HTMLElement>("button[aria-expanded='true']");
+          if (unfolded) {
+            unfolded.click();
+            unfolded.focus({ preventScroll: true });
+            return;
+          }
           closeToSummary();
         }}
       >
