@@ -110,3 +110,21 @@
 .ring {
   flex-shrink: 0;
 }
+/* The bilan's side column (13.9): tighter, the actions stay beside the row's text. */
+.history[data-compact] {
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.history[data-compact] .row {
+  flex-wrap: nowrap;
+  padding: var(--space-3) 0;
+}
+.history[data-compact] .actions {
+  width: auto;
+}
+.history[data-compact] .name {
+  font-size: var(--type-sm);
+}
+.history[data-compact] .tags {
+  gap: var(--space-1);
+}
