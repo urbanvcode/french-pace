@@ -8958,3 +8958,60 @@ From-source has no live run here (it needs the RFI page and the speech worker); 
 **Tests.** `tests/exam-listening-recipe.test.ts`, 11: the separate flag, the review required, the scripts' checks, a clean TCF batch in three calls with only the shown image in the review, a picture dialogue's options, a question repaired alone, an extract written without a script call, the review document, the competency route on `v2` (no audio rendered) and on `legacy` (no job), and from-source on both.
 
 **Final checks after this (`d6d61d5e`, tip `28a6c963` merged, unchanged since).** Typecheck clean, `check:design` 0, `check-green` 0, `npm test` 3,155 tests: 3,154 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npx next build` passes; browser, retries off: the six exam specs 43 passed, 1 skipped (capture only).
+
+### Whole-app speed pass and generation check (2026-11-11, branch `claude/overhaul-speed-pass-22d23d`, cut from `4b8632f7` (1.7.17+16), merged with the tip `f418887d` (1.7.17+17), version left for the manager)
+
+**In plain language.** Every screen was timed on a copy of the learner's real database. Most were already quick (a quarter to a third of a second). The slow ones were Activités, Révision and every activity opened from them: the server worked 0.8 to 1.3 s before sending anything, for the reason Vocabulaire did before 12.9 (it read every saved word's full details to count words per theme). They now answer in about 0.1 s and are usable in about 0.3 s. A word clicked in a story now fills its menu in about 0.3 s instead of 0.9 s, a news story no longer goes through the AI queue to read its saved explanation, and every page stopped reading all 14 MB of saved words for one small list. Word tiles carry only what they show; the full card reads the rest when it opens.
+
+**Method.** The study database copied read-only (SQLite backup API, source `mode=ro`) to `E:\Generation\fp-work\speed-data\study-copy.db` (759 saved words, 14.5 MB of details, 391 planned activities, 241 archived queue rows) and linked as this worktree's `prisma/dev.db`; already on 2.0's schema (`db push`: in sync). A production build in its own folder (`.next-speed`), `next start` on 3116, AI blocked, paid keys blank. The new `scripts/speed/route-timings.mjs` (below) timed 39 screens and 2 clicks: whole-HTML server time and size (`fetch`, median), then Chromium at 1440 px, one cold visit and 3 (before) or 5 (after) warm ones, medians. « Usable »: the heading (or the route's own selector) visible and hydrated, no `LoadingRow` or `Skeleton` left (both now carry `data-loading`). « Settled »: usable and the page's own `/api` requests done (the job bar's and the bell's polls aside). Long tasks are summed as the client's own work. Causes were found with request traces and by timing the handlers' steps in `tsx` on the copy.
+
+**Causes and fixes, worst first.**
+1. **`/flashcards` (Activités, Révision, every player, the report): 0.8 to 1.3 s of server work.** The page read every saved word's `detailsJson` and parsed it once per theme (22 × 14 MB). It now reads only the tags with `json_extract` and counts all themes in one pass, through a shared helper `src/lib/server/saved-word-themes.ts` (`savedWordTags`, `themesOfTags`, `countThemes`) that Vocabulaire now uses too. The helper guards with `json_valid`: one malformed `detailsJson` made SQLite fail the whole query (12.9's query had the same weakness; the new test found it).
+2. **`GET /api/vocabulary/expressions`, on every page with French text: about 200 ms.** It read every saved word's details for `lookupForms`; now only that field, with `json_extract`. Requests made at the same moment (the AI connection check and others) waited behind it on the one SQLite connection.
+3. **A word clicked in a text: 0.9 s to fill its menu.** The click asks for a fresh read of the saved words on purpose (H.1: the menu always reads fresh, as some edits touch no revision), and that stays. The family-preview catalog built from those words is now kept per word by its exact `detailsJson` (`vocabulary-catalog.ts`), so only a changed word is parsed again (90 → 3 ms); with fixes 2 and 5 the menu fills in about 0.3 s.
+4. **Opening a news story: two POSTs through the AI queue (about 260 ms each, and a finished job each time) to read a saved explanation and study pack.** Both routes now answer a saved result before queuing (the same answer as the handler's own cache branch); a miss, a short story still to fetch or a pasted reply go to the queue as before. Story settled 981 → 497 ms.
+5. **The job bar's poll (every 1.8 s, on every page): about 110 ms.** It parsed the 241 archived queue rows (7.9 MB) each time. They're now kept between polls, keyed by a covering-index fingerprint (count and rowids, about 1 ms) and dropped by « Effacer » (`clearOldRows`), the only thing that changes them; a data reset's hard delete changes the fingerprint.
+6. **Word cards load their details on open (the item from 12.19).** The vocabulary page's three tile callers pass `tileWordDetails` (`src/lib/vocabulary-tile.ts`): the fields a tile shows, its highlight forms and `detailsPending`. `WordCard` reads `/api/vocabulary/[id]` when it opens and shows a `LoadingRow` in the card until then, so nothing (enrich, family save, lists) can act on the light copy; a failed read shows the error and tries again on the next open. The other six callers are unchanged. Saved-words HTML 1,166 → 368 KB. Time to usable stayed within this machine's noise (an A/B on the same server, two alternating rounds: 0.49 to 0.61 s with and without), and the card opens in about 0.2 s both ways: its cost is the card's own render (0.45 to 0.58 s of long tasks), not data.
+
+**Before → after** (production, warm medians, ms). The full table with every screen is `E:\Generation\fp-work\speed-logs\table.md`, raw runs `before2.json` and `after2.json` beside it.
+
+| Screen | Server | Usable | Settled |
+|---|---:|---:|---:|
+| Activités | 1128 → 103 | 1431 → 319 | 1767 → 556 |
+| Révision | 1139 → 102 | 1393 → 312 | 1696 → 535 |
+| Players, 6 kinds | 800–1285 → 94–113 | 991–1494 → 309–348 | 1298–1826 → 553–617 |
+| Activity report | 822 → 111 | 1005 → 277 | 1343 → 487 |
+| Easy news story | 13 → 12 | 254 → 268 | 981 → 497 |
+| Word in a story, click | | 372 → 279 (cold 897 → 363) | |
+| Saved words | 166 → 185; HTML 1166 → 368 KB | within noise, 0.45–0.85 s both | |
+| Home, Planifier | 47–49 | 268–288 | 422–753 |
+| Every other screen | 3–128 | 182–495 | 207–569 |
+
+The Vocabulaire tabs fixed in 12.9 (the control) are where 12.9 left them: server 11 to 128 ms, usable 0.36 to 0.46 s.
+
+**Left, and why.**
+- `/api/scheduled-activities` sends all 391 planned activities (920 KB) to home, Planifier and Activités, and Planifier's HTML carries the same days again (1 MB). Server 37 ms and usable within 0.3 s, so the cost is payload and about 250 ms of long tasks; trimming it means checking every consumer.
+- The full word card's render (0.45 to 0.58 s of long tasks on open) and 250 to 400 ms of long tasks on the Activités screens, Essentials, Expressions and the analyser are client rendering in large components; no data fix helps, and all are under budget.
+- A clicked word still reads all saved words fresh (85 ms), by H.1's design; trusting the snapshot would need every edit to bump a revision.
+- No index or schema change was needed.
+
+**The budget check.** `npm run check:speed` (`node scripts/speed/route-timings.mjs --budget`) times every main screen and the two clicks against a production server (`--base`, default `http://127.0.0.1:3116`) on a copy of real data, reads the IDs for pages that need one from `prisma/dev.db` (read only), and fails when a warm median goes over budget: settled 1.5 s for a screen, 2 s for a player or a lesson, 0.8 s for a click, and 0.8 s of server time for the whole HTML. Options: `--only a,b`, `--runs n`, `--out file.json`, `--no-browser`. Every screen is under budget now; before this pass the 9 `/flashcards` screens were over.
+
+**Generation check (free Luna only).** The 8 cells of BASELINE.md §1, one run each, through the live-eval runner on throwaway databases in `fp-work\speed-data\gen` (reports in `fp-work\speed-logs\gen-reports`): Codex CLI `gpt-6-luna`, no fallback, paid keys blank, the Luna lock held 11:35 to 11:55 UTC and released. Every call was `gpt-6-luna` at `medium`.
+
+| Cell | Baseline, 4 Nov | Now | Calls |
+|---|---|---|---|
+| listening/custom/A2 | usable, 154 s | usable, 206 s | 3 → 6 |
+| listening/planned/C1 | usable, 331 s | usable, 282 s | 8 → 7 |
+| listening/link/B2 | usable, 85 s | usable, 122 s | 1 → 3 |
+| reading/planned/B1 | usable, 128 s | usable, 70 s | 5 → 3 |
+| reading/link/A2 | usable, 80 s | usable, 140 s | 1 → 4 |
+| writing/custom/C1 | usable, 28 s | usable, 12 s | 2 → 2 |
+| writing/new-version/B2 | usable, 30 s | usable, 10 s | 2 → 2 |
+| speaking/planned/B1 | **failed** after 6 rounds | usable, 301 s | 6 → 6 |
+
+8 of 8 usable (7 of 8 then). Writing and planned cells are faster, mostly from `medium` reasoning (the baseline ran `high`). No regression in code was found. The link cells are slower by design: since 7.3 the questions come first (2 or 3 `link-questions` calls, 39 to 66 s) so the lesson opens sooner, then the analysis (74 to 83 s, about the baseline's single call). The eval counts every call after the first as a repair and measures only complete time, so it doesn't show the earlier first content. Running the analysis beside the questions would save that time: a design choice for the user. Listening/custom/A2's 3 repair rounds (47 s each) are the model failing the validators, on one sample; the report keeps no reasons. One link review dropped a question as `wrong_key` while its own note said the key was right (in `run-6IGidP`): the model contradicting itself, listed.
+
+**Tests.** New `tests/speed-pass.test.ts` (4): theme counts from the tags equal the old count over the whole details, malformed and non-list tags included; a tile's light details keep what it shows and drop the heavy parts, with the highlight forms; the archived queue rows kept between polls follow « Effacer », a deletion and a new row; the kept family catalog equals a fresh one and follows changes. `tests/easy-news.test.ts` adds: a saved explanation and a saved pack answer an automatic request with no queued job.
+
+**Files.** New: `scripts/speed/route-timings.mjs`, `src/lib/server/saved-word-themes.ts`, `src/lib/vocabulary-tile.ts`, `tests/speed-pass.test.ts`. Changed: `app/flashcards/page.tsx`, `app/vocabulary/page.tsx`, `api/vocabulary/expressions/route.ts`, `api/easy-news/[storyId]/simplification/route.ts` and `study-pack/route.ts`, `lib/ai/old-queue-rows.ts`, `lib/vocabulary-catalog.ts`, `components/vocabulary/WordCard.tsx`, `components/ui/Progress.tsx` (`data-loading` on `LoadingRow` and `Skeleton`), `package.json` (`check:speed`), `tests/easy-news.test.ts`.

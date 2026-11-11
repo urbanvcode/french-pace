@@ -31,6 +31,8 @@ test("the production layout keeps frequency compact and translation beside each 
   ).toBe(true);
   await tile.click({ position: { x: 12, y: 100 } });
   const card = page.locator(".word-card-modern");
+  // A tile's card reads its whole details when it opens (speed pass), so it waits for them first.
+  await expect(card.locator(".lexical-meta-line")).toBeVisible();
   expect(
     await card.locator(".lexical-meta-line .word-frequency-detail").count(),
   ).toBe(1);
