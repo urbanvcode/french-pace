@@ -53,7 +53,8 @@ if (browser) {
   const port = server.address().port;
   await new Promise(resolve => server.close(resolve));
   env.FRENCHPREP_TEST_BASE_URL = `http://127.0.0.1:${port}`;
-  env.FRENCHPREP_NEXT_DIST = '.next-e2e';
+  // Its own build folder, unless the caller names one so two browser runs can go side by side (14.2b).
+  env.FRENCHPREP_NEXT_DIST = process.env.FRENCHPREP_E2E_DIST || '.next-e2e';
   // Turbopack only resolves packages inside its root: use the common parent of the
   // project and its (possibly linked) node_modules.
   const deps = fs.realpathSync('node_modules');
