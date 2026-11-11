@@ -161,6 +161,10 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
   const fileRef = useRef(file);
   fileRef.current = file;
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingMove = useRef<(() => void) | null>(null);
+  const idsNow = useRef<string[]>([]);
+  // Whether more of the question waits below: only then does the body's lower edge fade.
+  const [more, setMore] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const themes = useThemes(open, draft, provider);
@@ -182,6 +186,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
 
   function go(to: string, list: string[]) {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    pendingMove.current = null;
     setDirection(list.indexOf(to) < list.indexOf(question) ? "back" : "forward");
     moved.current = true;
     setQuestion(to);
@@ -190,13 +195,27 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
   /** After a single choice: show it ticked, then move to whatever follows it in the new draft. */
   function advanceFrom(from: string, next: Draft) {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => {
+    const move = () => {
+      advanceTimer.current = null;
+      pendingMove.current = null;
       const ids = [...questionsFor(next, { ...ctxBase, set, pick: set, pickDraft: setDraft }).map((q) => q.id), "recap"];
       const at = ids.indexOf(from);
       setDirection("forward");
       moved.current = true;
       setQuestion(ids[Math.min(at + 1, ids.length - 1)]);
-    }, ADVANCE_MS);
+    };
+    pendingMove.current = move;
+    advanceTimer.current = setTimeout(move, ADVANCE_MS);
+  }
+
+  /** Continuer: a choice already moving on finishes its move now, rather than being cut short. */
+  function forward(next: string) {
+    if (pendingMove.current) {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      pendingMove.current();
+      return;
+    }
+    go(next, idsNow.current);
   }
 
   const ctxBase = {
@@ -310,7 +329,22 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
       setDraft(next);
       setFile(null);
       // The competence is known, so the first question is the next one; /new without one asks it.
-      setQuestion(restored || (detail.chooseSkill ? "skill" : "exam"));
+      // Step 2 means the course is given: the planner's choices are all made, so it opens on the
+      // recap; elsewhere (« Créer un entraînement ciblé ») on the question after the course.
+      const stub = { ...ctxBase, set, pick: set, pickDraft: setDraft, oneField: false };
+      const ids = [...questionsFor(next, stub).map((q) => q.id), "recap"];
+      const afterExam = ids[ids.indexOf("exam") + 1] || "recap";
+      setQuestion(
+        restored && ids.includes(restored)
+          ? restored
+          : detail.step === 2
+            ? detail.origin === "planner"
+              ? "recap"
+              : afterExam
+            : detail.chooseSkill
+              ? "skill"
+              : "exam",
+      );
       setDirection("forward");
       moved.current = false;
       created.reset();
@@ -346,12 +380,28 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
   }, []);
 
+  useEffect(() => {
+    const region = stageRef.current?.closest<HTMLElement>("[role='region']");
+    if (!open || !region) return;
+    const check = () => setMore(region.scrollTop + region.clientHeight < region.scrollHeight - 4);
+    check();
+    region.addEventListener("scroll", check, { passive: true });
+    const observer = new ResizeObserver(check);
+    observer.observe(region);
+    if (stageRef.current) observer.observe(stageRef.current);
+    return () => {
+      region.removeEventListener("scroll", check);
+      observer.disconnect();
+    };
+  }, [open, question]);
+
   if (!open) return null;
 
   const f = facts(draft);
   const skill = draft.skill;
   const list = [...questionsFor(draft, ctx), recapQuestion()];
   const ids = list.map((q) => q.id);
+  idsNow.current = ids;
   const index = Math.max(0, ids.indexOf(question));
   const current = list[index];
   const done = list.slice(0, index);
@@ -457,7 +507,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
               className={s.main}
               disabled={mainDisabled}
               icon={busy ? <LoadingIcon size={iconSize.md} className="spin" /> : onRecap ? <AddIcon size={iconSize.md} /> : <ContinueIcon size={iconSize.md} />}
-              onClick={() => (onRecap ? void created.create() : go(ids[index + 1], ids))}
+              onClick={() => (onRecap ? void created.create() : forward(ids[index + 1]))}
             >
               {busy ? "Création en cours…" : onRecap ? "Créer la séance" : "Continuer"}
             </ControlButton>
@@ -465,7 +515,7 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
         </div>
       }
     >
-      <div className={s.guide} data-skill={skill}>
+      <div className={s.guide} data-creator-skill={skill} data-more={more || undefined}>
         {plannerActivity && (
           <aside className={s.planner} aria-label="Activité du planificateur">
             <PlannerIcon size={iconSize.md} aria-hidden="true" />

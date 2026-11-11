@@ -18,7 +18,10 @@
 }
 .dialog [role="region"] {
   flex: 1;
-  /* Where the body scrolls, its lower edge fades rather than cutting an option in half. */
+}
+/* While more waits below, the body's lower edge fades rather than cutting an option in half; at the
+ * end it reads in full. */
+.dialog:has(.guide[data-more]) [role="region"] {
   mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--space-5)), transparent);
 }
 
