@@ -246,10 +246,10 @@ test.describe("a full library", () => {
     await library(page).getByRole("button", { name: "Filtrer : Niveau" }).click();
     const b1 = page.getByRole("radio", { name: "B1 Seuil" });
     await expect(b1).toBeVisible();
-    await expect(b1.locator("[class*=Badge-module__]")).toHaveText("B1");
+    await expect(b1.locator("[class*=Badge-module__][class*=__badge]")).toHaveText("B1");
     const varied = page.getByRole("radio", { name: "Niveaux variés" });
     await expect(varied).toBeVisible();
-    await expect(varied.locator("[class*=Badge-module__]")).toHaveCount(0);
+    await expect(varied.locator("[class*=Badge-module__][class*=__badge]")).toHaveCount(0);
     await b1.click();
     await expect(library(page).getByRole("button", { name: "Filtrer : Niveau" })).toContainText("Seuil");
   });

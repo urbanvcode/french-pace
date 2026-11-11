@@ -1364,7 +1364,8 @@ for (const skill of ["grammar", "vocabulary", "writing"]) {
       await expect(metadata).toHaveCSS("font-size", "11px");
       await page.evaluate(() => { document.documentElement.dataset.textSize = "large"; });
       await expect(metadata).toHaveCSS("font-size", "12px");
-      await expect(seriesPanel.locator("li strong").first()).toHaveCSS("font-size", "13px");
+      // The title is on the type scale (14.0), so it grows with the text size too: --type-sm is 14px at « large ».
+      await expect(seriesPanel.locator("li strong").first()).toHaveCSS("font-size", "14px");
       await seriesPanel.screenshot({ path: "test-results/writing-series-metadata-size.png" });
       await page.evaluate(() => { document.documentElement.dataset.textSize = "default"; });
     }

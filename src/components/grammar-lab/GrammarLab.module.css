@@ -2342,8 +2342,10 @@
     flex: 1 1 0;
     min-width: 0;
   }
+  /* The three modes take the whole row, and the colour toggle goes below, so no label runs under it. */
   .modes.modes {
     width: 100%;
+    flex-basis: 100%;
   }
 }
 

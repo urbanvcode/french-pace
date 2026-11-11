@@ -10,16 +10,10 @@
   "type": 292,
   "motion": 33
  },
- "/vocabulary (light)": {
-  "colour": 10
- },
  "/grammar/legacy (dark)": {
   "colour": 3
  },
  "/lessons (dark)": {
   "colour": 82
- },
- "/vocabulary (dark)": {
-  "colour": 10
  }
 }
