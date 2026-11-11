@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+32 — 2026-11-11 · Development
+
+- « Mes leçons » is rethought as one library of everything you made or practised: activities, lessons, vocabulary series, grammar lessons, writing prompts, Daily French conversations and exams, in one list on the flag colours.
+- The kinds sit at the top as icon tabs with their counts, in the flag's two colours; the selected one shows its name.
+- The list has sortable columns (Titre, Genre, Niveau, Suivi, Date); on narrower screens the extra columns give way and the kind and level read under each title.
+- One search row: the filters (Compétence, Niveau, Examen, and Étendue on the exams) wait behind a round button, in one row, instead of four rows of chips.
+- Activities now appear in the library: the ones you made on demand, and planned ones you started or had corrected.
+- Deleting asks first with the shared dialog; a round button turns on selection to delete several at once. Planned activities stay in the plan and can't be deleted from here.
+- « / » jumps to the library's search; Ctrl K stays the app-wide search, which the old page's shortcut used to clash with.
+- « Nouvelle leçon » is a white pill with its icon in the flag's blue, no longer a charcoal button.
+
 ## 1.7.17+31 — 2026-11-11 · Development
 
 - After a restart, an activity that was being prepared no longer spins on « Votre progression s’enregistre » for up to 15 minutes: it offers « Réessayer » at once, and its row in « Vos générations » says the server interrupted it.
