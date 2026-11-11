@@ -75,7 +75,7 @@ Two things live in the user's browser storage for `http://127.0.0.1:3000`, and 2
    npx prisma db push
    ```
 
-   `db push`, not `migrate deploy`: the real database records 1 of 9 migrations, so deploy would stop at "table already exists". Expected output: "Your database is now in sync with your Prisma schema." The change is additive: six new empty tables (`GenerationJob`, `GenerationPart`, `LessonPart`, `TutorConversation`, `TutorMessage`, `TutorNote`) and `ScheduledActivityAttempt` rebuilt with one new column `schemaVersion` (default 0), every existing column copied. **If Prisma prints any warning or asks a question, answer no and stop**: that is a no-go. (`Start FrenchPrep.cmd` runs `db push` itself on every start, so this step would also happen there; running it here first shows its output before anything else touches the database.)
+   `db push`, not `migrate deploy`. The real database was always kept in step by the launcher's `db push`: its `_prisma_migrations` holds 1 row (`20261013010000_scheduled_activities`) of 9 folders. Both migrate paths were rehearsed on copies and fail: plain `migrate deploy` stops at the first `CREATE TABLE` (table exists); a baseline (`migrate resolve --applied` for the six older ones) then `deploy` applies `tutor_conversations` and fails on `20261107200000_job_queue_rank` with "no such table: GenerationJob", because **no migration creates `GenerationJob`, `GenerationPart`, `LessonPart` or `schemaVersion`**: the migration folder doesn't describe 2.0's schema. Neither new migration holds a backfill (no `INSERT`/`UPDATE`), so `db push` loses nothing they would have done. Never run `migrate deploy` or `migrate dev` on the real database. Expected output: "Your database is now in sync with your Prisma schema." The change is additive: six new empty tables (`GenerationJob`, `GenerationPart`, `LessonPart`, `TutorConversation`, `TutorMessage`, `TutorNote`) and `ScheduledActivityAttempt` rebuilt with one new column `schemaVersion` (default 0), every existing column copied. **If Prisma prints any warning or asks a question, answer no and stop**: that is a no-go. (`Start FrenchPrep.cmd` runs `db push` itself on every start, so this step would also happen there; running it here first shows its output before anything else touches the database. Rehearsed both ways: the launcher alone took the pre-upgrade copy to 2.0 with the same result, and every later start reports "already in sync".)
 
 7. **Prove nothing was lost** (rehearsal: 1 s).
 
@@ -101,7 +101,7 @@ Two things live in the user's browser storage for `http://127.0.0.1:3000`, and 2
 
 9. **No build in the study folder.** The user runs the dev server (`Start FrenchPrep.cmd`), which doesn't need one, and the blocked-AI production build and typecheck were proven on the identical tree in the rehearsal. A build there would also rewrite `next-env.d.ts`. If the commit differs from the rehearsed one in code, rerun the rehearsal instead.
 
-10. **Start and look.** The user starts `Start FrenchPrep.cmd` and opens `http://127.0.0.1:3000` in their usual browser (P6). Ten minutes, no AI needed:
+10. **Start with `Start FrenchPrep.cmd` as usual.** Nothing else is needed: no install (`node_modules` exists, so the launcher skips `npm install`, and it already matches), the client is generated, `.env.local` is read as before, `node-lefff` and the dev build folder need nothing. Rehearsed with the launcher itself on the clone (only `PORT=3120` set, which `next dev` honours; the launcher's own messages still say 3000): first start on the pre-upgrade copy 20 s to the home page, second start 13 s with "already in sync", every page 200. `Stop FrenchPrep.cmd` stops it (see "The launcher" below). Then the user opens `http://127.0.0.1:3000` in their usual browser (P6). Ten minutes, no AI needed:
     1. Home: today's plan (6 activities on 11 Nov), the word of the day, "mots à revoir", the session total.
     2. Planifier: the real plan (TCF Canada B2, 5 Oct → 7 Jan 2027, about 53 h validated on 11 Nov); open a past day.
     3. Activités: open one finished listening activity (its audio plays), one reading result, one writing with its evaluation, one speaking scene.
@@ -143,10 +143,19 @@ What is lost on a way back: everything studied, saved or generated in 2.0 after 
    ```
 
    It refuses if the app is running, a `-wal`/`-journal` file exists, `$Backup` has no valid manifest, `backup.db` no longer matches the checksum taken at backup time, or the backup came from another folder. It renames the current database to `prisma\dev.db.before-restore-<time>` (never deletes it), copies the backup in, verifies every row against the snapshot, then puts back any data file that is missing or differs (newer files stay). `.env.local` is left alone unless `-RestoreSettings`. Pass: `RESTORE OK`.
-4. Client for the old schema (rehearsal: 2 s): `npx prisma generate`. No install: the packages are the same.
-5. The user starts `Start FrenchPrep.cmd`. Its `db push` reports "already in sync" (rehearsed). The rehearsal's old app showed the same figures as before the switch (91 sessions, 759 words, 53 h 40, 6 activities today, 73 to catch up).
+4. Client for the old schema (rehearsal: 2 s): `npx prisma generate`. No reinstall: the installed packages are exactly those of 1.7.10's lockfile too (the two lockfiles resolve the same versions), so `node_modules` stays as it is.
+5. **Start with `Start FrenchPrep.cmd` as usual.** The old launcher's `db push` of the old schema against the restored backup reports "The database is already in sync" (rehearsed with the old launcher itself: 1.7.10 up in 19 s). The rehearsal's old app showed the same figures as before the switch (91 sessions, 759 words, 53 h 40, 6 activities today, 73 to catch up).
 
 To re-switch later after a way back: same steps from the top with a new dated backup.
+
+## The launcher (`Start FrenchPrep.cmd` / `Stop FrenchPrep.cmd`)
+
+`scripts/start-frenchprep.ps1` runs `npm install` only when `node_modules` is missing, then `npx prisma db push` on **every** start, then `npm run dev` (port 3000). It was identical on `main` and 2.0 until this chunk, which changes two things on the 2.0 side (they arrive with the merge, so the first 2.0 start already uses them):
+
+- **Start: `db push` can no longer ask.** Prisma only prompts when its input is a terminal and no CI variable is set; the launcher now sets `CI=1` around that one command (and restores it). A change that would lose data now stops with the list of what would be lost and "Database setup stopped and nothing was changed…", the window stays open, and the app doesn't start. Before, the same case asked "Do you want to ignore the warning(s)?" in the window, where "y" drops the data. Rehearsed: a copy with an extra table holding a row; the launcher stopped and the row survived.
+- **Stop: a fallback when the port can't be seen.** The stop script finds the app by its listener on port 3000. In this machine's agent shells `Get-NetTCPConnection` and `netstat` don't show listeners at all, so it reported "not running" while the app ran; whether the user's own windows see them is unknown (the user has used it daily). When no listener is found, it now stops the node processes started from this folder's own `node_modules` or `.next*` folders (never another checkout, nor a worktree inside it). Rehearsed: it stopped exactly the clone's 3 processes and left the other sessions' servers (3100 review, the fixes desk) running.
+
+The 1.7.10 launcher, used after a way back, keeps its old behaviour; on the restored backup its `db push` has nothing to change, so it never asks.
 
 ## Timings in the rehearsal
 
@@ -175,7 +184,10 @@ Folder: `E:\Generation\fp-work\rehearsal` (clone `app`, database copies `db`, ba
 - **Way back:** clone reset to `v1.7.10`, restore script, old `generate` and `db push` ("already in sync"), old dev server on the copy: same figures as 2.0 showed, every page 200.
 - **Old app on the 2.0 database:** its `db push` refuses (drop of six tables and `schemaVersion`). Hence the full restore above.
 
-Not verified: the user's real browser storage (AI choice and tutor history, tested with synthetic values only), real AI calls, audio generation, Start FrenchPrep itself (the commands it runs were run one by one), and the switch on the live folder.
+- **Migrate paths:** plain `migrate deploy` and baseline + `deploy` both fail on copies (see step 6); `db push` is the only path, and it also repairs the half-migrated copy the baseline path leaves.
+- **Launcher:** the real `start-frenchprep.ps1` on the clone (only `PORT=3120`) upgraded the pre-upgrade copy by itself, then a second start was a no-op; the 1.7.10 launcher on the restored backup was a no-op too. Stop: see "The launcher".
+
+Not verified: the user's real browser storage (AI choice and tutor history, tested with synthetic values only), real AI calls, audio generation, whether `Get-NetTCPConnection` sees port 3000 in the user's own windows, the launcher's port-3000 already-running branch and its browser opening, and the switch on the live folder.
 
 | Table (11 Nov) | Before | After schema | Content |
 |---|---|---|---|

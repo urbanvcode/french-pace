@@ -1,7 +1,20 @@
 $ErrorActionPreference = "Stop"
+$projectRoot = Split-Path -Parent $PSScriptRoot
 $connections = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
 if (-not $connections) {
-  Write-Host "FrenchPrep is not running on port 3000." -ForegroundColor Yellow
+  # Some shells can't see listening ports. Then stop the node processes running from this folder
+  # itself (its node_modules or build folder), never another checkout or a worktree inside it.
+  $own = @("$projectRoot\node_modules\", "$projectRoot\.next")
+  $nodes = Get-CimInstance Win32_Process -Filter "name='node.exe'" | Where-Object {
+    $line = $_.CommandLine
+    $line -and ($own | Where-Object { $line.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+  }
+  if (-not $nodes) {
+    Write-Host "FrenchPrep is not running on port 3000." -ForegroundColor Yellow
+    exit 0
+  }
+  foreach ($node in $nodes) { Stop-Process -Id $node.ProcessId -Force -ErrorAction SilentlyContinue }
+  Write-Host "FrenchPrep stopped successfully ($(@($nodes).Count) process(es) from $projectRoot)." -ForegroundColor Green
   exit 0
 }
 $processIds = $connections | Select-Object -ExpandProperty OwningProcess -Unique
