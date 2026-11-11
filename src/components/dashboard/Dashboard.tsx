@@ -5,7 +5,6 @@ import {
   ChartIcon,
   GoIcon,
   ConversationIcon,
-  MoreIcon,
   RestartIcon,
   RevisionIcon,
   WordIcon,
@@ -14,6 +13,8 @@ import {
 import PageWash from "@/components/ui/PageWash";
 import SectionHeading, { RowMark } from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { sessionMark } from "@/components/progress/session-mark";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import type { DashboardDiscoveries } from "@/lib/dashboard-discoveries";
 import TodayPlanCard from "./TodayPlanCard";
@@ -55,6 +56,11 @@ export default function Dashboard({
     day: "numeric",
     month: "long",
   }).format(date);
+  const totals: Array<{ label: string; value: number; href?: string }> = [
+    { label: "Mots enregistrés", value: data.savedWords, href: "/vocabulary" },
+    ...data.activityTotals.map((item) => ({ label: item.label, value: item.count })),
+    { label: "Leçons de grammaire", value: data.grammarLessons, href: "/grammar" },
+  ];
   return (
     <div className={`home-dashboard ${s.dashboard}`}>
       <PageWash />
@@ -149,66 +155,68 @@ export default function Dashboard({
         as="section"
         material="panel"
         padding="none"
-        className={`${s.panel} ${s.foldPanel} motion-enter`}
+        className={`${s.panel} ${s.progressPanel} motion-enter`}
         style={{ "--motion-order": 11 } as CSSProperties}
         aria-label="Statistiques d’apprentissage"
       >
-        <details className={s.fold}>
-          <summary>
-            <MoreIcon size={iconSize.md} />
+        <div className={s.newsHead}>
+          <span className={s.headWithNote}>
             <SectionHeading as="span" icon={ChartIcon} tone="flag-1">
               Mes progrès
             </SectionHeading>
-            <small>{data.completedTotal} séances terminées au total</small>
-          </summary>
-          <div className={`${s.foldBody} motion-enter`}>
-            <ul className={s.totals}>
-              <li>
-                <Link href="/vocabulary">
-                  <strong>{data.savedWords}</strong> Mots enregistrés
-                </Link>
+            <small className={s.headNote}>{data.completedTotal} séances terminées au total</small>
+          </span>
+          <ControlLink
+            href="/progress"
+            variant="quiet"
+            size="row"
+            icon={<GoIcon size={iconSize.md} />}
+            aria-label="Voir tous mes progrès"
+          >
+            Tout voir
+          </ControlLink>
+        </div>
+        <div className={s.progressBody}>
+          <ul className={s.totals} aria-label="Au total">
+            {totals.map((item) => (
+              <li key={item.label}>
+                {item.href ? (
+                  <SurfaceButton href={item.href} className={`${s.total} motion-lift`} data-whole-row>
+                    <strong>{item.value}</strong>
+                    <span>{item.label}</span>
+                  </SurfaceButton>
+                ) : (
+                  <span className={s.total}>
+                    <strong>{item.value}</strong>
+                    <span>{item.label}</span>
+                  </span>
+                )}
               </li>
-              {data.activityTotals.map((item) => (
-                <li key={item.kind}>
-                  <strong>{item.count}</strong> <span>{item.label}</span>
-                </li>
-              ))}
-              <li>
-                <Link href="/grammar">
-                  <strong>{data.grammarLessons}</strong> Leçons de grammaire
-                </Link>
-              </li>
-            </ul>
-            <div className={s.recentHead}>
-              <h2>Dernières séances</h2>
-              <ControlLink
-                href="/progress"
-                variant="quiet"
-                size="row"
-                icon={<GoIcon size={iconSize.md} />}
-                aria-label="Voir tous mes progrès"
-              >
-                Tout voir
-              </ControlLink>
-            </div>
-            {data.recent.length ? (
-              <ul className={s.recent}>
-                {data.recent.slice(0, 3).map((item) => (
-                  <li key={item.id} className={`${s.row} motion-lift`}>
-                    <Link className={s.rowLink} href={item.href}>
-                      {item.title}
-                    </Link>
-                    <small>
-                      {item.label} · <time dateTime={item.occurredAt}>{formatActivityDate(item.occurredAt)}</time>
-                    </small>
+            ))}
+          </ul>
+          {data.recent.length ? (
+            <ul className={s.recent} aria-label="Dernières séances">
+              {data.recent.slice(0, 3).map((item) => {
+                const mark = sessionMark(item);
+                return (
+                  <li key={item.id} className={`${s.row} ${s.recentRow} motion-lift`}>
+                    <RowMark icon={mark.icon} tone={mark.tone} />
+                    <span className={s.recentText}>
+                      <Link className={s.rowLink} href={item.href}>
+                        {item.title}
+                      </Link>
+                      <small>
+                        {item.label} · <time dateTime={item.occurredAt}>{formatActivityDate(item.occurredAt)}</time>
+                      </small>
+                    </span>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={s.note}>Vos séances enregistrées apparaîtront ici.</p>
-            )}
-          </div>
-        </details>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className={`${s.note} ${s.recentEmpty}`}>Vos séances enregistrées apparaîtront ici.</p>
+          )}
+        </div>
       </Surface>
 
       <nav className={s.ways} aria-label="Aller à">

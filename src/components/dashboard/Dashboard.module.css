@@ -382,8 +382,7 @@
   line-height: 1.4;
   color: var(--ink-muted);
 }
-.newsHead,
-.recentHead {
+.newsHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -500,72 +499,71 @@
   gap: var(--space-2);
 }
 
-/* Mes progrès: one folded strip. */
-.panel.foldPanel {
-  padding: var(--space-4) var(--space-5);
+/* Mes progrès: the totals as number tiles on the left, the last three sessions with their marks on
+ * the right; « Tout voir » opens the full page. */
+.panel.progressPanel {
+  padding: var(--space-5) var(--space-6);
 }
-.fold > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  cursor: pointer;
-  list-style: none;
-}
-.fold > summary::-webkit-details-marker {
-  display: none;
-}
-.fold > summary > svg {
-  color: var(--ink-muted);
-  transition: transform var(--motion-base) var(--motion-ease);
-}
-.fold[open] > summary > svg {
-  transform: rotate(90deg);
-}
-.fold > summary small {
-  margin-left: auto;
-  font-size: var(--type-xs);
-  color: var(--ink-muted);
-}
-.foldBody {
+.progressBody {
   display: grid;
-  gap: var(--space-4);
-  padding-top: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5) var(--space-6);
+  margin-top: var(--space-4);
 }
 .totals {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-5);
+  align-content: start;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
 }
-.totals a {
-  color: inherit;
+.totals > li {
+  display: grid;
+  min-width: 0;
+}
+.total {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface-strong) 30%, transparent);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.3;
+  text-align: left;
   text-decoration: none;
 }
-.totals a:hover {
+a.total:hover {
+  background: color-mix(in srgb, var(--surface-strong) 55%, transparent);
   color: var(--ink);
 }
-.totals strong {
+.total strong {
   color: var(--ink);
-  font-size: var(--type-lg);
+  font-size: var(--type-xl);
   font-weight: 600;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-/* Tripled so the global h2 letter-spacing and the legacy dark rule that paints headings in --ink
- * (globals.css) don't override the quiet sub-heading. */
-.recentHead.recentHead.recentHead h2 {
+/* The sessions sit beside the tiles, a hairline between the two. */
+.progressBody > .recent,
+.progressBody > .recentEmpty {
   margin: 0;
-  color: var(--ink-muted);
-  font-size: var(--type-sm);
-  font-weight: 600;
-  letter-spacing: normal;
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--line);
 }
-/* The rows' own padding already spaces the list from its heading. */
-.foldBody > .recent {
-  margin-top: calc(-1 * var(--space-2));
+.recentRow {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-3);
+}
+.recentText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
 }
 .ways {
   display: flex;
@@ -592,6 +590,14 @@
   .word {
     order: 2;
   }
+  .progressBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .progressBody > .recent,
+  .progressBody > .recentEmpty {
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 @media (max-width: 600px) {
   .panel.panel {
@@ -605,7 +611,7 @@
   }
   .panel.nudge,
   .panel.resume,
-  .panel.foldPanel {
+  .panel.progressPanel {
     padding: var(--space-4);
   }
   .definition {
@@ -614,8 +620,5 @@
   }
   .example {
     font-size: var(--type-base);
-  }
-  .totals {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -134,12 +134,11 @@ test("homepage keeps the programme and review actionable at desktop and mobile s
   await expect(
     home.getByRole("region", { name: "Programme du jour" }),
   ).toBeVisible();
-  // 12.12: free practice is now the review panel and the links at the foot, and the latest
-  // sessions sit in the folded « Mes progrès » strip.
+  // 12.12: free practice is now the review panel and the links at the foot; the latest sessions
+  // sit beside the totals in the « Mes progrès » panel (1.7.17+28, always open).
   await expect(home.getByRole("region", { name: "Mots à revoir" })).toBeVisible();
-  await home.getByText("Mes progrès", { exact: true }).first().click();
   await expect(
-    home.getByRole("heading", { name: "Dernières séances" }),
+    home.getByRole("list", { name: "Dernières séances" }),
   ).toBeVisible();
   await expect(home.getByText("Aucune séance en attente")).toHaveCount(0);
   await expect(
@@ -257,8 +256,6 @@ test("dashboard presents saved grammar lessons separately and combines activity 
   const stats = page.getByRole("region", {
     name: "Statistiques d’apprentissage",
   });
-  // 12.12: the totals are in the folded strip, so it opens first.
-  await stats.locator("summary").click();
   const grammar = stats.getByRole("link", { name: /Leçons de grammaire/ });
   await expect(grammar.locator("strong")).toHaveText(String(grammarCount));
   await expect(
@@ -374,8 +371,7 @@ test.describe("home states", () => {
     await expect(plan.getByRole("progressbar")).toHaveCount(0);
     const words = page.getByRole("region", { name: "Le mot du jour" });
     await expect(words.getByRole("link", { name: "Ajouter des mots" })).toHaveAttribute("href", "/vocabulary");
-    // 12.12: the latest sessions are inside the folded « Mes progrès » strip.
-    await page.getByRole("region", { name: "Statistiques d’apprentissage" }).locator("summary").click();
+    // The latest sessions sit in the « Mes progrès » panel, always open.
     await expect(page.getByText("Vos séances enregistrées apparaîtront ici.")).toBeVisible();
   });
 
@@ -656,10 +652,6 @@ test.describe("home readability", () => {
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expectConformance(page, [".home-dashboard"], [
         { name: "home" },
-        {
-          name: "Mes progrès open",
-          open: (page) => page.locator(".home-dashboard summary").click(),
-        },
       ]);
     });
 

@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+28 — 2026-11-11 · Development
+
+- Home, « Mes progrès » rethought: always open, the six totals as number tiles on the left (words and grammar open their pages), the last three sessions on the right with their activity's mark, and « Tout voir » for the full page.
+
 ## 1.7.17+27 — 2026-11-11 · Development
 
 - Home, « Mes progrès »: « Dernières séances » is a quiet sub-heading again, sits closer to its list, and the link to the full page reads « Tout voir » like « À la une » instead of repeating « Mes progrès ».
