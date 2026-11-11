@@ -21451,12 +21451,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   }
 }
 
-/* Modern, Graphical Word Popover Menu */
-
-.global-word-menu{
-  max-height: min(650px, 85dvh);
-  overflow-y: auto;
-}
 
 
 
@@ -34404,11 +34398,6 @@ html[data-theme="dark"] .correction-original-text .keyword-highlight {
 }
 
 /* Keep the floating word card on one intentional dark surface. */
-html[data-theme="dark"] .global-word-menu{
-  background: var(--soft) !important;
-  background-image: none !important;
-  color: var(--ink) !important;
-}
 
 
 
@@ -34547,10 +34536,6 @@ html[data-theme="dark"] .dictionary-filter-toggle input:checked + span {
   border-color: var(--green-strong) !important;
 }
 
-/* The floating dictionary card is a popover, not an accented selection. */
-.global-word-menu{
-  border-color: var(--line) !important;
-}
 
 /* Icon tiles should read as soft surfaces, not heavy outlines. */
 .lesson-library-stat-icon,

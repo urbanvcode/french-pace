@@ -7,6 +7,9 @@
  * Two layouts share these rules: data-style="focus" (the default) and "classic" (Réglages). */
 .menu.menu {
   --card-tint: var(--action-tone);
+  /* Fills mixed from the ink, so rows and tiles show on the frost in light and dark alike. */
+  --card-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --card-fill-strong: color-mix(in srgb, var(--ink) 11%, transparent);
   --control-tint: var(--card-tint);
   --card-pad: var(--space-4);
   position: fixed;
@@ -313,7 +316,7 @@
   width: 70%;
   height: 9px;
   border-radius: var(--r-xs);
-  background: var(--surface-strong);
+  background: var(--card-fill-strong);
 }
 .cardSkeleton i:first-of-type {
   width: 50%;
@@ -342,14 +345,14 @@
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
-  background: var(--surface-soft);
+  background: var(--card-fill);
   color: var(--ink);
   font-size: var(--type-sm);
   font-weight: 550;
   transition: background var(--motion-fast) var(--motion-ease);
 }
 .part.part:is(:hover, :focus-visible) {
-  background: var(--surface-strong);
+  background: var(--card-fill-strong);
 }
 
 /* Actions. Classic: one list of rows. Focus: AI rows, then round tiles, then « Ajouter ». */
@@ -378,7 +381,7 @@
   transition: background var(--motion-fast) var(--motion-ease);
 }
 .actions > :is(button, a):not(:global(.word-collection-action)):is(:hover, :focus-visible) {
-  background: var(--surface-soft);
+  background: var(--card-fill);
 }
 .actions > :is(button, a):not(:global(.word-collection-action)) > svg {
   flex-shrink: 0;
@@ -422,12 +425,12 @@
   order: 1;
   min-height: 42px;
   border-radius: var(--r-md);
-  background: var(--surface-soft);
+  background: var(--card-fill);
 }
 .menu[data-style="focus"]
   .actions
   > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"], [data-word-match]):is(:hover, :focus-visible) {
-  background: var(--surface-strong);
+  background: var(--card-fill-strong);
 }
 .menu[data-style="focus"] .actions > [data-word-action="verify"]:disabled > svg {
   color: color-mix(in srgb, var(--card-tint) 75%, var(--ink));
@@ -462,7 +465,7 @@
   height: var(--icon-md);
   padding: var(--space-3);
   border-radius: var(--r-circle);
-  background: var(--surface-soft);
+  background: var(--card-fill);
   color: var(--ink);
   transition:
     background var(--motion-fast) var(--motion-ease),
@@ -478,7 +481,7 @@
   .actions
   > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible)
   > svg {
-  background: var(--surface-strong);
+  background: var(--card-fill-strong);
   transform: translateY(calc(-1 * var(--motion-lift)));
 }
 /* « Ajouter »: the card's own action, tinted with the host's colour, never charcoal. */
