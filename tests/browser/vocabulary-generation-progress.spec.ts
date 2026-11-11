@@ -84,7 +84,16 @@ test("series progress is a popup, counts prepared roots, and resumes after an AP
   await expect(dialog).toContainText("Préparation interrompue");
   await expect(dialog).not.toContainText("En attente de votre réponse IA");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(centeringError).toBeLessThan(2);
+  // On a phone every popup starts below the shelf's top strip (12.1), so it is centred across and
+  // kept on screen, not centred down.
+  await expect.poll(() => dialog.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return Math.abs(box.x + box.width / 2 - innerWidth / 2);
+  })).toBeLessThan(2);
+  expect(await dialog.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= innerHeight;
+  })).toBe(true);
   expect(
     await dialog.evaluate(
       (element) => element.scrollWidth > element.clientWidth,
