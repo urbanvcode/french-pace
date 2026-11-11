@@ -70,6 +70,13 @@ export type QuizSessionConfig<Q, A, G, R> = {
    * no second try, and it can't hold up the end. One already graded still shows its correction.
    */
   readOnly?: (question: Q) => boolean;
+  /**
+   * A paced exam, such as listening (13.7): `hold` stops answering and moving while the screen's own
+   * step runs (an audio heard once), `forwardOnly` allows only the next question while the attempt is
+   * open, and `beforeNext` runs the screen's step to go on, such as the server's advance; it resolves
+   * false to stay. Reading a finished attempt moves freely.
+   */
+  pace?: { hold?: boolean; forwardOnly?: boolean; beforeNext?: (index: number) => Promise<boolean> };
 } & (
   | { mode: "review"; adapter: Pick<QuizAdapter<Q, A, G, R>, "load"> }
   | { mode: "practice-immediate"; adapter: QuizAdapter<Q, A, G, R> }
@@ -113,6 +120,8 @@ export type QuizState<Q, A, G, R> = {
   /** The question whose grading failed; its answer is still held. */
   gradeFailed: string | null;
   finishFailed: boolean;
+  /** A paced move waiting for the screen's step (`pace.beforeNext`). */
+  advancing: boolean;
   notice: QuizNotice;
   result: R | null;
 };
@@ -132,6 +141,7 @@ const initialState = <Q, A, G, R>(): QuizState<Q, A, G, R> => ({
   grading: null,
   gradeFailed: null,
   finishFailed: false,
+  advancing: false,
   notice: null,
   result: null,
 });
@@ -159,6 +169,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
   let dirty = false;
   let finishing = false;
   let gradeRunning = false;
+  let advancing = false;
 
   const set = (patch: Partial<QuizState<Q, A, G, R>>) => {
     state = { ...state, ...patch };
@@ -272,8 +283,10 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
   }
 
   /* ---- Answering ---- */
+  const held = () => state.phase === "active" && Boolean(config.pace?.hold);
   const canEdit = (questionId: string) =>
     state.phase === "active" &&
+    !held() &&
     mode() !== "review" &&
     state.grading !== questionId &&
     !state.grades[questionId];
@@ -303,11 +316,31 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
   }
 
   /* ---- Moving ---- */
+  const go = (index: number) => {
+    set({ index, direction: index > state.index ? 1 : -1, notice: null });
+    requestSave();
+  };
+
   function moveTo(index: number) {
     if (state.phase !== "active" && state.phase !== "reviewing") return;
     if (index < 0 || index >= state.questions.length || index === state.index) return;
-    set({ index, direction: index > state.index ? 1 : -1, notice: null });
-    requestSave();
+    const pace = state.phase === "active" ? config.pace : undefined;
+    if (!pace) return go(index);
+    if (pace.hold || advancing) return;
+    if (pace.forwardOnly && index !== state.index + 1) return;
+    if (!pace.beforeNext) return go(index);
+    advancing = true;
+    set({ advancing: true, notice: null });
+    void pace
+      .beforeNext(index)
+      .then((ok) => {
+        if (ok && state.phase === "active") go(index);
+      })
+      .catch(() => {})
+      .finally(() => {
+        advancing = false;
+        set({ advancing: false });
+      });
   }
 
   /* ---- Grading one question (`practice-immediate`) ---- */
@@ -453,6 +486,8 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       };
     },
     doneCount: () => state.questions.length - missing().length,
+    /** Moving is one way only now: a paced exam's open attempt. */
+    forwardOnly: () => state.phase === "active" && Boolean(config.pace?.forwardOnly),
     isDone,
     mayRetry,
     hasAnswer: (question: Q) => isAnswered(question, state.answers[question.id]),
@@ -464,6 +499,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
       if (state.phase === "reviewing") return last ? "exit" : "next";
       if (state.phase === "finishing") return "finish";
       if (state.phase !== "active") return "none";
+      if (held()) return "none";
       if (mode() === "practice-immediate" && !state.grades[question.id] && !isReadOnly(question)) return "check";
       if (config.solo) return "none";
       return last || !missing().length ? "finish" : "next";

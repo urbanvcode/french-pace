@@ -621,3 +621,72 @@ test("a quiz inside a popup keeps its keys there; another popup over the quiz st
   assert.equal(quizKeyIntent({ key: "2", target: inside(other) }, () => true, holds), null);
   assert.equal(quizKeyIntent({ key: "2", target: inside(holder) }, () => true), null);
 });
+
+/* ---- A paced exam (13.7): listening holds answers during the audio and only moves forward ---- */
+
+async function openPaced(pace: NonNullable<QuizSessionConfig<Q, number, G, R>["pace"]>) {
+  const { adapter } = fakeAdapter();
+  const config = { mode: "exam", adapter, pace } as QuizSessionConfig<Q, number, G, R>;
+  const session = createQuizSession<Q, number, G, R>(config);
+  await session.load();
+  return { session, config };
+}
+
+test("pace.hold: no answer and no move while the screen's step runs, and no main button", async () => {
+  const { session, config } = await openPaced({ hold: true, forwardOnly: true });
+  session.answer("a", 1);
+  assert.equal(session.getState().answers.a, undefined, "answers wait during the audio");
+  assert.equal(session.view("a").locked, true);
+  assert.equal(session.primaryAction(), "none");
+  session.moveTo(1);
+  assert.equal(session.getState().index, 0);
+  session.updateConfig({ ...config, pace: { forwardOnly: true } });
+  session.answer("a", 1);
+  assert.equal(session.getState().answers.a, 1, "answers open once the hold ends");
+  assert.equal(session.primaryAction(), "next");
+});
+
+test("pace.forwardOnly: only the next question, never back or a jump, while open; free once finished", async () => {
+  const { session } = await openPaced({ forwardOnly: true });
+  assert.equal(session.forwardOnly(), true);
+  session.moveTo(2);
+  assert.equal(session.getState().index, 0, "no jump ahead");
+  session.moveTo(1);
+  assert.equal(session.getState().index, 1);
+  session.moveTo(0);
+  assert.equal(session.getState().index, 1, "no way back");
+  await session.finish();
+  session.startReview("a");
+  assert.equal(session.forwardOnly(), false);
+  session.moveTo(2);
+  assert.equal(session.getState().index, 2, "a finished attempt reads freely");
+});
+
+test("pace.beforeNext: the move waits for the screen's step, stays when it says no, and ignores a double press", async () => {
+  const gate = deferred<boolean>();
+  let calls = 0;
+  const { session } = await openPaced({
+    forwardOnly: true,
+    beforeNext: async () => {
+      calls += 1;
+      return gate.promise;
+    },
+  });
+  session.moveTo(1);
+  session.moveTo(1);
+  assert.equal(calls, 1, "a second press while the step runs does nothing");
+  assert.equal(session.getState().advancing, true);
+  assert.equal(session.getState().index, 0);
+  gate.resolve(true);
+  await settle();
+  await settle();
+  assert.equal(session.getState().index, 1);
+  assert.equal(session.getState().advancing, false);
+
+  const { session: staying } = await openPaced({ forwardOnly: true, beforeNext: async () => false });
+  staying.moveTo(1);
+  await settle();
+  await settle();
+  assert.equal(staying.getState().index, 0, "the screen kept the question");
+  assert.equal(staying.getState().advancing, false);
+});

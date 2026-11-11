@@ -1,0 +1,679 @@
+/* The exam players (13.7, 13.8): one column like an exam sheet over the competence's wash, with
+ * frosted panels. Tokens only, so light, dark and « glass off » come from one rule set. */
+.screen {
+  --control-tint: var(--exam-skill);
+  --choice-accent: var(--exam-skill);
+  --choice-accent-fill: color-mix(in srgb, var(--exam-skill) 9%, var(--surface-card));
+  --choice-on-accent: var(--surface-card);
+  --exam-skill: var(--skill-reading);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 860px;
+  min-width: 0;
+  margin-inline: auto;
+}
+.screen[data-skill="listening"] {
+  --exam-skill: var(--skill-listening);
+}
+.screen[data-skill="writing"] {
+  --exam-skill: var(--skill-writing);
+}
+.screen[data-skill="speaking"] {
+  --exam-skill: var(--skill-speaking);
+}
+.wide {
+  max-width: 1180px;
+}
+.back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pageHead {
+  display: grid;
+  gap: var(--space-2);
+}
+.pageHead h1 {
+  margin: 0;
+  color: var(--ink);
+}
+.kicker,
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kicker > :last-child {
+  color: var(--ink);
+}
+.panel.panel {
+  min-width: 0;
+  border-radius: var(--r-xl);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--state-warn-soft);
+}
+.alert > :nth-child(2) {
+  flex: 1;
+  min-width: 200px;
+  color: var(--ink);
+}
+.alertIcon {
+  flex: none;
+  color: var(--state-warn-ink);
+}
+
+/* « Préparer votre session »: the facts beside the choice. */
+.briefing.briefing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--space-6);
+  padding: var(--space-6);
+}
+.briefFacts,
+.briefChoice {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+.briefFacts h2 {
+  margin: 0;
+}
+.factList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.factList li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.factIcon {
+  display: inline-flex;
+  flex: none;
+  padding-top: var(--space-1);
+  color: var(--exam-skill);
+}
+
+/* The sheet: the shared quiz, with the document above its question. */
+.sheet.sheet {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+.sessionLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.sessionLine > :first-child {
+  color: var(--ink);
+}
+.sheetQuestion {
+  display: grid;
+  gap: var(--space-5);
+}
+.sheetDoc {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.docs,
+.docGrid {
+  display: grid;
+  gap: var(--space-5);
+}
+.docGrid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.doc {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.doc h3 {
+  margin: 0;
+}
+.docBody {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.7;
+}
+.docBody p {
+  margin: 0;
+}
+.blank {
+  padding: 0 var(--space-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--exam-skill) 14%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.tableScroll {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink);
+  font-size: var(--type-md);
+}
+.table caption {
+  padding-bottom: var(--space-2);
+  text-align: left;
+}
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+.chart {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink);
+}
+.chart svg {
+  width: 100%;
+  max-width: 520px;
+  color: var(--exam-skill);
+}
+.chartGrid {
+  stroke: var(--line-strong);
+}
+.chartText {
+  fill: var(--ink-muted);
+  font-size: var(--type-xxs);
+}
+.chartLine {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.chartDot {
+  fill: currentColor;
+}
+
+/* Picture choices. */
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+}
+.picture.picture {
+  position: relative;
+  display: grid;
+  padding: var(--space-2);
+  border-radius: var(--r-lg);
+}
+.picture img {
+  width: 100%;
+  border-radius: var(--r-md);
+}
+.picture[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px var(--exam-skill);
+}
+.picture[data-state="right"] {
+  box-shadow: inset 0 0 0 2px var(--state-correct);
+}
+.picture[data-state="wrong"] {
+  box-shadow: inset 0 0 0 2px var(--state-incorrect);
+}
+.pictureLetter {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+/* The correction. */
+.feedback {
+  display: grid;
+  gap: var(--space-3);
+}
+.evidence {
+  display: grid;
+  gap: var(--space-2);
+}
+.quote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-base);
+}
+.disclosure {
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.disclosure[data-open] {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .disclosure {
+    transition: none;
+  }
+}
+.notes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notes li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.noteLetter {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.noteLetter[data-right] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+
+/* After the session. */
+.results {
+  display: grid;
+  gap: var(--space-5);
+}
+.training {
+  display: grid;
+  gap: var(--space-3);
+}
+.training h2 {
+  margin: 0;
+  color: var(--ink);
+}
+.trainingList {
+  display: grid;
+  gap: var(--space-2);
+}
+.trainingRow.trainingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+}
+.trainingCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .briefing.briefing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .briefing.briefing,
+  .sheet.sheet {
+    padding: var(--space-4);
+  }
+}
+
+/* Listening: the stage with its three moments, above the question. */
+.stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--exam-skill) 8%, transparent);
+}
+.stage > [data-part="ring-meter"] {
+  color: var(--exam-skill);
+}
+.stageCopy {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 220px;
+}
+.stageCopy h2 {
+  margin: 0;
+}
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.track li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
+}
+.track li[data-state="now"] {
+  border-color: var(--exam-skill);
+  background: color-mix(in srgb, var(--exam-skill) 12%, var(--surface-card));
+  color: var(--ink);
+  font-weight: 600;
+}
+.track li[data-state="done"] {
+  color: var(--ink);
+}
+.target {
+  width: 100%;
+  max-width: 420px;
+  border-radius: var(--r-lg);
+}
+.transcript {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.hidden {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .track li {
+    transition: none;
+  }
+}
+
+/* Writing (13.8): the activity's writing page with the instructions beside it. */
+.deskBar.deskBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  grid-template-areas: "write brief";
+  gap: var(--space-5);
+  align-items: start;
+}
+.writePanel.writePanel {
+  grid-area: write;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+}
+.writeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+}
+.writeFoot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--space-5);
+}
+.writeHead h2 {
+  margin: 0;
+}
+.reread {
+  display: grid;
+  gap: var(--space-3);
+  min-height: 420px;
+  margin: 0 var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.reread p {
+  margin: 0;
+  line-height: 1.8;
+}
+.brief.brief {
+  grid-area: brief;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.brief p {
+  margin: 0;
+}
+.briefHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.briefHead h2 {
+  margin: 0;
+}
+
+/* Speaking (13.8): the preparation stage, then the exchange as a conversation. */
+.taskBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.taskName {
+  display: grid;
+  flex: 1;
+  min-width: 200px;
+}
+.prepStage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--exam-skill) 8%, transparent);
+}
+.prepStage > [data-part="ring-meter"] {
+  color: var(--exam-skill);
+}
+.prepStage > .doc,
+.prepStage > .actions {
+  flex-basis: 100%;
+}
+.stageCopy p {
+  margin: 0;
+}
+.ringFigure {
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.fold {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.foldBody {
+  display: grid;
+  gap: var(--space-3);
+}
+.foldBody p {
+  margin: 0;
+}
+.turns {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.turn {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.turn[data-role="candidate"] {
+  justify-self: end;
+  background: color-mix(in srgb, var(--exam-skill) 10%, var(--surface-card));
+}
+.turnAudio {
+  width: 100%;
+  max-width: 320px;
+}
+.recorder {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.recordState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-variant-numeric: tabular-nums;
+}
+
+/* After an expression exam: each task with its answer and its marking. */
+.markingHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.markingHead h2 {
+  margin: 0;
+}
+.taskReview {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.taskHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.answer {
+  display: grid;
+  gap: var(--space-2);
+}
+.answer p,
+.criteria p {
+  margin: 0;
+}
+.criteria {
+  display: grid;
+  gap: var(--space-3);
+}
+.criterion {
+  display: grid;
+  gap: var(--space-1);
+}
+.nextAttempt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 1023px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "brief"
+      "write";
+  }
+}
+@media (max-width: 520px) {
+  .prepStage,
+  .stage {
+    padding: var(--space-4);
+  }
+  .turn {
+    max-width: 100%;
+  }
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pictureQuestion {
+  display: grid;
+  gap: var(--space-4);
+}
+.pictureQuestion h2 {
+  margin: 0;
+}

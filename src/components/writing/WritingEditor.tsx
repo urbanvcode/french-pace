@@ -1,7 +1,10 @@
 "use client";
 import type { WritingActivityContext } from "@/lib/writing/activity-context";
 import { useEffect, useRef, useState } from "react";
-import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
+import ControlButton, {
+  ControlGroup,
+  ControlLink,
+} from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
@@ -14,7 +17,6 @@ import {
   BackIcon,
   CloseIcon,
   CompareIcon,
-  ConnectorIcon,
   DeleteIcon,
   DisclosureIcon,
   EditIcon,
@@ -44,7 +46,7 @@ import { useAIProvider } from "@/lib/use-ai-provider";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ActivityWritingEvaluation from "@/components/flashcards/ActivityWritingEvaluation";
 import { ManualExchange } from "../ui";
-import AccentKeyboard from "@/components/AccentKeyboard";
+import WritingPaper from "./WritingPaper";
 import WritingEvaluation from "./WritingEvaluation";
 import WritingAssistance from "./WritingAssistance";
 import { useWritingDraft } from "./useWritingDraft";
@@ -136,21 +138,9 @@ export default function WritingEditor({
     };
   }, []);
   const result = current ? readEvaluation(current.feedbackJson) : null;
-  const words = wordCount(draft.text),
-    outOfRange = Boolean(
-      (task.minWords && words < task.minWords) ||
-      (task.maxWords && words > task.maxWords),
-    );
   const target = task.minWords
     ? `${task.minWords}${task.maxWords ? `–${task.maxWords}` : "+"} mots`
     : `Environ ${task.suggestedWords} mots`;
-  const connectors = [
-    ...new Set(
-      draft.text.match(
-        /\b(?:cependant|toutefois|néanmoins|donc|puisque|ainsi|pourtant|car|mais|en revanche|par conséquent|de plus|en effet)\b/giu,
-      ) || [],
-    ),
-  ];
   async function fetchHistory(more = false) {
     setLoadingHistory(true);
     try {
@@ -305,7 +295,6 @@ export default function WritingEditor({
     (a, b) =>
       new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime(),
   );
-  const goal = task.maxWords || task.minWords || task.suggestedWords;
   const evaluateLabel = busy
     ? "Évaluation en cours…"
     : manualResponse
@@ -320,7 +309,10 @@ export default function WritingEditor({
           ? "Revoir l’évaluation enregistrée"
           : "Évaluer mon texte";
   return (
-    <div className={`${w.workshop} ${embedded ? w.embedded : ""}`} data-writing-workshop>
+    <div
+      className={`${w.workshop} ${embedded ? w.embedded : ""}`}
+      data-writing-workshop
+    >
       {!embedded && <PageWash skill="writing" />}
       {!embedded && (
         <header className={`${w.head} motion-enter`}>
@@ -375,7 +367,11 @@ export default function WritingEditor({
           value={view}
           onChange={setView}
           items={[
-            { id: "write", label: "Rédiger", icon: <EditIcon size={iconSize.md} /> },
+            {
+              id: "write",
+              label: "Rédiger",
+              icon: <EditIcon size={iconSize.md} />,
+            },
             {
               id: "evaluation",
               label: "Mon évaluation",
@@ -442,9 +438,16 @@ export default function WritingEditor({
         </div>
       )}
       {draft.recovery !== null && (
-        <Surface as="div" material="panel" padding="none" className={`${w.recovery} motion-unfold`}>
+        <Surface
+          as="div"
+          material="panel"
+          padding="none"
+          className={`${w.recovery} motion-unfold`}
+        >
           <div className={w.recoveryText}>
-            <strong className={t.body}>Une copie locale différente est disponible</strong>
+            <strong className={t.body}>
+              Une copie locale différente est disponible
+            </strong>
             <span className={t.meta}>
               Vous pouvez la récupérer ; la version actuelle sera conservée dans
               les brouillons précédents.
@@ -502,7 +505,9 @@ export default function WritingEditor({
             >
               <header className={w.writingHead}>
                 <h2 className={t.panelTitle}>Votre réponse</h2>
-                <span className={t.meta}>Un premier jet, puis une version plus juste.</span>
+                <span className={t.meta}>
+                  Un premier jet, puis une version plus juste.
+                </span>
               </header>
               {current && (
                 <div className={w.previous}>
@@ -522,101 +527,35 @@ export default function WritingEditor({
                   </ControlButton>
                 </div>
               )}
-              <div className={w.paper}>
-              <label className={w.editorLabel}>
-                <span className={w.srOnly}>Votre réponse</span>
-                <textarea
-                  ref={editor}
-                  aria-label="Votre réponse"
-                  className={w.editor}
-                  lang="fr"
-                  value={draft.text}
-                  disabled={!draft.loaded}
-                  maxLength={20000}
-                  onChange={(event) => {
-                    draft.setText(event.target.value);
-                    setManualPrompt("");
-                    setManualResponse("");
-                  }}
-                  placeholder="Prenez un instant pour organiser vos idées, puis commencez à écrire…"
-                />
-              </label>
-              <div className={w.accents}>
-                <AccentKeyboard
-                  scope={accentScope}
-                  suggestionsKey={`writing:${task.id}`}
-                  suggestionContext={{
-                    title: (suggestionContext?.title || task.title).slice(0, 500),
-                    instructions: [
-                      task.instructions,
-                      suggestionContext?.instructions,
-                    ]
-                      .filter(Boolean)
-                      .join("\n")
-                      .slice(0, 4000),
-                    focusItems: suggestionContext?.focusItems
-                      ?.slice(0, 20)
-                      .map((item) => item.slice(0, 180)),
-                  }}
-                  look="workshop"
-                  disabled={!draft.loaded || busy}
-                  onInsert={(value) => {
-                    draft.setText(value);
-                    setManualPrompt("");
-                    setManualResponse("");
-                  }}
-                />
-              </div>
-              </div>
-              <div className={w.connectorLine} aria-live="polite">
-                <span className={`${t.meta} ${w.connectorLabel}`}>
-                  <ConnectorIcon size={iconSize.sm} aria-hidden="true" />
-                  Connecteurs repérés
-                </span>
-                {connectors.length ? (
-                  <ul className={w.connectors}>
-                    {connectors.map((item) => (
-                      <li key={item.toLowerCase()} className={`${t.meta} motion-mark`}>{item}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span className={t.meta}>aucun pour l’instant · reliez vos idées avec des connecteurs naturels</span>
-                )}
-              </div>
-              <div className={w.bar}>
-                <div className={w.length} data-out={outOfRange || undefined}>
-                  <RingMeter
-                    share={goal ? words / goal : 0}
-                    tone="writing"
-                    className={w.lengthRing}
-                  >
-                    <span className={w.lengthWords}>{words}</span>
-                  </RingMeter>
-                  <span className={w.lengthText}>
-                    <span className={t.body}>
-                      <strong>{words}</strong> mots
-                    </span>
-                    <span className={t.meta}>
-                      {outOfRange && words > 0
-                        ? task.maxWords && words > task.maxWords
-                          ? `au-delà de ${target}`
-                          : `${target} attendus`
-                        : `${target} attendus`}
-                    </span>
-                  </span>
-                  <progress
-                    className={w.srOnly}
-                    aria-label="Longueur du texte"
-                    value={Math.min(words, Math.max(words, goal))}
-                    max={Math.max(words, goal)}
-                  />
-                </div>
-                <ControlGroup aria-label="Outils du brouillon" className={w.barTools}>
-                  <span className={`${t.meta} ${w.saved}`} title={draft.status}>
-                    <SaveIcon size={iconSize.sm} aria-hidden="true" />
-                    <span className={w.savedText}>{draft.status}</span>
-                  </span>
-                  {draft.snapshots.length > 0 && (
+              <WritingPaper
+                text={draft.text}
+                disabled={!draft.loaded}
+                onText={(value) => {
+                  draft.setText(value);
+                  setManualPrompt("");
+                  setManualResponse("");
+                }}
+                editorRef={editor}
+                minWords={task.minWords}
+                maxWords={task.maxWords}
+                suggestedWords={task.suggestedWords}
+                suggestionsKey={`writing:${task.id}`}
+                suggestionContext={{
+                  title: (suggestionContext?.title || task.title).slice(0, 500),
+                  instructions: [
+                    task.instructions,
+                    suggestionContext?.instructions,
+                  ]
+                    .filter(Boolean)
+                    .join("\n")
+                    .slice(0, 4000),
+                  focusItems: suggestionContext?.focusItems
+                    ?.slice(0, 20)
+                    .map((item) => item.slice(0, 180)),
+                }}
+                status={draft.status}
+                tools={
+                  draft.snapshots.length > 0 && (
                     <Popover
                       label="Brouillons précédents"
                       className={w.drafts}
@@ -633,12 +572,15 @@ export default function WritingEditor({
                     >
                       {(close) => (
                         <>
-                          <strong className={t.label}>Brouillons précédents</strong>
+                          <strong className={t.label}>
+                            Brouillons précédents
+                          </strong>
                           <ul className={w.snapshots}>
                             {draft.snapshots.map((item, index) => (
                               <li className={w.snapshot} key={index}>
                                 <span className={t.meta}>
-                                  {date(item.createdAt)} · {wordCount(item.text)} mots
+                                  {date(item.createdAt)} ·{" "}
+                                  {wordCount(item.text)} mots
                                 </span>
                                 <ControlButton
                                   variant="quiet"
@@ -657,9 +599,9 @@ export default function WritingEditor({
                         </>
                       )}
                     </Popover>
-                  )}
-                </ControlGroup>
-              </div>
+                  )
+                }
+              />
               <footer className={w.submit}>
                 {manualPrompt && (
                   <ManualExchange
@@ -714,7 +656,9 @@ export default function WritingEditor({
               >
                 Retour à mon brouillon
               </ControlButton>
-              <span className={t.meta}>Texte envoyé · {date(current.submittedAt)}</span>
+              <span className={t.meta}>
+                Texte envoyé · {date(current.submittedAt)}
+              </span>
             </div>
             {current.userText !== draft.text && (
               <p className={`${t.meta} ${w.contextNote}`}>
@@ -743,13 +687,19 @@ export default function WritingEditor({
             <details className={`${w.fold} ${w.reevaluate}`}>
               <summary>
                 <AiIcon size={iconSize.md} aria-hidden="true" />
-                <span className={t.body}>Demander une nouvelle évaluation de ce même texte</span>
-                <DisclosureIcon size={iconSize.md} className={w.foldArrow} aria-hidden="true" />
+                <span className={t.body}>
+                  Demander une nouvelle évaluation de ce même texte
+                </span>
+                <DisclosureIcon
+                  size={iconSize.md}
+                  className={w.foldArrow}
+                  aria-hidden="true"
+                />
               </summary>
               <div className={`${w.foldBody} motion-unfold`}>
                 <span className={t.meta}>
-                  Cette action utilise votre connexion IA et conserve l’évaluation
-                  précédente.
+                  Cette action utilise votre connexion IA et conserve
+                  l’évaluation précédente.
                 </span>
                 <ControlButton
                   size="row"
@@ -872,7 +822,11 @@ export default function WritingEditor({
                   return (
                     <li
                       className={`${w.attempt} motion-enter`}
-                      style={{ "--motion-order": Math.min(index, 8) } as React.CSSProperties}
+                      style={
+                        {
+                          "--motion-order": Math.min(index, 8),
+                        } as React.CSSProperties
+                      }
                       data-open={isOpen || undefined}
                       key={attempt.id}
                     >
@@ -882,7 +836,11 @@ export default function WritingEditor({
                             variant="icon"
                             size="row"
                             className={w.pick}
-                            tooltip={chosen ? `Retirer l’essai ${number} de la comparaison` : `Comparer l’essai ${number}`}
+                            tooltip={
+                              chosen
+                                ? `Retirer l’essai ${number} de la comparaison`
+                                : `Comparer l’essai ${number}`
+                            }
                             aria-label={`Comparer l’essai ${number}`}
                             aria-pressed={chosen}
                             disabled={!chosen && selected.length === 2}
@@ -902,29 +860,42 @@ export default function WritingEditor({
                           className={w.attemptToggle}
                           aria-expanded={isOpen}
                           aria-controls={`attempt-${attempt.id}`}
-                          onClick={() => setExpanded(isOpen ? null : attempt.id)}
+                          onClick={() =>
+                            setExpanded(isOpen ? null : attempt.id)
+                          }
                         >
                           <span className={w.attemptNumber}>
                             {String(number).padStart(2, "0")}
                           </span>
                           <span className={w.attemptMeta}>
-                            <strong className={t.body}>{date(attempt.submittedAt)}</strong>
+                            <strong className={t.body}>
+                              {date(attempt.submittedAt)}
+                            </strong>
                             <span className={t.meta}>
                               {attempt.wordCount} mots · Niveau estimé{" "}
                               {attempt.estimatedCefr}
-                              {feedback?.schemaVersion !== 2 && " · Ancien barème"}
+                              {feedback?.schemaVersion !== 2 &&
+                                " · Ancien barème"}
                             </span>
                           </span>
                           <span className={w.attemptScore}>
                             {score !== null && (
-                              <RingMeter share={score / 100} tone="writing" size="sm" />
+                              <RingMeter
+                                share={score / 100}
+                                tone="writing"
+                                size="sm"
+                              />
                             )}
                             <span className={t.body}>
                               <strong>{score ?? "—"}</strong>
                               <span className={t.meta}>/100</span>
                             </span>
                           </span>
-                          <DisclosureIcon size={iconSize.lg} className={w.attemptArrow} aria-hidden="true" />
+                          <DisclosureIcon
+                            size={iconSize.lg}
+                            className={w.attemptArrow}
+                            aria-hidden="true"
+                          />
                         </SurfaceButton>
                         <ControlButton
                           variant="icon"
@@ -946,8 +917,12 @@ export default function WritingEditor({
                         >
                           <div className={w.previous}>
                             <span className={t.meta}>
-                              <SelectedIcon size={iconSize.md} aria-hidden="true" />
-                              Essai enregistré · votre texte original est conservé
+                              <SelectedIcon
+                                size={iconSize.md}
+                                aria-hidden="true"
+                              />
+                              Essai enregistré · votre texte original est
+                              conservé
                             </span>
                             <ControlButton
                               variant="quiet"
@@ -1021,14 +996,18 @@ function Comparison({
     oldResult = readEvaluation(before.feedbackJson),
     newResult = readEvaluation(after.feedbackJson);
   return (
-    <section className={`${w.comparison} motion-unfold`} aria-label="Ce qui a changé">
+    <section
+      className={`${w.comparison} motion-unfold`}
+      aria-label="Ce qui a changé"
+    >
       <header className={w.comparisonHead}>
         <div className={w.historyTitles}>
           <h3 className={t.body}>Ce qui a changé</h3>
           <span className={t.meta}>
             {date(before.submittedAt)} → {date(after.submittedAt)} ·{" "}
             {after.wordCount - before.wordCount >= 0 ? "+" : ""}
-            {after.wordCount - before.wordCount} mots · Comparaison locale, sans IA
+            {after.wordCount - before.wordCount} mots · Comparaison locale, sans
+            IA
           </span>
         </div>
         <ControlButton
@@ -1049,7 +1028,10 @@ function Comparison({
             return (
               <li key={key}>
                 <span className={t.meta}>{criterionLabels[key]}</span>
-                <strong className={t.body} data-trend={delta > 0 ? "up" : delta < 0 ? "down" : undefined}>
+                <strong
+                  className={t.body}
+                  data-trend={delta > 0 ? "up" : delta < 0 ? "down" : undefined}
+                >
                   {delta > 0 ? "+" : ""}
                   {delta}/20
                 </strong>

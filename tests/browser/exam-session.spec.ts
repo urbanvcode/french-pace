@@ -50,21 +50,22 @@ test("reading simulation: no key reaches the browser until it ends", async ({ pa
   await page.goto(`/study/${lessonId}?mode=reading`);
   await page.getByRole("radio", { name: /Simulation chronométrée/ }).or(page.getByRole("button", { name: /Simulation chronométrée/ })).first().click();
   await page.getByRole("button", { name: "Commencer ou reprendre" }).click();
-  const options = page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("radio");
+  const options = page.getByRole("radiogroup").first().getByRole("radio");
   await expect(options).toHaveCount(4);
   const saved = page.waitForResponse((r) => r.url().includes("/api/reading/exam/session") && r.request().postDataJSON().action === "save");
   await options.nth(1).click();
   await saved;
   // Reloading while it is open resumes it, and still carries no key.
   await page.reload();
-  await expect(page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("radio").nth(1)).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radiogroup").first().getByRole("radio").nth(1)).toHaveAttribute("aria-checked", "true");
   expect(await responses.count()).toBeGreaterThan(3);
   expect(await responses.withKeys()).toEqual([]);
   expect(await page.content()).not.toContain(KEY_MARK);
 
-  await page.getByRole("button", { name: "Terminer l’épreuve" }).click();
+  // The shared quiz's capsule ends the attempt early, through its dialog (13.7).
+  await page.locator("[data-quiz-finish-tool]").click();
   const finished = page.waitForResponse((r) => r.url().includes("/api/reading/exam/session") && r.request().postDataJSON().action === "finish");
-  await page.getByRole("button", { name: "Valider mes réponses" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Terminer l’épreuve" }).click();
   expect((await (await finished).json()).result.score).toBe(1);
   await expect(page.getByRole("heading", { name: "Votre résultat", exact: true })).toBeVisible();
   expect(await responses.withKeys()).toContainEqual(expect.stringContaining("/api/reading/exam/session"));
@@ -74,7 +75,7 @@ test("reading practice: a key only comes for the question just answered", async 
   const lessonId = await createReadingSet(db, shortReading, readingUnits(shortReading));
   await page.goto(`/study/${lessonId}?mode=reading`);
   await page.getByRole("button", { name: "Commencer ou reprendre" }).click();
-  const options = page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("radio");
+  const options = page.getByRole("radiogroup").first().getByRole("radio");
   await expect(options).toHaveCount(4);
   // The check is the player's own, with immediate correction switched on.
   const reply = await page.request.post("/api/reading/exam/session", {
@@ -174,7 +175,8 @@ test("old attempts: a reading attempt in progress resumes with its answers", asy
     },
   });
   await page.goto(`/study/${lessonId}?attempt=${attempt.id}`);
-  await expect(page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
+  // The shared answer list (13.7) is named by its question.
+  await expect(page.getByRole("radiogroup").first().getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
 });
 
 test("expired: opening a reading simulation past its deadline shows its results", async ({ page }) => {
@@ -260,7 +262,6 @@ test("old attempts: a finished listening attempt and a finished writing attempt 
     },
   });
   await page.goto(`/exams/${writing.id}?attempt=${evaluated.id}`);
-  // The copy sits in each task's folded review.
-  await page.getByText("sectionA · Revoir la tâche").click();
+  // Each task's answer shows under it after the session (13.8).
   await expect(page.getByText("Mon texte gardé").first()).toBeVisible();
 });

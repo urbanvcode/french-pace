@@ -220,6 +220,9 @@ test("new shared components and samples take type and corners from tokens", () =
     "src/components/quiz-system/ChoiceQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
     "src/components/reading/ReadingExamPlayer.module.css",
+    "src/components/exams/ExamPlayer.module.css",
+    "src/components/writing/WritingPaper.module.css",
+    "src/app/design/exam-players/exam-players.module.css",
     ...fs
       .readdirSync("src/components/competence")
       .filter((name) => name.endsWith(".module.css"))
@@ -271,6 +274,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/answer-analysis/ResultsChart.module.css",
     // 12.17: a Daily French reply marked natural (the conversation's right answer).
     "src/components/daily-french/ConversationScene.module.css",
+    // 13.7: an exam's right picture and the right answer's letter in its correction.
+    "src/components/exams/ExamPlayer.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
     "src/components/reading/ReadingExamPlayer.module.css",
