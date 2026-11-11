@@ -7,13 +7,17 @@ import {
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import TextField from "@/components/ui/TextField";
+import t from "@/components/ui/Type.module.css";
 import {
-  ChevronLeft,
-  ChevronRight,
-  ArrowRight,
-  LoaderCircle,
-} from "lucide-react";
-import TooltipButton from "@/components/ui/TooltipButton";
+  ContinueIcon,
+  LoadingIcon,
+  NextIcon,
+  PreviousIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import s from "./CollectionPagination.module.css";
 
 export default function CollectionPagination({
@@ -100,20 +104,18 @@ export default function CollectionPagination({
       aria-label={`Pagination du dictionnaire · ${position === "top" ? "haut" : "bas"}`}
       aria-busy={pending}
     >
-      <span className={s.summary}>
-        Page <strong>{page}</strong> sur {totalPages}
-        <small>{count} mots</small>
+      <span className={`${t.meta} ${s.summary}`}>
+        Page <strong>{page}</strong> sur {totalPages} · {count} mots
       </span>
-      <div className={s.pages}>
-        <TooltipButton
-          className={s.arrow}
+      <ControlGroup className={s.pages} aria-label="Pages">
+        <ControlButton
+          variant="icon"
           tooltip="Page précédente"
-          aria-label="Page précédente"
           disabled={page <= 1 || pending}
           onClick={() => go(page - 1)}
         >
-          <ChevronLeft size={19} />
-        </TooltipButton>
+          <PreviousIcon size={iconSize.md} />
+        </ControlButton>
         {selected.map((n, i) => (
           <span className={s.item} key={n}>
             {i > 0 && n - selected[i - 1] > 1 && (
@@ -121,8 +123,7 @@ export default function CollectionPagination({
                 …
               </span>
             )}
-            <button
-              type="button"
+            <SurfaceButton
               className={`${s.circle} ${n === page ? s.active : ""}`}
               aria-label={`Page ${n}`}
               aria-current={n === page ? "page" : undefined}
@@ -130,28 +131,26 @@ export default function CollectionPagination({
               onClick={() => go(n)}
             >
               {n}
-            </button>
+            </SurfaceButton>
           </span>
         ))}
-        <TooltipButton
-          className={s.arrow}
+        <ControlButton
+          variant="icon"
           tooltip="Page suivante"
-          aria-label="Page suivante"
           disabled={page >= totalPages || pending}
           onClick={() => go(page + 1)}
         >
           {pending ? (
-            <LoaderCircle size={18} className="spin" />
+            <LoadingIcon size={iconSize.md} className="motion-turn" />
           ) : (
-            <ChevronRight size={19} />
+            <NextIcon size={iconSize.md} />
           )}
-        </TooltipButton>
-      </div>
+        </ControlButton>
+      </ControlGroup>
       <form className={s.jump} onSubmit={submit} noValidate>
-        <label htmlFor={fieldId}>Page</label>
-        <input
+        <TextField
           id={fieldId}
-          type="text"
+          label={<span className={s.jumpLabel}>Page</span>}
           inputMode="numeric"
           aria-label="Aller à la page"
           value={value}
@@ -162,20 +161,25 @@ export default function CollectionPagination({
           aria-invalid={!!error}
           aria-describedby={error ? errorId : undefined}
           disabled={pending}
+          className={s.field}
+          end={
+            <>
+              <span className={`${t.meta} ${s.total}`}>/ {totalPages}</span>
+              <ControlButton
+                type="submit"
+                variant="icon"
+                size="inline"
+                tooltip="Aller à cette page"
+                disabled={pending}
+              >
+                <ContinueIcon size={iconSize.sm} />
+              </ControlButton>
+            </>
+          }
         />
-        <span className={s.total}>/ {totalPages}</span>
-        <TooltipButton
-          type="submit"
-          className={s.arrow}
-          tooltip="Aller à cette page"
-          aria-label="Aller à cette page"
-          disabled={pending}
-        >
-          <ArrowRight size={17} />
-        </TooltipButton>
       </form>
       {error && (
-        <p id={errorId} className={s.error} role="alert">
+        <p id={errorId} className={`${t.meta} ${s.error}`} role="alert">
           {error}
         </p>
       )}

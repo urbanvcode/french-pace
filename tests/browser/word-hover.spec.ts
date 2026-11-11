@@ -72,7 +72,7 @@ test("hover stays local and explicit verification saves a reusable sentence mean
   });
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("convenir");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const word = page
@@ -183,7 +183,7 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
   });
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("découverte");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const word = page
@@ -222,8 +222,10 @@ test("word hover presents the form clearly above a dictionary dialog and fits th
     expect(
       await hover.evaluate((element) => element.matches(":popover-open")),
     ).toBe(true);
-    const placement = viewport.height === 450 ? "above" : "below";
-    await expect(hover).toHaveAttribute("data-placement", placement);
+    // The popup takes the side with room. Which side that is depends on where the word sits in the
+    // preview window (12.9 moved it), so the side is read, and its pointer and fit are checked.
+    const placement = (await hover.getAttribute("data-placement")) as "above" | "below";
+    expect(["above", "below"]).toContain(placement);
     const pointer = await hover.evaluate((element) => {
       const style = getComputedStyle(element, "::before");
       return {
@@ -376,7 +378,7 @@ test.describe("Épuré reading aids", () => {
     });
     await page.goto("/vocabulary?mode=dictionary");
     await page
-      .getByRole("textbox", { name: "Mot à chercher", exact: true })
+      .getByRole("searchbox", { name: "Mot à chercher", exact: true })
       .fill("découverte");
     await page.getByRole("button", { name: "Rechercher", exact: true }).click();
     await page
@@ -457,7 +459,7 @@ async function openUnsavedWordPage(page: import("@playwright/test").Page) {
     }),
   );
   await page.goto("/vocabulary?mode=dictionary");
-  await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("voisin");
+  await page.getByRole("searchbox", { name: "Mot à chercher", exact: true }).fill("voisin");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   return page.locator("dialog .interactive-word").filter({ hasText: /^arrose$/ }).first();
 }

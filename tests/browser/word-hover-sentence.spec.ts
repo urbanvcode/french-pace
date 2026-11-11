@@ -22,7 +22,7 @@ test("hover and the check send the hovered word's own sentence, not its first ma
     await route.fulfill(reply);
   });
   await page.goto("/vocabulary?mode=dictionary");
-  await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("cours");
+  await page.getByRole("searchbox", { name: "Mot à chercher", exact: true }).fill("cours");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const words = page.locator("dialog .interactive-word").filter({ hasText: /^cours$/ });
   await expect(words).toHaveCount(2);
@@ -65,7 +65,7 @@ test("the popup labels « le » by its sentence, a locution as one, and a capita
       : route.fulfill({ json: { word: null, contextualWord: null, contextHelp: null, matches: [], formAnalysis: null } }),
   );
   await page.goto("/vocabulary?mode=dictionary");
-  await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("chat");
+  await page.getByRole("searchbox", { name: "Mot à chercher", exact: true }).fill("chat");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const hover = page.locator(".interactive-word-hover-tooltip");
   const word = (text: RegExp) => page.locator("dialog .interactive-word").filter({ hasText: text });

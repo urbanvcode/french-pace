@@ -1,22 +1,26 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  RefreshCw,
-  Pause,
-  Play,
-  RotateCcw,
-  LoaderCircle,
-  BookOpen,
-  Clock3,
-  ShieldCheck,
-  CheckCircle2,
-  Sparkles,
-  Network,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import Dialog from "@/components/ui/Dialog";
+import { RowMark } from "@/components/ui/SectionHeading";
+import t from "@/components/ui/Type.module.css";
+import {
+  AiIcon,
+  CancelIcon,
+  ConnectionIcon,
+  ConnectorIcon,
+  DurationIcon,
+  LoadingIcon,
+  PauseIcon,
+  PlayIcon,
+  RefreshIcon,
+  RestartIcon,
+  SaveIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { ManualExchange, post } from "@/components/ui";
-import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import s from "./CardUpdates.module.css";
 import { serviceError } from "@/lib/service-error";
@@ -38,8 +42,10 @@ type Job = {
   prompt?: string;
   failures?: { word?: string; error: string }[];
 };
-export default function CardUpdates({ count, seriesId, listId, iconOnly = false, onComplete }: {
-  count: number; seriesId?: string; listId?: string; iconOnly?: boolean; onComplete?: () => void;
+export default function CardUpdates({ count, seriesId, listId, iconOnly = false, grouped = false, onComplete }: {
+  count: number; seriesId?: string; listId?: string; iconOnly?: boolean;
+  /** The icon-only trigger sits inside a ControlGroup capsule: it takes the capsule's icon size. */
+  grouped?: boolean; onComplete?: () => void;
 }) {
   const router = useRouter(),
     { provider, ready } = useAIProvider();
@@ -151,185 +157,183 @@ export default function CardUpdates({ count, seriesId, listId, iconOnly = false,
       1000,
   );
   const duration = `${Math.floor(elapsed / 60)} min ${String(elapsed % 60).padStart(2, "0")} s`;
+  const trigger = (
+    <ControlButton
+      variant="icon"
+      size={iconOnly && !grouped ? "row" : "default"}
+      tooltip={scoped ? `${title} · ${count} mots` : `Actualiser les fiches · ${outdated} à actualiser`}
+      aria-label={title}
+      disabled={scoped && count === 0}
+      onClick={() => {
+        setOpen(true);
+        void refresh();
+      }}
+    >
+      {busy ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <RefreshIcon size={iconSize.md} />}
+    </ControlButton>
+  );
+  const closeDialog = () => {
+    running.current = false;
+    setOpen(false);
+  };
   return (
-    <div className={`${s.root} ${iconOnly ? s.iconOnly : ""}`}>
-      {!scoped && !iconOnly && <RandomWordActions />}
-      <TooltipButton
-        className="button word-action-icon-button"
-        tooltip={scoped ? `${title} · ${count} mots` : `Actualiser les fiches · ${outdated} à actualiser`}
-        aria-label={title}
-        disabled={scoped && count === 0}
-        onClick={() => {
-          setOpen(true);
-          void refresh();
-        }}
-      >
-        {busy ? (
-          <LoaderCircle size={17} className="spin" />
-        ) : (
-          <RefreshCw size={17} />
-        )}
-      </TooltipButton>
-      {!iconOnly && <span className={s.count}>
-        <BookOpen size={16} aria-hidden="true" /> {count} fiche
-        {count === 1 ? "" : "s"}
-      </span>}
-      {open && (
-        <PlannerDialog
-          wide
-          title={title}
-          titleIcon={<BookOpen size={22} />}
-          onClose={() => {
-            running.current = false;
-            setOpen(false);
-          }}
-        >
-          <div className={s.panel}>
-            <div className={s.intro}>
-              <span className={s.emblem}>
-                <Sparkles size={25} />
-              </span>
-              <div>
-                <span className={s.eyebrow}>VOTRE DICTIONNAIRE, ENRICHI</span>
-                <h3>{scoped && (!job || job.ready) ? `Régénérer ces ${count} mots ?` : scoped ? "Les mêmes mots, de nouvelles fiches" : "Des fiches complètes, mot par mot"}</h3>
-                <p>
-                  {scoped ? "Régénérez uniquement les mots de cette collection : définitions, exemples, famille, synonymes et antonymes." : "Exemples, famille, synonymes et antonymes réunis dans chaque fiche."}
-                </p>
-              </div>
-            </div>
-            <div className={s.metrics}>
-              <div>
-                <BookOpen size={17} />
-                <span>
-                  Fiches à traiter<strong>{job?.total ?? outdated}</strong>
-                </span>
-              </div>
-              <div>
-                <Clock3 size={17} />
-                <span>
-                  Temps actif
-                  <strong aria-label="Temps écoulé">{duration}</strong>
-                </span>
-              </div>
-              <div>
-                <Sparkles size={17} />
-                <span>
-                  Fournisseur<strong>{provider}</strong>
-                </span>
-              </div>
-            </div>
-            {busy && !job && (
-              <VocabularyProgress
-                busy
-                total={outdated || count}
-                label="Préparation de la liste des fiches…"
-              />
-            )}
-            {job && (
-              <div className={s.progress} role="status">
-                <VocabularyProgress
-                  busy={busy}
-                  completed={done}
-                  total={job.total}
-                  label={
-                    busy
-                      ? pauseRequested
-                        ? "Mise en pause après la demande en cours…"
-                        : job.currentWord || "Préparation de la fiche…"
-                      : job.ready
-                        ? "Actualisation terminée"
-                        : "Prête à reprendre"
-                  }
-                />
-                <span>
-                  {done} / {job.total} · {job.completed} actualisées ·{" "}
-                  {job.skipped} ignorées · {job.failed} en échec
-                </span>
-                {busy && (
-                  <div className={s.stage}>
-                    <Network size={16} />
-                    <span>
-                      {job.currentStage || "Préparation du contenu"}
-                      {!!job.totalCurrentFamilies &&
-                        ` · ${job.currentFamilies || 0}/${job.totalCurrentFamilies} aperçus de famille`}
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className={s.saved}>
-              <ShieldCheck size={18} />
-              <p>
-                <strong>Vos progrès sont conservés.</strong> Chaque fiche
-                terminée est sauvegardée. Une reprise continue le travail
-                restant.
-              </p>
-            </div>
-            {job?.prompt && !busy && (
-              <ManualExchange
-                prompt={job.prompt}
-                response={response}
-                setResponse={setResponse}
-              />
-            )}{" "}
-            {error && <p role="alert">{serviceError(error)}</p>}
-            {!!job?.failed && (
-              <details>
-                <summary>{job.failed} fiches à réessayer</summary>
-                {job.failures?.map((entry, i) => (
-                  <p key={i}>
-                    {entry.word || "Fiche"} : {serviceError(entry.error)}
-                  </p>
-                ))}
-              </details>
-            )}
-            <div className={s.actions}>
-              {busy ? (
-                <button
-                  className="button"
-                  disabled={pauseRequested}
-                  onClick={() => {
-                    running.current = false;
-                    setPauseRequested(true);
-                    if (job?.jobId?.startsWith("job-"))
-                      void post("/api/vocabulary/updates", { action: "pause", jobId: job.jobId, provider }).catch(() => {});
-                  }}
-                >
-                  <Pause size={16} />{" "}
-                  {pauseRequested
-                    ? "Mise en pause…"
-                    : "Pause après la demande en cours"}
-                </button>
-              ) : (
-                <button
-                  className="button primary"
-                  disabled={
-                    !ready ||
-                    (!outdated && (!job || job.ready)) ||
-                    (!!job?.prompt && !response.trim())
-                  }
-                  onClick={() => void run()}
-                >
-                  <Play size={16} />
-                  {job && !job.ready
-                    ? job.prompt
-                      ? "Valider et continuer"
-                      : "Reprendre"
-                    : scoped ? "Confirmer et régénérer" : "Commencer"}
-                </button>
-              )}
-              {scoped && !busy && (!job || job.ready) && (
-                <button className="button" onClick={() => setOpen(false)}>Annuler</button>
-              )}
-              {!!job?.failed && !busy && (
-                <button className="button" onClick={() => void run(true)}>
-                  <RotateCcw size={16} /> Réessayer les échecs
-                </button>
-              )}
-            </div>
-          </div>
-        </PlannerDialog>
+    <>
+      {iconOnly ? (
+        trigger
+      ) : (
+        <ControlGroup className={s.root} aria-label="Fiches de la collection">
+          {!scoped && <RandomWordActions />}
+          {trigger}
+          <span className={s.count}>
+            <WordIcon size={iconSize.sm} aria-hidden="true" /> {count} fiche
+            {count === 1 ? "" : "s"}
+          </span>
+        </ControlGroup>
       )}
-    </div>
+      <Dialog
+        open={open}
+        onClose={closeDialog}
+        size="wide"
+        closeButton
+        scrollBody
+        className={s.dialog}
+        icon={<RowMark icon={AiIcon} tone="vocabulary" size="lg" />}
+        title={title}
+        description={
+          scoped
+            ? "Régénérez uniquement les mots de cette collection : définitions, exemples, famille, synonymes et antonymes."
+            : "Exemples, famille, synonymes et antonymes réunis dans chaque fiche."
+        }
+        actions={
+          <>
+            {scoped && !busy && (!job || job.ready) && (
+              <ControlButton variant="secondary" size="comfortable" icon={<CancelIcon size={iconSize.md} />} onClick={() => setOpen(false)}>
+                Annuler
+              </ControlButton>
+            )}
+            {!!job?.failed && !busy && (
+              <ControlButton variant="secondary" size="comfortable" icon={<RestartIcon size={iconSize.md} />} onClick={() => void run(true)}>
+                Réessayer les échecs
+              </ControlButton>
+            )}
+            {busy ? (
+              <ControlButton
+                variant="secondary"
+                size="comfortable"
+                icon={<PauseIcon size={iconSize.md} />}
+                disabled={pauseRequested}
+                onClick={() => {
+                  running.current = false;
+                  setPauseRequested(true);
+                  if (job?.jobId?.startsWith("job-"))
+                    void post("/api/vocabulary/updates", { action: "pause", jobId: job.jobId, provider }).catch(() => {});
+                }}
+              >
+                {pauseRequested ? "Mise en pause…" : "Pause après la demande en cours"}
+              </ControlButton>
+            ) : (
+              <ControlButton
+                variant="primary"
+                size="comfortable"
+                icon={<PlayIcon size={iconSize.md} />}
+                disabled={!ready || (!outdated && (!job || job.ready)) || (!!job?.prompt && !response.trim())}
+                onClick={() => void run()}
+              >
+                {job && !job.ready
+                  ? job.prompt
+                    ? "Valider et continuer"
+                    : "Reprendre"
+                  : scoped
+                    ? "Confirmer et régénérer"
+                    : "Commencer"}
+              </ControlButton>
+            )}
+          </>
+        }
+      >
+        <div className={s.panel}>
+          <h3 className={s.lead}>
+            {scoped && (!job || job.ready)
+              ? `Régénérer ces ${count} mots ?`
+              : scoped
+                ? "Les mêmes mots, de nouvelles fiches"
+                : "Des fiches complètes, mot par mot"}
+          </h3>
+          <dl className={s.metrics}>
+            <div>
+              <dt className={t.meta}>
+                <WordIcon size={iconSize.sm} aria-hidden="true" /> Fiches à traiter
+              </dt>
+              <dd>{job?.total ?? outdated}</dd>
+            </div>
+            <div>
+              <dt className={t.meta}>
+                <DurationIcon size={iconSize.sm} aria-hidden="true" /> Temps actif
+              </dt>
+              <dd aria-label="Temps écoulé">{duration}</dd>
+            </div>
+            <div>
+              <dt className={t.meta}>
+                <ConnectionIcon size={iconSize.sm} aria-hidden="true" /> Fournisseur
+              </dt>
+              <dd>{provider}</dd>
+            </div>
+          </dl>
+          {busy && !job && (
+            <VocabularyProgress busy total={outdated || count} label="Préparation de la liste des fiches…" />
+          )}
+          {job && (
+            <div className={s.progress} role="status">
+              <VocabularyProgress
+                busy={busy}
+                completed={done}
+                total={job.total}
+                label={
+                  busy
+                    ? pauseRequested
+                      ? "Mise en pause après la demande en cours…"
+                      : job.currentWord || "Préparation de la fiche…"
+                    : job.ready
+                      ? "Actualisation terminée"
+                      : "Prête à reprendre"
+                }
+              />
+              <span className={t.meta}>
+                {done} / {job.total} · {job.completed} actualisées · {job.skipped} ignorées · {job.failed} en échec
+              </span>
+              {busy && (
+                <span className={`${t.meta} ${s.stage}`}>
+                  <ConnectorIcon size={iconSize.sm} aria-hidden="true" />
+                  {job.currentStage || "Préparation du contenu"}
+                  {!!job.totalCurrentFamilies &&
+                    ` · ${job.currentFamilies || 0}/${job.totalCurrentFamilies} aperçus de famille`}
+                </span>
+              )}
+            </div>
+          )}
+          <p className={`${t.meta} ${s.saved}`}>
+            <SaveIcon size={iconSize.sm} aria-hidden="true" />
+            <span>
+              <strong>Vos progrès sont conservés.</strong> Chaque fiche terminée est sauvegardée. Une reprise
+              continue le travail restant.
+            </span>
+          </p>
+          {job?.prompt && !busy && (
+            <ManualExchange prompt={job.prompt} response={response} setResponse={setResponse} />
+          )}
+          {error && <p role="alert" className="error">{serviceError(error)}</p>}
+          {!!job?.failed && (
+            <details className={s.failures}>
+              <summary>{job.failed} fiches à réessayer</summary>
+              {job.failures?.map((entry, i) => (
+                <p key={i} className={t.meta}>
+                  {entry.word || "Fiche"} : {serviceError(entry.error)}
+                </p>
+              ))}
+            </details>
+          )}
+        </div>
+      </Dialog>
+    </>
   );
 }

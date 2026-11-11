@@ -5,12 +5,13 @@ test("vocabulary uses the shared rose palette and card-based icon filters preser
   page,
 }) => {
   await page.goto("/vocabulary");
-  const workspace = page.locator(".vocabulary-workspace");
+  // 12.9: the page carries the vocabulary wash, whose first colour is the competence's own.
+  const workspace = page.locator('[data-page="vocabulary"]');
   expect(
-    await workspace.evaluate((element) =>
-      getComputedStyle(element).getPropertyValue("--vocab-accent").trim(),
+    await page.locator(".page-wash").first().evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--wash-a").trim().toLowerCase(),
     ),
-  ).toBe(skills.vocabulary.colour);
+  ).toBe(skills.vocabulary.colour.toLowerCase());
   await expect(
     page
       .getByRole("navigation", { name: "Espaces de vocabulaire" })
@@ -19,7 +20,7 @@ test("vocabulary uses the shared rose palette and card-based icon filters preser
   await expect(
     page.getByRole("button", { name: "Vue en liste", exact: true }),
   ).toHaveCount(0);
-  const toggle = page.getByRole("button", { name: /Filtres et tri/ });
+  const toggle = page.getByRole("button", { name: /^Filtres/ });
   if ((await toggle.getAttribute("aria-expanded")) !== "true")
     await toggle.click();
   const categories = page.getByRole("group", {
@@ -36,7 +37,7 @@ test("vocabulary uses the shared rose palette and card-based icon filters preser
     .poll(() => new URL(page.url()).searchParams.get("pos"))
     .toBe("verbe,nom");
   await page
-    .getByRole("button", { name: "Choisir le filtre Progression", exact: true })
+    .getByRole("tab", { name: "Choisir le filtre Progression", exact: true })
     .click();
   const statuses = page.getByRole("group", {
     name: "Filtrer : Progression",
@@ -50,7 +51,7 @@ test("vocabulary uses the shared rose palette and card-based icon filters preser
     .toBe("to_learn");
   expect(new URL(page.url()).searchParams.get("pos")).toBe("verbe,nom");
   await page
-    .getByRole("button", { name: "Choisir le filtre Thème", exact: true })
+    .getByRole("tab", { name: "Choisir le filtre Thème", exact: true })
     .click();
   await expect(
     page.getByRole("group", { name: "Filtrer : Thème", exact: true }),

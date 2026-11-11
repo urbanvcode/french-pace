@@ -30,6 +30,7 @@ export default function Surface({
   interactive = false,
   tint,
   className = "",
+  children,
   ...props
 }: SurfaceProps) {
   const paint =
@@ -39,7 +40,10 @@ export default function Surface({
       {...props}
       data-tint={tint}
       className={`${s.base} ${paint} ${s[padding]} ${interactive ? s.interactive : ""} ${className}`}
-    />
+    >
+      {/* Passed as children, not spread as a prop, so an `as` component (a link) gets no key warning. */}
+      {children}
+    </Tag>
   );
 }
 

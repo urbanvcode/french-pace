@@ -1,30 +1,36 @@
+import { db } from "../../src/lib/db";
 import { test, expect } from "./fixtures";
 
-// Inspect existing series without renaming or deleting any user records.
+// A series of its own, so the check runs on a fresh test database too (12.9). Read-only on it:
+// the rename is cancelled.
 test("series names and contained words are searchable, and names can be edited", async ({
   page,
 }) => {
+  const stamp = Date.now();
+  const words = await Promise.all(
+    ["un guichet", "une correspondance"].map((french, index) =>
+      db.vocabularyItem.create({ data: { french, english: french, saved: true, normalizedKey: `series-library-${stamp}-${index}` } }),
+    ),
+  );
+  await db.dailyWordSet.create({
+    data: { dateKey: `series-library-${stamp}`, cefrLevel: "B1", theme: `Gare ${stamp}`, wordIdsJson: JSON.stringify(words.map((word) => word.id)) },
+  });
   await page.goto("/vocabulary?mode=daily");
-  const library = page.locator(
-    '.series-library[aria-labelledby="series-library-title"]',
-  );
-  const cards = library.locator(".series-library-item");
-  test.skip(
-    (await cards.count()) === 0,
-    "An existing series is needed for this read-only check.",
-  );
+  // 12.9: the series are glass cards with data hooks; the name and the words as pills.
+  const library = page.locator("[data-series-library]");
+  const cards = library.locator("[data-series-item]");
+  await expect(cards.first()).toBeVisible();
   const first = cards.first();
-  const name = await first.locator(".series-library-copy > strong").innerText();
-  const preview = await first.locator("small").first().innerText();
-  const word = preview.split(" · ")[0];
+  const name = await first.locator("[data-series-title]").innerText();
+  const word = (await first.locator("[data-series-open] [lang=fr] > span").first().innerText()).trim();
   await library
-    .getByRole("textbox", {
+    .getByRole("searchbox", {
       name: "Rechercher une série par nom, thème ou mot",
     })
     .fill(word);
   await expect(library).toContainText(name);
   await library
-    .getByRole("textbox", {
+    .getByRole("searchbox", {
       name: "Rechercher une série par nom, thème ou mot",
     })
     .fill("");
@@ -39,7 +45,8 @@ test("series names and contained words are searchable, and names can be edited",
     name: "Renommer la série",
     exact: true,
   });
-  await expect(dialog.getByLabel("Nom de la série")).toHaveValue(name);
+  // The card shows the name before « · »; the field edits the whole name.
+  await expect(dialog.getByLabel("Nom de la série")).toHaveValue(new RegExp(`^${name}`));
   await dialog
     .getByLabel("Nom de la série")
     .fill("Mes mots utiles pour les déplacements");
