@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import { RowMark } from "@/components/ui/SectionHeading";
 import { Skeleton } from "@/components/ui/Progress";
@@ -66,6 +66,15 @@ export type ExamBilanProps = {
   refreshKey?: string;
   /** Opens one question in the player's own review, where it has one. */
   onOpenQuestion?: (questionId: string) => void;
+  /**
+   * Inside QuizShell's `renderResults` (13.7's comprehension players): the shell's results context,
+   * so the list opens questions in the shell's own review, and the graded items it already holds.
+   * With `items`, nothing is fetched. Without them, the answers come from the answer analysis.
+   */
+  controls?: ComponentProps<typeof QuizResults>["controls"];
+  items?: ReviewItem[];
+  /** More round buttons on a question, as QuizResults' `itemActions`. Its own « Analyser » stays otherwise. */
+  itemActions?: ComponentProps<typeof QuizResults>["itemActions"];
   /** The player's own part of the bilan (a written exam's marking, each task to revisit), after the answers. */
   children?: ReactNode;
 };
@@ -82,10 +91,13 @@ export default function ExamBilan(props: ExamBilanProps) {
   const { source, attemptId, reference, family, exam, skill, title, mode, interrupted, estimate, marks, unanswered = 0 } = props;
   const attempt = { source, id: attemptId };
   const saved = useSavedAnalysis(attempt);
-  const [review, setReview] = useState<Review>({ state: "loading" });
+  const given = props.items;
+  const [fetched, setReview] = useState<Review>({ state: "loading" });
+  const review: Review = given ? (given.length ? { state: "ready", items: given } : { state: "none" }) : fetched;
   const [resultsView, setResultsView] = useState<string | null>(null);
 
   useEffect(() => {
+    if (given) return;
     let active = true;
     setReview({ state: "loading" });
     fetch(`/api/answer-analysis?${new URLSearchParams({ source, id: attemptId })}`, { cache: "no-store" })
@@ -101,7 +113,7 @@ export default function ExamBilan(props: ExamBilanProps) {
     return () => {
       active = false;
     };
-  }, [source, attemptId]);
+  }, [source, attemptId, given]);
 
   const score = estimate ? (
     <ExamResults
@@ -162,13 +174,16 @@ export default function ExamBilan(props: ExamBilanProps) {
             <QuizResults
               items={review.items}
               skill={skill}
-              controls={{
-                questions: props.onOpenQuestion ? review.items.map((item) => ({ id: item.id })) : [],
-                startReview: (questionId?: string) => questionId && props.onOpenQuestion?.(questionId),
-                resultsView,
-                setResultsView,
-              }}
+              controls={
+                props.controls ?? {
+                  questions: props.onOpenQuestion ? review.items.map((item) => ({ id: item.id })) : [],
+                  startReview: (questionId?: string) => questionId && props.onOpenQuestion?.(questionId),
+                  resultsView,
+                  setResultsView,
+                }
+              }
               analysisAttempt={attempt}
+              itemActions={props.itemActions}
               summary={summary}
             />
           ) : (
