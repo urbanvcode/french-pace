@@ -5,6 +5,8 @@
  */
 import {
   Square,
+  PanelLeft,
+  PanelLeftClose,
   Globe2,
   Mail,
   Phone,
@@ -340,6 +342,9 @@ export const ExperimentalIcon = FlaskConical;
 export const AllCategoriesIcon = LayoutGrid;
 export const ActivityListIcon = ListChecks;
 export const ListIcon = List;
+/** The menu's two forms, as the profile popup's quick setting offers them: full, or compact to a circle. */
+export const MenuFullIcon = PanelLeft;
+export const MenuCompactIcon = PanelLeftClose;
 export const PlaceIcon = Compass;
 /* 12.15, Activités: an activity's last report, what's late and what's coming. */
 export const ReportIcon = FileCheck2;

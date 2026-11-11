@@ -12,10 +12,10 @@ test("the full menu goes everywhere, says where you are, and the theme stays in 
   await expect(page).toHaveURL(/\/grammar$/);
   await expect(sidebar.getByRole("link", { name: "Grammaire", exact: true })).toHaveAttribute("aria-current", "page");
   await page.locator('[data-shelf-button="user"]').click();
-  const theme = page.locator('[data-shelf-panel="user"]').locator("label", { hasText: "Mode sombre" });
-  await theme.click();
+  const user = page.locator('[data-shelf-panel="user"]');
+  await user.getByRole("tab", { name: "Sombre" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await theme.click();
+  await user.getByRole("tab", { name: "Clair" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 

@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+29 — 2026-11-11 · Development
+
+- Profil popup rethought: your picture (click it to change) and your name edited in place on top, then « Réglages rapides » with Thème (Clair, Sombre, Système) and Menu (Complet, Compact), and « Tous les réglages » and « Sauvegarde » at the foot.
+
 ## 1.7.17+28 — 2026-11-11 · Development
 
 - Home, « Mes progrès » rethought: always open, the six totals as number tiles on the left (words and grammar open their pages), the last three sessions on the right with their activity's mark, and « Tout voir » for the full page.
