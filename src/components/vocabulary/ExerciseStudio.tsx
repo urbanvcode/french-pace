@@ -8,7 +8,8 @@ import PracticeFormatIcon from "@/components/PracticeFormatIcon";
 import { useEffect, useRef, useState } from "react";
 import Chip, { ChipRow } from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
-import { AiIcon, HistoryIcon } from "@/components/ui/icons";
+import TextField from "@/components/ui/TextField";
+import { AiIcon, HistoryIcon, iconSize } from "@/components/ui/icons";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { ErrorMessage, post } from "@/components/ui";
 import { getLearningPreferences } from "@/components/settings/LearningPreferences";
@@ -230,27 +231,19 @@ export default function ExerciseStudio({
           </div>
         </div>
         {source === "theme" && (
-          <label className={s.theme}>
-            Thème
-            <input value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="Ex. logement, travail" />
-          </label>
+          <TextField className={s.theme} label="Thème" value={theme} onChange={(e) => setTheme(e.target.value)} placeholder="Ex. logement, travail" />
         )}
         <div className={s.targets}>
-          <label>
-            Mot ou expression ciblé
-            <input value={wordTarget} onChange={(e) => setWordTarget(e.target.value)} maxLength={100} placeholder="Ex. puisque" />
-          </label>
-          <label>
-            Point à travailler
-            <input
-              value={focus}
-              onChange={(e) => setFocus(e.target.value)}
-              maxLength={600}
-              placeholder="Ex. négation, passé composé, registre formel"
-            />
-          </label>
+          <TextField label="Mot ou expression ciblé" value={wordTarget} onChange={(e) => setWordTarget(e.target.value)} maxLength={100} placeholder="Ex. puisque" />
+          <TextField
+            label="Point à travailler"
+            value={focus}
+            onChange={(e) => setFocus(e.target.value)}
+            maxLength={600}
+            placeholder="Ex. négation, passé composé, registre formel"
+          />
         </div>
-        <p className="small muted">
+        <p className={s.hint}>
           Choisissez plusieurs formats, même dans différentes familles. Chaque nouvel exercice alterne entre vos formats
           sélectionnés.
         </p>
@@ -258,7 +251,7 @@ export default function ExerciseStudio({
           <ControlButton
             variant="primary"
             size="comfortable"
-            icon={<AiIcon size={16} />}
+            icon={<AiIcon size={iconSize.md} />}
             disabled={busy || !ready}
             aria-busy={busy || undefined}
             onClick={() => void generate()}
@@ -271,7 +264,7 @@ export default function ExerciseStudio({
         <div className={s.resume}>
           <ControlButton
             size="comfortable"
-            icon={<HistoryIcon size={16} />}
+            icon={<HistoryIcon size={iconSize.md} />}
             onClick={() => {
               setItem(library[library.length - 1]);
               setShown((value) => value + 1);

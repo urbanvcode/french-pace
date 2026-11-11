@@ -2,27 +2,37 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  BookOpenCheck,
-  Check,
-  ChevronDown,
-  Clock3,
-  Eye,
-  Layers3,
-  Lightbulb,
-  ListChecks,
-  RefreshCw,
-  Sparkles,
-  Target,
-} from "lucide-react";
 import type { LabRecord } from "@/lib/grammar-lab/store";
 import type { PublicLabLesson } from "@/lib/grammar-lab/schema";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { post } from "@/components/ui";
-import TooltipButton from "@/components/ui/TooltipButton";
+import type { CSSProperties } from "react";
+import PageWash from "@/components/ui/PageWash";
+import Badge from "@/components/ui/Badge";
+import SkillMark from "@/components/ui/SkillMark";
+import ModeSwitch from "@/components/ui/ModeSwitch";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import {
+  ActivityListIcon,
+  BackIcon,
+  CloseIcon,
+  ConcealIcon,
+  DisclosureIcon,
+  DurationIcon,
+  FinishIcon,
+  HintIcon,
+  HistoryIcon,
+  LessonIcon,
+  LoadingIcon,
+  MissionIcon,
+  NextIcon,
+  PreviousIcon,
+  RefreshIcon,
+  RevealIcon,
+  SequenceIcon,
+  TaskIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import QuotedText from "@/components/ui/QuotedText";
 import LabBlockView from "./LabBlocks";
 import Sentence, { ConceptTag } from "./LabSentence";
@@ -208,7 +218,7 @@ export default function LabReader({
       content = lesson.steps.find((s) => s.id === stepId)!;
     return (
       <section
-        className={s.lessonStep}
+        className={`${s.lessonStep} material-panel`}
         key={stepId}
         id={`section-${stepId}`}
         aria-labelledby={`heading-${stepId}`}
@@ -216,8 +226,8 @@ export default function LabReader({
         <header className={s.stepHeader}>
           <small>
             {planned.depth === "detail"
-              ? "ALLER PLUS LOIN"
-              : `ÉTAPE ${core.findIndex((s) => s.id === stepId) + 1} / ${core.length}`}
+              ? "Aller plus loin"
+              : `Étape ${core.findIndex((s) => s.id === stepId) + 1} sur ${core.length}`}
           </small>
           <h2 id={`heading-${stepId}`} tabIndex={-1}>
             <QuotedText text={planned.title} />
@@ -262,7 +272,7 @@ export default function LabReader({
   const recap = (
     <section className={s.recap}>
       <span className={s.blockIcon}>
-        <ListChecks size={20} />
+        <ActivityListIcon size={iconSize.lg} aria-hidden="true" />
       </span>
       <div>
         <h3>À garder en tête</h3>
@@ -280,27 +290,38 @@ export default function LabReader({
           {values.filter((v) => v.firstCorrect).length === 1 ? "" : "s"} au
           premier essai
         </p>
-        <button className={s.textButton} onClick={() => changeMode("practice")}>
-          <BookOpenCheck size={17} />
+        <ControlButton
+          variant="quiet"
+          size="row"
+          icon={<TaskIcon size={iconSize.md} aria-hidden="true" />}
+          onClick={() => changeMode("practice")}
+        >
           Pratiquer dans une nouvelle situation
-          <ArrowRight size={16} />
-        </button>
+        </ControlButton>
       </div>
     </section>
   );
   return (
     <div className={s.lab} data-grammar-lab="reader">
+      {/* A lesson's wash is quiet: its colours belong to the concepts (12.11). */}
+      <PageWash
+        skill="grammar"
+        style={{ "--wash-share": "calc(var(--wash-skill-share) * 0.45)" } as CSSProperties}
+      />
       <div className={s.readerTopline}>
-        <Link href="/grammar-lab" className={s.back}>
-          <ArrowLeft size={17} />
+        <ControlLink
+          href="/grammar-lab"
+          icon={<BackIcon size={iconSize.md} aria-hidden="true" />}
+        >
           L’atelier
-        </Link>
+        </ControlLink>
         <div className={s.versionTools}>
-          <span className={s.previewBadge}>Aperçu</span>
+          <Badge>Aperçu</Badge>
           <details className={s.versions}>
             <summary>
+              <HistoryIcon size={iconSize.sm} aria-hidden="true" />
               Version {record.number}
-              <ChevronDown size={14} />
+              <DisclosureIcon size={iconSize.sm} aria-hidden="true" />
             </summary>
             <div>
               {revisions.map((r) => (
@@ -318,22 +339,24 @@ export default function LabReader({
             </div>
           </details>
           {isCurrent && (
-            <TooltipButton
+            <ControlButton
+              variant="icon"
+              size="row"
               tooltip="Créer une nouvelle version"
-              aria-label="Créer une nouvelle version"
               disabled={!providerReady || busy}
               onClick={() => void revise()}
             >
-              <RefreshCw size={16} />
-            </TooltipButton>
+              <RefreshIcon size={iconSize.md} />
+            </ControlButton>
           )}
         </div>
       </div>
       <header className={s.readerHero}>
         <div className={s.meta}>
-          <span>{plan.level}</span>
+          <SkillMark skill="grammar" size="sm" />
+          <span className={s.levelTag}>{plan.level}</span>
           <span>
-            <Clock3 size={14} />
+            <DurationIcon size={iconSize.sm} aria-hidden="true" />
             {plan.estimatedMinutes} min
           </span>
           <span>
@@ -349,7 +372,7 @@ export default function LabReader({
           <QuotedText text={plan.summary} />
         </p>
         <div className={s.objectives}>
-          <Target size={18} />
+          <MissionIcon size={iconSize.md} aria-hidden="true" />
           <ul>
             {plan.objectives.map((o) => (
               <li key={o.id}>
@@ -367,37 +390,21 @@ export default function LabReader({
         </p>
       )}
       <div className={s.readerToolbar}>
-        <div className={s.modeTabs} role="group" aria-label="Mode de lecture">
-          {[
-            { id: "guided" as const, label: "Parcours guidé", Icon: Layers3 },
-            {
-              id: "reference" as const,
-              label: "Fiche complète",
-              Icon: BookOpen,
-            },
-            {
-              id: "practice" as const,
-              label: "S’entraîner",
-              Icon: BookOpenCheck,
-            },
-          ].map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              aria-pressed={mode === id}
-              onClick={() => changeMode(id)}
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-        <TooltipButton
+        <ModeSwitch
+          className={s.modes}
+          label="Mode de lecture"
+          value={mode}
+          onChange={(next) => changeMode(next)}
+          items={[
+            { id: "guided", label: "Parcours guidé", icon: SequenceIcon },
+            { id: "reference", label: "Fiche complète", icon: LessonIcon },
+            { id: "practice", label: "S’entraîner", icon: TaskIcon },
+          ]}
+        />
+        <ControlButton
+          variant="icon"
+          size="row"
           tooltip={
-            highlight
-              ? "Masquer les repères de couleur"
-              : "Afficher les repères de couleur"
-          }
-          aria-label={
             highlight
               ? "Masquer les repères de couleur"
               : "Afficher les repères de couleur"
@@ -405,8 +412,8 @@ export default function LabReader({
           aria-pressed={highlight}
           onClick={() => setHighlight(!highlight)}
         >
-          <Eye size={17} />
-        </TooltipButton>
+          {highlight ? <RevealIcon size={iconSize.md} /> : <ConcealIcon size={iconSize.md} />}
+        </ControlButton>
       </div>
       <div className={s.legend} aria-label="Les notions de la leçon">
         {plan.concepts.map((c) => (
@@ -415,7 +422,7 @@ export default function LabReader({
       </div>
       {busy && (
         <p className={s.loading} role="status">
-          <Sparkles size={17} />
+          <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" />
           Une nouvelle version est en préparation et sera vérifiée. La version
           actuelle reste disponible.
         </p>
@@ -423,8 +430,16 @@ export default function LabReader({
       {error && (
         <div className={s.error} role="alert">
           {error}
-          <button
-            className={s.textButton}
+          <ControlButton
+            variant="quiet"
+            size="row"
+            icon={
+              error.startsWith("Votre progression") ? (
+                <RefreshIcon size={iconSize.md} aria-hidden="true" />
+              ) : (
+                <CloseIcon size={iconSize.md} aria-hidden="true" />
+              )
+            }
             onClick={() => {
               setError("");
               if (error.startsWith("Votre progression"))
@@ -434,7 +449,7 @@ export default function LabReader({
             {error.startsWith("Votre progression")
               ? "Réessayer l’enregistrement"
               : "Fermer ce message"}
-          </button>
+          </ControlButton>
         </div>
       )}
       {mode === "practice" ? (
@@ -446,7 +461,7 @@ export default function LabReader({
         />
       ) : (
         <div className={s.readerLayout}>
-          <aside className={s.outline}>
+          <aside className={`${s.outline} material-panel`}>
             <nav aria-label="Étapes de la leçon">
               {core.map((step, i) => (
                 <button
@@ -465,7 +480,7 @@ export default function LabReader({
             {plan.prerequisites.length > 0 && (
               <details className={s.prerequisites}>
                 <summary>
-                  <Lightbulb size={17} />
+                  <HintIcon size={iconSize.md} aria-hidden="true" />
                   Avant de commencer
                 </summary>
                 {plan.prerequisites.map((p, i) => (
@@ -483,7 +498,7 @@ export default function LabReader({
             )}
             {details.length > 0 && (
               <div className={s.detailLinks}>
-                <small>ALLER PLUS LOIN</small>
+                <small>Aller plus loin</small>
                 {details.map((step) => (
                   <button
                     key={step.id}
@@ -491,9 +506,9 @@ export default function LabReader({
                     disabled={!progressReady}
                     onClick={() => selectStep(step.id)}
                   >
-                    <Lightbulb size={16} />
+                    <HintIcon size={iconSize.sm} aria-hidden="true" />
                     {step.title}
-                    <ArrowRight size={14} />
+                    <NextIcon size={iconSize.sm} aria-hidden="true" />
                   </button>
                 ))}
               </div>
@@ -506,9 +521,9 @@ export default function LabReader({
                 {details.map((step) => (
                   <details className={s.deepDetail} key={step.id}>
                     <summary>
-                      <Lightbulb size={17} />
+                      <HintIcon size={iconSize.md} aria-hidden="true" />
                       {step.title}
-                      <ChevronDown size={16} />
+                      <DisclosureIcon size={iconSize.md} aria-hidden="true" />
                     </summary>
                     {renderStep(step.id)}
                   </details>
@@ -520,37 +535,41 @@ export default function LabReader({
                 {renderStep(stepPlan.id)}
                 {(finished || currentIndex === core.length - 1) && recap}
                 <div className={s.stepNavigation}>
-                  <button
-                    className={s.secondary}
+                  <ControlButton
+                    size="comfortable"
+                    icon={<PreviousIcon size={iconSize.md} aria-hidden="true" />}
                     disabled={currentIndex === 0}
                     onClick={() =>
                       selectStep(core[Math.max(0, currentIndex - 1)].id)
                     }
                   >
-                    <ArrowLeft size={17} />
                     Précédent
-                  </button>
+                  </ControlButton>
                   {currentIndex < core.length - 1 ? (
-                    <button
-                      className={s.primary}
+                    <ControlButton
+                      variant="primary"
+                      size="comfortable"
+                      className={s.next}
+                      icon={<NextIcon size={iconSize.md} aria-hidden="true" />}
                       onClick={() =>
                         selectStep(core[Math.max(0, currentIndex + 1)].id)
                       }
                     >
                       Continuer
-                      <ArrowRight size={17} />
-                    </button>
+                    </ControlButton>
                   ) : (
-                    <button
-                      className={s.primary}
+                    <ControlButton
+                      variant="primary"
+                      size="comfortable"
+                      className={s.finish}
+                      icon={<FinishIcon size={iconSize.md} aria-hidden="true" />}
                       onClick={() => {
                         setFinished(true);
                         saveStep(stepPlan.id, "completed");
                       }}
                     >
-                      <Check size={17} />
                       {finished ? "Lecture terminée" : "Terminer la lecture"}
-                    </button>
+                    </ControlButton>
                   )}
                 </div>
                 <p className={s.navigationNote}>

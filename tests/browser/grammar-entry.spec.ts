@@ -1,31 +1,28 @@
 import { test, expect } from "./fixtures";
 import { grammarLaunchLink } from "../../src/lib/schedule/lesson-draft";
+import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
 
 test("activity creation link prefills both si patterns and selects the B1 catalogue topic", async ({ page }) => {
   await page.goto(grammarLaunchLink({ grammarTopicId: "si-hypotheses-1-2" }));
-  await expect(page.getByRole("heading", {
-    name: "Si + présent / futur et Si + imparfait / conditionnel", exact: true,
-  })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Niveau de la leçon" })
-    .getByRole("button", { name: "B1", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Exprimer une hypothèse réalisable ou imaginaire dans le présent.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Créer ma leçon", exact: true })).toBeEnabled();
+  // The chosen notion shows under its catalogue title (12.11), its concept goes to the generator.
+  const notion = GRAMMAR_TOPICS.find((t) => t.id === "si-hypotheses-1-2")!;
+  await expect(page.getByRole("heading", { level: 3, name: notion.title.replace(/[«»]\s?|\s?[«»]/g, "") })).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Votre niveau" })
+    .getByRole("tab", { name: "B1", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("form", { name: "Créer une leçon" }).getByText("Exprimer une hypothèse réalisable ou imaginaire dans le présent.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Créer|Ouvrir) ma leçon$/ })).toBeEnabled();
 });
 
 test("Grammar opens the library, then a chosen lesson without prototype controls", async ({
   page,
 }) => {
   await page.goto("/grammar");
-  await expect(
-    page.getByRole("heading", { name: "Votre espace grammaire." }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("form", { name: "Créer une leçon Studio" }),
-  ).toBeVisible();
+  // The Grammaire entry is the workshop's page in Studio mode (12.11): no preview badge, no demos.
+  await expect(page.getByRole("heading", { level: 1, name: "Grammaire" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Créer une leçon" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Mes leçons/ })).toBeVisible();
-  await expect(
-    page.getByRole("group", { name: "Leçons de référence" }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Aperçu", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Parcours de démonstration")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Apprendre", exact: true }),
   ).toHaveCount(0);
@@ -33,18 +30,11 @@ test("Grammar opens the library, then a chosen lesson without prototype controls
   await expect(
     page.getByRole("link", { name: "Toutes les leçons", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("form", { name: "Créer une leçon Studio" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("group", { name: "Leçons de référence" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Créer une leçon" })).toHaveCount(0);
   await page
     .getByRole("link", { name: "Toutes les leçons", exact: true })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Votre espace grammaire." }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Grammaire" })).toBeVisible();
 });
 
 test("recreation opens the library with the requested topic and level", async ({
@@ -53,26 +43,21 @@ test("recreation opens the library with the requested topic and level", async ({
   await page.goto(
     "/grammar?create=1&topic=Les%20pronoms%20Y%20et%20EN&level=A2",
   );
-  await expect(
-    page.getByRole("textbox", { name: "Sujet de la leçon" }),
-  ).toHaveValue("Les pronoms Y et EN");
+  await expect(page.getByRole("searchbox", { name: "Votre sujet" })).toHaveValue(
+    "Les pronoms Y et EN",
+  );
   // The seeded library holds « Les pronoms adverbiaux Y et EN », which matches this topic. Once the
-  // list of saved lessons has loaded, the page offers that lesson and keeps the level choice behind
-  // « Créer une version personnalisée »; before it loads the choice is shown. Wait for the settled
-  // state, then ask for the custom version, so the check does not depend on which comes first.
+  // saved lessons have loaded, the page offers that lesson; ask for a custom version instead.
   await expect(
-    page.getByText("Une leçon enregistrée correspond à cette notion", {
-      exact: false,
-    }),
+    page.getByText("Une leçon enregistrée correspond à cette notion", { exact: false }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Créer une version personnalisée", exact: true })
     .click();
+  await expect(page.getByRole("button", { name: "Créer ma leçon", exact: true })).toBeVisible();
   await expect(
-    page
-      .getByRole("group", { name: "Niveau de la leçon" })
-      .getByRole("button", { name: "A2", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("tablist", { name: "Votre niveau" }).getByRole("tab", { name: "A2", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
 });
 import { db } from "../../src/lib/db";
 
@@ -105,33 +90,23 @@ test("Mes leçons includes original lessons across pages and recreates them with
   if (!originals.length) return;
   const original = originals[0];
   await page.goto("/grammar");
-  await expect(
-    page.getByRole("link", { name: "Anciennes leçons", exact: true }),
-  ).toHaveCount(0);
-  await page
-    .getByRole("textbox", { name: "Rechercher mes leçons" })
+  const library = page.locator("#mes-lecons");
+  await library
+    .getByRole("searchbox", { name: "Rechercher dans mes leçons" })
     .fill(original.titleFrench);
   await expect(
-    page.getByRole("link", { name: original.titleFrench, exact: true }),
+    library.getByRole("link", { name: new RegExp(original.titleFrench.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first(),
   ).toHaveAttribute("href", `/grammar/${original.id}`);
-  await page
-    .getByRole("button", {
-      name: "Options pour " + original.titleFrench,
-      exact: true,
-    })
-    .click();
   await expect(
-    page.getByRole("button", {
-      name: "Régénérer " + original.titleFrench,
-      exact: true,
-    }),
-  ).toBeVisible();
+    library.getByRole("button", { name: "Régénérer " + original.titleFrench, exact: true }),
+  ).toBeAttached();
+  // An original lesson is an old version, tagged to regenerate (12.11).
   await expect(
-    page.getByRole("button", {
-      name: "Supprimer " + original.titleFrench,
-      exact: true,
-    }),
-  ).toBeVisible();
+    library.locator(`[data-history-lesson="${original.id}"]`),
+  ).toContainText("À régénérer · ancienne version");
+  await expect(
+    library.getByRole("button", { name: "Supprimer " + original.titleFrench, exact: true }),
+  ).toBeAttached();
 });
 
 test("saved lesson actions regenerate through the new pipeline and require confirmation before deleting", async ({
@@ -146,11 +121,18 @@ test("saved lesson actions regenerate through the new pipeline and require confi
   await page.addInitScript(() => localStorage.setItem("frenchprep:ai-provider", "gemini"));
   const lesson = {
     id: "test-library-original",
+    revisionId: "test-library-original",
     title: "Les pronoms Y et EN",
+    topic: "Les pronoms Y et EN",
     level: "A2",
-    createdAt: new Date().toISOString(),
-    format: "original",
+    category: "pronoms",
     tags: ["pronoms"],
+    concepts: [{ label: "pronoms", description: "" }],
+    summary: "",
+    minutes: null,
+    updatedAt: new Date().toISOString(),
+    number: 1,
+    format: "original",
   };
   let deleted = false,
     deletes = 0;
@@ -160,14 +142,8 @@ test("saved lesson actions regenerate through the new pipeline and require confi
     level: string;
     provider: string;
   }[] = [];
-  await page.route("**/api/grammar-lab/studio/lessons?*", (route) =>
-    route.fulfill({
-      json: {
-        lessons: deleted ? [] : [lesson],
-        total: deleted ? 0 : 1,
-        page: 0,
-      },
-    }),
+  await page.route(/\/api\/grammar-lab\?view=shelf/, (route) =>
+    route.fulfill({ json: { items: deleted ? [] : [lesson] } }),
   );
   await page.route("**/api/grammar-lab/studio/lessons/generate", (route) => {
     generation.push(route.request().postDataJSON());
@@ -186,13 +162,11 @@ test("saved lesson actions regenerate through the new pipeline and require confi
     return route.fulfill({ json: { deleted: true } });
   });
   await page.goto("/grammar");
-  const regenerate = page.getByRole("button", {
+  const library = page.locator("#mes-lecons");
+  const regenerate = library.getByRole("button", {
     name: "Régénérer " + lesson.title,
     exact: true,
   });
-  await page
-    .getByRole("button", { name: "Options pour " + lesson.title, exact: true })
-    .click();
   await regenerate.click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Génération interrompue" }),
@@ -206,21 +180,19 @@ test("saved lesson actions regenerate through the new pipeline and require confi
     provider: "codex-cli",
   });
   expect(generation[1].requestId).toBe(generation[0].requestId);
-  await expect(
-    page.getByRole("link", { name: lesson.title, exact: true }),
-  ).toBeVisible();
-  await page
+  const row = library.locator(`[data-history-lesson="${lesson.id}"]`);
+  await expect(row).toBeVisible();
+  await library
     .getByRole("button", { name: "Supprimer " + lesson.title, exact: true })
     .click();
   expect(deletes).toBe(0);
-  await page.getByRole("button", { name: "Annuler", exact: true }).click();
-  await page
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Annuler", exact: true }).click();
+  await library
     .getByRole("button", { name: "Supprimer " + lesson.title, exact: true })
     .click();
-  await page.getByRole("button", { name: "Confirmer", exact: true }).click();
-  await expect(
-    page.getByRole("link", { name: lesson.title, exact: true }),
-  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Supprimer la leçon", exact: true }).click();
+  await expect(row).toHaveCount(0);
   expect(deletes).toBe(1);
 });
 
@@ -321,12 +293,8 @@ test("library columns sort the complete mixed library before pagination", async 
     await request.get("/api/grammar-lab/studio/lessons?search=%25")
   ).json();
   expect(literal.total).toBe(0);
-  await page.goto("/grammar");
-  const title = page.getByRole("columnheader", { name: "Leçon", exact: true });
-  await title.getByRole("button").click();
-  await expect(title).toHaveAttribute("aria-sort", "ascending");
-  await title.getByRole("button").click();
-  await expect(title).toHaveAttribute("aria-sort", "descending");
+  // The page's « Mes leçons » is an index of concepts now (12.11); the API keeps its sorting.
+  void page;
 });
 
 test("library sorting spans every page and category tiles filter the catalogue", async ({
@@ -357,26 +325,24 @@ test("library sorting spans every page and category tiles filter the catalogue",
   const categories = page.getByRole("group", {
     name: "Catégories de grammaire",
   });
-  await expect(categories.getByRole("button")).toHaveCount(6);
+  await expect(categories.getByRole("button")).toHaveCount(7);
   await categories.getByRole("button", { name: /^Temps/ }).click();
-  await expect(
-    page
-      .getByLabel("Catalogue de grammaire")
-      .locator("button:not([data-category=temps])"),
-  ).toHaveCount(0);
-  const column = page.getByRole("columnheader", { name: "Leçon", exact: true });
-  await column.getByRole("button").focus();
-  await page.keyboard.press("Enter");
-  await expect(column).toHaveAttribute("aria-sort", "ascending");
-  await column.getByRole("button").click();
-  await expect(column).toHaveAttribute("aria-sort", "descending");
+  const catalogue = page.getByRole("region", { name: "Catalogue des notions" });
+  await expect(catalogue.locator("button[data-topic-id]").first()).toBeVisible();
+  for (const id of await catalogue.locator("button[data-topic-id]").evaluateAll((els) =>
+    els.map((el) => el.getAttribute("data-topic-id")),
+  ))
+    expect(id).toBeTruthy();
+  // Seventeen tense notions, shown twelve at a time.
+  await expect(page.getByText("17 résultats", { exact: true })).toBeVisible();
+  await expect(catalogue.locator("button[data-topic-id]")).toHaveCount(12);
   const literal = await (
     await request.get("/api/grammar-lab/studio/lessons?search=%25")
   ).json();
   expect(literal.total).toBe(0);
 });
 
-test("topic search reuses saved lessons, then selection becomes a focused view with one input focus ring", async ({
+test("topic search reuses saved lessons, and a notion with a saved lesson opens it instead of making one", async ({
   page,
 }) => {
   let generationCalls = 0;
@@ -388,122 +354,82 @@ test("topic search reuses saved lessons, then selection becomes a focused view w
     });
   });
   await page.goto("/grammar");
-  const topic = page.getByRole("textbox", {
-    name: "Sujet de la leçon",
-    exact: true,
-  });
+  const topic = page.getByRole("searchbox", { name: "Votre sujet", exact: true });
   await topic.fill("Le futur simple");
   await expect(
     page
       .getByLabel("Leçons déjà disponibles")
-      .getByRole("link", { name: /Le futur simple/ }),
+      .getByRole("link", { name: /Le futur simple/ })
+      .first(),
   ).toBeVisible();
-  await expect(
-    page.getByRole("textbox", { name: "Rechercher mes leçons" }),
-  ).toHaveValue("Le futur simple");
-  await expect(topic).toHaveCSS("outline-style", "none");
-  const card = page
-    .getByLabel("Catalogue de grammaire")
-    .getByRole("button", { name: /^Le futur simple/ });
+  const catalogue = page.getByRole("region", { name: "Catalogue des notions" });
+  const card = catalogue.getByRole("button", { name: /^Le futur simple/ }).first();
   await expect(card).toContainText("Déjà disponible");
   await card.click();
   await expect(
-    page.getByRole("group", { name: "Catégories de grammaire" }),
-  ).toHaveCount(0);
-  await expect(page.getByLabel("Catalogue de grammaire")).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Le futur simple", exact: true }),
+    page.getByRole("heading", { level: 3, name: /Le futur simple/ }).first(),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /Ouvrir ma leçon/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Créer ma leçon", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ouvrir ma leçon", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Créer ma leçon", exact: true })).toHaveCount(0);
   await page
     .getByRole("button", { name: "Créer une version personnalisée" })
     .click();
-  const context = page.getByRole("textbox", { name: "Contexte de la leçon" });
-  await context.focus();
-  await expect(context).toHaveCSS("outline-style", "none");
+  await page.getByRole("button", { name: /Préciser mon besoin/ }).click();
   await expect(
-    page.getByRole("button", { name: "Créer ma leçon", exact: true }),
+    page.getByRole("textbox", { name: "Une situation ou une difficulté précise" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Créer ma leçon", exact: true })).toBeVisible();
   expect(generationCalls).toBe(0);
-  await page
-    .getByRole("button", { name: "Changer de notion", exact: true })
-    .click();
-  await expect(
-    page.getByRole("group", { name: "Catégories de grammaire" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("textbox", { name: "Sujet de la leçon", exact: true }),
-  ).toHaveValue("");
+  await page.getByRole("button", { name: "Retirer la notion", exact: true }).click();
+  await expect(topic).toHaveValue("");
 });
 
-test("lesson rows stay frozen through queued generation and sorting resumes afterwards", async ({
+test("a Studio lesson in the queue is announced, and the list refreshes once it is ready", async ({
   page,
 }) => {
-  let active = false,
-    reads = 0;
-  await page.route("**/api/ai/queue", (route) =>
-    route.fulfill({
-      json: {
-        jobs: active
-          ? [
-              {
-                id: "lock-test",
-                label: "Studio · Composer la leçon",
-                status: "processing",
-                createdAt: new Date().toISOString(),
-              },
-            ]
-          : [],
-        words: [],
-        settings: { paused: false, autoClose: false },
-      },
-    }),
-  );
-  await page.route("**/api/grammar-lab/studio/lessons?*", async (route) => {
-    if (!route.request().url().includes("availability=1")) reads++;
+  let reads = 0;
+  await page.route(/\/api\/grammar-lab\?view=shelf/, async (route) => {
+    reads++;
     return route.continue();
   });
   await page.goto("/grammar");
-  const sort = page
-    .getByRole("columnheader", { name: "Leçon", exact: true })
-    .getByRole("button");
-  await expect(
-    page.getByRole("button", { name: /Options pour / }).first(),
-  ).toBeVisible();
-  const titles = await page
-    .locator("[role=rowgroup] [role=cell] a")
-    .allTextContents();
-  active = true;
+  await expect(page.locator("#mes-lecons")).toBeVisible();
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent("frenchprep:ai-queue-status", {
-        detail: [{ label: "Studio · Composer la leçon", status: "processing" }],
+        detail: [{ id: "lock-test", label: "Studio · Composer la leçon", status: "processing" }],
       }),
     ),
   );
-  await expect(sort).toBeDisabled();
-  await expect(
-    page.getByRole("textbox", { name: "Rechercher mes leçons" }),
-  ).toBeDisabled();
-  expect(
-    await page.locator("[role=rowgroup] [role=cell] a").allTextContents(),
-  ).toEqual(titles);
+  await expect(page.getByText("Une leçon est en préparation dans la file IA.")).toBeVisible();
   const before = reads;
-  active = false;
   await page.evaluate(() =>
     window.dispatchEvent(
-      new CustomEvent("frenchprep:ai-queue-status", { detail: [] }),
+      new CustomEvent("frenchprep:ai-queue-status", {
+        detail: [{ id: "lock-test", label: "Studio · Composer la leçon", status: "completed" }],
+      }),
     ),
   );
-  await expect(sort).toBeEnabled();
+  await expect(page.getByText("Une leçon est en préparation dans la file IA.")).toHaveCount(0);
   await expect.poll(() => reads).toBeGreaterThan(before);
-  await sort.click();
-  await expect(
-    page.getByRole("columnheader", { name: "Leçon", exact: true }),
-  ).toHaveAttribute("aria-sort", "ascending");
+});
+
+test("an original lesson says it is an old version and regenerates into a Studio lesson", async ({ page }) => {
+  const original = await db.grammarLesson.findFirst({ select: { id: true, titleFrench: true, level: true } });
+  test.skip(!original, "no original lesson in this data");
+  const calls: { replacementSource: unknown; topic: string }[] = [];
+  await page.route("**/api/grammar-lab/studio/lessons/generate", (route) => {
+    calls.push(route.request().postDataJSON());
+    return route.fulfill({ status: 503, json: { error: "Génération indisponible pour cet essai." } });
+  });
+  await page.goto(`/grammar/${original!.id}`);
+  const notice = page.locator("[data-old-lesson]");
+  await expect(notice).toContainText("Ancienne version : à régénérer");
+  await expect(notice).toContainText("anciennes règles de génération");
+  await notice.getByRole("button", { name: "Régénérer", exact: true }).click();
+  await expect(notice.getByRole("alert")).toContainText("Génération indisponible");
+  expect(calls[0]).toMatchObject({
+    topic: original!.titleFrench,
+    replacementSource: { id: original!.id, format: "original" },
+  });
 });

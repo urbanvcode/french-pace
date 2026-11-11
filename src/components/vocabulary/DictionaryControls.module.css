@@ -1,0 +1,100 @@
+/* The saved words' bar (12.9). Tokens only; every control in a row at the row height. */
+.bar.bar {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--r-xl);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.toggle[data-active] {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 40%, var(--line));
+}
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chevron {
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* A level option: its code as a small badge before its name. */
+.level {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2em;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--skill-vocabulary) 14%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.6;
+}
+.hint {
+  color: var(--ink-muted);
+}
+
+.applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.pronunciation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pronunciationMark {
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+@media (max-width: 560px) {
+  .tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

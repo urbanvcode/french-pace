@@ -1,0 +1,267 @@
+/* A notion's reference and examples (12.9). Rows divided by lines, not boxes in a panel. Tokens only. */
+.panel.panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.muted {
+  color: var(--ink-muted);
+}
+.subhead {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* One row of the reference: mark, words, listen. */
+.cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.words {
+  display: grid;
+  flex: 1;
+  gap: 0;
+  min-width: 0;
+}
+.french {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.figure {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 12%, var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 50%, transparent);
+}
+.level {
+  flex: none;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.numbers,
+.terms,
+.colours,
+.days,
+.months,
+.examples {
+  display: grid;
+  gap: 0 var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.numbers {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.terms,
+.colours {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.days {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.months {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+/* Colours: a round swatch of the colour named, from --essential-colour-*. */
+.swatch {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--swatch);
+}
+
+/* Letters: a tile each, the whole tile plays the letter. */
+.letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.letter.letter {
+  display: grid;
+  place-items: center;
+  gap: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  transition: border-color var(--motion-base) var(--motion-ease);
+}
+.letter:hover {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 40%, var(--line));
+}
+.letterGlyph {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1;
+}
+.letterSound {
+  color: var(--ink-muted);
+}
+.accents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.accent {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 12%, var(--surface-card));
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+
+/* Compass: the eight points round the north-up mark. */
+.compass {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 560px;
+  margin: 0 auto var(--space-2);
+}
+.compassPoint {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  text-align: center;
+}
+.compassCentre {
+  display: grid;
+  place-items: center;
+  color: var(--skill-vocabulary);
+}
+
+/* A word's picture. */
+.image {
+  position: relative;
+  flex: none;
+}
+.imageButton.imageButton {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+}
+.thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.preview {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: calc(100% + var(--space-2));
+  display: grid;
+  gap: var(--space-2);
+  width: 220px;
+  padding: var(--space-2);
+  border-radius: var(--r-lg);
+}
+.previewImage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-md);
+  object-fit: cover;
+}
+
+/* « En situation ». */
+.manual {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.example {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.example:last-child,
+.cell:last-child {
+  border-bottom: 0;
+}
+.exampleNumber {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill-vocabulary) 12%, var(--surface-card));
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .panel.panel {
+    padding: var(--space-4);
+  }
+}

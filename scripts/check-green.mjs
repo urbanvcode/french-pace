@@ -89,6 +89,9 @@ export function allowed({ file, context, color }) {
   const teaching = { vert: '#39855d', noir: '#272b2a', gris: '#9aa3a1', turquoise: '#37a9a0', olive: '#708238', jade: '#00a86b', cyan: '#00ffff' };
   if (file === 'src/components/vocabulary/EssentialsHub.tsx' && context.startsWith('const colorValues: Record<string, string> = {') &&
     Object.entries(teaching).some(([word, hex]) => value === hex && context.includes(`${word}: "${hex}"`))) return 'teaching colour word';
+  // 12.9: the same swatches, now tokens (--essential-colour-<word without accents>).
+  // The CSS context is the selector, so the check is the exact hex of one of these words in :root.
+  if (file === 'src/styles/tokens.css' && context === ':root' && Object.values(teaching).includes(value)) return 'teaching colour word';
   // Old hand-copied reading teal, in two rules only, until 9.1c moves them to var(--skill-reading).
   if (file === 'src/app/globals.css' && ['.skill-reading', '.pl-skills > div:has(progress[aria-label*="Lecture"])'].includes(context) && value === '#398676') return 'reading identity';
   const key = `${file}|${context}`;

@@ -395,7 +395,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
           exercices ciblés.
         </p>
       </header>
-      <div className={e.workspace}>
+      <div className={`${e.workspace} material-panel`}>
         <div className={e.seriesSummary}>
           <small>Série en cours</small>
           <h3>{selected?.title || "Vos exercices"}</h3>
@@ -452,7 +452,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
       )}
       {composer && (
         <form
-          className={e.composer}
+          className={`${e.composer} material-panel`}
           onSubmit={(ev) => {
             ev.preventDefault();
             void generate();
@@ -660,7 +660,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
         </form>
       )}
       {deleteTarget && (
-        <div className={e.confirm} role="alert">
+        <div className={`${e.confirm} material-panel`} role="alert">
           <div>
             <b>
               {deleteTarget.kind === "set"
