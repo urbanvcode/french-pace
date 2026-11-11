@@ -840,7 +840,7 @@ export default function LabWorkspace({
         <SurfaceButton
           className={s.shelfHead}
           aria-expanded={shelfOpen}
-          aria-controls="lab-shelf-list"
+          aria-controls={shelfOpen ? "lab-shelf-list" : undefined}
           onClick={() => setShelfOpen((o) => !o)}
         >
           <RowMark icon={NotionIcon} tone="grammar" />

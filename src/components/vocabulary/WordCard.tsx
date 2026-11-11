@@ -1981,7 +1981,7 @@ export default function WordCard({
                     }
                     aria-haspopup="dialog"
                     aria-expanded={listPickerOpen}
-                    aria-controls="lexical-word-list-picker"
+                    aria-controls={listPickerOpen ? "lexical-word-list-picker" : undefined}
                     tooltip={
                       customLists.some((list) => list.containsWord)
                         ? "Gérer les listes"

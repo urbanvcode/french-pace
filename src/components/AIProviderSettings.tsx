@@ -187,7 +187,7 @@ export default function AIProviderSettings() {
               icon={<OptionsIcon size={iconSize.md} />}
               disabled={!ready || testing}
               aria-expanded={changing}
-              aria-controls="ai-connection-options"
+              aria-controls={changing ? "ai-connection-options" : undefined}
               onClick={() => setChanging(!changing)}
             >
               {en ? "Change" : "Changer"}

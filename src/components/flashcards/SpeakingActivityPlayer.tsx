@@ -662,7 +662,7 @@ export default function SpeakingActivityPlayer({
                         : "Expressions utiles"
                     }
                     aria-expanded={phrasesInline}
-                    aria-controls="oral-phrases"
+                    aria-controls={phrasesInline ? "oral-phrases" : undefined}
                     onClick={() => setPhrasesInline(!phrasesInline)}
                   >
                     <ExpressionIcon size={iconSize.md} />
