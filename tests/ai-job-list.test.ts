@@ -26,6 +26,7 @@ import {
 } from "../src/lib/ai/request-queue";
 import {
   DIRECT_RECIPE,
+  INTERRUPTED_REQUEST_ERROR,
   REQUEST_PART,
   REQUEST_RECIPE,
   createRequestJob,
@@ -76,6 +77,7 @@ const post = (name = `r${++names}`, body: object = {}) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ provider: "test", ...body }),
   });
+const job2 = async (id: string) => (await listAIQueueJobs()).find((item) => item.id === id);
 const job = async (label: string) => (await listAIQueueJobs()).find((item) => item.label === label);
 const statusOf = async (label: string) => (await job(label))?.status;
 const row = (id: string) => db.generationJob.findUniqueOrThrow({ where: { id } });
@@ -1227,4 +1229,49 @@ test("a word's request isn't its own row, and lends the word its state and error
 
 test("an older reply with no staged jobs still gives a list", () => {
   assert.deepEqual(jobListItems(snapshot({})), []);
+});
+
+test("a restart fails the request it killed with a reason, and lets its activity go at once (14.2c)", async () => {
+  // As the real crash left them: an activity being prepared through the queue, its attempt held for
+  // 15 minutes, the job "processing" with no process behind it.
+  const schedule = await db.studySchedule.create({
+    data: {
+      title: "Crash", track: "on_demand", currentLevel: "B1", targetLevel: "B1", planMode: "pace", hoursPerDay: 1,
+      startDate: "2026-11-11", endDate: "2026-11-11", active: false, profileJson: "{}", summaryJson: "{}",
+    },
+  });
+  const requestId = `crash-${Date.now()}`;
+  const attempt = await db.scheduledActivityAttempt.create({
+    data: {
+      requestId, scheduleId: schedule.id, activityId: "a1", activityJson: "{}", provider: "codex-cli",
+      status: "generating", leaseToken: "dead-run", leaseUntil: new Date(Date.now() + 15 * 60_000),
+    },
+  });
+  const body = JSON.stringify({ action: "generate", scheduleId: schedule.id, activityId: "a1", requestId, provider: "codex-cli" });
+  const id = await createRequestJob(
+    { path: "/api/scheduled-activities", method: "POST", body, contentType: "application/json" },
+    "Activité de pratique",
+    {},
+  );
+  await db.generationJob.update({ where: { id }, data: { status: "processing", leaseToken: "dead", leaseUntil: new Date(Date.now() - 1) } });
+  await db.generationPart.upsert({
+    where: { jobId_key: { jobId: id, key: REQUEST_PART } },
+    create: { jobId: id, key: REQUEST_PART, inputHash: "h", status: "running", attempts: 1 },
+    update: { status: "running" },
+  });
+
+  await failInterruptedRequestJobs([]);
+
+  const job = await row(id);
+  assert.equal(job.status, "failed");
+  assert.deepEqual(requestTelemetry(job).error, INTERRUPTED_REQUEST_ERROR);
+  assert.equal((await db.generationPart.findUniqueOrThrow({ where: { jobId_key: { jobId: id, key: REQUEST_PART } } })).status, "failed");
+  const released = await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
+  // Read as abandoned now (« Réessayer »), not after the lease: nothing it saved is changed.
+  assert.equal(released.leaseUntil, null);
+  assert.equal(released.status, "generating");
+  const { isAbandonedAttempt } = await import("../src/lib/server/scheduled-activities");
+  assert.equal(isAbandonedAttempt(released), true);
+  // The queue row says why.
+  assert.equal((await job2(id))?.error, INTERRUPTED_REQUEST_ERROR.message);
 });

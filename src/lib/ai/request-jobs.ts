@@ -247,10 +247,49 @@ export async function settleDirectJob(
 }
 
 /** A provider can't survive a server restart. Replies stay saved for an explicit retry. */
+/** What a request the server died under says in the queue and the bell (14.2c, a real crash). */
+export const INTERRUPTED_REQUEST_ERROR = {
+  code: "interrupted",
+  message: "Le serveur a interrompu la demande. Reprenez pour continuer depuis la dernière étape enregistrée.",
+};
+
 export async function failInterruptedRequestJobs(running: string[]) {
-  await db.generationJob.updateMany({
-    where: { recipe: { in: REQUEST_RECIPES }, id: { notIn: running }, status: { in: ["processing", "pausing"] } },
-    data: { status: "failed", leaseToken: null, leaseUntil: null },
+  const where = { recipe: { in: REQUEST_RECIPES }, id: { notIn: running }, status: { in: ["processing", "pausing"] } };
+  const dead = await db.generationJob.findMany({ where, select: { id: true, telemetryJson: true } });
+  for (const job of dead) {
+    const telemetry = readTelemetry(job.telemetryJson) as RequestTelemetry;
+    // Before 14.2c only the status changed: the queue row had no reason, its part stayed
+    // "running", and the activity it was preparing kept spinning until that attempt's own
+    // 15-minute lease ran out.
+    const failed = await db.generationJob.updateMany({
+      where: { ...where, id: job.id },
+      data: {
+        status: "failed",
+        leaseToken: null,
+        leaseUntil: null,
+        telemetryJson: JSON.stringify({ ...telemetry, error: INTERRUPTED_REQUEST_ERROR, finishedAt: new Date().toISOString() }),
+      },
+    });
+    if (!failed.count) continue;
+    await db.generationPart.updateMany({ where: { jobId: job.id, status: "running" }, data: { status: "failed" } });
+    await releaseInterruptedAttempt(telemetry.input);
+  }
+}
+
+/** The activity attempt a dead `/api/scheduled-activities` request held is let go at once, so its
+ * page offers « Réessayer » now. Nothing it saved is touched: the attempt only reads as abandoned. */
+async function releaseInterruptedAttempt(seed: RequestSeed | undefined) {
+  if (seed?.path !== "/api/scheduled-activities") return;
+  let requestId: unknown;
+  try {
+    requestId = (JSON.parse(seed.body) as { requestId?: unknown }).requestId;
+  } catch {
+    return;
+  }
+  if (typeof requestId !== "string" || !requestId) return;
+  await db.scheduledActivityAttempt.updateMany({
+    where: { requestId, status: { in: ["generating", "evaluating"] } },
+    data: { leaseToken: null, leaseUntil: null },
   });
 }
 

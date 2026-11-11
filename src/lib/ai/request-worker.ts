@@ -17,7 +17,7 @@ import { gate, noSavedReply } from "./request-calls";
 import { runtime, sleep, terminal } from "./request-scope";
 
 /** Where the finished result opens, and the error a refused reply carries. */
-function readReply(seed: RequestSeed, response: Response, body: string) {
+export function readReply(seed: RequestSeed, response: Response, body: string) {
   let href: string | undefined;
   let error: string | undefined;
   try {
@@ -44,7 +44,15 @@ function readReply(seed: RequestSeed, response: Response, body: string) {
       seed.path !== "/api/vocabulary/context"
     )
       href = "/vocabulary";
-    if (!response.ok) error = data.error || "Génération interrompue.";
+    // Routes on version 2 (the tutor) send `{ error: { code, message } }`, not a string: saving it
+    // as is wrote « [object Object] » into the job (14.2c, a real outage).
+    const refused =
+      typeof data.error === "string"
+        ? data.error
+        : typeof data.error?.message === "string"
+          ? data.error.message
+          : "";
+    if (!response.ok) error = refused || "Génération interrompue.";
   } catch {}
   return { href, error };
 }

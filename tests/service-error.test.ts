@@ -31,3 +31,14 @@ test("the original text stays available for Diagnostic", () => {
   assert.match(serviceErrorDetail("Codex did not reply within 120 s", 500), /HTTP 500 · Codex did not reply/);
   assert.equal(serviceErrorDetail("Fiche invalide."), "");
 });
+
+test("Codex's own wording for an unreachable network reads as offline (14.2c real outage)", () => {
+  // Captured from the real CLI with its network cut (codex exec, turn.failed), 11 Nov 2026.
+  for (const text of [
+    "Codex could not finish the request: workspace routing discovery failed",
+    "Codex could not finish the request: stream disconnected before completion: error sending request for url",
+  ]) {
+    assert.equal(serviceErrorCode(text), "offline");
+    assert.equal(serviceError(text), SERVICE_ERROR_MESSAGES.offline);
+  }
+});

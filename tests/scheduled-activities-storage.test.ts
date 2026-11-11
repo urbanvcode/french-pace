@@ -179,6 +179,24 @@ test("scheduled practice persists fresh attempts, AI feedback, retries, resource
       repeated.attempt.id,
     );
     assert.equal(calls, 1);
+    // 14.2c: a failed request from before the page made this activity, retried from the queue,
+    // opens the newest version instead of paying for another one.
+    const stale = await db.scheduledActivityAttempt.create({
+      data: {
+        requestId: crypto.randomUUID(), scheduleId: schedule.id, activityId: activity.id,
+        activityJson: JSON.stringify(activity), provider: "codex-cli", status: "failed",
+        error: "Codex could not finish the request: workspace routing discovery failed",
+        createdAt: new Date(Date.now() - 60 * 60_000),
+      },
+    });
+    const replayed = await service.generateActivityAttempt(
+      { ...input, requestId: stale.requestId },
+      async () => {
+        throw new Error("A stale retry must not generate");
+      },
+    );
+    assert.equal(replayed.attempt.id, repeated.attempt.id);
+    await db.scheduledActivityAttempt.delete({ where: { id: stale.id } });
     const next = await service.generateActivityAttempt(
       { ...input, requestId: crypto.randomUUID() },
       async (prompt) => {
