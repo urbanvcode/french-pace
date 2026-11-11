@@ -26499,7 +26499,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 12px;
   padding: 15px 17px;
   border: 1px solid #e6e6e6;
-  border-radius: var(--r-md);
+  border-radius: 13px;
   background: #ffffff;
   box-shadow: 0 3px 12px #32323206;
 }
@@ -26510,7 +26510,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   flex: none;
   place-items: center;
   border: 1px solid var(--green);
-  border-radius: var(--r-sm);
+  border-radius: 11px;
   color: var(--green);
   background: var(--soft);
 }
@@ -26524,19 +26524,19 @@ html[data-theme="dark"] .word-hover-box-focus {
 .lesson-library-overview small {
   grid-column: 1/-1;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.09em;
 }
 .lesson-library-overview b {
   color: var(--ink);
-  font-size: var(--type-2xl);
+  font-size: 23px;
   line-height: 1.2;
 }
 .lesson-library-overview article > div > span {
   overflow: hidden;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -26544,7 +26544,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   min-width: 0;
   padding: 21px;
   border: 1px solid var(--green);
-  border-radius: var(--r-md);
+  border-radius: 16px;
   background: #fff;
   box-shadow: 0 6px 22px #32323207;
 }
@@ -26557,12 +26557,12 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 .lesson-library-heading h2 {
   margin: 5px 0 3px;
-  font-size: var(--type-2xl);
+  font-size: 21px;
   letter-spacing: -0.025em;
 }
 .lesson-library-heading p {
   color: var(--green);
-  font-size: var(--type-xs);
+  font-size: 12px;
 }
 .lesson-library-total {
   display: flex;
@@ -26571,10 +26571,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 7px;
   padding: 8px 11px;
   border: 1px solid var(--green);
-  border-radius: var(--r-pill);
+  border-radius: 999px;
   color: var(--green-strong);
   background: var(--soft);
-  font-size: var(--type-micro);
+  font-size: 10px;
   font-weight: 750;
 }
 .lesson-library-kinds {
@@ -26593,16 +26593,16 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 7px;
   padding: 0 10px;
   border: 1px solid #e7e7e7;
-  border-radius: var(--r-xs);
+  border-radius: 8px;
   color: var(--green);
   background: #fff;
-  font-size: var(--type-micro);
+  font-size: 10px;
   font-weight: 680;
   white-space: nowrap;
   transition:
-    border-color var(--motion-exit),
-    color var(--motion-exit),
-    background var(--motion-exit);
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
 }
 .lesson-library-kinds button:hover {
   border-color: var(--green);
@@ -26623,10 +26623,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 19px;
   place-items: center;
   padding: 0 4px;
-  border-radius: var(--r-xs);
+  border-radius: 6px;
   color: var(--green);
   background: var(--soft);
-  font-size: var(--type-micro);
+  font-size: 9px;
 }
 .lesson-library-kinds button.active small {
   color: var(--green-strong);
@@ -26647,12 +26647,12 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 9px;
   padding: 0 11px;
   border: 1px solid #e3e3e3;
-  border-radius: var(--r-sm);
+  border-radius: 9px;
   color: var(--green);
   background: #fcfcfc;
   transition:
-    border-color var(--motion-exit),
-    box-shadow var(--motion-exit);
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .lesson-library-search:focus-within {
   border-color: var(--green);
@@ -26666,7 +26666,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   outline: 0;
   color: var(--ink);
   background: transparent;
-  font-size: var(--type-xxs);
+  font-size: 11px;
 }
 .lesson-library-search input::placeholder {
   color: var(--green);
@@ -26675,10 +26675,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   flex: none;
   padding: 3px 5px;
   border: 1px solid #e6e6e6;
-  border-radius: var(--r-xs);
+  border-radius: 5px;
   color: var(--green);
   background: #fff;
-  font-size: var(--type-micro);
+  font-size: 8px;
 }
 .lesson-library-search button {
   display: grid;
@@ -26687,7 +26687,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   flex: none;
   place-items: center;
   border: 0;
-  border-radius: var(--r-xs);
+  border-radius: 6px;
   color: var(--green);
   background: var(--soft);
 }
@@ -26698,13 +26698,13 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 3px;
   padding: 3px;
   border: 1px solid #e6e6e6;
-  border-radius: var(--r-sm);
+  border-radius: 9px;
   background: #f7f7f7;
 }
 .lesson-library-sort > span {
   padding: 0 5px;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 9px;
 }
 .lesson-library-sort button,
 .lesson-library-view button {
@@ -26714,10 +26714,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   place-items: center;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: var(--r-xs);
+  border-radius: 6px;
   color: var(--green);
   background: transparent;
-  font-size: var(--type-micro);
+  font-size: 9px;
   font-weight: 700;
 }
 .lesson-library-sort button.active,
@@ -26742,7 +26742,7 @@ html[data-theme="dark"] .word-hover-box-focus {
 .lesson-library-levels > span {
   margin-right: 3px;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -26752,10 +26752,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 28px;
   padding: 0 8px;
   border: 1px solid #e7e7e7;
-  border-radius: var(--r-xs);
+  border-radius: 7px;
   color: var(--green);
   background: #fff;
-  font-size: var(--type-micro);
+  font-size: 9px;
   font-weight: 700;
 }
 .lesson-library-levels button:hover {
@@ -26774,7 +26774,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 12px;
   margin-top: 7px;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 10px;
 }
 .lesson-library-results > span:first-child {
   margin-right: auto;
@@ -26798,7 +26798,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 26px;
   place-items: center;
   border: 0;
-  border-radius: var(--r-xs);
+  border-radius: 6px;
   color: var(--green);
   background: #f4f4f4;
 }
@@ -26806,10 +26806,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin: 0 0 12px;
   padding: 10px 12px;
   border: 1px solid #efd7d3;
-  border-radius: var(--r-xs);
+  border-radius: 8px;
   color: #9b4038;
   background: #fff7f5;
-  font-size: var(--type-xxs);
+  font-size: 11px;
 }
 .lesson-library-items.grid {
   display: grid;
@@ -26821,12 +26821,12 @@ html[data-theme="dark"] .word-hover-box-focus {
   position: relative;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: 12px;
   background: var(--surface-card);
   transition:
-    transform var(--motion-exit),
-    border-color var(--motion-exit),
-    box-shadow var(--motion-exit);
+    transform 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .lesson-library-card:hover {
   transform: translateY(-2px);
@@ -26847,7 +26847,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 25px;
   place-items: center;
   border: 1px solid #e7e7e7;
-  border-radius: var(--r-xs);
+  border-radius: 7px;
   background: #fff;
 }
 .lesson-library-delete {
@@ -26860,7 +26860,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 29px;
   place-items: center;
   border: 1px solid transparent;
-  border-radius: var(--r-xs);
+  border-radius: 7px;
   color: var(--green);
   background: transparent;
 }
@@ -26889,7 +26889,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin: 0 0 12px 32px;
   border: 1px solid
     color-mix(in srgb, var(--skill-color, var(--green)) 24%, var(--line));
-  border-radius: var(--r-sm);
+  border-radius: 10px;
   color: var(--skill-color, var(--green));
   background: color-mix(
     in srgb,
@@ -26906,7 +26906,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   justify-content: space-between;
   gap: 8px;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 9px;
   font-weight: 700;
 }
 .lesson-library-card-top b {
@@ -26915,10 +26915,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 22px;
   place-items: center;
   padding: 0 5px;
-  border-radius: var(--r-xs);
+  border-radius: 6px;
   color: var(--green-strong);
   background: var(--soft);
-  font-size: var(--type-micro);
+  font-size: 9px;
 }
 .lesson-library-card-content {
   display: flex;
@@ -26931,7 +26931,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   overflow: hidden;
   margin: 8px 0 5px;
   color: var(--ink);
-  font-size: var(--type-base);
+  font-size: 15px;
   font-weight: 730;
   line-height: 1.38;
   -webkit-box-orient: vertical;
@@ -26942,7 +26942,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   overflow: hidden;
   min-height: 34px;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 10px;
   line-height: 1.55;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -26958,10 +26958,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   overflow: hidden;
   padding: 3px 7px;
   border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border-radius: 999px;
   color: var(--green);
   background: var(--surface-soft);
-  font-size: var(--type-micro);
+  font-size: 8px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -26971,7 +26971,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin-top: auto;
   padding-top: 12px;
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 9px;
 }
 .lesson-library-card-footer > span {
   min-height: 15px;
@@ -26989,7 +26989,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   padding-top: 9px;
   border-top: 1px solid var(--line);
   color: var(--ink);
-  font-size: var(--type-micro);
+  font-size: 10px;
   font-weight: 750;
 }
 .lesson-library-items.list {
@@ -27053,7 +27053,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin-top: 6px;
   padding: 44px 20px;
   border: 1px dashed var(--green);
-  border-radius: var(--r-sm);
+  border-radius: 12px;
   color: var(--green);
   background: #fafafa;
   text-align: center;
@@ -27064,18 +27064,18 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 42px;
   place-items: center;
   border: 1px solid var(--green);
-  border-radius: var(--r-sm);
+  border-radius: 12px;
   color: var(--green);
   background: var(--soft);
 }
 .lesson-library-empty h3 {
   margin-top: 5px;
   color: var(--green);
-  font-size: var(--type-base);
+  font-size: 15px;
 }
 .lesson-library-empty p {
   max-width: 450px;
-  font-size: var(--type-xxs);
+  font-size: 11px;
   line-height: 1.55;
 }
 .lesson-library-load-more {
@@ -27087,10 +27087,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 9px;
   margin-top: 12px;
   border: 1px solid var(--green);
-  border-radius: var(--r-sm);
+  border-radius: 9px;
   color: var(--green-strong);
   background: #fafafa;
-  font-size: var(--type-micro);
+  font-size: 10px;
   font-weight: 750;
 }
 .lesson-library-load-more:hover {
@@ -27099,7 +27099,7 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 .lesson-library-load-more span {
   color: var(--green);
-  font-size: var(--type-micro);
+  font-size: 9px;
   font-weight: 500;
 }
 .lesson-library .sr-only {
@@ -27169,7 +27169,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   }
   .lesson-library-panel {
     padding: 14px;
-    border-radius: var(--r-md);
+    border-radius: 13px;
   }
   .lesson-library-heading {
     align-items: flex-start;
@@ -27177,7 +27177,7 @@ html[data-theme="dark"] .word-hover-box-focus {
     gap: 8px;
   }
   .lesson-library-heading h2 {
-    font-size: var(--type-xl);
+    font-size: 19px;
   }
   .lesson-library-tools {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -27431,7 +27431,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   width: 32px;
   height: 32px;
   margin: 0;
-  border-radius: var(--r-sm);
+  border-radius: 9px;
 }
 .lesson-library-items.grid .lesson-library-card-content {
   margin-left: 32px;
@@ -27532,7 +27532,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-row: 2;
   min-height: 0;
   margin: 5px 0 3px;
-  font-size: var(--type-md);
+  font-size: 14px;
   line-height: 1.35;
   -webkit-line-clamp: 2;
 }
@@ -27541,7 +27541,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-row: 3;
   min-height: 0;
   margin: 2px 0 6px;
-  font-size: var(--type-micro);
+  font-size: 10px;
   line-height: 1.45;
   -webkit-line-clamp: 2;
 }
@@ -27569,7 +27569,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin: 0;
   padding: 6px 0 0;
   border-top: 1px solid #ececec;
-  font-size: var(--type-micro);
+  font-size: 9px;
   white-space: nowrap;
 }
 .lesson-library-items.grid .lesson-library-card-footer > span {
@@ -27637,7 +27637,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-row: 2;
   min-height: 0;
   margin: 0;
-  font-size: var(--type-sm);
+  font-size: 13px;
   line-height: 1.3;
   -webkit-line-clamp: 1;
 }
@@ -27647,7 +27647,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   min-height: 0;
   align-self: center;
   margin: 0;
-  font-size: var(--type-micro);
+  font-size: 10px;
   line-height: 1.45;
   -webkit-line-clamp: 2;
 }
@@ -27674,7 +27674,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 9px;
   margin: 0;
   padding: 0;
-  font-size: var(--type-micro);
+  font-size: 9px;
   white-space: nowrap;
 }
 .lesson-library-items.list .lesson-library-card-footer > span {
@@ -27822,12 +27822,12 @@ html[data-theme="dark"] .word-hover-box-focus {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: 12px;
   background: var(--surface-card);
   transition:
-    border-color var(--motion-base) ease,
-    background var(--motion-base) ease,
-    box-shadow var(--motion-base) ease;
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
 }
 .lesson-library-card:hover {
   border-color: var(--green);
@@ -27865,7 +27865,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   place-items: center;
   margin: 0;
   border: 1px solid var(--green);
-  border-radius: var(--r-sm);
+  border-radius: 9px;
   color: var(--green-strong);
   background: var(--soft);
 }
@@ -27901,7 +27901,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-row: 1;
   min-height: 20px;
   padding: 0;
-  font-size: var(--type-micro);
+  font-size: 9px;
 }
 .lesson-library-items.grid .lesson-library-card-top > span {
   overflow: hidden;
@@ -27917,7 +27917,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-row: 2;
   min-height: 0;
   margin: 0;
-  font-size: var(--type-sm);
+  font-size: 13px;
   line-height: 1.3;
   -webkit-line-clamp: 2;
 }
@@ -27926,7 +27926,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-row: 3;
   min-height: 0;
   margin: 0;
-  font-size: var(--type-micro);
+  font-size: 10px;
   line-height: 1.4;
   -webkit-line-clamp: 2;
 }
@@ -27956,7 +27956,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin: 0;
   padding: 5px 0 0;
   border-top: 1px solid #ececec;
-  font-size: var(--type-micro);
+  font-size: 9px;
   white-space: nowrap;
 }
 .lesson-library-items.grid .lesson-library-card-footer > span {
@@ -27977,7 +27977,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin: 0;
   padding: 5px 0 0;
   border-top: 1px solid var(--line);
-  font-size: var(--type-micro);
+  font-size: 9px;
   white-space: nowrap;
 }
 
@@ -28031,7 +28031,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-row: 2;
   min-height: 0;
   margin: 0;
-  font-size: var(--type-sm);
+  font-size: 13px;
   line-height: 1.28;
   -webkit-line-clamp: 1;
 }
@@ -28041,7 +28041,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   min-height: 0;
   align-self: center;
   margin: 0;
-  font-size: var(--type-micro);
+  font-size: 10px;
   line-height: 1.4;
   -webkit-line-clamp: 2;
 }
@@ -28069,7 +28069,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 9px;
   margin: 0;
   padding: 0;
-  font-size: var(--type-micro);
+  font-size: 9px;
   white-space: nowrap;
 }
 .lesson-library-items.list .lesson-library-card-footer > span {
@@ -28093,7 +28093,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   padding: 0 0 0 10px;
   border: 0;
   border-left: 1px solid var(--line);
-  font-size: var(--type-micro);
+  font-size: 10px;
   white-space: nowrap;
 }
 .lesson-library-items.list .lesson-library-leading {
