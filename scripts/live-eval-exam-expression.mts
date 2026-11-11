@@ -7,6 +7,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { isolatedTestEnvironment } from "./test-environment.mjs";
+import "../tests/helpers/server-only-stub";
 
 if (process.env.FRENCHPREP_LIVE_EVAL !== "1") {
   console.error("Run this through scripts/live-eval-exam-comprehension.mjs --expression with FRENCHPREP_LIVE_EVAL=1.");

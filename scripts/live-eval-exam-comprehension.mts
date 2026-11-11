@@ -285,7 +285,12 @@ function plant(fault: Fault, units: ExamUnit[], unitId: string, questionId: stri
     document.body = document.body.replace(q.evidence.quote, "").replace(/\s{2,}/gu, " ").trim();
   }
   if (fault === "bad_explanation") q.explanation = `La bonne réponse est « ${q.options[wrong]} » : le document le dit clairement.`;
-  if (fault === "answer_leak") q.questionFrench = `${q.questionFrench.replace(/\s*\?$/u, "")}, sachant que la réponse est « ${correct} » ?`;
+  if (fault === "answer_leak")
+    q.questionFrench =
+      leakVariant === "plain"
+        ? // As a real leak reads: the answer's words in the stem, without quotation marks.
+          `${q.questionFrench.replace(/\s*\?$/u, "")}, sachant que ${correct.charAt(0).toLocaleLowerCase("fr")}${correct.slice(1).replace(/\.$/u, "")} ?`
+        : `${q.questionFrench.replace(/\s*\?$/u, "")}, sachant que la réponse est « ${correct} » ?`;
   if (fault === "forbidden_format") q.questionFrench = `Écrivez en une phrase votre réponse : ${q.questionFrench}`;
   if (fault === "french_error") {
     const swap = (text: string) => text.replace(/ (la|une|cette) /u, (_m, word: string) => ` ${{ la: "le", une: "un", cette: "ce" }[word]} `);
@@ -295,6 +300,7 @@ function plant(fault: Fault, units: ExamUnit[], unitId: string, questionId: stri
   return copy;
 }
 
+const leakVariant = arg("--leak") === "plain" ? "plain" : "quoted";
 if (phase === "seeded") {
   const from = (arg("--from") ?? "").split(",").filter(Boolean);
   const perType = Number(arg("--per-type") ?? 6);
@@ -303,9 +309,10 @@ if (phase === "seeded") {
       result.batches.filter((batch) => batch.shipped?.length).map((batch) => ({ id: `${result.cell}:${batch.units.join("+")}`, config: result.config, units: batch.shipped!, plan: reading.makeBlueprint(result.config).filter((unit) => batch.units.includes(unit.id)) })),
     ),
   );
-  const random = seededRandom(1305);
+  const random = seededRandom(Number(arg("--seed") ?? 1305));
   const planned: { fault: Fault; batch: (typeof batches)[number]; unitId: string; questionId: string }[] = [];
-  for (const fault of FAULTS) {
+  const onlyFaults = arg("--faults")?.split(",");
+  for (const fault of FAULTS.filter((name) => !onlyFaults || onlyFaults.includes(name))) {
     const pool = batches.flatMap((batch) => batch.units.flatMap((unit) => unit.questions.filter((q) => fits(fault, unit, q)).map((q) => ({ batch, unitId: unit.id, questionId: q.id }))));
     const used = new Set<string>();
     while (planned.filter((p) => p.fault === fault).length < perType && used.size < pool.length) {
