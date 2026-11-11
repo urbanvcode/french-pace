@@ -48,6 +48,8 @@ import {
 import { AddIcon, AiIcon, BackIcon, CloseIcon, CopyIcon, CorrectIcon, DeleteIcon, HintIcon, ListenIcon, LoadingIcon, MinimizeIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Badge from "@/components/ui/Badge";
+import AnimatedWord from "@/components/ui/AnimatedWord";
+import SoundBars from "@/components/ui/SoundBars";
 import IconMark from "@/components/ui/IconMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { wordActionTone, wordStatusTone } from "@/lib/word-action-tones";
@@ -1131,6 +1133,7 @@ export default function WordCard({
         customSettings: { speed: audioSpeed },
         onSpeedChange: setAudioSpeed,
         onEnded: () => setPlayingAudioText(null),
+        onStop: () => setPlayingAudioText(null),
         onError: () => setPlayingAudioText(null),
       });
     } catch {
@@ -1530,7 +1533,11 @@ export default function WordCard({
                 tooltip="Écouter la prononciation"
                 aria-label="Écouter la prononciation"
               >
-                <ListenIcon size={iconSize.md} />
+                {playingAudioText === rootWord.french ? (
+                  <SoundBars />
+                ) : (
+                  <ListenIcon size={iconSize.md} />
+                )}
               </ControlButton>
             </ControlGroup>
           </div>
@@ -1543,7 +1550,13 @@ export default function WordCard({
           </div>
 
           <div className="word-tile-title">
-            <h2 lang="fr">{rootHeadword}</h2>
+            <h2 lang="fr" aria-label={rootHeadword}>
+              <AnimatedWord
+                text={rootHeadword}
+                rise={false}
+                lit={playingAudioText === rootWord.french}
+              />
+            </h2>
           </div>
 
           <div className="word-tile-pronunciation" aria-label="Prononciation">
