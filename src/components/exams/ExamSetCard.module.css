@@ -75,10 +75,10 @@
   display: inline-flex;
   margin-left: auto;
 }
-.chosen.chosen {
-  border-color: color-mix(in srgb, var(--card-skill) 40%, transparent);
-  background: color-mix(in srgb, var(--card-skill) 16%, var(--surface-card));
-  color: var(--card-skill);
+.chosen.chosen.chosen.chosen {
+  --icon-tint: var(--card-skill);
+  --icon-fill: color-mix(in srgb, var(--card-skill) 12%, var(--paper));
+  --icon-edge: color-mix(in srgb, var(--card-skill) 45%, transparent);
 }
 
 .name {
@@ -147,13 +147,15 @@
   }
 }
 /* The card's action: a round button tinted in the competence's colour, as on Activités. */
-.go.go {
-  border-color: color-mix(in srgb, var(--card-skill) 30%, transparent);
-  background: color-mix(in srgb, var(--card-skill) 14%, var(--surface-card));
-  color: var(--card-skill);
+.go.go.go.go {
+  flex-shrink: 0;
+  --icon-tint: var(--card-skill);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
+  box-shadow: var(--shadow-control);
 }
-.go.go:hover {
-  background: color-mix(in srgb, var(--card-skill) 22%, var(--surface-card));
+.go.go.go.go:hover {
+  --icon-fill: color-mix(in srgb, var(--card-skill) 8%, var(--paper));
 }
 
 @media (prefers-reduced-motion: reduce) {

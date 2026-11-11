@@ -100,14 +100,15 @@
 .resumeItem[data-skill="speaking"] { --row-skill: var(--skill-speaking); }
 .resumeItem[data-skill="reading"] { --row-skill: var(--skill-reading); }
 .resumeItem[data-skill="writing"] { --row-skill: var(--skill-writing); }
-.go.go {
+.go.go.go.go {
   flex-shrink: 0;
-  border-color: color-mix(in srgb, var(--row-skill) 30%, transparent);
-  background: color-mix(in srgb, var(--row-skill) 14%, var(--surface-card));
-  color: var(--row-skill);
+  --icon-tint: var(--row-skill);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
+  box-shadow: var(--shadow-control);
 }
-.go.go:hover {
-  background: color-mix(in srgb, var(--row-skill) 22%, var(--surface-card));
+.go.go.go.go:hover {
+  --icon-fill: color-mix(in srgb, var(--row-skill) 8%, var(--paper));
 }
 
 /* The collection's tools: one panel with the view switch, the search and the filter pills. */
