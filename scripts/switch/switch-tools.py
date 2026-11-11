@@ -1,6 +1,8 @@
 """Read-only helpers for the weekend switch (docs/overhaul/SWITCH.md).
 
   python -I scripts/switch/switch-tools.py backup  <live.db> <folder>
+  python -I scripts/switch/switch-tools.py snapshot <db> <snapshot.json>   counts, columns, row digests
+  python -I scripts/switch/switch-tools.py verify  <snapshot.json> <db>    every old row still there, unchanged
   python -I scripts/switch/switch-tools.py counts  <db> <counts.json>
   python -I scripts/switch/switch-tools.py compare <before.json> <db>
   python -I scripts/switch/switch-tools.py audio   <db> <data-folder>
@@ -30,8 +32,59 @@ def digest(path, names):
     c.close()
     return h.hexdigest()[:16]
 
+def snapshot(path):
+    """Per table: row count, column names and a digest of every row over those columns."""
+    c = sqlite3.connect("file:%s?mode=ro" % path.replace("\\", "/"), uri=True)
+    out = {}
+    for t in tables(c):
+        cols = [r[1] for r in c.execute('pragma table_info("%s")' % t)]
+        out[t] = {"rows": c.execute('select count(*) from "%s"' % t).fetchone()[0], "columns": cols, "digest": table_digest(c, t, cols)}
+    c.close()
+    return out
+
+def table_digest(c, t, cols):
+    h = hashlib.sha256()
+    sel = ", ".join('"%s"' % x for x in cols)
+    rows = [repr(r) for r in c.execute('select %s from "%s"' % (sel, t))]
+    for r in sorted(rows):  # order-independent: a table rebuild may change rowid order
+        h.update(r.encode())
+    return h.hexdigest()[:24]
+
+def verify(before, path):
+    """Every table and column in `before` still there, with the same rows over those columns."""
+    c = sqlite3.connect("file:%s?mode=ro" % path.replace("\\", "/"), uri=True)
+    now = set(tables(c))
+    problems, same = [], 0
+    for t, info in before.items():
+        if t not in now:
+            problems.append("%s: table missing" % t); continue
+        cols = [r[1] for r in c.execute('pragma table_info("%s")' % t)]
+        gone = [x for x in info["columns"] if x not in cols]
+        if gone:
+            problems.append("%s: columns missing %s" % (t, gone)); continue
+        n = c.execute('select count(*) from "%s"' % t).fetchone()[0]
+        d = table_digest(c, t, info["columns"])
+        if n != info["rows"] or d != info["digest"]:
+            problems.append("%s: rows %d -> %d, content %s" % (t, info["rows"], n, "same" if d == info["digest"] else "CHANGED"))
+        else:
+            same += 1
+    integrity = c.execute("pragma integrity_check").fetchone()[0]
+    added = sorted(now - set(before))
+    c.close()
+    return integrity, same, problems, added
+
 def main(argv):
-    cmd = argv[1]
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "snapshot":
+        snap = snapshot(argv[2]); json.dump(snap, open(argv[3], "w"), indent=1)
+        print("tables", len(snap), "rows", sum(v["rows"] for v in snap.values())); return 0
+    if cmd == "verify":
+        integrity, same, problems, added = verify(json.load(open(argv[2])), argv[3])
+        print("integrity", integrity)
+        print("tables unchanged row for row:", same)
+        print("new tables:", added or "none")
+        print("problems:", problems or "none")
+        return 0 if integrity == "ok" and not problems else 1
     if cmd == "backup":
         live, folder = argv[2], argv[3]
         os.makedirs(folder, exist_ok=True)

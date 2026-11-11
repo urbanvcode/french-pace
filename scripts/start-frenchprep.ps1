@@ -38,8 +38,16 @@ if (-not (Test-Path -LiteralPath (Join-Path $projectRoot "node_modules"))) {
 }
 
 Write-Host "Preparing the local database..." -ForegroundColor Cyan
+# Prisma never asks a question when CI is set: a change that would lose data stops here instead of
+# offering to drop tables or columns in this window (docs/overhaul/SWITCH-RUNBOOK.md).
+$previousCi = $env:CI
+$env:CI = "1"
 & npx.cmd prisma db push
-if ($LASTEXITCODE -ne 0) { throw "Database setup failed." }
+$pushExit = $LASTEXITCODE
+$env:CI = $previousCi
+if ($pushExit -ne 0) {
+  throw "Database setup stopped and nothing was changed. If Prisma listed data that would be lost, do not force it: keep this window open and ask for help (see docs/overhaul/SWITCH-RUNBOOK.md)."
+}
 
 $openCommand = "for (`$attempt=0; `$attempt -lt 30; `$attempt++) { try { `$r=Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:3000/' -TimeoutSec 2; if (`$r.StatusCode -eq 200) { Start-Process 'http://127.0.0.1:3000'; break } } catch {}; Start-Sleep -Seconds 1 }"
 Start-Process -FilePath "powershell.exe" -WindowStyle Hidden -ArgumentList "-NoProfile", "-Command", $openCommand | Out-Null
