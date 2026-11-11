@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+15 — 2026-11-11 · Development
+
+- The word card that opens when you click a word has a cleaner look: coloured icons, a soft hover, a tinted « Ajouter » and a solid surface from its first frame.
+- « Dans cette phrase », « Traduire » and « Exemples » open in a calmer panel with the word in bold in its sentence.
+- The selection toolbar's actions have coloured icons and fill softly on hover.
+- Word tiles on Vocabulaire and in series have a lighter look, and the word lights up while it is spoken.
+- The full word card has a white top, clearer controls, examples in soft rows, five new AI sentences in the same rows, and conjugation shown one tense at a time with arrows and a listen button per line.
+- The moving colours behind the full word card are gone, along with their switch in Réglages.
+- The full word card no longer opens off-place on the vocabulary page, and no longer turns see-through while it opens.
+
 ## 1.7.17+14 — 2026-11-11 · Development
 
 - On a phone, « Enregistrer et ouvrir » in an activity's word-series preview stays in view at the bottom instead of dropping below the word list.
