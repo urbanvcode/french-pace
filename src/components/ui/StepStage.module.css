@@ -1,0 +1,49 @@
+/* StepStage (12.1): two steps share one grid cell while one leaves and the next arrives. */
+.stage {
+  display: grid;
+  min-width: 0;
+}
+.scene {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.enterForward {
+  animation: step-arrive-forward var(--motion-emphasis) var(--motion-ease-out) both;
+}
+.enterBack {
+  animation: step-arrive-back var(--motion-emphasis) var(--motion-ease-out) both;
+}
+.leaveForward {
+  pointer-events: none;
+  animation: step-leave-forward var(--motion-emphasis) var(--motion-ease-out) both;
+}
+.leaveBack {
+  pointer-events: none;
+  animation: step-leave-back var(--motion-emphasis) var(--motion-ease-out) both;
+}
+/* The new step comes from the side of travel; it starts already a little visible, so the change
+ * reads as one movement rather than an empty frame. */
+@keyframes step-arrive-forward {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-shift) * 4));
+  }
+}
+@keyframes step-arrive-back {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-shift) * -4));
+  }
+}
+@keyframes step-leave-forward {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-shift) * -4));
+  }
+}
+@keyframes step-leave-back {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-shift) * 4));
+  }
+}

@@ -11,27 +11,32 @@ test.afterAll(async () => {
   await db.lesson.deleteMany({ where: { id: { in: lessonIds } } });
 });
 
-async function openImport(page: import("@playwright/test").Page, skill: "reading" | "listening", source: RegExp) {
+/** 12.1: the creator asks one question at a time; a document goes through the one field. */
+async function openImport(page: import("@playwright/test").Page, skill: "reading" | "listening", value: string) {
   await page.goto(`/${skill}`);
-  // A click before the page has hydrated is lost, so click again until the creator is open.
+  // A request before the page has hydrated is lost, so send it again until the creator is open.
   await expect(async () => {
-    await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
+    await page.evaluate((s) => window.dispatchEvent(new CustomEvent("frenchprep:create-lesson", { detail: { skill: s } })), skill);
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
-  await page.getByRole("button", { name: source }).click();
+  await page.getByRole("button", { name: /^TCF Canada/ }).click();
+  await page.getByRole("button", { name: /^Votre document/ }).click();
+  await page.getByLabel("Lien ou texte").fill(value);
+}
+/** The level keeps its default; the quiz is switched off; then the recap creates. */
+async function createWithoutQuiz(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByLabel("Analyse et quiz complets").uncheck();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: "Créer la séance", exact: true }).click();
 }
 
 test("a pasted text becomes a lesson from the creator, one sentence row per paragraph", async ({ page }) => {
   test.skip(v2, "The one-field creator replaces these steps.");
-  await openImport(page, "reading", /^Importer un texte/);
+  await openImport(page, "reading", "Le matin, Claire prend le train pour Lyon.\n\nElle arrive à neuf heures et commence son travail.");
   await page.getByLabel(/^Titre/).fill("Texte collé 7.1");
-  await page
-    .getByLabel("Texte français")
-    .fill("Le matin, Claire prend le train pour Lyon.\n\nElle arrive à neuf heures et commence son travail.");
-  await page.getByLabel(/Analyse et quiz complets/).uncheck();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+  await createWithoutQuiz(page);
   await page.waitForURL(/\/study\/[^/?]+\?mode=reading/);
   const id = /\/study\/([^/?]+)/.exec(page.url())![1];
   lessonIds.push(id);
@@ -51,11 +56,8 @@ test("a pasted text becomes a lesson from the creator, one sentence row per para
 test("a link that can't be imported is explained in the creator and nothing is saved", async ({ page }) => {
   test.skip(v2, "The one-field creator opens the lesson first; its empty state is tested in link-lesson-flow.spec.ts.");
   const before = await db.lesson.count();
-  await openImport(page, "reading", /^Lien vers un article/);
-  await page.getByLabel(/Lien de l’article/).fill("https://127.0.0.1/article");
-  await page.getByLabel(/Analyse et quiz complets/).uncheck();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+  await openImport(page, "reading", "https://127.0.0.1/article");
+  await createWithoutQuiz(page);
   await expect(page.getByText("Cette adresse ne peut pas être importée.")).toBeVisible();
   expect(await db.lesson.count()).toBe(before);
 });

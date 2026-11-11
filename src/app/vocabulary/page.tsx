@@ -233,36 +233,55 @@ export default async function Vocabulary({
           select: { id: true, name: true, _count: { select: { words: true } } },
         })
       : [];
-  const savedVocabularyItems = await db.vocabularyItem.findMany({
-    where: { saved: true },
-    select: {
-      id: true,
-      french: true,
-      english: true,
-      definitionFrench: true,
-      partOfSpeech: true,
-      detailsJson: true,
-    },
-  });
+  // Speed (12.9 follow-up): the tabs used to load every saved word's details (14 MB on the study
+  // app's data) and parse them once per theme, about a second per request on every tab. Now only
+  // the tags are read, by SQLite, and only on the tabs that count themes (the collection's filters
+  // and the series' themes); the full words are read only when a search needs their forms.
+  const needsThemes = activeMode === "dictionary" || activeMode === "daily";
+  const savedTags = needsThemes
+    ? (
+        await db.$queryRaw<Array<{ id: string; french: string; tags: string | null }>>`
+          SELECT id, french, json_extract(detailsJson, '$.tags') AS tags
+          FROM VocabularyItem WHERE saved = 1`
+      ).map((row) => {
+        let tags: string[] = [];
+        try {
+          const parsed: unknown = row.tags ? JSON.parse(row.tags) : [];
+          if (Array.isArray(parsed))
+            tags = parsed.filter((tag): tag is string => typeof tag === "string");
+        } catch {}
+        return { id: row.id, french: row.french, tags };
+      })
+    : [];
+  const themesOf = (tags: string[]) =>
+    VOCABULARY_THEMES.filter(({ id }) =>
+      tags.some((tag) => vocabularyThemeMatches(id, tag)),
+    ).map(({ id }) => id);
+  const wordThemes = savedTags.map((word) => ({
+    id: word.id,
+    themes: new Set(themesOf(word.tags)),
+  }));
   const vocabularyThemeCounts = Object.fromEntries(
     VOCABULARY_THEMES.map(({ id }) => [
       id,
-      savedVocabularyItems.filter((word) => {
-        try {
-          const tags: unknown = JSON.parse(word.detailsJson || "{}").tags;
-          return (
-            Array.isArray(tags) &&
-            tags.some(
-              (tag) =>
-                typeof tag === "string" && vocabularyThemeMatches(id, tag),
-            )
-          );
-        } catch {
-          return false;
-        }
-      }).length,
+      wordThemes.filter((word) => word.themes.has(id)).length,
     ]),
   );
+  // A search matches word forms kept in the details, so only a search reads the full words.
+  const searchableWords =
+    activeMode === "dictionary" && search.q
+      ? await db.vocabularyItem.findMany({
+          where: { saved: true },
+          select: {
+            id: true,
+            french: true,
+            english: true,
+            definitionFrench: true,
+            partOfSpeech: true,
+            detailsJson: true,
+          },
+        })
+      : [];
 
   let ids: string[] | undefined = set || pack ? [] : undefined;
   try {
@@ -312,24 +331,8 @@ export default async function Vocabulary({
     choices(search.theme).includes(item.id),
   );
   const themeWordIds = selectedThemes.length
-    ? savedVocabularyItems
-        .filter((word) => {
-          try {
-            const tags: unknown = JSON.parse(word.detailsJson || "{}").tags;
-            return (
-              Array.isArray(tags) &&
-              tags.some(
-                (tag) =>
-                  typeof tag === "string" &&
-                  selectedThemes.some((theme) =>
-                    vocabularyThemeMatches(theme.id, tag),
-                  ),
-              )
-            );
-          } catch {
-            return false;
-          }
-        })
+    ? wordThemes
+        .filter((word) => selectedThemes.some((theme) => word.themes.has(theme.id)))
         .map((word) => word.id)
     : undefined;
   const customListWordIds = search.list
@@ -376,7 +379,7 @@ export default async function Vocabulary({
           AND: [
             {
               id: {
-                in: searchVocabulary(search.q, savedVocabularyItems).map(
+                in: searchVocabulary(search.q, searchableWords).map(
                   (word) => word.id,
                 ),
               },
@@ -387,6 +390,13 @@ export default async function Vocabulary({
   };
   if (search.open) whereClause.id = search.open;
 
+  const collectionShown = activeMode === "dictionary" && activeView === "collection";
+  const needsWords = collectionShown || !!set || !!pack;
+  const needsCounts = activeMode === "dictionary";
+  const posCount = (partOfSpeech: string) =>
+    collectionShown
+      ? db.vocabularyItem.count({ where: { saved: true, partOfSpeech } })
+      : Promise.resolve(0);
   const [
     fetchedWords,
     matchingCount,
@@ -400,7 +410,11 @@ export default async function Vocabulary({
     nounCount,
     matchingRows,
   ] = await Promise.all([
-    db.vocabularyItem.findMany({
+    // Speed (12.9 follow-up): the words and counts only where they show: the collection, and an
+    // open series or pack; Essentials, Expressions and the series page skip them.
+    !needsWords
+      ? Promise.resolve([] as Awaited<ReturnType<typeof db.vocabularyItem.findMany>>)
+      : db.vocabularyItem.findMany({
       where: whereClause,
       orderBy: [
         ...(sort === "favorites" ? [{ favorite: "desc" as const }] : []),
@@ -410,26 +424,18 @@ export default async function Vocabulary({
       take: ids || sortAll ? undefined : pageSize,
       skip: ids || sortAll ? undefined : (page - 1) * pageSize,
     }),
-    db.vocabularyItem.count({ where: whereClause }),
-    db.vocabularyItem.count({ where: { saved: true } }),
+    needsWords ? db.vocabularyItem.count({ where: whereClause }) : 0,
+    needsCounts ? db.vocabularyItem.count({ where: { saved: true } }) : 0,
     db.vocabularyItem.count({
       where: { saved: true, nextReviewDate: { lte: new Date() } },
     }),
-    db.vocabularyItem.count({ where: { saved: true, partOfSpeech: "verbe" } }),
-    db.vocabularyItem.count({
-      where: { saved: true, partOfSpeech: "adjectif" },
-    }),
-    db.vocabularyItem.count({
-      where: { saved: true, partOfSpeech: "adverbe" },
-    }),
-    db.vocabularyItem.count({
-      where: { saved: true, partOfSpeech: "connecteur" },
-    }),
-    db.vocabularyItem.count({
-      where: { saved: true, partOfSpeech: "locution" },
-    }),
-    db.vocabularyItem.count({ where: { saved: true, partOfSpeech: "nom" } }),
-    layout === "table"
+    posCount("verbe"),
+    posCount("adjectif"),
+    posCount("adverbe"),
+    posCount("connecteur"),
+    posCount("locution"),
+    posCount("nom"),
+    collectionShown && layout === "table"
       ? db.vocabularyItem.findMany({ where: whereClause, select: { id: true } })
       : Promise.resolve([]),
   ]);
@@ -480,7 +486,7 @@ export default async function Vocabulary({
   });
 
   const suggestions =
-    search.q && words.length === 0
+    activeMode === "dictionary" && search.q && words.length === 0
       ? (
           await db.vocabularyItem.findMany({
             where: { saved: true },
@@ -704,7 +710,7 @@ export default async function Vocabulary({
           {/* VIEW A: CORPUS BROWSER */}
           {activeView === "corpus" && (
             <FrequencyBrowser
-              savedWords={savedVocabularyItems.map(({ id, french }) => ({
+              savedWords={savedTags.map(({ id, french }) => ({
                 id,
                 french,
               }))}

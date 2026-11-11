@@ -32,15 +32,21 @@ test.afterAll(async () => {
 test("an uploaded audio with no transcript and no way to listen says so kindly, in French", async ({ page }) => {
   await page.goto("/listening");
   await expect(async () => {
-    await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("frenchprep:create-lesson", { detail: { skill: "listening" } })));
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
+  // 12.1: the course, « Votre document », then the audio file in the one field.
+  await page.getByRole("button", { name: /^TCF Canada/ }).click();
+  await page.getByRole("button", { name: /^Votre document/ }).click();
+  await page.getByLabel("Fichier audio", { exact: true }).setInputFiles({ name: "sans-texte.wav", mimeType: "audio/wav", buffer: wav });
+  const create = page.getByRole("button", { name: "Créer la séance", exact: true });
   if (v2) {
     // One field: the lesson opens first, and the same note is on its page, with the way to go on.
-    await page.locator(".lesson-creator").getByRole("button", { name: /^Lien, fichier ou texte/ }).click();
-    await page.getByRole("button", { name: "Continuer", exact: true }).click();
-    await page.getByLabel("Fichier audio", { exact: true }).setInputFiles({ name: "sans-texte.wav", mimeType: "audio/wav", buffer: wav });
-    await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+    for (let i = 0; i < 6 && !(await create.isVisible()); i++) {
+      await page.getByRole("button", { name: "Continuer", exact: true }).click();
+      await page.waitForTimeout(450);
+    }
+    await create.click();
     await page.waitForURL(/\/study\//, { timeout: 15000 });
     await expect(page.getByRole("heading", { name: "Cette leçon n’a pas encore de texte" })).toBeVisible({ timeout: 30000 });
     const note = page.getByText(/Collez le texte de la leçon/).first();
@@ -49,12 +55,12 @@ test("an uploaded audio with no transcript and no way to listen says so kindly, 
     await expect(page.getByLabel("Texte de la leçon")).toBeVisible();
     return;
   }
-  await page.getByRole("button", { name: /^Fichier audio/ }).click();
+  // The level keeps its default; the quiz is switched off; then the recap creates.
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.locator(".lesson-creator input[type=file]").setInputFiles({ name: "sans-texte.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByLabel(/Analyse et quiz complets/).uncheck();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+  await create.click();
   const alert = page.locator(".lesson-creator").getByRole("alert");
   await expect(alert).toBeVisible({ timeout: 30000 });
   await alert.scrollIntoViewIfNeeded();

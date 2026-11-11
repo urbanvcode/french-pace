@@ -1423,15 +1423,17 @@ test("activity word-series review is compact, keeps required words and opens the
   await openBrief(page);
   await page.getByRole("button", { name: "Créer une autre série", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Créer une série pour cette activité", exact: true });
-  const requiredSize = dialog.getByRole("button", { name: "2", exact: true });
-  for (const size of ["5", "10", "8"]) {
-    await dialog.getByRole("button", { name: size, exact: true }).click();
+  // 12.9: the sizes are the shared Tabs, named « 2 mots »…; the activity's own size stays offered.
+  const size = (n: string) => dialog.getByRole("tab", { name: `${n} mots`, exact: true });
+  const requiredSize = size("2");
+  for (const n of ["5", "10", "8"]) {
+    await size(n).click();
     await expect(requiredSize).toBeVisible();
     await expect(requiredSize).toBeEnabled();
     await requiredSize.click();
-    await expect(requiredSize).toHaveAttribute("aria-pressed", "true");
+    await expect(requiredSize).toHaveAttribute("aria-selected", "true");
   }
-  await dialog.getByRole("button", { name: "8", exact: true }).click();
+  await size("8").click();
   await dialog.getByRole("button", { name: "Générer les mots", exact: true }).click();
   await expect(dialog.getByRole("heading", { name: "Vos fiches sont prêtes" })).toBeVisible();
   expect((await dialog.boundingBox())!.width).toBeGreaterThan(700);
