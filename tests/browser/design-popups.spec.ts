@@ -342,13 +342,17 @@ test("no labelled button on the samples is text only", async ({ page }) => {
 
 test("bending stays off pieces that float over reading text", async ({ page }) => {
   await page.goto("/design/glass");
-  await expect(page.locator('[data-liquid="refract"]')).toHaveCount(1);
+  // Only the sample's pieces are counted. The app's own glass is guarded on its own (liquid-bend.spec):
+  // the compact menu's circle, hidden while the full menu shows, and, before the icons pass, the
+  // shelf's capsule and tutor, which rightly bent at the window's foot with no text under them.
+  const sample = (state: string) =>
+    page.locator(`[data-liquid="${state}"]:not([data-floating-layer] *):not([data-menu-glass])`);
+  await expect(sample("refract")).toHaveCount(1);
   await expect(
     page.locator('[data-sample-dashboard] [data-liquid="refract"]'),
   ).toHaveCount(1);
-  // The sample's two floating pieces. The app's own shelf also floats over the page and is drawn
-  // the same way, so it is left out of the count.
-  await expect(page.locator('[data-liquid="fallback"]:not([data-floating-layer] *)')).toHaveCount(2);
+  // The sample's two pieces that float over reading text keep blur and rim, never bending.
+  await expect(sample("fallback")).toHaveCount(2);
 });
 
 test("the animations named in the map load through their real components", async ({

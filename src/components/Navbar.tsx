@@ -195,6 +195,7 @@ function CompactMenu({ path, active }: { path: string; active: boolean }) {
   }, [open]);
   return (
     <aside ref={host} className="compact-menu" data-open={open || undefined} aria-label="Navigation principale" inert={!active}>
+      {/* Liquid glass with the logo's initial: the user kept it over a tint (icons pass, 11 Nov). */}
       <LiquidGlass guardReading className="compact-glass" data-menu-glass>
         <ControlButton
           variant="icon"

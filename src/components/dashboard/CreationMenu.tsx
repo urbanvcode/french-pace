@@ -73,7 +73,7 @@ export default function CreationMenu() {
         {open && (
           <div
             id="dashboard-creation-options"
-            className={`material-frost motion-enter ${s.options}`}
+            className={`material-popover motion-enter ${s.options}`}
             aria-label="Que souhaitez-vous créer ?"
           >
             <small className={s.kicker}>À VOUS DE CHOISIR</small>
@@ -85,12 +85,14 @@ export default function CreationMenu() {
                 setActivity(true);
               }}
             >
-              <RevisionIcon size={iconSize.xl} />
+              <span className={`${s.mark} ${s.flagA}`} aria-hidden="true">
+                <RevisionIcon size={iconSize.lg} />
+              </span>
               <span>
                 <b>Une activité</b>
                 <small>Une pratique ciblée pour aujourd’hui.</small>
               </span>
-              <GoIcon size={iconSize.md} />
+              <GoIcon size={iconSize.md} className={s.go} />
             </SurfaceButton>
             <SurfaceButton
               className={s.option}
@@ -105,12 +107,14 @@ export default function CreationMenu() {
                 );
               }}
             >
-              <LessonIcon size={iconSize.xl} />
+              <span className={`${s.mark} ${s.flagB}`} aria-hidden="true">
+                <LessonIcon size={iconSize.lg} />
+              </span>
               <span>
                 <b>Une leçon</b>
                 <small>Un support et une séance sur mesure.</small>
               </span>
-              <GoIcon size={iconSize.md} />
+              <GoIcon size={iconSize.md} className={s.go} />
             </SurfaceButton>
           </div>
         )}

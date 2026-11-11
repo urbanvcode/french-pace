@@ -75,6 +75,15 @@
   --voice-1: var(--skill-writing);
   --voice-2: var(--skill-speaking);
   --voice-3: var(--skill-reading);
+  /* Icons pass (11 Nov): the colour a round icon button and a shelf mark take when nothing closer
+   * names one. The logo's flag outside a competence; on a competence's screen (its PageWash), that
+   * competence's, set below. A caller still names its own through --control-tint. */
+  --screen-tint: var(--tint-flag-a);
+  /* The flag's two colours as tints for marks and icon buttons (the compact menu takes the same). */
+  --tint-flag-a: var(--flag-1);
+  --tint-flag-b: var(--flag-3);
+  /* A count on a mark (unread notifications): the flag's red, deep enough for white figures. */
+  --mark-badge: color-mix(in srgb, var(--flag-3) 45%, var(--flag-3-deep));
   /* The word cards' actions (12.19): each its own colour in a soft circle, as in the compact menu
    * (IconMark). They borrow the competence hues, so they hold contrast in both themes; the tutor
    * takes the flag's first colour, as its menu entry does. */
@@ -569,3 +578,16 @@ html[data-theme="dark"] {
   --flag-3-deep: #9c2330;
 }
 
+
+/* In dark the flag's bright colours, as the menu takes, so a line icon holds its contrast. */
+html[data-theme="dark"] {
+  --tint-flag-a: var(--flag-1-bright);
+  --tint-flag-b: var(--flag-3-bright);
+}
+/* A competence's screen lends its colour to the round icon buttons on it (icons pass, 11 Nov). */
+:root:has(.page-wash[data-skill="listening"]) { --screen-tint: var(--skill-listening); }
+:root:has(.page-wash[data-skill="speaking"]) { --screen-tint: var(--skill-speaking); }
+:root:has(.page-wash[data-skill="reading"]) { --screen-tint: var(--skill-reading); }
+:root:has(.page-wash[data-skill="writing"]) { --screen-tint: var(--skill-writing); }
+:root:has(.page-wash[data-skill="grammar"]) { --screen-tint: var(--skill-grammar); }
+:root:has(.page-wash[data-skill="vocabulary"]) { --screen-tint: var(--skill-vocabulary); }

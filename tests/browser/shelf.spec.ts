@@ -387,37 +387,32 @@ test.describe("nothing covers what the page needs", () => {
 });
 
 test.describe("the tutor's mark", () => {
+  // Icons pass (11 Nov): on the shelf the tutor is the drawn bubble in its tinted circle, in either look.
+  const moving = (page: Page) =>
+    page.locator('[data-tutor-mark="drawn"]').evaluate(
+      (mark) => mark.getAnimations({ subtree: true }).filter((one) => one.playState === "running").length,
+    );
+
   test("rests until asked, plays once on hover, and returns to rest", async ({ page }) => {
     await page.setViewportSize(sizes[0]);
     await page.goto("/text-analysis");
-    const art = page.locator('[data-tutor-mark="lottie"] svg').first();
-    await expect(art).toBeVisible();
-    await page.waitForTimeout(3600); // past the arrival play, which is 1.4 s then 2.4 s long
-    const rest = await art.innerHTML();
-    await page.waitForTimeout(800);
-    expect(await art.innerHTML(), "nothing moves at rest").toBe(rest);
+    await expect(page.locator('[data-tutor-mark="drawn"]')).toBeVisible();
+    await page.waitForTimeout(3600); // past the arrival play
+    expect(await moving(page), "nothing moves at rest").toBe(0);
     await entry(page).hover();
-    await page.waitForTimeout(500);
-    expect(await art.innerHTML(), "a hover plays it").not.toBe(rest);
+    await expect(page.locator('[data-tutor-mark="drawn"] .motion-bulle')).toHaveCount(3);
     await page.mouse.move(800, 400);
-    await page.waitForTimeout(2400);
-    const after = await art.innerHTML();
-    await page.waitForTimeout(800);
-    expect(await art.innerHTML(), "and it rests again").toBe(after);
+    await expect.poll(() => moving(page), { timeout: 3000 }).toBe(0);
   });
 
   test("reduced motion: it never moves", async ({ page }) => {
     await page.setViewportSize(sizes[0]);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/text-analysis");
-    const art = page.locator('[data-tutor-mark="lottie"] svg').first();
-    await expect(art).toBeVisible();
-    // Until its file has loaded, the mark shows its drawn stand-in, which isn't the mark moving.
-    await expect(art.locator("defs")).not.toHaveCount(0);
-    const rest = await art.innerHTML();
+    await expect(page.locator('[data-tutor-mark="drawn"]')).toBeVisible();
     await entry(page).hover();
-    await page.waitForTimeout(600);
-    expect(await art.innerHTML()).toBe(rest);
+    await page.waitForTimeout(150);
+    expect(await moving(page)).toBe(0);
   });
 
   test("the drawn look plays its dots only when asked", async ({ page }) => {
@@ -438,9 +433,11 @@ test.describe("the look setting", () => {
     await page.goto("/settings");
     const setting = page.locator("[data-mark-look-setting]");
     await expect(setting.getByRole("tab", { name: "Colorées" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator('[data-tutor-mark="lottie"]')).toBeVisible();
-    await setting.getByRole("tab", { name: "Anneau et barres" }).click();
+    await expect(page.locator("[data-shelf]")).toHaveAttribute("data-mark-look", "lottie");
+    // The shelf's tutor stays the drawn bubble in either look (icons pass, 11 Nov).
     await expect(page.locator('[data-tutor-mark="drawn"]')).toBeVisible();
+    await setting.getByRole("tab", { name: "Anneau et barres" }).click();
+    await expect(page.locator("[data-shelf]")).toHaveAttribute("data-mark-look", "drawn");
     await page.reload();
     await expect(page.locator("[data-shelf]")).toHaveAttribute("data-mark-look", "drawn");
     await expect(page.locator('[data-tutor-mark="drawn"]')).toBeVisible();

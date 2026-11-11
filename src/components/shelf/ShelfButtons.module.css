@@ -2,14 +2,15 @@
 .host {
   display: flex;
 }
-.capsule {
-  padding: var(--control-capsule-pad) var(--space-2);
-  border-radius: var(--r-pill);
-}
 .row {
   display: flex;
-  justify-content: space-around;
-  gap: var(--control-capsule-gap);
+  gap: var(--space-2);
+}
+.flagA {
+  --control-tint: var(--tint-flag-a);
+}
+.flagB {
+  --control-tint: var(--tint-flag-b);
 }
 .item {
   position: relative;
@@ -25,8 +26,10 @@
   height: var(--icon-md);
   padding: 0 var(--space-1);
   border-radius: var(--r-pill);
-  background: var(--action);
-  color: var(--on-action);
+  /* The flag's red, deep enough for white figures, ringed off the circle it sits on. */
+  background: var(--mark-badge);
+  box-shadow: 0 0 0 2px var(--surface-card);
+  color: var(--on-image);
   font-size: var(--type-xxs);
   font-weight: 600;
   pointer-events: none;
@@ -36,6 +39,24 @@
   height: calc(var(--control-capsule-icon) - var(--space-1));
   border-radius: var(--r-circle);
   object-fit: cover;
+}
+.portrait {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-row-h);
+  height: var(--control-row-h);
+  border: 1px solid var(--line);
+  border-radius: var(--r-circle);
+  background: var(--paper);
+  color: color-mix(in srgb, var(--control-tint) 78%, var(--ink));
+}
+:global(html[data-theme="dark"]) .portrait {
+  background: var(--paper);
+  color: color-mix(in srgb, var(--control-tint) 62%, var(--ink));
+}
+.portrait > :global(.shelf-mark) {
+  color: inherit;
 }
 .pictureLarge {
   flex: none;
