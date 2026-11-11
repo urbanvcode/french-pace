@@ -7,6 +7,7 @@ import {
   parseConversationAnswer,
   type InteractiveQuestion,
 } from "@/lib/interactive-practice";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import PracticeAudioButton from "./PracticeAudioButton";
 import PracticeAnswerDiff from "./PracticeAnswerDiff";
 import s from "./ConversationPracticeAnswer.module.css";
@@ -87,7 +88,7 @@ export default function ConversationPracticeAnswer({
               </span>
             );
           return (
-            <button
+            <SurfaceButton
               type="button"
               key={partIndex}
               disabled={disabled || (!response && active?.id !== marker[1])}
@@ -97,7 +98,7 @@ export default function ConversationPracticeAnswer({
               onClick={() => setEditing(marker[1])}
             >
               {response?.answer || <span>···</span>}
-            </button>
+            </SurfaceButton>
           );
         })}
     </p>
@@ -170,10 +171,10 @@ export default function ConversationPracticeAnswer({
           </div>
           {active.options.map((option, index) => (
             <div key={option} className="practice-audio-option">
-              <button type="button" onClick={() => choose(option)}>
+              <SurfaceButton type="button" onClick={() => choose(option)}>
                 <span className={s.number}>{index + 1}</span>
                 <span>{option}</span>
-              </button>
+              </SurfaceButton>
               <PracticeAudioButton text={option} />
             </div>
           ))}

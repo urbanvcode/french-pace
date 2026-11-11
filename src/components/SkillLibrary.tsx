@@ -10,11 +10,11 @@ import {
   ChevronUp,
   FilePenLine,
   Headphones,
-  Mic,
   Search,
-  SlidersHorizontal,
-  Sparkles,
 } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { AiIcon, OptionsIcon, RecordIcon, iconSize } from "@/components/ui/icons";
 import { useMemo, useState, type CSSProperties } from "react";
 import { examFormatLabels, matchesLibrarySearch } from "@/lib/library-search";
 import { skillColorFor } from "@/lib/skill-appearance";
@@ -70,7 +70,7 @@ export default function SkillLibrary({
     ) : skill === "writing" ? (
       <FilePenLine size={23} strokeWidth={1.7} />
     ) : (
-      <Mic size={23} strokeWidth={1.7} />
+      <RecordIcon size={23} strokeWidth={1.7} />
     );
   const formatOptions = useMemo(
     () => [
@@ -231,18 +231,18 @@ export default function SkillLibrary({
                 aria-label="Rechercher un exercice"
               />
             </label>
-            <button
+            <SurfaceButton
               type="button"
               className={`skill-library-controls-toggle ${filtersOpen ? "is-open" : ""}`}
               aria-expanded={filtersOpen}
               aria-controls="skill-library-filters"
               onClick={() => setFiltersOpen((open) => !open)}
             >
-              <SlidersHorizontal size={15} />
+              <OptionsIcon size={15} />
               <span>Filtres et tri</span>
               {activeFilterCount > 0 && <small>{activeFilterCount}</small>}
               <ChevronDown size={15} className="skill-library-toggle-chevron" />
-            </button>
+            </SurfaceButton>
           </div>
           <div
             id="skill-library-filters"
@@ -263,7 +263,7 @@ export default function SkillLibrary({
                     ["lesson", "Leçons et exercices"],
                     ["exam", "Format examen"],
                   ].map(([value, label]) => (
-                    <button
+                    <SurfaceButton
                       key={value}
                       type="button"
                       className={lessonFormat === value ? "active" : ""}
@@ -271,7 +271,7 @@ export default function SkillLibrary({
                       onClick={() => setLessonFormat(value)}
                     >
                       {label}
-                    </button>
+                    </SurfaceButton>
                   ))}
                 </div>
               </div>
@@ -288,7 +288,7 @@ export default function SkillLibrary({
                       ["full", "Examen complet"],
                       ["series", "Séries et extraits"],
                     ].map(([value, label]) => (
-                      <button
+                      <SurfaceButton
                         key={value}
                         type="button"
                         className={scopeFilter === value ? "active" : ""}
@@ -296,7 +296,7 @@ export default function SkillLibrary({
                         onClick={() => setScopeFilter(value)}
                       >
                         {label}
-                      </button>
+                      </SurfaceButton>
                     ))}
                   </div>
                 </div>
@@ -309,7 +309,7 @@ export default function SkillLibrary({
                     role="group"
                     aria-label="Filtrer par format"
                   >
-                    <button
+                    <SurfaceButton
                       type="button"
                       className={formatFilter === "all" ? "active" : ""}
                       aria-pressed={formatFilter === "all"}
@@ -319,9 +319,9 @@ export default function SkillLibrary({
                       }}
                     >
                       Tous
-                    </button>
+                    </SurfaceButton>
                     {formatOptions.map((format) => (
-                      <button
+                      <SurfaceButton
                         type="button"
                         key={format}
                         className={formatFilter === format ? "active" : ""}
@@ -332,7 +332,7 @@ export default function SkillLibrary({
                         }}
                       >
                         {format}
-                      </button>
+                      </SurfaceButton>
                     ))}
                   </div>
                 </div>
@@ -345,16 +345,16 @@ export default function SkillLibrary({
                     role="group"
                     aria-label="Filtrer par niveau"
                   >
-                    <button
+                    <SurfaceButton
                       type="button"
                       className={levelFilter === "all" ? "active" : ""}
                       aria-pressed={levelFilter === "all"}
                       onClick={() => setLevelFilter("all")}
                     >
                       Tous
-                    </button>
+                    </SurfaceButton>
                     {levelOptions.map((value) => (
-                      <button
+                      <SurfaceButton
                         type="button"
                         key={value}
                         className={levelFilter === value ? "active" : ""}
@@ -362,7 +362,7 @@ export default function SkillLibrary({
                         onClick={() => setLevelFilter(value)}
                       >
                         {value}
-                      </button>
+                      </SurfaceButton>
                     ))}
                   </div>
                 </div>
@@ -378,16 +378,16 @@ export default function SkillLibrary({
                       role="group"
                       aria-label="Filtrer par épreuve"
                     >
-                      <button
+                      <SurfaceButton
                         type="button"
                         className={taskFilter === "all" ? "active" : ""}
                         aria-pressed={taskFilter === "all"}
                         onClick={() => setTaskFilter("all")}
                       >
                         Toutes
-                      </button>
+                      </SurfaceButton>
                       {taskOptions.map((task) => (
-                        <button
+                        <SurfaceButton
                           type="button"
                           key={task}
                           className={taskFilter === task ? "active" : ""}
@@ -395,7 +395,7 @@ export default function SkillLibrary({
                           onClick={() => setTaskFilter(task)}
                         >
                           {task}
-                        </button>
+                        </SurfaceButton>
                       ))}
                     </div>
                   </div>
@@ -407,39 +407,39 @@ export default function SkillLibrary({
                   role="group"
                   aria-label="Trier les exercices"
                 >
-                  <button
+                  <SurfaceButton
                     type="button"
                     className={sortOrder === "newest" ? "active" : ""}
                     aria-pressed={sortOrder === "newest"}
                     onClick={() => setSortOrder("newest")}
                   >
                     <ArrowDown size={13} /> Plus récents
-                  </button>
-                  <button
+                  </SurfaceButton>
+                  <SurfaceButton
                     type="button"
                     className={sortOrder === "oldest" ? "active" : ""}
                     aria-pressed={sortOrder === "oldest"}
                     onClick={() => setSortOrder("oldest")}
                   >
                     <ArrowUp size={13} /> Plus anciens
-                  </button>
-                  <button
+                  </SurfaceButton>
+                  <SurfaceButton
                     type="button"
                     className={sortOrder === "title" ? "active" : ""}
                     aria-pressed={sortOrder === "title"}
                     onClick={() => setSortOrder("title")}
                   >
                     A–Z
-                  </button>
+                  </SurfaceButton>
                 </div>
                 {hasActiveFilters && (
-                  <button
+                  <SurfaceButton
                     type="button"
                     className="skill-library-clear"
                     onClick={clearFilters}
                   >
                     Effacer les filtres
-                  </button>
+                  </SurfaceButton>
                 )}
               </div>
             </div>
@@ -486,9 +486,9 @@ export default function SkillLibrary({
                   ? "Importez un audio ou créez une séance d’écoute."
                   : "Générez une leçon orale TCF/TEF avec une situation adaptée à votre épreuve."}
           </p>
-          <button
-            className="button"
+          <ControlButton
             type="button"
+            icon={<AiIcon size={iconSize.md} aria-hidden />}
             onClick={() =>
               window.dispatchEvent(
                 new CustomEvent("frenchprep:create-lesson", {
@@ -500,8 +500,8 @@ export default function SkillLibrary({
               )
             }
           >
-            <Sparkles size={15} /> Créer une leçon
-          </button>
+            Créer une leçon
+          </ControlButton>
         </div>
       ) : (
         <div className="skill-library-empty">
@@ -510,7 +510,7 @@ export default function SkillLibrary({
         </div>
       )}
       {items.length > 3 && !hasActiveFilters && (
-        <button
+        <SurfaceButton
           type="button"
           className="skill-library-toggle"
           onClick={() => setExpanded((value) => !value)}
@@ -525,7 +525,7 @@ export default function SkillLibrary({
               {items.length})
             </>
           )}
-        </button>
+        </SurfaceButton>
       )}
       {hasActiveFilters && (
         <p className="skill-library-result-count small muted">

@@ -1,7 +1,6 @@
 "use client";
 import {
   BookOpen,
-  Check,
   Files,
   ListChecks,
   Focus,
@@ -15,6 +14,8 @@ import {
   Briefcase,
   Newspaper,
 } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { ConfirmIcon } from "@/components/ui/icons";
 import { taskTypes, taskLabels, type ExamConfig } from "@/lib/reading-exam";
 import styles from "./ReadingExamOptions.module.css";
 
@@ -76,7 +77,7 @@ export default function ReadingExamOptions({
             const Icon = option.icon,
               selected = value.format === option.id;
             return (
-              <button
+              <SurfaceButton
                 type="button"
                 key={option.id}
                 aria-pressed={selected}
@@ -97,9 +98,9 @@ export default function ReadingExamOptions({
                   )}
                 </span>
                 <span className={styles.check}>
-                  {selected && <Check size={13} />}
+                  {selected && <ConfirmIcon size={13} />}
                 </span>
-              </button>
+              </SurfaceButton>
             );
           })}
         </div>
@@ -144,7 +145,7 @@ export default function ReadingExamOptions({
                 const Icon = option.icon,
                   selected = value.scope === option.id;
                 return (
-                  <button
+                  <SurfaceButton
                     type="button"
                     key={option.id}
                     aria-pressed={selected}
@@ -157,13 +158,13 @@ export default function ReadingExamOptions({
                     <span className={styles.scopeTop}>
                       <Icon size={18} />
                       <span className={styles.check}>
-                        {selected && <Check size={13} />}
+                        {selected && <ConfirmIcon size={13} />}
                       </span>
                     </span>
                     <b>{option.title}</b>
                     <strong>{option.count}</strong>
                     <small>{option.detail}</small>
-                  </button>
+                  </SurfaceButton>
                 );
               })}
             </div>
@@ -182,7 +183,7 @@ export default function ReadingExamOptions({
                     const Icon = taskIcons[type],
                       selected = value.focus === type;
                     return (
-                      <button
+                      <SurfaceButton
                         type="button"
                         key={type}
                         aria-pressed={selected}
@@ -194,8 +195,8 @@ export default function ReadingExamOptions({
                       >
                         <Icon size={17} />
                         <span>{taskLabels[type]}</span>
-                        {selected && <Check size={14} />}
-                      </button>
+                        {selected && <ConfirmIcon size={14} />}
+                      </SurfaceButton>
                     );
                   })}
               </div>

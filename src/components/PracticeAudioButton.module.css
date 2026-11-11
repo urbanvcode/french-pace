@@ -44,7 +44,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
-  box-shadow: 0 4px 20px #0002;
+  box-shadow: var(--shadow-2);
   color: var(--ink);
   font-size: 12px;
 }

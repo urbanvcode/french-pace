@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, LoaderCircle, MessageCircle, Sparkles } from "lucide-react";
+import { MessageCircle } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import { AiIcon, ConfirmIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
 import { ErrorMessage } from "../ui";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -79,10 +81,10 @@ export default function SentenceLookup({
     <section className={helpStyles.inlineCard} aria-live="polite">
       <header className={helpStyles.header}>
         <h2>
-          <Sparkles size={16} aria-hidden="true" />
+          <AiIcon size={16} aria-hidden="true" />
           {label}
         </h2>
-        {explanation && <Check size={14} aria-label="Enregistré" />}
+        {explanation && <ConfirmIcon size={14} aria-label="Enregistré" />}
       </header>
       {explanation ? (
         <LearningHelpContent
@@ -107,19 +109,21 @@ export default function SentenceLookup({
             L’explication sera enregistrée pour la retrouver sans nouvelle
             génération.
           </p>
-          <button
-            className="button small sentence-explain-action"
+          <ControlButton
+            className="sentence-explain-action"
             type="button"
+            icon={
+              busy ? (
+                <LoadingIcon size={iconSize.sm} className="spin" aria-hidden />
+              ) : (
+                <MessageCircle size={iconSize.sm} aria-hidden />
+              )
+            }
             disabled={!ready || busy || !cacheLoaded}
             onClick={() => void explain()}
           >
-            {busy ? (
-              <LoaderCircle size={14} className="spin" />
-            ) : (
-              <MessageCircle size={14} />
-            )}
             {busy ? "Explication…" : "Expliquer simplement"}
-          </button>
+          </ControlButton>
         </div>
       )}
       <ErrorMessage message={error} />

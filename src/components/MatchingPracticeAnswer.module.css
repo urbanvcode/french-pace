@@ -65,7 +65,7 @@
 }
 .card.incorrect b {
   text-decoration: line-through;
-  text-decoration-color: #c55339;
+  text-decoration-color: var(--state-incorrect);
   text-decoration-thickness: 1.5px;
 }
 .inlineCorrection {

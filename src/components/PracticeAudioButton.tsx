@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Loader2, Volume2, Square } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { LoadingIcon, ListenIcon, StopIcon } from "@/components/ui/icons";
 import { playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
 import s from "./PracticeAudioButton.module.css";
 
@@ -27,7 +28,7 @@ export default function PracticeAudioButton({
   if (!text.trim() || /\{\{|___/.test(text)) return null;
   return (
     <span className={`${s.control} practice-audio-control`}>
-      <button
+      <SurfaceButton
         type="button"
         className={buttonClassName || `${s.button} ${large ? s.largeButton : ""}`}
         aria-label={
@@ -65,13 +66,13 @@ export default function PracticeAudioButton({
         }}
       >
         {phase === "loading" ? (
-          <Loader2 size={large ? 30 : 17} className={s.loading} />
+          <LoadingIcon size={large ? 30 : 17} className={s.loading} />
         ) : phase === "playing" ? (
-          <Square size={large ? 28 : 15} />
+          <StopIcon size={large ? 28 : 15} />
         ) : (
-          <Volume2 size={large ? 32 : 17} />
+          <ListenIcon size={large ? 32 : 17} />
         )}
-      </button>
+      </SurfaceButton>
       {error && (
         <small className={s.error} role="alert">
           {error}

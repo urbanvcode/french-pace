@@ -11,9 +11,9 @@ import {
   MessagesSquare,
   PenLine,
   BookOpen,
-  Clock3,
   Layers,
 } from "lucide-react";
+import { DurationIcon } from "@/components/ui/icons";
 export default function PracticeFormatIcon({
   format,
   size = 17,
@@ -47,7 +47,7 @@ export default function PracticeFormatIcon({
     dialogue_choice: MessagesSquare,
     sentence: PenLine,
     saved: BookOpen,
-    due: Clock3,
+    due: DurationIcon,
     set: Layers,
     theme: BookOpen,
     expression: MessagesSquare,

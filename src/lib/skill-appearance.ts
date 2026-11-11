@@ -23,7 +23,8 @@ export const skillColors = {
   writing: "var(--skill-writing)",
   grammar: "var(--skill-grammar)",
   vocabulary: "var(--skill-vocabulary)",
-  "daily-french": "#484850",
+  // Daily French has no competence, so it takes the flag colour (DESIGN-LANGUAGE.md, Colour).
+  "daily-french": "var(--tint-flag-a)",
 } as const;
 
 export type SkillId =
@@ -63,5 +64,5 @@ export const skills: Record<SkillId, SkillAppearance> = {
 };
 
 export function skillColorFor(skill: string) {
-  return skillColors[skill as keyof typeof skillColors] || "#484850";
+  return skillColors[skill as keyof typeof skillColors] || "var(--ink-muted)";
 }

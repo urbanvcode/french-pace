@@ -1,6 +1,8 @@
 "use client";
 import { useState, useId } from "react";
-import { Link2, X, GripVertical } from "lucide-react";
+import { Link2, GripVertical } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { DismissIcon } from "@/components/ui/icons";
 import type { InteractiveQuestion } from "@/lib/interactive-practice";
 import { matchingPromptLabel } from "@/lib/practice-presentation";
 import PracticeAudioButton from "./PracticeAudioButton";
@@ -145,7 +147,7 @@ export default function MatchingPracticeAnswer({
             const pair = pairs.find((p) => p.left === left);
             return (
               <div key={left} className={s.audioCard}>
-                <button
+                <SurfaceButton
                   type="button"
                   disabled={disabled}
                   {...dragProps("left", left)}
@@ -167,7 +169,7 @@ export default function MatchingPracticeAnswer({
                       />
                     </b>
                   </span>
-                </button>
+                </SurfaceButton>
                 <PracticeAudioButton
                   text={matchingPromptLabel(left)}
                   language={question.matchLeftLanguage || "fr"}
@@ -200,7 +202,7 @@ export default function MatchingPracticeAnswer({
               : undefined;
             return (
               <div key={right} className={s.audioCard}>
-                <button
+                <SurfaceButton
                   type="button"
                   aria-label={`Associer ${right}`}
                   disabled={disabled}
@@ -237,13 +239,13 @@ export default function MatchingPracticeAnswer({
                       </mark>
                     </span>
                   )}
-                </button>
+                </SurfaceButton>
                 <PracticeAudioButton
                   text={right}
                   language={question.matchRightLanguage || "en"}
                 />
                 {pair && !disabled && (
-                  <button
+                  <SurfaceButton
                     type="button"
                     className={s.remove}
                     aria-label={`Dissocier ${pair.left}`}
@@ -256,8 +258,8 @@ export default function MatchingPracticeAnswer({
                       setChosen(pair.left);
                     }}
                   >
-                    <X size={14} />
-                  </button>
+                    <DismissIcon size={14} />
+                  </SurfaceButton>
                 )}
               </div>
             );

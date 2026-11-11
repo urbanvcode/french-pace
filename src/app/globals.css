@@ -26498,10 +26498,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   align-items: center;
   gap: 12px;
   padding: 15px 17px;
-  border: 1px solid #e6e6e6;
-  border-radius: 13px;
-  background: #ffffff;
-  box-shadow: 0 3px 12px #32323206;
+  border-radius: var(--r-md);
 }
 .lesson-library-stat-icon {
   display: grid;
@@ -26543,10 +26540,7 @@ html[data-theme="dark"] .word-hover-box-focus {
 .lesson-library-panel {
   min-width: 0;
   padding: 21px;
-  border: 1px solid var(--green);
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 6px 22px #32323207;
+  border-radius: var(--r-lg);
 }
 .lesson-library-heading {
   display: flex;
@@ -26583,54 +26577,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 6px;
   overflow: visible;
   padding: 2px 1px 12px;
-  border-bottom: 1px solid #ececec;
-}
-.lesson-library-kinds button {
-  display: inline-flex;
-  min-height: 35px;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-  padding: 0 10px;
-  border: 1px solid #e7e7e7;
-  border-radius: 8px;
-  color: var(--green);
-  background: #fff;
-  font-size: 10px;
-  font-weight: 680;
-  white-space: nowrap;
-  transition:
-    border-color 0.15s,
-    color 0.15s,
-    background 0.15s;
-}
-.lesson-library-kinds button:hover {
-  border-color: var(--green);
-  color: var(--green-strong);
-  background: #f9f9f9;
-}
-.lesson-library-kinds button.active {
-  border-color: var(--green);
-  color: #fff;
-  background: var(--green);
-}
-.lesson-library-kinds button:not(.active) svg {
-  color: var(--skill-color, var(--green));
-}
-.lesson-library-kinds button small {
-  display: grid;
-  min-width: 19px;
-  height: 19px;
-  place-items: center;
-  padding: 0 4px;
-  border-radius: 6px;
-  color: var(--green);
-  background: var(--soft);
-  font-size: 9px;
-}
-.lesson-library-kinds button.active small {
-  color: var(--green-strong);
-  background: var(--soft);
+  border-bottom: 1px solid var(--line);
 }
 .lesson-library-tools {
   display: grid;
@@ -26706,32 +26653,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   color: var(--green);
   font-size: 9px;
 }
-.lesson-library-sort button,
-.lesson-library-view button {
-  display: grid;
-  min-width: 42px;
-  height: 29px;
-  place-items: center;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--green);
-  background: transparent;
-  font-size: 9px;
-  font-weight: 700;
-}
-.lesson-library-sort button.active,
-.lesson-library-view button.active {
-  border-color: var(--green);
-  color: var(--green-strong);
-  background: #fff;
-  box-shadow: 0 1px 3px #3232320c;
-}
-.lesson-library-view button {
-  min-width: 30px;
-  width: 30px;
-  padding: 0;
-}
 .lesson-library-levels {
   display: flex;
   flex-wrap: wrap;
@@ -26746,26 +26667,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-.lesson-library-levels button {
-  min-width: 34px;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid #e7e7e7;
-  border-radius: 7px;
-  color: var(--green);
-  background: #fff;
-  font-size: 9px;
-  font-weight: 700;
-}
-.lesson-library-levels button:hover {
-  border-color: var(--green);
-  color: var(--green);
-}
-.lesson-library-levels button.active {
-  border-color: var(--green);
-  color: var(--green-strong);
-  background: var(--soft);
 }
 .lesson-library-results {
   display: flex;
@@ -26855,19 +26756,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   z-index: 2;
   top: 10px;
   right: 10px;
-  display: grid;
-  width: 29px;
-  height: 29px;
-  place-items: center;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  color: var(--green);
-  background: transparent;
-}
-.lesson-library-delete:hover {
-  border-color: #efd9d5;
-  color: var(--danger);
-  background: #fff7f5;
 }
 .lesson-library-card-link {
   display: flex;
@@ -27077,30 +26965,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   max-width: 450px;
   font-size: 11px;
   line-height: 1.55;
-}
-.lesson-library-load-more {
-  display: flex;
-  width: 100%;
-  min-height: 43px;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  margin-top: 12px;
-  border: 1px solid var(--green);
-  border-radius: 9px;
-  color: var(--green-strong);
-  background: #fafafa;
-  font-size: 10px;
-  font-weight: 750;
-}
-.lesson-library-load-more:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.lesson-library-load-more span {
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 500;
 }
 .lesson-library .sr-only {
   position: absolute;
@@ -27864,10 +27728,10 @@ html[data-theme="dark"] .word-hover-box-focus {
   flex: none;
   place-items: center;
   margin: 0;
-  border: 1px solid var(--green);
+  border: 1px solid var(--line);
   border-radius: 9px;
-  color: var(--green-strong);
-  background: var(--soft);
+  color: var(--skill-color, var(--ink-muted));
+  background: color-mix(in srgb, var(--skill-color, var(--ink-muted)) 13%, var(--surface-card));
 }
 .lesson-library-delete {
   z-index: 3;
@@ -30789,15 +30653,11 @@ html[data-theme="dark"] .revision-kind-pill.grammar {
   background: var(--soft-strong);
   color: var(--green);
 }
-html[data-theme="dark"] .lesson-library-overview article,
 html[data-theme="dark"] .lesson-library-total,
 html[data-theme="dark"] .lesson-library-search,
 html[data-theme="dark"] .lesson-library-search kbd,
 html[data-theme="dark"] .lesson-library-sort,
-html[data-theme="dark"] .lesson-library-view,
-html[data-theme="dark"] .lesson-library-sort button.active,
-html[data-theme="dark"] .lesson-library-view button.active,
-html[data-theme="dark"] .lesson-library-levels button:not(.active) {
+html[data-theme="dark"] .lesson-library-view {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);
@@ -30809,12 +30669,6 @@ html[data-theme="dark"] .lesson-library-overview article > div > span {
 }
 html[data-theme="dark"] .lesson-library-overview b {
   color: var(--ink);
-}
-html[data-theme="dark"] .lesson-library-levels button.active,
-html[data-theme="dark"] .lesson-library-kinds button.active {
-  background: var(--green-strong) !important;
-  color: #fff;
-  border-color: var(--green-strong);
 }
 html[data-theme="dark"] .revision-choice-tabs button:not(.active) {
   background: transparent;
@@ -31331,37 +31185,12 @@ html[data-theme="dark"] .grammar-v3-ask-form button {
   border-color: var(--green-strong);
 }
 
-/* Library filters and taxonomy chips are compact controls, but must follow the selected theme too. */
-html[data-theme="dark"] .lesson-library-kinds button,
-html[data-theme="dark"] .lesson-library-levels button,
-html[data-theme="dark"] .lesson-library-sort button,
-html[data-theme="dark"] .lesson-library-view button,
+/* Library filters and taxonomy chips are compact controls,
 html[data-theme="dark"] .lesson-library-tags span {
   background: var(--paper) !important;
   background-image: none !important;
   color: var(--muted) !important;
   border-color: var(--line) !important;
-}
-html[data-theme="dark"] .lesson-library-kinds button:hover,
-html[data-theme="dark"] .lesson-library-levels button:hover,
-html[data-theme="dark"] .lesson-library-sort button:hover,
-html[data-theme="dark"] .lesson-library-view button:hover,
-html[data-theme="dark"] .lesson-library-tags span:hover {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  border-color: var(--green) !important;
-}
-html[data-theme="dark"] .lesson-library-kinds button.active,
-html[data-theme="dark"] .lesson-library-levels button.active,
-html[data-theme="dark"] .lesson-library-sort button.active,
-html[data-theme="dark"] .lesson-library-view button.active {
-  background: var(--green-strong) !important;
-  color: #fff !important;
-  border-color: var(--green-strong) !important;
-}
-html[data-theme="dark"] .lesson-library-kinds button small {
-  background: var(--soft-strong) !important;
-  color: var(--green) !important;
 }
 html[data-theme="dark"] .lesson-library-tags span {
   color: var(--green) !important;
@@ -32536,7 +32365,6 @@ html[data-theme="dark"] .dictionary-filter-toggle input:checked + span {
 .speaking-hero-status > div:nth-of-type(1) > div,
 .speaking-mode-card,
 .speaking-chat-workspace > .panel,
-.lesson-library-panel,
 .lesson-library-card {
   border-color: var(--line);
 }
@@ -38711,20 +38539,6 @@ html:not([data-theme="dark"])
   background: color-mix(
     in srgb,
     var(--skill-color, var(--green)) 13%,
-    var(--paper)
-  );
-}
-
-html:not([data-theme="dark"]) .lesson-library-kinds button:not(:first-child) {
-  border-color: color-mix(
-    in srgb,
-    var(--skill-color, var(--green)) 25%,
-    var(--line)
-  );
-  color: var(--skill-color, var(--green));
-  background: color-mix(
-    in srgb,
-    var(--skill-color, var(--green)) 8%,
     var(--paper)
   );
 }

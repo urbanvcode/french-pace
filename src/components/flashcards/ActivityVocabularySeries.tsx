@@ -2,14 +2,14 @@
 import { useState } from "react";
 import {
   BookOpen,
-  Plus,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
   ChevronRight,
   Search,
-  Check,
 } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { AddIcon, ConfirmIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import s from "./ActivityVocabularySeries.module.css";
 
@@ -64,7 +64,7 @@ export default function ActivityVocabularySeries({
           disabled={busy}
           onClick={onCreate}
         >
-          <Plus size={18} />
+          <AddIcon size={18} />
         </TooltipButton>
         {!!series.length && (
           <TooltipButton
@@ -98,7 +98,7 @@ export default function ActivityVocabularySeries({
           <ul className={s.list}>
             {filtered.slice((current - 1) * 5, current * 5).map((item) => (
               <li key={item.id}>
-                <button
+                <SurfaceButton
                   type="button"
                   disabled={busy}
                   className={s.row}
@@ -115,10 +115,10 @@ export default function ActivityVocabularySeries({
                     </small>
                   </span>
                   {selectedId === item.id && (
-                    <Check size={15} className={s.mark} />
+                    <ConfirmIcon size={15} className={s.mark} />
                   )}
                   <BookOpen size={16} className={s.mark} />
-                </button>
+                </SurfaceButton>
               </li>
             ))}
           </ul>

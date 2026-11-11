@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { VocabularyItem } from "@prisma/client-frenchprep-v4";
-import { LoaderCircle, Sparkles } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import { AiIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
 import { ErrorMessage, post } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 
@@ -108,18 +109,20 @@ export default function WordLookup({
           Connecter une IA dans Réglages
         </Link>
       ) : (
-        <button
-          className="button small sentence-explain-action"
+        <ControlButton
+          className="sentence-explain-action"
+          icon={
+            busy ? (
+              <LoadingIcon size={iconSize.sm} className="spin" aria-hidden />
+            ) : (
+              <AiIcon size={iconSize.sm} aria-hidden />
+            )
+          }
           disabled={!ready || busy || !cacheLoaded}
           onClick={() => void run()}
         >
-          {busy ? (
-            <LoaderCircle size={14} className="spin" />
-          ) : (
-            <Sparkles size={14} />
-          )}
           {busy ? "Explication…" : "Expliquer dans le contexte"}
-        </button>
+        </ControlButton>
       )}
       <ErrorMessage message={error} />
     </div>

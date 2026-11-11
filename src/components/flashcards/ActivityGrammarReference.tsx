@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen, ChevronDown } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import s from "./ScheduledActivities.module.css";
 
 type Lesson = { id: string; title: string; levels?: string[] };
@@ -32,7 +33,7 @@ export default function ActivityGrammarReference({
       </summary>
       <div className={s.referenceLessons}>
         {lessons.map((lesson) => (
-          <button
+          <SurfaceButton
             key={lesson.id}
             type="button"
             disabled={busy}
@@ -44,7 +45,7 @@ export default function ActivityGrammarReference({
             <BookOpen size={15} />
             <span>{lesson.title}</span>
             <small>{lesson.levels?.join(" · ")}</small>
-          </button>
+          </SurfaceButton>
         ))}
       </div>
     </details>
