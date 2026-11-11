@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+14 — 2026-11-11 · Development
+
+- On a phone, « Enregistrer et ouvrir » in an activity's word-series preview stays in view at the bottom instead of dropping below the word list.
+
 ## 1.7.17+13 — 2026-11-11 · Development
 
 - « Créer une séance » asks one question at a time: each choice moves you on smoothly, your answers stay as chips at the top to change any of them, and the last step lists everything before « Créer la séance ».
