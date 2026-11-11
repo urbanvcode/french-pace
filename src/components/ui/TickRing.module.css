@@ -1,4 +1,5 @@
-/* The validate ring (TickRing). An empty ring until done; a tick always there would read as done. */
+/* The validate ring (TickRing). An empty ring until done; a tick always there would read as done.
+ * Done, it is the round buttons' selected look: a white circle with the tick in its tint. */
 .place {
   position: relative;
   display: inline-flex;
@@ -11,9 +12,6 @@
 .ring:hover svg,
 .ring:focus-visible svg {
   opacity: 0.5;
-}
-.place[data-checked] .ring {
-  background: var(--surface-strong);
 }
 .place[data-checked] .ring svg {
   opacity: 1;

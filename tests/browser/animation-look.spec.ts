@@ -24,14 +24,18 @@ const prepare = (page: Page, theme = "light", look = "") =>
     [theme, look],
   );
 
-/** Counts the page's animation-frame requests, which is all a looping Lottie file ever costs. */
+/**
+ * Counts the page's animation-frame requests, which is all a looping Lottie file ever costs. The
+ * liquid glass's one-off check after the page changes (useTextBehind, at most one frame per change,
+ * never a loop) is left out: it answers the page, not an animation (traced 11 Nov, icons pass).
+ */
 const countFrames = (page: Page) =>
   page.addInitScript(() => {
     const w = window as unknown as { __frames: number };
     w.__frames = 0;
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) => {
-      w.__frames += 1;
+      if (!(new Error().stack ?? "").includes("useTextBehind")) w.__frames += 1;
       return raf(callback);
     };
   });
@@ -75,11 +79,12 @@ test.describe("the setting", () => {
     await showSound(page);
     const setting = await openQueueSettings(page);
     await expect(setting.getByRole("tab", { name: "Colorées" })).toHaveAttribute("aria-selected", "true");
-    // The colourful set: Perles on the job, Onde on the sound, Bulle on the tutor, glass on the capsule.
-    await expect(page.locator('[data-job-mark][data-look="lottie"]')).toHaveCount(1);
+    // The colourful set: Onde on the sound. Since the icons pass (11 Nov) the shelf's own circles are
+    // always drawn, whatever this says: the job's ring, the tutor's bubble, bell, envelope and profile.
     await expect(page.locator('[data-sound-levels][data-look="lottie"]')).toHaveCount(1);
-    await expect(page.locator('[data-tutor-mark="lottie"]')).toHaveCount(1);
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await expect(page.locator('[data-shelf] [data-job-mark][data-look="drawn"]')).toHaveCount(1);
+    await expect(page.locator('[data-tutor-mark="drawn"]')).toHaveCount(1);
+    await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
 
     await setting.getByRole("tab", { name: "Anneau et barres" }).click();
     await expect(page.locator('[data-job-mark][data-look="drawn"]')).toHaveCount(1);
@@ -99,8 +104,8 @@ test.describe("the setting", () => {
     await expect(again.getByRole("tab", { name: "Anneau et barres" })).toHaveAttribute("aria-selected", "true");
 
     await again.getByRole("tab", { name: "Colorées" }).click();
-    await expect(page.locator('[data-job-mark][data-look="lottie"]')).toHaveCount(1);
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await expect(page.locator('[data-sound-levels][data-look="lottie"]')).toHaveCount(1);
+    await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
   });
 
   test("Réglages shows the same setting once, in the queue's section, and agrees with the panel", async ({ page }) => {
@@ -113,7 +118,7 @@ test.describe("the setting", () => {
     await expect(section.locator("[data-mark-look-setting]")).toHaveCount(1);
     await expect(section.getByRole("tab", { name: "Anneau et barres" })).toHaveAttribute("aria-selected", "true");
     await section.getByRole("tab", { name: "Colorées" }).click();
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await expect(section.getByRole("tab", { name: "Colorées" })).toHaveAttribute("aria-selected", "true");
     expect(await page.evaluate(() => localStorage.getItem("frenchprep:mark-look"))).toBe("lottie");
   });
 
@@ -122,14 +127,15 @@ test.describe("the setting", () => {
     await prepare(page);
     await page.goto("/vocabulary");
     await whenHydrated(page.locator('[data-shelf-button="bell"]'));
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await showSound(page);
+    await expect(page.locator('[data-sound-levels][data-look="lottie"]')).toHaveCount(1);
     const other = await context.newPage();
     await other.goto("/vocabulary");
     await whenHydrated(other.locator('[data-shelf-button="bell"]'));
     await other.evaluate(() => {
       localStorage.setItem("frenchprep:mark-look", "drawn");
     });
-    await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
+    await expect(page.locator('[data-sound-levels][data-look="drawn"]')).toHaveCount(1);
     await other.close();
   });
 });
@@ -236,16 +242,17 @@ test.describe("the colourful set's cost while it runs", () => {
     await page.setViewportSize(desk);
     await prepare(page, "light", "lottie");
     await page.goto("/vocabulary");
-    await showJob(page);
+    await showSound(page);
     await page.waitForTimeout(1500);
-    // Distinct pictures of Perles over two seconds, read on every display frame.
+    // Distinct pictures of Onde over two seconds, read on every display frame (the shelf's job mark
+    // is drawn since the icons pass; Onde is the colourful mark left there).
     const pictures = await page.evaluate(
       () =>
         new Promise<number>((resolve) => {
           const seen = new Set<string>();
           const start = performance.now();
           const read = () => {
-            seen.add(document.querySelector("[data-job-mark] svg")!.innerHTML);
+            seen.add(document.querySelector("[data-sound-levels] svg")!.innerHTML);
             if (performance.now() - start < 2000) requestAnimationFrame(read);
             else resolve(seen.size);
           };
@@ -295,24 +302,23 @@ test.describe("room to read", () => {
       const sizes = await page.evaluate(() => {
         const width = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().width ?? 0;
         return {
-          // Perles' own art, wider than the mark's height where the shelf has room sideways.
-          job: width("[data-job-mark] > span"),
+          // The queue's drawn ring and tick, in its circle (icons pass, 11 Nov).
+          job: width("[data-shelf] [data-job-mark]"),
           sound: width("[data-sound-levels]"),
           tutor: width("[data-tutor-mark]"),
         };
       });
-      // Perles' beads fill it sideways, so a bead is a third of its width: from 34 px they read.
-      expect(sizes.job, `${size.width}: job`).toBeGreaterThanOrEqual(34);
+      expect(sizes.job, `${size.width}: job`).toBeGreaterThanOrEqual(16);
       expect(sizes.sound, `${size.width}: sound`).toBeGreaterThanOrEqual(28);
       expect(sizes.tutor, `${size.width}: tutor`).toBeGreaterThanOrEqual(28);
-      // The count never sits on the beads.
+      // The count never sits on the mark.
       const crossing = await page.evaluate(() => {
         const count = document.querySelector("[data-shelf] i")?.getBoundingClientRect();
-        const art = document.querySelector("[data-job-mark] > span")?.getBoundingClientRect();
+        const art = document.querySelector("[data-shelf] [data-job-mark]")?.getBoundingClientRect();
         if (!count || !art || !count.width) return false;
         return count.left < art.right && art.left < count.right && count.top < art.top + art.height * 0.62 && art.top + art.height * 0.3 < count.bottom;
       });
-      expect(crossing, `${size.width}: count over the beads`).toBe(false);
+      expect(crossing, `${size.width}: count over the mark`).toBe(false);
     }
   });
 });

@@ -527,7 +527,8 @@ test.describe("looks and motion", () => {
       await prepare(page, "light", look);
       await page.goto("/vocabulary");
       await whenHydrated(button(page, "bell"));
-      await expect(page.locator(`[data-mark="bell"][data-look="${look === "lottie" ? "glass" : "plain"}"]`)).toBeVisible();
+      // Icons pass (11 Nov): the shelf's marks are drawn in either look.
+      await expect(page.locator('[data-mark="bell"][data-look="plain"]')).toBeVisible();
       // The count appears once as the page loads, then nothing moves.
       await expect.poll(() => moving(page), { timeout: 3000 }).toBe(0);
       await page.waitForTimeout(1000);
@@ -556,14 +557,12 @@ test.describe("looks and motion", () => {
     });
   }
 
-  test("the setting switches every mark, the sound's pause and stop too", async ({ page }) => {
+  test("the shelf's marks stay drawn in their tinted circles, whatever the animation setting", async ({ page }) => {
     await page.setViewportSize(desk);
     await prepare(page);
     await page.goto("/vocabulary");
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
-    await page.evaluate(() => {
-      window.dispatchEvent(new CustomEvent("frenchprep_audio_state_changed", { detail: { playing: true, paused: false, text: "Une phrase." } }));
-    });
+    await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
+    await expect(page.locator('[data-shelf] [data-look="glass"], [data-shelf] .material-liquid')).toHaveCount(0);
     await page.evaluate(() => {
       localStorage.setItem("frenchprep:mark-look", "drawn");
     });
@@ -571,18 +570,19 @@ test.describe("looks and motion", () => {
     await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
   });
 
-  test("the flag colours reach the marks and the old animations; green stays for right answers", async ({ page }) => {
+  test("the flag colours tint the marks, and follow the language set", async ({ page }) => {
     await page.setViewportSize(desk);
     await prepare(page);
     await page.goto("/vocabulary");
     await expect(button(page, "bell")).toBeVisible();
-    const stop = (kind: string) =>
-      page.evaluate((kind) => {
-        const found = document.querySelector(`[data-shelf-button="${kind}"] linearGradient stop:nth-child(2)`)!;
-        return getComputedStyle(found).stopColor;
-      }, kind);
-    await expect.poll(() => stop("mail")).toBe("rgb(11, 58, 168)");
-    expect(await stop("bell")).toBe("rgb(227, 40, 59)");
+    const tint = (kind: string) =>
+      page.evaluate(
+        (kind) => getComputedStyle(document.querySelector(`[data-shelf-button="${kind}"]`)!).getPropertyValue("--icon-tint").trim(),
+        kind,
+      );
+    await expect.poll(() => tint("bell")).toBe("#0b3aa8");
+    expect(await tint("mail")).toBe("#e3283b");
+    expect(await tint("user")).toBe("#0b3aa8");
     const aura = await page.evaluate(() => {
       const style = getComputedStyle(document.documentElement);
       return ["--aura-indigo", "--aura-rose", "--aura-violet"].map((name) => style.getPropertyValue(name).trim());
@@ -591,7 +591,7 @@ test.describe("looks and motion", () => {
     await page.evaluate(() => {
       document.documentElement.dataset.flagSet = "german";
     });
-    expect(await stop("bell")).toBe("rgb(242, 184, 0)");
+    expect(await tint("mail")).toBe("#f2b800");
   });
 
   for (const theme of ["light", "dark"]) {
@@ -693,7 +693,7 @@ test.describe("evidence", () => {
         await page.screenshot({ path: name(`aura-${scene}`, 1440, theme, "lottie") });
       }
     }
-    // Sound playing, with the glass pause and stop, and at a short height.
+    // Sound playing, with the soft pause and stop, and at a short height.
     for (const [label, size] of [["sound", desk], ["sound-short", { width: 1280, height: 640 }], ["sound-phone", phone]] as const) {
       await page.setViewportSize(size);
       await prepare(page, "light", "lottie");
