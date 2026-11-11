@@ -26,7 +26,7 @@
 
   /* Text */
   --ink: #29292e;
-  --ink-muted: #73737d;
+  --ink-muted: #6b6b75;
   --ink-faint: #9a9aa4;
 
   /* Action: charcoal primary. --action-tone is the old "green" accent, --action-deep its
@@ -591,3 +591,35 @@ html[data-theme="dark"] {
 :root:has(.page-wash[data-skill="writing"]) { --screen-tint: var(--skill-writing); }
 :root:has(.page-wash[data-skill="grammar"]) { --screen-tint: var(--skill-grammar); }
 :root:has(.page-wash[data-skill="vocabulary"]) { --screen-tint: var(--skill-vocabulary); }
+
+/* The drawn speakers (ListeningAvatar): skin and hair tones picked per speaker, and the face's
+ * fixed parts. An illustration palette, the same in light and dark, owned here so a redesign
+ * can change it in one place. */
+:root {
+  --avatar-skin-1: #f3d6bf;
+  --avatar-skin-2: #e8bb98;
+  --avatar-skin-3: #d5a27b;
+  --avatar-skin-4: #b97e58;
+  --avatar-skin-5: #935e41;
+  --avatar-skin-6: #714833;
+  --avatar-skin-7: #eac7ae;
+  --avatar-hair-1: #342b2b;
+  --avatar-hair-2: #594235;
+  --avatar-hair-3: #92633f;
+  --avatar-hair-4: #c38b4f;
+  --avatar-hair-5: #d6bc83;
+  --avatar-hair-6: #9c543e;
+  --avatar-hair-7: #8d929d;
+  --avatar-shirt: #eeeef4;
+  --avatar-suit: #34394e;
+  --avatar-lapel: #6f7590;
+  --avatar-tie: #8d82b5;
+  --avatar-pin: #bac0d0;
+  --avatar-highlight: #fff;
+  --avatar-eye: #302b29;
+  --avatar-nose: #8b584b;
+  --avatar-freckle: #8c5141;
+  --avatar-lip: #854f45;
+  --avatar-mouth: #713f3b;
+  --avatar-tongue: #db8b87;
+}

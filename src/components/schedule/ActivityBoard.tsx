@@ -8,14 +8,14 @@ import {
   usePlannerProgress,
 } from "@/lib/schedule/activity-progress";
 import {
-  CheckCircle2,
   Info,
   RotateCw,
   Target,
   ListChecks,
   Flag,
 } from "lucide-react";
-import { CorrectIcon, DurationIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import { CorrectIcon, DurationIcon, PlayIcon, RestartIcon, SelectedIcon, iconSize } from "@/components/ui/icons";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { stageLabels } from "@/lib/schedule/engine";
 import { preparePlannerLesson } from "@/lib/schedule/lesson-draft";
@@ -296,7 +296,7 @@ export default function ActivityBoard({
                           <DurationIcon size={13} /> {formatMinutes(a.minutes)}
                         </span>
                       </div>
-                      <button
+                      <SurfaceButton
                         className={s.title}
                         aria-label={`Voir les consignes : ${a.title}`}
                         onClick={(event) => {
@@ -315,7 +315,7 @@ export default function ActivityBoard({
                         <strong>
                           <InteractiveText text={copy.heading} />
                         </strong>
-                      </button>
+                      </SurfaceButton>
                       <p className={s.summary}>
                         <InteractiveText
                           text={
@@ -330,7 +330,7 @@ export default function ActivityBoard({
                         <span className={s.stage}>
                           {a.checked ? (
                             <>
-                              <CheckCircle2 size={13} /> Validée
+                              <SelectedIcon size={13} /> Validée
                             </>
                           ) : (
                             <>
