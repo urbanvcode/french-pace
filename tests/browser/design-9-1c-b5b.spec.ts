@@ -184,9 +184,9 @@ test.describe("design 9.1c batch 5 round 2", () => {
       test("word card and help panels", async ({ page }) => {
         await stubs(page);
         await page.goto("/vocabulary?mode=dictionary");
-        await expect(page.getByRole("textbox", { name: "Mot à chercher", exact: true })).toBeVisible();
+        await expect(page.getByRole("searchbox", { name: "Mot à chercher", exact: true })).toBeVisible();
         await settle(page, theme);
-        await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("pourtant");
+        await page.getByRole("searchbox", { name: "Mot à chercher", exact: true }).fill("pourtant");
         await page.getByRole("button", { name: "Rechercher", exact: true }).click();
         await expect(page.locator("dialog[open]").first()).toBeVisible();
         await settle(page, theme);
@@ -194,7 +194,7 @@ test.describe("design 9.1c batch 5 round 2", () => {
         await scan(page, "word card saved");
         measures["word card saved"] = await pixelContrast(page.locator("dialog[open]").first());
         await page.keyboard.press("Escape");
-        await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("promenade");
+        await page.getByRole("searchbox", { name: "Mot à chercher", exact: true }).fill("promenade");
         await page.getByRole("button", { name: "Rechercher", exact: true }).click();
         const paragraph = page.locator("dialog .interactive-text-container").filter({ hasText: original }).first();
         await expect(paragraph).toBeVisible();

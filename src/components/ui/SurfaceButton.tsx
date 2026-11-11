@@ -15,15 +15,22 @@ type Props = { className?: string } & (
  * caller's class gives it its look. Pass `href` and it is a link instead, with the same behaviour.
  * Labelled pill actions are ControlButton and filter pills are Chip; this is the third kind.
  */
-export default function SurfaceButton({ className = "", ...props }: Props) {
+export default function SurfaceButton({ className = "", children, ...props }: Props) {
   const merged = `${s.surface} ${className}`;
+  // Children go in as children, not spread as a prop: spread, a list of them reached Link without keys (12.9).
   if (props.href !== undefined)
-    return <Link {...(props as AnchorHTMLAttributes<HTMLAnchorElement> & { href: string })} className={merged} />;
+    return (
+      <Link {...(props as AnchorHTMLAttributes<HTMLAnchorElement> & { href: string })} className={merged}>
+        {children}
+      </Link>
+    );
   return (
     <button
       {...(props as ButtonHTMLAttributes<HTMLButtonElement>)}
       type={props.type || "button"}
       className={merged}
-    />
+    >
+      {children}
+    </button>
   );
 }

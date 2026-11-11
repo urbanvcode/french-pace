@@ -1,10 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
-import TooltipButton from "@/components/ui/TooltipButton";
+import ControlButton from "@/components/ui/ControlButton";
+import SoundBars from "@/components/ui/SoundBars";
+import { PlayIcon, iconSize } from "@/components/ui/icons";
 import { stopFrenchAudio } from "@/lib/audioSettings";
-import s from "./AudioLab.module.css";
 
+/**
+ * Plays a voice's existing ElevenLabs sample (no synthesis, no credits). A round icon control, so it
+ * sits in a ControlGroup capsule too; while it plays, the sound bars show and a press pauses it.
+ */
 export default function ElevenVoicePreview({
   url,
   name,
@@ -53,9 +57,10 @@ export default function ElevenVoicePreview({
     }
   }
   return (
-    <TooltipButton
-      className={s.icon}
+    <ControlButton
+      variant="icon"
       disabled={!url}
+      aria-pressed={playing}
       tooltip={
         !url
           ? "Extrait indisponible"
@@ -68,7 +73,7 @@ export default function ElevenVoicePreview({
       aria-label={`${playing ? "Mettre en pause" : "Écouter"} l’extrait de ${name}`}
       onClick={() => void play()}
     >
-      {playing ? <Pause size={17} /> : <Play size={17} />}
-    </TooltipButton>
+      {playing ? <SoundBars /> : <PlayIcon size={iconSize.md} />}
+    </ControlButton>
   );
 }

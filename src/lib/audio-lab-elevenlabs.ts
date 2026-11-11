@@ -127,3 +127,30 @@ export function elevenDialogue(
     );
   return { inputs, cues, characters };
 }
+
+/**
+ * ElevenLabs labels a voice's accent in English (« parisian », « canadian »). The lab's interface is
+ * French, so the usual ones are shown in French; anything else is shown as given.
+ */
+const FRENCH_ACCENTS: Record<string, string> = {
+  parisian: "parisien",
+  standard: "standard",
+  neutral: "neutre",
+  canadian: "québécois",
+  quebec: "québécois",
+  quebecois: "québécois",
+  belgian: "belge",
+  swiss: "suisse",
+  southern: "du Midi",
+  "southern french": "du Midi",
+  african: "africain",
+  "west african": "d’Afrique de l’Ouest",
+  "north african": "maghrébin",
+  american: "américain",
+  british: "britannique",
+};
+export function frenchAccentName(accent?: string) {
+  const key = (accent || "").trim().toLowerCase();
+  if (!key) return "accent à vérifier à l’écoute";
+  return `accent ${FRENCH_ACCENTS[key] || key}`;
+}

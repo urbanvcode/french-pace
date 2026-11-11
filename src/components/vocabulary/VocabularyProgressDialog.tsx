@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
 import GenerationSparkles from "@/components/GenerationSparkles";
-import { X, CheckCircle2, PauseCircle } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import Dialog from "@/components/ui/Dialog";
+import { RowMark } from "@/components/ui/SectionHeading";
+import { CloseIcon, PauseIcon, PlayIcon, SelectedIcon, SeriesIcon, iconSize } from "@/components/ui/icons";
 import VocabularyProgress from "./VocabularyProgress";
 import s from "./VocabularyProgressDialog.module.css";
 
+/**
+ * A series being prepared (12.9): the shared Dialog, its state as the title, the two-phase progress
+ * and the one next step. Closing it leaves the work running.
+ */
 export default function VocabularyProgressDialog({
   busy,
   error,
@@ -29,14 +35,6 @@ export default function VocabularyProgressDialog({
   onClose: () => void;
   onResume: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.showModal();
-    ref.current?.focus();
-    return () => previous?.focus({ preventScroll: true });
-  }, []);
   const complete = completed >= total && total > 0;
   const label = busy
     ? phase === "words"
@@ -50,85 +48,39 @@ export default function VocabularyProgressDialog({
           ? "Vos fiches sont prêtes"
           : "Préparation en pause";
   return (
-    <dialog
-      ref={ref}
+    <Dialog
+      open
+      onClose={onClose}
       className={s.dialog}
-      aria-labelledby={id}
-      tabIndex={-1}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
-      <header>
-        <div>
-          <span>VOTRE SÉRIE DE VOCABULAIRE</span>
-          <h2 id={id}>Préparation des fiches</h2>
-        </div>
-        <button
-          type="button"
-          aria-label="Masquer la progression"
-          onClick={onClose}
-        >
-          <X size={20} />
-        </button>
-      </header>
-      <div className={s.hero} aria-hidden="true">
-        <div className={s.halo} />
-        {busy ? (
-          <GenerationSparkles variant="task" />
-        ) : complete ? (
-          <CheckCircle2 size={44} />
-        ) : (
-          <PauseCircle size={44} />
-        )}
-      </div>
-      <div className={s.intro} role="status" aria-live="polite">
-        <span>
-          {busy
-            ? "UN MOT APRÈS L’AUTRE"
-            : complete
-              ? "PRÊT À APPRENDRE"
-              : "À VOTRE RYTHME"}
+      icon={
+        <span className={s.mark} aria-hidden="true">
+          {busy ? <GenerationSparkles variant="task" /> : <RowMark icon={complete ? SelectedIcon : busy ? SeriesIcon : PauseIcon} tone="vocabulary" size="lg" />}
         </span>
-        <h3>{label}</h3>
-        <p>Des mots utiles, leurs liens et les repères pour les retenir.</p>
-      </div>
-      <VocabularyProgress
-        busy={busy}
-        label="Progression de la série"
-        completed={completed}
-        total={total}
-        words={words}
-        families={families}
-        twoPhase
-        embedded
-      />
-      <p className={s.note}>
-        Votre progression est conservée. Vous pouvez continuer à apprendre
-        pendant la préparation.
-      </p>
-      {error && (
-        <p role="alert" className={s.error}>
-          {error}
-        </p>
-      )}
-      <footer>
-        <button type="button" className="button" onClick={onClose}>
-          {busy
-            ? "Continuer en arrière-plan"
-            : waiting
-              ? "Afficher la demande"
-              : complete
-                ? "Voir les fiches"
-                : "Fermer"}
-        </button>
-        {!busy && !waiting && !complete && (
-          <button type="button" className="button primary" onClick={onResume}>
-            Reprendre la génération
-          </button>
+      }
+      title="Préparation des fiches"
+      description={<span role="status" aria-live="polite">{label}</span>}
+      actions={
+        <>
+          <ControlButton variant="secondary" size="comfortable" icon={<CloseIcon size={iconSize.md} />} onClick={onClose}>
+            {busy ? "Continuer en arrière-plan" : waiting ? "Afficher la demande" : complete ? "Voir les fiches" : "Fermer"}
+          </ControlButton>
+          {!busy && !waiting && !complete && (
+            <ControlButton variant="primary" size="comfortable" icon={<PlayIcon size={iconSize.md} />} onClick={onResume}>
+              Reprendre la génération
+            </ControlButton>
+          )}
+        </>
+      }
+    >
+      <div className={s.body}>
+        <VocabularyProgress busy={busy} label="Progression de la série" completed={completed} total={total} words={words} families={families} twoPhase embedded />
+        <p className={s.note}>Votre progression est conservée. Vous pouvez continuer à apprendre pendant la préparation.</p>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
         )}
-      </footer>
-    </dialog>
+      </div>
+    </Dialog>
   );
 }

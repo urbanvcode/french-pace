@@ -302,7 +302,7 @@ test("on a plain page and in the dictionary dialog, the popup is in the top laye
       : route.fallback(),
   );
   await page.goto("/vocabulary?mode=dictionary");
-  await page.getByRole("textbox", { name: "Mot à chercher", exact: true }).fill("voisin");
+  await page.getByRole("searchbox", { name: "Mot à chercher", exact: true }).fill("voisin");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   await page.locator("dialog .interactive-word").filter({ hasText: /^arrose$/ }).first().hover();
   await expect(popup(page)).toBeVisible();
