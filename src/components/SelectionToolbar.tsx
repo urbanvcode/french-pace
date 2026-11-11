@@ -269,9 +269,10 @@ export default function SelectionToolbar() {
           variant="quiet"
           size="row"
           data-action="audio"
+          style={{ "--action-tint": wordActionTone.audio } as React.CSSProperties}
           aria-label="Écouter"
           icon={
-            <IconMark tint={wordActionTone.audio} size="small">
+            <IconMark tint={wordActionTone.audio} size="bare">
               <ListenIcon size={iconSize.md} />
             </IconMark>
           }
@@ -286,9 +287,10 @@ export default function SelectionToolbar() {
           variant="quiet"
           size="row"
           data-action="explain"
+          style={{ "--action-tint": wordActionTone.explain } as React.CSSProperties}
           aria-label="Expliquer"
           icon={
-            <IconMark tint={wordActionTone.explain} size="small">
+            <IconMark tint={wordActionTone.explain} size="bare">
               <AiIcon size={iconSize.md} />
             </IconMark>
           }
@@ -302,11 +304,12 @@ export default function SelectionToolbar() {
           variant="quiet"
           size="row"
           data-action="translate"
+          style={{ "--action-tint": wordActionTone.translate } as React.CSSProperties}
           aria-label={translating ? "Traduction en cours" : "Traduire"}
           aria-expanded={!!translation}
           disabled={translating}
           icon={
-            <IconMark tint={wordActionTone.translate} size="small">
+            <IconMark tint={wordActionTone.translate} size="bare">
               {translating ? (
                 <LoadingIcon size={iconSize.md} className="spin" />
               ) : (
@@ -347,8 +350,9 @@ export default function SelectionToolbar() {
             variant="quiet"
             size="row"
             data-action="grammar"
+          style={{ "--action-tint": wordActionTone.grammar } as React.CSSProperties}
             icon={
-              <IconMark tint={wordActionTone.grammar} size="small">
+              <IconMark tint={wordActionTone.grammar} size="bare">
                 <AnalyseIcon size={iconSize.md} />
               </IconMark>
             }
@@ -361,7 +365,7 @@ export default function SelectionToolbar() {
             size="row"
             data-action="copy"
             icon={
-              <IconMark size="small">
+              <IconMark size="bare">
                 <CopyIcon size={iconSize.md} />
               </IconMark>
             }
@@ -374,8 +378,9 @@ export default function SelectionToolbar() {
               variant="quiet"
               size="row"
               data-action="tutor"
+          style={{ "--action-tint": wordActionTone.tutor } as React.CSSProperties}
               icon={
-                <IconMark tint={wordActionTone.tutor} size="small">
+                <IconMark tint={wordActionTone.tutor} size="bare">
                   <ConversationIcon size={iconSize.md} />
                 </IconMark>
               }
@@ -403,7 +408,7 @@ export default function SelectionToolbar() {
           aria-busy={translating}
         >
           <span className={s.translationLabel}>
-            <IconMark tint={wordActionTone.translate} size="small">
+            <IconMark tint={wordActionTone.translate} size="bare">
               <TranslateIcon size={iconSize.sm} />
             </IconMark>
             Traduction rapide

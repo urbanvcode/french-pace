@@ -381,7 +381,35 @@
   transition: background var(--motion-fast) var(--motion-ease);
 }
 .actions > :is(button, a):not(:global(.word-collection-action)):is(:hover, :focus-visible) {
-  background: var(--card-fill);
+  background: color-mix(in srgb, var(--action-tint, var(--ink)) 12%, transparent);
+}
+.actions > [data-word-action="audio"] {
+  --action-tint: var(--word-action-listen);
+}
+.actions > [data-word-action="verify"],
+.actions > [data-word-action="explain"] {
+  --action-tint: var(--word-action-check);
+}
+.actions > [data-word-action="context"] {
+  --action-tint: var(--word-action-sentence);
+}
+.actions > [data-word-action="translate"] {
+  --action-tint: var(--word-action-translate);
+}
+.actions > [data-word-action="examples"] {
+  --action-tint: var(--word-action-examples);
+}
+.actions > :is([data-word-action="card"], [data-word-match]) {
+  --action-tint: var(--word-action-card);
+}
+.actions > [data-word-action="secondary"] {
+  --action-tint: var(--word-action-tutor);
+}
+/* In a row the mark is the coloured icon alone; only the focus card's tiles keep their circle. */
+.actions > :is(button, a) > [data-icon-mark] {
+  width: auto;
+  height: auto;
+  background: transparent;
 }
 .actions > [data-word-action="secondary"] {
   min-height: 34px;
@@ -411,19 +439,14 @@
 .menu[data-style="focus"] .actions > * {
   grid-column: 1 / -1;
 }
-/* AI rows: soft rows that read as one group. */
+/* Rows: the coloured icon alone, no circle and no fill at rest; hovering fills the whole row softly in
+ * its action's colour (the user, 11 Nov 2026, on the selection toolbar and these rows). */
 .menu[data-style="focus"]
   .actions
   > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"], [data-word-match]) {
   order: 1;
   min-height: 42px;
   border-radius: var(--r-md);
-  background: var(--card-fill);
-}
-.menu[data-style="focus"]
-  .actions
-  > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"], [data-word-match]):is(:hover, :focus-visible) {
-  background: var(--card-fill-strong);
 }
 /* Tiles: a round coloured mark over its name, the compact menu's look at its size. */
 .menu[data-style="focus"]
@@ -452,6 +475,7 @@
   > [data-icon-mark] {
   width: calc(var(--icon-xl) + var(--space-3));
   height: calc(var(--icon-xl) + var(--space-3));
+  background: color-mix(in srgb, var(--mark-tint) 13%, var(--surface-card));
   box-shadow: var(--shadow-control);
 }
 .menu[data-style="focus"]
@@ -464,6 +488,7 @@
   .actions
   > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible)
   > [data-icon-mark] {
+  background: color-mix(in srgb, var(--mark-tint) 22%, var(--surface-card));
   transform: translateY(calc(-1 * var(--motion-lift)));
 }
 /* « Ajouter »: the card's own action, tinted with the host's colour, never charcoal. */

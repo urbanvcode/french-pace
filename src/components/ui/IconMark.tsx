@@ -13,14 +13,15 @@ export default function IconMark({
   children,
 }: {
   tint?: string;
-  size?: "small" | "default" | "large";
+  /** "bare": the coloured icon alone, no circle, for a row whose whole surface takes the fill. */
+  size?: "small" | "default" | "large" | "bare";
   className?: string;
   children: ReactNode;
 }) {
   return (
     <span
       aria-hidden="true"
-      className={`${s.mark} ${size === "large" ? s.large : size === "small" ? s.small : ""} ${className}`}
+      className={`${s.mark} ${size === "large" ? s.large : size === "small" ? s.small : size === "bare" ? s.bare : ""} ${className}`}
       style={tint ? ({ "--mark-tint": tint } as CSSProperties) : undefined}
       data-icon-mark
     >

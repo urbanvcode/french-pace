@@ -37,3 +37,10 @@
 :is(button, a):is(:hover, :focus-visible) > .mark {
   background: color-mix(in srgb, var(--mark-tint) 22%, var(--surface-card));
 }
+/* The coloured icon alone: the control around it takes the soft fill on hover instead. */
+.bare.bare,
+:is(button, a):is(:hover, :focus-visible) > .bare.bare {
+  width: auto;
+  height: auto;
+  background: transparent;
+}
