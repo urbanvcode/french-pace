@@ -741,6 +741,15 @@ test("mixed-level news study packs analyze both versions and cache per article",
   );
   assert.equal(independentOfLearnerLevel.status, 200);
   assert.equal((await independentOfLearnerLevel.json()).cached, true);
+
+  // Speed pass: a saved pack answers an automatic request at once, with no queued job.
+  const jobs = await testDb.generationJob.count();
+  const automatic = await studyPackRoute.POST(apiRequest({ provider: "codex-cli" }), {
+    params: Promise.resolve({ storyId: testStoryId }),
+  });
+  assert.equal(automatic.status, 200);
+  assert.equal((await automatic.json()).cached, true);
+  assert.equal(await testDb.generationJob.count(), jobs);
   assert.equal(
     await testDb.newsStudyPack.count({
       where: { storyId: testStoryId, cefrLevel: "MIXED" },
@@ -793,6 +802,16 @@ test("full-article easy-French explanations are multi-paragraph and cached once 
   assert.equal(repeated.status, 200);
   assert.equal((await repeated.json()).cached, true);
   assert.equal(await testDb.lesson.count(), lessonCount);
+
+  // Speed pass: a saved explanation answers an automatic request at once, with no queued job.
+  const jobs = await testDb.generationJob.count();
+  const automatic = await simplificationRoute.POST(api({ provider: "codex-cli" }), {
+    params: Promise.resolve({ storyId: testStoryId }),
+  });
+  assert.equal(automatic.status, 200);
+  const saved = await testDb.newsSimplification.findUniqueOrThrow({ where: { storyId: testStoryId } });
+  assert.deepEqual(await automatic.json(), { text: saved.contentText, cached: true });
+  assert.equal(await testDb.generationJob.count(), jobs);
 });
 
 test("daily refresh is attempted once and cached stories survive failed refreshes", async () => {

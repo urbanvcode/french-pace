@@ -27,7 +27,25 @@ const unfinished = "Cette ancienne requête ne s’est pas terminée. Relancez l
 /** A row caught mid-way can never go on, so it reads as what it now is, without being rewritten. */
 const readStatus = (status: string) => (["completed", "failed", "stopped"].includes(status) ? status : "failed");
 
+/**
+ * The list, kept between the job bar's polls (every 1.8 s on every page). Speed pass (11 Nov): on
+ * a learner's real data it parsed 241 rows and 7.9 MB of JSON on each poll, about 110 ms on the one
+ * database connection. These rows only change by « Effacer » (`clearOldRows`, which drops this) or
+ * by being deleted (a data reset), which the fingerprint sees: their count and ids, read from an
+ * index in about a millisecond.
+ */
+let listed: { key: string; jobs: AIQueueJob[] } | undefined;
+async function oldRowsKey() {
+  const [row] = await db.$queryRaw<Array<{ n: bigint | number; ids: number | null }>>`
+    SELECT count(*) AS n, total(rowid) AS ids FROM PracticeSession WHERE kind = ${kind}`;
+  return `${row?.n ?? 0}:${row?.ids ?? 0}`;
+}
 export async function listOldRows(): Promise<AIQueueJob[]> {
+  const key = await oldRowsKey();
+  if (listed?.key !== key) listed = { key, jobs: await readOldRows() };
+  return listed.jobs.map((job) => ({ ...job }));
+}
+async function readOldRows(): Promise<AIQueueJob[]> {
   const rows = await db.practiceSession.findMany({
     where: { kind, status: { not: "deleted" } },
     orderBy: { createdAt: "asc" },
@@ -82,6 +100,7 @@ export async function hideFinishedOldRows(before: Date) {
 
 /** « Effacer » hides a row and keeps what it was, as the usage report reads this history. */
 export async function clearOldRows(id?: string) {
+  listed = undefined;
   const rows = await db.practiceSession.findMany({
     where: { kind, ...(id ? { id } : {}), status: { not: "deleted" } },
   });
@@ -97,4 +116,6 @@ export async function clearOldRows(id?: string) {
         }),
       },
     });
+  // Again once written, so a poll that read the rows meanwhile isn't kept.
+  listed = undefined;
 }

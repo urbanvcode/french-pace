@@ -19,31 +19,49 @@ export type CatalogEntry = Source & { parentId?: string; entryId?: string };
 /** Embedded family previews are generated cards, even before they are saved separately. */
 export function vocabularyCatalog(rows: Source[]): CatalogEntry[] {
   const entries: CatalogEntry[] = [...rows];
+  const kept = new Map<string, { json: string; previews: CatalogEntry[] }>();
   for (const parent of rows) {
-    try {
-      const details = JSON.parse(parent.detailsJson || "null");
-      if (!Array.isArray(details?.familyPreviews)) continue;
-      for (const preview of details.familyPreviews) {
-        const parsed = wordDetailsSchema.safeParse(preview?.details);
-        if (
-          typeof preview?.french !== "string" ||
-          !parsed.success ||
-          normalizeWord(parsed.data.french) !== normalizeWord(preview.french) ||
-          parsed.data.partOfSpeech !== preview.partOfSpeech
-        )
-          continue;
-        entries.push({
-          id: parent.id,
-          parentId: parent.id,
-          entryId: preview.entryId,
-          french: parsed.data.french,
-          partOfSpeech: parsed.data.partOfSpeech,
-          detailsJson: JSON.stringify(parsed.data),
-        });
-      }
-    } catch {}
+    const json = parent.detailsJson || "null";
+    const known = familyEntries.get(parent.id);
+    const previews = known?.json === json ? known.previews : familyPreviewEntries(parent.id, json);
+    kept.set(parent.id, { json, previews });
+    for (const preview of previews) entries.push({ ...preview });
   }
+  familyEntries = kept;
   return entries;
+}
+/**
+ * Each word's family-preview entries, by its exact details. Speed pass (11 Nov): a click on a word
+ * reads the saved words fresh, and rebuilding every preview from 14 MB of details took about 90 ms
+ * of each click on a learner's real data; now only a word whose details changed is read again.
+ * The words read last time are kept, so a deleted word drops out.
+ */
+let familyEntries = new Map<string, { json: string; previews: CatalogEntry[] }>();
+function familyPreviewEntries(parentId: string, json: string): CatalogEntry[] {
+  const previews: CatalogEntry[] = [];
+  try {
+    const details = JSON.parse(json);
+    if (!Array.isArray(details?.familyPreviews)) return previews;
+    for (const preview of details.familyPreviews) {
+      const parsed = wordDetailsSchema.safeParse(preview?.details);
+      if (
+        typeof preview?.french !== "string" ||
+        !parsed.success ||
+        normalizeWord(parsed.data.french) !== normalizeWord(preview.french) ||
+        parsed.data.partOfSpeech !== preview.partOfSpeech
+      )
+        continue;
+      previews.push({
+        id: parentId,
+        parentId,
+        entryId: preview.entryId,
+        french: parsed.data.french,
+        partOfSpeech: parsed.data.partOfSpeech,
+        detailsJson: JSON.stringify(parsed.data),
+      });
+    }
+  } catch {}
+  return previews;
 }
 export async function readVocabularyCatalog(client: CatalogDb = db) {
   return vocabularyCatalog(
