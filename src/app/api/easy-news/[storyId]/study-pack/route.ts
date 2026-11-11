@@ -177,30 +177,4 @@ async function queuedPOST(
   }
 }
 
-const queued = withAIQueue("Actualité en français", queuedPOST);
-
-/**
- * A story whose study pack is already saved answers at once, as GET does. Speed pass (11 Nov):
- * opening such a story went through the AI queue (a job, then its worker) to read the same saved
- * pack, about 260 ms and a finished job each time. The handler's own check is unchanged.
- */
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ storyId: string }> },
-) {
-  try {
-    const body = JSON.parse(await request.clone().text()) as { response?: unknown };
-    if (!body.response) {
-      const cached = await db.newsStudyPack.findFirst({
-        where: {
-          storyId: (await context.params).storyId,
-          cefrLevel: EASY_NEWS_STUDY_CACHE_LEVEL,
-          promptVersion: EASY_NEWS_PROMPT_VERSION,
-        },
-        orderBy: { createdAt: "desc" },
-      });
-      if (cached) return Response.json({ pack: JSON.parse(cached.contentJson), cached: true });
-    }
-  } catch {}
-  return queued(request, context);
-}
+export const POST = withAIQueue("Actualité en français", queuedPOST);

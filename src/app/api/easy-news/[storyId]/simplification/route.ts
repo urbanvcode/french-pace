@@ -110,42 +110,4 @@ async function queuedPOST(
   }
 }
 
-const queued = withAIQueue("Actualité en français", queuedPOST);
-
-/**
- * A story whose explanation is already saved answers at once. Speed pass (11 Nov): opening such a
- * story went through the AI queue (a job, then its worker) to read the same saved text, about
- * 260 ms and a finished job each time. Anything else (no saved text, a short story still to
- * fetch, a pasted reply) goes to the queue as before.
- */
-async function savedExplanation(storyId: string, request: Request) {
-  let response: unknown;
-  try {
-    response = (JSON.parse(await request.clone().text()) as { response?: unknown }).response;
-  } catch {
-    return null;
-  }
-  if (response) return null;
-  const story = await db.newsStory.findUnique({ where: { id: storyId } });
-  if (!story || story.rawText.trim().length < 180) return null;
-  const rawText = cleanEasyNewsArticleText(story.rawText);
-  if (rawText.trim().length < 180) return null;
-  const sourceHash = createHash("sha256").update(rawText).digest("hex");
-  const cached = await db.newsSimplification.findUnique({ where: { storyId } });
-  if (cached?.sourceHash !== sourceHash || cached.promptVersion !== EASY_NEWS_EXPLANATION_PROMPT_VERSION)
-    return null;
-  if (rawText !== story.rawText)
-    await db.newsStory.update({ where: { id: storyId }, data: { rawText } });
-  return Response.json({ text: cached.contentText, cached: true });
-}
-
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ storyId: string }> },
-) {
-  try {
-    const saved = await savedExplanation((await context.params).storyId, request);
-    if (saved) return saved;
-  } catch {}
-  return queued(request, context);
-}
+export const POST = withAIQueue("Actualité en français", queuedPOST);
