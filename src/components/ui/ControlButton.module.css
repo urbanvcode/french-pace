@@ -126,7 +126,6 @@
   --icon-hover: color-mix(in srgb, var(--icon-tint) 7%, var(--paper));
   --icon-on: color-mix(in srgb, var(--icon-tint) 28%, var(--surface-card));
   border-color: var(--icon-edge);
-  box-shadow: var(--shadow-control);
   background: var(--icon-fill);
   color: var(--icon-ink);
   transition:
@@ -158,18 +157,18 @@
  * a soft tint instead. */
 .control.icon:hover:not(:disabled) {
   --icon-fill: var(--icon-hover);
+  box-shadow: var(--shadow-control);
   --icon-edge: color-mix(in srgb, var(--icon-tint) 30%, var(--line));
   background: var(--icon-fill);
   border-color: var(--icon-edge);
   color: var(--icon-ink);
 }
-/* Selected or open: a white circle lifted off the page, the icon in its tint, like the main actions
+/* Selected or open: a white circle with an edge of its tint, the icon in its tint, like the main actions
  * (the user: "make sure this icon in planifier white too"). Inside a capsule, below, a soft tint. */
 .control.icon[aria-pressed="true"],
 .control.icon[aria-expanded="true"] {
   --icon-fill: var(--paper);
-  --icon-edge: var(--line);
-  box-shadow: var(--shadow-control);
+  --icon-edge: color-mix(in srgb, var(--icon-tint) 45%, var(--line));
 }
 .group .icon,
 .bare .icon {

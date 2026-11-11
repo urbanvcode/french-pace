@@ -111,6 +111,9 @@
 :global([data-shelf][data-form="icons"]) .summary > :global([data-job-mark]) {
   background: transparent;
   box-shadow: none;
+}
+/* The mark takes the circle's tint, except a failure, which keeps its state's colour. */
+:global([data-shelf][data-form="icons"]) .summary > :global([data-job-mark]:not([data-job-mark="failed"])) {
   color: inherit;
   transition: transform var(--motion-enter) var(--motion-ease-out);
 }
