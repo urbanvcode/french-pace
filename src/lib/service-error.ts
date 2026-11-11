@@ -36,7 +36,8 @@ export function serviceErrorCode(message: unknown, status?: number): ServiceErro
   if (status === 408 || status === 504 || /timed? ?out|timeout|\b504\b|a pris trop de temps|did not reply|ran out of time|no reply/i.test(text)) return "timeout";
   if (status === 503 || /\b503\b|high demand|UNAVAILABLE|overloaded|surchargé/i.test(text)) return "busy";
   if (/<!doctype|<html|<head|<body/i.test(text)) return "interrupted";
-  if (/ECONNREFUSED|ENOTFOUND|ECONNRESET|fetch failed|network|Failed to fetch/i.test(text)) return "offline";
+  // Codex CLI words an unreachable network its own way (14.2c, real outage: "workspace routing discovery failed").
+  if (/ECONNREFUSED|ENOTFOUND|ECONNRESET|fetch failed|network|Failed to fetch|routing discovery failed|error sending request|stream disconnected|dns error|connection (?:refused|reset)/i.test(text)) return "offline";
   if (/empty (?:reply|response)|aucune réponse|vide ou invalide|returned an empty/i.test(text)) return "empty";
   if (!text && (status ?? 0) >= 400) return "failed";
   if (text && TECHNICAL.test(text)) return "failed";

@@ -781,6 +781,22 @@ export async function generateActivityAttempt(
   }
   if (readExercise(attempt).status === "readable")
     return { attempt: await activityAttemptView(attempt.id) };
+  // « Réessayer » on an old failed row in « Vos générations » replays its first request id. Once
+  // the page has made the activity since, that replay opens the version already made instead of
+  // generating a second one (14.2c, after a real outage and crash).
+  if (attempt.status === "failed" || isAbandonedAttempt(attempt)) {
+    const newer = await db.scheduledActivityAttempt.findFirst({
+      where: {
+        scheduleId: input.scheduleId,
+        activityId: input.activityId,
+        createdAt: { gt: attempt.createdAt },
+        generatedJson: { not: "" },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (newer && readExercise(newer).status === "readable")
+      return { attempt: await activityAttemptView(newer.id) };
+  }
   const recent = await db.scheduledActivityAttempt.findMany({
     where: {
       scheduleId: input.scheduleId,

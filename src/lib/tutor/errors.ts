@@ -9,6 +9,9 @@ export const TUTOR_ERRORS = {
   image_not_accepted: { status: 422, retryable: false, message: "Cette connexion ne lit pas les images. Envoyez votre question sans l’image." },
   stopped: { status: 409, retryable: true, message: "Réponse annulée. Votre question est toujours là." },
   busy: { status: 429, retryable: true, message: "Le tuteur est très demandé en ce moment. Réessayez dans un instant." },
+  // A connection's usage limit lasts until its reset, often hours: « dans un instant » misled (14.2c).
+  // Same words as the activities' (SERVICE_ERROR_MESSAGES.limit).
+  limit: { status: 429, retryable: true, message: "La limite d’utilisation de votre connexion est atteinte. Réessayez plus tard ou choisissez une autre connexion dans Réglages." },
   invalid_reply: { status: 502, retryable: true, message: "Le tuteur n’a pas pu formuler sa réponse. Réessayez." },
   service: { status: 502, retryable: true, message: "Le tuteur n’a pas pu répondre. Réessayez dans un instant." },
 } as const;
@@ -41,7 +44,7 @@ export function classifyTutorFailure(error: unknown): TutorErrorCode {
   const text = error instanceof Error ? error.message : "";
   if (name === "AbortError" || name === "GenerationCancelledError" || /génération (annulée|arrêtée)/iu.test(text))
     return "stopped";
-  if (name === "ProviderRateLimitedError") return "busy";
+  if (name === "ProviderRateLimitedError") return "limit";
   if (name === "ProviderAuthError") return "no_connection";
   return "service";
 }

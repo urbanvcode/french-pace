@@ -295,7 +295,8 @@ test("failures are sorted, and no message names a connection or model", () => {
   const named = (name: string) => Object.assign(new Error("codex-cli said no"), { name });
   assert.equal(classifyTutorFailure(named("GenerationCancelledError")), "stopped");
   assert.equal(classifyTutorFailure(named("AbortError")), "stopped");
-  assert.equal(classifyTutorFailure(named("ProviderRateLimitedError")), "busy");
+  // 14.2c: a usage limit is named as one, not « très demandé, dans un instant ».
+  assert.equal(classifyTutorFailure(named("ProviderRateLimitedError")), "limit");
   assert.equal(classifyTutorFailure(named("ProviderAuthError")), "no_connection");
   assert.equal(classifyTutorFailure(new Error("anything")), "service");
   for (const { message } of Object.values(TUTOR_ERRORS)) assert.doesNotMatch(message, /API|Codex|Gemini|modèle|provider|Luna/i);
