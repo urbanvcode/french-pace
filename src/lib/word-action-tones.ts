@@ -5,6 +5,8 @@ export const wordActionTone = {
   context: "var(--word-action-sentence)",
   translate: "var(--word-action-translate)",
   explain: "var(--word-action-check)",
+  grammar: "var(--word-action-check)",
+  simplify: "var(--word-action-sentence)",
   examples: "var(--word-action-examples)",
   card: "var(--word-action-card)",
   consult: "var(--word-action-card)",

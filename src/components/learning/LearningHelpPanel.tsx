@@ -1,13 +1,19 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, useId } from "react";
 import {
-  BookOpen,
-  Loader2,
-  Languages,
-  MessageSquareText,
-  ScanText,
-} from "lucide-react";
-import { AiIcon, CloseIcon } from "@/components/ui/icons";
+  AiIcon,
+  AnalyseIcon,
+  CloseIcon,
+  InSentenceIcon,
+  LoadingIcon,
+  PhrasesIcon,
+  RestartIcon,
+  TranslateIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
 import { loadLearningHelp, type HelpRequest } from "@/lib/learning-help-client";
 import { learningHelpTitles, type LearningHelp } from "@/lib/learning-help";
 import LearningHelpContent from "./LearningHelpContent";
@@ -130,13 +136,13 @@ export default function LearningHelpPanel({
   }, [anchor]);
   const Icon =
     action === "translate"
-      ? Languages
+      ? TranslateIcon
       : action === "context"
-        ? MessageSquareText
+        ? InSentenceIcon
         : action === "grammar"
-          ? ScanText
+          ? AnalyseIcon
           : action === "examples"
-            ? BookOpen
+            ? PhrasesIcon
             : AiIcon;
   return (
     <section
@@ -145,39 +151,37 @@ export default function LearningHelpPanel({
       data-learning-help-panel
       data-action={action}
       data-style={readingStyle}
-      className={`${s.panel} ${readingStyle === "focus" ? "material-frost" : ""}`}
+      className={`${s.panel} material-popover`}
       aria-label={learningHelpTitles[action]}
       aria-busy={!help && !error}
     >
       <header className={s.header}>
         <h2>
-          <Icon size={17} aria-hidden="true" />
+          <IconMark tint={wordActionTone[action]}>
+            <Icon size={iconSize.md} />
+          </IconMark>
           {learningHelpTitles[action]}
         </h2>
-        <button
-          type="button"
+        <ControlButton
+          variant="icon"
+          tooltip="Fermer"
           aria-label="Fermer l’explication"
           onClick={onClose}
         >
-          <CloseIcon size={16} />
-        </button>
+          <CloseIcon size={iconSize.md} />
+        </ControlButton>
       </header>
-      {!help &&
-        !error &&
-        (readingStyle === "focus" ? (
-          <div className={s.skeleton} role="status">
-            <span>Préparation de l’aide…</span>
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
-        ) : (
-          <p className={s.loading} role="status">
-            <Loader2 size={15} className="spin" />
+      {!help && !error && (
+        <div className={s.skeleton} role="status">
+          <span className={s.loadingLine}>
+            <LoadingIcon size={iconSize.sm} className="spin" />
             Préparation de l’aide…
-          </p>
-        ))}
+          </span>
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       {help && (
         <LearningHelpContent
           help={help}
@@ -188,9 +192,14 @@ export default function LearningHelpPanel({
       {error && (
         <div className={s.error} role="alert">
           <p>{error}</p>
-          <button type="button" onClick={() => setAttempt(attempt + 1)}>
+          <ControlButton
+            size="comfortable"
+            variant="secondary"
+            icon={<RestartIcon size={iconSize.md} />}
+            onClick={() => setAttempt(attempt + 1)}
+          >
             Réessayer
-          </button>
+          </ControlButton>
         </div>
       )}
     </section>

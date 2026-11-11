@@ -1,452 +1,294 @@
+/* The help panel a word card's « Dans cette phrase », « Traduire » and « Exemples » open, and the
+ * selection toolbar's explanations (12.19). Frost over reading text (.material-popover), rising with
+ * motion-pop; its content fades in once. One type scale, no boxes inside the panel, no uppercase
+ * labels: sections are parted by hairlines. The header's mark has the action's colour, as on the
+ * card (IconMark, --word-action-*). .inlineCard is the same content set inside a page. */
 .panel {
   position: fixed;
   inset: auto;
   margin: 0;
   padding: 0;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   color: var(--ink);
+  box-shadow: var(--shadow-3);
   overflow: auto;
   overscroll-behavior: contain;
-  animation: helpOpen 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  transform-origin: left 25%;
-}
-.panel[data-side="left"] {
-  transform-origin: right 25%;
-}
-.panel[data-side="overlay"] {
-  transform-origin: center;
-}
-:is(.panel, .inlineCard) .header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--paper);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 16px 17px 13px;
-  border-bottom: 1px solid var(--line);
-}
-:is(.panel, .inlineCard) .header h2 {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.35;
-  letter-spacing: 0;
-  color: var(--ink);
-}
-:is(.panel, .inlineCard) .header h2 svg {
-  color: var(--violet);
-  flex-shrink: 0;
-}
-.panel:not([data-style="focus"]) {
-  border: 1px solid var(--line);
-  background: var(--paper);
-  box-shadow: var(--shadow-3);
-}
-.panel[data-action="context"] .header h2 svg {
-  color: var(--green);
-}
-.panel[data-action="examples"] .header h2 svg {
-  color: var(--tone-orchid);
-}
-.panel[data-action="translate"] .header h2 svg {
-  color: var(--tone-sand);
-}
-:is(.panel, .inlineCard) .header button {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 27px;
-  height: 27px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-:is(.panel, .inlineCard) .header button:hover {
-  background: color-mix(in srgb, var(--ink) 5%, var(--paper));
-}
-:is(.panel, .inlineCard) .content {
-  padding: 16px 18px;
-  color: var(--ink);
-  font-size: 13px;
-  line-height: 1.65;
-}
-:is(.panel, .inlineCard) .content p {
-  margin: 0 0 12px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.65;
-}
-:is(.panel, .inlineCard) .source {
-  padding: 0;
-  margin: 0 0 15px;
-  border: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-:is(.panel, .inlineCard) .sourceDetails {
-  margin-bottom: 15px;
-  color: var(--muted);
-  font-size: 12px;
-}
-:is(.panel, .inlineCard) .sourceDetails summary {
-  cursor: pointer;
-  line-height: 1.5;
-}
-:is(.panel, .inlineCard) .sourceDetails summary > span {
-  display: block;
-  margin-top: 4px;
-  font-size: 10px;
-}
-:is(.panel, .inlineCard) .sourceDetails .source {
-  margin-top: 10px;
-}
-:is(.panel, .inlineCard) .construction {
-  margin: 0 0 5px;
-  font-family: var(--serif);
-  font-size: 23px;
-  line-height: 1.25;
-  font-weight: 600;
-}
-:is(.panel, .inlineCard) .content .role {
-  color: var(--muted);
-  font-size: 11px;
-}
-:is(.panel, .inlineCard) .content .lead {
-  font-size: 14px;
-}
-:is(.panel, .inlineCard) .content .simple {
-  font-size: 17px;
-  font-weight: 650;
-  line-height: 1.5;
-}
-:is(.panel, .inlineCard) .english {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-:is(.panel, .inlineCard) .english > span,
-:is(.panel, .inlineCard) .example > span {
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-}
-:is(.panel, .inlineCard) .english p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-:is(.panel, .inlineCard) .examples {
-  display: grid;
-  gap: 14px;
-}
-:is(.panel, .inlineCard) .example {
-  padding: 12px 0 0;
-  border-top: 1px solid var(--line);
-}
-:is(.panel, .inlineCard) .examples .example:first-child {
-  padding-top: 0;
-  border: 0;
-}
-:is(.panel, .inlineCard) .example p {
-  margin: 5px 0 0;
-  font-size: 14px;
-}
-:is(.panel, .inlineCard) .example .targetWord {
-  font-weight: 750;
-  color: var(--ink);
-}
-:is(.panel, .inlineCard) .example p[lang="en"] {
-  color: var(--muted);
-  font-size: 12px;
-}
-:is(.panel, .inlineCard) .example small {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 11px;
-}
-:is(.panel, .inlineCard) .points {
-  display: grid;
-  gap: 12px;
-}
-:is(.panel, .inlineCard) .points article {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-:is(.panel, .inlineCard) .points article > svg {
-  color: var(--violet);
-  flex-shrink: 0;
-}
-:is(.panel, .inlineCard) .points strong {
-  font-size: 12px;
-  font-weight: 650;
-}
-:is(.panel, .inlineCard) .points p {
-  margin: 3px 0 0;
-  font-size: 12px;
-}
-:is(.panel, .inlineCard) .saved {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding-top: 13px;
-  margin-top: 15px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 10px;
-}
-:is(.panel, .inlineCard) .loading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 18px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-:is(.panel, .inlineCard) .error {
-  padding: 16px 18px;
-  font-size: 12px;
-}
-:is(.panel, .inlineCard) .error p {
-  margin: 0 0 10px;
-}
-:is(.panel, .inlineCard) .error button {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px 10px;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-}
-.inlineCard {
-  margin-top: 12px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
-  color: var(--ink);
-}
-@keyframes helpOpen {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .panel {
     animation: none;
   }
 }
-
-/* Focus style: same frosted glass as the word card, a tinted icon chip,
-   a shimmering placeholder and content that settles in row by row. */
-.panel[data-style="focus"] {
-  border-radius: 22px;
-  animation: helpFocusOpen 360ms cubic-bezier(0.2, 0.9, 0.3, 1);
+:global(html[data-reduced-motion="true"]) .panel {
+  animation: none;
 }
-.panel[data-style="focus"] .header {
-  padding: 14px 14px 6px 16px;
-  border-bottom: 0;
-  background: transparent;
-}
-/* Round chip painted behind the icon, so the icon is never clipped. */
-.panel[data-style="focus"] .header h2 {
-  padding-left: 8px;
-  background: radial-gradient(
-      circle 15px at 16.5px 50%,
-      color-mix(in srgb, var(--violet) 13%, transparent) 14.5px,
-      transparent 15px
-    )
-    no-repeat;
-  min-height: 30px;
-  gap: 15px;
-}
-.panel[data-style="focus"][data-action="context"] .header h2 {
-  background-image: radial-gradient(
-    circle 15px at 16.5px 50%,
-    color-mix(in srgb, var(--tone-indigo) 13%, transparent) 14.5px,
-    transparent 15px
-  );
-}
-.panel[data-style="focus"][data-action="grammar"] .header h2,
-.panel[data-style="focus"][data-action="examples"] .header h2 {
-  background-image: radial-gradient(
-    circle 15px at 16.5px 50%,
-    color-mix(in srgb, var(--tone-orchid) 13%, transparent) 14.5px,
-    transparent 15px
-  );
-}
-.panel[data-style="focus"][data-action="translate"] .header h2 {
-  background-image: radial-gradient(
-    circle 15px at 16.5px 50%,
-    color-mix(in srgb, var(--tone-sand) 13%, transparent) 14.5px,
-    transparent 15px
-  );
-}
-.panel[data-style="focus"] .header h2 svg {
-  overflow: visible;
-}
-.panel[data-style="focus"][data-action="context"] .header h2 svg {
-  color: var(--tone-indigo);
-}
-.panel[data-style="focus"][data-action="grammar"] .header h2 svg {
-  color: var(--tone-orchid);
-}
-.panel[data-style="focus"][data-action="examples"] .header h2 svg {
-  color: var(--tone-orchid);
-}
-.panel[data-style="focus"] .header button {
-  width: 28px;
-  height: 28px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-}
-.panel[data-style="focus"] .content {
-  padding: 8px 16px 16px;
-}
-.panel[data-style="focus"] .content > * {
-  animation: helpFocusRow 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-.panel[data-style="focus"] .content > :nth-child(2) { animation-delay: 40ms; }
-.panel[data-style="focus"] .content > :nth-child(3) { animation-delay: 80ms; }
-.panel[data-style="focus"] .content > :nth-child(4) { animation-delay: 120ms; }
-.panel[data-style="focus"] .content > :nth-child(n + 5) { animation-delay: 160ms; }
-.panel[data-style="focus"] .source,
-.panel[data-style="focus"] .sourceDetails {
-  padding: 9px 11px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-}
-.panel[data-style="focus"] .sourceDetails .source {
-  padding: 0;
-  background: transparent;
-}
-.panel[data-style="focus"] .construction {
-  font-family: inherit;
-  font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-.panel[data-style="focus"] .content .simple {
-  letter-spacing: -0.01em;
-}
-.panel[data-style="focus"] .english,
-.panel[data-style="focus"] .example {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-top: 0;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 4.5%, transparent);
-}
-.panel[data-style="focus"] .examples .example:first-child {
-  padding: 10px 12px;
-}
-.panel[data-style="focus"] .english p {
+.inlineCard {
+  margin-top: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
   color: var(--ink);
-  font-size: 13px;
 }
-.panel[data-style="focus"] .points article {
-  padding: 9px 11px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
+
+:is(.panel, .inlineCard) .header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
-.panel[data-style="focus"] .saved {
-  margin-top: 12px;
-  padding-top: 0;
-  border-top: 0;
+:is(.panel, .inlineCard) .header h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-lg);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
 }
+.inlineCard .header h2 > svg {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+}
+
+:is(.panel, .inlineCard) .content {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+}
+:is(.panel, .inlineCard) .content p {
+  margin: 0;
+}
+
+/* The passage the help is about: quiet, with the word in emphasis, parted by a hairline. */
+:is(.panel, .inlineCard) .source {
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+}
+:is(.panel, .inlineCard) .source .targetWord {
+  color: var(--ink);
+}
+:is(.panel, .inlineCard) .sourceDetails {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+:is(.panel, .inlineCard) .sourceDetails summary {
+  cursor: pointer;
+  line-height: 1.55;
+}
+:is(.panel, .inlineCard) .sourceDetails summary > span {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+:is(.panel, .inlineCard) .sourceDetails .source {
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+/* « Dans cette phrase »: the group the word belongs to leads. */
+:is(.panel, .inlineCard) .construction {
+  margin: var(--space-4) 0 var(--space-1);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+:is(.panel, .inlineCard) .content .role {
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.55;
+}
+:is(.panel, .inlineCard) .content .lead {
+  margin-top: var(--space-3);
+  font-size: var(--type-base);
+  line-height: 1.6;
+}
+:is(.panel, .inlineCard) .content .simple {
+  margin-top: var(--space-3);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.45;
+}
+/* « Traduire »: the translation is the answer, so it reads large. */
+:is(.panel, .inlineCard) .content .translation {
+  margin-top: var(--space-3);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+:is(.panel, .inlineCard) .label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+:is(.panel, .inlineCard) .english {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+:is(.panel, .inlineCard) .english p {
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+
+/* « Exemples »: a numbered list, each sentence leading, its English and its note quieter. */
+:is(.panel, .inlineCard) .examples {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+:is(.panel, .inlineCard) .example {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+:is(.panel, .inlineCard) .example + .example {
+  border-top: 1px solid var(--line);
+}
+:is(.panel, .inlineCard) .number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  margin-top: 2px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--word-action-examples) 13%, var(--surface-card));
+  color: var(--word-action-examples);
+  font-size: var(--type-xxs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+:is(.panel, .inlineCard) .example > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+:is(.panel, .inlineCard) .content .french {
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+:is(.panel, .inlineCard) .content .translationLine {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+:is(.panel, .inlineCard) .content .note {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-style: italic;
+  line-height: 1.5;
+}
+:is(.panel, .inlineCard) .targetWord {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The grammar of a passage: each point with its rule mark. */
+:is(.panel, .inlineCard) .points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+:is(.panel, .inlineCard) .points li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+:is(.panel, .inlineCard) .points strong {
+  font-size: var(--type-sm);
+  font-weight: 650;
+}
+:is(.panel, .inlineCard) .points p {
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+:is(.panel, .inlineCard) .saved {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+:is(.panel, .inlineCard) .error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+}
+:is(.panel, .inlineCard) .error p {
+  margin: 0;
+}
+
+/* While it is prepared: a line that says so, and still bars where the answer will go. */
 .skeleton {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 12px 16px 20px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-5);
 }
-.skeleton > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+.loadingLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
 .skeleton i {
   display: block;
+  width: 88%;
   height: 9px;
-  border-radius: 5px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--ink) 7%, transparent) 0%,
-    color-mix(in srgb, var(--ink) 15%, transparent) 50%,
-    color-mix(in srgb, var(--ink) 7%, transparent) 100%
-  );
-  background-size: 200% 100%;
-  animation: helpShimmer 1.1s ease-in-out infinite;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .skeleton i:first-of-type {
-  width: 45%;
+  width: 48%;
   height: 16px;
-  margin-bottom: 4px;
-}
-.skeleton i:nth-of-type(3) {
-  width: 92%;
 }
 .skeleton i:last-of-type {
   width: 64%;
-}
-@keyframes helpFocusOpen {
-  0% {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.012);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes helpFocusRow {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes helpShimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .panel[data-style="focus"],
-  .panel[data-style="focus"] .content > *,
-  .skeleton i {
-    animation: none;
-  }
 }
