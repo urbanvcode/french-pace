@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+18 — 2026-11-11 · Development
+
+- Round icon buttons follow the compact menu's style: a coloured line icon on a white circle (or a soft coloured circle, in Réglages › Apparence › « Boutons ronds »), in the competence's colour on its screens.
+- Buttons that were black are now white: the main action is a white pill with a coloured icon; Envoyer and other main round actions are white circles.
+- The bottom row (tutor, queue, sound, notifications, messages, profile) is a row of white circles with drawn marks that move on hover, on opening and when something arrives; the unread count is red.
+- Play and pause are a new soft mark that folds from one into the other, in a white capsule.
+- The compact menu's F circle keeps its liquid glass.
+- Activity cards' play and validate circles are white with the competence's colour.
+- Home's « Créer » menu is a solid card with coloured marks, no longer see-through.
+
 ## 1.7.17+17 — 2026-11-11 · Development
 
 - New exam sets (reading, listening, writing and speaking, TCF and TEF) are now made by the new generation engine with its review step: in the measured runs every batch shipped on its first try, where the old path failed some. Existing sets are unchanged, and each exam kind can be switched back on its own.
