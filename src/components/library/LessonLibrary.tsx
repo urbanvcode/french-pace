@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   BookOpen,
   BookText,
+  Check,
   CheckSquare,
   FilePenLine,
   Grid2X2,
@@ -15,18 +16,9 @@ import {
   MessageCircle,
   Search,
   SpellCheck,
+  Trash2,
+  X,
 } from "lucide-react";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import Chip from "@/components/ui/Chip";
-import s from "./LessonLibrary.module.css";
-import {
-  ClearChoiceIcon,
-  ConfirmIcon,
-  DeleteIcon,
-  DisclosureIcon,
-  DismissIcon,
-  iconSize,
-} from "@/components/ui/icons";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { matchesLibrarySearch, examFormatLabels } from "@/lib/library-search";
@@ -234,11 +226,11 @@ export default function LessonLibrary({
     }
   }
 
-  return formatQuotedNodes(
+  return formatQuotedNodes((
     <section className="lesson-library" aria-label="Bibliothèque de leçons">
       {showOverview && (
         <div className="lesson-library-overview">
-          <article className="material-panel">
+          <article>
             <span className="lesson-library-stat-icon">
               <BookText size={17} />
             </span>
@@ -248,7 +240,7 @@ export default function LessonLibrary({
               <span>tous formats confondus</span>
             </div>
           </article>
-          <article className="material-panel">
+          <article>
             <span className="lesson-library-stat-icon">
               <CheckSquare size={17} />
             </span>
@@ -258,7 +250,7 @@ export default function LessonLibrary({
               <span>avec une activité commencée</span>
             </div>
           </article>
-          <article className="material-panel">
+          <article>
             <span className="lesson-library-stat-icon">
               <Grid2X2 size={17} />
             </span>
@@ -271,7 +263,7 @@ export default function LessonLibrary({
         </div>
       )}
 
-      <div className="lesson-library-panel material-panel">
+      <div className="lesson-library-panel">
         <header className="lesson-library-heading">
           <div>
             <span className="eyebrow">REPRENDRE OU EXPLORER</span>
@@ -291,31 +283,33 @@ export default function LessonLibrary({
           className="lesson-library-kinds"
           aria-label="Filtrer par compétence"
         >
-          <Chip
-            selected={kind === "all"}
-            count={items.length}
+          <button
+            type="button"
+            className={kind === "all" ? "active" : ""}
+            aria-pressed={kind === "all"}
             onClick={() => {
               setKind("all");
               setVisibleLimit(24);
             }}
           >
-            Tout
-          </Chip>
+            Tout <small>{items.length}</small>
+          </button>
           {kinds.map(({ id, label, icon: Icon }) => (
-            <Chip
+            <button
+              type="button"
               key={id}
-              selected={kind === id}
-              className={s.skillChip}
-              icon={<Icon size={iconSize.sm} aria-hidden="true" />}
-              count={kindCounts.get(id) ?? 0}
+              className={kind === id ? "active" : ""}
+              aria-pressed={kind === id}
               style={{ "--skill-color": skillColorFor(id) } as CSSProperties}
               onClick={() => {
                 setKind(id);
                 setVisibleLimit(24);
               }}
             >
+              <Icon size={14} />
               {label}
-            </Chip>
+              <small>{kindCounts.get(id) ?? 0}</small>
+            </button>
           ))}
         </nav>
 
@@ -334,14 +328,13 @@ export default function LessonLibrary({
             />
             <kbd>Ctrl K</kbd>
             {query && (
-              <ControlButton
-                variant="icon"
-                size="inline"
-                tooltip="Effacer la recherche"
+              <button
+                type="button"
+                aria-label="Effacer la recherche"
                 onClick={() => setQuery("")}
               >
-                <DismissIcon size={iconSize.sm} aria-hidden="true" />
-              </ControlButton>
+                <X size={15} />
+              </button>
             )}
           </label>
           <div
@@ -357,38 +350,41 @@ export default function LessonLibrary({
                 ["title", "A–Z"],
               ] as const
             ).map(([value, label]) => (
-              <Chip
+              <button
+                type="button"
                 key={value}
-                selected={sort === value}
+                className={sort === value ? "active" : ""}
+                aria-pressed={sort === value}
                 onClick={() => setSort(value)}
               >
                 {label}
-              </Chip>
+              </button>
             ))}
           </div>
-          <ControlGroup
+          <div
             className="lesson-library-view"
+            role="group"
             aria-label="Présentation"
           >
-            <ControlButton
-              variant="icon"
-              size="row"
-              tooltip="Vue en cartes"
+            <button
+              type="button"
+              aria-label="Vue en cartes"
               aria-pressed={view === "grid"}
+              className={view === "grid" ? "active" : ""}
               onClick={() => setView("grid")}
             >
-              <Grid2X2 size={iconSize.md} aria-hidden="true" />
-            </ControlButton>
-            <ControlButton
-              variant="icon"
-              size="row"
-              tooltip="Vue en liste"
-              aria-pressed={view === "list"}
+              <Grid2X2 size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="Vue en liste"
+              aria-pressed={view === "list" ? "true" : "false"}
+              className={view === "list" ? "active" : ""}
               onClick={() => setView("list")}
             >
-              <LayoutList size={iconSize.md} aria-hidden="true" />
-            </ControlButton>
-          </ControlGroup>
+              <LayoutList size={17} />
+            </button>
+          </div>
         </div>
 
         <div
@@ -402,16 +398,18 @@ export default function LessonLibrary({
             ["lesson", "Leçons et exercices"],
             ["exam", "Format examen"],
           ].map(([value, label]) => (
-            <Chip
+            <button
               key={value}
-              selected={format === value}
+              type="button"
+              className={format === value ? "active" : ""}
+              aria-pressed={format === value}
               onClick={() => {
                 setFormat(value);
                 setVisibleLimit(24);
               }}
             >
               {label}
-            </Chip>
+            </button>
           ))}
         </div>
         <div
@@ -424,16 +422,18 @@ export default function LessonLibrary({
             ["all", "Tous"],
             ...examFormatLabels.map((value) => [value, value]),
           ].map(([value, label]) => (
-            <Chip
+            <button
               key={value}
-              selected={exam === value}
+              type="button"
+              className={exam === value ? "active" : ""}
+              aria-pressed={exam === value}
               onClick={() => {
                 setExam(value);
                 setVisibleLimit(24);
               }}
             >
               {label}
-            </Chip>
+            </button>
           ))}
         </div>
         {items.some((item) => item.format === "exam") && (
@@ -448,16 +448,18 @@ export default function LessonLibrary({
               ["full", "Examen complet"],
               ["series", "Séries et extraits"],
             ].map(([value, label]) => (
-              <Chip
+              <button
                 key={value}
-                selected={scope === value}
+                type="button"
+                className={scope === value ? "active" : ""}
+                aria-pressed={scope === value}
                 onClick={() => {
                   setScope(value);
                   setVisibleLimit(24);
                 }}
               >
                 {label}
-              </Chip>
+              </button>
             ))}
           </div>
         )}
@@ -467,26 +469,30 @@ export default function LessonLibrary({
           aria-label="Filtrer par niveau"
         >
           <span>Niveau</span>
-          <Chip
-            selected={level === "all"}
+          <button
+            type="button"
+            className={level === "all" ? "active" : ""}
+            aria-pressed={level === "all"}
             onClick={() => {
               setLevel("all");
               setVisibleLimit(24);
             }}
           >
             Tous
-          </Chip>
+          </button>
           {levelOptions.map((value) => (
-            <Chip
+            <button
+              type="button"
               key={value}
-              selected={level === value}
+              className={level === value ? "active" : ""}
+              aria-pressed={level === value}
               onClick={() => {
                 setLevel(value);
                 setVisibleLimit(24);
               }}
             >
               {value}
-            </Chip>
+            </button>
           ))}
         </div>
 
@@ -506,14 +512,13 @@ export default function LessonLibrary({
           {activeSelected.length > 0 && (
             <>
               <span className="lesson-library-selection-count">
-                <ConfirmIcon size={14} />
+                <Check size={14} />
                 {activeSelected.length} sélectionné
                 {activeSelected.length > 1 ? "s" : ""}
               </span>
-              <ControlButton
-                variant="danger"
+              <button
+                className="button danger small"
                 type="button"
-                icon={<DeleteIcon size={iconSize.sm} aria-hidden />}
                 disabled={deleting}
                 onClick={() =>
                   void removeItems(
@@ -523,15 +528,17 @@ export default function LessonLibrary({
                   )
                 }
               >
+                <Trash2 size={14} />
                 {deleting ? "Suppression…" : "Supprimer"}
-              </ControlButton>
-              <ControlButton
-                variant="icon"
-                tooltip="Vider la sélection"
+              </button>
+              <button
+                className="lesson-library-clear-selection"
+                type="button"
+                aria-label="Vider la sélection"
                 onClick={() => setSelected([])}
               >
-                <DismissIcon size={iconSize.md} aria-hidden="true" />
-              </ControlButton>
+                <X size={15} />
+              </button>
             </>
           )}
         </div>
@@ -577,18 +584,16 @@ export default function LessonLibrary({
                       <Icon size={17} />
                     </span>
                   </div>
-                  <ControlButton
-                    variant="icon"
-                    size="inline"
-                    danger
+                  <button
                     className="lesson-library-delete"
+                    type="button"
                     disabled={deleting}
-                    tooltip="Supprimer"
                     aria-label={`Supprimer ${item.title}`}
+                    title="Supprimer"
                     onClick={() => void removeItems([item])}
                   >
-                    <DeleteIcon size={iconSize.sm} aria-hidden="true" />
-                  </ControlButton>
+                    <Trash2 size={15} />
+                  </button>
                   <Link href={item.href} className="lesson-library-card-link">
                     <div className="lesson-library-card-content">
                       <div className="lesson-library-card-top">
@@ -644,9 +649,9 @@ export default function LessonLibrary({
               exam !== "all" ||
               scope !== "all" ||
               query) && (
-              <ControlButton
+              <button
                 type="button"
-                icon={<ClearChoiceIcon size={iconSize.md} aria-hidden />}
+                className="button"
                 onClick={() => {
                   setQuery("");
                   setKind("all");
@@ -658,26 +663,25 @@ export default function LessonLibrary({
                 }}
               >
                 Effacer les filtres
-              </ControlButton>
+              </button>
             )}
           </div>
         )}
 
         {visibleLimit < filtered.length && (
-          <ControlButton
-            size="comfortable"
-            className={s.loadMore}
-            icon={<DisclosureIcon size={iconSize.md} aria-hidden="true" />}
+          <button
+            type="button"
+            className="lesson-library-load-more"
             onClick={() => setVisibleLimit((current) => current + 24)}
           >
             Afficher 24 contenus de plus{" "}
-            <span className={s.loadMoreCount}>
+            <span>
               {visible.length} sur {filtered.length}
             </span>
-          </ControlButton>
+          </button>
         )}
       </div>
       {confirmDialog}
-    </section>,
-  );
+    </section>
+  ));
 }

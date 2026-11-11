@@ -1,6 +1,5 @@
-import { AddIcon, iconSize } from "@/components/ui/icons";
-import { ControlLink } from "@/components/ui/ControlButton";
-import PageWash from "@/components/ui/PageWash";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { db } from "@/lib/db";
 import { getExamLibraryItems } from "@/lib/server/exam-library";
 import { canonicalExamFormat, examFormatFromTags } from "@/lib/library-search";
@@ -421,7 +420,6 @@ export default async function Lessons() {
   items.push(...examItems);
   return (
     <>
-      <PageWash />
       <div className="page-heading row between align-center">
         <div>
           <span className="eyebrow">VOTRE BIBLIOTHÈQUE</span>
@@ -430,14 +428,9 @@ export default async function Lessons() {
             Tous vos supports et exercices enregistrés, réunis au même endroit.
           </p>
         </div>
-        <ControlLink
-          href="/new"
-          variant="primary"
-          size="comfortable"
-          icon={<AddIcon size={iconSize.md} aria-hidden="true" />}
-        >
-          Nouvelle leçon
-        </ControlLink>
+        <Link href="/new" className="button primary">
+          <Plus size={15} /> Nouvelle leçon
+        </Link>
       </div>
       <LessonLibrary initialItems={items} />
     </>
