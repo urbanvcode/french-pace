@@ -1600,12 +1600,14 @@ export default function WordCard({
           </div>
 
           <div className="word-tile-title">
+            {/* Plain text in the list; the letters only while the word is spoken, so 36 tiles don't
+                send a span per letter (12.19, measured on /vocabulary). */}
             <h2 lang="fr" aria-label={rootHeadword}>
-              <AnimatedWord
-                text={rootHeadword}
-                rise={false}
-                lit={playingAudioText === rootWord.french}
-              />
+              {playingAudioText === rootWord.french ? (
+                <AnimatedWord text={rootHeadword} rise={false} lit />
+              ) : (
+                rootHeadword
+              )}
             </h2>
           </div>
 
