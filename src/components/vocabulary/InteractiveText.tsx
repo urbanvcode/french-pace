@@ -1435,7 +1435,9 @@ export default function InteractiveText({
 
   const renderKaraokeTokens = (chunk: string, keyPrefix: string) => {
     const regex =
-      /([a-zA-ZÀ-ÿ0-9]+(?:[-'’][a-zA-ZÀ-ÿ0-9]+)*|[^a-zA-ZÀ-ÿ0-9'’-]+)/g;
+      // The last case keeps an apostrophe or hyphen that ends a chunk, as « qu' » ending « bien qu' »:
+      // without it, « Bien qu'il » showed as « Bien quil ».
+      /([a-zA-ZÀ-ÿ0-9]+(?:[-'’][a-zA-ZÀ-ÿ0-9]+)*|[^a-zA-ZÀ-ÿ0-9'’-]+|['’-])/g;
     const tokens = chunk.match(regex) || [chunk];
 
     return tokens.map((token, idx) => {

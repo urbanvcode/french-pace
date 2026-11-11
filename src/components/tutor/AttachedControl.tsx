@@ -133,6 +133,7 @@ export default function AttachedControl({
         <ControlButton
           variant="icon"
           tooltip="Remettre ce que j’ai retiré"
+          size="inline"
           className={s.toolButton}
           onClick={state.restore}
         >

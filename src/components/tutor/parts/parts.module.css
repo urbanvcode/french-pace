@@ -70,15 +70,17 @@
   color: var(--ink-muted);
 }
 
-/* A part of a reply */
+/* A part of a reply: a section of the reply's panel under a line, never a card inside it. */
+.partSlot {
+  display: grid;
+  min-width: 0;
+}
 .part {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 .partHead {
   display: flex;
@@ -177,6 +179,13 @@
   display: grid;
   gap: 8px;
 }
+.correctMark {
+  display: inline-block;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
 .quizWhy {
   margin: 4px 0 0;
   color: var(--ink);
@@ -236,9 +245,6 @@
   font-size: var(--type-sm);
 }
 .toolButton.toolButton {
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
   border-color: transparent;
   background: transparent;
   color: var(--ink-muted);
@@ -251,4 +257,437 @@
 :global(html[data-theme="dark"]) .toolButton.toolButton:hover:not(:disabled) {
   background: var(--surface-soft) !important;
   color: var(--ink) !important;
+}
+
+/* The word an example or a rule's sample is about, cited between « » by the tutor: highlighted in the
+ * part's own tone, never green. */
+/* The word menu splits a cited phrase into word and space pieces, each its own element: the pieces
+ * meet with no padding or rounding of their own, and the first and last (`data-edge`, set in
+ * ReplyParts) round the phrase's two ends, so it reads as one rounded highlight. */
+.words {
+  display: contents;
+}
+.exampleText :global(.inline-quoted-term),
+.ruleLine dd :global(.inline-quoted-term) {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--highlight-tone) calc(var(--tint-share) * 2), transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.exampleText :global(.inline-quoted-term[data-edge~="start"]),
+.ruleLine dd :global(.inline-quoted-term[data-edge~="start"]) {
+  padding-left: var(--space-1);
+  border-top-left-radius: var(--r-xs);
+  border-bottom-left-radius: var(--r-xs);
+}
+.exampleText :global(.inline-quoted-term[data-edge~="end"]),
+.ruleLine dd :global(.inline-quoted-term[data-edge~="end"]) {
+  padding-right: var(--space-1);
+  border-top-right-radius: var(--r-xs);
+  border-bottom-right-radius: var(--r-xs);
+}
+.exampleText {
+  --highlight-tone: var(--skill-listening);
+}
+.ruleLine dd {
+  --highlight-tone: var(--skill-grammar);
+}
+
+/* Mini exercises: word order and matching pairs. Tiles are tap targets; green only once right. */
+.practice {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.tile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.3;
+  box-shadow: var(--shadow-control);
+  transition:
+    background var(--motion-base),
+    border-color var(--motion-base),
+    color var(--motion-base),
+    transform var(--motion-base);
+}
+.tile:hover:not([aria-disabled="true"]) {
+  border-color: var(--line-strong);
+  transform: translateY(calc(-1 * var(--motion-lift)));
+}
+.tile[aria-disabled="true"] {
+  cursor: default;
+}
+/* A word already placed leaves an empty slot in the bank: quiet, never faded as a whole. */
+.tile[data-used] {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+}
+.tile[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.tile[data-state="right"] {
+  border-color: transparent;
+  background: var(--state-correct-soft);
+  box-shadow: none;
+  color: var(--state-correct-ink);
+}
+.orderLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line-strong);
+}
+.orderLine[data-state="right"] .tilePlaced {
+  border-color: transparent;
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.orderLine[data-state="wrong"] {
+  border-bottom-color: var(--state-incorrect);
+}
+.orderHint {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.tileBank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.practiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.practiceDone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+}
+.matchGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.matchColumn {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.matchTile {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+
+/* Conjugation: each tense on its own soft block in the grammar tone, the six persons in two
+ * columns (pronoun, verb), and what changes in colour. */
+.conjugation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
+}
+.tense {
+  --tense-tone: var(--skill-grammar);
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tense-tone) var(--panel-tint-share), var(--surface-card));
+}
+.tenseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.tenseName {
+  padding: 2px var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tense-tone) calc(var(--tint-share) * 1.6), var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.forms {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.formRow {
+  display: grid;
+  grid-template-columns: minmax(3.2em, max-content) 1fr;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 3px var(--space-2);
+  border-radius: var(--r-xs);
+  font-size: var(--type-base);
+  line-height: 1.45;
+  transition: background var(--motion-base);
+}
+.formRow:hover {
+  background: color-mix(in srgb, var(--tense-tone) var(--tint-share), transparent);
+}
+.formPronoun {
+  color: var(--ink-muted);
+  text-align: right;
+}
+.formVerb {
+  color: var(--ink);
+}
+.formHelper {
+  font-weight: 600;
+}
+/* What changes: the ending, or the whole verb when it's irregular. Never green. */
+.formEnding {
+  padding: 0 2px;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--tense-tone, var(--skill-grammar)) calc(var(--tint-share) * 2.4), transparent);
+  color: var(--ink);
+  font-weight: 700;
+}
+.formEnding:empty {
+  display: none;
+}
+.conjugationKey {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.conjugationKey .formEnding {
+  --tense-tone: var(--skill-grammar);
+  font-weight: 600;
+}
+/* A form that doesn't follow the stem: the whole verb, in its own tone. */
+.formEnding[data-irregular] {
+  --tense-tone: var(--skill-vocabulary);
+}
+.conjugationKey .formEnding[data-irregular] {
+  --tense-tone: var(--skill-vocabulary);
+}
+:global(html[data-theme="dark"]) .formEnding {
+  color: var(--ink) !important;
+}
+
+/* Role-play: the character's line, with who says it. */
+.sceneLine {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.45;
+}
+.sceneWho {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+/* A legacy dark rule paints every plain button: tiles keep their own surfaces. */
+:global(html[data-theme="dark"]) .tile {
+  border-color: var(--line) !important;
+  background: var(--surface-card) !important;
+  color: var(--ink) !important;
+}
+:global(html[data-theme="dark"]) .tile[data-used] {
+  background: transparent !important;
+  color: transparent !important;
+}
+:global(html[data-theme="dark"]) .tile[data-state="right"],
+:global(html[data-theme="dark"]) .orderLine[data-state="right"] .tilePlaced {
+  border-color: transparent !important;
+  background: var(--state-correct-soft) !important;
+  color: var(--state-correct-ink) !important;
+}
+:global(html[data-theme="dark"]) .tile[aria-pressed="true"] {
+  border-color: var(--ink) !important;
+}
+@media (max-width: 560px) {
+  .matchGrid {
+    gap: var(--space-2);
+  }
+}
+
+
+/* « En français »: what the learner said, as a French speaker would. Its own box, apart from the reply. */
+.rephrase {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--flag-1) var(--panel-tint-share), var(--surface-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--flag-1) calc(var(--tint-share) * 2), transparent);
+}
+.rephraseText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* A formula: connected blocks, each over the piece of its example. */
+.formula {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.formulaCell {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+.formulaBlock {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--skill-grammar) calc(var(--tint-share) * 1.6), var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.formulaExample {
+  padding: 0 var(--space-3);
+  color: var(--ink);
+  font-size: var(--type-md);
+}
+
+/* A plan: numbered steps on a line, each with ready phrases. */
+.outline {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.outlineStep {
+  display: grid;
+  grid-template-columns: var(--control-inline-icon) 1fr;
+  gap: var(--space-3);
+}
+.outlineNumber {
+  display: grid;
+  place-items: center;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill-writing) calc(var(--tint-share) * 1.6), var(--surface-card));
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+.outlineBody {
+  display: grid;
+  gap: 2px;
+}
+.outlineLabel {
+  color: var(--ink);
+  font-weight: 600;
+}
+.outlinePhrase {
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* Error hunt: the sentence as tiles. */
+.spotTile {
+  box-shadow: none;
+}
+.spotTile[data-state="marked"] {
+  border-color: var(--state-incorrect);
+  text-decoration: line-through;
+  text-decoration-color: var(--state-incorrect);
+}
+
+/* Registers: three columns, each with its name and a listen button. */
+.registers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-3);
+}
+.register {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--register-tone) var(--panel-tint-share), var(--surface-card));
+}
+.register[data-level="familiar"] {
+  --register-tone: var(--skill-speaking);
+}
+.register[data-level="standard"] {
+  --register-tone: var(--skill-reading);
+}
+.register[data-level="formal"] {
+  --register-tone: var(--skill-grammar);
+}
+.registerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.registerName {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.registerText {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.45;
+}
+
+/* A word family: the root, then its members as rows. */
+.family {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.familyMember {
+  display: grid;
+  gap: 1px;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line);
+}
+.familyWord {
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.familyGrammar {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.familyMeaning {
+  color: var(--ink);
+  font-size: var(--type-sm);
 }

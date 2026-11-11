@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import FloatingLayer from "@/components/ui/FloatingLayer";
+import Surface from "@/components/ui/Surface";
 import type { ContextPack } from "@/lib/tutor/context";
 import { contextTitle, fitContext, OPEN_TUTOR_EVENT, type OpenTutorRequest } from "@/lib/tutor/open";
 import TutorLauncher from "./TutorLauncher";
@@ -79,8 +80,11 @@ export default function TutorDock() {
     <>
     <TutorLauncher ref={launcher} open={dockOpen} onClose={close} />
     {dockOpen && <FloatingLayer>
-      <aside
-        className={`${s.panel} material-surface motion-enter`}
+      <Surface
+        as="aside"
+        material="surface"
+        padding="none"
+        className={`${s.panel} motion-enter`}
         aria-label="Tuteur"
         data-tutor-dock
         data-floating-piece
@@ -101,7 +105,7 @@ export default function TutorDock() {
             router.push("/tutor");
           }}
         />
-      </aside>
+      </Surface>
     </FloatingLayer>}
     </>
   );

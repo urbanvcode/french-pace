@@ -542,9 +542,10 @@ test("on a phone: all height for the chat, no sideways scroll, and history takes
   await page.setViewportSize({ width: 390, height: 844 });
   await seedConversation("Le subjonctif", [["Parlons du subjonctif", "Avec plaisir."]]);
   await open(page);
+  // The page starts under the shelf's strip (its controls are never under it) and ends at the screen's foot.
   const root = await page.locator("[data-tutor-page]").boundingBox();
-  expect(root!.y).toBe(0);
-  expect(root!.height).toBe(844);
+  expect(root!.y).toBeGreaterThan(0);
+  expect(root!.y + root!.height).toBe(844);
   const send = await sendButton(page).boundingBox();
   expect(send!.y + send!.height).toBeLessThanOrEqual(844);
   const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -599,6 +600,8 @@ test("text stays readable in both themes", async ({ page }) => {
     await page.getByRole("button", { name: "Historique" }).click();
     await page.locator("[data-history-row]", { hasText: seeded.title }).locator("button").first().click();
     await expect(page.locator('[data-role="learner"]')).toHaveCount(1);
+    // The reply's parts arrive in turn: measured once they have.
+    await settle(page, theme);
     expect(await lowContrast(page), `${theme} conversation`).toEqual([]);
     await page.getByRole("button", { name: "Nouvelle conversation" }).click();
   }

@@ -4,6 +4,22 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  Rocket,
+  Reply,
+  Blocks,
+  ClipboardList,
+  ScanSearch,
+  Drama,
+  Network,
+  Ear,
+  MessageSquare,
+  ScrollText,
+  TextQuote,
+  MessageCircleQuestion,
+  Lightbulb,
+  Feather,
+  Microscope,
+  PenLine,
   BriefcaseBusiness,
   Coffee,
   House,
@@ -570,3 +586,24 @@ export const essentialCategoryIcons: Record<string, VocabLucideIcon> = {
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;
+/* The tutor's next steps (tutor redesign, 11 Nov): what each tap asks for. */
+export const AskExampleIcon = TextQuote;
+export const AskQuizIcon = MessageCircleQuestion;
+export const AskExplainIcon = Lightbulb;
+export const AskSimplerIcon = Feather;
+export const AskDeeperIcon = Microscope;
+export const AskPracticeIcon = PenLine;
+/* How deep the tutor's replies go: Rapide, Normal, Détaillé. */
+export const DepthFastIcon = Rocket;
+export const DepthNormalIcon = MessageSquare;
+export const DepthDetailedIcon = ScrollText;
+/* The tutor's reply pieces (11 Nov): a sentence formula, a text's plan, an error hunt, registers, a
+ * word family, a dictation. */
+export const FormulaIcon = Blocks;
+export const OutlineIcon = ClipboardList;
+export const SpotErrorIcon = ScanSearch;
+export const RegisterIcon = Drama;
+export const WordFamilyIcon = Network;
+export const DictationIcon = Ear;
+/* The tutor asked something: the answers to pick. */
+export const ReplyChoiceIcon = Reply;

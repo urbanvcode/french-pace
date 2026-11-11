@@ -222,7 +222,8 @@ for (const direction of directions) {
       await expect(settings.getByRole("tab", { name: "Masquée" })).toBeVisible();
       await expect(settings.getByRole("tab", { name: "7 jours" })).toBeVisible();
       await expect(settings.getByRole("switch", { name: /Refermer/ })).toBeChecked();
-      await settings.getByText("Refermer quand tout est terminé").click();
+      // The switch covers its whole label (12.10), so the click lands on the switch itself.
+      await settings.getByRole("switch", { name: /Refermer/ }).click();
       await expect(settings.getByRole("switch", { name: /Refermer/ })).not.toBeChecked();
       await expect(settings.getByRole("switch", { name: /notification/ })).toBeVisible();
       await expect(settings.getByRole("switch", { name: /titre/ })).toBeVisible();

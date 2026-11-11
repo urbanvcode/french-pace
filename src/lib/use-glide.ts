@@ -72,3 +72,35 @@ export function useSideGlide(elements: RefObject<HTMLElement | null>[], state: u
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 }
+
+/**
+ * When a layout changes around something that stays (the tutor's writing box, centred in an empty
+ * chat, settling at the foot once the first message is sent), it glides from where it was to where
+ * it is now, in both directions, rather than jumping. Runs only when `state` changes; under reduced
+ * motion it simply is in its new place.
+ */
+export function usePlaceGlide(elements: RefObject<HTMLElement | null>[], state: unknown) {
+  const places = useRef<({ left: number; top: number } | undefined)[]>([]);
+  useLayoutEffect(() => {
+    const reduced =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.reducedMotion === "true";
+    elements.forEach((ref, index) => {
+      const element = ref.current;
+      if (!element) return;
+      const box = element.getBoundingClientRect();
+      const before = places.current[index];
+      places.current[index] = { left: box.left, top: box.top };
+      if (reduced || !before) return;
+      const dx = before.left - box.left;
+      const dy = before.top - box.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+        duration: motionMs("--motion-emphasis"),
+        easing: getComputedStyle(element).getPropertyValue("--motion-ease-out") || "ease-out",
+      });
+    });
+    // Only a change of state moves anything.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+}

@@ -32,6 +32,7 @@ function useTutorSessionState() {
     active,
     provider,
     level: levelSettings.level,
+    depth: levelSettings.depth,
     frenchOnly: levelSettings.frenchOnly,
     exclude: attached.excluded,
     context: pack,

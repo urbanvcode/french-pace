@@ -39,6 +39,11 @@ test("full paragraph selections keep all text for translation and integrated hel
   await page.route("**/api/providers", (route) =>
     route.fulfill({ json: [{ id: "gemini", configured: true }] }),
   );
+  // The toolbar reads the saved AI connection, which the route mock above does not change
+  // and an earlier spec may have left on "manual". Save the one this case asserts.
+  await page.request.post("/api/settings/ai-provider", {
+    data: { action: "change", provider: "gemini" },
+  });
   let translationText = "";
   await page.route("**/api/vocabulary/translate", (route) => {
     translationText = route.request().postDataJSON().text;

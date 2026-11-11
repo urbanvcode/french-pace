@@ -1316,12 +1316,24 @@ export default function TextAnalysisWorkspace() {
             items={[
               {
                 id: "reading",
-                label: "Comprendre un texte",
+                label: (
+                  <>
+                    <span className={d.wide}>Comprendre un texte</span>
+                    <span className={d.narrow}>Comprendre</span>
+                  </>
+                ),
+                ariaLabel: "Comprendre un texte",
                 icon: <AnalyseIcon size={iconSize.md} aria-hidden="true" />,
               },
               {
                 id: "writing",
-                label: "Écriture libre",
+                label: (
+                  <>
+                    <span className={d.wide}>Écriture libre</span>
+                    <span className={d.narrow}>Écrire</span>
+                  </>
+                ),
+                ariaLabel: "Écriture libre",
                 icon: <EditIcon size={iconSize.md} aria-hidden="true" />,
               },
             ]}

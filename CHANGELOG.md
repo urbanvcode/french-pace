@@ -2,6 +2,25 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+7 — 2026-11-11 · Development
+
+- Traduire on a selected passage, clicked right after a page opens, now waits for your AI connection instead of saying none is set.
+
+## 1.7.17+6 — 2026-11-11 · Development
+
+- The tutor is now a chat screen: a calm column, your messages on the right, and a new chat that opens in the middle on the flag colours, which drift away as you send your first message.
+- After each reply the tutor offers what to do next as buttons above the writing box: ask for an example, a test or a simpler explanation in one tap, answer its questions by picking A, B or C, or add something to your plan.
+- Choose how the tutor answers: Rapide, Normal or Détaillé, beside the send button.
+- The tutor can now give you mini exercises (put the words in order, match the pairs, find the mistake, rebuild a sentence you hear), conjugation tables that colour what changes, sentence formulas, a step-by-step plan with ready phrases for a letter or a text, a word's family, the same idea in three registers, and role-play scenes where you pick your next line; key words in its examples are highlighted.
+- Write in English, or ask how to say something, and the French comes first in its own box, ready to listen to.
+- Conversations get a short French name from your first message, and you can rename them yourself from the title or the history.
+
+## 1.7.17+5 — 2026-11-11 · Development
+
+- The generation queue's tabs (En cours, Historique, Réglages) fit on a small phone without scroll arrows.
+- On a phone, Analyse de texte's two modes read « Comprendre » and « Écrire », and the page no longer scrolls sideways.
+- In Actualités, the résumé du jour window opens centred in the screen.
+
 ## 1.7.17+4 — 2026-11-11 · Development
 
 - Daily French has a new look on the flag colours: situation cards in their colour, a calmer « Une situation à essayer ? », and « Vos conversations » cards that show where you are, with one round button to go on.
