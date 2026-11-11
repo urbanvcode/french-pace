@@ -8765,4 +8765,8 @@ A design session on its own preview (`127.0.0.1:3113`, the worktree's own `npm c
 - Essentials and the lists become usable after one small request each once the page is ready (about 0.5 s in production); not worth reworking.
 - No index or schema change was needed.
 
+**Results**, after merging the tip (`9d02734f`): typecheck 0, `check:design` 0, `npm test` 3,107 tests, 3,106 passed, 0 failed, 1 TODO; browser (the vocabulary specs, `collection-pagination`, `exercise-quiz-flow`) 60 passed, 4 skipped (opt-in screenshots), 0 failed; `FRENCHPREP_BLOCK_AI=1 next build` passes. The 3109 servers are stopped; the worktree's `prisma/dev.db` now links to the study copy (`fp-work
+.9-data\study-copy.db`), the review copy is still at `fp-work
+.9-data\dev.db`.
+
 **Changelog bullet** (learner-visible): Vocabulaire opens much faster: every tab now shows up in about half a second instead of two or more.
