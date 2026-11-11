@@ -65,7 +65,7 @@ export default function CreationMenu() {
           icon={<AddIcon size={iconSize.lg} />}
           aria-label="Créer une activité ou une leçon"
           aria-expanded={open}
-          aria-controls="dashboard-creation-options"
+          aria-controls={open ? "dashboard-creation-options" : undefined}
           onClick={() => setOpen(true)}
         >
           Créer

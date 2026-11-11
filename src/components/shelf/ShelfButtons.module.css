@@ -328,3 +328,13 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Read out by a screen reader, never seen: a new notification's count (14.2b). */
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -182,7 +182,7 @@ function TabButton<T extends string>({
         role="tab"
         data-tab={item.id}
         id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
-        aria-controls={idPrefix ? `${idPrefix}-panel-${item.id}` : undefined}
+        aria-controls={idPrefix && selected ? `${idPrefix}-panel-${item.id}` : undefined}
         aria-selected={selected}
         aria-label={item.ariaLabel}
         aria-describedby={tip ? describedBy : undefined}

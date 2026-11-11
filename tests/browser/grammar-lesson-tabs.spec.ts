@@ -37,7 +37,7 @@ test("tabs show one section, support keyboard navigation and retain construction
     await tab.click();
     await expect(page.getByRole("tabpanel")).toBeVisible();
     const count = await page
-      .locator("main.grammar-v3-content")
+      .locator(".grammar-v3-content")
       .evaluate(
         (e) =>
           Array.from(e.children).filter(

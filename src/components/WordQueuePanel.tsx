@@ -74,6 +74,12 @@ export default function WordQueuePanel({
   onSnapshot: (value: JobSnapshot) => void;
 }) {
   const region = useRef<HTMLElement>(null);
+  const summary = useRef<HTMLButtonElement>(null);
+  // Closed from inside (its « Fermer » or Escape): the keyboard goes back to the summary, not the page.
+  const closeToSummary = () => {
+    if (expanded) onExpand();
+    summary.current?.focus({ preventScroll: true });
+  };
   // A job's result is opening, so the list makes way for it.
   useLinkOpened(region, () => {
     if (expanded) onExpand();
@@ -211,6 +217,7 @@ export default function WordQueuePanel({
     >
       <header>
         <SurfaceButton
+          ref={summary}
           className={s.summary}
           aria-label={expanded ? "Réduire la file" : "Afficher la file"}
           aria-expanded={expanded}
@@ -284,6 +291,13 @@ export default function WordQueuePanel({
         data-floating-piece={expanded || undefined}
         inert={!expanded}
         aria-hidden={!expanded}
+        onKeyDown={(event) => {
+          // Not a dialog or a menu opened from here (a portal still bubbles here): it closes itself.
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          if (!event.currentTarget.contains(event.target as Node)) return;
+          event.preventDefault();
+          closeToSummary();
+        }}
       >
         <div className={s.revealInner}>
           <header className={s.panelHead}>
@@ -294,7 +308,7 @@ export default function WordQueuePanel({
                 variant="icon"
                 size="row"
                 tooltip="Fermer la file"
-                onClick={onExpand}
+                onClick={closeToSummary}
               >
                 <CloseIcon size={icon} />
               </ControlButton>

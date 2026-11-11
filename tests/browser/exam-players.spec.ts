@@ -286,8 +286,10 @@ test("writing: a failed marking keeps the tasks already marked and offers « Ré
   await expect.poll(() => calls).toBe(2);
 });
 
-test("speaking: preparation on its own stage, then the exchange with the recorder; a failed turn can be retried", async ({ page, context }) => {
-  await context.grantPermissions(["microphone"]);
+test("speaking: preparation on its own stage, then the exchange with the recorder; a failed turn can be retried", async ({ page, context, browserName }) => {
+  test.skip(browserName === "webkit", "Playwright's WebKit for Windows has no microphone (14.2b).");
+  // Firefox's fake microphone is allowed by its project's settings; it has no permission to grant.
+  if (browserName === "chromium") await context.grantPermissions(["microphone"]);
   const config = competencyConfig({ exam: "tcf", skill: "speaking" });
   const units = expressionUnits(config).map((u, i) => ({ ...u, title: `Tâche ${i + 1}`, opening: "Bonjour, présentez-vous.", plan: { ...u.plan, prep: i === 0 ? 60 : u.plan.prep } }));
   const set = await createCompetencySet(db, config, units);

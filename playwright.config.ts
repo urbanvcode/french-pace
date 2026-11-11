@@ -1,14 +1,41 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, type Project } from "@playwright/test";
 import { isolatedBrowserURL } from "./scripts/test-environment.mjs";
 const baseURL = isolatedBrowserURL();
+
+/**
+ * Real Chrome by default. Firefox and Playwright's WebKit build (not Safari, which doesn't run on
+ * Windows) are opt-in, as their builds aren't always installed:
+ * `FRENCHPREP_E2E_BROWSERS=firefox,webkit npm run test:e2e -- <specs>` (14.2b).
+ */
+const BROWSERS: Record<string, Project> = {
+  chromium: { name: "chromium", use: { browserName: "chromium", channel: "chrome" } },
+  // Firefox has no microphone permission to grant: a fake device, allowed without asking, instead.
+  firefox: {
+    name: "firefox",
+    use: {
+      browserName: "firefox",
+      launchOptions: {
+        firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true },
+      },
+    },
+  },
+  // Playwright's WebKit for Windows has no microphone at all (no MediaRecorder, no mediaDevices).
+  webkit: { name: "webkit", use: { browserName: "webkit" } },
+};
+const chosen = (process.env.FRENCHPREP_E2E_BROWSERS || "chromium")
+  .split(",")
+  .map((name) => name.trim())
+  .filter(Boolean);
+for (const name of chosen)
+  if (!BROWSERS[name]) throw new Error(`Unknown browser "${name}": use chromium, firefox or webkit.`);
+
 export default defineConfig({
   testDir: "./tests/browser",
   use: {
     baseURL,
-    browserName: "chromium",
-    channel: "chrome",
     headless: true,
   },
+  projects: chosen.map((name) => BROWSERS[name]),
   workers: 1,
   // The dev server compiles pages on first visit; one retry absorbs that timing,
   // while a real failure still fails twice and flaky tests are reported as such.

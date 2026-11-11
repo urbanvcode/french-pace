@@ -309,7 +309,7 @@ export default function SpotlightSearch() {
                     label="Rechercher partout"
                     className={s.field}
                     role="combobox"
-                    aria-controls={`${id}-results`}
+                    aria-controls={reply ? `${id}-results` : undefined}
                     aria-expanded={!!reply}
                     aria-autocomplete="list"
                     aria-activedescendant={

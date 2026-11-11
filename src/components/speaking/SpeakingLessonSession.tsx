@@ -63,7 +63,7 @@ export default function SpeakingLessonSession({ task }: { task: SpeakingTask }) 
             size="row"
             tooltip={railOpen ? "Masquer la consigne et les conseils" : "Afficher la consigne et les conseils"}
             aria-expanded={railOpen}
-            aria-controls="lesson-rail"
+            aria-controls={showRail ? "lesson-rail" : undefined}
             onClick={() => setRailOpen((open) => !open)}
           >
             {railOpen ? <HidePanelIcon size={iconSize.md} /> : <ShowPanelIcon size={iconSize.md} />}

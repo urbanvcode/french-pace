@@ -859,7 +859,7 @@ export default function WritingEditor({
                         <SurfaceButton
                           className={w.attemptToggle}
                           aria-expanded={isOpen}
-                          aria-controls={`attempt-${attempt.id}`}
+                          aria-controls={isOpen ? `attempt-${attempt.id}` : undefined}
                           onClick={() =>
                             setExpanded(isOpen ? null : attempt.id)
                           }

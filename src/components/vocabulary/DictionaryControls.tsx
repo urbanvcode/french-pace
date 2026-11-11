@@ -174,7 +174,7 @@ export default function DictionaryControls({
           size="row"
           icon={<FilterIcon size={iconSize.md} />}
           aria-expanded={open}
-          aria-controls={panelId}
+          aria-controls={open ? panelId : undefined}
           data-active={activeCount ? "" : undefined}
           className={s.toggle}
           onClick={() => {

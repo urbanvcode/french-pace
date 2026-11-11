@@ -410,7 +410,7 @@ export default function LabWorkspace({
                 size="row"
                 icon={<OptionsIcon size={iconSize.md} aria-hidden="true" />}
                 aria-expanded={contextOpen}
-                aria-controls="lab-context-panel"
+                aria-controls={contextOpen ? "lab-context-panel" : undefined}
                 className={s.contextToggle}
                 onClick={() => setContextOpen((o) => !o)}
               >
@@ -840,7 +840,7 @@ export default function LabWorkspace({
         <SurfaceButton
           className={s.shelfHead}
           aria-expanded={shelfOpen}
-          aria-controls="lab-shelf-list"
+          aria-controls={shelfOpen ? "lab-shelf-list" : undefined}
           onClick={() => setShelfOpen((o) => !o)}
         >
           <RowMark icon={NotionIcon} tone="grammar" />

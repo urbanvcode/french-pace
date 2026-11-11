@@ -735,7 +735,7 @@ export default function StudyDesk({
             tooltip={current ? `Fermer : ${name}` : name}
             aria-label={name}
             aria-pressed={current}
-            aria-controls="study-tools-panel"
+            aria-controls={sideOpen ? "study-tools-panel" : undefined}
             onClick={() => {
               if (current) return setSideOpen(false);
               setSideTab(tool);
@@ -795,7 +795,7 @@ export default function StudyDesk({
             <ControlButton
               size="row"
               aria-expanded={sideOpen}
-              aria-controls="study-tools-panel"
+              aria-controls={sideOpen ? "study-tools-panel" : undefined}
               icon={
                 sideOpen ? (
                   <HidePanelIcon size={iconSize.md} />

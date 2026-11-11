@@ -89,7 +89,7 @@ export default function GrammarConjugationTable({ table }: { table: Table }) {
               tooltip="Comprendre la formation"
               aria-label="Comprendre la formation"
               aria-expanded={showFormation}
-              aria-controls={formationId}
+              aria-controls={showFormation ? formationId : undefined}
               className="grammar-conjugation-toggle"
               onClick={() => setShowFormation(!showFormation)}
             >
