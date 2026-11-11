@@ -1,5 +1,7 @@
 # Weekend switch: step by step
 
+> **Superseded for the in-place switch by [`SWITCH-RUNBOOK.md`](SWITCH-RUNBOOK.md) (11 Nov 2026).** The history sections below stay valid; the step-by-step parts and "way A" (old code on the new database) do not: the old start script's `db push` refuses that database.
+
 Target: **Saturday 7 or Sunday 8 November 2026.** Nothing here switches anything by itself. Every step in "On the day" waits for your explicit go.
 
 The idea: your study app (`E:\Generation\french-prep`, branch `main`) stays **the one app and `prisma/dev.db` the one database**. The overhaul code is merged into it. Your data is never copied between two apps: there is one database, updated in place after a backup, and the way back is tested.
