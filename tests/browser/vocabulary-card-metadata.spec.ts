@@ -86,7 +86,8 @@ test("series cards retain tags and clickable families when legacy activity tags 
     await expect(tile.locator(".word-tags-row .word-tag-chip")).toHaveCount(2);
     await expect(tile.locator(".word-tile-tag-count")).toHaveText("+1");
     await expect(tile).not.toContainText("Non classé");
-    const cards = page.locator(".vocabulary-series-dialog .word-tile");
+    // 12.9: a series opens on the shared Dialog.
+    const cards = page.locator("[data-series-dialog]").locator("xpath=..").locator(".word-tile");
     await expect(cards).toHaveCount(10);
     const overlaps = await cards.evaluateAll((elements) =>
       elements.flatMap((element) => {

@@ -294,6 +294,55 @@
   --scrollbar-track: transparent;
   --scrollbar-thumb: color-mix(in srgb, var(--ink) 24%, transparent);
   --scrollbar-thumb-hover: color-mix(in srgb, var(--ink) 42%, transparent);
+
+  /* Repères essentiels (12.9): the colours the colour words name, shown as swatches. They depict a
+     colour being taught, so they stay the same in light and dark. scripts/check-green.mjs allows
+     the greens among them here only. */
+  --essential-colour-rouge: #cf4f4f;
+  --essential-colour-bleu: #477db8;
+  --essential-colour-vert: #39855d;
+  --essential-colour-jaune: #ecc94b;
+  --essential-colour-orange: #ed913d;
+  --essential-colour-marron: #8a6249;
+  --essential-colour-noir: #272b2a;
+  --essential-colour-blanc: #fff;
+  --essential-colour-gris: #9aa3a1;
+  --essential-colour-rose: #df8ea6;
+  --essential-colour-violet: #8e6ab0;
+  --essential-colour-beige: #d8c5a3;
+  --essential-colour-creme: #f4e8c8;
+  --essential-colour-turquoise: #37a9a0;
+  --essential-colour-bordeaux: #722f37;
+  --essential-colour-marine: #23395b;
+  --essential-colour-ciel: #87ceeb;
+  --essential-colour-olive: #708238;
+  --essential-colour-kaki: #85804a;
+  --essential-colour-dore: #c9a227;
+  --essential-colour-argente: #a8abad;
+  --essential-colour-ecarlate: #d21f3c;
+  --essential-colour-vermillon: #e34234;
+  --essential-colour-corail: #ff7f50;
+  --essential-colour-fuchsia: #d0008f;
+  --essential-colour-indigo: #4b0082;
+  --essential-colour-lavande: #b57edc;
+  --essential-colour-lilas: #c8a2c8;
+  --essential-colour-mauve: #b784a7;
+  --essential-colour-prune: #701c50;
+  --essential-colour-aubergine: #614051;
+  --essential-colour-peche: #ffcba4;
+  --essential-colour-saumon: #fa8072;
+  --essential-colour-rouille: #b7410e;
+  --essential-colour-sable: #c2b280;
+  --essential-colour-ivoire: #fffff0;
+  --essential-colour-ecru: #c8ad7f;
+  --essential-colour-moutarde: #d4a017;
+  --essential-colour-jade: #00a86b;
+  --essential-colour-azur: #007fff;
+  --essential-colour-cyan: #00ffff;
+  --essential-colour-magenta: #ff00ff;
+  --essential-colour-bronze: #cd7f32;
+  --essential-colour-cuivre: #b87333;
+  --essential-colour-unknown: var(--surface-strong);
 }
 
 html[data-theme="dark"] {

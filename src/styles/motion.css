@@ -141,6 +141,14 @@
   animation: motion-enter var(--motion-enter) var(--motion-ease-out) both;
   animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
 }
+/*
+ * Arrives, then lets go (12.9): no fill after the end, so the element keeps no transform. A held
+ * transform makes it the containing block of position: fixed descendants, which trapped a word
+ * card's full window inside its tile. Use it on wrappers whose content opens fixed overlays.
+ */
+.motion-enter.motion-release {
+  animation-fill-mode: backwards;
+}
 .motion-exit {
   animation: motion-exit var(--motion-exit) var(--motion-ease-in) both;
 }

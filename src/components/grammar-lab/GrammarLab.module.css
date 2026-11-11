@@ -1,9 +1,15 @@
+/*
+ * The workshop's lesson (12.11, the user: "Keep layout, restyle"; for lessons, "lets not use so bright
+ * colours for styling, since we use colours to distinguish things in lesson"). The concept colours
+ * stay; the chrome takes quiet tokens, the steps and outline sit on glass over a quiet wash.
+ */
 .lab {
+  --lab-chrome: color-mix(in srgb, var(--ink) 9%, transparent);
   --lab-blue: #356ac3;
   --lab-violet: #8560bb;
   --lab-gold: #a5681b;
   --lab-rose: #bd526c;
-  --lab-action: #3268c8;
+  --lab-action: color-mix(in srgb, var(--skill-grammar) 40%, var(--ink-muted));
   --lab-soft: color-mix(in srgb, var(--ink) 3%, var(--paper));
   width: min(100%, 1190px);
   margin: 0 auto;
@@ -100,9 +106,7 @@
 }
 .lab :global(.grammar-translation-trigger),
 .sentenceTools > button,
-.blockTools > button,
-.readerToolbar > button,
-.versionTools > button {
+.blockTools > button {
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -135,13 +139,12 @@
   white-space: normal;
 }
 .primary {
-  background: var(--lab-action);
-  color: #fff;
-  border: 1px solid var(--lab-action);
-  box-shadow: 0 3px 9px #1d4e9d12;
+  background: color-mix(in srgb, var(--ink) 10%, var(--surface-card));
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
 }
 .primary:hover:not(:disabled) {
-  filter: brightness(1.07);
+  background: color-mix(in srgb, var(--ink) 15%, var(--surface-card));
 }
 .secondary {
   border: 1px solid var(--line);
@@ -160,14 +163,6 @@
   font-size: 12px;
   font-weight: 550;
   text-align: left;
-}
-.previewBadge {
-  font-size: 11px;
-  color: var(--muted);
-  padding: 3px 9px;
-  border: 1px solid var(--line);
-  border-radius: 30px;
-  font-weight: 500;
 }
 .workspaceTopline {
   display: flex;
@@ -189,11 +184,10 @@
 .libraryHeader small,
 .sectionIntro small {
   display: block;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.12em;
-  margin-bottom: 12px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  margin-bottom: var(--space-3);
 }
 .workspaceHero h1 {
   font-size: clamp(30px, 3.25vw, 44px);
@@ -537,17 +531,6 @@
   align-items: center;
   gap: 15px;
 }
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted) !important;
-  padding: 8px 0;
-}
-.back:hover {
-  color: var(--ink) !important;
-}
 .versionTools {
   display: flex;
   align-items: center;
@@ -555,14 +538,20 @@
 }
 .versions {
   position: relative;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--type-sm);
+  color: var(--ink);
 }
 .versions summary {
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-2);
+  min-height: var(--control-row-h);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  list-style: none;
 }
 .versions > div {
   position: absolute;
@@ -599,10 +588,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 15px;
-  color: var(--muted);
-  font-size: 11px;
-  margin-bottom: 15px;
+  gap: var(--space-3);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  margin-bottom: var(--space-3);
 }
 .meta > span {
   display: inline-flex;
@@ -610,24 +599,32 @@
   gap: 5px;
 }
 .meta > span:first-child {
-  color: var(--lab-blue);
-  background: color-mix(in srgb, var(--lab-blue) 8%, var(--paper));
-  padding: 3px 9px;
-  border-radius: 7px;
-  font-weight: 650;
+  color: inherit;
+}
+.levelTag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.4em;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--lab-chrome);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.7;
 }
 .readerHero h1 {
-  font-size: clamp(29px, 3.15vw, 42px);
-  letter-spacing: -0.04em;
+  font-size: var(--type-3xl);
+  letter-spacing: -0.02em;
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 600;
   max-width: 32ch;
   margin: 0 0 12px;
 }
 .subtitle {
-  font-size: 14px;
-  color: var(--muted);
-  margin-bottom: 17px;
+  font-size: var(--type-base);
+  color: var(--ink);
+  margin-bottom: var(--space-4);
   max-width: 80ch;
 }
 .objectives {
@@ -637,7 +634,7 @@
   max-width: 90ch;
 }
 .objectives > svg {
-  color: var(--lab-blue);
+  color: var(--ink-muted);
   flex-shrink: 0;
   margin-top: 3px;
 }
@@ -645,7 +642,7 @@
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--type-sm);
   color: var(--ink);
 }
 .objectives li + li {
@@ -658,37 +655,6 @@
   gap: 12px;
   border-top: 1px solid var(--line);
   padding-top: 18px;
-}
-.modeTabs {
-  display: flex;
-  gap: 3px;
-  background: var(--lab-soft);
-  border: 1px solid var(--line);
-  padding: 4px;
-  border-radius: 13px;
-}
-.modeTabs button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 14px;
-  min-height: 40px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 12px;
-  font-weight: 550;
-}
-.modeTabs button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 2px 5px #152c4609;
-  border-color: var(--line);
-}
-.modeTabs button[aria-pressed="true"] svg {
-  color: var(--lab-blue);
 }
 .legend {
   display: flex;
@@ -720,9 +686,10 @@
 }
 .outline {
   position: sticky;
-  top: 24px;
+  top: var(--space-5);
   min-width: 0;
-  padding-top: 5px;
+  padding: var(--space-3);
+  border-radius: var(--r-xl);
 }
 .outline nav {
   display: flex;
@@ -745,20 +712,28 @@
   line-height: 1.55;
 }
 .outline nav button > span:first-child {
-  color: var(--muted);
-  font-size: 10px;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   font-variant-numeric: tabular-nums;
-  padding-top: 1px;
 }
 .outline nav button[aria-current] {
   color: var(--ink);
-  background: var(--paper);
+  background: var(--surface-card);
   border-color: var(--line);
-  box-shadow: 0 2px 8px #152c4605;
+  box-shadow: var(--shadow-1);
   font-weight: 600;
 }
 .outline nav button[aria-current] > span:first-child {
-  color: var(--lab-blue);
+  background: var(--lab-chrome);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 .prerequisites {
   border-top: 1px solid var(--line);
@@ -796,9 +771,9 @@
   margin-top: 12px;
 }
 .detailLinks > small {
-  font-size: 9px;
-  letter-spacing: 0.09em;
-  color: var(--muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 .detailLinks button {
   display: flex;
@@ -826,9 +801,7 @@
   scroll-margin-top: 28px;
 }
 .lessonStep {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 21px;
+  border-radius: var(--r-xl);
   padding: clamp(22px, 3vw, 36px);
   animation: lab-appear 0.2s ease both;
 }
@@ -841,10 +814,9 @@
   border-bottom: 1px solid var(--line);
 }
 .stepHeader > small {
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.1em;
-  color: var(--lab-blue);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 .stepHeader h2 {
   font-size: clamp(22px, 2.15vw, 28px);
@@ -1630,9 +1602,9 @@
 }
 .navigationNote {
   text-align: center;
-  font-size: 10px;
-  color: var(--muted);
-  margin: 12px 0 0;
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+  margin: var(--space-3) 0 0;
 }
 .recap {
   display: flex;
@@ -1990,9 +1962,10 @@
     width: 100%;
     padding: 0;
   }
+  /* The steps wrap on a phone: no scroll inside the outline (12.11). */
   .outline nav {
     flex-direction: row;
-    overflow-x: auto;
+    flex-wrap: wrap;
     padding: 4px 3px 9px;
     gap: 7px;
   }
@@ -2007,7 +1980,7 @@
     border-color: var(--line);
   }
   .outline nav button[aria-current] {
-    border-color: var(--lab-blue);
+    border-color: var(--line-strong);
   }
   .prerequisites {
     margin: 10px 0 0;
@@ -2343,4 +2316,50 @@
   .lessonCard:hover {
     transform: none;
   }
+}
+
+/* The step's « Continuer » and « Terminer » lead as a quiet raised fill, never charcoal. */
+.next.next,
+.finish.finish {
+  --action: color-mix(in srgb, var(--ink) 9%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--ink) 14%, var(--surface-card));
+  --on-action: var(--ink);
+}
+.next.next {
+  flex-direction: row-reverse;
+}
+
+/* Practice's « Créer ma série » leads quietly too, never charcoal. */
+.quietAction.quietAction {
+  --action: color-mix(in srgb, var(--ink) 9%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--ink) 14%, var(--surface-card));
+  --on-action: var(--ink);
+}
+/* The mode switch keeps its labels on one line; the colour toggle sits at the row's end. */
+.readerToolbar > :first-child {
+  flex: none;
+  max-width: 100%;
+}
+/* Three modes with longer names than the switch's compact width holds on one line. */
+.modes.modes {
+  width: min(100%, 34rem);
+}
+@media (max-width: 760px) {
+  .readerToolbar {
+    flex-wrap: wrap;
+  }
+  .readerToolbar > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .modes.modes {
+    width: 100%;
+  }
+}
+
+/* Concept names and highlighted words read at 4.5 or more on the glass: the concept's colour, drawn
+ * toward the ink (in dark, toward the light ink). */
+.lab .conceptTag,
+.lab .highlight {
+  color: color-mix(in srgb, var(--concept) 70%, var(--ink));
 }

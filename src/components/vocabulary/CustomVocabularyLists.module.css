@@ -1,0 +1,194 @@
+/* « Vos listes personnelles » (12.9): the lists, a list's window and the word picker. Tokens only. */
+.root {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.muted {
+  color: var(--ink-muted);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.search {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.createField {
+  flex: 1 1 260px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+.list {
+  display: grid;
+  gap: var(--space-2);
+}
+.cards > div,
+.list > div {
+  display: grid;
+  min-width: 0;
+}
+.item.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--r-xl);
+}
+.open.open {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--ink);
+  text-align: start;
+}
+.text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-muted);
+}
+.meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.actions {
+  flex: none;
+}
+.empty.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+.emptyInline {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+/* The windows. Their main action is a soft rose fill, never charcoal. */
+.dialog {
+  --action: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--skill-vocabulary) 24%, var(--surface-card));
+  --on-action: var(--ink);
+}
+.titleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.renameField {
+  flex: 1 1 240px;
+}
+.detail {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.detailBar,
+.editBar,
+.pickerFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.picker {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.words {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A word to choose: the same bordered row, an empty circle that holds a check once chosen (12.15). */
+.word.word {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  text-align: start;
+  transition: border-color var(--motion-base) var(--motion-ease);
+}
+.word:hover {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 35%, var(--line));
+}
+.word[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--skill-vocabulary) 45%, var(--line));
+  background: color-mix(in srgb, var(--skill-vocabulary) 10%, var(--surface-card));
+}
+.circle {
+  flex: none;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-pill);
+}
+.tick {
+  flex: none;
+  color: var(--skill-vocabulary);
+}
+.clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.favorite {
+  flex: none;
+  color: var(--state-partial-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    transition: none;
+  }
+}

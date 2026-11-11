@@ -1,0 +1,42 @@
+/* The notice on an original grammar lesson (12.11): an old version to regenerate. Tokens only. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
+}
+.mark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  height: var(--row-mark-size-lg);
+  border-radius: var(--r-circle);
+  background: var(--state-warn-soft);
+  color: var(--state-warn-ink);
+}
+.copy {
+  display: grid;
+  flex: 1 1 280px;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.title {
+  font-size: var(--type-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.text {
+  margin: 0;
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+.error {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--state-incorrect-ink);
+}

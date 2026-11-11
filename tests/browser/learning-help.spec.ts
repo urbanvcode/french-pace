@@ -142,7 +142,7 @@ test("direct help stays beside the source, reuses session results and isolates c
   });
   async function openPreview() {
     await page
-      .getByRole("textbox", { name: "Mot à chercher", exact: true })
+      .getByRole("searchbox", { name: "Mot à chercher", exact: true })
       .fill("promenade");
     await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   }
