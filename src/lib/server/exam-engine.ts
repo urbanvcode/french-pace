@@ -44,7 +44,7 @@ export const examComprehensionOn = (provider: string, response?: string) =>
 export const examExpressionOn = (provider: string, response?: string) =>
   engineFor("exam-expression") === "v2" && provider !== "manual" && response === undefined;
 
-/** Exam listening has its own switch, so reading can move while listening stays on `legacy`. */
+/** Exam listening has its own switch, so either can go back to `legacy` alone (both on `v2` since 2026-11-11). */
 export const examListeningOn = (provider: string, response?: string) =>
   engineFor("exam-listening") === "v2" && provider !== "manual" && response === undefined;
 

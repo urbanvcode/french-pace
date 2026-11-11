@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+17 — 2026-11-11 · Development
+
+- New exam sets (reading, listening, writing and speaking, TCF and TEF) are now made by the new generation engine with its review step: in the measured runs every batch shipped on its first try, where the old path failed some. Existing sets are unchanged, and each exam kind can be switched back on its own.
+
 ## 1.7.17+16 — 2026-11-11 · Development
 
 - If marking an exam's writing or speaking stops part-way, the tasks already marked are kept and « Réessayer » marks only what is left; your texts and recordings are never touched.

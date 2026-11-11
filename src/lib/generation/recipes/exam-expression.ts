@@ -16,7 +16,7 @@ import type { GenerationRecipe, RecipePart } from "../engine/recipe";
  * with the format's word limits and documents. Code checks each task (`validateUnit`, the word
  * limits named in the consigne, document lengths, the role-play's facts), and a task that fails is
  * rewritten alone. There are no questions, so 5.9's question review doesn't apply, as in 6.4 and
- * 6.5. Behind the `exam-expression` flag, which stays on `legacy`.
+ * 6.5. Behind the `exam-expression` flag, on `v2` since 2026-11-11 (the user, on the 13.6 numbers).
  */
 export const EXAM_EXPRESSION_RECIPE = "exam-expression";
 

@@ -277,9 +277,10 @@ test("a full exam follows the format's parts and the app's rising A1 to C2 sprea
 
 // ---------- flags and wiring ----------
 
-test("exam comprehension stays on legacy by default, nothing in the API starts it, and manual keeps the old code", () => {
-  assert.equal(engineFor("exam-comprehension", {}), "legacy");
+test("exam comprehension is on the engine by default (user, 2026-11-11), the flag goes back, nothing in the API starts it, and manual keeps the old code", () => {
+  assert.equal(engineFor("exam-comprehension", {}), "v2");
   assert.equal(EXAM_COMPREHENSION_RECIPE in apiRecipes({}), false);
+  process.env[FLAG] = "legacy";
   assert.equal(examComprehensionOn("codex-cli"), false);
   process.env[FLAG] = "v2";
   assert.equal(examComprehensionOn("codex-cli"), true);
@@ -478,6 +479,7 @@ test("the reading exam route on the engine fills its draft batch by batch, and t
 });
 
 test("the reading exam route on legacy makes no engine job", async () => {
+  process.env[FLAG] = "legacy";
   const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
   const exam = config({ exam: "tcf", scope: "targeted", focus: "everyday" });
   const start = (await (await readingExamRoute(post({ config: exam, provider: "codex-cli" }))).json()) as { draftId: string };

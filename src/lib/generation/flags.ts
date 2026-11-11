@@ -1,6 +1,7 @@
 /** Per-recipe switch between the existing generation paths and the new engine.
  * Every recipe stays on "legacy" until it passes its gate in docs/overhaul/PLAN.md and the user moves it.
- * Moved: `link-lesson` (user, 2026-11-07, chunk 7.7). */
+ * Moved: `link-lesson` (user, 2026-11-07, chunk 7.7); `exam-comprehension`, `exam-listening` and
+ * `exam-expression` (user, 2026-11-11, on the 13.5 and 13.6 numbers). */
 export const generationRecipes = [
   "listening",
   "reading",
@@ -34,9 +35,9 @@ const defaultEngines: Record<GenerationRecipe, GenerationEngine> = {
   "link-lesson": "v2",
   quiz: "legacy",
   "answer-analysis": "legacy",
-  "exam-comprehension": "legacy",
-  "exam-listening": "legacy",
-  "exam-expression": "legacy",
+  "exam-comprehension": "v2",
+  "exam-listening": "v2",
+  "exam-expression": "v2",
   "word-card": "legacy",
 };
 
