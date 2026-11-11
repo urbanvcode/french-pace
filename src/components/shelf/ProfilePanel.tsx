@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { ShelfMark } from "@/components/ui/GlassMarks";
+import { MarkLook } from "@/components/ui/mark-look-context";
 import {
   CancelIcon,
   EditIcon,
@@ -80,7 +81,12 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
           // eslint-disable-next-line @next/next/no-img-element
           <img src={saved.picture} alt="Votre photo" className={s.pictureLarge} />
         ) : (
-          <ShelfMark kind="user" />
+          // The drawn mark in the profile's tinted circle, as on the shelf (icons pass, 11 Nov).
+          <span className={`${s.portrait} ${s.flagA}`}>
+            <MarkLook.Provider value="drawn">
+              <ShelfMark kind="user" />
+            </MarkLook.Provider>
+          </span>
         )}
         <label className={s.nameField}>
           <span className={s.wordsLine}>Votre nom</span>

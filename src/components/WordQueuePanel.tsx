@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { JobMark } from "@/components/ui/ActivityMarks";
+import { JobMark, MarkLook } from "@/components/ui/ActivityMarks";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import {
   CloseIcon,
@@ -197,8 +197,10 @@ export default function WordQueuePanel({
           className={s.summary}
           aria-label={expanded ? "Réduire la file" : "Afficher la file"}
           aria-expanded={expanded}
+          data-shelf-mark
           onClick={onExpand}
         >
+          <MarkLook.Provider value="drawn">
           <JobMark
             state={
               failed || interrupted
@@ -212,6 +214,7 @@ export default function WordQueuePanel({
             progress={jobProgress(featured)}
             fresh={fresh}
           />
+          </MarkLook.Provider>
           <span className={s.summaryText}>
             <strong>
               {expanded
