@@ -4,6 +4,12 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  Globe2,
+  Mail,
+  Phone,
+  Scissors,
+  UserRound,
+  ListCollapse,
   Rocket,
   Reply,
   Blocks,
@@ -457,3 +463,23 @@ export const WordFamilyIcon = Network;
 export const DictationIcon = Ear;
 /* The tutor asked something: the answers to pick. */
 export const ReplyChoiceIcon = Reply;
+/* The lesson creator (12.1): what each choice is. */
+/** Français général, the course with no exam format. */
+export const GeneralCourseIcon = Globe2;
+/** A message to someone: a writing task, an everyday reading document. */
+export const MessageTaskIcon = Mail;
+/** A story or account to write, or an article to continue. */
+export const StoryTaskIcon = BookOpenText;
+/** A summary to write. */
+export const SummaryTaskIcon = ListCollapse;
+/** A spoken interview about yourself. */
+export const InterviewIcon = UserRound;
+/** A phone call to get information. */
+export const PhoneTaskIcon = Phone;
+/** Part of an audio, cut out to practise on. */
+export const ClipIcon = Scissors;
+/** Gaps to fill in a sentence, and in a text. */
+export const SentenceGapIcon = Type;
+export const TextGapIcon = TextCursorInput;
+/** Practice aimed at one kind of task. */
+export const FocusTaskIcon = Focus;
