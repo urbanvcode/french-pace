@@ -8863,3 +8863,32 @@ Targets: **calls at most 4: missed on 4 of 34 batches** (each a real review catc
 3. **`/api/exams/turn`**: typed errors; the conversation and recordings are never touched by a failure, and the turn can be asked again alone. **`/api/exams/record`** is kept as it is.
 
 **Targets.** Calls per exam at most 4 and repairs at most 2 on the engine, with seconds per exam against the old path on the same configs (the old path's "before" is measured here: `BASELINE.md` has no exam numbers). Faults found by the recipe's code checks run on both paths' output: none shipped on the engine, and the old path's count reported. A planted failure on live Luna: the learner's texts and recordings unchanged, the marked task kept, and the retry marking only what was left.
+
+### 13.6 results (11 Nov 2026)
+
+**In plain language.** Writing and speaking exam tasks can now be made on the engine from the same task catalogues the writing and speaking activities use, checked by code and repaired one task at a time; `exam-expression` stays on `legacy`, so nothing changes for the learner. Exam marking and the examiner's turns now fail in a typed way: a written task that has been marked is kept, a retry marks only what's left, and the learner's texts and recordings are never touched. That part is live for everyone (no flag): only failures look different, and the screen still shows the message as before.
+
+**What was built.** `src/lib/generation/recipes/exam-expression.ts` (one part, `tasks`, per-task repair) and `expressionBatchOnEngine` in `src/lib/server/exam-engine.ts`; in `api/exams/generate`, writing and speaking go to it on `v2`, listening keeps its code. `src/lib/exams/service-failure.ts`: a provider failure becomes `{ error, code, retryable, kept }` with a fixed French sentence and an HTTP status (busy 503, timeout 504, limit 429 not retryable, auth 401, empty 502, an unreadable reply after the repair rounds 502); anything else keeps `failure()`'s plain message. `api/exams/evaluate` saves each written task's judgement (M.2's core, unchanged) in `evaluationProgress` the moment it's made, merged into the latest row, sends a retry only the missing tasks, and returns `evaluatedTasks` with a failure; the progress goes once the evaluation is stored. Speaking marking keeps M.2's prompt and path, with typed errors. `api/exams/turn`: typed errors, nothing written on failure. `api/exams/record` unchanged.
+
+**Measured on free Luna** (`gpt-6-luna`, under the Luna lock, paid keys blank; `fp-work\13.5-data\reports\exam-expression-*`):
+
+| 8 exams each (TCF and TEF, writing and speaking, twice) | Engine | Old path |
+|---|---:|---:|
+| Shipped | **8 of 8** | 6 of 8 (TCF speaking failed both times after 3 calls: « faits du jeu de rôle manquants ») |
+| Calls per exam | 1 (one exam 2) | 1 to 3 |
+| Seconds per exam | 11.6 to 24.4 | 11.3 to 36.0 |
+| Faults the recipe's checks find on what shipped | 0 | 0 |
+
+Targets: calls at most 4 and repairs at most 2: met. No fault shipped by the checks: met on both paths (the old path's faults show up as failures instead).
+
+**A planted failure, live:** a TCF written attempt (an engine-made exam, three texts), the second marking call failing before it reached Luna. First try: HTTP 503 `busy`, task 1 saved, texts unchanged. Retry: 2 calls (tasks 2 and 3 only), HTTP 200, three tasks stored, texts unchanged. All three were marked A1: my fixed texts don't answer the generated consignes, so M.2's off-topic rule applies, as it should. A TEF speaking turn with a planted failure: HTTP 503, turns and recordings unchanged; asked again: a reply in 4.3 s, one more turn.
+
+**Decisions I took.** No AI review for expression tasks (no questions to review, as in 6.4 and 6.5). A failed marking keeps what's done instead of failing whole. `limit` is marked not retryable at once; the others retryable.
+
+**Tests.** `tests/exam-expression.test.ts`, 15: flags, prompts from the catalogue and limits, each task's checks (both word limits, document length, facts), a clean exam in one call for all four, a task repaired alone, a task that won't clear failing the job, the route on `v2` and on `legacy`, the typed codes, a marking failing on task 2 then retried for tasks 2 and 3 only, an unreadable reply, a usage limit, a request that isn't the service's fault, a turn failing then retried, escaped line breaks. The 7 M.2 route tests in `exam-evaluate-judgement.test.ts` pass unchanged.
+
+**Final checks on the branch with the tip `28a6c963` (1.7.17+14) merged (`83ad4e97`).** Typecheck clean, `check:design` 0, `check-green` 0, `npm test` 3,144 tests: 3,143 passed, 0 failed, 1 known TODO. `FRENCHPREP_BLOCK_AI=1 npx next build` passes (after a real `npm ci` and `prisma generate` here: Turbopack refuses a linked `node_modules`). Browser, retries off, one worker: `exam-session`, `exam-stored-scores`, `exam-timer`, `reading-creation` 23 passed; `answer-analysis`, `lesson-wizard` 20 passed, 1 skipped (a capture-only test).
+
+**For 13.7 to 13.9.** A failed marking now answers `{ error, code, retryable, kept, evaluatedTasks }`; `CompetencyExamPlayer` shows `error` as before, but should offer « Réessayer » when `retryable`, and can show the tasks already marked from `evaluationProgress` (it doesn't read it today). A turn's failure has the same shape. Exam documents can hold real paragraph breaks, and older sets can hold a literal `\n` (made by the old path); the players should render breaks and could clean old ones. Engine-made reading units carry no per-question `difficultyLevel`, so scoring uses the unit's level.
+
+**Not verified.** No screen opened; the players weren't run on an engine-made set. Gemini audio marking for speaking (paid, not run). Live marking of on-topic texts on this branch (M.2 measured the judgement itself).
