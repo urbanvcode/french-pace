@@ -94,7 +94,7 @@
   color: var(--state-incorrect);
 }
 .writingChange > strong {
-  color: var(--state-correct);
+  color: var(--ink);
 }
 .writingChange > p {
   flex-basis: 100%;
