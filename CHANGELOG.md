@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+31 — 2026-11-11 · Development
+
+- After a restart, an activity that was being prepared no longer spins on « Votre progression s’enregistre » for up to 15 minutes: it offers « Réessayer » at once, and its row in « Vos générations » says the server interrupted it.
+- « Réessayer » on an old failed row in « Vos générations » opens the activity already made since, instead of making a second version.
+- When the AI connection can't be reached, activities say « Le service est injoignable pour le moment. Vérifiez votre connexion puis réessayez. » instead of a general failure.
+- The tutor names a usage limit (« La limite d’utilisation de votre connexion est atteinte… ») instead of « très demandé, réessayez dans un instant ».
+- A failed tutor reply keeps its reason in the queue's history instead of « [object Object] ».
+
 ## 1.7.17+30 — 2026-11-11 · Development
 
 - Home, « Mes progrès »: the latest-sessions column keeps its place and name even before any session is saved.
