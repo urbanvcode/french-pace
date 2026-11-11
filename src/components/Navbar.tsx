@@ -11,6 +11,7 @@ import {
   MessageCircleMore,
 } from "lucide-react";
 import Brand from "@/components/ui/Brand";
+import LiquidGlass from "@/components/ui/LiquidGlass";
 import ControlButton from "@/components/ui/ControlButton";
 import { AnalyseIcon, ChartIcon, CloseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
@@ -194,8 +195,8 @@ function CompactMenu({ path, active }: { path: string; active: boolean }) {
   }, [open]);
   return (
     <aside ref={host} className="compact-menu" data-open={open || undefined} aria-label="Navigation principale" inert={!active}>
-      {/* A tinted circle in the flag's blue, as its entries (icons pass, 11 Nov); open, it deepens. */}
-      <span className="compact-glass" data-icon-look="tinted">
+      {/* Liquid glass with the logo's initial: the user kept it over a tint (icons pass, 11 Nov). */}
+      <LiquidGlass guardReading className="compact-glass" data-menu-glass>
         <ControlButton
           variant="icon"
           size="row"
@@ -209,7 +210,7 @@ function CompactMenu({ path, active }: { path: string; active: boolean }) {
             {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="initial" size="md" />}
           </span>
         </ControlButton>
-      </span>
+      </LiquidGlass>
       <nav className="compact-drop" aria-label="Parcourir FrenchPrep" inert={!open}>
         {everything.map((item, index) => {
           const Glyph = item.icon;

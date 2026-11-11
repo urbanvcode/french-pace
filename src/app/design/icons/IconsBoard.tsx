@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/icons";
 import { MarkLook } from "@/components/ui/mark-look-context";
 import PageWash from "@/components/ui/PageWash";
+import PlayPauseMark, { StopMark } from "@/components/ui/PlayPauseMark";
 import Surface from "@/components/ui/Surface";
 import Tabs from "@/components/ui/Tabs";
 import { skillIcons } from "@/components/ui/skill-icons";
@@ -341,23 +342,50 @@ function PrimaryRow({ skill }: { skill?: SkillId }) {
 
 /* ---------------------------------------------- Sound --------------------------------------------- */
 
-function SoundSet() {
-  const [paused, setPaused] = useState(false);
+type SoundForm = "soft" | "bare" | "ring";
+
+/** A sample player: it "plays" for a few seconds, so the ring has something to show. */
+function useSamplePlay() {
+  const [playing, setPlaying] = useState(true);
+  const [progress, setProgress] = useState(0.25);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => setProgress((now) => (now >= 1 ? 0 : now + 0.02)), 300);
+    return () => clearInterval(timer);
+  }, [playing]);
+  return { playing, progress, toggle: () => setPlaying((now) => !now) };
+}
+
+function SoundSet({ form }: { form: SoundForm }) {
+  const { playing, progress, toggle } = useSamplePlay();
+  const play = (
+    <ControlButton
+      variant="icon"
+      size="row"
+      emphasis={form === "soft"}
+      tooltip={playing ? "Mettre en pause" : "Reprendre"}
+      className={s.flagA}
+      onClick={toggle}
+    >
+      <PlayPauseMark playing={playing} progress={form === "ring" ? progress : undefined} />
+    </ControlButton>
+  );
+  const stop = (
+    <ControlButton variant="icon" size="row" tooltip="Arrêter" className={s.flagB}>
+      <StopMark />
+    </ControlButton>
+  );
+  if (form === "bare")
+    return (
+      <ControlGroup aria-label="Lecture">
+        {play}
+        {stop}
+      </ControlGroup>
+    );
   return (
-    <div className={s.setRow} data-icon-look="tinted">
-      <ControlButton
-        variant="icon"
-        size="row"
-        emphasis
-        tooltip={paused ? "Reprendre" : "Mettre en pause"}
-        className={s.flagA}
-        onClick={() => setPaused((now) => !now)}
-      >
-        {paused ? <PlayIcon size={iconSize.md} /> : <PauseIcon size={iconSize.md} />}
-      </ControlButton>
-      <ControlButton variant="icon" tooltip="Arrêter" className={s.flagB}>
-        <StopIcon size={iconSize.sm} />
-      </ControlButton>
+    <div className={s.setRow} data-icon-look={form === "soft" ? "tinted" : "ring"}>
+      {play}
+      {stop}
     </div>
   );
 }
@@ -535,9 +563,25 @@ export default function IconsBoard() {
 
       <Compare
         id="sound"
-        title="5. Lecture, pause et arrêt du son · appliqué"
-        where="La carte du son. Icônes au trait ; la lecture, action principale, a un cercle doux un peu plus marqué, jamais plein. « Envoyer » du tuteur suit la même règle."
-        looks={[{ name: "Appliqué", content: <SoundSet /> }]}
+        title="5. Lecture, pause et arrêt du son · à choisir"
+        where="Refait : une marque pleine et douce, aux coins arrondis. Cliquez : les deux barres de la pause se replient en triangle, et inversement. Rien ne bouge au repos."
+        looks={[
+          {
+            name: "A · cercle doux",
+            note: "La lecture dans un cercle teinté un peu plus marqué, l’arrêt à côté.",
+            content: <SoundSet form="soft" />,
+          },
+          {
+            name: "B · sans cercle",
+            note: "Dans une capsule, sans cercle au repos ; le cercle vient au survol.",
+            content: <SoundSet form="bare" />,
+          },
+          {
+            name: "C · anneau de lecture",
+            note: "Un anneau autour de la lecture montre où en est le son ; il n’avance que pendant la lecture.",
+            content: <SoundSet form="ring" />,
+          },
+        ]}
       />
 
       <Surface as="section" material="panel" padding="none" className={s.item}>

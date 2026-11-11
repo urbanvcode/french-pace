@@ -182,12 +182,17 @@ html[data-sidebar-hidden="true"] .compact-menu {
 }
 /* The circle is real liquid glass (12.21): the glass carries the shadow and rim, the button stays clear. */
 .compact-menu .compact-glass {
-  display: inline-grid;
   border-radius: var(--r-pill);
 }
-.compact-menu .compact-circle {
-  --control-tint: var(--menu-flag-a);
-  box-shadow: var(--shadow-control);
+/* The circle is the glass itself: no ring or tint of its own, the logo's initial in ink, a faint
+ * ink wash on hover. Stated strongly enough to win over the round buttons' looks and states. */
+.compact-menu .compact-glass .compact-circle.compact-circle.compact-circle {
+  --icon-fill: transparent;
+  --icon-edge: transparent;
+  --icon-ink: var(--ink);
+}
+.compact-menu .compact-glass .compact-circle.compact-circle.compact-circle:hover:not(:disabled) {
+  --icon-fill: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .compact-face {
   display: grid;

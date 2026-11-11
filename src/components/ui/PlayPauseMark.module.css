@@ -1,0 +1,75 @@
+/* Play/pause as one soft filled mark that folds from one into the other (PlayPauseMark.tsx). */
+.mark {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--icon-lg) + var(--space-1));
+  height: calc(var(--icon-lg) + var(--space-1));
+  color: inherit;
+}
+/* With the progress ring, the ring is the button's edge: no second one. */
+:global(button):has(> .mark > .ring) {
+  --icon-edge: transparent;
+}
+.glyph {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Filled, with a stroke of the same colour: the round join softens every corner. */
+.left,
+.right,
+.stop {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  transition: d var(--motion-enter) var(--motion-ease-out);
+}
+/* Pause: two bars. Play: the same two pieces, the left and right halves of a triangle. */
+[data-play-mark="pause"] .left {
+  d: path("M7 5.5 L10 5.5 L10 18.5 L7 18.5 Z");
+}
+[data-play-mark="pause"] .right {
+  d: path("M14 5.5 L17 5.5 L17 18.5 L14 18.5 Z");
+}
+[data-play-mark="play"] .left {
+  d: path("M7.5 5.2 L13 8.6 L13 15.4 L7.5 18.8 Z");
+}
+[data-play-mark="play"] .right {
+  d: path("M13 8.6 L18.5 12 L18.5 12 L13 15.4 Z");
+}
+/* How far the sound has played, around the mark, inside the button's circle. */
+.ring {
+  position: absolute;
+  inset: calc(var(--space-2) * -1 + var(--space-1) / 2);
+  width: calc(100% + var(--space-4) - var(--space-1));
+  height: calc(100% + var(--space-4) - var(--space-1));
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.track,
+.arc {
+  fill: none;
+  stroke-width: 2;
+}
+.track {
+  stroke: color-mix(in srgb, currentColor 18%, transparent);
+}
+.arc {
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--motion-slow) linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .left,
+  .right,
+  .arc {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .left,
+:global(html[data-reduced-motion="true"]) .right,
+:global(html[data-reduced-motion="true"]) .arc {
+  transition: none;
+}

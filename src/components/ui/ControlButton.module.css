@@ -57,15 +57,15 @@
   --primary-tint: var(--control-tint, var(--screen-tint));
   min-height: 44px;
   padding: 12px 18px;
-  border-color: color-mix(in srgb, var(--primary-tint) 30%, transparent);
-  background: color-mix(in srgb, var(--primary-tint) 16%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--primary-tint) 24%, transparent);
+  background: color-mix(in srgb, var(--primary-tint) 11%, var(--surface-card));
   color: color-mix(in srgb, var(--primary-tint) 78%, var(--ink));
   font-weight: 600;
   box-shadow: var(--shadow-control);
 }
 .primary:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--primary-tint) 40%, transparent);
-  background: color-mix(in srgb, var(--primary-tint) 24%, var(--surface-card));
+  background: color-mix(in srgb, var(--primary-tint) 17%, var(--surface-card));
   color: color-mix(in srgb, var(--primary-tint) 78%, var(--ink));
 }
 .control.icon {
@@ -230,11 +230,11 @@
 }
 :global(html[data-theme="dark"]) .control.primary {
   border-color: color-mix(in srgb, var(--primary-tint) 36%, transparent) !important;
-  background: color-mix(in srgb, var(--primary-tint) 20%, var(--surface-card)) !important;
+  background: color-mix(in srgb, var(--primary-tint) 14%, var(--surface-card)) !important;
   color: color-mix(in srgb, var(--primary-tint) 62%, var(--ink)) !important;
 }
 :global(html[data-theme="dark"]) .control.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary-tint) 28%, var(--surface-card)) !important;
+  background: color-mix(in srgb, var(--primary-tint) 20%, var(--surface-card)) !important;
 }
 :global(html[data-theme="dark"]) .control.quiet {
   background: transparent !important;
