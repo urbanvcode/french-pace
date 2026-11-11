@@ -14,10 +14,13 @@ export default function ReplyContainer({
   message,
   onAction,
   copyText,
+  settled = 0,
 }: {
   message: StoredMessage;
   onAction: OnTutorAction;
   copyText: string;
+  /** Parts already shown while the reply was written. */
+  settled?: number;
 }) {
   const [copied, setCopied] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -66,7 +69,7 @@ export default function ReplyContainer({
   return (
     <div className={s.reply} data-role="tutor">
       <div className={s.replyBody}>
-        <ReplyParts parts={message.parts} onAction={onAction} />
+        <ReplyParts parts={message.parts} onAction={onAction} settled={settled} />
       </div>
       <div className={s.replyTools}>
         <ControlButton

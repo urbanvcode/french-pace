@@ -3,9 +3,10 @@
 import { useEffect, useRef } from "react";
 import { ImageIcon, iconSize } from "@/components/ui/icons";
 import QuotedText from "@/components/ui/QuotedText";
+import type { ReplyDraft } from "@/lib/tutor/client";
 import type { StoredMessage } from "@/lib/tutor/request";
 import { NextChoices, usedOption } from "./NextOptions";
-import type { OnTutorAction } from "./parts/ReplyParts";
+import { ReplyParts, WritingText, type OnTutorAction } from "./parts/ReplyParts";
 import ReplyContainer from "./ReplyContainer";
 import s from "./TutorPage.module.css";
 
@@ -43,15 +44,39 @@ function Question({ text, hadImage, pending }: { text: string; hadImage?: boolea
   );
 }
 
+/**
+ * The reply while it is written: the parts finished so far, then the text still coming. Busy for a
+ * screen reader, which reads the finished reply instead of every word.
+ */
+function DraftReply({ draft, onAction }: { draft: NonNullable<ReplyDraft>; onAction: OnTutorAction }) {
+  const last = draft.parts.at(-1);
+  // Only a new card arrives; a text part was on screen already, as it was written.
+  const settled = last?.kind === "text" ? draft.parts.length : Math.max(0, draft.parts.length - 1);
+  return (
+    <div className={s.reply} data-role="tutor" data-draft aria-busy="true">
+      <div className={s.replyBody}>
+        <ReplyParts parts={draft.parts} onAction={onAction} settled={settled}>
+          {draft.writing && <WritingText text={draft.writing} />}
+        </ReplyParts>
+      </div>
+    </div>
+  );
+}
+
 export default function MessageList({
   messages,
   pending,
+  replyDraft = null,
+  shownParts = null,
   onAction,
   onSend,
   copyText,
 }: {
   messages: readonly StoredMessage[];
   pending: string;
+  /** The reply to `pending`, as far as it is written. */
+  replyDraft?: ReplyDraft;
+  shownParts?: { id: string; count: number } | null;
   onAction: OnTutorAction;
   onSend: (text: string) => void;
   copyText: (message: StoredMessage) => string;
@@ -83,7 +108,15 @@ export default function MessageList({
             <div key={turn.key} ref={markLatest(isLast)} className={s.turnPiece} data-turn>
               {turn.learner && <Question text={turn.learner.text} hadImage={turn.learner.hadImage} />}
               {turn.pending && <Question text={turn.pending} pending />}
-              {reply && <ReplyContainer message={reply} onAction={onAction} copyText={copyText(reply)} />}
+              {turn.pending && replyDraft && <DraftReply draft={replyDraft} onAction={onAction} />}
+              {reply && (
+                <ReplyContainer
+                  message={reply}
+                  onAction={onAction}
+                  copyText={copyText(reply)}
+                  settled={shownParts?.id === reply.id ? shownParts.count : 0}
+                />
+              )}
               {/* The tutor's question, answered: the answer stays ticked, the others recede. */}
               {next && used?.kind === "choice" && <NextChoices choices={next.choices} picked={used.text} onSend={onSend} />}
             </div>

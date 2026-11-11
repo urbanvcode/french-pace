@@ -16,7 +16,7 @@ import { waitLabel, waitProgress, type TurnStage, type TutorFailure } from "@/li
 import type { TurnPhase } from "./useTutorChat";
 import s from "./TutorPage.module.css";
 
-function WaitLine({ stage, onCancel }: { stage: TurnStage | null; onCancel: () => void }) {
+function WaitLine({ stage, writing, onCancel }: { stage: TurnStage | null; writing: boolean; onCancel: () => void }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -26,7 +26,7 @@ function WaitLine({ stage, onCancel }: { stage: TurnStage | null; onCancel: () =
   return (
     <div className={`${s.notice} motion-fade-in`} data-wait>
       <GeneratingLine
-        label={waitLabel(stage, seconds)}
+        label={waitLabel(stage, seconds, writing)}
         elapsed={`${seconds} s`}
         progress={waitProgress(seconds)}
         action={
@@ -57,6 +57,7 @@ function SettingsButton() {
 export function TurnNotice({
   phase,
   stage = null,
+  writing = false,
   failure,
   offline,
   openFailed,
@@ -65,13 +66,15 @@ export function TurnNotice({
 }: {
   phase: TurnPhase;
   stage?: TurnStage | null;
+  /** The reply is on screen as it is written. */
+  writing?: boolean;
   failure: TutorFailure | null;
   offline: boolean;
   openFailed: boolean;
   onCancel: () => void;
   onRetry: () => void;
 }) {
-  if (phase === "sending") return <WaitLine stage={stage} onCancel={onCancel} />;
+  if (phase === "sending") return <WaitLine stage={stage} writing={writing} onCancel={onCancel} />;
   if (offline)
     return (
       <div className={`${s.notice} ${s.noticeRow} motion-fade-in`} data-offline>

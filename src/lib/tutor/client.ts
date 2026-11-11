@@ -4,6 +4,8 @@ import { readTutorFailure, TUTOR_ERRORS, type TutorErrorBody, type TutorErrorCod
 import { LEGACY_HISTORY_KEY, LEGACY_IMPORTED_KEY } from "./legacy-history";
 import type { StoredMessage, TutorTurnReply } from "./request";
 import { TUTOR_CONTRACT_VERSION } from "./request";
+import type { TutorPart } from "./parts";
+import { TURN_STREAM_TYPE, turnStreamDecoder, type TurnStreamEvent } from "./stream-events";
 
 /** The browser's half of the contract. No component touches `fetch` for a turn directly. */
 export type TutorFailure = TutorErrorBody["error"];
@@ -30,17 +32,64 @@ const failureOf = (code: TutorErrorCode): TutorFailure => ({
   retryable: TUTOR_ERRORS[code].retryable,
 });
 
-export async function sendTutorTurn(request: TurnRequest, signal?: AbortSignal): Promise<TurnResult> {
+/** What the chat may show while a reply is written. Null: nothing yet, or what was shown is taken back. */
+export type ReplyDraft = { parts: TutorPart[]; writing: string | null } | null;
+
+function resultOf(body: unknown, status: number): TurnResult {
+  if (status >= 200 && status < 300 && (body as { tutor?: unknown } | null)?.tutor)
+    return { ok: true, reply: body as TutorTurnReply };
+  return { ok: false, failure: readTutorFailure(body, status) };
+}
+
+/**
+ * Reads a streamed turn. Its last line holds the same status and body as the plain answer, so the
+ * result is decided exactly as it is there; a stream that ends without that line failed.
+ */
+async function readTurnStream(response: Response, onDraft: (draft: ReplyDraft) => void): Promise<TurnResult> {
+  const reader = response.body!.getReader();
+  const decode = turnStreamDecoder();
+  let parts: TutorPart[] = [];
+  let done: Extract<TurnStreamEvent, { type: "done" }> | null = null;
+  const apply = (event: TurnStreamEvent) => {
+    if (event.type === "done") done = event;
+    else if (event.type === "reset") {
+      parts = [];
+      onDraft(null);
+    } else {
+      if (event.parts) parts = event.parts;
+      onDraft({ parts, writing: event.writing });
+    }
+  };
+  for (;;) {
+    const { value, done: ended } = await reader.read();
+    for (const event of decode(value, ended)) apply(event);
+    if (ended) break;
+  }
+  const last = done as Extract<TurnStreamEvent, { type: "done" }> | null;
+  return last ? resultOf(last.body, last.status) : { ok: false, failure: failureOf("service") };
+}
+
+/**
+ * One turn. With `onDraft`, the reply is asked for as a stream and shown as it is written where the
+ * connection can; the result is the same either way, and a connection that can't stream simply sends
+ * no drafts.
+ */
+export async function sendTutorTurn(
+  request: TurnRequest,
+  signal?: AbortSignal,
+  onDraft?: (draft: ReplyDraft) => void,
+): Promise<TurnResult> {
   try {
     const response = await fetch("/api/tutor", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(onDraft ? { accept: TURN_STREAM_TYPE } : {}) },
       body: JSON.stringify({ version: TUTOR_CONTRACT_VERSION, ...request }),
       signal,
     });
+    if (onDraft && response.body && (response.headers.get("content-type") ?? "").includes(TURN_STREAM_TYPE))
+      return await readTurnStream(response, onDraft);
     const body: unknown = await response.json().catch(() => null);
-    if (response.ok && (body as { tutor?: unknown } | null)?.tutor) return { ok: true, reply: body as TutorTurnReply };
-    return { ok: false, failure: readTutorFailure(body, response.status) };
+    return resultOf(body, response.status);
   } catch (error) {
     return { ok: false, failure: failureOf(error instanceof Error && error.name === "AbortError" ? "stopped" : "service") };
   }
@@ -52,10 +101,11 @@ export const waitProgress = (seconds: number) => 1 - Math.exp(-seconds / 8);
 export type TurnStage = "reply" | "check" | "rewrite" | "recheck";
 
 /** What the wait line says, from what the server reports. Nothing here says the reply is ready. */
-export function waitLabel(stage: TurnStage | null, seconds: number) {
+export function waitLabel(stage: TurnStage | null, seconds: number, writing = false) {
   if (stage === "check") return "Le tuteur vérifie son quiz";
   if (stage === "rewrite") return "Le tuteur réécrit son quiz";
   if (stage === "recheck") return "Le tuteur vérifie son nouveau quiz";
+  if (writing) return "Le tuteur écrit sa réponse";
   return seconds < 3 ? "Le tuteur lit votre message" : "Le tuteur rédige sa réponse";
 }
 
