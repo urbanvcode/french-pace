@@ -1,4 +1,10 @@
 {
+  "1.7.17+31": [
+    "Après un redémarrage, une activité interrompue propose « Réessayer » tout de suite, et une connexion coupée ou une limite d’utilisation est désormais nommée clairement.",
+    "En mode sombre, les cartes de mots et leur fond ne sont plus noirs.",
+    "Accueil : Mes progrès montre vos totaux et vos dernières séances côte à côte.",
+    "Profil : choisissez le thème et le menu compact directement depuis votre profil."
+  ],
   "1.7.17+23": [
     "Plus rapide : la liste du Planifier, le vocabulaire et les fiches de mots s’ouvrent et répondent plus vite."
   ],
