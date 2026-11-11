@@ -8,7 +8,12 @@ import type { Page } from "./fixtures";
 const AA = 4.5;
 const AA_LARGE = 3;
 
-export type Reading = { text: string; ratio: number; needs: number; size: number };
+export type Reading = {
+  text: string;
+  ratio: number;
+  needs: number;
+  size: number;
+};
 
 /** Reads every piece of text in the page against the pixels actually behind it. */
 export async function measureTextContrast(
@@ -21,8 +26,17 @@ export async function measureTextContrast(
   });
   await page.waitForTimeout(250);
   const items = await page.evaluate((scope) => {
-    const found: Array<{ text: string; rect: number[]; color: string; size: number; weight: number; opacity: number }> = [];
-    for (const root of scope.flatMap((selector) => [...document.querySelectorAll(selector)])) {
+    const found: Array<{
+      text: string;
+      rect: number[];
+      color: string;
+      size: number;
+      weight: number;
+      opacity: number;
+    }> = [];
+    for (const root of scope.flatMap((selector) => [
+      ...document.querySelectorAll(selector),
+    ])) {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const text = node.textContent?.trim();
@@ -31,7 +45,13 @@ export async function measureTextContrast(
         const range = document.createRange();
         range.selectNodeContents(node);
         const rect = range.getBoundingClientRect();
-        if (!rect.width || !rect.height || rect.top >= innerHeight || rect.bottom <= 0) continue;
+        if (
+          !rect.width ||
+          !rect.height ||
+          rect.top >= innerHeight ||
+          rect.bottom <= 0
+        )
+          continue;
         const style = getComputedStyle(parent);
         if (style.visibility === "hidden") continue;
         // Inactive controls are exempt from the contrast minimum (WCAG 1.4.3); they read as disabled (12.8).
@@ -42,21 +62,49 @@ export async function measureTextContrast(
         if (opacity === 0) continue;
         // Text kept for screen readers only (clipped to nothing, as a seek bar's label) isn't seen.
         let clipped = false;
-        for (let el: Element | null = parent; el && !clipped; el = el.parentElement) {
+        for (
+          let el: Element | null = parent;
+          el && !clipped;
+          el = el.parentElement
+        ) {
           const box = el.getBoundingClientRect();
-          clipped = getComputedStyle(el).clipPath === "inset(50%)" && box.width <= 1 && box.height <= 1;
+          clipped =
+            getComputedStyle(el).clipPath === "inset(50%)" &&
+            box.width <= 1 &&
+            box.height <= 1;
         }
         if (clipped) continue;
         // Text scrolled out of a scrolling box (a dialog's body) isn't seen there: what is drawn at
         // its place is something else, such as the dialog's foot (12.1).
         let hidden = false;
-        for (let el: Element | null = parent.parentElement; el && !hidden; el = el.parentElement) {
+        for (
+          let el: Element | null = parent.parentElement;
+          el && !hidden;
+          el = el.parentElement
+        ) {
           const overflow = getComputedStyle(el).overflowY;
           if (overflow === "visible") continue;
           const box = el.getBoundingClientRect();
           hidden = rect.bottom > box.bottom + 1 || rect.top < box.top - 1;
         }
         if (hidden) continue;
+        // The same sideways (12.22): text in a row that scrolls across (a tab bar on a phone) is not
+        // seen past its edge, and the fade at a cut edge (a mask) is the « more this way » cue, not text.
+        let cut = false;
+        for (
+          let el: Element | null = parent.parentElement;
+          el && !cut;
+          el = el.parentElement
+        ) {
+          const style = getComputedStyle(el);
+          if (style.overflowX === "visible") continue;
+          const box = el.getBoundingClientRect();
+          const fade = style.maskImage && style.maskImage !== "none" ? 32 : 0;
+          cut =
+            rect.right > box.right - fade + 1 ||
+            rect.left < box.left + fade - 1;
+        }
+        if (cut) continue;
         found.push({
           text: text.slice(0, 44),
           rect: [rect.left, rect.top, rect.width, rect.height],
@@ -74,7 +122,9 @@ export async function measureTextContrast(
       "*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; animation: none !important; transition: none !important; } svg { visibility: hidden !important; } ::selection { background: none !important; }",
   });
   await page.waitForTimeout(120);
-  const shot = (await page.screenshot({ animations: "disabled" })).toString("base64");
+  const shot = (await page.screenshot({ animations: "disabled" })).toString(
+    "base64",
+  );
   await hide.evaluate((element) => (element as Element).remove());
   return page.evaluate(
     async ({ shot, items, AA, AA_LARGE }) => {
@@ -99,7 +149,9 @@ export async function measureTextContrast(
       const light = ([r, g, b]: number[]) => {
         const channel = (value: number) => {
           const unit = value / 255;
-          return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+          return unit <= 0.04045
+            ? unit / 12.92
+            : ((unit + 0.055) / 1.055) ** 2.4;
         };
         return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
       };
@@ -112,8 +164,14 @@ export async function measureTextContrast(
         const coverage = alpha * item.opacity;
         const x = Math.max(0, Math.floor(item.rect[0]));
         const y = Math.max(0, Math.floor(item.rect[1]));
-        const width = Math.max(1, Math.min(canvas.width - x, Math.ceil(item.rect[2])));
-        const height = Math.max(1, Math.min(canvas.height - y, Math.ceil(item.rect[3])));
+        const width = Math.max(
+          1,
+          Math.min(canvas.width - x, Math.ceil(item.rect[2])),
+        );
+        const height = Math.max(
+          1,
+          Math.min(canvas.height - y, Math.ceil(item.rect[3])),
+        );
         const data = context.getImageData(x, y, width, height).data;
         let worst = Infinity;
         for (let index = 0; index < data.length; index += 4) {
@@ -125,11 +183,16 @@ export async function measureTextContrast(
           ];
           worst = Math.min(worst, ratio(ink, ground));
         }
-        const large = item.size >= 24 || (item.size >= 18.66 && item.weight >= 700);
-        return { text: item.text, ratio: +worst.toFixed(2), needs: large ? AA_LARGE : AA, size: item.size };
+        const large =
+          item.size >= 24 || (item.size >= 18.66 && item.weight >= 700);
+        return {
+          text: item.text,
+          ratio: +worst.toFixed(2),
+          needs: large ? AA_LARGE : AA,
+          size: item.size,
+        };
       });
     },
     { shot, items, AA, AA_LARGE },
   );
 }
-

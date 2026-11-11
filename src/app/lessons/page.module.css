@@ -1,0 +1,40 @@
+/* « Mes leçons » (12.22): the head leads with the title; the list below carries the rest. */
+.page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-1) var(--space-7);
+  color: var(--ink);
+}
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-1) var(--space-5);
+}
+.heroCopy {
+  min-width: 0;
+  max-width: 34rem;
+}
+.heroCopy p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.6;
+}
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-4xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.titleDot {
+  color: color-mix(in srgb, var(--aura-indigo) 60%, var(--ink));
+}
+@media (max-width: 760px) {
+  .title {
+    font-size: var(--type-3xl);
+  }
+}

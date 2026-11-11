@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { formatDuration } from "@/lib/format-duration";
 import { competencyLabels, type Competency } from "@/lib/exam-scoring";
-import type { LibraryItem } from "@/components/library/LessonLibrary";
+import type { LibraryItem } from "@/lib/library-items";
 import type { SkillLibraryItem } from "@/components/SkillLibrary";
 
 export async function getExamLibraryItems(
