@@ -175,7 +175,7 @@ export default function ShelfButtons() {
       <ShelfPiece slot="tools">
         <div ref={capsule} className={s.host} data-floating-piece data-shelf-capsule>
         <MarkLook.Provider value="drawn">
-          <span role="status" className={s.announce} data-shelf-announce>
+          <span aria-live="polite" aria-atomic="true" className={s.announce} data-shelf-announce>
             {announced}
           </span>
           <div role="group" aria-label="Notifications, messages et profil" className={s.row}>
