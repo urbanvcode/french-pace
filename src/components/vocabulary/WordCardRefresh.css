@@ -589,7 +589,7 @@ html body .word-card-modern .word-frequency-detail-value {
 .word-frequency-scale i {
   width: 4px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--line-strong);
 }
 .word-frequency-scale i[data-active="true"] {

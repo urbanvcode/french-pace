@@ -15,7 +15,7 @@
   gap: 8px;
   align-items: center;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .turns {
   display: grid;
@@ -39,11 +39,11 @@
   flex: 0 0 30px;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: var(--soft);
   color: var(--accent);
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .right .avatar {
   background: color-mix(in srgb, var(--skill-grammar) 12%, var(--paper));
@@ -53,27 +53,27 @@
   padding: 14px 16px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 4px 16px 16px;
+  border-radius: var(--r-xs) var(--r-md) var(--r-md);
   min-width: 0;
 }
 .right .bubble {
-  border-radius: 16px 4px 16px 16px;
+  border-radius: var(--r-md) var(--r-xs) var(--r-md) var(--r-md);
   background: var(--soft);
 }
 .speaker {
   display: block;
-  font-size: 10px;
+  font-size: var(--type-micro);
   color: var(--muted);
   margin-bottom: 6px;
 }
 .bubble p {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--type-lg);
   line-height: 1.85;
   overflow-wrap: anywhere;
 }
 .bubble .english {
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
   margin-top: 7px;
   line-height: 1.6;
@@ -85,7 +85,7 @@
   min-width: 54px;
   background: var(--paper);
   border: 1px dashed var(--line);
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   color: var(--ink);
   font: inherit;
   vertical-align: baseline;
@@ -107,11 +107,11 @@
   display: grid;
   gap: 8px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--soft);
 }
 .instruction {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
   margin-bottom: 4px;
 }
@@ -121,11 +121,11 @@
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: var(--paper);
   color: var(--ink);
   text-align: left;
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 .choices button:hover {
   border-color: var(--accent);
@@ -136,15 +136,15 @@
   width: 25px;
   height: 25px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
   flex-shrink: 0;
 }
 .complete {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 @media (max-width: 500px) {
   .turn {
@@ -159,7 +159,7 @@
     padding: 11px;
   }
   .bubble p {
-    font-size: 14px;
+    font-size: var(--type-md);
   }
   .avatar {
     flex-basis: 24px;
@@ -181,7 +181,7 @@
   padding: 20px 22px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 .message {
   background: var(--soft);
@@ -192,18 +192,18 @@
   gap: 6px 18px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 600;
 }
 .documentHeader small {
   margin-right: 4px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 500;
 }
 .documentTitle {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--type-lg);
   font-weight: 650;
 }
 .paragraph {

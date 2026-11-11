@@ -11,7 +11,7 @@
   width: 34px;
   height: 34px;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   color: var(--accent);
   background: var(--paper);
   cursor: pointer;
@@ -42,14 +42,14 @@
   max-width: calc(100vw - 32px);
   padding: 12px 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--paper);
   box-shadow: var(--shadow-2);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .loading {
-  animation: spin 1s linear infinite;
+  animation: spin var(--motion-spin) linear infinite;
 }
 @keyframes spin {
   to {

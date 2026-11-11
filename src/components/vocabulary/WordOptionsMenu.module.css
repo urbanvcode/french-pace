@@ -211,7 +211,7 @@
 .frequencyRow :global(.word-frequency-bars) i {
   width: 3px;
   height: 9px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--line-strong);
 }
 .frequencyBadge :global(.word-frequency-bars) i:global(.active),

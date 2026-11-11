@@ -3,7 +3,7 @@
   padding: 1px 4px !important;
   min-height: 0 !important;
   border: 0 !important;
-  border-radius: 4px !important;
+  border-radius: var(--r-xs) !important;
   font: inherit !important;
   line-height: inherit !important;
   cursor: help;
@@ -31,7 +31,7 @@
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   padding: 16px 18px;
   box-shadow: var(--shadow-3);
   white-space: normal;
@@ -48,7 +48,7 @@
   margin-bottom: 7px;
 }
 .heading > span {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -59,14 +59,14 @@
 }
 .card > strong {
   display: block;
-  font-size: 19px;
+  font-size: var(--type-xl);
   font-weight: 650;
   line-height: 1.4;
   color: var(--ink);
 }
 .card p {
   margin: 8px 0 10px;
-  font-size: 14px;
+  font-size: var(--type-md);
   line-height: 1.65;
   color: var(--muted);
 }

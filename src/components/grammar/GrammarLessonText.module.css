@@ -1,7 +1,7 @@
 .prose {
   display: grid;
   gap: 14px;
-  font-size: 16px;
+  font-size: var(--type-lg);
   line-height: 1.8;
   color: var(--ink);
 }
@@ -19,18 +19,18 @@
 }
 .prose h3 {
   margin: 12px 0 0;
-  font-size: 16px;
+  font-size: var(--type-lg);
   font-weight: 650;
 }
 .prose code {
   font: inherit;
   padding: 2px 5px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: var(--soft);
 }
 .number {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
   min-width: 20px;
   font-variant-numeric: tabular-nums;
 }
@@ -64,15 +64,15 @@
   padding: 16px 18px;
   background: var(--soft);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 15px;
+  border-radius: var(--r-sm);
+  font-size: var(--type-base);
   line-height: 1.8;
   color: var(--ink);
 }
 .syntaxSummary small {
   display: block;
   margin-bottom: 6px;
-  font-size: 10px;
+  font-size: var(--type-micro);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -97,7 +97,7 @@
 }
 .modelHeading h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 600;
   line-height: 1.6;
   color: var(--muted);
@@ -115,7 +115,7 @@
   min-width: 0;
 }
 .sentenceWords {
-  font-size: 22px;
+  font-size: var(--type-2xl);
   line-height: 1.6;
   color: var(--ink);
 }
@@ -124,7 +124,7 @@
   font-weight: 650;
 }
 .sentenceRole {
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.6;
   color: var(--muted);
 }
@@ -144,25 +144,25 @@
 }
 .legacyModel h4 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 .pattern {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  font-size: 18px;
+  font-size: var(--type-xl);
   line-height: 1.8;
 }
 .slot {
   padding: 4px 9px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   background: var(--soft);
 }
 .plus {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 .prose :global(.interactive-text-container),
 .pattern :global(.interactive-text-container) {
@@ -172,10 +172,10 @@
 }
 @media (max-width: 600px) {
   .prose {
-    font-size: 15px;
+    font-size: var(--type-base);
   }
   .sentenceWords {
-    font-size: 19px;
+    font-size: var(--type-xl);
   }
   .sentenceAnatomy {
     gap: 14px;
@@ -184,6 +184,6 @@
     align-items: start;
   }
   .pattern {
-    font-size: 16px;
+    font-size: var(--type-lg);
   }
 }

@@ -11,11 +11,11 @@
   color: var(--ink);
   background: var(--stage-bg);
   border: 1px solid color-mix(in srgb, var(--stage-ink) 15%, transparent);
-  border-radius: 28px;
+  border-radius: var(--r-xl);
   overflow: hidden;
   outline: none;
   box-shadow: var(--shadow-3);
-  animation: appear 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: appear var(--motion-emphasis) cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .header {
   position: relative;
@@ -38,7 +38,7 @@
   width: min(350px, calc(100vw - 28px));
   padding: 21px;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--r-lg);
   color: var(--ink);
   background: color-mix(in srgb, var(--stage-paper) 96%, transparent);
   box-shadow: var(--shadow-3);
@@ -48,12 +48,12 @@
 }
 .soundSettings h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--type-lg);
   font-weight: 500;
   letter-spacing: -0.025em;
 }
 .soundSettings p {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
   line-height: 1.7;
   margin: 10px 0 16px;
@@ -65,7 +65,7 @@
 .soundSettings button {
   flex: 1;
   padding-inline: 10px;
-  font-size: 10px;
+  font-size: var(--type-micro);
 }
 .soundSettings > div > button[aria-pressed="true"],
 :global(html[data-theme="dark"])
@@ -80,7 +80,7 @@
   grid-template-columns: 1fr auto;
   gap: 14px;
   margin: 20px 0 15px;
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .soundSettings label > span {
   color: var(--muted);
@@ -97,25 +97,25 @@
 }
 .soundSettings small {
   color: var(--muted);
-  font-size: 9px;
+  font-size: var(--type-micro);
   line-height: 1.8;
   display: block;
 }
 .signatureDot {
   color: var(--stage-accent);
   display: inline-block;
-  animation: signatureDot 1.8s ease both;
+  animation: signatureDot var(--motion-loop) ease both;
 }
 .screen[data-signature="true"] .anchorIntro h2 {
-  font-size: clamp(45px, 6.5vw, 85px);
-  animation: signatureTitle 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  font-size: clamp(var(--type-5xl), 6.5vw, var(--type-7xl));
+  animation: signatureTitle var(--motion-loop) cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .screen[data-signature="true"] .studioLines {
   animation: signatureLines 4s ease-out both;
 }
 .openingCaption {
   color: var(--muted);
-  font-size: 13px !important;
+  font-size: var(--type-sm) !important;
   letter-spacing: 0.025em !important;
 }
 .endScreen {
@@ -125,13 +125,13 @@
   padding: 10px 0;
 }
 .endScreen > span {
-  font-size: 9px;
+  font-size: var(--type-micro);
   text-transform: uppercase;
   letter-spacing: 0.18em;
   color: var(--stage-accent);
 }
 .endScreen h2 {
-  font-size: clamp(25px, 3vw, 40px);
+  font-size: clamp(var(--type-3xl), 3vw, var(--type-5xl));
   line-height: 1.1;
   letter-spacing: -0.045em;
   font-weight: 400;
@@ -140,7 +140,7 @@
 }
 .endScreen > p {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
   line-height: 1.7;
 }
 .endActions {
@@ -152,7 +152,7 @@
 .endActions button {
   min-height: 38px;
   padding: 9px 13px;
-  font-size: 10px;
+  font-size: var(--type-micro);
 }
 .endStories {
   display: grid;
@@ -166,11 +166,11 @@
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: color-mix(in srgb, var(--stage-ink) 2%, transparent);
   color: var(--ink);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--type-xxs);
   font-weight: 400;
 }
 .endStories > button:hover {
@@ -185,7 +185,7 @@
 }
 .endStories small {
   display: block;
-  font-size: 8px;
+  font-size: var(--type-micro);
   color: var(--muted);
   margin-top: 5px;
 }
@@ -230,28 +230,28 @@
   color: var(--stage-accent);
 }
 .brand > span {
-  font-size: 15px;
+  font-size: var(--type-base);
   font-weight: 600;
   letter-spacing: -0.045em;
 }
 .brand > span > span {
   display: block;
-  font-size: 8px;
+  font-size: var(--type-micro);
   letter-spacing: 0.2em;
   margin-top: 3px;
   color: var(--muted);
 }
 .brand b {
   align-self: flex-start;
-  font-size: 7px;
+  font-size: var(--type-micro);
   border: 1px solid var(--line);
   padding: 3px 4px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-weight: 500;
 }
 .header time {
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-micro);
   margin-left: auto;
 }
 .header > button {
@@ -284,7 +284,7 @@
   width: 110%;
   height: 110%;
   border: 1px solid color-mix(in srgb, var(--stage-accent) 7%, transparent);
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   left: -48%;
   top: 30%;
   transform: rotate(-25deg);
@@ -304,7 +304,7 @@
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 8px;
+  font-size: var(--type-micro);
   text-transform: uppercase;
   letter-spacing: 0.13em;
   color: var(--muted);
@@ -312,12 +312,12 @@
 .status > span {
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: var(--stage-accent);
 }
 .broadcast[data-playing="true"] .status > span {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--stage-accent) 8%, transparent);
-  animation: pulse 2s ease infinite;
+  animation: pulse var(--motion-moment) ease infinite;
 }
 .presenter {
   display: flex;
@@ -336,7 +336,7 @@
   flex: 1;
   min-height: 0;
   margin-bottom: -18px;
-  animation: settle 2s ease-in-out infinite alternate;
+  animation: settle var(--motion-moment) ease-in-out infinite alternate;
 }
 .portrait > svg {
   width: 100%;
@@ -355,7 +355,7 @@
   width: 100%;
   flex-shrink: 0;
   background: linear-gradient(120deg, var(--stage-soft), var(--stage-paper));
-  border-radius: 50% 45% 10px 10px / 12% 12% 10px 10px;
+  border-radius: var(--r-circle) 45% var(--r-sm) var(--r-sm) / 12% 12% var(--r-sm) var(--r-sm);
   border-top: 3px solid color-mix(in srgb, var(--stage-accent) 56%, transparent);
   box-shadow: var(--shadow-3);
   display: flex;
@@ -363,7 +363,7 @@
   justify-content: center;
   align-items: center;
   color: var(--stage-muted);
-  font-size: 8px;
+  font-size: var(--type-micro);
   letter-spacing: 0.2em;
 }
 .desk > svg {
@@ -379,11 +379,11 @@
   gap: 4px;
 }
 .presenterName > span {
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 500;
 }
 .presenterName small {
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--muted);
 }
 .wave {
@@ -399,19 +399,19 @@
   height: 3px;
   width: 2px;
   background: var(--stage-accent);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 .wave[data-speaking="true"] i {
-  animation: wave 680ms ease-in-out infinite alternate;
+  animation: wave var(--motion-slow-reveal) ease-in-out infinite alternate;
 }
 .report {
   position: relative;
   min-height: 0;
   border: 1px solid color-mix(in srgb, var(--stage-ink) 9%, transparent);
-  border-radius: 17px;
+  border-radius: var(--r-md);
   overflow: hidden;
   background: var(--stage-paper);
-  animation: reportIn 430ms ease both;
+  animation: reportIn var(--motion-emphasis) ease both;
   box-shadow: var(--shadow-3);
 }
 .image {
@@ -448,7 +448,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 8px;
+  font-size: var(--type-micro);
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
@@ -456,7 +456,7 @@
   padding: 6px 9px;
   background: color-mix(in srgb, var(--stage-bg) 80%, transparent);
   border: 1px solid color-mix(in srgb, var(--stage-ink) 13%, transparent);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
 }
 .titleVisual {
   position: absolute;
@@ -476,12 +476,12 @@
   height: 32px;
 }
 .titleVisual > span {
-  font-size: clamp(20px, 2.5vw, 35px);
+  font-size: clamp(var(--type-xl), 2.5vw, var(--type-4xl));
   font-weight: 400;
   letter-spacing: -0.055em;
 }
 .titleVisual > small {
-  font-size: 7px;
+  font-size: var(--type-micro);
   letter-spacing: 0.2em;
   color: var(--muted);
 }
@@ -490,7 +490,7 @@
   width: 330px;
   height: 330px;
   border: 1px solid color-mix(in srgb, var(--stage-accent) 9%, transparent);
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   transform: rotateX(65deg) rotate(-25deg);
   box-shadow:
     0 0 0 35px color-mix(in srgb, var(--stage-accent) 2%, transparent),
@@ -508,7 +508,7 @@
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 8px;
+  font-size: var(--type-micro);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--stage-accent);
@@ -517,7 +517,7 @@
   color: var(--stage-accent) !important;
 }
 .lowerThird h2 {
-  font-size: clamp(21px, 2.8vw, 37px);
+  font-size: clamp(var(--type-2xl), 2.8vw, var(--type-4xl));
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.045em;
@@ -530,7 +530,7 @@
   gap: 5px;
   align-items: center;
   margin-top: 13px;
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--stage-muted);
 }
 .lowerThird a:hover {
@@ -548,16 +548,16 @@
 .captions p {
   margin: 0;
   text-align: center;
-  font-size: clamp(16px, 1.65vw, 23px);
+  font-size: clamp(var(--type-lg), 1.65vw, var(--type-2xl));
   line-height: 1.65;
   font-weight: 400;
   letter-spacing: -0.02em;
   max-width: 930px;
-  animation: captionIn 160ms ease;
+  animation: captionIn var(--motion-base) ease;
 }
 .captions span {
   color: var(--stage-muted);
-  transition: color 120ms;
+  transition: color var(--motion-fast);
 }
 .captions span[data-current="true"] {
   color: var(--stage-ink);
@@ -600,7 +600,7 @@
 .progress > span {
   color: var(--muted);
   white-space: nowrap;
-  font-size: 9px;
+  font-size: var(--type-micro);
   font-variant-numeric: tabular-nums;
 }
 .progress input {
@@ -617,14 +617,14 @@
   flex: 1;
   height: 3px;
   background: color-mix(in srgb, var(--stage-ink) 9%, transparent);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 .progress [role="progressbar"] > span {
   height: 100%;
   background: var(--stage-accent);
   display: block;
-  transition: width 150ms linear;
+  transition: width var(--motion-exit) linear;
 }
 .chapters {
   margin-top: 14px;
@@ -634,7 +634,7 @@
   padding-bottom: 4px;
 }
 .chapters > button {
-  font-size: 9px;
+  font-size: var(--type-micro);
   font-weight: 400;
   min-height: 34px;
   padding: 7px 11px;
@@ -650,7 +650,7 @@
   display: inline-block;
   margin-right: 8px;
   color: var(--stage-accent);
-  font-size: 8px;
+  font-size: var(--type-micro);
 }
 .broadcast .chapters > button[aria-pressed="true"],
 :global(html[data-theme="dark"]) .broadcast .chapters > button[aria-pressed="true"] {
@@ -659,7 +659,7 @@
   border-color: color-mix(in srgb, var(--stage-accent) 31%, transparent) !important;
 }
 .error {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: color-mix(in srgb, var(--stage-ink) 80%, var(--aura-rose));
   margin: 0 0 12px;
 }
@@ -678,13 +678,13 @@
   padding-bottom: 25px;
 }
 .anchorIntro > span {
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--stage-accent);
   text-transform: uppercase;
   letter-spacing: 0.18em;
 }
 .anchorIntro h2 {
-  font-size: clamp(24px, 3.5vw, 45px);
+  font-size: clamp(var(--type-2xl), 3.5vw, var(--type-5xl));
   line-height: 1.15;
   font-weight: 400;
   letter-spacing: -0.045em;
@@ -693,7 +693,7 @@
   text-wrap: balance;
 }
 .anchorIntro p {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
 }
 .broadcast[data-playing="false"] .portrait,
@@ -785,14 +785,14 @@
     padding: 18px;
   }
   .lowerThird h2 {
-    font-size: 24px;
+    font-size: var(--type-2xl);
   }
   .titleVisual {
     padding-bottom: 150px;
     gap: 10px;
   }
   .titleVisual > span {
-    font-size: 22px;
+    font-size: var(--type-2xl);
   }
   .captions {
     padding-inline: 6%;
@@ -819,10 +819,10 @@
     display: none;
   }
   .presenterName > span {
-    font-size: 11px;
+    font-size: var(--type-xxs);
   }
   .presenterName small {
-    font-size: 8px;
+    font-size: var(--type-micro);
   }
   .wave {
     position: static;
@@ -849,7 +849,7 @@
     display: none;
   }
   .endScreen h2 {
-    font-size: 29px;
+    font-size: var(--type-3xl);
   }
   .endStories > button {
     padding: 10px 12px;
@@ -886,21 +886,21 @@
     padding: 7px 10px 0;
   }
   .screen[data-presenter-only="true"] .presenterName > span {
-    font-size: 10px;
+    font-size: var(--type-micro);
   }
   .anchorIntro {
     text-align: center;
     padding: 0;
   }
   .anchorIntro h2 {
-    font-size: 20px;
+    font-size: var(--type-xl);
     margin: 9px 0;
   }
   .anchorIntro p {
     display: none;
   }
   .broadcast {
-    border-radius: 22px;
+    border-radius: var(--r-lg);
   }
   .screen {
     display: block;
@@ -910,7 +910,7 @@
   .report {
     height: 100%;
     min-height: 250px;
-    border-radius: 13px;
+    border-radius: var(--r-md);
   }
   .presenter {
     z-index: 2;
@@ -921,7 +921,7 @@
     height: auto;
     background: color-mix(in srgb, var(--stage-paper) 90%, transparent);
     border: 1px solid color-mix(in srgb, var(--stage-ink) 13%, transparent);
-    border-radius: 12px;
+    border-radius: var(--r-sm);
     overflow: hidden;
   }
   .portrait {
@@ -944,7 +944,7 @@
     text-align: center;
   }
   .presenterName > span {
-    font-size: 8px;
+    font-size: var(--type-micro);
   }
   .presenterName small,
   .wave {
@@ -954,7 +954,7 @@
     top: 14px;
     left: 13px;
     right: 113px;
-    font-size: 7px;
+    font-size: var(--type-micro);
     flex-wrap: wrap;
   }
   .reportMeta > span:last-child {
@@ -970,29 +970,29 @@
     height: 24px;
   }
   .titleVisual > span {
-    font-size: 19px;
+    font-size: var(--type-xl);
   }
   .titleVisual small {
-    font-size: 6px;
+    font-size: var(--type-micro);
   }
   .lowerThird {
     padding: 16px;
   }
   .lowerThird h2 {
-    font-size: 22px;
+    font-size: var(--type-2xl);
   }
   .lowerThird a {
     margin-top: 9px;
   }
   .category {
-    font-size: 7px;
+    font-size: var(--type-micro);
   }
   .captions {
     min-height: 105px;
     padding: 12px 20px;
   }
   .captions p {
-    font-size: 16px;
+    font-size: var(--type-lg);
   }
   .chapters {
     margin-top: 10px;
@@ -1010,7 +1010,7 @@
     min-height: 170px;
   }
   .lowerThird h2 {
-    font-size: 25px;
+    font-size: var(--type-3xl);
   }
   .titleVisual {
     padding-bottom: 100px;
@@ -1041,7 +1041,7 @@
     min-height: 85px;
   }
   .captions p {
-    font-size: 14px;
+    font-size: var(--type-md);
   }
   .presenter {
     top: 47px;
@@ -1052,7 +1052,7 @@
     height: 68px;
   }
   .lowerThird h2 {
-    font-size: 19px;
+    font-size: var(--type-xl);
   }
   .lowerThird {
     padding: 13px;

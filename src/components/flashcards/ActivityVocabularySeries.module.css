@@ -1,7 +1,7 @@
 .series {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 .header {
   display: flex;
@@ -16,12 +16,12 @@
   min-width: 0;
 }
 .heading strong {
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .heading strong small {
   margin-left: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
   font-weight: 500;
 }
 .heading > span {
@@ -29,7 +29,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .mark {
   flex-shrink: 0;
@@ -44,7 +44,7 @@
   height: 32px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--skill);
   cursor: pointer;
@@ -93,7 +93,7 @@
   flex: 1;
 }
 .copy strong {
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 550;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -102,16 +102,16 @@
 .series .copy small,
 .series .footer small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
   line-height: 1.45;
 }
 :global(html:is([data-text-size="large"], [data-text-size="largest"])) .copy small,
 :global(html:is([data-text-size="large"], [data-text-size="largest"])) .footer small,
 :global(html:is([data-text-size="large"], [data-text-size="largest"])) .heading strong small {
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 :global(html:is([data-text-size="large"], [data-text-size="largest"])) .copy strong {
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .search {
   display: flex;
@@ -128,7 +128,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .footer {
   display: flex;
@@ -145,5 +145,5 @@
   padding: 10px 12px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }

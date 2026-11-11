@@ -15,7 +15,7 @@
   width: 40px;
   height: 40px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--paper);
   color: var(--ink);
   cursor: pointer;
@@ -49,7 +49,7 @@
   width: 27px;
   height: 30px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   background: transparent;
   color: var(--muted);
   padding: 0;
@@ -62,12 +62,12 @@
   background: var(--soft);
 }
 .count {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .panel {
-  animation: enter 0.16s ease-out;
+  animation: enter var(--motion-base) ease-out;
 }
 @keyframes enter {
   from {

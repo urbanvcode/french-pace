@@ -3,7 +3,7 @@
   margin-top: 18px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
 }
 .picker header {
   display: flex;
@@ -12,23 +12,23 @@
   gap: 16px;
 }
 .picker header > div > span {
-  font-size: 10px;
+  font-size: var(--type-micro);
   letter-spacing: 0.1em;
   color: var(--muted);
 }
 .picker h3 {
   margin: 6px 0;
-  font-size: 17px;
+  font-size: var(--type-lg);
 }
 .picker header p {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
   line-height: 1.6;
 }
 .picker header b {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 500;
   color: var(--muted);
 }
@@ -39,7 +39,7 @@
   padding: 10px 12px;
   margin: 18px 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   color: var(--muted);
 }
 .search input {
@@ -68,7 +68,7 @@
   width: 100%;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   text-align: left;
   background: var(--paper);
   color: var(--ink);
@@ -88,7 +88,7 @@
   place-items: center;
   flex: 0 0 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--surface-alt, var(--surface-page));
   color: var(--accent, var(--action));
 }
@@ -99,7 +99,7 @@
   flex: 1;
 }
 .copy strong {
-  font-size: 13px;
+  font-size: var(--type-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -108,10 +108,10 @@
   flex-wrap: wrap;
   gap: 6px 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .copy small {
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -129,7 +129,7 @@
 }
 .picker footer {
   margin-top: 18px;
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .picker footer button {
@@ -138,13 +138,13 @@
   width: 32px;
   height: 32px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-xs);
   background: var(--paper);
   color: var(--ink);
 }
 .empty {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 @media (max-width: 700px) {
   .grid {

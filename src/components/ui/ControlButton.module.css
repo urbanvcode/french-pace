@@ -16,10 +16,10 @@
   line-height: 1.5;
   cursor: pointer;
   transition:
-    background 160ms,
-    border-color 160ms,
-    box-shadow 160ms,
-    transform 160ms;
+    background var(--motion-base),
+    border-color var(--motion-base),
+    box-shadow var(--motion-base),
+    transform var(--motion-base);
 }
 .control svg {
   flex-shrink: 0;

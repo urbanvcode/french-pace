@@ -2,7 +2,7 @@
   margin: 20px 0;
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--soft);
   color: var(--action);
 }
@@ -13,10 +13,10 @@
 }
 .heading strong {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 .percent {
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
 }
 .bar {
@@ -25,7 +25,7 @@
   height: 8px;
   margin: 14px 0 10px;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   overflow: hidden;
   appearance: none;
   background: var(--line);
@@ -33,16 +33,16 @@
 }
 .bar::-webkit-progress-bar {
   background: var(--line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
 }
 .bar::-webkit-progress-value {
   background: var(--action-tone);
-  border-radius: 99px;
-  transition: width 0.3s ease;
+  border-radius: var(--r-pill);
+  transition: width var(--motion-slow) ease;
 }
 .bar::-moz-progress-bar {
   background: var(--action-tone);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
 }
 .bar:indeterminate {
   background: linear-gradient(
@@ -52,24 +52,24 @@
     var(--line) 80%
   );
   background-size: 200% 100%;
-  animation: loading 1.6s ease-in-out infinite;
+  animation: loading var(--motion-loop) ease-in-out infinite;
 }
 .bar:indeterminate::-webkit-progress-bar {
   background: transparent;
 }
 .panel p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .panel small {
   display: block;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .spinner {
   flex-shrink: 0;
-  animation: spin 1s linear infinite;
+  animation: spin var(--motion-spin) linear infinite;
 }
 @keyframes spin {
   to {

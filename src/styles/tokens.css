@@ -128,6 +128,8 @@
   --stage-accent: #c4b4e1;
 
   /* Type scale. Rebuilt screens and shared components use these, not pixel values. */
+  /* Counts and badges inside a small mark (14.0: the 8 to 10px sizes screens had hardcoded). */
+  --type-micro: 10px;
   --type-xxs: 11px;
   --type-xs: 12px;
   --type-sm: 13px;
