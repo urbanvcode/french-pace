@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+26 — 2026-11-11 · Development
+
+- In dark mode, an open word card no longer turns the page behind it solid dark: the soft frosted backdrop shows again, as in light mode.
+
 ## 1.7.17+25 — 2026-11-11 · Development
 
 - In dark mode, the Vocabulaire word cards no longer sit inside a dark rectangle: the page's colour shows between them again.
