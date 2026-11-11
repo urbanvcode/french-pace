@@ -91,6 +91,8 @@ import ControlButton from "@/components/ui/ControlButton";
 import Badge from "@/components/ui/Badge";
 import AnimatedWord from "@/components/ui/AnimatedWord";
 import SoundBars from "@/components/ui/SoundBars";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
 import {
   CheckMeaningIcon,
   CloseIcon,
@@ -2117,7 +2119,9 @@ export default function InteractiveText({
                     data-word-action="audio"
                     onClick={() => speakWord(menuQuantity.spoken)}
                   >
-                    {speaking ? <SoundBars /> : <ListenIcon size={iconSize.md} />}
+                    <IconMark tint={wordActionTone.audio}>
+                      {speaking ? <SoundBars /> : <ListenIcon size={iconSize.md} />}
+                    </IconMark>
                     <span>Écouter {menuQuantity.spoken}</span>
                   </SurfaceButton>
                 </div>
@@ -2197,6 +2201,11 @@ export default function InteractiveText({
                           aria-label="Écouter"
                           tinted
                           className={wordMenuStyles.titleAudio}
+                          style={
+                            {
+                              "--control-tint": wordActionTone.audio,
+                            } as React.CSSProperties
+                          }
                           data-word-action="audio"
                           data-speaking={speaking || undefined}
                           disabled={language === "en" && !meaning?.french}
@@ -2505,7 +2514,9 @@ export default function InteractiveText({
                         setMatches([]);
                       }}
                     >
-                      <WordIcon size={iconSize.md} />
+                      <IconMark tint={wordActionTone.card}>
+                        <WordIcon size={iconSize.md} />
+                      </IconMark>
                       <span>
                         {item.french} · {item.partOfSpeech} · {item.english}
                       </span>
@@ -2523,7 +2534,9 @@ export default function InteractiveText({
                       )
                     }
                   >
-                    {speaking ? <SoundBars /> : <ListenIcon size={iconSize.md} />}
+                    <IconMark tint={wordActionTone.audio}>
+                      {speaking ? <SoundBars /> : <ListenIcon size={iconSize.md} />}
+                    </IconMark>
                     <span>Écouter</span>
                   </SurfaceButton>
                   {!checking && !hasSavedCard && language === "fr" && (
@@ -2588,7 +2601,9 @@ export default function InteractiveText({
                           setMenu(null);
                         }}
                       >
-                        <WordCardIcon size={iconSize.md} />
+                        <IconMark tint={wordActionTone.card}>
+                          <WordCardIcon size={iconSize.md} />
+                        </IconMark>
                         <span>Ouvrir la fiche</span>
                       </SurfaceButton>
                       {showVocabularyLink ? (
@@ -2599,7 +2614,9 @@ export default function InteractiveText({
                             meaning.id,
                           )}`}
                         >
-                          <GoIcon size={iconSize.md} />
+                          <IconMark tint={wordActionTone.consult}>
+                            <GoIcon size={iconSize.md} />
+                          </IconMark>
                           <span>Consulter la fiche</span>
                         </SurfaceButton>
                       ) : (
@@ -2608,7 +2625,9 @@ export default function InteractiveText({
                           data-word-action="secondary"
                           onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                         >
+                          <IconMark tint={wordActionTone.tutor}>
                           <AiIcon size={iconSize.md} />
+                        </IconMark>
                           <span>Demander au tuteur</span>
                         </SurfaceButton>
                       )}
@@ -2618,7 +2637,9 @@ export default function InteractiveText({
                           data-word-action="secondary"
                           onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                         >
+                          <IconMark tint={wordActionTone.tutor}>
                           <AiIcon size={iconSize.md} />
+                        </IconMark>
                           <span>Demander au tuteur</span>
                         </SurfaceButton>
                       )}
@@ -2664,7 +2685,9 @@ export default function InteractiveText({
                         data-word-action="secondary"
                         onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                       >
-                        <AiIcon size={iconSize.md} />
+                        <IconMark tint={wordActionTone.tutor}>
+                          <AiIcon size={iconSize.md} />
+                        </IconMark>
                         <span>Demander au tuteur</span>
                       </SurfaceButton>
                     </>

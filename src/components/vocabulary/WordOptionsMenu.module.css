@@ -383,13 +383,6 @@
 .actions > :is(button, a):not(:global(.word-collection-action)):is(:hover, :focus-visible) {
   background: var(--card-fill);
 }
-.actions > :is(button, a):not(:global(.word-collection-action)) > svg {
-  flex-shrink: 0;
-  color: var(--ink-muted);
-}
-.actions > [data-word-action="audio"] > svg {
-  color: color-mix(in srgb, var(--card-tint) 75%, var(--ink));
-}
 .actions > [data-word-action="secondary"] {
   min-height: 34px;
   color: var(--ink-muted);
@@ -432,10 +425,7 @@
   > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"], [data-word-match]):is(:hover, :focus-visible) {
   background: var(--card-fill-strong);
 }
-.menu[data-style="focus"] .actions > [data-word-action="verify"]:disabled > svg {
-  color: color-mix(in srgb, var(--card-tint) 75%, var(--ink));
-}
-/* Tiles: a round icon over its name. The circle is the icon's own padding, so it never clips. */
+/* Tiles: a round coloured mark over its name, the compact menu's look at its size. */
 .menu[data-style="focus"]
   .actions
   > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]) {
@@ -459,17 +449,10 @@
 .menu[data-style="focus"]
   .actions
   > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"])
-  > svg {
-  box-sizing: content-box;
-  width: var(--icon-md);
-  height: var(--icon-md);
-  padding: var(--space-3);
-  border-radius: var(--r-circle);
-  background: var(--card-fill);
-  color: var(--ink);
-  transition:
-    background var(--motion-fast) var(--motion-ease),
-    transform var(--motion-fast) var(--motion-ease);
+  > [data-icon-mark] {
+  width: calc(var(--icon-xl) + var(--space-3));
+  height: calc(var(--icon-xl) + var(--space-3));
+  box-shadow: var(--shadow-control);
 }
 .menu[data-style="focus"]
   .actions
@@ -480,8 +463,7 @@
 .menu[data-style="focus"]
   .actions
   > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible)
-  > svg {
-  background: var(--card-fill-strong);
+  > [data-icon-mark] {
   transform: translateY(calc(-1 * var(--motion-lift)));
 }
 /* « Ajouter »: the card's own action, tinted with the host's colour, never charcoal. */

@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
 import {
   AiIcon,
   InSentenceIcon,
@@ -52,7 +54,9 @@ export default function WordContextHelp({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        <Icon size={iconSize.md} />
+        <IconMark tint={wordActionTone[action]}>
+          <Icon size={iconSize.md} />
+        </IconMark>
         <span>{label}</span>
         {action === "context" && (
           <MoreIcon size={iconSize.sm} className={s.chevron} aria-hidden="true" />

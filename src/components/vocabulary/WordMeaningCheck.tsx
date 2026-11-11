@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
 import { CheckMeaningIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
 import { ContextCheckError, hoverContextMeaning } from "@/lib/hover-context";
 import { invalidateHoverLookups } from "@/lib/hover-lookup-cache";
@@ -64,11 +66,13 @@ export default function WordMeaningCheck({
         title="Demander à l’IA une nouvelle vérification du mot et de son sens dans cette phrase"
         onClick={() => void check()}
       >
-        {busy ? (
-          <LoadingIcon size={iconSize.md} className="spin" />
-        ) : (
-          <CheckMeaningIcon size={iconSize.md} />
-        )}
+        <IconMark tint={wordActionTone.verify}>
+          {busy ? (
+            <LoadingIcon size={iconSize.md} className="spin" />
+          ) : (
+            <CheckMeaningIcon size={iconSize.md} />
+          )}
+        </IconMark>
         <span>
           {busy ? "Vérification…" : "Vérifier le sens dans cette phrase"}
         </span>
