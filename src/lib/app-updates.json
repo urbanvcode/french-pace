@@ -1,4 +1,7 @@
 {
+  "1.7.17+19": [
+    "Notifications et générations se regroupent, se retirent d'un clic et s'ouvrent en fenêtre compacte ou en grand panneau."
+  ],
   "1.7.17+18": [
     "Nouveaux boutons : icônes au trait en couleur sur cercles blancs, rangée du bas redessinée, lecture/pause repensée. Réglage « Boutons ronds »."
   ],
