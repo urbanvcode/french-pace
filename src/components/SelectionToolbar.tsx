@@ -14,6 +14,8 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
 import t from "@/components/ui/Type.module.css";
 import { contextTitle, openTutor } from "@/lib/tutor/open";
 import { playFrenchAudio } from "@/lib/audioSettings";
@@ -249,7 +251,7 @@ export default function SelectionToolbar() {
   return createPortal(
     <div
       key={selection.id}
-      className={`selection-tutor-popover ${s.popover} motion-fade-in`}
+      className={`selection-tutor-popover ${s.popover}`}
       popover="manual"
       ref={popoverRef}
       onMouseDown={(event) => {
@@ -259,7 +261,7 @@ export default function SelectionToolbar() {
       style={{ inset: "auto", margin: 0 }}
     >
       <ControlGroup
-        className={s.capsule}
+        className={`${s.capsule} material-popover`}
         role="toolbar"
         aria-label="Actions pour le texte sélectionné"
       >
@@ -267,8 +269,13 @@ export default function SelectionToolbar() {
           variant="quiet"
           size="row"
           data-action="audio"
+          style={{ "--action-tint": wordActionTone.audio } as React.CSSProperties}
           aria-label="Écouter"
-          icon={<ListenIcon size={iconSize.md} />}
+          icon={
+            <IconMark tint={wordActionTone.audio} size="bare">
+              <ListenIcon size={iconSize.md} />
+            </IconMark>
+          }
           onClick={() => {
             void playFrenchAudio(selection.text, { source: { title: "Votre sélection" } });
             dismiss();
@@ -280,8 +287,13 @@ export default function SelectionToolbar() {
           variant="quiet"
           size="row"
           data-action="explain"
+          style={{ "--action-tint": wordActionTone.explain } as React.CSSProperties}
           aria-label="Expliquer"
-          icon={<AiIcon size={iconSize.md} />}
+          icon={
+            <IconMark tint={wordActionTone.explain} size="bare">
+              <AiIcon size={iconSize.md} />
+            </IconMark>
+          }
           onClick={() =>
             setHelpAction(/\s/u.test(selection.text) ? "simplify" : "explain")
           }
@@ -292,15 +304,18 @@ export default function SelectionToolbar() {
           variant="quiet"
           size="row"
           data-action="translate"
+          style={{ "--action-tint": wordActionTone.translate } as React.CSSProperties}
           aria-label={translating ? "Traduction en cours" : "Traduire"}
           aria-expanded={!!translation}
           disabled={translating}
           icon={
-            translating ? (
-              <LoadingIcon size={iconSize.md} className="spin" />
-            ) : (
-              <TranslateIcon size={iconSize.md} />
-            )
+            <IconMark tint={wordActionTone.translate} size="bare">
+              {translating ? (
+                <LoadingIcon size={iconSize.md} className="spin" />
+              ) : (
+                <TranslateIcon size={iconSize.md} />
+              )}
+            </IconMark>
           }
           onClick={() => void translate()}
         >
@@ -328,14 +343,19 @@ export default function SelectionToolbar() {
       {more && (
         <ControlGroup
           id={extraId}
-          className={`${s.capsule} motion-fade-in`}
+          className={`${s.capsule} material-popover`}
           aria-label="Autres actions de sélection"
         >
           <ControlButton
             variant="quiet"
             size="row"
             data-action="grammar"
-            icon={<AnalyseIcon size={iconSize.md} />}
+          style={{ "--action-tint": wordActionTone.grammar } as React.CSSProperties}
+            icon={
+              <IconMark tint={wordActionTone.grammar} size="bare">
+                <AnalyseIcon size={iconSize.md} />
+              </IconMark>
+            }
             onClick={() => setHelpAction("grammar")}
           >
             Grammaire
@@ -344,7 +364,11 @@ export default function SelectionToolbar() {
             variant="quiet"
             size="row"
             data-action="copy"
-            icon={<CopyIcon size={iconSize.md} />}
+            icon={
+              <IconMark size="bare">
+                <CopyIcon size={iconSize.md} />
+              </IconMark>
+            }
             onClick={copy}
           >
             Copier
@@ -354,7 +378,12 @@ export default function SelectionToolbar() {
               variant="quiet"
               size="row"
               data-action="tutor"
-              icon={<ConversationIcon size={iconSize.md} />}
+          style={{ "--action-tint": wordActionTone.tutor } as React.CSSProperties}
+              icon={
+                <IconMark tint={wordActionTone.tutor} size="bare">
+                  <ConversationIcon size={iconSize.md} />
+                </IconMark>
+              }
               onClick={() => {
                 openTutor({
                   context: {
@@ -374,11 +403,16 @@ export default function SelectionToolbar() {
       )}
       {(translation || translating) && (
         <div
-          className={`selection-quick-translation ${s.translation} motion-fade-in`}
+          className={`selection-quick-translation ${s.translation} material-popover`}
           role="status"
           aria-busy={translating}
         >
-          <span className={t.label}>Traduction rapide</span>
+          <span className={s.translationLabel}>
+            <IconMark tint={wordActionTone.translate} size="bare">
+              <TranslateIcon size={iconSize.sm} />
+            </IconMark>
+            Traduction rapide
+          </span>
           {translation ? (
             <span className={t.body}>{translation}</span>
           ) : (

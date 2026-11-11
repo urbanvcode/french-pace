@@ -75,6 +75,21 @@
   --voice-1: var(--skill-writing);
   --voice-2: var(--skill-speaking);
   --voice-3: var(--skill-reading);
+  /* The word cards' actions (12.19): each its own colour in a soft circle, as in the compact menu
+   * (IconMark). They borrow the competence hues, so they hold contrast in both themes; the tutor
+   * takes the flag's first colour, as its menu entry does. */
+  --word-action-listen: var(--skill-listening);
+  --word-action-check: var(--skill-grammar);
+  --word-action-sentence: var(--skill-reading);
+  --word-action-translate: var(--skill-writing);
+  --word-action-examples: var(--skill-speaking);
+  --word-action-card: var(--skill-vocabulary);
+  --word-action-tutor: var(--flag-1);
+  /* A word's learning status (12.19), on its tile and its card: the icon in this colour. */
+  --word-status-to-learn: var(--skill-vocabulary);
+  --word-status-learning: var(--skill-listening);
+  --word-status-review: var(--state-partial-ink);
+  --word-status-mastered: var(--skill-grammar);
   /* How much competence colour a tint carries over the card. Text on a tint stays at 4.5:1. */
   --tint-share: 10%;
   /* Text and icons on a solid competence fill. */
@@ -338,6 +353,7 @@
 }
 
 html[data-theme="dark"] {
+  --word-action-tutor: var(--flag-1-bright);
   --rating-mark: var(--flag-1-bright);
   --panel-tint-share: 9%;
   --card-motif-share: 14%;

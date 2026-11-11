@@ -15,8 +15,27 @@
   overflow: visible;
   overscroll-behavior: contain;
 }
-.capsule {
+/* Frost solid enough that the text behind never reads through (.material-popover). Each surface
+ * rises solid with motion-pop: a fading surface, or a fading parent, lets the text show through. */
+.capsule.capsule,
+.translation {
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
+}
+.capsule.capsule {
   max-width: 100%;
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-capsule);
+}
+/* Each action names itself with its coloured mark, as on the word card; hovering fills it softly
+ * inside the capsule rather than drawing a second pill. */
+.capsule.capsule [data-action] {
+  gap: var(--space-2);
+  border-color: transparent;
+  color: var(--ink);
+}
+.capsule.capsule [data-action]:is(:hover, :focus-visible):not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--action-tint, var(--ink)) 12%, transparent);
 }
 .translation {
   display: grid;
@@ -26,10 +45,16 @@
   max-height: 40vh;
   overflow: auto;
   padding: var(--space-3) var(--space-4);
-  border: var(--control-capsule-border) solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--paper);
   box-shadow: var(--shadow-capsule);
+}
+.translationLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
 }
 /* Narrow screens keep every action, with the icon alone; the name stays as the label. */
 @media (max-width: 420px) {

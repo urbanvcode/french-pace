@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { X } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import ControlButton from "@/components/ui/ControlButton";
+import { CloseIcon, iconSize } from "@/components/ui/icons";
 import { frequencyLabel } from "@/lib/frequency";
 
 type UsageFrequency = "very_common" | "common" | "occasional" | "rare";
@@ -67,8 +69,7 @@ export default function WordFrequencyIndicator({
   if (detailed)
     return (
       <span className="word-frequency-detail">
-        <button
-          type="button"
+        <SurfaceButton
           ref={trigger}
           aria-expanded={open}
           aria-controls={popupId}
@@ -94,7 +95,7 @@ export default function WordFrequencyIndicator({
             ))}
           </span>
           <span className="word-frequency-detail-value">{label}</span>
-        </button>
+        </SurfaceButton>
         <div
           ref={popup}
           id={popupId}
@@ -104,15 +105,17 @@ export default function WordFrequencyIndicator({
           className="word-frequency-explanation"
           onToggle={(event) => setOpen(event.newState === "open")}
         >
-          <button
-            type="button"
+          <ControlButton
+            variant="icon"
+            size="inline"
             className="word-frequency-close"
             aria-label="Fermer les repères de fréquence"
+            tooltip="Fermer"
             onClick={() => popup.current?.hidePopover()}
           >
-            <X size={15} />
-          </button>
-          <span className="word-frequency-caption">FRÉQUENCE D’USAGE</span>
+            <CloseIcon size={iconSize.sm} />
+          </ControlButton>
+          <span className="word-frequency-caption">Fréquence d’usage</span>
           <strong>{source}</strong>
           <p>
             {rank

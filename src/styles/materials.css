@@ -257,6 +257,23 @@ html[data-page-glass="off"] .material-panel {
   backdrop-filter: blur(6px) saturate(0.8);
 }
 
+/* The same scrim for a popup that isn't a <dialog> (the word card's backdrop is a div). Only its
+ * own layer fades: the popup inside it must never sit under a fading ancestor, or the page reads
+ * through the popup while it opens (the H.1 lesson). */
+.material-scrim {
+  isolation: isolate;
+}
+.material-scrim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--material-scrim);
+  -webkit-backdrop-filter: blur(6px) saturate(0.8);
+  backdrop-filter: blur(6px) saturate(0.8);
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
+}
+
 /* The backdrop fades with the dialog. Global on purpose: a CSS module renames keyframes. */
 .material-dialog::backdrop {
   animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;

@@ -144,8 +144,11 @@ test("quick translation stays available until a complete personal card is saved"
     name: "Ajouter à ma collection",
     exact: true,
   });
-  await expect(add).toHaveCSS("background-color", "rgb(49, 95, 206)");
-  await expect(add).toHaveCSS("color", "rgb(255, 255, 255)");
+  // 12.19: the card's own action is a soft tint of the host's colour, never charcoal.
+  await expect(add).toHaveClass(/word-collection-action/);
+  expect(await add.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+    "rgb(41, 41, 46)",
+  );
   await expect(menu).toHaveCSS("opacity", "1");
   const newBounds = (await menu.boundingBox())!;
   await page.screenshot({
@@ -160,8 +163,11 @@ test("quick translation stays available until a complete personal card is saved"
   await page
     .locator("html")
     .evaluate((element) => (element.dataset.theme = "dark"));
-  await expect(add).toHaveCSS("background-color", "rgb(49, 95, 206)");
-  await expect(add).toHaveCSS("color", "rgb(255, 255, 255)");
+  // 12.19: the card's own action is a soft tint of the host's colour, never charcoal.
+  await expect(add).toHaveClass(/word-collection-action/);
+  expect(await add.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+    "rgb(41, 41, 46)",
+  );
   await page.screenshot({
     path: "test-results/word-options-new-word-dark.png",
     clip: {

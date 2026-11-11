@@ -177,6 +177,10 @@ import {
   Video,
   Headphones,
   Zap,
+  TextSearch,
+  IdCard,
+  Equal,
+  ArrowLeftRight,
   Star,
   ThumbsUp,
   ThumbsDown,
@@ -645,6 +649,14 @@ export const WordFamilyIcon = Network;
 export const DictationIcon = Ear;
 /* The tutor asked something: the answers to pick. */
 export const ReplyChoiceIcon = Reply;
+/* The word cards (12.19): check a word's meaning in its sentence, read it in its sentence, open its
+ * full card. */
+export const CheckMeaningIcon = ScanSearch;
+export const InSentenceIcon = TextSearch;
+export const WordCardIcon = IdCard;
+/** A word's relations on its card: words of close meaning, of opposite meaning. */
+export const SynonymIcon = Equal;
+export const AntonymIcon = ArrowLeftRight;
 /* The lesson creator (12.1): what each choice is. */
 /** Français général, the course with no exam format. */
 export const GeneralCourseIcon = Globe2;

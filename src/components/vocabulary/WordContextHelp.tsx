@@ -1,12 +1,16 @@
 "use client";
 import { useRef, useState } from "react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
 import {
-  BookOpen,
-  ChevronRight,
-  Languages,
-  MessageSquareText,
-} from "lucide-react";
-import { AiIcon } from "@/components/ui/icons";
+  AiIcon,
+  InSentenceIcon,
+  MoreIcon,
+  PhrasesIcon,
+  TranslateIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import LearningHelpPanel from "@/components/learning/LearningHelpPanel";
 import s from "./WordContextHelp.module.css";
 
@@ -27,11 +31,11 @@ export default function WordContextHelp({
   const trigger = useRef<HTMLButtonElement>(null);
   const Icon =
     action === "translate"
-      ? Languages
+      ? TranslateIcon
       : action === "context"
-        ? MessageSquareText
+        ? InSentenceIcon
         : action === "examples"
-          ? BookOpen
+          ? PhrasesIcon
           : AiIcon;
   const label =
     action === "translate"
@@ -43,20 +47,21 @@ export default function WordContextHelp({
           : "Expliquer";
   return (
     <>
-      <button
+      <SurfaceButton
         ref={trigger}
         className={s.contextAction}
         data-word-action={action}
-        type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
       >
-        <Icon size={16} />
+        <IconMark tint={wordActionTone[action]}>
+          <Icon size={iconSize.md} />
+        </IconMark>
         <span>{label}</span>
         {action === "context" && (
-          <ChevronRight size={14} className={s.chevron} aria-hidden="true" />
+          <MoreIcon size={iconSize.sm} className={s.chevron} aria-hidden="true" />
         )}
-      </button>
+      </SurfaceButton>
       {open && (
         <LearningHelpPanel
           request={{ action, text: word, context: sentence, provider }}

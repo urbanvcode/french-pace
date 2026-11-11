@@ -13,23 +13,30 @@
   --green: var(--action-tone);
   --green-strong: var(--action);
 }
+/* The word tile (12.19): a vocabulary list's and a series' card for one word. Same places and order
+ * as before; a glass panel with one type scale, round controls, the status by its coloured icon,
+ * and a gentle lift on hover (motion-lift's distance). */
 html body .word-tile.word-tile-modern {
   display: flex;
   flex-direction: column;
   gap: 0;
   min-height: 0;
   height: auto;
-  padding: 20px 20px 0 !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 22px !important;
-  background: var(--paper) !important;
-  color: var(--ink) !important;
+  padding: var(--space-5) var(--space-5) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  color: var(--ink);
   box-shadow: var(--shadow-control);
-  transform: none;
+  cursor: pointer;
   transition:
-    transform 500ms cubic-bezier(0.2, 0.85, 0.25, 1.1),
-    box-shadow 350ms,
-    border-color 250ms;
+    transform var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease);
+}
+html body .word-tile.word-tile-modern:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
 }
 /* Scroll the series grid, never compress the content of its cards to fit it. */
 html body .word-tile.word-tile-modern > * {
@@ -41,211 +48,185 @@ html body .vocabulary-series-dialog > .word-grid {
   align-content: start;
   align-items: stretch;
 }
-html
-  body
-  .word-tile-modern
-  :is(
-    .word-tile-title,
-    .word-tile-pronunciation,
-    .word-tile-translation,
-    .word-tile-example,
-    .word-tile-example blockquote,
-    .word-tags-row
-  ) {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-}
 @media (hover: hover) and (pointer: fine) {
   html body .word-tile.word-tile-modern:hover {
-    transform: translateY(-4px) scale(1.004) !important;
-    box-shadow: var(--shadow-2) !important;
-    border-color: color-mix(in srgb, var(--line) 65%, var(--muted)) !important;
+    transform: translateY(calc(-1 * var(--motion-lift)));
+    box-shadow: var(--shadow-2);
+    border-color: var(--line-strong);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .word-tile.word-tile-modern:hover {
+    transform: none;
   }
 }
 html body .word-tile-modern .word-tile-top {
-  margin: 0 0 7px;
-  padding: 0;
-  gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
 }
 html body .word-tile-modern .word-tile-meta {
-  gap: 8px;
-  color: var(--muted);
-  font-size: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: var(--control-capsule-icon);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
-html body .word-tile-modern .word-tile-meta > .badge {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  border: 0;
-  border-radius: 6px;
-  padding: 3px 6px;
-  font-size: 10px;
+html body .word-tile-modern :is(.word-kind, .word-register-badge) {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
 }
-html body .word-tile-modern .word-kind {
-  color: var(--muted) !important;
-  font-size: 10px;
-  font-weight: 400;
+html body .word-tile-modern .word-tile-quick-actions {
+  flex: none;
+}
+html body .word-tile-modern .word-tile-listen {
+  color: var(--word-action-listen);
+}
+html body .word-tile-modern .word-tile-favorite[aria-pressed="true"] {
+  color: var(--state-partial-ink);
+}
+/* The shared control's legacy dark rule paints every icon button's glyph; keep these two coloured. */
+html[data-theme="dark"] body .word-tile-modern .word-tile-listen {
+  color: var(--word-action-listen) !important;
+}
+html[data-theme="dark"] body .word-tile-modern .word-tile-favorite[aria-pressed="true"] {
+  color: var(--state-partial-ink) !important;
 }
 html body .word-tile-modern .word-tile-frequency-row {
-  margin: 0 0 15px;
-  padding: 0;
-  min-height: 0;
+  margin: 0 0 var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
 html body .word-tile-modern .word-frequency-label {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 400;
-}
-html body .word-tile-modern .word-tile-title {
-  margin: 0 0 5px;
-  padding: 0;
-  min-height: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
 }
 html body .word-tile-modern .word-tile-title h2 {
-  font:
-    400 clamp(24px, 2vw, 32px)/1.3 Georgia,
-    serif !important;
-  letter-spacing: -0.035em;
-  color: var(--ink) !important;
-  background: none !important;
   margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 html body .word-tile-modern .word-tile-pronunciation {
-  margin: 0;
-  color: var(--muted) !important;
-  font-size: 11px;
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   line-height: 1.5;
 }
 html body .word-tile-modern .pronunciation-value {
-  color: var(--muted) !important;
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 html body .word-tile-modern .word-tile-translation {
-  color: var(--muted) !important;
-  font-size: 12px;
-  margin: 3px 0 0;
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   line-height: 1.5;
 }
 html body .word-tile-modern .word-tile-def {
-  color: var(--ink) !important;
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 17px 0 16px;
   display: block;
-  -webkit-line-clamp: unset;
-  min-height: 0;
-  max-height: none;
-  height: auto;
+  margin: var(--space-4) 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.65;
 }
+/* « En contexte »: part of the tile under a hairline, not a box inside it. */
 html body .word-tile-modern .word-tile-example {
-  background: var(--soft) !important;
-  border: 0 !important;
-  border-radius: 13px;
-  padding: 14px;
-  color: var(--ink) !important;
-  margin: 0;
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
 }
-html body .word-tile-modern .word-tile-example > span {
-  color: var(--muted) !important;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
+html body .word-tile-modern .word-tile-example-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
 }
 html body .word-tile-modern .word-tile-example blockquote {
-  color: var(--ink) !important;
-  font-size: 12px;
-  line-height: 1.8;
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
-  background: transparent !important;
   border: 0;
-}
-html body .word-tile-modern .word-tile-quick-actions button {
-  border: 0;
-  background: transparent !important;
-  border-radius: 9px;
-  min-width: 30px;
-  min-height: 30px;
-  width: 30px;
-  height: 30px;
-  color: var(--muted);
-}
-html body .word-tile-modern footer {
-  margin-top: auto;
-  padding: 11px 0 !important;
-  border-top: 1px solid var(--line);
-  background: transparent !important;
-  gap: 8px;
-}
-html body .word-tile-modern .word-tile-explore {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  border: 0 !important;
-  border-radius: 50% !important;
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  box-shadow: none;
-}
-html body .word-tile-modern .word-status-pill {
-  color: var(--muted) !important;
-  background: transparent !important;
-  font-size: 11px;
-  font-weight: 400;
-  padding: 0;
-}
-html body .word-tile-modern .word-tile-progress small {
-  color: var(--muted) !important;
-  font-size: 10px;
-  margin-top: 3px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.6;
 }
 html body .word-tile-modern .word-tags-row {
-  margin: 10px 0 12px;
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
 }
 html body .word-tile-modern .word-tags-row .word-tag-chip {
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
   max-width: calc(50% - 22px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: block;
-}
-/* 12.9: the # and the text share one centre line (the user: "not center aligned"). */
-html body .word-tile-modern .word-tags-row .word-tag-chip {
-  line-height: 16px;
-}
-html body .word-tile-modern .word-tags-row .word-tag-chip svg {
-  display: inline-block;
-  vertical-align: middle;
-  margin: -2px 4px 0 0;
 }
 html body .word-tile-modern .word-tile-tag-count {
-  align-self: center;
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   white-space: nowrap;
 }
+html body .word-tile-modern footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+html body .word-tile-modern .word-tile-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html body .word-tile-modern .word-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 550;
+}
+html body .word-tile-modern .word-tile-progress small {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
 html body :is(.word-tile-modern, .word-card-modern) .word-tag-chip {
-  color: var(--muted) !important;
+  color: var(--ink-muted) !important;
   background: color-mix(in srgb, var(--tone-sky) var(--tint-share), transparent) !important;
   border: 0 !important;
-  border-radius: 20px !important;
-  font-size: 10px;
-  font-weight: 400;
-  padding: 4px 8px;
+  border-radius: var(--r-pill) !important;
+  font-size: var(--type-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 2px var(--space-2);
   box-shadow: none;
-  gap: 4px;
+  gap: var(--space-1);
+  cursor: pointer;
 }
 html
   body
@@ -295,386 +276,934 @@ html
   .interactive-word:not(.interactive-expression) {
   color: inherit !important;
 }
+/* The word itself, wherever it appears on its tile or card: semantic emphasis, not a grey chip. */
 html body :is(.word-card-modern, .word-tile-modern) mark.word-highlight {
-  background: var(--surface-strong) !important;
+  background: transparent !important;
   color: var(--ink) !important;
   border: 0 !important;
-  border-radius: 5px !important;
-  padding: 1px 3px;
-  font-weight: 500 !important;
+  border-radius: 0 !important;
+  /* A legacy highlight rule pads the word; inside a sentence it must sit like any other word. */
+  padding: 0 !important;
+  font-weight: 700 !important;
   text-decoration: none !important;
   box-shadow: none !important;
+}
+/* ------------------------------------------------------------------------------------------------
+ * The full word card (12.19). Layout kept as the user approved it (header with the word, its tools
+ * and its learning status; tabs; content; footer). The look is the design language's: frost, one
+ * type scale, no uppercase labels, no boxes inside the card, shared round controls in capsules,
+ * coloured marks for what things are, and the word lit in turn when it is spoken. The old rules in
+ * globals.css that painted it were removed, so these are the card's only styles.
+ * ---------------------------------------------------------------------------------------------- */
+
+/* The backdrop: the shared scrim, the card centred in it. */
+.word-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  /* One column the backdrop's own width, so the card's max-width can keep it inside when the
+   * backdrop moves aside for the menu (FloatingLayer). */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--space-5);
 }
 html body .lexical-modal.word-card-modern {
   position: relative;
   display: flex;
   flex-direction: column;
   width: min(1180px, calc(100vw - 48px));
+  max-width: 100%;
   max-height: min(940px, calc(100dvh - 48px));
-  border-radius: 28px;
-  color: var(--ink) !important;
+  border-radius: var(--r-xl);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
   container: expanded-word-card / inline-size;
   overflow: hidden;
-  animation: word-card-arrive 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Opening a fold (a translation, a nuance) never scrolls what is being read. */
+  overflow-anchor: none;
+  /* It rises without scaling, so its size is final from the first frame. */
+  --motion-zoom: 1;
+  animation: motion-pop var(--motion-enter) var(--motion-ease-out) both;
 }
 html body .lexical-modal.word-card-modern.lexical-modal-expanded {
   width: calc(100vw - 48px);
   height: calc(100dvh - 48px);
   max-height: calc(100dvh - 48px);
 }
-/* Explicit header grid replaces the old flex row and detached learning toolbar. */
+@media (prefers-reduced-motion: reduce) {
+  html body .lexical-modal.word-card-modern {
+    animation: none;
+  }
+}
+:root[data-reduced-motion="true"] .lexical-modal.word-card-modern {
+  animation: none;
+}
+
+/* ---------- Header ---------- */
 html body .word-card-modern .lexical-head {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) 285px;
-  grid-template-areas: "meta actions" "word learning" "family family" "tags tags";
-  gap: 12px 24px;
-  align-items: start;
-  padding: 20px 30px 18px !important;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background:
-    radial-gradient(
-      ellipse at var(--word-light-x, 25%) var(--word-light-y, 20%),
-      color-mix(in srgb, var(--tone-sky) 20%, transparent),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse at 80% 80%,
-      color-mix(in srgb, var(--tone-orchid) 14%, transparent),
-      transparent 65%
-    ),
-    var(--paper) !important;
-  flex-shrink: 0;
   position: relative;
-  overflow: visible;
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "meta actions" "word learning" "family family" "tags tags";
+  gap: var(--space-3) var(--space-5);
+  align-items: start;
+  padding: var(--space-5) var(--space-6) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  /* The head reads apart from the content (the user, 11 Nov 2026: "make the top whiter"): a solid,
+   * still surface over the card's frost; the raised surface in dark. */
+  background: var(--surface-card);
+  isolation: isolate;
+  overflow: hidden;
 }
 html body .word-card-modern .lexical-head:has(.modal-back-btn) {
   grid-template-areas: "back back" "meta actions" "word learning" "family family" "tags tags";
 }
 html body .word-card-modern .lexical-head > .lexical-head-main {
-  display: contents !important;
-  max-width: none !important;
-}
-html body .word-card-modern .lexical-meta-line {
-  grid-area: meta;
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin: 0 !important;
-  min-height: 36px;
-}
-html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head .lexical-meta-line {
-  background: transparent !important;
-}
-html body .word-card-modern .lexical-meta-line > .badge {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  border: 0;
-  font-size: 10px;
-  border-radius: 6px;
-  padding: 3px 7px;
-}
-html body .word-card-modern .word-kind,
-html body .word-card-modern .word-register-badge {
-  color: var(--muted) !important;
-  font-size: 11px;
-  font-weight: 400;
-  background: transparent !important;
-  border: 0;
-}
-html body .word-card-modern .lexical-title {
-  grid-area: word;
-  display: block;
-  margin: 0 !important;
-  padding: 0 !important;
-  min-width: 0;
-}
-html body .word-card-modern .lexical-title-copy {
-  min-width: 0;
-}
-html body .word-card-modern .lexical-title-copy h2 {
-  font:
-    400 clamp(32px, 3.5vw, 52px)/1.25 Georgia,
-    serif !important;
-  color: var(--ink) !important;
-  letter-spacing: -0.04em;
-  background: none !important;
-  text-decoration: none;
-  margin: 0 0 8px;
-  overflow-wrap: anywhere;
-}
-html body .word-card-modern .lexical-title-copy > .lexical-pronunciation {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted) !important;
-}
-html body .word-card-modern .lexical-pronunciation .pronunciation-value {
-  color: var(--muted) !important;
-  font-size: 12px;
-  letter-spacing: 0;
-  font-weight: 400;
-}
-html body .word-card-modern .lexical-title-copy > p[lang="en"] {
-  color: var(--muted) !important;
-  font-size: 16px;
-  margin: 4px 0 0;
-  line-height: 1.5;
-}
-html body .word-card-modern .lexical-head-actions {
-  grid-area: actions;
-  position: static !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: nowrap;
-  max-width: none !important;
-  width: auto;
-  margin: 0 !important;
-  gap: 4px;
-  order: 0;
-}
-html
-  body
-  .word-card-modern
-  .lexical-head-actions
-  :is(.word-audio-btn, .lexical-close, .lexical-speed-control) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0 !important;
-  border-radius: 11px !important;
-  background: transparent !important;
-  color: var(--muted) !important;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0;
-  box-shadow: none !important;
-  font-size: 10px;
-}
-html body .word-card-modern .lexical-head-actions button:hover {
-  background: var(--soft) !important;
-}
-html body .word-card-modern .lexical-learning-tools {
-  grid-area: learning;
-  display: grid !important;
-  gap: 11px;
-  align-content: start;
-  max-width: none !important;
-  width: auto;
-  min-width: 0;
-}
-html body .word-card-modern .lexical-learning-tools .lexical-control-toolbar {
-  display: flex !important;
-  justify-content: flex-start;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  padding: 0 !important;
-  margin: 0;
-  border: 0;
-  background: transparent !important;
-}
-html body .word-card-modern .lexical-control-group {
-  display: flex !important;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 3px;
-  width: auto !important;
-  margin: 0 !important;
-  padding: 0;
-  min-width: 0;
-}
-html body .word-card-modern .lexical-control-label {
-  flex-basis: 100%;
-  width: 100%;
-  color: var(--muted) !important;
-  font-size: 9px;
-  font-weight: 400;
-  margin: 0 0 4px;
-}
-html body .word-card-modern .lexical-difficulty-toggle {
-  display: flex;
-  border: 0;
-  background: transparent !important;
-  border-radius: 12px;
-  padding: 0;
-  gap: 3px;
-}
-html body .word-card-modern .lexical-control-toolbar .word-control-icon {
-  background: var(--soft) !important;
-  border: 0 !important;
-  border-radius: 10px !important;
-  color: var(--muted) !important;
-  width: 31px;
-  height: 31px;
-  min-width: 31px;
-  min-height: 31px;
-  box-shadow: none !important;
-  padding: 0;
-}
-html body .word-card-modern .lexical-control-toolbar .word-control-icon.active {
-  background: var(--soft-strong) !important;
-  border: 0 !important;
-  color: var(--ink) !important;
-  box-shadow: inset 0 0 0 1px var(--line) !important;
-}
-html body .word-card-modern .word-family-switcher {
-  grid-area: family;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin: 2px 0 0 !important;
-  padding: 0;
-}
-html body .word-card-modern .word-family-switcher > span {
-  color: var(--muted) !important;
-  font-size: 11px;
-  font-weight: 400;
-  margin-right: 6px;
-}
-html body .word-card-modern .word-family-switcher > button {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  border: 0 !important;
-  border-radius: 10px;
-  padding: 6px 9px;
-  font-size: 12px;
-  font-weight: 400;
-  box-shadow: none !important;
-}
-html
-  body
-  .word-card-modern
-  .word-family-switcher
-  > button[aria-pressed="true"] {
-  background: var(--soft-strong) !important;
-}
-html body .word-card-modern .word-family-switcher small {
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--muted) !important;
-}
-html body .word-card-modern .modal-tags-list {
-  grid-area: tags;
-  gap: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 !important;
-  padding: 0;
-}
-html body .word-card-modern .modal-back-btn {
-  grid-area: back;
-  justify-self: start;
-  font-size: 11px;
-  background: var(--soft);
-  color: var(--ink);
-  border: 0;
-  border-radius: 9px;
+  display: contents;
 }
 html
   body
   .word-card-modern
   .lexical-head-main
-  > :is(.word-family-empty-note, .vocabulary-progress, .word-form-analysis) {
+  > :is(.word-family-empty-note, .vocabulary-progress, .word-form-analysis, .word-popover-form-analysis) {
   grid-column: 1/-1;
 }
-/* Frequency is a compact datum, never a flex spacer across the header. */
-html body .word-card-modern .word-frequency-detail {
-  position: relative;
-  margin: 0 !important;
+html body .word-card-modern .modal-back-btn {
+  grid-area: back;
+  justify-self: start;
+}
+html body .word-card-modern .lexical-meta-line {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-capsule-icon);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+html body .word-card-modern :is(.word-kind, .word-register-badge) {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+html body .word-card-modern .lexical-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+html body .word-card-modern .lexical-title {
+  grid-area: word;
   min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+html body .word-card-modern .lexical-title-copy {
+  min-width: 0;
+}
+html body .word-card-modern .lexical-title-copy h2 {
+  margin: 0 0 var(--space-1);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-5xl);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+html body .word-card-modern .lexical-pronunciation {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+html body .word-card-modern .lexical-pronunciation .pronunciation-value {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+html body .word-card-modern .lexical-title-copy > p[lang="en"] {
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.5;
+}
+
+/* Tools: one capsule (listen, speed, lists, favourite, size) and the round close. */
+html body .word-card-modern .lexical-head-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+html body .word-card-modern .lexical-listen {
+  color: var(--word-action-listen);
+}
+/* The speed reads as its value: a small pill the height of its round neighbours, also at the inline
+ * size beside « En contexte » (the shared .control.icon.inline sets a fixed width). */
+html body .word-card-modern .lexical-speed-control.lexical-speed-control.lexical-speed-control {
+  width: auto;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  font-size: var(--type-xs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+html body .word-card-modern .word-favorite-header[aria-pressed="true"] {
+  color: var(--state-partial-ink);
+}
+html[data-theme="dark"] body .word-card-modern .lexical-listen {
+  color: var(--word-action-listen) !important;
+}
+html[data-theme="dark"] body .word-card-modern .word-favorite-header[aria-pressed="true"] {
+  color: var(--state-partial-ink) !important;
+}
+
+/* Learning: status and difficulty, each a labelled capsule. The chosen one takes its colour. */
+html body .word-card-modern .lexical-learning-tools {
+  grid-area: learning;
+  align-self: center;
+}
+html body .word-card-modern .lexical-control-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+html body .word-card-modern .lexical-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+html body .word-card-modern .lexical-control-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+html body .word-card-modern .word-control-icon[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--status-tint, var(--ink)) 16%, transparent);
+  color: color-mix(in srgb, var(--status-tint, var(--ink)) 80%, var(--ink));
+}
+html body .word-card-modern .difficulty-easy {
+  --status-tint: var(--word-status-learning);
+}
+html body .word-card-modern .difficulty-medium {
+  --status-tint: var(--word-status-review);
+}
+html body .word-card-modern .difficulty-hard {
+  --status-tint: var(--word-status-to-learn);
+}
+html[data-theme="dark"] body .word-card-modern .word-control-icon[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--status-tint, var(--ink)) 26%, transparent) !important;
+  color: var(--ink) !important;
+}
+
+/* Family: its entries as pills, the chosen one selected. */
+html body .word-card-modern .word-family-switcher {
+  grid-area: family;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+html body .word-card-modern .lexical-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+/* A chosen pill on the card is a soft tint of the word's colour, never charcoal (the card hosts no
+ * charcoal action), wherever the card opens. */
+html body .word-card-modern :is(.word-family-entry, [class*="tenseChoice"] > button)[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--word-action-card) 30%, transparent) !important;
+  background: color-mix(in srgb, var(--word-action-card) 14%, var(--surface-card)) !important;
+  color: color-mix(in srgb, var(--word-action-card) 60%, var(--ink)) !important;
+}
+/* A long family word stays inside the card: the pill can shrink and its words wrap. */
+html body .word-card-modern .word-family-entry {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+/* On the chosen pill's tint, its small part of speech reads in the pill's own colour (contrast). */
+html body .word-card-modern .word-family-entry[aria-pressed="true"] small {
+  color: inherit !important;
+}
+html body .word-card-modern .word-family-entry small {
+  margin-left: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+}
+html body .word-card-modern .word-family-empty-note {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+html body .word-card-modern .modal-tags-list {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Frequency: a small datum in the meta line; its explanation opens in the top layer. */
+html body .word-card-modern .lexical-meta-line .word-frequency-detail {
+  display: inline-flex;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+html body .word-card-modern .word-frequency-detail > button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.4;
+  cursor: pointer;
+}
+html body .word-card-modern .word-frequency-detail-value {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.word-frequency-scale {
+  display: flex;
+  gap: 2px;
+}
+.word-frequency-scale i {
+  width: 4px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.word-frequency-scale i[data-active="true"] {
+  background: var(--ink-muted);
+}
+.word-frequency-detail-value small {
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+}
+.word-frequency-explanation[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(310px, calc(100vw - 24px));
+  max-width: none;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+  font-family: inherit;
+  font-size: var(--type-sm);
+  line-height: 1.6;
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
+}
+.word-frequency-explanation[popover]:not(:popover-open) {
+  display: none;
+}
+.word-frequency-explanation p {
+  margin: var(--space-2) 0;
+  color: var(--ink-muted);
+}
+.word-frequency-explanation .word-frequency-caption {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.word-frequency-close {
+  float: right;
+}
+
+html[data-theme="dark"] body .word-card-modern .lexical-head {
+  background: var(--surface-raised);
+}
+
+/* ---------- Tabs ---------- */
+html body .word-card-modern .lexical-tabs {
+  flex: 0 0 auto;
+  margin: var(--space-3) var(--space-6);
+}
+
+/* ---------- Content ---------- */
+html body .word-card-modern .lexical-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  overflow: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+html body .word-card-modern .lexical-content > :is(section, .lexical-two-col) {
   width: 100%;
-  max-width: 285px;
+  max-width: none;
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
+}
+html body .word-card-modern .lexical-content :is(p, h3, h4) {
   color: var(--ink);
 }
-.word-frequency-detail > summary {
-  list-style: none;
-  display: grid;
-  grid-template-columns: 74px 1fr;
-  gap: 3px 10px;
+/* A section's name: normal case, small, with its mark when it has one. */
+html body .word-card-modern .lexical-label {
+  display: flex;
   align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html body .word-card-modern .lexical-two-col > section > .lexical-label:first-child,
+html body .word-card-modern .lexical-aside-title .lexical-label {
+  margin-top: 0;
+}
+html body .word-card-modern .lexical-two-col > section > .lexical-lead,
+html body .word-card-modern .lexical-lead {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-2xl);
+  line-height: 1.55;
+}
+html body .word-card-modern .lexical-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-6);
+}
+html body .word-card-modern .lexical-two-col > section {
+  min-width: 0;
+}
+html body .word-card-modern .lexical-two-col > section > p:not(.lexical-lead) {
+  margin: 0;
+  font-size: var(--type-base);
+  line-height: 1.65;
+}
+html body .word-card-modern .lexical-two-col > aside {
+  padding: 0 0 0 var(--space-5);
+  border-left: 1px solid var(--line);
+}
+html body .word-card-modern .lexical-aside-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+html body .word-card-modern .lexical-aside-title .lexical-label {
+  margin-bottom: 0;
+}
+html body .word-card-modern .lexical-two-col > aside dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+html body .word-card-modern .lexical-two-col > aside dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--type-sm);
+}
+html body .word-card-modern .lexical-two-col > aside dt {
+  color: var(--ink-muted);
+}
+html body .word-card-modern .lexical-two-col > aside dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+}
+html body .word-card-modern .lexical-trap {
+  margin-top: var(--space-4);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+}
+html body .word-card-modern .lexical-trap-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+html body .word-card-modern .lexical-trap-heading b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  font-weight: 650;
+}
+html body .word-card-modern .lexical-trap p {
+  margin: 0;
+}
+/* « En contexte »: a faint box (the user, 11 Nov 2026), like each example on the Exemples tab. */
+html body .word-card-modern .lexical-context-example {
+  margin: var(--space-5) 0 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
+}
+html body .word-card-modern .lexical-context-example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+html body .word-card-modern .lexical-context-example-head .lexical-label {
+  margin: 0;
+}
+html body .word-card-modern .lexical-context-example-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+html body .word-card-modern .lexical-context-example-text {
+  margin: var(--space-2) 0 0;
+  font-size: var(--type-lg);
+  line-height: 1.6;
+}
+/* « Voir la traduction » folds: its summary is a round translate button; the English opens below. */
+html body .word-card-modern :is(.lexical-context-translation, .lexical-aside-translation, .lexical-trap-translation) {
+  position: relative;
+}
+html body .word-card-modern .lexical-translate-icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  border-radius: var(--r-circle);
+  color: var(--word-action-translate);
+  list-style: none;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+html body .word-card-modern .lexical-translate-icon::-webkit-details-marker {
+  display: none;
+}
+html body .word-card-modern .lexical-translate-icon:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--word-action-translate) 12%, transparent);
+}
+html body .word-card-modern details[open] > .lexical-translate-icon {
+  background: color-mix(in srgb, var(--word-action-translate) 16%, transparent);
+}
+html body .word-card-modern :is(.lexical-context-translation, .lexical-aside-translation, .lexical-trap-translation) > p {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 2;
+  width: max-content;
+  max-width: min(320px, 70vw);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
+}
+
+/* ---------- Other tabs: common pieces ---------- */
+html body .word-card-modern .lexical-section-title {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+html body .word-card-modern .lexical-section-title h3 {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+html body .word-card-modern .eyebrow {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html body .word-card-modern .empty-inline {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+html body .word-card-modern .word-example-english {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
+}
+html body .word-card-modern .word-example-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Relations: the category switch, then the chosen category. */
+html body .word-card-modern .word-relation-browser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+html body .word-card-modern .word-relation-browser > span {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+html body .word-card-modern .word-relation-card[data-active="false"] {
+  display: none !important;
+}
+html body .word-card-modern .word-relation-card[data-active="true"] {
+  grid-column: 1/-1;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
+}
+html
+  body
+  .word-card-modern
+  .lexical-content-relations
+  > section
+  > div:has(> .word-relation-card) {
+  display: contents;
+}
+
+/* Forms: moods as a tab bar, then each paradigm as a list parted by hairlines. */
+html body .word-card-modern :is(.practice-mode-tabs, .conjugation-mood-tabs) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+}
+html body .word-card-modern .conjugation-paradigms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+html body .word-card-modern .conjugation-paradigm > header {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+html body .word-card-modern .conjugation-paradigm h4 {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+html body .word-card-modern .conjugation-form-list {
+  display: grid;
+  gap: 0;
+}
+html body .word-card-modern .conjugation-form-list > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+html body .word-card-modern .conjugation-form-list > div > span {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+html body .word-card-modern .conjugation-form-list b {
+  justify-self: start;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 500;
+}
+html body .word-card-modern .conjugation-form-list .word-conjugation-ending {
+  color: var(--word-action-check);
+  font-weight: 700;
+}
+html body .word-card-modern .conjugation-paradigm .conjugation-note {
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+html body .word-card-modern .word-conjugation-mode {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+html body .word-card-modern .word-conjugation-mode > span {
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+}
+
+/* Practice: the mode switch, then the shared quiz or the sentence workshop. */
+html body .word-card-modern .lexical-content-practice .lexical-practice {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+
+
+/* Grammaire (not a verb): its structure as labelled rows parted by hairlines, forms as pills. */
+html body .word-card-modern .lexical-grammar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+html body .word-card-modern .lexical-grammar p {
+  margin: 0;
+  font-size: var(--type-base);
+  line-height: 1.65;
+}
+html body .word-card-modern .lexical-inflection-structure {
+  margin-top: var(--space-4);
+  color: var(--ink);
+}
+html body .word-card-modern .lexical-inflection-structure > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+html body .word-card-modern .lexical-inflection-structure > header h4 {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+html body .word-card-modern .lexical-inflection-structure > header > span {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+html body .word-card-modern .lexical-inflection-structure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 0 var(--space-5);
+}
+html body .word-card-modern .lexical-inflection-structure-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+html body .word-card-modern .lexical-inflection-structure-row > span {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+html body .word-card-modern .lexical-inflection-structure-row > div,
+html body .word-card-modern .lexical-inflection-reference > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+html body .word-card-modern :is(.lexical-inflection-structure-row button, .lexical-inflection-chip) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 550;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+html body .word-card-modern :is(.lexical-inflection-structure-row button, .lexical-inflection-chip):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--word-action-card) 12%, transparent);
+}
+html body .word-card-modern .lexical-inflection-chip small {
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+}
+html body .word-card-modern .lexical-inflection-source {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+html body .word-card-modern .lexical-inflection-reference {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+html body .word-card-modern .lexical-inflection-reference summary {
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 650;
   cursor: pointer;
 }
-.word-frequency-detail > summary::-webkit-details-marker {
-  display: none;
+html body .word-card-modern .lexical-inflection-reference > p {
+  margin: var(--space-2) 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
 }
-.word-frequency-caption {
-  grid-column: 1/-1;
-  font-size: 8px;
-  letter-spacing: 0.1em;
-  color: var(--muted);
+html body .word-card-modern .lexical-inflection-reference > div {
+  max-height: 270px;
+  overflow: auto;
+  padding: 2px;
 }
-.word-frequency-scale {
+html body .word-card-modern .connector-function-description {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-sm);
+  line-height: 1.55;
+}
+html body .word-card-modern .connector-function-form {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
-.word-frequency-scale i {
-  width: 15px;
-  height: 4px;
-  border-radius: 3px;
-  background: var(--line);
+html body .word-card-modern .connector-function-form b {
+  color: var(--ink);
 }
-.word-frequency-scale i[data-active="true"] {
-  background: var(--muted);
+html body .word-card-modern .conjugation-heading > div > p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
 }
-.word-frequency-detail-value {
-  font-size: 11px;
+html body .word-card-modern .conjugation-heading {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  line-height: 1.4;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
-.word-frequency-detail-value small {
-  font-size: 9px;
-  color: var(--muted);
+
+/* Atelier de phrase: the writing field, then the AI's verdict; side by side on a wide card. */
+html body .word-card-modern .sentence-lab-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
-.word-frequency-explanation {
-  max-width: 310px;
-  padding: 10px 0;
-  font-size: 11px;
+html body .word-card-modern .sentence-lab-card > .row {
+  display: flex;
+  justify-content: flex-end;
+}
+html body .word-card-modern .sentence-lab-textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-base);
   line-height: 1.6;
+  resize: vertical;
 }
-.word-frequency-explanation p {
-  margin: 6px 0;
-  color: var(--muted);
+html body .word-card-modern .sentence-lab-textarea:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 1px;
 }
-html body .word-card-modern .lexical-tabs {
+html body .word-card-modern .sentence-eval-result {
+  margin-top: var(--space-4);
+}
+
+/* An enlarged card uses its width: two columns where there is room. */
+html body .lexical-modal.word-card-modern.lexical-modal-expanded {
+  width: calc(100vw - 16px);
+  max-width: calc(100vw - 16px);
+  height: calc(100dvh - 16px);
+  max-height: calc(100dvh - 16px);
+}
+.word-modal-backdrop:has(.lexical-modal-expanded) {
+  padding: var(--space-2);
+}
+@container expanded-word-card (min-width: 1100px) {
+  html body .word-card-modern .lexical-two-col {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  }
+  html body .word-card-modern :is(.lexical-two-col .lexical-lead, .lexical-grammar p) {
+    max-width: 80ch;
+  }
+  html body .word-card-modern .lexical-other-forms {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-5);
+  }
+  html body .word-card-modern .lexical-other-forms > :is(.lexical-section-title, .lexical-inflection-reference) {
+    grid-column: 1 / -1;
+  }
+  html body .word-card-modern .lexical-other-forms > :is(.lexical-inflection-structure, .lexical-grammar) {
+    margin: 0;
+  }
+  html body .word-card-modern .conjugation-paradigms {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+  html body .word-card-modern .sentence-lab-card:has(.sentence-eval-result) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: start;
+  }
+  html body .word-card-modern .sentence-lab-card:has(.sentence-eval-result) > .field {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  html body .word-card-modern .sentence-lab-card:has(.sentence-eval-result) > .row {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  html body .word-card-modern .sentence-lab-card > .sentence-eval-result {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    margin-top: 0;
+  }
+}
+
+/* ---------- Footer ---------- */
+html body .word-card-modern .lexical-footer {
   display: flex;
-  flex: 0 0 auto;
-  padding: 10px 28px;
-  gap: 4px;
-  background: var(--paper) !important;
-  border-bottom: 1px solid var(--line);
-  overflow: visible;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--line);
 }
-html body .word-card-modern .lexical-tabs button {
-  flex: 0 0 44px;
-  min-width: 44px;
-  min-height: 40px;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 12px;
-  background: var(--soft) !important;
-  color: var(--muted) !important;
-  transition:
-    background 0.25s,
-    color 0.25s,
-    transform 0.25s;
-  box-shadow: none !important;
-}
-html body .word-card-modern .lexical-tabs button.active {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-  box-shadow: inset 0 0 0 1px var(--line) !important;
+html body .word-card-modern .lexical-footer-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .word-card-tab-label,
 .word-card-modern .word-card-action-text {
@@ -685,287 +1214,14 @@ html body .word-card-modern .lexical-tabs button.active {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-html body .word-card-modern .lexical-content {
-  padding: 26px 30px;
-  background: var(--paper) !important;
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow: auto;
-  overscroll-behavior: contain;
+
+/* Focus rings stay inside the card. */
+html body .word-card-modern :is(button, summary, input, textarea, a):focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
 }
-html body .word-card-modern .lexical-content > section,
-html body .word-card-modern .lexical-content > .lexical-two-col {
-  width: 100%;
-  max-width: none;
-  animation: word-card-content-in 220ms ease-out;
-}
-html body .word-card-modern .lexical-content :is(p, h3, h4) {
-  color: var(--ink) !important;
-}
-html body .word-card-modern .lexical-label {
-  color: var(--muted) !important;
-  font-size: 10px;
-  letter-spacing: 0.13em;
-  font-weight: 400;
-}
-html body .word-card-modern .lexical-lead {
-  font-family: inherit;
-  font-size: 24px;
-  line-height: 1.65;
-  color: var(--ink) !important;
-}
-html body .word-card-modern .lexical-two-col {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  gap: 30px;
-}
-html body .word-card-modern .lexical-two-col > section {
-  order: 0;
-  min-width: 0;
-}
-html body .word-card-modern .lexical-two-col > aside {
-  order: 1;
-  background: transparent !important;
-  border: 0 !important;
-  border-left: 1px solid var(--line) !important;
-  border-radius: 0;
-  padding: 0 0 0 24px;
-  box-shadow: none;
-}
-html body .word-card-modern .lexical-two-col .lexical-trap {
-  border: 0 !important;
-  background: transparent !important;
-  border-radius: 0;
-  padding: 15px 0;
-  margin-top: 12px;
-  color: var(--ink);
-}
-html body .word-card-modern .lexical-context-example {
-  background: var(--soft) !important;
-  border: 0 !important;
-  border-radius: 15px;
-  padding: 18px;
-  color: var(--ink) !important;
-}
-html body .word-card-modern .lexical-context-example-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-html body .word-card-modern .lexical-context-example-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-html
-  body
-  .word-card-modern
-  .lexical-context-example-actions
-  :is(button, summary) {
-  position: static !important;
-  border: 0;
-  background: transparent !important;
-  color: var(--muted) !important;
-}
-html body .word-card-modern .lexical-footer {
-  padding: 10px 24px;
-  background: var(--paper) !important;
-  border-top: 1px solid var(--line);
-  flex-shrink: 0;
-}
-html body .word-card-modern .lexical-footer .button {
-  border: 0 !important;
-  border-radius: 12px;
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  box-shadow: none !important;
-}
-html body .word-card-modern .lexical-footer .button.danger {
-  color: var(--danger) !important;
-}
-html body .word-card-modern :is(.practice-mode-tabs, .conjugation-mood-tabs) {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  margin: 0 0 20px;
-}
-html body .word-card-modern .practice-mode-tab {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 12px;
-  background: var(--soft) !important;
-  color: var(--muted) !important;
-  box-shadow: none;
-}
-html body .word-card-modern .practice-mode-tab.active {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-}
-html body .word-card-modern :is(.modal-quiz-card, .sentence-lab-card) {
-  border: 0 !important;
-  border-radius: 15px;
-  background: var(--soft) !important;
-  padding: 22px;
-  box-shadow: none;
-}
-html body .word-card-modern .question-text {
-  font-family: inherit;
-  font-size: 22px;
-  line-height: 1.6;
-  font-weight: 400;
-  color: var(--ink) !important;
-}
-html body .word-card-modern .modal-quiz-options {
-  gap: 8px;
-}
-html body .word-card-modern .modal-quiz-option {
-  background: var(--paper) !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 12px;
-  color: var(--ink) !important;
-  box-shadow: none;
-}
-html body .word-card-modern .lexical-section-title {
-  padding: 0;
-  margin: 0 0 20px;
-  border: 0;
-  background: transparent !important;
-}
-html body .word-card-modern .lexical-section-title h3 {
-  font-size: 23px;
-  font-weight: 400;
-  letter-spacing: -0.025em;
-}
-html body .word-card-modern .word-relation-browser {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 16px;
-}
-.word-relation-browser > div {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  background: var(--soft);
-  border-radius: 14px;
-}
-.word-relation-browser button {
-  width: 38px;
-  height: 36px;
-  border: 0;
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  color: var(--muted);
-}
-.word-relation-browser button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: var(--shadow-control);
-}
-.word-relation-browser > span {
-  font-size: 12px;
-  color: var(--muted);
-}
-html body .word-card-modern .word-relation-card[data-active="false"] {
-  display: none !important;
-}
-html body .word-card-modern .word-relation-card[data-active="true"] {
-  grid-column: 1/-1;
-  border: 0;
-  border-radius: 0;
-  background: transparent !important;
-  box-shadow: none;
-  padding: 0;
-}
-html
-  body
-  .word-card-modern
-  .lexical-content-relations
-  > section
-  > div:has(> .word-relation-card) {
-  display: contents;
-}
-html body .word-card-modern .conjugation-paradigms {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-html body .word-card-modern .conjugation-paradigm {
-  border: 0;
-  border-radius: 0;
-  background: transparent !important;
-  padding: 0;
-  box-shadow: none;
-}
-html body .word-card-modern .conjugation-paradigm > header {
-  border-bottom: 1px solid var(--line);
-  padding: 8px 0 12px;
-  background: transparent !important;
-}
-html body .word-card-modern .conjugation-paradigm h4 {
-  font-size: 18px;
-  font-weight: 400;
-}
-html body .word-card-modern .conjugation-form-list {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0;
-  background: transparent !important;
-}
-html body .word-card-modern .conjugation-form-list > div {
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: transparent !important;
-  color: var(--ink) !important;
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-}
-html body .word-card-modern .conjugation-form-list b {
-  color: var(--ink) !important;
-  font-weight: 400;
-  font-size: 16px;
-  justify-self: start;
-}
-html body .word-card-modern .conjugation-form-list > div > span {
-  font-size: 11px;
-  color: var(--muted) !important;
-}
-html body .word-card-modern .conjugation-form-list .word-conjugation-ending {
-  color: var(--violet);
-  font-weight: 700;
-  background: color-mix(in srgb, var(--violet) 10%, transparent);
-  border-radius: 3px;
-  padding-block: 1px;
-  box-decoration-break: clone;
-}
-html body .word-card-modern .conjugation-mood-tabs button {
-  border: 0;
-  background: var(--soft) !important;
-  border-radius: 12px;
-  color: var(--muted) !important;
-  padding: 8px 10px;
-  font-size: 11px;
-  font-weight: 400;
-}
-html body .word-card-modern .conjugation-mood-tabs button.active {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-}
+
+/* ---------- Lists popover ---------- */
 .lexical-list-menu.word-list-floating {
   position: fixed;
   inset: auto;
@@ -973,168 +1229,108 @@ html body .word-card-modern .conjugation-mood-tabs button.active {
   width: min(360px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   overflow: auto;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 19px;
-  background: var(--paper) !important;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
   color: var(--ink);
   box-shadow: var(--shadow-3);
-  animation: word-card-content-in 200ms ease-out;
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
 }
 .word-list-floating:not(:popover-open) {
   display: none;
 }
-.word-list-floating .lexical-list-menu-word {
-  color: var(--ink);
-}
-.word-list-floating :is(button, input) {
-  color: var(--ink);
-}
+
+/* ---------- Resize corners: invisible hit targets on the card's corners ---------- */
 .word-card-resize-corner {
   position: absolute;
+  z-index: 20;
   width: 24px;
   height: 24px;
-  z-index: 20;
-  touch-action: none;
-  user-select: none;
+  padding: 0;
   border: 0;
   background: transparent;
-  padding: 0;
-  color: var(--muted);
+  touch-action: none;
+  user-select: none;
 }
 .word-card-resize-corner span {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  opacity: 0.45;
-}
-.word-card-resize-corner:hover span,
-.word-card-resize-corner:focus-visible span {
-  opacity: 1;
+  display: none;
 }
 .corner-se {
-  bottom: 1px;
   right: 1px;
+  bottom: 1px;
   cursor: nwse-resize;
-}
-.corner-se span {
-  right: 6px;
-  bottom: 6px;
 }
 .corner-nw {
   top: 1px;
   left: 1px;
   cursor: nwse-resize;
 }
-.corner-nw span {
-  left: 6px;
-  top: 6px;
-  transform: rotate(180deg);
-}
 .corner-ne {
   top: 1px;
   right: 1px;
   cursor: nesw-resize;
-}
-.corner-ne span {
-  right: 6px;
-  top: 6px;
-  transform: rotate(-90deg);
 }
 .corner-sw {
   bottom: 1px;
   left: 1px;
   cursor: nesw-resize;
 }
-.corner-sw span {
-  left: 6px;
-  bottom: 6px;
-  transform: rotate(90deg);
-}
-@keyframes word-card-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes word-card-content-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@container expanded-word-card (max-width:760px) {
+
+/* ---------- Narrow cards ---------- */
+@container expanded-word-card (max-width: 760px) {
   html body .word-card-modern .lexical-head {
-    grid-template-columns: minmax(0, 1fr) 250px;
-    padding: 18px 22px !important;
-    gap: 12px 18px;
+    padding: var(--space-4) var(--space-5);
+    gap: var(--space-3) var(--space-4);
   }
   html body .word-card-modern .lexical-two-col {
     grid-template-columns: 1fr;
   }
   html body .word-card-modern .lexical-two-col > aside {
-    border-left: 0 !important;
-    border-top: 1px solid var(--line) !important;
-    padding: 20px 0 0;
+    padding: var(--space-4) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
   }
   html body .word-card-modern .conjugation-paradigms {
     grid-template-columns: 1fr;
   }
   html body .word-card-modern .lexical-lead {
-    font-size: 20px;
+    font-size: var(--type-xl);
   }
 }
-@container expanded-word-card (max-width:560px) {
+@container expanded-word-card (max-width: 560px) {
   html body .word-card-modern .lexical-head {
     grid-template-columns: 1fr;
     grid-template-areas: "actions" "meta" "word" "learning" "family" "tags";
-    padding: 18px !important;
-    gap: 10px;
   }
   html body .word-card-modern .lexical-head:has(.modal-back-btn) {
     grid-template-areas: "back" "actions" "meta" "word" "learning" "family" "tags";
   }
   html body .word-card-modern .lexical-head-actions {
-    justify-content: flex-start;
+    justify-content: space-between;
   }
-  html body .word-card-modern .lexical-learning-tools {
-    grid-template-columns: 1fr;
-    max-width: none;
-  }
-  html body .word-card-modern .lexical-control-toolbar {
-    flex-direction: row !important;
-  }
-  .word-frequency-detail {
-    max-width: 250px !important;
+  html body .word-card-modern .lexical-title-copy h2 {
+    font-size: var(--type-4xl);
   }
 }
 @media (max-width: 650px) {
+  .word-modal-backdrop {
+    padding: var(--space-2);
+  }
   html body .lexical-modal.word-card-modern {
-    width: calc(100vw - 24px);
-    max-height: calc(100dvh - 24px);
-    border-radius: 22px;
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: var(--r-lg);
     overflow-y: auto;
   }
   html body .word-card-modern .lexical-content {
     flex: 0 0 auto;
     overflow: visible;
-    padding: 22px 18px;
+    padding: var(--space-4);
   }
   html body .word-card-modern .lexical-tabs {
-    padding: 10px 18px;
+    margin: var(--space-2) var(--space-4);
   }
-  html body .word-card-modern .conjugation-paradigms {
-    grid-template-columns: 1fr;
+  html body .word-card-modern .lexical-footer {
+    padding: var(--space-3) var(--space-4);
   }
 }
 @media (max-height: 600px) {
@@ -1142,8 +1338,8 @@ html body .word-card-modern .conjugation-mood-tabs button.active {
     overflow-y: auto;
   }
   html body .word-card-modern .lexical-content {
-    overflow: visible;
     flex: 0 0 auto;
+    overflow: visible;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1154,375 +1350,4 @@ html body .word-card-modern .conjugation-mood-tabs button.active {
     animation: none !important;
     transition: none !important;
   }
-  html body .word-tile.word-tile-modern:hover {
-    transform: none !important;
-  }
-}
-html body .word-card-modern .word-example-actions {
-  grid-column: 3;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  align-self: start;
-  position: static !important;
-}
-html body .word-card-modern .word-example-actions button {
-  position: static !important;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 10px;
-  background: transparent !important;
-  color: var(--muted) !important;
-  box-shadow: none;
-}
-html body .word-card-modern .word-example-actions button:hover {
-  background: var(--soft) !important;
-}
-html body .word-card-modern .word-example-english {
-  font-size: 12px;
-  color: var(--muted) !important;
-  margin: 8px 0 0;
-  animation: word-card-content-in 0.2s ease-out;
-}
-@media (max-width: 650px) {
-  html body .word-card-modern .word-example-actions {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: end;
-  }
-}
-html body .word-card-modern .lexical-learning-tools .lexical-control-toolbar {
-  gap: 10px 12px;
-  flex-direction: row !important;
-}
-html body .word-card-modern .lexical-control-group.lexical-status-group {
-  flex: 0 0 133px;
-  width: 133px !important;
-}
-html body .word-card-modern .lexical-control-group.lexical-difficulty-group {
-  flex: 0 0 105px;
-  width: 105px !important;
-}
-html body .word-card-modern .lexical-content-practice .lexical-practice {
-  padding: 0;
-  max-width: none;
-  margin: 0;
-}
-html body .word-card-modern .lexical-practice .button.primary {
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  min-height: 38px;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  padding: 0;
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-  border: 0;
-  border-radius: 12px;
-  box-shadow: none;
-}
-html
-  body
-  .word-card-modern
-  .lexical-practice
-  .button.primary:has(.word-card-action-text) {
-  font-size: 0;
-}
-html body .word-card-modern .lexical-practice .button.primary svg {
-  width: 17px;
-  height: 17px;
-}
-/* Dark legacy rules use high-specificity !important declarations; the same
-   neutral state palette must win in both appearances. */
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-learning-tools
-  .lexical-control-toolbar
-  .lexical-control-group
-  .word-control.word-control-icon {
-  background: var(--soft) !important;
-  color: var(--muted) !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-learning-tools
-  .lexical-control-toolbar
-  .lexical-control-group
-  .word-control.word-control-icon.active {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-  border-color: transparent !important;
-  box-shadow: inset 0 0 0 1px var(--line) !important;
-}
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-tabs
-  > button.active {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-  border-color: transparent !important;
-}
-html
-  body
-  .lexical-modal.word-card-modern
-  .lexical-head-main
-  .lexical-meta-line {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-context-example {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-}
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-content
-  .lexical-context-example
-  mark.word-highlight,
-html[data-theme="dark"]
-  body
-  .word-tile.word-tile-modern
-  .word-tile-example
-  mark.word-highlight {
-  background: var(--surface-strong) !important;
-  color: var(--ink) !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  text-decoration: none !important;
-}
-html body .word-card-modern .word-conjugation-mode {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-html body .word-card-modern .word-conjugation-mode > span {
-  color: var(--muted) !important;
-  font-size: 9px;
-  padding: 0 7px;
-}
-html
-  body
-  .word-card-modern
-  .conjugation-mood-tabs
-  .word-conjugation-mode
-  > button {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  padding: 0;
-}
-html body .word-card-modern .eyebrow {
-  color: var(--muted) !important;
-  font-weight: 400;
-}
-html body .word-card-modern :is(button, summary, input, textarea):focus-visible,
-html body .word-tile.word-tile-modern:focus-visible {
-  outline: 2px solid var(--muted) !important;
-  outline-offset: 3px;
-  box-shadow: none !important;
-}
-html body .word-card-modern button:focus:not(:focus-visible) {
-  outline: none !important;
-}
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-head-main
-  .word-family-switcher
-  > button[aria-pressed="true"],
-html[data-theme="dark"]
-  body
-  .lexical-modal.word-card-modern
-  .lexical-verb-forms
-  .conjugation-mood-tabs
-  .word-conjugation-mode
-  > button.active {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-  border: 0 !important;
-  box-shadow: inset 0 0 0 1px var(--line) !important;
-}
-html
-  body
-  .lexical-modal.word-card-modern
-  .conjugation-paradigm
-  .conjugation-note {
-  background: var(--soft) !important;
-  border: 0 !important;
-  color: var(--muted) !important;
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 11px;
-}
-/* Frequency travels with lexical metadata. Its explanation lives in the top
-   layer and cannot change header measurements. */
-html body .word-card-modern .lexical-meta-line .word-frequency-detail {
-  display: inline-flex;
-  width: auto;
-  max-width: none;
-  margin: 0 0 0 8px !important;
-  min-width: 0;
-}
-html body .word-card-modern .word-frequency-detail > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 8px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--soft);
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.4;
-  cursor: pointer;
-}
-html body .word-card-modern .word-frequency-detail-value {
-  font-size: 10px;
-  color: var(--muted) !important;
-}
-html body .word-card-modern .word-frequency-scale {
-  gap: 2px;
-}
-html body .word-card-modern .word-frequency-scale i {
-  width: 4px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--line);
-}
-html body .word-card-modern .word-frequency-scale i[data-active="true"] {
-  background: var(--muted);
-}
-.word-frequency-explanation[popover] {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: min(310px, calc(100vw - 24px));
-  max-width: none;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: var(--shadow-2);
-  font-family: inherit;
-  font-size: 12px;
-  line-height: 1.6;
-  animation: word-card-content-in 0.2s ease-out;
-}
-.word-frequency-explanation[popover]:not(:popover-open) {
-  display: none;
-}
-.word-frequency-explanation .word-frequency-caption {
-  display: block;
-  font-size: 9px;
-  margin-bottom: 10px;
-}
-.word-frequency-close {
-  float: right;
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: var(--soft);
-  color: var(--muted);
-}
-/* Glass word card: a translucent frosted surface. The header carries skill-
-   colour smoke (WordCardAura) that a frosted pane diffuses, so it reads as
-   colour moving behind glass and never competes with the text. */
-html
-  body
-  .word-card-modern
-  :is(.lexical-tabs, .lexical-content, .lexical-footer) {
-  background: color-mix(in srgb, var(--paper) 72%, transparent) !important;
-  border-color: color-mix(in srgb, var(--line) 70%, transparent) !important;
-}
-html body .lexical-modal.word-card-modern .lexical-head,
-html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
-  background: color-mix(in srgb, var(--paper) 40%, transparent) !important;
-  border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
-  isolation: isolate;
-  overflow: hidden;
-}
-.word-card-aura {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
-.word-card-aura-field {
-  position: absolute;
-  inset: -12%;
-  width: 124%;
-  height: 124%;
-  filter: blur(26px) saturate(1.25);
-  -webkit-mask-image: linear-gradient(180deg, var(--ink) 50%, transparent 92%);
-  mask-image: linear-gradient(180deg, var(--ink) 50%, transparent 92%);
-}
-/* The frosted pane: blurs the smoke a second time and lays a pale wash over it
-   so muted labels keep their contrast. */
-.word-card-aura-glass {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--on-image) 30%, transparent),
-      color-mix(in srgb, var(--on-image) 5%, transparent) 48%
-    ),
-    color-mix(in srgb, var(--paper) 30%, transparent);
-}
-/* Muted header text sits over colour; give it more weight than on paper. */
-html body .lexical-modal.word-card-modern .lexical-head {
-  --muted: color-mix(in srgb, var(--ink) 84%, var(--surface-card));
-}
-html[data-theme="dark"] body .lexical-modal.word-card-modern .lexical-head {
-  --muted: color-mix(in srgb, var(--ink) 88%, var(--surface-page));
-}
-html[data-theme="dark"] .word-card-aura-field {
-  opacity: 0.8;
-}
-html[data-theme="dark"] .word-card-aura-glass {
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--on-image) 5%, transparent),
-      transparent 40%
-    ),
-    color-mix(in srgb, var(--paper) 40%, transparent);
-}
-html body .word-card-modern .lexical-learning-tools {
-  align-self: center;
-}
-/* Keep invisible corner hit targets for resizing without marks clipped by the
-   rounded card silhouette. */
-.word-card-resize-corner span {
-  display: none;
-}
-html body .word-card-modern .word-card-resize-corner {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
 }

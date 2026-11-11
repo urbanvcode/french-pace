@@ -1,739 +1,307 @@
-/* Keep the shared legacy popover rules from styling this menu as a button grid. */
+/* The mini word card: the popup a clicked word opens anywhere in the app (12.19).
+ *
+ * Layout kept as the user approved it; the look is the design language's. The surface is the shared
+ * .material-popover (solid enough from its first frame to hide the text behind) and rises with
+ * motion-pop; only its content fades in. The card is neutral and takes the host screen's competence
+ * colour for its few marks through --card-tint (the user, 11 Nov 2026: "Neutral, host's colour").
+ * Two layouts share these rules: data-style="focus" (the default) and "classic" (Réglages). */
 .menu.menu {
+  --card-tint: var(--action-tone);
+  /* Fills mixed from the ink, so rows and tiles show on the frost in light and dark alike. */
+  --card-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  --card-fill-strong: color-mix(in srgb, var(--ink) 11%, transparent);
+  --control-tint: var(--card-tint);
+  --card-pad: var(--space-4);
+  position: fixed;
   width: 340px;
-  padding: 0 !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 20px !important;
-  background: var(--paper) !important;
-  color: var(--ink);
-  box-shadow:
-    0 20px 55px #0000001f,
-    0 3px 10px #0000000a !important;
-  overscroll-behavior: contain;
-  transform-origin: var(--word-menu-origin-x, 50%)
-    var(--word-menu-origin-y, 20%);
-  animation: menuOpen 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.menu.menu :global(.word-popover-header) {
-  padding: 17px 18px 14px !important;
-  background: var(--paper) !important;
-  border-bottom: 1px solid var(--line) !important;
-}
-.menu.menu :global(.word-popover-top-bar) {
-  margin-bottom: 7px !important;
-}
-.menu.menu :global(.word-popover-pos),
-.menu.menu :global(.word-popover-badge-cefr),
-.menu.menu :global(.word-popover-status-tag) {
-  border: 1px solid var(--line) !important;
-  background: var(--paper) !important;
-  color: var(--muted) !important;
-  font-size: 9px !important;
-  font-weight: 650 !important;
-  padding: 4px 6px !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.045em !important;
-}
-.menu.menu :global(.word-popover-close) {
-  color: var(--muted) !important;
-  border-radius: 50% !important;
-}
-.menu.menu :global(.word-popover-body) {
+  max-width: calc(100vw - var(--space-5));
+  max-height: min(650px, 85dvh);
   padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  box-shadow: var(--shadow-3);
+  animation: motion-pop var(--motion-base) var(--motion-ease-out) both;
 }
-.menu.menu :global(.word-popover-title) {
-  margin: 0 0 4px !important;
-  font-family: inherit !important;
-  font-size: 26px !important;
-  font-weight: 650 !important;
+/* Glass and wash off (Réglages): a white card, the same layout. */
+.menu.menu[data-style="focus"] {
+  width: 330px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.menu {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .menu.menu {
+  animation: none;
+}
+.menu.menu [hidden] {
+  display: none !important;
+}
+
+/* Close: a round utility in the top corner, clear of the title's sound button. */
+.close.close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Head: the word leads, then how it sounds, what it means and its facts. */
+.header {
+  display: flex;
+  flex-direction: column;
+  padding: var(--card-pad) var(--card-pad) var(--space-3);
+}
+.menu[data-style="classic"] .header {
+  border-bottom: 1px solid var(--line);
+}
+.body {
+  display: flex;
+  flex-direction: column;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding-right: calc(var(--space-6) + var(--space-2));
+}
+.kicker {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.titleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-right: calc(var(--space-6) + var(--space-2));
+}
+.title.title {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  line-height: 1.15;
   letter-spacing: -0.02em;
-  line-height: 1.15 !important;
-  color: var(--ink) !important;
+  overflow-wrap: anywhere;
+}
+.titleAudio {
+  flex: 0 0 auto;
+}
+.pronunciation {
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  letter-spacing: 0.02em;
+}
+.meaning {
+  margin-top: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-base);
+  font-weight: 550;
+  line-height: 1.4;
+}
+.definition {
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.55;
+}
+.definition p,
+.checked p,
+.note p {
+  margin: 0;
+}
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-2);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.note :global(.word-popover-empty-sub) {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
 /* « serait » → Infinitif : être, then its tense and person. */
 .formOrigin {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 11px;
+  gap: 2px;
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   line-height: 1.45;
 }
 .formOrigin strong {
   color: var(--ink);
   font-weight: 600;
 }
-.formMeaning {
-  display: block;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.menu.menu :global(.word-popover-checking),
-.menu.menu :global(.word-popover-quick-tr) :global(.quick-tr-tag) {
-  color: var(--muted) !important;
-}
-.menu.menu :global(.word-popover-quick-tr) {
-  border-top-color: var(--line) !important;
-}
-.menu.menu :global(.word-popover-quick-tr) strong {
-  color: var(--ink) !important;
-}
-.menu.menu :global(.word-popover-pronunciation) {
-  margin: 0 0 4px;
-  color: var(--muted) !important;
-  font-size: 10px;
-  font-weight: 450;
-  letter-spacing: 0.025em;
-}
-.menu.menu :global(.word-popover-translation) {
-  margin: 0;
-  color: var(--muted) !important;
-  font-size: 13px !important;
+.formSummary {
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   line-height: 1.5;
 }
-.menu.menu :global(.word-popover-definition) {
-  padding: 0 !important;
-  margin-top: 8px;
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--ink) !important;
-  font-size: 12px;
+
+/* « Vérifier le sens » answer: part of the card, under a hairline, named by its own label. It
+ * unfolds once when it arrives. */
+.checked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--type-sm);
   line-height: 1.55;
 }
-.menu.menu :global(.word-popover-definition) p {
-  margin: 0;
+.checked p + p {
+  color: var(--ink-muted);
 }
-.formSummary {
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
+.checkedLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: color-mix(in srgb, var(--card-tint) 70%, var(--ink));
+  font-size: var(--type-xs);
+  font-weight: 600;
 }
-.menu.menu :global(.word-popover-empty-card) {
-  margin: 8px 0 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-}
-.menu.menu :global(.word-popover-empty-lead) {
-  margin: 0 !important;
-  color: var(--ink) !important;
-  font-size: 12px !important;
-  line-height: 1.5;
-}
-.menu.menu :global(.word-popover-empty-sub) {
-  margin: 4px 0 0 !important;
-  color: var(--muted) !important;
-  font-size: 11px !important;
-  line-height: 1.5;
-}
-.menu.menu .addGuidance {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 11px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 3%, var(--paper));
-}
-.guidanceIcon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: color-mix(in srgb, #3564d3 12%, var(--paper));
-  color: #3564d3;
-}
-.guidanceCopy {
-  min-width: 0;
-}
-.menu.menu .guidanceCopy > strong {
-  display: block;
-  font-size: 12px !important;
-  font-weight: 650;
-  line-height: 1.4;
-  color: var(--ink) !important;
-}
-.menu.menu .guidanceCopy p {
-  margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.guidanceBenefits {
+
+/* Facts as quiet pills: kind of word, level, form, how common, saved or new. */
+.factPills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 9px;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 550;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
 }
-.guidanceBenefits > span + span::before {
-  content: "·";
-  margin-right: 6px;
-  color: var(--muted);
+.newBadge.newBadge {
+  border-color: color-mix(in srgb, var(--card-tint) 30%, transparent);
+  background: color-mix(in srgb, var(--card-tint) 12%, var(--surface-card));
+  color: color-mix(in srgb, var(--card-tint) 70%, var(--ink));
 }
-.menu.menu .guidanceCopy .generationError {
-  color: var(--danger);
+.frequencyBadge :global(.word-frequency-indicator) {
+  gap: var(--space-1);
+  padding: 0;
+  background: transparent;
 }
-.savedNotice {
-  display: flex;
+.frequencyBadge :global(.word-frequency-bars),
+.frequencyRow :global(.word-frequency-bars) {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 11px;
-  color: var(--muted);
-  font-size: 11px;
+  gap: 2px;
+  height: auto;
+}
+.frequencyBadge :global(.word-frequency-bars) i,
+.frequencyRow :global(.word-frequency-bars) i {
+  width: 3px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.frequencyBadge :global(.word-frequency-bars) i:global(.active),
+.frequencyRow :global(.word-frequency-bars) i:global(.active) {
+  background: var(--ink);
+}
+.frequencyBadge :global(.word-frequency-label),
+.frequencyRow :global(.word-frequency-label) {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
 }
 .frequencyRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 5px 12px;
-  margin-top: 10px;
-  padding-top: 10px;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.savedNotice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+/* No card yet: what « Ajouter » keeps, or how the card is coming along. Part of the card, not a
+ * box inside it. */
+.addGuidance {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.4;
 }
-.menu.menu .frequencyRow :global(.word-frequency-indicator) {
-  gap: 7px;
-  background: transparent !important;
-}
-.menu.menu .frequencyRow :global(.word-frequency-bars) {
-  height: auto;
-  align-items: center;
-  gap: 3px;
-}
-.menu.menu .frequencyRow :global(.word-frequency-bars) i {
-  width: 9px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
-}
-.menu.menu .frequencyRow :global(.word-frequency-bars) i:global(.active) {
-  background: var(--ink);
-}
-.menu.menu .frequencyRow :global(.word-frequency-label) {
-  color: var(--ink);
-  font-size: 10px;
-  font-weight: 600;
-}
-.menu.menu :global(.word-popover-form-analysis) {
-  margin: 9px 0 0;
-  padding: 8px 10px;
-  background: color-mix(in srgb, var(--ink) 3%, var(--paper));
-  border-color: var(--line);
-}
-.menu.menu :global(.word-popover-form-analysis) > span {
-  font-family: inherit;
-  font-size: 12px;
-}
-.menu.menu :global(.word-popover-form-analysis) > b {
-  font-size: 10px;
-}
-.menu.menu :global(.word-popover-form-analysis) > small {
-  font-size: 10px;
-}
-.menu.menu :global(.tutor-word-actions) {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px;
-}
-.menu.menu :global(.tutor-word-actions) > :is(button, a) {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 11px;
-  width: 100%;
-  min-height: 39px;
-  padding: 9px 12px;
-  border: 0 !important;
-  border-radius: 10px;
-  background: transparent !important;
-  color: var(--ink) !important;
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.4;
-  text-decoration: none;
-  text-align: left;
-  transition:
-    background 140ms ease,
-    transform 140ms ease;
-}
-.menu.menu
-  :global(.tutor-word-actions)
-  > :is(button, a):is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--ink) 5%, var(--paper)) !important;
-  outline: none;
-}
-.menu.menu :global(.tutor-word-actions) > :is(button, a):focus-visible {
-  box-shadow: inset 0 0 0 2px var(--blue);
-}
-.menu.menu :global(.tutor-word-actions) > :is(button, a):active {
-  transform: scale(0.985);
-}
-.menu.menu :global(.tutor-word-actions) > :disabled {
-  opacity: 0.45;
-  cursor: wait;
-}
-.menu.menu :global(.tutor-word-actions) > :is(button, a) > svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-.menu.menu :global(.tutor-word-actions) > [data-word-action="context"] {
-  background: color-mix(in srgb, var(--ink) 4%, var(--paper)) !important;
-}
-.menu.menu [data-word-action="context"] > svg {
-  color: #5b63c9;
-}
-.menu.menu [data-word-action="audio"] > svg {
-  color: var(--blue);
-}
-.menu.menu [data-word-action="translate"] > svg {
-  color: #ae8543;
-}
-.menu.menu [data-word-action="explain"] > svg {
-  color: var(--violet);
-}
-.menu.menu [data-word-action="examples"] > svg,
-.menu.menu [data-word-action="card"] > svg,
-.menu.menu :global(.word-collection-action) > svg {
-  color: #b47e91;
-}
-.menu.menu :global(.tutor-word-actions) > [data-word-action="secondary"] {
-  min-height: 33px;
-  color: var(--muted) !important;
-  font-size: 11px;
-}
-.menu.menu [data-word-action="secondary"] > svg {
-  color: var(--muted);
-  width: 14px;
-  height: 14px;
-}
-.menu.menu :global(.tutor-word-actions) > :global(.word-collection-action) {
-  min-height: 43px;
-  margin: 4px 0;
-  padding: 11px 12px;
-  border-radius: 11px;
-  background: #315fce !important;
-  color: #fff !important;
-  font-weight: 650;
-  box-shadow: 0 2px 5px #254a9b1c;
-}
-.menu.menu
-  :global(.tutor-word-actions)
-  > :global(.word-collection-action):is(:hover, :focus-visible) {
-  background: #254fae !important;
-  color: #fff !important;
-}
-.menu.menu
-  :global(.tutor-word-actions)
-  > :global(.word-collection-action)
-  > svg {
-  color: #fff !important;
-}
-.menu.menu :global(.word-collection-action-detail) {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-left: auto;
-  color: #ffffffd9 !important;
-  font-size: 10px;
-  font-weight: 450;
-}
-@keyframes menuOpen {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu.menu {
-    animation: none;
-  }
-  .menu.menu :global(.tutor-word-actions) > :is(button, a) {
-    transition: none;
-  }
-  .menu.menu :global(.tutor-word-actions) > :is(button, a):active {
-    transform: none;
-  }
-}
-
-.menu.menu [hidden] {
-  display: none !important;
-}
-.titleLine {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.titleLine > :global(.word-popover-title) {
-  min-width: 0;
-}
-
-/* Focus card: frosted panel, facts as pills, AI actions as rows, the rest as
-   round icon tiles, and one pill-shaped primary action. */
-.menu.menu[data-style="focus"] {
-  width: 330px;
-  border-color: var(--glass-border) !important;
-  border-radius: 22px !important;
-  background: var(--glass-fill) !important;
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-shadow) !important;
-  animation: menuFocusOpen 380ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.menu.menu[data-style="focus"] :global(.word-popover-header) {
-  padding: 16px 18px 12px !important;
-  background: transparent !important;
-  border-bottom: 0 !important;
-}
-/* Only the close button floats; the bar must not cover the title's sound button. */
-.menu.menu[data-style="focus"] :global(.word-popover-top-bar) {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  left: auto !important;
-  width: auto !important;
-  margin: 0 !important;
-  pointer-events: none;
-}
-.menu.menu[data-style="focus"] :global(.word-popover-close) {
-  pointer-events: auto;
-}
-.menu.menu[data-style="focus"] :global(.word-popover-close) {
-  width: 28px;
-  height: 28px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent) !important;
-}
-.menu.menu[data-style="focus"] :global(.word-popover-title) {
-  margin: 0 !important;
-  font-size: 28px !important;
-}
-.menu.menu[data-style="focus"] .titleLine {
-  padding-right: 36px;
-}
-.titleAudio {
+.guidanceIcon {
   display: grid;
   place-items: center;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--blue) 13%, transparent);
-  color: var(--blue);
-  cursor: pointer;
-  transition:
-    transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1),
-    background 160ms ease;
+  flex: 0 0 auto;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--card-tint) 12%, transparent);
+  color: color-mix(in srgb, var(--card-tint) 70%, var(--ink));
 }
-.titleAudio:hover {
-  background: color-mix(in srgb, var(--blue) 20%, transparent);
+.guidanceCopy {
+  min-width: 0;
 }
-.titleAudio:active {
-  transform: scale(0.9);
-}
-.titleAudio:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-.menu.menu[data-style="focus"] :global(.word-popover-pronunciation) {
-  margin: 3px 0 0;
-  text-transform: lowercase;
-  font-size: 11px;
-  letter-spacing: 0.01em;
-}
-.menu.menu[data-style="focus"] :global(.word-popover-translation) {
-  margin-top: 6px;
-  color: var(--ink) !important;
-  font-size: 15px !important;
-  font-weight: 550;
+.guidanceCopy > strong {
+  display: block;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
   line-height: 1.4;
 }
-.menu.menu[data-style="focus"] :global(.word-popover-definition) {
-  color: var(--muted) !important;
-  font-size: 12.5px;
-}
-.factPills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 12px;
-}
-.factPills > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 550;
+.guidanceCopy p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   line-height: 1.5;
 }
-.factPills > [data-pill="saved"] {
-  color: var(--ink);
-}
-.factPills > [data-pill="new"] {
-  background: color-mix(in srgb, #3564d3 11%, transparent);
-  color: #3564d3;
-}
-.factPills :global(.word-frequency-indicator) {
-  gap: 5px;
-  background: transparent !important;
-  padding: 0 !important;
-}
-.factPills :global(.word-frequency-bars) {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: auto;
-}
-.factPills > span :global(.word-frequency-bars) i,
-.factPills > span :global(.word-frequency-bars) i:nth-child(n) {
-  width: 3px;
-  height: 9px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 15%, transparent);
-}
-.factPills > span :global(.word-frequency-bars) i:global(.active) {
-  background: var(--ink);
-}
-.factPills :global(.word-frequency-label) {
-  color: var(--muted);
-  font-size: 10.5px;
+.guidanceBenefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
   font-weight: 550;
 }
-.menu.menu[data-style="focus"] .addGuidance {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-  border-color: transparent;
+.guidanceBenefits > span + span::before {
+  content: "·";
+  margin-right: var(--space-1);
+}
+.guidanceCopy .generationError {
+  color: var(--state-incorrect-ink);
 }
 
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
-  gap: 4px;
-  padding: 4px 12px 14px;
-}
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) > * {
-  grid-column: 1 / -1;
-  animation: menuFocusRow 360ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(2) { animation-delay: 25ms; }
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(3) { animation-delay: 50ms; }
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(4) { animation-delay: 75ms; }
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :nth-child(n + 5) { animation-delay: 100ms; }
-/* AI rows */
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"], :global(.word-menu-match-button)) {
-  order: 1;
-  min-height: 42px;
-  border-radius: 13px;
-  background: color-mix(in srgb, var(--ink) 4.5%, transparent) !important;
-}
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"]):is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--ink) 8%, transparent) !important;
-}
-/* Icon tiles */
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]) {
-  order: 2;
-  grid-column: auto;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 6px;
-  min-height: 0;
-  margin-top: 8px;
-  padding: 11px 2px 4px;
-  border-radius: 12px;
-  /* The circle is painted behind the icon so the icon is never clipped. */
-  background: radial-gradient(
-      circle 20px at 50% 20px,
-      var(--tile-fill) 19.5px,
-      transparent 20px
-    )
-    no-repeat !important;
-  --tile-fill: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--muted) !important;
-  font-size: 10.5px;
-  font-weight: 550;
-  line-height: 1.25;
-  text-align: center;
-  white-space: normal;
-}
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"])
-  > svg {
-  width: 18px;
-  height: 18px;
-  margin-bottom: 11px;
-  color: var(--ink);
-  overflow: visible;
-}
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible)
-  {
-  --tile-fill: color-mix(in srgb, var(--ink) 11%, transparent);
-}
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible) {
-  color: var(--ink) !important;
-}
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :global(.word-collection-action) {
-  order: 3;
-  justify-content: center;
-  min-height: 44px;
-  margin: 10px 0 0;
-  border-radius: 999px;
-  background: #202124 !important;
-  color: #fff !important;
-  box-shadow: 0 6px 16px #0000002e;
-}
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :global(.word-collection-action):is(:hover, :focus-visible) {
-  background: #35363a !important;
-  color: #fff !important;
-}
-.menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :global(.word-collection-action)
-  > svg {
-  color: #fff !important;
-}
-/* Dark mode: a charcoal button on a dark card disappeared; use the app's
- * light primary instead. */
-:global(html[data-theme="dark"])
-  .menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :global(.word-collection-action) {
-  background: #e8e8ed !important;
-  color: #242426 !important;
-  box-shadow: 0 6px 16px #00000040;
-}
-:global(html[data-theme="dark"])
-  .menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :global(.word-collection-action):is(:hover, :focus-visible) {
-  background: #fff !important;
-  color: #18181b !important;
-}
-:global(html[data-theme="dark"])
-  .menu.menu[data-style="focus"]
-  :global(.tutor-word-actions)
-  > :global(.word-collection-action)
-  > svg {
-  color: currentColor !important;
-}
-.menu.menu[data-style="focus"] :global(.word-collection-action-detail) {
-  display: none;
-}
-.menu.menu[data-style="focus"] :global(.tutor-word-actions) > :not(button, a) {
-  order: 4;
-}
-@keyframes menuFocusOpen {
-  0% {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.94);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(0) scale(1.01);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes menuFocusRow {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu.menu[data-style="focus"],
-  .menu.menu[data-style="focus"] :global(.tutor-word-actions) > * {
-    animation: none;
-  }
-}
-/* « Vérifier le sens » answer: a labelled inset that settles in. */
-.menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result] {
-  margin-top: 10px;
-  padding: 10px 12px !important;
-  border-radius: 14px;
-  background: color-mix(in srgb, #5b63c9 8%, transparent) !important;
-  color: var(--ink) !important;
-  animation: menuFocusRow 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-.menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result]::before {
-  content: "Sens dans cette phrase";
-  display: block;
-  margin-bottom: 4px;
-  color: #5b63c9;
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result] p + p {
-  margin-top: 5px;
-  color: var(--muted);
-}
-.menu.menu[data-style="focus"] :global(.word-popover-translation) {
-  animation: menuFocusRow 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-.menu.menu[data-style="focus"] [data-word-action="verify"]:disabled > svg {
-  color: #5b63c9;
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu.menu[data-style="focus"] :global(.word-popover-definition)[data-context-check-result],
-  .menu.menu[data-style="focus"] :global(.word-popover-translation) {
-    animation: none;
-  }
-}
-
-/* Until the collection lookup answers, the card does not know whether the
-   word is saved, so it shows neither « Ajouter » nor the saved-card actions. */
-.menu.menu[data-checking="true"]
-  :global(.tutor-word-actions)
-  > :is(:global(.word-collection-action), [data-word-action="translate"], [data-word-action="card"], [data-word-action="secondary"], :global(.word-collection-feedback)) {
-  display: none !important;
-}
+/* Until the collection answers, still lines (nothing loops) stand where the meaning will go. */
 .cardSkeleton {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 .cardSkeleton > span {
   position: absolute;
@@ -745,73 +313,203 @@
 }
 .cardSkeleton i {
   display: block;
+  width: 70%;
   height: 9px;
-  border-radius: 5px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--ink) 7%, transparent) 0%,
-    color-mix(in srgb, var(--ink) 15%, transparent) 50%,
-    color-mix(in srgb, var(--ink) 7%, transparent) 100%
-  );
-  background-size: 200% 100%;
-  animation: cardShimmer 1.1s ease-in-out infinite;
+  border-radius: var(--r-xs);
+  background: var(--card-fill-strong);
 }
 .cardSkeleton i:first-of-type {
-  width: 55%;
+  width: 50%;
   height: 13px;
 }
 .cardSkeleton i:last-of-type {
-  width: 78%;
-}
-@keyframes cardShimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cardSkeleton i {
-    animation: none;
-  }
+  width: 82%;
 }
 
-/* « Expression complète »: part of the glass, parts as pills, clear of the
-   floating close button. */
-.menu.menu[data-style="focus"] :global(.word-expression-context) {
-  gap: 6px;
-  padding: 16px 56px 4px 18px;
-  border-bottom: 0;
+/* « Expression complète »: its words as small pills, clear of the close button. */
+.expression {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--card-pad) calc(var(--space-6) + var(--space-4)) 0 var(--card-pad);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.part.part {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card-fill);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 550;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.part.part:is(:hover, :focus-visible) {
+  background: var(--card-fill-strong);
+}
+
+/* Actions. Classic: one list of rows. Focus: AI rows, then round tiles, then « Ajouter ». */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+}
+.actions > :is(button, a):not(:global(.word-collection-action)) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 550;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.actions > :is(button, a):not(:global(.word-collection-action)):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--action-tint, var(--ink)) 12%, transparent);
+}
+.actions > [data-word-action="audio"] {
+  --action-tint: var(--word-action-listen);
+}
+.actions > [data-word-action="verify"],
+.actions > [data-word-action="explain"] {
+  --action-tint: var(--word-action-check);
+}
+.actions > [data-word-action="context"] {
+  --action-tint: var(--word-action-sentence);
+}
+.actions > [data-word-action="translate"] {
+  --action-tint: var(--word-action-translate);
+}
+.actions > [data-word-action="examples"] {
+  --action-tint: var(--word-action-examples);
+}
+.actions > :is([data-word-action="card"], [data-word-match]) {
+  --action-tint: var(--word-action-card);
+}
+.actions > [data-word-action="secondary"] {
+  --action-tint: var(--word-action-tutor);
+}
+/* In a row the mark is the coloured icon alone; only the focus card's tiles keep their circle. */
+.actions > :is(button, a) > [data-icon-mark] {
+  width: auto;
+  height: auto;
   background: transparent;
 }
-.menu.menu[data-style="focus"] :global(.word-expression-context) b {
-  color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.actions > [data-word-action="secondary"] {
+  min-height: 34px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
-.menu.menu[data-style="focus"] :global(.word-expression-context) > span {
-  margin-top: -3px;
-  font-size: 11.5px;
+.actions > :global(.word-collection-action) {
+  width: 100%;
+  margin: var(--space-1) 0;
 }
-.menu.menu[data-style="focus"] :global(.word-expression-context) button {
-  padding: 4px 11px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  color: var(--ink);
-  font-size: 12px;
+.actions > :not(button, a) {
+  padding: 0 var(--space-3);
+}
+.error {
+  padding: 0 var(--card-pad) var(--card-pad);
+}
+
+.menu[data-style="focus"] .header {
+  padding-bottom: var(--space-2);
+}
+.menu[data-style="focus"] .actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3) var(--space-4);
+}
+.menu[data-style="focus"] .actions > * {
+  grid-column: 1 / -1;
+}
+/* Rows: the coloured icon alone, no circle and no fill at rest; hovering fills the whole row softly in
+ * its action's colour (the user, 11 Nov 2026, on the selection toolbar and these rows). */
+.menu[data-style="focus"]
+  .actions
+  > :is([data-word-action="verify"], [data-word-action="context"], [data-word-action="translate"], [data-word-action="explain"], [data-word-match]) {
+  order: 1;
+  min-height: 42px;
+  border-radius: var(--r-md);
+}
+/* Tiles: a round coloured mark over its name, the compact menu's look at its size. */
+.menu[data-style="focus"]
+  .actions
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]) {
+  order: 2;
+  grid-column: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 0;
+  margin-top: var(--space-2);
+  padding: var(--space-1) 2px;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
   font-weight: 550;
-  transition: background 140ms ease;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
 }
-.menu.menu[data-style="focus"] :global(.word-expression-context) button:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--ink) 11%, transparent);
+.menu[data-style="focus"]
+  .actions
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"])
+  > [data-icon-mark] {
+  width: calc(var(--icon-xl) + var(--space-3));
+  height: calc(var(--icon-xl) + var(--space-3));
+  background: color-mix(in srgb, var(--mark-tint) 13%, var(--surface-card));
+  box-shadow: var(--shadow-control);
 }
-.menu.menu[data-style="focus"] :global(.word-expression-context) + :global(.word-popover-header) {
-  padding-top: 8px !important;
+.menu[data-style="focus"]
+  .actions
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible) {
+  background: transparent;
+  color: var(--ink);
 }
-.menu.menu[data-style="focus"] :global(.word-expression-context) + :global(.word-popover-header) :global(.word-popover-top-bar) {
-  top: 12px;
+.menu[data-style="focus"]
+  .actions
+  > :is([data-word-action="examples"], [data-word-action="card"], [data-word-action="secondary"]):is(:hover, :focus-visible)
+  > [data-icon-mark] {
+  background: color-mix(in srgb, var(--mark-tint) 22%, var(--surface-card));
+  transform: translateY(calc(-1 * var(--motion-lift)));
+}
+/* « Ajouter »: the card's own action, tinted with the host's colour, never charcoal. */
+.menu[data-style="focus"] .actions > :global(.word-collection-action) {
+  order: 3;
+  justify-content: center;
+  margin: var(--space-2) 0 0;
+}
+.menu[data-style="focus"] .actions > :not(button, a) {
+  order: 4;
+}
+
+/* Until the collection lookup answers, the card does not know whether the word is saved, so it
+ * shows neither « Ajouter » nor the saved card's actions. */
+.menu.menu[data-checking="true"]
+  .actions
+  > :is(:global(.word-collection-action), [data-word-action="translate"], [data-word-action="card"], [data-word-action="secondary"], :global(.word-collection-feedback)) {
+  display: none !important;
+}
+
+/* The rows the card itself renders (a saved sense, listen, open, consult, tutor). */
+.row {
+  min-width: 0;
 }

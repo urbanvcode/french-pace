@@ -173,9 +173,10 @@ test("direct help stays beside the source, reuses session results and isolates c
     await expect(panels).toHaveCount(1);
     await expect(panels).toContainText("adverbe de liaison");
     await expect(panels).toHaveCSS("opacity", "1");
+    // 12.19: the panel's title is on the type scale's --type-lg.
     await expect(panels.getByRole("heading", { level: 2 })).toHaveCSS(
       "font-size",
-      "14px",
+      "16px",
     );
     await expect(page.locator("[data-tutor-dock]")).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -187,9 +188,9 @@ test("direct help stays beside the source, reuses session results and isolates c
   await panels.getByRole("button", { name: "Fermer l’explication" }).click();
   await menu.getByRole("button", { name: "Exemples", exact: true }).click();
   await expect(panels).toContainText("Il était tard.");
-  await expect(panels.locator("article p:not([lang]) strong")).toHaveCount(3);
+  await expect(panels.locator('li p[lang="fr"] strong')).toHaveCount(3);
   await expect(
-    panels.locator("article p:not([lang]) strong").first(),
+    panels.locator('li p[lang="fr"] strong').first(),
   ).toHaveText("Pourtant");
   expect(calls.examples).toBe(1);
   await expect(panels).toHaveCSS("opacity", "1");

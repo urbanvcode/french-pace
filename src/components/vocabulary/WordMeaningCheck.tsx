@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Loader2, ScanSearch } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
+import { CheckMeaningIcon, LoadingIcon, iconSize } from "@/components/ui/icons";
 import { ContextCheckError, hoverContextMeaning } from "@/lib/hover-context";
 import { invalidateHoverLookups } from "@/lib/hover-lookup-cache";
 import type { WordContextResult } from "@/lib/word-context-result";
@@ -56,26 +59,31 @@ export default function WordMeaningCheck({
   }
   return (
     <>
-      <button
-        type="button"
+      <SurfaceButton
         className={s.contextAction}
         data-word-action="verify"
         disabled={!ready || busy}
         title="Demander à l’IA une nouvelle vérification du mot et de son sens dans cette phrase"
         onClick={() => void check()}
       >
-        {busy ? (
-          <Loader2 size={16} className="spin" />
-        ) : (
-          <ScanSearch size={16} />
-        )}
+        <IconMark tint={wordActionTone.verify}>
+          {busy ? (
+            <LoadingIcon size={iconSize.md} className="spin" />
+          ) : (
+            <CheckMeaningIcon size={iconSize.md} />
+          )}
+        </IconMark>
         <span>
           {busy ? "Vérification…" : "Vérifier le sens dans cette phrase"}
         </span>
-      </button>
-      {error && <p role="alert">{error}</p>}
+      </SurfaceButton>
+      {error && (
+        <p role="alert" className={s.message}>
+          {error}
+        </p>
+      )}
       {recheck && (
-        <p role="status" data-context-recheck>
+        <p role="status" data-context-recheck className={s.message}>
           {recheck}
         </p>
       )}

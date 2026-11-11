@@ -404,6 +404,10 @@ html[data-reduced-motion="true"] .motion-lift:focus-within {
   animation: motion-letter-rise var(--motion-slow-reveal) var(--motion-ease-out) both;
   animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
 }
+/* A word that stands from the start (a list of words); only its lighting moves. */
+.motion-letter.motion-letter-still {
+  animation: none;
+}
 .motion-letter-lit {
   animation: motion-letter-light var(--motion-emphasis) var(--motion-ease-out) both;
   animation-delay: calc(var(--motion-order, 0) * var(--motion-bulle-step));
