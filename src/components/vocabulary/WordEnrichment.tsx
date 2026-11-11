@@ -3,9 +3,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { post, ManualExchange, ErrorMessage } from "../ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
-import { Loader2, Sparkles, X } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import {
+  AiIcon,
+  CloseIcon,
+  LoadingIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import VocabularyProgress from "./VocabularyProgress";
+import s from "./WordEnrichment.module.css";
 
+/** « Créer / Actualiser la fiche complète »: one AI action, round in the card's footer (compact). */
 export default function WordEnrichment({
   id,
   regenerate = false,
@@ -71,20 +79,20 @@ export default function WordEnrichment({
     }
   }
 
+  const name = busy
+    ? "Création de la fiche en cours"
+    : regenerate
+      ? "Actualiser la fiche complète"
+      : "Créer la fiche complète";
+  const icon = busy ? (
+    <LoadingIcon size={iconSize.md} className="spin" aria-hidden="true" />
+  ) : (
+    <AiIcon size={iconSize.md} aria-hidden="true" />
+  );
+  const start = () => (provider === "manual" ? setOpen(true) : void run());
+
   return (
-    <div
-      style={
-        compact
-          ? {
-              display: "inline-flex",
-              flexDirection: busy ? "column" : "row",
-              alignItems: busy ? "stretch" : "center",
-              gap: 8,
-              margin: 0,
-            }
-          : { marginTop: 14 }
-      }
-    >
+    <div className={`${s.root} ${compact ? s.compact : ""}`} data-busy={busy || undefined}>
       {busy && (
         <VocabularyProgress
           busy
@@ -98,53 +106,38 @@ export default function WordEnrichment({
         />
       )}
       {!open ? (
-        <button
-          className={
-            compact
-              ? "button word-action-icon-button app-tooltip-trigger"
-              : "button small"
-          }
-          onClick={() => (provider === "manual" ? setOpen(true) : void run())}
-          disabled={busy || !ready}
-          aria-label={
-            busy
-              ? "Création de la fiche en cours"
+        compact ? (
+          <ControlButton
+            variant="icon"
+            onClick={start}
+            disabled={busy || !ready}
+            aria-label={name}
+            tooltip={name}
+            aria-busy={busy}
+          >
+            {icon}
+          </ControlButton>
+        ) : (
+          <ControlButton
+            size="comfortable"
+            variant="secondary"
+            onClick={start}
+            disabled={busy || !ready}
+            aria-label={name}
+            aria-busy={busy}
+            icon={icon}
+          >
+            {busy
+              ? regenerate
+                ? "Actualisation…"
+                : "Création…"
               : regenerate
-                ? "Actualiser la fiche complète"
-                : "Créer la fiche complète"
-          }
-          data-tooltip={
-            busy
-              ? "Création de la fiche en cours"
-              : regenerate
-                ? "Actualiser la fiche complète"
-                : "Créer la fiche complète"
-          }
-          aria-busy={busy}
-        >
-          {busy ? (
-            <Loader2
-              size={16}
-              className="word-action-spinning"
-              aria-hidden="true"
-            />
-          ) : (
-            <Sparkles size={16} aria-hidden="true" />
-          )}
-          {!compact && (
-            <span>
-              {busy
-                ? regenerate
-                  ? "Actualisation…"
-                  : "Création…"
-                : regenerate
-                  ? "Actualiser la fiche"
-                  : "Créer la fiche complète"}
-            </span>
-          )}
-        </button>
+                ? "Actualiser la fiche"
+                : "Créer la fiche complète"}
+          </ControlButton>
+        )
       ) : (
-        <div className="stack" style={compact ? { marginTop: 4 } : undefined}>
+        <div className={s.manual}>
           {prompt && (
             <ManualExchange
               prompt={prompt}
@@ -153,13 +146,14 @@ export default function WordEnrichment({
             />
           )}
           <ErrorMessage message={error} />
-          <div className="row gap-xs align-center">
-            <button
-              className={compact ? "button primary" : "button small primary"}
+          <div className={s.row}>
+            <ControlButton
+              size="comfortable"
+              tinted
               disabled={busy || !ready}
               onClick={run}
+              icon={<AiIcon size={iconSize.md} aria-hidden="true" />}
             >
-              <Sparkles size={15} aria-hidden="true" />
               {busy
                 ? "Création…"
                 : response
@@ -167,15 +161,16 @@ export default function WordEnrichment({
                   : provider === "manual"
                     ? "Préparer la demande IA"
                     : "Générer la fiche"}
-            </button>
-            <button
-              className={compact ? "button" : "button small"}
+            </ControlButton>
+            <ControlButton
+              size="comfortable"
+              variant="quiet"
               disabled={busy}
               onClick={() => setOpen(false)}
+              icon={<CloseIcon size={iconSize.md} aria-hidden="true" />}
             >
-              <X size={15} aria-hidden="true" />
-              <span>Fermer</span>
-            </button>
+              Fermer
+            </ControlButton>
           </div>
         </div>
       )}

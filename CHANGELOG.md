@@ -2,6 +2,29 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+17 — 2026-11-11 · Development
+
+- New exam sets (reading, listening, writing and speaking, TCF and TEF) are now made by the new generation engine with its review step: in the measured runs every batch shipped on its first try, where the old path failed some. Existing sets are unchanged, and each exam kind can be switched back on its own.
+
+## 1.7.17+16 — 2026-11-11 · Development
+
+- If marking an exam's writing or speaking stops part-way, the tasks already marked are kept and « Réessayer » marks only what is left; your texts and recordings are never touched.
+- Behind the scenes, exam reading, listening and expression sets can now be made by the new generation engine with its review step; it stays switched off until measured numbers are approved.
+
+## 1.7.17+15 — 2026-11-11 · Development
+
+- The word card that opens when you click a word has a cleaner look: coloured icons, a soft hover, a tinted « Ajouter » and a solid surface from its first frame.
+- « Dans cette phrase », « Traduire » and « Exemples » open in a calmer panel with the word in bold in its sentence.
+- The selection toolbar's actions have coloured icons and fill softly on hover.
+- Word tiles on Vocabulaire and in series have a lighter look, and the word lights up while it is spoken.
+- The full word card has a white top, clearer controls, examples in soft rows, five new AI sentences in the same rows, and conjugation shown one tense at a time with arrows and a listen button per line.
+- The moving colours behind the full word card are gone, along with their switch in Réglages.
+- The full word card no longer opens off-place on the vocabulary page, and no longer turns see-through while it opens.
+
+## 1.7.17+14 — 2026-11-11 · Development
+
+- On a phone, « Enregistrer et ouvrir » in an activity's word-series preview stays in view at the bottom instead of dropping below the word list.
+
 ## 1.7.17+13 — 2026-11-11 · Development
 
 - « Créer une séance » asks one question at a time: each choice moves you on smoothly, your answers stay as chips at the top to change any of them, and the last step lists everything before « Créer la séance ».

@@ -3,19 +3,28 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
+import { examFailure } from "@/lib/exams/service-failure";
 import { parseJson } from "@/lib/schemas";
 import { configSchema, type Unit } from "@/lib/competency-exam";
 import type { AttemptState } from "@/lib/exam-attempt";
+const KEPT =
+  "Vos enregistrements et la conversation sont conservés. Réessayez pour obtenir la réplique de l’examinateur.";
+
 async function queuedPOST(req: Request) {
   const serviceStart = Date.now();
+  let b: { sessionId: string; provider: (typeof providers)[number]; response?: string };
   try {
-    const b = z
+    b = z
       .object({
         sessionId: z.string(),
         provider: z.enum(providers),
         response: z.string().max(10000).optional(),
       })
       .parse(await jsonBody(req));
+  } catch (e) {
+    return failure(e);
+  }
+  try {
     const attempt = await db.practiceSession.findFirst({
       where: {
         id: b.sessionId,
@@ -81,7 +90,8 @@ async function queuedPOST(req: Request) {
     if (!updated.count) throw new Error("La conversation a changé. Rechargez.");
     return Response.json({ reply });
   } catch (e) {
-    return failure(e);
+    // Typed when the AI service failed; nothing of the learner's was written or removed.
+    return examFailure(e, KEPT);
   }
 }
 

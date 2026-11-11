@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from "react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 
 type Frame = { left: number; top: number; width: number; height: number };
 type Corner = "nw" | "ne" | "sw" | "se";
@@ -119,12 +120,11 @@ export function useWordCardResize(open: boolean) {
     : undefined;
   const corners: Corner[] = ["nw", "ne", "sw", "se"];
   const handles = corners.map((corner) => (
-    <button
+    <SurfaceButton
       key={corner}
-      type="button"
       className={`word-card-resize-corner corner-${corner}`}
       aria-label={`Redimensionner la fiche · ${{ nw: "haut gauche", ne: "haut droite", sw: "bas gauche", se: "bas droite" }[corner]}`}
-      data-tooltip="Glisser pour redimensionner · flèches au clavier"
+      title="Glisser pour redimensionner · flèches au clavier"
       onPointerDown={(event) => begin(event, corner)}
       onPointerMove={move}
       onPointerUp={(event) => {
@@ -176,7 +176,7 @@ export function useWordCardResize(open: boolean) {
       }}
     >
       <span aria-hidden="true" />
-    </button>
+    </SurfaceButton>
   ));
   return { ref, style, handles, reset: () => setFrame(null) };
 }

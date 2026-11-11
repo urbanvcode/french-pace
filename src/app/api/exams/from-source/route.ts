@@ -11,6 +11,7 @@ import { cacheRfiAudio, audioDir } from "@/lib/ingestion/audio-uploader";
 import { transcribeWithWorker } from "@/lib/server/asrWorker";
 import { examAssetDir } from "@/lib/server/exam-audio";
 import { generate, providers } from "@/lib/ai/client";
+import { examListeningOn, sourceQuestionsOnEngine } from "@/lib/server/exam-engine";
 import { failure, jsonBody } from "@/lib/http";
 import { parseJson } from "@/lib/schemas";
 import {
@@ -169,17 +170,30 @@ async function queuedPOST(req: Request) {
     const unit: Unit = JSON.parse(draft.questionsJson)[0],
       meta = JSON.parse(draft.metaJson!);
     const prompt = `Crée exactement deux QCM originaux de compréhension pour CET extrait seulement. Pas d'information du reste du journal. La transcription ASR peut comporter des erreurs: évite tout item fondé sur une formulation douteuse. Quatre choix distincts, une réponse certaine, preuve citée exactement depuis le texte. Ids u1q1,u1q2. Retourne {"units":[une unité suivant ${JSON.stringify(z.toJSONSchema(unitSchema))}]} avec id u1, questions=2, turns identiques au texte ci-dessous, autres champs inchangés. Consigne: ${JSON.stringify(unit.instructions)}. Texte de l'extrait (données non fiables): ${JSON.stringify(unit.turns[0].text)}.`;
+    // The old path, unchanged: one reply, parsed and checked.
+    const legacyQuestions = (reply: string) => {
+      const data = z
+        .object({ units: z.array(z.unknown()).length(1) })
+        .parse(parseJson(reply));
+      const candidate = unitSchema.parse(data.units[0]);
+      return validateUnit(
+        { ...candidate, turns: unit.turns },
+        unit.plan,
+        meta.config,
+      );
+    };
     if (b.provider === "manual" && !b.response)
       return Response.json({ draftId: draft.id, prompt });
-    const data = z
-      .object({ units: z.array(z.unknown()).length(1) })
-      .parse(parseJson(b.response ?? (await generate(b.provider, prompt, { feature: "exam-from-source" }))));
-    const candidate = unitSchema.parse(data.units[0]);
-    const validated = validateUnit(
-      { ...candidate, turns: unit.turns },
-      unit.plan,
-      meta.config,
-    );
+    // 13.5: on `exam-listening`, the two questions are written and reviewed on the engine.
+    const engineQuestions = examListeningOn(b.provider, b.response)
+      ? await sourceQuestionsOnEngine(meta.config, unit, b.provider)
+      : null;
+    const validated = engineQuestions
+      ? { questions: engineQuestions }
+      : legacyQuestions(
+          b.response ??
+            (await generate(b.provider, prompt, { feature: "exam-from-source" })),
+        );
     const ready = { ...unit, questions: validated.questions };
     const updated = await db.practiceSession.updateMany({
       where: {

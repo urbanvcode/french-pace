@@ -62,7 +62,7 @@ test("word-card formats retain selections across families and alternate generate
   await page.locator(".word-tile").first().click();
   await page.getByRole("tab", { name: "Pratiquer", exact: true }).click();
   await page
-    .getByRole("button", { name: "Formats interactifs", exact: true })
+    .getByRole("tab", { name: "Formats interactifs", exact: true })
     .click();
   const formats = page.getByRole("group", { name: "Exercice", exact: true });
   await formats

@@ -1,4 +1,13 @@
 {
+  "1.7.17+17": [
+    "Examens : les nouvelles séries de lecture, d’écoute et d’expression sont créées par le nouveau moteur, avec sa relecture."
+  ],
+  "1.7.17+16": [
+    "Examens : si la correction s’interrompt, les tâches déjà corrigées sont gardées et « Réessayer » ne reprend que le reste."
+  ],
+  "1.7.17+15": [
+    "Fiches de mots repensées : icônes en couleur, exemples en lignes douces, conjugaison un temps à la fois, et le mot s’illumine quand il est prononcé."
+  ],
   "1.7.17+13": [
     "« Créer une séance » vous guide une question à la fois : vos réponses restent en haut pour les changer, et un résumé clair précède la création."
   ],

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Chip from "@/components/ui/Chip";
 import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
-import Toggle from "@/components/ui/Toggle";
 import {
   AppearanceIcon,
   DarkThemeIcon,
@@ -13,7 +12,6 @@ import {
   WordIcon,
   iconSize,
 } from "@/components/ui/icons";
-import { readWordCardAura, saveWordCardAura } from "@/lib/word-card-aura";
 import { readWordHoverStyle, saveWordHoverStyle, type WordHoverStyle } from "@/lib/word-hover-style";
 import FrostSetting from "./FrostSetting";
 import MenuLayoutSetting from "./MenuLayoutSetting";
@@ -56,10 +54,8 @@ export default function AppearanceSettings() {
   const en = useSettingsLanguage() === "en";
   const [theme, setTheme] = useState<Theme>("light");
   const [accent, setAccent] = useState<Accent>("green");
-  const [aura, setAura] = useState(true);
   const [hoverStyle, setHoverStyle] = useState<WordHoverStyle>("focus");
   useEffect(() => {
-    setAura(readWordCardAura());
     setHoverStyle(readWordHoverStyle());
     const prefs = read();
     const t: Theme = ["light", "dark", "system"].includes(prefs.theme) ? prefs.theme : "light";
@@ -131,20 +127,6 @@ export default function AppearanceSettings() {
             : "La fiche du mot, l’aperçu au survol et la barre de sélection dans les textes."
         }
       >
-        <Toggle
-          layout="row"
-          checked={aura}
-          onChange={(event) => {
-            setAura(event.target.checked);
-            saveWordCardAura(event.target.checked);
-          }}
-          label={en ? "Moving colours on word cards" : "Couleurs en mouvement sur les fiches"}
-          hint={
-            en
-              ? "A field of skill colours behind the word that follows your pointer. Off: plain glass, no motion."
-              : "Un fond aux couleurs des compétences derrière le mot, qui suit votre pointeur. Désactivé : un verre neutre, sans animation."
-          }
-        />
         <SettingRow
           label={hoverLabel}
           meta={

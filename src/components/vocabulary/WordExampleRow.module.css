@@ -1,0 +1,76 @@
+/* One example sentence in a faint box (12.19): number, sentence, round tools; English unfolds. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.number {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  margin-top: 3px;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--word-action-examples) 13%, var(--surface-card));
+  /* Small figures on a tint: drawn toward the ink so they read at 4.5 (measured, 12.19). */
+  color: color-mix(in srgb, var(--word-action-examples) 35%, var(--ink));
+  font-size: var(--type-xxs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.sentence {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  line-height: 1.6;
+}
+.english {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
+}
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.note > :first-child {
+  margin-top: 2px;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.listen {
+  color: var(--word-action-listen);
+}
+.translate {
+  color: var(--word-action-translate);
+}
+.translate[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--word-action-translate) 14%, transparent);
+}
+/* The shared control's legacy dark rule paints every icon button's glyph; keep these coloured. */
+:global(html[data-theme="dark"]) .listen {
+  color: var(--word-action-listen) !important;
+}
+:global(html[data-theme="dark"]) .translate {
+  color: var(--word-action-translate) !important;
+}

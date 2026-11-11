@@ -16,6 +16,7 @@ import {
   type ExamUnit,
   type UnitPlan,
 } from "@/lib/reading-exam";
+import { examComprehensionOn, readingBatchOnEngine } from "@/lib/server/exam-engine";
 
 async function queuedPOST(request: Request) {
   try {
@@ -92,8 +93,10 @@ async function queuedPOST(request: Request) {
         .parse(value);
       return data.units.map((unit, i) => validateUnit(unit, selected[i]));
     };
-    let batch: ExamUnit[] =
-      body.response !== undefined
+    const onEngine = examComprehensionOn(body.provider, body.response);
+    let batch: ExamUnit[] = onEngine
+      ? await readingBatchOnEngine(config, current, units, body.provider)
+      : body.response !== undefined
         ? validate(parseGeneratedJson(body.response))
         : await generateReadingBatch(
             current,
@@ -102,8 +105,9 @@ async function queuedPOST(request: Request) {
             (requestPrompt) => generate(body.provider, requestPrompt, { feature: "reading-exam" }),
             validate,
           );
-    // A second pass solves each item without receiving the intended answer key.
-    if (body.provider !== "manual") {
+    // A second pass solves each item without receiving the intended answer key. On the engine the
+    // required review did that already.
+    if (body.provider !== "manual" && !onEngine) {
       const solve = async (candidate: ExamUnit[]) => {
         const publicUnits = candidate.map(
           ({ graphCondition: _condition, questions, ...unit }) => ({

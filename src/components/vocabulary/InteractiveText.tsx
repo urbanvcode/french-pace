@@ -65,15 +65,6 @@ const askTutorAboutWord = (word: string, sentence?: string) =>
     draft: `Expliquez-moi « ${word} » en détail.`,
   });
 import {
-  BookOpen,
-  BookPlus,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  Volume2,
-  X,
-} from "lucide-react";
-import {
   playFrenchAudio,
   getAudioSettings,
   subscribeAudioSettings,
@@ -94,6 +85,27 @@ import type { WordAddJob } from "@/lib/server/word-add-queue";
 import WordFrequencyIndicator from "./WordFrequencyIndicator";
 import { frequencyRank } from "@/lib/frequency";
 import wordMenuStyles from "./WordOptionsMenu.module.css";
+import { hostSkill, hostTint } from "@/lib/host-skill";
+import type { SkillId } from "@/lib/skill-appearance";
+import ControlButton from "@/components/ui/ControlButton";
+import Badge from "@/components/ui/Badge";
+import AnimatedWord from "@/components/ui/AnimatedWord";
+import SoundBars from "@/components/ui/SoundBars";
+import IconMark from "@/components/ui/IconMark";
+import { wordActionTone } from "@/lib/word-action-tones";
+import {
+  CheckMeaningIcon,
+  CloseIcon,
+  GoIcon,
+  ListenIcon,
+  LoadingIcon,
+  PhrasesIcon,
+  SaveWordIcon,
+  SavedWordIcon,
+  WordCardIcon,
+  WordIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { cleanPronunciation, simplifyIpa } from "@/lib/simple-pronunciation";
 import { wordDetailsSchema, type WordDetails } from "@/lib/vocabulary";
 
@@ -367,7 +379,11 @@ export default function InteractiveText({
     context?: string;
     /** The clicked word's own sentence, sent by every lookup and check in the menu. */
     sentence: string;
+    /** The host screen's competence: the card is neutral and takes its colour for its marks. */
+    skill?: SkillId;
   } | null>(null);
+  /** The card's word is being spoken: its letters light in turn and sound bars show. */
+  const [speaking, setSpeaking] = useState(false);
   const [checkedMeaning, setCheckedMeaning] = useState<
     WordContextResult["help"] | null
   >(null);
@@ -958,7 +974,9 @@ export default function InteractiveText({
           ? rect.right + 8
           : Math.max(10, rect.left - width - 8),
       y: rect.top - 16,
+      skill: hostSkill(target),
     });
+    setSpeaking(false);
     setMeaning(null);
     setCheckedMeaning(null);
     setFormAnalysis(null);
@@ -1941,6 +1959,17 @@ export default function InteractiveText({
       setChecking(false);
     };
 
+    /** Speaks the card's word; its letters light in turn until the sound ends. */
+    const speakWord = (spoken: string) => {
+      setSpeaking(true);
+      const done = () => setSpeaking(false);
+      void playFrenchAudio(spoken, {
+        source: { title: "Mot du texte" },
+        onEnded: done,
+        onStop: done,
+      }).catch(done);
+    };
+
     return createPortal(
       <>
         {hoverTooltip && !menu && !cardOpen && (
@@ -2019,7 +2048,7 @@ export default function InteractiveText({
                 )}
                 {hoverTooltip.loading && (
                   <span className="word-hover-status">
-                    <Loader2 size={12} className="spin" aria-hidden="true" />
+                    <LoadingIcon size={iconSize.xs} className="spin" aria-hidden="true" />
                     Recherche…
                   </span>
                 )}
@@ -2042,157 +2071,192 @@ export default function InteractiveText({
             key={menu.sequence}
             ref={menuRef}
             popover="manual"
-            className={`tutor-word-menu global-word-menu ${wordMenuStyles.menu}${containerRef.current?.closest(".easy-news-digest-dialog") ? " easy-news-digest-word-menu" : ""}`}
+            className={`tutor-word-menu global-word-menu material-popover ${wordMenuStyles.menu}${containerRef.current?.closest(".easy-news-digest-dialog") ? " easy-news-digest-word-menu" : ""}`}
             role="dialog"
             aria-label={`Actions pour ${menu.word}`}
             data-word-state={wordState}
             data-style={readingStyle}
+            data-host-skill={menu.skill}
             data-checking={checking ? "true" : undefined}
-            style={{ inset: "auto", margin: 0, left: menu.x, top: menu.y }}
+            style={
+              {
+                inset: "auto",
+                margin: 0,
+                left: menu.x,
+                top: menu.y,
+                "--card-tint": hostTint(menu.skill),
+              } as React.CSSProperties
+            }
           >
+            <ControlButton
+              variant="icon"
+              tooltip="Fermer"
+              aria-label="Fermer les actions du mot"
+              className={`word-popover-close ${wordMenuStyles.close}`}
+              onClick={() => setMenu(null)}
+            >
+              <CloseIcon size={iconSize.md} />
+            </ControlButton>
             {menuQuantity ? (
-              <>
-                <div className="word-popover-header">
-                  <div className="word-popover-top-bar">
-                    <span className="word-popover-pos">
-                      {menuQuantity.label}
-                    </span>
-                    <button
-                      type="button"
-                      className="word-popover-close"
-                      aria-label="Fermer les actions du mot"
-                      onClick={() => setMenu(null)}
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
-                  <div className="word-popover-title-row">
-                    <h3 className="word-popover-title">{menuQuantity.text}</h3>
-                  </div>
-                  <div className="word-popover-translation" lang="fr">
+              <div className={`${wordMenuStyles.content} motion-fade-in`}>
+                <div className={`word-popover-header ${wordMenuStyles.header}`}>
+                  <span className={wordMenuStyles.kicker}>
+                    {menuQuantity.label}
+                  </span>
+                  <h3 className={`word-popover-title ${wordMenuStyles.title}`}>
+                    {menuQuantity.text}
+                  </h3>
+                  <div
+                    className={`word-popover-translation ${wordMenuStyles.meaning}`}
+                    lang="fr"
+                  >
                     {menuQuantity.spoken}
                   </div>
                 </div>
-                <div className="tutor-word-actions">
-                  <button
-                    type="button"
-                    className="word-menu-full-span"
+                <div className={`tutor-word-actions ${wordMenuStyles.actions}`}>
+                  <SurfaceButton
+                    className={wordMenuStyles.row}
                     data-word-action="audio"
-                    onClick={() => void playFrenchAudio(menuQuantity.spoken, { source: { title: "Mot du texte" } })}
+                    onClick={() => speakWord(menuQuantity.spoken)}
                   >
-                    <Volume2 size={14} /> Écouter {menuQuantity.spoken}
-                  </button>
+                    <IconMark tint={wordActionTone.audio}>
+                      {speaking ? <SoundBars /> : <ListenIcon size={iconSize.md} />}
+                    </IconMark>
+                    <span>Écouter {menuQuantity.spoken}</span>
+                  </SurfaceButton>
                 </div>
-              </>
+              </div>
             ) : (
-              <>
+              <div className={`${wordMenuStyles.content} motion-fade-in`}>
                 {/\s/.test(menu.word) && (
-                  <div className="word-expression-context">
-                    <b>Expression complète</b>
+                  <div className={`word-expression-context ${wordMenuStyles.expression}`}>
+                    <span className={wordMenuStyles.kicker}>
+                      Expression complète
+                    </span>
                     <span>Consulter un mot séparément :</span>
-                    {[
-                      ...new Set(tokenizeExpressionTextForParts(menu.word)),
-                    ].map((part) => (
-                      <button
-                        type="button"
-                        key={part}
-                        onClick={(event) =>
-                          openMenu(event, part, menu.context, menu.sentence)
-                        }
-                      >
-                        {part}
-                      </button>
-                    ))}
+                    <div className={wordMenuStyles.parts}>
+                      {[
+                        ...new Set(tokenizeExpressionTextForParts(menu.word)),
+                      ].map((part) => (
+                        <SurfaceButton
+                          key={part}
+                          className={wordMenuStyles.part}
+                          lang="fr"
+                          onClick={(event) =>
+                            openMenu(event, part, menu.context, menu.sentence)
+                          }
+                        >
+                          {part}
+                        </SurfaceButton>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <div className="word-popover-header">
-                  <div className="word-popover-top-bar">
-                    <div className="word-popover-badges" hidden={focusStyle}>
+                <div className={`word-popover-header ${wordMenuStyles.header}`}>
+                  {!focusStyle && (
+                    <div className={wordMenuStyles.badges}>
                       {meaning?.partOfSpeech && (
-                        <span className="word-popover-pos">
-                          {meaning.partOfSpeech}
-                        </span>
+                        <Badge className="word-popover-pos">
+                          {capitalize(meaning.partOfSpeech)}
+                        </Badge>
                       )}
                       {wordLevel && (
-                        <span className="word-popover-badge-cefr">
+                        <Badge className="word-popover-badge-cefr">
                           {wordLevel}
-                        </span>
+                        </Badge>
                       )}
                       {!hasSavedCard && !checking && (
-                        <span className="word-popover-status-tag">
+                        <Badge
+                          className={`word-popover-status-tag ${wordMenuStyles.newBadge}`}
+                        >
                           {hasPersonalEntry ? "À compléter" : "Nouveau"}
-                        </span>
+                        </Badge>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      className="word-popover-close"
-                      aria-label="Fermer les actions du mot"
-                      onClick={() => setMenu(null)}
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
+                  )}
 
-                  <div className="word-popover-body">
+                  <div className={`word-popover-body ${wordMenuStyles.body}`}>
                     <div className={wordMenuStyles.titleLine}>
-                      <h3 className="word-popover-title" lang="fr">
-                        {clickedForm?.form || meaning?.french || menu.word}
-                      </h3>
+                      {(() => {
+                        const title =
+                          clickedForm?.form || meaning?.french || menu.word;
+                        return (
+                          <h3
+                            className={`word-popover-title ${wordMenuStyles.title}`}
+                            lang="fr"
+                            aria-label={/\s/.test(title) ? undefined : title}
+                          >
+                            {/\s/.test(title) ? (
+                              title
+                            ) : (
+                              <AnimatedWord text={title} lit={speaking} />
+                            )}
+                          </h3>
+                        );
+                      })()}
                       {focusStyle && (
-                        <button
-                          type="button"
-                          className={wordMenuStyles.titleAudio}
-                          data-word-action="audio"
+                        <ControlButton
+                          variant="icon"
+                          tooltip="Écouter"
                           aria-label="Écouter"
-                          title="Écouter"
+                          tinted
+                          className={wordMenuStyles.titleAudio}
+                          style={
+                            {
+                              "--control-tint": wordActionTone.audio,
+                            } as React.CSSProperties
+                          }
+                          data-word-action="audio"
+                          data-speaking={speaking || undefined}
                           disabled={language === "en" && !meaning?.french}
                           onClick={() =>
-                            void playFrenchAudio(
+                            speakWord(
                               clickedForm?.form || meaning?.french || menu.word,
-                              { source: { title: "Mot du texte" } },
                             )
                           }
                         >
-                          <Volume2 size={16} />
-                        </button>
+                          {speaking ? (
+                            <SoundBars />
+                          ) : (
+                            <ListenIcon size={iconSize.md} />
+                          )}
+                        </ControlButton>
                       )}
                     </div>
 
                     {/* The saved pronunciation is the infinitive's, not the clicked form's. */}
                     {pronunciationText && !clickedForm ? (
                       <div
-                        className="word-popover-pronunciation"
+                        className={`word-popover-pronunciation ${wordMenuStyles.pronunciation}`}
                         aria-label="Prononciation"
                       >
                         {pronunciationText}
                       </div>
                     ) : null}
 
-                    {checking && focusStyle ? (
+                    {checking ? (
                       <div className={wordMenuStyles.cardSkeleton} role="status">
                         <span>Recherche dans votre collection…</span>
                         <i />
                         <i />
                         <i />
                       </div>
-                    ) : checking ? (
-                      <div className="word-popover-checking" role="status">
-                        <Loader2 size={13} className="spin" />
-                        <span>Recherche dans votre collection…</span>
-                      </div>
                     ) : formMeaning ? (
-                      <div className="word-popover-translation" lang="en">
-                        <strong className={wordMenuStyles.formMeaning}>
-                          {formMeaning}
-                        </strong>
+                      <div
+                        className={`word-popover-translation ${wordMenuStyles.meaning} motion-fade-in`}
+                        lang="en"
+                      >
+                        {formMeaning}
                       </div>
                     ) : checkedMeaning || englishMeaning ? (
-                      <div className="word-popover-translation" lang="en">
+                      <div
+                        className={`word-popover-translation ${wordMenuStyles.meaning} motion-fade-in`}
+                        lang="en"
+                      >
                         {checkedMeaning?.meaning || englishMeaning}
                       </div>
                     ) : !meaning && !checking && matches.length > 0 ? (
-                      <div className="word-popover-empty-card">
+                      <div className={wordMenuStyles.note}>
                         <p className="word-popover-empty-lead">
                           Plusieurs sens dans votre collection
                         </p>
@@ -2228,18 +2292,25 @@ export default function InteractiveText({
                     )}
 
                     {checkedMeaning && (
-                      <div
-                        className="word-popover-definition"
+                      <section
+                        className={`word-popover-definition ${wordMenuStyles.checked} motion-unfold`}
                         data-context-check-result="true"
+                        aria-label="Sens dans cette phrase"
                       >
+                        <span className={wordMenuStyles.checkedLabel}>
+                          <CheckMeaningIcon size={iconSize.sm} />
+                          Sens dans cette phrase
+                        </span>
                         <p>{formatQuotedNodes(checkedMeaning.role)}</p>
                         <p>{formatQuotedNodes(checkedMeaning.explanation)}</p>
-                      </div>
+                      </section>
                     )}
 
                     {meaning?.definitionFrench && (
-                      <div className="word-popover-definition">
-                        <p>{meaning.definitionFrench}</p>
+                      <div
+                        className={`word-popover-definition ${wordMenuStyles.definition}`}
+                      >
+                        <p>{formatQuotedNodes(meaning.definitionFrench)}</p>
                       </div>
                     )}
                     {!hasSavedCard &&
@@ -2254,7 +2325,7 @@ export default function InteractiveText({
                         job?.status === "failed" ||
                         job?.status === "stopped") && (
                         <div
-                          className={wordMenuStyles.addGuidance}
+                          className={`${wordMenuStyles.addGuidance} motion-fade-in`}
                           role={
                             generationPending || isAddingWord
                               ? "status"
@@ -2268,14 +2339,14 @@ export default function InteractiveText({
                             aria-hidden="true"
                           >
                             {generationPending || isAddingWord ? (
-                              <Loader2
-                                size={19}
+                              <LoadingIcon
+                                size={iconSize.md}
                                 className={
                                   job?.status === "paused" ? "" : "spin"
                                 }
                               />
                             ) : (
-                              <BookPlus size={20} />
+                              <SaveWordIcon size={iconSize.md} />
                             )}
                           </span>
                           <div className={wordMenuStyles.guidanceCopy}>
@@ -2321,21 +2392,21 @@ export default function InteractiveText({
                     {focusStyle && (
                       <div className={wordMenuStyles.factPills}>
                         {contextualPartOfSpeech && (
-                          <span>{capitalize(contextualPartOfSpeech)}</span>
+                          <Badge>{capitalize(contextualPartOfSpeech)}</Badge>
                         )}
-                        {wordLevel && <span>{wordLevel}</span>}
+                        {wordLevel && <Badge>{wordLevel}</Badge>}
                         {verifiedForm && !clickedForm && (
-                          <span aria-label="Analyse de la forme cliquée">
+                          <Badge aria-label="Analyse de la forme cliquée">
                             {capitalize(
                               verifiedForm!.label.replace(
                                 /^forme attestée · /,
                                 "",
                               ),
                             )}
-                          </span>
+                          </Badge>
                         )}
                         {!checking && (
-                          <span>
+                          <Badge className={wordMenuStyles.frequencyBadge}>
                             <WordFrequencyIndicator
                               rank={frequencyRank(
                                 meaning?.french ||
@@ -2344,18 +2415,24 @@ export default function InteractiveText({
                               )}
                               estimate={wordDetails?.usageFrequency}
                             />
-                          </span>
+                          </Badge>
                         )}
                         {hasSavedCard ? (
-                          <span data-pill="saved">
-                            <CheckCircle2 size={12} />
+                          <Badge
+                            data-pill="saved"
+                            className="motion-fade-in"
+                            icon={<SavedWordIcon size={iconSize.xs} />}
+                          >
                             Dans votre dictionnaire
-                          </span>
+                          </Badge>
                         ) : (
                           !checking && (
-                            <span data-pill="new">
+                            <Badge
+                              data-pill="new"
+                              className={wordMenuStyles.newBadge}
+                            >
                               {hasPersonalEntry ? "À compléter" : "Nouveau"}
-                            </span>
+                            </Badge>
                           )
                         )}
                       </div>
@@ -2364,10 +2441,10 @@ export default function InteractiveText({
                       hasSavedCard &&
                       job?.status === "completed" && (
                         <div
-                          className={wordMenuStyles.savedNotice}
+                          className={`${wordMenuStyles.savedNotice} motion-fade-in`}
                           role="status"
                         >
-                          <CheckCircle2 size={14} />
+                          <SavedWordIcon size={iconSize.sm} />
                           Ajouté à votre dictionnaire
                         </div>
                       )}
@@ -2381,8 +2458,10 @@ export default function InteractiveText({
                     )}
 
                     {quickTranslation && (
-                      <div className="word-popover-quick-tr">
-                        <span className="quick-tr-tag">Traduction rapide</span>
+                      <div className={wordMenuStyles.note}>
+                        <span className={wordMenuStyles.kicker}>
+                          Traduction rapide
+                        </span>
                         <strong lang="en">{quickTranslation}</strong>
                       </div>
                     )}
@@ -2402,7 +2481,7 @@ export default function InteractiveText({
                   </div>
                 </div>
 
-                <div className="tutor-word-actions">
+                <div className={`tutor-word-actions ${wordMenuStyles.actions}`}>
                   {language === "fr" && (
                     <WordMeaningCheck
                       key={`verify:${menu.sequence}`}
@@ -2426,37 +2505,40 @@ export default function InteractiveText({
                     />
                   )}
                   {matches.map((item) => (
-                    <button
+                    <SurfaceButton
                       key={item.id}
-                      type="button"
-                      className="word-menu-match-button"
+                      className={`word-menu-match-button ${wordMenuStyles.row}`}
+                      data-word-match
                       onClick={() => {
                         setMeaning(item);
                         setMatches([]);
                       }}
                     >
-                      <BookOpen size={13} />
+                      <IconMark tint={wordActionTone.card}>
+                        <WordIcon size={iconSize.md} />
+                      </IconMark>
                       <span>
                         {item.french} · {item.partOfSpeech} · {item.english}
                       </span>
-                    </button>
+                    </SurfaceButton>
                   ))}
 
-                  <button
-                    type="button"
+                  <SurfaceButton
+                    className={wordMenuStyles.row}
                     data-word-action="audio"
                     hidden={focusStyle}
                     disabled={language === "en" && !meaning?.french}
                     onClick={() =>
-                      void playFrenchAudio(
+                      speakWord(
                         clickedForm?.form || meaning?.french || menu.word,
-                        { source: { title: "Mot du texte" } },
                       )
                     }
                   >
-                    <Volume2 size={14} />
-                    Écouter
-                  </button>
+                    <IconMark tint={wordActionTone.audio}>
+                      {speaking ? <SoundBars /> : <ListenIcon size={iconSize.md} />}
+                    </IconMark>
+                    <span>Écouter</span>
+                  </SurfaceButton>
                   {!checking && !hasSavedCard && language === "fr" && (
                     <WordContextHelp
                       key={`translate:${menu.word}:${menu.sentence}`}
@@ -2511,44 +2593,54 @@ export default function InteractiveText({
                           onSaved={showSavedWord}
                         />
                       )}
-                      <button
-                        type="button"
+                      <SurfaceButton
+                        className={wordMenuStyles.row}
                         data-word-action="card"
                         onClick={() => {
                           setCardOpen(true);
                           setMenu(null);
                         }}
                       >
-                        <BookOpen size={14} />
-                        Ouvrir la fiche
-                      </button>
+                        <IconMark tint={wordActionTone.card}>
+                          <WordCardIcon size={iconSize.md} />
+                        </IconMark>
+                        <span>Ouvrir la fiche</span>
+                      </SurfaceButton>
                       {showVocabularyLink ? (
-                        <Link
+                        <SurfaceButton
+                          className={wordMenuStyles.row}
                           data-word-action="secondary"
                           href={`/vocabulary?mode=dictionary&view=collection&open=${encodeURIComponent(
                             meaning.id,
                           )}`}
                         >
-                          <ExternalLink size={14} />
-                          Consulter la fiche
-                        </Link>
+                          <IconMark tint={wordActionTone.consult}>
+                            <GoIcon size={iconSize.md} />
+                          </IconMark>
+                          <span>Consulter la fiche</span>
+                        </SurfaceButton>
                       ) : (
                         <SurfaceButton
+                          className={wordMenuStyles.row}
                           data-word-action="secondary"
                           onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                         >
-                          <AiIcon size={14} />
-                          Demander au tuteur
+                          <IconMark tint={wordActionTone.tutor}>
+                          <AiIcon size={iconSize.md} />
+                        </IconMark>
+                          <span>Demander au tuteur</span>
                         </SurfaceButton>
                       )}
                       {showVocabularyLink && (
                         <SurfaceButton
-                          className="word-menu-full-span"
+                          className={`word-menu-full-span ${wordMenuStyles.row}`}
                           data-word-action="secondary"
                           onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                         >
-                          <AiIcon size={14} />
-                          Demander au tuteur
+                          <IconMark tint={wordActionTone.tutor}>
+                          <AiIcon size={iconSize.md} />
+                        </IconMark>
+                          <span>Demander au tuteur</span>
                         </SurfaceButton>
                       )}
                     </>
@@ -2589,22 +2681,25 @@ export default function InteractiveText({
                         />
                       )}
                       <SurfaceButton
+                        className={wordMenuStyles.row}
                         data-word-action="secondary"
                         onClick={() => askTutorAboutWord(menu.word, menu.context || contextText || text)}
                       >
-                        <AiIcon size={14} />
-                        Demander au tuteur
+                        <IconMark tint={wordActionTone.tutor}>
+                          <AiIcon size={iconSize.md} />
+                        </IconMark>
+                        <span>Demander au tuteur</span>
                       </SurfaceButton>
                     </>
                   )}
                 </div>
 
                 {addWordError && (
-                  <div className="word-collection-error-banner" role="alert">
+                  <div className={wordMenuStyles.error} role="alert">
                     <ErrorMessage message={addWordError} />
                   </div>
                 )}
-              </>
+              </div>
             )}
           </div>
         )}

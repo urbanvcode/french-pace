@@ -1647,10 +1647,7 @@ summary {
   padding-top: 15px;
   margin-top: 18px;
 }
-.word-example {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
+
 .explainable-block > p {
   white-space: pre-wrap;
   line-height: 1.8;
@@ -3552,68 +3549,17 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
 .practice-explanation details {
   margin: 0 16px 14px;
 }
-.word-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 210;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--green-strong) 80;
-  backdrop-filter: blur(4px);
-}
-.word-modal {
-  width: min(650px, 100%);
-  max-height: 90vh;
-  overflow: auto;
-  padding: 25px;
-  border-radius: 17px;
-  background: white;
-  box-shadow: 0 30px 90px #16161655;
-}
-.word-modal header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.word-modal header h2 {
-  margin: 4px 0;
-  font-family: var(--serif);
-  font-size: 34px;
-}
-.word-modal-meta {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  margin: 9px 0 18px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.word-modal-definition {
-  font-size: 16px;
-  line-height: 1.65;
-}
-.word-modal-section {
-  margin: 15px 0;
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--soft);
-}
-.word-modal-section p {
-  margin: 6px 0 0;
-}
-.word-modal-section.trap {
-  background: #fff5ef;
-}
-.word-modal blockquote {
-  margin: 15px 0;
-  padding: 13px;
-  border-left: 3px solid var(--green);
-  font-family: var(--serif);
-}
-.word-modal details {
-  margin: 15px 0;
-}
+
+
+
+
+
+
+
+
+
+
+
 .word-heading .icon-button {
   opacity: 0.6;
 }
@@ -3622,12 +3568,8 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
 }
 @media (max-width: 600px) {
 
-  .word-modal-backdrop {
-    padding: 8px;
-  }
-  .word-modal {
-    padding: 19px;
-  }
+  
+  
   .ai-job-bar {
     right: 10px;
     bottom: 68px;
@@ -3638,40 +3580,10 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
 .word-grid {
   align-items: start;
 }
-.word-tile {
-  min-height: 255px;
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: white;
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition:
-    transform 0.16s,
-    border-color 0.16s,
-    box-shadow 0.16s;
-}
-.word-tile:hover,
-.word-tile:focus {
-  transform: translateY(-3px);
-  border-color: var(--green);
-  box-shadow: var(--shadow-md);
-  outline: 0;
-}
-.word-tile-top,
-.word-tile-title,
-.word-tile footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.word-kind {
-  color: var(--muted);
-  font-size: 10px;
-}
+
+
+
+
 .learned-mark {
   display: flex;
   align-items: center;
@@ -3680,208 +3592,40 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
   font-size: 9px;
   font-weight: 700;
 }
-.word-tile-title {
-  justify-content: flex-start;
-  margin: 20px 0 11px;
-}
-.word-tile-title h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 29px;
-  font-weight: 500;
-}
-.word-tile-title > span {
-  color: var(--muted);
-  font-size: 10px;
-}
-.word-tile > p {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0 0 13px;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.word-tile blockquote {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0;
-  padding: 9px 11px;
-  border: none;
-  border-left: none;
-  color: var(--muted);
-  background: #f9f9f9;
-  font-family: var(--serif);
-  font-size: 12px;
-}
-.word-tile footer {
-  margin-top: auto;
-  padding-top: 16px;
-  color: var(--muted);
-  font-size: 9px;
-}
-.word-tile footer button {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  color: var(--green);
-  background: transparent;
-  font-weight: 700;
-}
-.lexical-modal {
-  width: min(900px, 100%);
-  max-height: 92vh;
-  display: flex;
-  flex-direction: column;
-  border-radius: 19px;
-  background: white;
-  box-shadow: 0 30px 90px #16161655;
-  overflow: hidden;
-}
-.lexical-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 24px 27px 18px;
-  background: #f6f6f6;
-}
-.lexical-head > div {
-  max-width: 720px;
-}
-.lexical-title {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin: 9px 0;
-}
-.lexical-title h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 38px;
-  font-weight: 500;
-}
-.lexical-title span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.lexical-head > div > p {
-  margin: 0;
-  color: var(--green);
-  font-size: 13px;
-  line-height: 1.6;
-}
-.lexical-tabs {
-  display: flex;
-  gap: 3px;
-  padding: 7px 20px;
-  border-top: 1px solid #ebebeb;
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-}
-.lexical-tabs button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 110px;
-  padding: 9px 11px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 10px;
-}
-.lexical-tabs button.active {
-  color: var(--green);
-  background: var(--soft);
-  font-weight: 800;
-}
-.lexical-content {
-  min-height: 330px;
-  padding: 25px 28px;
-  overflow: auto;
-}
-.lexical-two-col {
-  display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
-  gap: 28px;
-}
-.lexical-label {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--green);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-}
-.lexical-lead {
-  margin: 0 0 23px;
-  font-family: var(--serif);
-  font-size: 20px;
-  line-height: 1.55;
-}
-.lexical-two-col section > p:not(.lexical-lead) {
-  line-height: 1.65;
-}
-.lexical-two-col blockquote {
-  margin: 20px 0 0;
-  padding: 14px 16px;
-  border-left: 3px solid var(--green);
-  background: var(--soft);
-  font-family: var(--serif);
-  font-size: 16px;
-}
-.lexical-two-col aside {
-  padding: 16px;
-  border-radius: 12px;
-  background: #f9f9f9;
-}
-.lexical-two-col dl {
-  margin: 0;
-}
-.lexical-two-col dl > div {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 11px;
-}
-.lexical-two-col dt {
-  color: var(--muted);
-}
-.lexical-two-col dd {
-  font-weight: 700;
-}
-.lexical-two-col aside details {
-  margin: 13px 0;
-}
-.lexical-trap {
-  padding: 12px;
-  border-radius: 8px;
-  background: #fff0e8;
-}
-.lexical-trap b {
-  color: #9d5039;
-}
-.lexical-trap p {
-  margin: 6px 0 0;
-  font-size: 11px;
-  line-height: 1.5;
-}
-.lexical-section-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 18px;
-}
-.lexical-section-title h3 {
-  margin: 4px 0;
-  font-size: 20px;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .example-list {
   display: grid;
   gap: 9px;
@@ -3942,44 +3686,14 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
 .relation-block small {
   color: var(--muted);
 }
-.modal-conjugations {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-.modal-conjugations article {
-  padding: 15px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-}
-.modal-conjugations h4 {
-  margin: 0 0 10px;
-  color: var(--green);
-}
-.modal-conjugations article > div {
-  display: grid;
-  grid-template-columns: 70px 1fr;
-  padding: 4px 0;
-  font-size: 11px;
-}
-.modal-conjugations span {
-  color: var(--muted);
-}
-.lexical-grammar {
-  display: flex;
-  gap: 13px;
-  padding: 20px;
-  border-radius: 11px;
-  background: var(--soft);
-}
-.lexical-grammar svg {
-  flex: 0 0 auto;
-  color: var(--green);
-}
-.lexical-grammar p {
-  margin: 0;
-  line-height: 1.65;
-}
+
+
+
+
+
+
+
+
 .practice-choice-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -4014,33 +3728,16 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
   color: var(--muted);
   font-size: 10px;
 }
-.lexical-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 24px;
-  border-top: 1px solid var(--line);
-  background: #fcfcfc;
-}
+
 @media (max-width: 700px) {
-  .lexical-two-col,
-  .modal-conjugations,
+  
   .practice-choice-grid {
     grid-template-columns: 1fr;
   }
-  .lexical-content {
-    padding: 19px;
-  }
-  .lexical-tabs button {
-    min-width: 95px;
-  }
-  .lexical-footer {
-    flex-wrap: wrap;
-  }
-  .lexical-footer .button {
-    flex: 1;
-  }
+  
+  
+  
+  
   .word-grid {
     grid-template-columns: 1fr;
   }
@@ -5021,12 +4718,7 @@ html[data-theme="dark"] .settings-language button.active {
 .text-accent {
   color: var(--green);
 }
-.word-tags-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 10px 0 6px;
-}
+
 .word-tag-chip {
   display: inline-flex;
   align-items: center;
@@ -5046,32 +4738,9 @@ html[data-theme="dark"] .settings-language button.active {
 .word-tag-chip.clickable:hover {
   background: #e9e9e9;
 }
-.word-tag-more {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 5px;
-  border-radius: 6px;
-  background: #f2f2f2;
-  color: var(--muted);
-  font-size: 9px;
-}
-.modal-tags-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-}
-.word-register-badge {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: #fdf5ea;
-  color: #9c6827;
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
+
+
+
 .word-phonetic {
   color: var(--muted);
   font-size: 12px;
@@ -5099,10 +4768,7 @@ html[data-theme="dark"] .settings-language button.active {
   width: 28px;
   height: 28px;
 }
-.word-tile-compact {
-  min-height: 180px;
-  padding: 14px;
-}
+
 .daily-set-banner {
   display: flex;
   align-items: center;
@@ -5182,26 +4848,8 @@ html[data-theme="dark"] .settings-language button.active {
 .interactive-text-container {
   line-height: inherit;
 }
-.modal-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  margin-bottom: 12px;
-  transition: all 0.15s;
-}
-.modal-back-btn:hover {
-  color: var(--green);
-  border-color: var(--green);
-  background: var(--soft);
-}
+
+
 
 /* Clickable Relations & Collocations */
 .relation-chips-list {
@@ -5230,92 +4878,18 @@ html[data-theme="dark"] .settings-language button.active {
 }
 
 /* In-Modal Dynamic Quiz & Practice Lab */
-.practice-mode-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-.practice-mode-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.practice-mode-tab.active {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-  font-weight: 700;
-}
-.modal-quiz-card {
-  padding: 18px 20px;
-  border: 1px solid var(--green);
-  border-radius: 14px;
-  background: #fdfdfd;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.modal-quiz-card .question-text {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
-  line-height: 1.5;
-  margin: 0;
-}
-.modal-quiz-options {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-@media (max-width: 640px) {
-  .modal-quiz-options {
-    grid-template-columns: 1fr;
-  }
-}
-.modal-quiz-opt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: white;
-  color: var(--ink);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.modal-quiz-opt:hover:not(:disabled) {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.modal-quiz-opt.selected-correct {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-  font-weight: 700;
-}
-.modal-quiz-opt.selected-wrong {
-  border-color: #c95147;
-  background: #fdf1f0;
-  color: #8c241c;
-}
-.modal-quiz-opt.reveal-correct {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-  font-weight: 600;
-}
+
+
+
+
+
+
+
+
+
+
+
+
 .quiz-opt-letter {
   display: inline-grid;
   place-items: center;
@@ -5328,48 +4902,14 @@ html[data-theme="dark"] .settings-language button.active {
   font-weight: 700;
   flex-shrink: 0;
 }
-.modal-quiz-explanation {
-  padding: 12px 14px;
-  border-radius: 10px;
-  font-size: 12px;
-  line-height: 1.55;
-  border-left: 3px solid;
-}
-.modal-quiz-explanation.correct {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-}
-.modal-quiz-explanation.wrong {
-  border-color: #d1564c;
-  background: #fdf5f4;
-  color: #872820;
-}
+
+
+
 
 /* Sentence Production Lab */
-.sentence-lab-card {
-  padding: 18px 20px;
-  border: 1px solid var(--green);
-  border-radius: 14px;
-  background: #fdfdfd;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.sentence-lab-textarea {
-  width: 100%;
-  min-height: 75px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-  resize: vertical;
-  outline: none;
-}
-.sentence-lab-textarea:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 0 2px #6a6a6a1a;
-}
+
+
+
 .sentence-eval-result {
   padding: 18px;
   border-radius: 12px;
@@ -5881,55 +5421,14 @@ html[data-theme="dark"] .settings-language button.active {
    Tuteur IA Dedicated Styles (Expanded Chat Experience)
    ========================================================================== */
 
-.word-modal-backdrop {
-  padding: 18px;
-}
-.lexical-modal {
-  width: min(900px, calc(100vw - 36px));
-  max-width: 100%;
-}
-.lexical-control-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 24px;
-  margin: 0;
-  background: #f8fafc;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-}
-.lexical-control-group {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex: 0 0 auto;
-}
-.lexical-control-label {
-  font-size: 0.75rem;
-  margin-right: 2px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.lexical-control-group .button,
-.lexical-footer .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.lexical-footer-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
-.lexical-footer > div {
-  min-width: 0;
-}
+
+
+
+
+
+
+
+
 .corpus-word-card {
   cursor: pointer;
   transition:
@@ -5944,35 +5443,7 @@ html[data-theme="dark"] .settings-language button.active {
   box-shadow: 0 10px 24px rgba(64, 64, 64, 0.09);
   outline: none;
 }
-@media (max-width: 700px) {
-  .word-modal-backdrop {
-    padding: 6px;
-  }
-  .lexical-modal {
-    width: calc(100vw - 12px);
-    max-height: calc(100vh - 12px);
-    border-radius: 13px;
-  }
-  .lexical-control-toolbar {
-    padding: 8px 12px;
-  }
-  .lexical-head {
-    padding: 18px;
-  }
-  .lexical-footer {
-    padding: 10px;
-    gap: 7px;
-  }
-  .lexical-footer > div {
-    display: contents !important;
-  }
-  .lexical-footer-action {
-    min-width: 44px;
-  }
-  .lexical-footer-action span {
-    display: none;
-  }
-}
+
 .shortcut-page {
   display: grid;
   gap: 15px;
@@ -6065,52 +5536,8 @@ html[data-theme="dark"] .settings-language button.active {
   }
 }
 
-.word-control {
-  border-width: 1px !important;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s,
-    transform 0.15s;
-}
-.word-control:hover {
-  transform: translateY(-1px);
-}
-.status-to_learn.active {
-  color: #69470c !important;
-  border-color: #edc567 !important;
-  background: #fff4ce !important;
-}
-.status-learning.active {
-  color: #075985 !important;
-  border-color: #7dd3fc !important;
-  background: #e0f2fe !important;
-}
-.status-mastered.active {
-  color: var(--green) !important;
-  border-color: var(--green) !important;
-  background: #f4f4f4 !important;
-}
-.status-review.active {
-  color: #9a3412 !important;
-  border-color: #fdba74 !important;
-  background: #ffedd5 !important;
-}
-.difficulty-easy.active {
-  color: var(--green) !important;
-  border-color: var(--green) !important;
-  background: #f4f4f4 !important;
-}
-.difficulty-medium.active {
-  color: #92400e !important;
-  border-color: #fcd34d !important;
-  background: #fef3c7 !important;
-}
-.difficulty-hard.active {
-  color: #991b1b !important;
-  border-color: #fca5a5 !important;
-  background: #fee2e2 !important;
-}
+
+
 .favorite-control.active {
   color: #854d0e !important;
   border-color: #facc15 !important;
@@ -6123,18 +5550,7 @@ html[data-theme="dark"] .settings-language button.active {
 }
 
 
-@media (max-width: 600px) {
-  .tutor-word-menu:not(.global-word-menu) {
-    left: 12px !important;
-    top: auto !important;
-    right: 12px;
-    bottom: 74px;
-    width: auto !important;
-  }
-  .tutor-word-actions {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
+
 
 .history-empty {
   display: grid;
@@ -6383,46 +5799,15 @@ html[data-theme="dark"] .settings-language button.active {
   }
 }
 
-.tutor-word-menu {
-  padding: 0;
-  overflow: hidden;
-  border-color: var(--green);
-  border-radius: 14px;
-}
-.tutor-word-menu > header {
-  padding: 11px 12px;
-  background: #f8f8f8;
-}
-.word-menu-title {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-}
-.word-menu-title strong {
-  line-height: 1.2;
-}
-.word-menu-title small {
-  color: var(--green);
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.55px;
-}
 
-.tutor-word-actions {
-  padding: 9px;
-}
-.tutor-word-actions > button,
-.tutor-word-actions > a {
-  min-height: 34px;
-  border: 1px solid #eaeaea;
-  background: #f9f9f9;
-}
-.tutor-word-actions > button:hover,
-.tutor-word-actions > a:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
+
+
+
+
+
+
+
+
 
 .grammar-study-layout {
   display: grid;
@@ -13075,9 +12460,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   width: 100%;
   margin-top: 0;
 }
-.word-tile-top .row {
-  flex-wrap: wrap;
-}
+
 .word-frequency-badge {
   font-size: 0.7rem;
   white-space: nowrap;
@@ -19640,150 +19023,24 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 100%;
   overflow: hidden;
 }
-.dictionary-collection-grid .word-tile {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 300px;
-  height: 100%;
-  padding: 14px;
-  gap: 0;
-  border: 1px solid #e7e7e7;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(45, 45, 45, 0.035);
-  transition:
-    border-color 0.16s,
-    box-shadow 0.16s,
-    transform 0.16s;
-}
-.dictionary-collection-grid .word-tile:hover,
-.dictionary-collection-grid .word-tile:focus-visible {
-  border-color: var(--green);
-  box-shadow: 0 10px 23px rgba(56, 56, 56, 0.09);
-  transform: translateY(-2px);
-  outline: 0;
-}
-.dictionary-collection-grid .word-tile-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 9px;
-  min-height: 38px;
-}
-.dictionary-collection-grid .word-tile-top > .row:first-child {
-  min-width: 0;
-  align-content: flex-start;
-  gap: 5px;
-}
-.dictionary-collection-grid .word-tile-top > .row:last-child {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 5px;
-  max-width: 145px;
-}
-.dictionary-collection-grid .word-tile-top .badge {
-  min-height: 21px;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 9px;
-  line-height: 1.2;
-}
-.dictionary-collection-grid .word-tile-top .word-kind {
-  padding: 3px 2px;
-  font-size: 10px;
-}
-.dictionary-collection-grid .word-tile-top .word-audio-btn {
-  display: grid;
-  width: 27px;
-  height: 27px;
-  flex: none;
-  place-items: center;
-  border: 1px solid #e9e9e9;
-  border-radius: 8px;
-  background: #fff;
-  cursor: pointer;
-}
-.dictionary-collection-grid .word-tile-top .word-audio-btn:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.dictionary-collection-grid .word-tile-title {
-  min-height: 50px;
-  margin: 9px 0 6px;
-  align-items: flex-start;
-}
-.dictionary-collection-grid .word-tile-title h2 {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-family: var(--font-sans, Inter, Arial, sans-serif);
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-}
-.dictionary-collection-grid .word-tile-def {
-  display: -webkit-box;
-  min-height: 45px;
-  max-height: 45px;
-  margin: 0 0 8px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  font-size: 11px;
-  line-height: 1.45;
-}
-.dictionary-collection-grid .word-tile blockquote {
-  min-height: 51px;
-  max-height: 51px;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  overflow: hidden;
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 1.4;
-}
-.dictionary-collection-grid .word-tags-row {
-  min-height: 43px;
-  max-height: 43px;
-  align-content: flex-start;
-  overflow: hidden;
-  margin: 8px 0 4px;
-  gap: 4px;
-}
-.dictionary-collection-grid .word-tags-row .word-tag-chip,
-.dictionary-collection-grid .word-tags-row .word-tag-more {
-  display: inline-flex;
-  min-height: 23px;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: 7px;
-  font-size: 9px;
-  line-height: 1.2;
-}
-.dictionary-collection-grid .word-tile footer {
-  min-height: 34px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid #f0f0f0;
-  font-size: 10px;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore {
-  display: inline-flex;
-  min-height: 30px;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 8px;
-  border-radius: 7px;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore:hover {
-  background: var(--soft);
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @media (max-width: 700px) {
   .dictionary-advanced-filters {
     top: calc(100% + 8px);
@@ -19804,12 +19061,8 @@ html[data-theme="dark"] .word-hover-box-focus {
     grid-column: 1/-1;
     justify-self: stretch;
   }
-  .dictionary-collection-grid .word-tile {
-    min-height: 280px;
-  }
-  .dictionary-collection-grid .word-tile-title h2 {
-    font-size: 19px;
-  }
+  
+  
 }
 @media (max-width: 430px) {
   .dictionary-advanced-filters {
@@ -19824,225 +19077,58 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 
 /* Keep a word's detail sheet calm and compact; its controls have one home. */
-.lexical-modal {
-  width: min(840px, calc(100vw - 48px));
-  max-height: 88vh;
-  border-radius: 15px;
-  box-shadow: 0 18px 55px rgba(22, 22, 22, 0.3);
-}
-.lexical-head {
-  gap: 14px;
-  padding: 18px 22px 14px;
-  background: #f9f9f9;
-}
-.lexical-head > div {
-  min-width: 0;
-}
-.lexical-title {
-  gap: 9px;
-  margin: 7px 0;
-}
-.lexical-title h2 {
-  font-size: 30px;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.lexical-head > div > p {
-  font-size: 12px;
-  line-height: 1.5;
-}
-.lexical-control-toolbar {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 10px 18px;
-  padding: 9px 20px;
-  background: #fcfcfc;
-}
-.lexical-control-group {
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.lexical-control-label {
-  font-size: 10px !important;
-}
-.lexical-control-group .word-control {
-  box-sizing: border-box;
-  min-height: 30px;
-  padding: 0 9px !important;
-  border-radius: 7px;
-  font-size: 10px !important;
-  line-height: 1;
-  white-space: nowrap;
-}
-.lexical-tabs {
-  gap: 4px;
-  padding: 6px 16px;
-}
-.lexical-tabs button {
-  flex: 1;
-  min-width: 86px;
-  min-height: 34px;
-  padding: 7px 9px;
-  font-size: 10px;
-}
-.lexical-content {
-  min-height: 240px;
-  padding: 20px 22px;
-}
-.lexical-two-col {
-  grid-template-columns: minmax(0, 1.25fr) minmax(220px, 0.75fr);
-  gap: 20px;
-}
-.lexical-lead {
-  margin-bottom: 16px;
-  font-size: 17px;
-  line-height: 1.5;
-}
-.lexical-two-col section > p:not(.lexical-lead) {
-  font-size: 12px;
-  line-height: 1.55;
-}
-.lexical-two-col blockquote {
-  margin-top: 14px;
-  padding: 11px 13px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.lexical-two-col aside {
-  padding: 13px;
-  border-radius: 10px;
-}
-.lexical-footer {
-  gap: 8px;
-  padding: 10px 18px;
-}
-.lexical-footer .button {
-  min-height: 34px;
-  padding: 0 10px;
-  font-size: 10px;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @media (max-width: 700px) {
   .dictionary-advanced-filters {
     left: 0;
     right: auto;
   }
-  .lexical-modal {
-    width: calc(100vw - 20px);
-    max-height: calc(100vh - 20px);
-  }
-  .lexical-head {
-    padding: 15px;
-  }
-  .lexical-title h2 {
-    font-size: 26px;
-  }
-  .lexical-control-toolbar {
-    padding: 9px 12px;
-  }
-  .lexical-control-group {
-    flex: 1 1 100%;
-  }
-  .lexical-content {
-    min-height: 180px;
-    padding: 16px;
-  }
-  .lexical-two-col {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .lexical-tabs {
-    padding: 6px 8px;
-  }
-  .lexical-tabs button {
-    min-width: 76px;
-    flex: none;
-  }
-  .lexical-footer {
-    padding: 9px;
-    flex-wrap: wrap;
-  }
-  .lexical-footer > div {
-    display: flex !important;
-    flex-wrap: wrap;
-    gap: 6px !important;
-  }
-  .lexical-footer > div > .button {
-    flex: 0 1 auto;
-  }
-  .lexical-footer > div > .lexical-delete-word span {
-    display: inline;
-  }
-  .lexical-footer > .button {
-    flex: 1;
-  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 }
 
 /* The collection tile is a compact learning card: word, meaning, usage, then study state. */
-.dictionary-collection-grid .word-tile {
-  min-height: 326px;
-  padding: 16px;
-  border-color: #e6e6e6;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(47, 47, 47, 0.045);
-}
-.dictionary-collection-grid .word-tile:hover,
-.dictionary-collection-grid .word-tile:focus-visible {
-  border-color: var(--green);
-  box-shadow: 0 8px 20px rgba(59, 59, 59, 0.085);
-  transform: translateY(-2px);
-}
-.dictionary-collection-grid .word-tile-top {
-  display: flex;
-  min-height: 30px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.dictionary-collection-grid .word-tile-meta {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.dictionary-collection-grid .word-tile-meta > .badge {
-  display: inline-flex;
-  min-height: 23px;
-  align-items: center;
-  padding: 0 8px;
-  border-radius: 7px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 750;
-}
-.dictionary-collection-grid .word-tile-meta .word-kind {
-  color: var(--green);
-  font-size: 10px;
-}
-.dictionary-collection-grid .word-tile-quick-actions {
-  display: flex;
-  flex: none;
-  gap: 5px;
-}
-.dictionary-collection-grid .word-tile-quick-actions .word-audio-btn {
-  width: 29px;
-  height: 29px;
-  border: 1px solid #e9e9e9;
-  border-radius: 8px;
-  background: #fff;
-}
-.dictionary-collection-grid .word-tile-quick-actions .word-audio-btn:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.dictionary-collection-grid .word-tile-frequency-row {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-  margin-top: 3px;
-}
+
+
+
+
+
+
+
+
+
+
 .word-frequency-indicator {
   display: inline-flex;
   align-items: center;
@@ -20082,9 +19168,7 @@ html[data-theme="dark"] .word-hover-box-focus {
 .word-frequency-indicator.is-unknown .word-frequency-bars i {
   background: var(--soft);
 }
-.lexical-head .word-frequency-indicator {
-  margin-left: 3px;
-}
+
 .audio-settings-panel {
   --accent: var(--green-strong);
   --accent-soft: var(--soft);
@@ -20137,207 +19221,41 @@ html[data-theme="dark"] .word-hover-box-focus {
   background: var(--soft) !important;
   color: var(--green-strong) !important;
 }
-.dictionary-collection-grid .word-tile-title {
-  min-height: 0;
-  margin: 8px 0 2px;
-  align-items: flex-start;
-}
-.dictionary-collection-grid .word-tile-title h2 {
-  font-family: var(--serif);
-  font-size: 27px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-.dictionary-collection-grid .word-tile-translation {
-  min-height: 18px;
-  margin: 0 0 8px;
-  color: var(--green);
-  font-size: 11px;
-  line-height: 1.4;
-}
-.dictionary-collection-grid .word-tile-def {
-  min-height: 48px;
-  max-height: 48px;
-  margin: 0 0 10px;
-  color: var(--green);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.dictionary-collection-grid .word-tile-example {
-  min-height: 61px;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 7px 9px;
-  border-left: 2px solid var(--green);
-  border-radius: 0 7px 7px 0;
-  background: #f7f7f7;
-  overflow: hidden;
-}
-.dictionary-collection-grid .word-tile-example > span {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--green);
-  font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-}
-.dictionary-collection-grid .word-tile-example blockquote {
-  display: -webkit-box;
-  min-height: 0;
-  max-height: 32px;
-  margin: 0;
-  padding: 0;
-  border: none !important;
-  border-left: none !important;
-  overflow: hidden;
-  background: transparent;
-  color: var(--green);
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.word-tile-example blockquote {
-  border: none !important;
-  border-left: none !important;
-}
-.dictionary-collection-grid .word-tags-row {
-  min-height: 31px;
-  max-height: 31px;
-  align-content: center;
-  margin: 7px 0 3px;
-  gap: 4px;
-}
-.dictionary-collection-grid .word-tags-row .word-tag-chip,
-.dictionary-collection-grid .word-tags-row .word-tag-more {
-  min-height: 21px;
-  padding: 2px 7px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 9px;
-}
-.dictionary-collection-grid .word-tile footer {
-  min-height: 38px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
-}
-.word-tile-progress {
-  display: grid;
-  gap: 3px;
-}
-.word-status-pill {
-  display: inline-flex;
-  width: max-content;
-  align-items: center;
-  gap: 4px;
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 700;
-}
-.word-status-pill.status-mastered {
-  color: var(--green);
-}
-.word-status-pill.status-review {
-  color: #ad5146;
-}
-.word-status-pill.status-to_learn {
-  color: #4267aa;
-}
-.word-tile-progress small {
-  color: var(--green);
-  font-size: 8px;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore {
-  min-height: 30px;
-  padding: 0 9px;
-  border: 1px solid var(--green);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 700;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-@media (max-width: 700px) {
-  .dictionary-collection-grid .word-tile {
-    min-height: 305px;
-    padding: 14px;
-  }
-  .dictionary-collection-grid .word-tile-title h2 {
-    font-size: 24px;
-  }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Let card content set its height so long definitions and examples remain readable. */
 .dictionary-collection-grid > .word-card {
   height: auto;
   overflow: visible;
 }
-.dictionary-collection-grid .word-tile {
-  min-height: 340px;
-  height: auto;
-  padding: 18px;
-  gap: 0;
-  overflow: visible;
-}
-.dictionary-collection-grid .word-tile-title {
-  min-height: 0;
-  margin: 12px 0 4px;
-}
-.dictionary-collection-grid .word-tile-translation {
-  min-height: 0;
-  margin: 0 0 12px;
-}
-.dictionary-collection-grid .word-tile-def {
-  display: block;
-  min-height: 0;
-  max-height: none;
-  margin: 0 0 14px;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-  line-height: 1.55;
-}
-.dictionary-collection-grid .word-tile-example {
-  min-height: 0;
-  max-height: none;
-  margin: 0;
-  padding: 10px 11px;
-  overflow: visible;
-}
-.dictionary-collection-grid .word-tile-example blockquote {
-  display: block;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-  line-height: 1.55;
-}
-.dictionary-collection-grid .word-tags-row {
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-  align-content: flex-start;
-  margin: 11px 0 8px;
-  gap: 5px;
-}
-.dictionary-collection-grid .word-tile footer {
-  min-height: 42px;
-  padding-top: 10px;
-}
-@media (max-width: 700px) {
-  .dictionary-collection-grid .word-tile {
-    min-height: 0;
-    padding: 16px;
-  }
-}
+
+
+
+
+
+
+
+
+
 
 /* Pronunciation can switch globally between IPA and a learner-friendly respelling. */
 .pronunciation-mode-control {
@@ -20382,276 +19300,51 @@ html[data-theme="dark"] .word-hover-box-focus {
   color: var(--green);
   box-shadow: 0 1px 3px rgba(41, 41, 41, 0.14);
 }
-.dictionary-collection-grid .word-tile-pronunciation {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  gap: 6px;
-  margin: -5px 0 10px;
-  color: var(--green);
-  font-size: 9px;
-  line-height: 1.3;
-}
-.dictionary-collection-grid .word-tile-pronunciation > span {
-  flex: none;
-  color: var(--green);
-  font-size: 8px;
-  font-weight: 650;
-}
-.dictionary-collection-grid .word-tile-pronunciation .pronunciation-value {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 650;
-}
-.lexical-pronunciation {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: 100%;
-  margin-top: 12px;
-  padding: 7px 10px;
-  border: 1px solid #e8e8e8;
-  border-radius: 9px;
-  background: #fff;
-}
-.lexical-pronunciation > span {
-  color: var(--green);
-  font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-.lexical-pronunciation .pronunciation-value {
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
+
+
+
+
+
+
 
 /* Word detail popup uses one editorial header, one definition, and clearly grouped controls. */
-.lexical-modal {
-  width: min(900px, calc(100vw - 44px));
-  max-height: 90vh;
-  border: 1px solid #e3e3e3;
-  border-radius: 18px;
-  box-shadow: 0 25px 70px rgba(29, 29, 29, 0.28);
-}
-.lexical-head {
-  align-items: flex-start;
-  gap: 18px;
-  padding: 22px 26px 18px;
-  background: #f7f7f7;
-  border-bottom: 1px solid #eaeaea;
-}
-.lexical-head > div {
-  flex: 1;
-  max-width: none;
-}
-.lexical-head > .icon-button {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border: 1px solid #e3e3e3;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--green);
-}
-.lexical-head > .icon-button:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.lexical-head > div > .row:first-child {
-  gap: 7px;
-}
-.lexical-head > div > .row:first-child > .badge {
-  display: inline-flex;
-  min-height: 23px;
-  align-items: center;
-  padding: 0 8px;
-  border-radius: 7px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 9px;
-}
-.lexical-title {
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin: 12px 0 7px;
-}
-.lexical-title-copy {
-  min-width: 0;
-}
-.lexical-title h2 {
-  font-size: 38px;
-  font-weight: 500;
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-}
-.lexical-title-copy > p {
-  margin: 5px 0 0;
-  color: var(--green);
-  font-size: 13px;
-  line-height: 1.4;
-}
-.lexical-title-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-}
-.lexical-title-actions .word-audio-btn {
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--green);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--green);
-}
-.lexical-title-actions .word-audio-btn:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.lexical-speed-control {
-  min-height: 28px;
-  padding: 0 8px !important;
-  border: 1px solid var(--green);
-  border-radius: 7px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 9px !important;
-}
-.lexical-head .lexical-pronunciation {
-  margin-top: 12px;
-  background: rgba(255, 255, 255, 0.78);
-}
-.modal-tags-list {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 11px;
-}
-.modal-tags-list > .word-tag-chip {
-  min-height: 22px;
-  padding: 3px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 9px;
-}
-.lexical-control-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
-  align-items: start;
-  gap: 10px 18px;
-  padding: 12px 22px;
-  background: #fcfcfc;
-  border-bottom: 1px solid #e8e8e8;
-}
-.lexical-control-group {
-  min-width: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.lexical-control-label {
-  color: var(--green);
-  font-size: 9px !important;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-.lexical-control-group .word-control {
-  min-height: 29px;
-  border-radius: 7px;
-  background: #fff;
-  font-size: 9px !important;
-}
-.lexical-control-group .word-control.active {
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-.lexical-tabs {
-  gap: 5px;
-  padding: 8px 18px;
-  background: #fff;
-}
-.lexical-tabs button {
-  min-height: 38px;
-  border-radius: 9px;
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 550;
-}
-.lexical-tabs button.active {
-  background: var(--soft);
-  color: var(--green);
-}
-.lexical-content {
-  min-height: 270px;
-  padding: 24px 26px;
-  background: #fff;
-}
-.lexical-two-col {
-  grid-template-columns: minmax(0, 1.35fr) minmax(230px, 0.75fr);
-  gap: 24px;
-}
-.lexical-label {
-  margin-bottom: 9px;
-  font-size: 8px;
-  letter-spacing: 0.11em;
-}
-.lexical-lead {
-  margin: 0 0 18px;
-  color: var(--green);
-  font-size: 19px;
-  line-height: 1.55;
-}
-.lexical-two-col section > p:not(.lexical-lead) {
-  margin: 0 0 14px;
-  color: var(--green);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.lexical-two-col blockquote {
-  margin-top: 16px;
-  padding: 14px 15px;
-  border-left-width: 3px;
-  border-radius: 0 10px 10px 0;
-  background: var(--soft);
-  font-size: 15px;
-  line-height: 1.6;
-}
-.lexical-two-col aside {
-  padding: 16px;
-  border: 1px solid #ebebeb;
-  border-radius: 12px;
-  background: #f9f9f9;
-}
-.lexical-two-col aside dl > div {
-  padding: 9px 0;
-  font-size: 10px;
-}
-.lexical-trap {
-  margin-top: 12px;
-  padding: 13px;
-  border: 1px solid #f2ded6;
-  border-radius: 9px;
-  background: #fff7f3;
-}
-.lexical-footer {
-  padding: 12px 20px;
-  background: #fcfcfc;
-}
-.lexical-footer .button {
-  min-height: 36px;
-  border-radius: 8px;
-  font-size: 10px;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @media (max-width: 700px) {
   .pronunciation-mode-control {
     margin-left: 0;
@@ -20659,463 +19352,83 @@ html[data-theme="dark"] .word-hover-box-focus {
   .dictionary-more-filters {
     margin-left: auto;
   }
-  .lexical-modal {
-    width: calc(100vw - 16px);
-    max-height: calc(100vh - 16px);
-    border-radius: 14px;
-  }
-  .lexical-head {
-    padding: 16px;
-  }
-  .lexical-title {
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .lexical-title h2 {
-    font-size: 30px;
-  }
-  .lexical-title-copy > p {
-    font-size: 12px;
-  }
-  .lexical-control-toolbar {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 10px 14px;
-  }
-  .lexical-control-group {
-    flex: initial;
-  }
-  .lexical-content {
-    min-height: 180px;
-    padding: 17px;
-  }
-  .lexical-two-col {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .lexical-footer {
-    gap: 8px;
-    padding: 10px;
-  }
-  .lexical-pronunciation {
-    flex-wrap: wrap;
-  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 }
 
 /* Pronunciation stays clear and upright, with no duplicate label on each card. */
-.dictionary-collection-grid .word-tile-pronunciation {
-  display: block;
-  margin: 2px 0 3px;
-  color: var(--green);
-  font-size: 10px;
-  line-height: 1.3;
-}
-.dictionary-collection-grid .word-tile-pronunciation .pronunciation-value {
-  color: var(--green);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 550;
-}
-.dictionary-collection-grid .word-tile-translation {
-  margin: 0 0 12px;
-}
-.lexical-title-copy > .lexical-pronunciation {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  margin: 5px 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.lexical-title-copy > .lexical-pronunciation .pronunciation-value {
-  color: var(--green);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 550;
-  line-height: 1.4;
-}
-.lexical-title-copy > p[lang="en"] {
-  margin-top: 3px;
-}
+
+
+
+
+
+
 
 /* Vocabulary detail is organized as a clear study workspace: identity, controls, sections, actions. */
-.word-modal-backdrop {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(30, 30, 30, 0.54);
-  backdrop-filter: blur(5px);
-}
-.lexical-modal {
-  position: relative;
-  display: flex;
-  width: min(1060px, calc(100vw - 48px));
-  max-height: min(900px, calc(100vh - 48px));
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--green);
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 32px 100px rgba(26, 26, 26, 0.3);
-}
-.lexical-head {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 25px 30px 20px;
-  border: 0;
-  border-bottom: 1px solid #e9e9e9;
-  background: #f1f1f1;
-}
-.lexical-head-main {
-  min-width: 0;
-  flex: 1;
-}
-.lexical-head > .lexical-head-main {
-  max-width: none;
-}
-.lexical-head .modal-back-btn {
-  margin: 0 0 13px;
-  padding: 0;
-  border: 0;
-  color: var(--green);
-  background: transparent;
-  font-size: 11px;
-  font-weight: 650;
-}
-.lexical-head .modal-back-btn:hover {
-  color: var(--green);
-  text-decoration: underline;
-}
-.lexical-meta-line {
-  min-height: 26px;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.lexical-meta-line .badge {
-  display: inline-flex;
-  min-height: 24px;
-  align-items: center;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #fff;
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 750;
-}
-.lexical-meta-line .word-kind {
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 650;
-}
-.lexical-meta-line .word-register-badge {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #f4efe2;
-  color: #75602e;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.lexical-title.lexical-hero-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin: 13px 0 0;
-}
-.lexical-title-copy {
-  min-width: 0;
-}
-.lexical-title h2 {
-  margin: 0;
-  color: var(--green);
-  font-family: var(--serif);
-  font-size: clamp(34px, 5vw, 48px);
-  font-weight: 500;
-  line-height: 1.08;
-  letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
-}
-.lexical-title-copy > .lexical-pronunciation {
-  margin-top: 7px;
-}
-.lexical-title-copy > p[lang="en"] {
-  margin: 3px 0 0;
-  color: var(--green);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.lexical-title-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.lexical-title-actions .word-audio-btn {
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--green);
-  border-radius: 13px;
-  background: #fff;
-  color: var(--green);
-  box-shadow: 0 3px 10px rgba(64, 64, 64, 0.06);
-}
-.lexical-title-actions .word-audio-btn:hover {
-  border-color: var(--green);
-  background: var(--soft);
-  transform: translateY(-1px);
-}
-.lexical-speed-control {
-  min-height: 34px;
-  padding: 0 11px !important;
-  border: 1px solid var(--green);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--green);
-  font-size: 11px !important;
-  font-weight: 700;
-}
-.lexical-close {
-  display: grid;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid var(--green);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--green);
-}
-.lexical-close:hover {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-}
-.modal-tags-list {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 16px;
-}
-.modal-tags-list > svg {
-  margin-right: 2px;
-}
-.modal-tags-list > .word-tag-chip {
-  min-height: 24px;
-  padding: 4px 9px;
-  border: 1px solid #e8e8e8;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--green);
-  font-size: 10px;
-}
-.modal-tags-list > .word-tag-chip:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.lexical-control-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 12px 24px;
-  padding: 13px 26px;
-  border: 0;
-  border-bottom: 1px solid #ebebeb;
-  background: #fcfcfc;
-  overflow: visible;
-}
-.lexical-control-group {
-  min-width: 0;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.lexical-control-label {
-  margin-right: 3px;
-  color: var(--green);
-  font-size: 10px !important;
-  font-weight: 750;
-  letter-spacing: 0.03em;
-}
-.lexical-control-group .word-control {
-  min-height: 32px !important;
-  padding: 0 10px !important;
-  border: 1px solid #e6e6e6;
-  border-radius: 9px;
-  background: #fff;
-  color: var(--green);
-  font-size: 10px !important;
-  font-weight: 650;
-  box-shadow: none;
-}
-.lexical-control-group .word-control:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.lexical-control-group .word-control.active {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-  box-shadow: inset 0 0 0 1px #d8d8d8;
-}
-.lexical-control-group .word-control.favorite-control.active {
-  border-color: #efd68b;
-  background: #fff9e7;
-  color: #9b710a;
-  box-shadow: none;
-}
-.lexical-tabs {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 5px;
-  padding: 10px 22px;
-  border: 0;
-  border-bottom: 1px solid #e9e9e9;
-  background: #fff;
-  overflow-x: auto;
-}
-.lexical-tabs button {
-  display: inline-flex;
-  min-width: 0;
-  min-height: 42px;
-  flex: 1 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 15px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  background: transparent;
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-  transition:
-    background 0.16s,
-    border-color 0.16s,
-    color 0.16s;
-}
-.lexical-tabs button:hover {
-  border-color: #e8e8e8;
-  background: #f9f9f9;
-  color: var(--green);
-}
-.lexical-tabs button.active {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-  font-weight: 750;
-}
-.lexical-content {
-  min-height: 260px;
-  flex: 1 1 auto;
-  padding: 26px 30px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background: #fff;
-}
-.lexical-content > section,
-.lexical-content > .lexical-two-col {
-  max-width: 970px;
-  margin: 0 auto;
-}
-.lexical-two-col {
-  grid-template-columns: minmax(0, 1.55fr) minmax(230px, 0.8fr);
-  gap: 30px;
-}
-.lexical-label {
-  margin-bottom: 11px;
-  color: var(--green);
-  font-size: 9px;
-  letter-spacing: 0.12em;
-}
-.lexical-lead {
-  margin: 0 0 22px;
-  color: var(--green);
-  font-family: var(--serif);
-  font-size: clamp(20px, 2.5vw, 25px);
-  line-height: 1.52;
-}
-.lexical-two-col section > p:not(.lexical-lead) {
-  margin: 0 0 17px;
-  color: var(--green);
-  font-size: 13px;
-  line-height: 1.75;
-}
-.lexical-two-col blockquote {
-  margin: 20px 0 0;
-  padding: 17px 18px;
-  border: 1px solid var(--green);
-  border-left: 3px solid var(--green);
-  border-radius: 0 13px 13px 0;
-  background: #f9f9f9;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.7;
-}
-.lexical-two-col blockquote .row {
-  gap: 12px;
-}
-.lexical-two-col blockquote details {
-  padding-top: 10px;
-  border-top: 1px solid #ebebeb;
-}
-.lexical-two-col aside {
-  padding: 19px;
-  border: 1px solid #eaeaea;
-  border-radius: 16px;
-  background: #f9f9f9;
-}
-.lexical-two-col aside dl > div {
-  padding: 10px 0;
-  border-color: #e8e8e8;
-  font-size: 11px;
-}
-.lexical-two-col aside details {
-  margin: 12px 0;
-  color: var(--green);
-  font-size: 11px;
-}
-.lexical-trap {
-  margin-top: 15px;
-  padding: 15px;
-  border: 1px solid #f1ded4;
-  border-radius: 12px;
-  background: #fff7f2;
-}
-.lexical-trap b {
-  font-size: 13px;
-}
-.lexical-trap p {
-  font-size: 12px;
-  line-height: 1.65;
-}
-.lexical-section-title {
-  align-items: flex-end;
-  gap: 16px;
-  margin-bottom: 22px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid #ececec;
-}
-.lexical-section-title .eyebrow {
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-.lexical-section-title h3 {
-  margin: 5px 0 0;
-  color: var(--green);
-  font-size: 21px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .example-list {
   gap: 11px;
 }
@@ -21196,38 +19509,12 @@ html[data-theme="dark"] .word-hover-box-focus {
   border-color: var(--green);
   background: var(--soft);
 }
-.modal-conjugations {
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 13px;
-}
-.modal-conjugations article {
-  padding: 17px 18px;
-  border-color: #e8e8e8;
-  border-radius: 14px;
-  background: #fcfcfc;
-}
-.modal-conjugations h4 {
-  padding-bottom: 9px;
-  border-bottom: 1px solid #eaeaea;
-  font-size: 13px;
-}
-.modal-conjugations article > div {
-  grid-template-columns: minmax(68px, 0.65fr) 1fr;
-  padding: 6px 0;
-  font-size: 12px;
-}
-.lexical-grammar {
-  align-items: flex-start;
-  padding: 19px;
-  border: 1px solid var(--green);
-  border-radius: 14px;
-  background: var(--soft);
-}
-.lexical-grammar p {
-  color: var(--green);
-  font-size: 13px;
-  line-height: 1.75;
-}
+
+
+
+
+
+
 .empty-inline {
   padding: 30px 20px;
   border-color: var(--green);
@@ -21235,556 +19522,97 @@ html[data-theme="dark"] .word-hover-box-focus {
   font-size: 12px;
   line-height: 1.6;
 }
-.practice-mode-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-.practice-mode-tab {
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 13px;
-  border: 1px solid #e6e6e6;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 650;
-}
-.practice-mode-tab:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.practice-mode-tab.active {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-}
-.modal-quiz-card,
-.sentence-lab-card {
-  padding: 20px;
-  border: 1px solid #e7e7e7;
-  border-radius: 16px;
-  background: #fafafa;
-}
-.modal-quiz-card .question-text {
-  margin: 0 0 16px;
-  color: var(--green);
-  font-family: var(--serif);
-  font-size: 20px;
-  line-height: 1.55;
-}
-.modal-quiz-options {
-  gap: 9px;
-}
-.modal-quiz-opt {
-  min-height: 54px;
-  border: 1px solid #e6e6e6;
-  border-radius: 12px;
-  background: #fff;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.modal-quiz-opt:hover:not(:disabled) {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.modal-quiz-explanation {
-  margin-top: 14px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  font-size: 12px;
-  line-height: 1.65;
-}
-.sentence-lab-textarea {
-  min-height: 140px;
-  padding: 14px;
-  border: 1px solid var(--green);
-  border-radius: 12px;
-  background: #fff;
-  font-size: 13px;
-  line-height: 1.6;
-}
+
+
+
+
+
+
+
+
+
+
+
 .sentence-eval-result {
   margin-top: 17px;
 }
-.lexical-footer {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 24px;
-  border: 0;
-  border-top: 1px solid #eaeaea;
-  background: #fcfcfc;
-}
-.lexical-footer > div {
-  display: flex !important;
-  align-items: center;
-  gap: 8px !important;
-  flex-wrap: wrap;
-}
-.lexical-footer .button {
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 12px;
-  border-radius: 10px;
-  font-size: 10px;
-}
-.lexical-footer-action {
-  min-height: 40px !important;
-  padding: 0 15px !important;
-  border-radius: 11px !important;
-}
-.lexical-footer-action span {
-  display: inline !important;
-}
-.lexical-delete-word {
-  border-color: #f0d6d1 !important;
-  background: #fff !important;
-  color: #a44e42 !important;
-}
-.lexical-delete-word:hover {
-  border-color: #d99589 !important;
-  background: #fff5f3 !important;
-}
-.lexical-modal > .error-message,
-.lexical-modal > .error-banner {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 7px 20px;
-}
-@media (max-width: 760px) {
-  .word-modal-backdrop {
-    align-items: flex-end;
-    padding: 8px;
-  }
-  .lexical-modal {
-    width: 100%;
-    max-height: calc(100dvh - 16px);
-    border-radius: 20px 20px 14px 14px;
-  }
-  .lexical-head {
-    gap: 10px;
-    padding: 19px 18px 16px;
-  }
-  .lexical-title.lexical-hero-row {
-    align-items: flex-start;
-    gap: 12px;
-  }
-  .lexical-title h2 {
-    font-size: 34px;
-  }
-  .lexical-title-actions {
-    gap: 5px;
-  }
-  .lexical-title-actions .word-audio-btn {
-    width: 38px;
-    height: 38px;
-  }
-  .lexical-control-toolbar {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 10px 14px;
-  }
-  .lexical-control-group {
-    gap: 5px;
-  }
-  .lexical-tabs {
-    padding: 8px 10px;
-  }
-  .lexical-tabs button {
-    min-height: 38px;
-    padding: 0 12px;
-  }
-  .lexical-content {
-    min-height: 180px;
-    padding: 19px 17px;
-  }
-  .lexical-two-col {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .lexical-two-col aside {
-    order: -1;
-  }
-  .lexical-footer {
-    padding: 10px 12px;
-    flex-wrap: wrap;
-  }
-  .lexical-footer > div {
-    display: flex !important;
-    flex: 1 1 100%;
-    gap: 6px !important;
-  }
-  .lexical-footer > div > .button {
-    flex: 1 1 auto;
-  }
-  .lexical-footer > .button {
-    flex: 1;
-  }
-}
-@media (max-width: 430px) {
-  .lexical-head {
-    padding: 16px 14px 14px;
-  }
-  .lexical-title.lexical-hero-row {
-    align-items: flex-start;
-    flex-direction: column;
-    padding-right: 36px;
-  }
-  .lexical-close {
-    position: absolute;
-    top: 13px;
-    right: 13px;
-    width: 34px;
-    height: 34px;
-  }
-  .lexical-title h2 {
-    font-size: 30px;
-  }
-  .lexical-title-actions {
-    position: static;
-    margin-top: 5px;
-  }
-  .lexical-title-copy {
-    padding-right: 8px;
-  }
-  .lexical-control-label {
-    flex-basis: 100%;
-    margin-bottom: 2px;
-  }
-  .lexical-control-group .word-control {
-    min-height: 30px !important;
-    padding: 0 8px !important;
-  }
-  .lexical-section-title h3 {
-    font-size: 18px;
-  }
-  .modal-quiz-card,
-  .sentence-lab-card {
-    padding: 14px;
-  }
-  .lexical-footer > div > .button {
-    padding: 0 8px;
-    font-size: 9px;
-  }
-}
 
-/* Modern, Graphical Word Popover Menu */
-.tutor-word-menu {
-  position: fixed;
-  bottom: auto;
-  z-index: 450;
-  width: 324px;
-  max-width: calc(100vw - 24px);
-  padding: 0 !important;
-  overflow: hidden;
-  border: 1px solid var(--line) !important;
-  border-radius: 16px !important;
-  background: #ffffff !important;
-  box-shadow:
-    0 20px 50px rgba(31, 31, 31, 0.2),
-    0 4px 12px rgba(31, 31, 31, 0.05) !important;
-}
-.global-word-menu,
-.tutor-word-menu {
-  max-height: min(650px, 85dvh);
-  overflow-y: auto;
-}
 
-.word-popover-header {
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 13px 15px 12px !important;
-  background: #f8f8f8 !important;
-  border-bottom: 1px solid #eaeaea !important;
-  gap: 0 !important;
-  box-sizing: border-box !important;
-}
 
-.word-popover-top-bar {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  width: 100% !important;
-  margin-bottom: 8px !important;
-}
 
-.word-popover-badges {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  flex-wrap: wrap !important;
-  min-width: 0 !important;
-}
 
-.word-popover-badge-cefr {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 7px !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  border-radius: 6px !important;
-  background: var(--soft) !important;
-  color: var(--green) !important;
-  letter-spacing: 0.02em !important;
-  border: 1px solid var(--line) !important;
-  line-height: 1.2 !important;
-}
 
-.word-popover-pos {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 6px !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  color: var(--green) !important;
-  background: var(--soft) !important;
-  border-radius: 5px !important;
-  text-transform: lowercase !important;
-  line-height: 1.2 !important;
-}
 
-.word-popover-status-tag {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 6px !important;
-  font-size: 9.5px !important;
-  font-weight: 600 !important;
-  border-radius: 5px !important;
-  background: #f3f3f3 !important;
-  color: var(--green) !important;
-  line-height: 1.2 !important;
-}
 
-.word-popover-close {
-  width: 26px !important;
-  height: 26px !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border: 0 !important;
-  border-radius: 7px !important;
-  background: transparent !important;
-  color: var(--green) !important;
-  cursor: pointer !important;
-  flex-shrink: 0 !important;
-  margin-left: auto !important;
-  transition: all 0.12s ease !important;
-}
 
-.word-popover-close:hover {
-  background: var(--soft) !important;
-  color: var(--green) !important;
-}
 
-.word-popover-body {
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-}
 
-.word-popover-title {
-  margin: 0 !important;
-  font-family: var(--serif) !important;
-  font-size: 25px !important;
-  font-weight: 600 !important;
-  line-height: 1.15 !important;
-  color: var(--green) !important;
-  letter-spacing: -0.02em !important;
-  overflow-wrap: break-word !important;
-}
 
-.word-popover-pronunciation {
-  margin-top: 3px !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  color: var(--green) !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  line-height: 1.3 !important;
-}
 
-.pronunciation-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-}
 
-.pronunciation-icon {
-  display: none !important;
-}
 
-.word-popover-translation {
-  margin: 3px 0 0 !important;
-  font-size: 11px !important;
-  font-weight: 400 !important;
-  color: var(--green) !important;
-  line-height: 1.35 !important;
-}
 
-.word-popover-definition {
-  margin: 8px 0 0 !important;
-  padding: 8px 0 0 !important;
-  border-top: 1px solid #eaeaea !important;
-  background: transparent !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-bottom: none !important;
-  border-radius: 0 !important;
-  color: var(--green) !important;
-  font-size: 11px !important;
-  line-height: 1.45 !important;
-}
 
-.word-popover-definition p {
-  margin: 0 !important;
-}
 
-.word-popover-empty-card {
-  margin: 8px 0 0 !important;
-  padding: 8px 0 0 !important;
-  border-top: 1px solid #eaeaea !important;
-  background: transparent !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-bottom: none !important;
-  border-radius: 0 !important;
-}
 
-.word-popover-empty-lead {
-  margin: 0 !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  color: var(--green) !important;
-}
 
-.word-popover-empty-sub {
-  margin: 2px 0 0 !important;
-  font-size: 10px !important;
-  color: var(--green) !important;
-  line-height: 1.35 !important;
-}
 
-.word-popover-checking {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin-top: 5px !important;
-  color: var(--green) !important;
-  font-size: 11px !important;
-}
 
-.word-popover-quick-tr {
-  margin-top: 8px !important;
-  padding: 8px 0 0 !important;
-  border-top: 1px solid #eaeaea !important;
-  background: transparent !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-bottom: none !important;
-  border-radius: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-}
 
-.word-popover-quick-tr .quick-tr-tag {
-  color: var(--green) !important;
-  font-size: 8.5px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.5px !important;
-}
 
-.word-popover-quick-tr strong {
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  color: var(--green) !important;
-}
 
-.tutor-word-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 10px 12px;
-}
 
-.tutor-word-actions > button,
-.tutor-word-actions > a {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 7px 10px;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
-  background: #f9f9f9;
-  color: var(--green);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
 
-.tutor-word-actions > button:hover,
-.tutor-word-actions > a:hover {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-}
 
-.tutor-word-actions > button:disabled,
-.tutor-word-actions > a:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
 
-.tutor-word-actions .word-menu-full-span {
-  grid-column: 1 / -1;
-  justify-content: center;
-}
 
-.tutor-word-actions .word-menu-match-button {
-  grid-column: 1 / -1;
-}
 
-.tutor-word-actions > .word-collection-action {
-  justify-content: flex-start;
-  color: var(--green);
-  background: #f9f9f9;
-  border-color: #eaeaea;
-  font-weight: 650;
-}
 
-.tutor-word-actions > .word-collection-action:hover {
-  color: var(--green);
-  background: var(--soft);
-  border-color: var(--green);
-}
 
-.tutor-word-actions > .word-collection-action:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
 
-.word-collection-error-banner {
-  margin: 0 12px 10px;
-  font-size: 10.5px;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 .word-collection-feedback,
 .word-collection-manual {
@@ -32837,11 +30665,7 @@ html[data-theme="dark"] .word-highlight {
   background: var(--soft-strong) !important;
   border-color: var(--line) !important;
 }
-html[data-theme="dark"] .word-register-badge {
-  color: var(--ink) !important;
-  background: var(--soft) !important;
-  border-color: var(--line) !important;
-}
+
 
 html[data-theme="dark"] .dictionary-lookup,
 html[data-theme="dark"] .dictionary-collection,
@@ -32857,17 +30681,7 @@ html[data-theme="dark"] .pronunciation-toggle-control,
 html[data-theme="dark"] .dictionary-sort-control,
 html[data-theme="dark"] .dictionary-sort-controls,
 html[data-theme="dark"] .dictionary-collection-tools > div[class*="sort"],
-html[data-theme="dark"] .collection-sort > div,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile-quick-actions
-  .word-audio-btn,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile
-  footer
-  .word-tile-explore {
+html[data-theme="dark"] .collection-sort > div{
   background-color: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);
@@ -32917,9 +30731,7 @@ html[data-theme="dark"] .dictionary-hub-intro p,
 html[data-theme="dark"] .dictionary-collection-heading p {
   color: var(--muted);
 }
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-example {
-  background: var(--soft) !important;
-}
+
 html[data-theme="dark"] .essentials-browser,
 html[data-theme="dark"] .essentials-study,
 html[data-theme="dark"] .essentials-study-header,
@@ -33030,16 +30842,8 @@ html[data-theme="dark"] .home-planner-footer > a:hover {
 }
 
 /* Lookup dialogs are rendered above the page and need their own theme surface. */
-html[data-theme="dark"] .lexical-modal,
-html[data-theme="dark"] .lexical-content,
-html[data-theme="dark"] .lexical-tabs,
-html[data-theme="dark"] .lexical-footer,
-html[data-theme="dark"] .lexical-two-col aside,
-html[data-theme="dark"] .lexical-two-col aside section,
-html[data-theme="dark"] .lexical-two-col blockquote,
-html[data-theme="dark"] .lexical-trap,
+
 html[data-theme="dark"] .example-list article,
-html[data-theme="dark"] .modal-conjugations article,
 html[data-theme="dark"] .practice-choice-grid > a,
 html[data-theme="dark"] .practice-choice-grid > button {
   background: var(--paper) !important;
@@ -33047,42 +30851,18 @@ html[data-theme="dark"] .practice-choice-grid > button {
   color: var(--ink);
   border-color: var(--line);
 }
-html[data-theme="dark"] .lexical-head {
-  background: var(--soft) !important;
-  background-image: none !important;
-  color: var(--ink);
-  border-color: var(--line);
-}
-html[data-theme="dark"] .lexical-head h2,
-html[data-theme="dark"] .lexical-content h3,
-html[data-theme="dark"] .lexical-content h4,
-html[data-theme="dark"] .lexical-two-col blockquote,
+
+
 html[data-theme="dark"] .practice-choice-grid b {
   color: var(--ink);
 }
-html[data-theme="dark"] .lexical-head > div > p,
-html[data-theme="dark"] .lexical-tabs button,
-html[data-theme="dark"] .lexical-content p,
-html[data-theme="dark"] .lexical-content small,
-html[data-theme="dark"] .lexical-content dt,
-html[data-theme="dark"] .lexical-content dd,
+
 html[data-theme="dark"] .practice-choice-grid span {
   color: var(--muted);
 }
-html[data-theme="dark"] .lexical-tabs button.active {
-  background: var(--soft-strong) !important;
-  color: var(--green);
-  border-color: var(--line);
-}
-html[data-theme="dark"] .lexical-trap b {
-  color: #f0b08d;
-}
-html[data-theme="dark"] .lexical-footer .button:not(.primary),
-html[data-theme="dark"] .lexical-delete-word {
-  background: var(--paper) !important;
-  color: var(--ink);
-  border-color: var(--line);
-}
+
+
+
 
 html[data-theme="dark"] .dictionary-collection-tools .row.between.align-center,
 html[data-theme="dark"] .dictionary-advanced-filters {
@@ -33110,20 +30890,9 @@ html[data-theme="dark"]
   color: var(--green);
   border-color: var(--green);
 }
-html[data-theme="dark"] .lexical-two-col aside .lexical-trap {
-  background: #302722 !important;
-  color: var(--ink);
-}
-html[data-theme="dark"] .word-control.status-learning.active {
-  background: #243c4a !important;
-  color: #b8dcf4;
-  border-color: #456a82;
-}
-html[data-theme="dark"] .word-control.difficulty-medium.active {
-  background: #45381f !important;
-  color: #f2d48a;
-  border-color: #78602b;
-}
+
+
+
 html[data-theme="dark"] .coming-soon-hero,
 html[data-theme="dark"] .shortcut-hero,
 html[data-theme="dark"] .correction-hero,
@@ -33506,93 +31275,25 @@ html[data-theme="dark"] .grammar-v3-error-pair p:first-child {
 }
 
 /* Dark details for the controls inside the vocabulary word sheet. */
-html[data-theme="dark"] .lexical-control-toolbar {
-  background: var(--paper) !important;
-  color: var(--muted);
-  border-color: var(--line);
-}
-html[data-theme="dark"] .lexical-control-label {
-  color: var(--muted) !important;
-}
-html[data-theme="dark"] .lexical-control-group .word-control {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .lexical-control-group .word-control.active {
-  background: var(--soft-strong) !important;
-  color: var(--green) !important;
-  border-color: var(--green) !important;
-  box-shadow: none !important;
-}
-html[data-theme="dark"]
-  .lexical-control-group
-  .word-control.favorite-control.active {
-  background: #43391f !important;
-  color: #f2d48a !important;
-  border-color: #78602b !important;
-}
-html[data-theme="dark"] .lexical-head .word-tag-chip {
-  background: var(--soft) !important;
-  color: var(--green) !important;
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .lexical-footer {
-  background: var(--paper) !important;
-  border-color: var(--line);
-}
+
+
+
+
+
+
+
 
 /* The floating dictionary actions are outside main, so they need explicit component styling. */
-html[data-theme="dark"] .tutor-word-menu {
-  background: var(--paper) !important;
-  color: var(--ink);
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .word-popover-header {
-  background: var(--soft) !important;
-  background-image: none !important;
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .word-popover-title,
-html[data-theme="dark"] .word-popover-translation,
-html[data-theme="dark"] .word-popover-definition,
-html[data-theme="dark"] .word-popover-empty-lead,
-html[data-theme="dark"] .word-popover-empty-sub {
-  color: var(--ink) !important;
-}
-html[data-theme="dark"] .word-popover-pronunciation,
-html[data-theme="dark"] .word-popover-pos,
-html[data-theme="dark"] .word-popover-badge-cefr {
-  color: var(--green) !important;
-}
-html[data-theme="dark"] .word-popover-pos,
-html[data-theme="dark"] .word-popover-badge-cefr,
-html[data-theme="dark"] .word-popover-status-tag {
-  background: var(--soft-strong) !important;
-  border-color: var(--line) !important;
-}
 
-html[data-theme="dark"] .word-popover-definition,
-html[data-theme="dark"] .word-popover-quick-tr {
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .tutor-word-actions {
-  background: var(--paper) !important;
-}
-html[data-theme="dark"] .tutor-word-actions > button,
-html[data-theme="dark"] .tutor-word-actions > a,
-html[data-theme="dark"] .tutor-word-actions > .word-collection-action {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .tutor-word-actions > button:hover,
-html[data-theme="dark"] .tutor-word-actions > a:hover,
-html[data-theme="dark"] .tutor-word-actions > .word-collection-action:hover {
-  background: var(--soft-strong) !important;
-  color: var(--green) !important;
-  border-color: var(--green) !important;
-}
+
+
+
+
+
+
+
+
+
 
 /* Chips and back controls on generated grammar lessons. */
 html[data-theme="dark"] .grammar-v3-back,
@@ -33667,28 +31368,15 @@ html[data-theme="dark"] .lesson-library-tags span {
 }
 
 /* Word cards contain several small white buttons and badges independent of the card surface. */
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-meta > .badge,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tags-row
-  .word-tag-chip,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tags-row
-  .word-tag-more,
-html[data-theme="dark"] .dictionary-collection-grid .word-audio-btn,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-explore,
-html[data-theme="dark"] .lexical-title-actions .word-audio-btn,
-html[data-theme="dark"] .modal-tags-list > .word-tag-chip {
+
+
+html[data-theme="dark"] .dictionary-collection-grid .word-audio-btn{
   background: var(--soft) !important;
   background-image: none !important;
   color: var(--green) !important;
   border-color: var(--line) !important;
 }
-html[data-theme="dark"] .dictionary-collection-grid .word-audio-btn:hover,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-explore:hover,
-html[data-theme="dark"] .lexical-title-actions .word-audio-btn:hover,
-html[data-theme="dark"] .modal-tags-list > .word-tag-chip:hover {
+html[data-theme="dark"] .dictionary-collection-grid .word-audio-btn:hover{
   background: var(--soft-strong) !important;
   color: var(--green) !important;
   border-color: var(--green) !important;
@@ -33848,23 +31536,7 @@ html[data-theme="dark"] .grammar-ai-modal-preview,
 html[data-theme="dark"] .grammar-ai-modal-preview > *,
 html[data-theme="dark"] .practice-choice-grid > a,
 html[data-theme="dark"] .practice-choice-grid > button,
-html[data-theme="dark"] .lexical-two-col aside,
-html[data-theme="dark"] .lexical-trap,
 html[data-theme="dark"] .example-list article,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-example,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile-example
-  blockquote,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile blockquote,
-html[data-theme="dark"] .word-tile blockquote,
-html[data-theme="dark"] .word-modal,
-html[data-theme="dark"] .lexical-modal,
-html[data-theme="dark"] .lexical-head,
-html[data-theme="dark"] .lexical-footer,
-html[data-theme="dark"] .tutor-word-menu > header,
-html[data-theme="dark"] .tutor-word-actions > button,
-html[data-theme="dark"] .tutor-word-actions > a,
 html[data-theme="dark"] .speaking-chat-workspace > .panel,
 html[data-theme="dark"] .speaking-chat-workspace > .panel .stack > div,
 html[data-theme="dark"]
@@ -33886,8 +31558,6 @@ html[data-theme="dark"] .revision-topic-option {
 html[data-theme="dark"] .daily-series-builder,
 html[data-theme="dark"] .grammar-ai-modal-preview,
 html[data-theme="dark"] .vocabulary-selected-series,
-html[data-theme="dark"] .word-modal,
-html[data-theme="dark"] .lexical-modal,
 html[data-theme="dark"] .speaking-chat-workspace > .panel,
 html[data-theme="dark"] .revision-question-main {
   color: var(--ink) !important;
@@ -33901,12 +31571,10 @@ html[data-theme="dark"] .vocabulary-series-practice h3,
 html[data-theme="dark"]
   .grammar-ai-modal-preview
   :is(h1, h2, h3, h4, b, strong, label),
-html[data-theme="dark"] .lexical-modal :is(h2, h3, h4, b, strong),
-html[data-theme="dark"] .word-modal :is(h2, h3, h4, b, strong),
 html[data-theme="dark"] .revision-question-main :is(h2, h3, h4, b, strong) {
   color: var(--ink) !important;
 }
-html[data-theme="dark"] .daily-series-builder :is(p, small, label), html[data-theme="dark"] .daily-series-preview :is(p, small), html[data-theme="dark"] .daily-series-word-copy p, html[data-theme="dark"] .vocabulary-selected-series > header p, html[data-theme="dark"] .vocabulary-series-practice p, html[data-theme="dark"] .grammar-ai-modal-preview :is(p, small), html[data-theme="dark"] .lexical-modal :is(p, small, dt), html[data-theme="dark"] .word-modal :is(p, small), html[data-theme="dark"] .revision-question-main :is(p, small) {
+html[data-theme="dark"] .daily-series-builder :is(p, small, label), html[data-theme="dark"] .daily-series-preview :is(p, small), html[data-theme="dark"] .daily-series-word-copy p, html[data-theme="dark"] .vocabulary-selected-series > header p, html[data-theme="dark"] .vocabulary-series-practice p, html[data-theme="dark"] .grammar-ai-modal-preview :is(p, small), html[data-theme="dark"] .revision-question-main :is(p, small) {
   color: var(--muted) !important;
 }
 html[data-theme="dark"] .daily-series-focus-grid button:hover,
@@ -33936,29 +31604,12 @@ html[data-theme="dark"] .daily-series-generate:hover:not(:disabled),
 html[data-theme="dark"] .daily-series-generate {
   color: #fff !important;
 }
-html[data-theme="dark"] .daily-series-example,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile-example
-  blockquote,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile blockquote,
-html[data-theme="dark"] .word-tile blockquote {
+html[data-theme="dark"] .daily-series-example{
   color: var(--muted) !important;
 }
-html[data-theme="dark"] .tutor-word-menu,
-html[data-theme="dark"]
-  .tutor-word-menu
-  :is(header, section, p, small, strong, b, a, button, span) {
-  color: var(--ink);
-}
-html[data-theme="dark"] .tutor-word-menu .word-menu-title small {
-  color: var(--green) !important;
-}
-html[data-theme="dark"] .tutor-word-menu button:hover,
-html[data-theme="dark"] .tutor-word-menu a:hover {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-}
+
+
+
 html[data-theme="dark"] .inspector-tabs button:hover {
   background: var(--soft-strong) !important;
   color: var(--ink) !important;
@@ -34720,42 +32371,11 @@ html[data-theme="dark"] .correction-original-text .keyword-highlight {
 }
 
 /* Keep the floating word card on one intentional dark surface. */
-html[data-theme="dark"] .global-word-menu,
-html[data-theme="dark"] .tutor-word-menu,
-html[data-theme="dark"] .word-popover-body {
-  background: var(--soft) !important;
-  background-image: none !important;
-  color: var(--ink) !important;
-}
-html[data-theme="dark"] .word-popover-header {
-  background: var(--soft) !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-empty-card,
-html[data-theme="dark"] .word-popover-definition,
-html[data-theme="dark"] .word-popover-quick-tr {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-title,
-html[data-theme="dark"] .word-popover-empty-lead,
-html[data-theme="dark"] .word-popover-empty-sub {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-top-bar,
-html[data-theme="dark"] .word-popover-badges {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-header .word-frequency-indicator,
-html[data-theme="dark"] .word-popover-header .word-frequency-bars,
-html[data-theme="dark"] .word-popover-header .word-frequency-label {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-}
+
+
+
+
+
 
 html[data-theme="dark"] .writing-plan-step {
   background: var(--paper) !important;
@@ -34882,11 +32502,6 @@ html[data-theme="dark"] .dictionary-filter-toggle input:checked + span {
   border-color: var(--green-strong) !important;
 }
 
-/* The floating dictionary card is a popover, not an accented selection. */
-.global-word-menu,
-.tutor-word-menu {
-  border-color: var(--line) !important;
-}
 
 /* Icon tiles should read as soft surfaces, not heavy outlines. */
 .lesson-library-stat-icon,
@@ -34956,24 +32571,11 @@ html[data-theme="dark"] .lesson-library-card:hover {
 }
 
 /* Keep the word-card relation rows and examples on the light card surface. */
-html:not([data-theme="dark"]) .lexical-modal .relation-block {
-  background: var(--paper, #fff) !important;
-  border-color: var(--line) !important;
-}
 
-html:not([data-theme="dark"]) .lexical-modal .relation-chips-list,
-html:not([data-theme="dark"]) .lexical-modal .example-list article > div,
-html:not([data-theme="dark"]) .lexical-modal .example-list .row {
-  background: transparent !important;
-  background-image: none !important;
-}
 
-html:not([data-theme="dark"]) .lexical-modal .relation-chip-btn,
-html:not([data-theme="dark"]) .lexical-modal .example-list article {
-  background: #fff !important;
-  border-color: var(--line) !important;
-  box-shadow: none;
-}
+
+
+
 
 /* Guided oral lessons: calm, adaptive surfaces shared by light and dark themes. */
 .speaking-exam-library,
@@ -35941,13 +33543,7 @@ html:not([data-theme="dark"]) .adaptive-workspace .keyword-highlight {
   font-size: 9px;
   font-weight: 600;
 }
-.lexical-inflection-reference {
-  margin-top: 18px;
-  padding: 13px 15px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-sunken);
-}
+
 .conjugation-coverage {
   display: flex;
   align-items: center;
@@ -35964,80 +33560,17 @@ html:not([data-theme="dark"]) .adaptive-workspace .keyword-highlight {
 .conjugation-coverage svg {
   flex: 0 0 auto;
 }
-.lexical-inflection-structure {
-  margin-top: 16px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--ink);
-  background: var(--surface-sunken, var(--paper));
-}
-.lexical-inflection-structure > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-.lexical-inflection-structure > header h4 {
-  margin: 3px 0 0;
-  color: var(--ink);
-  font-size: 13px;
-}
-.lexical-inflection-structure > header > span {
-  padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--green);
-  background: var(--paper);
-  font-size: 10px;
-  font-weight: 700;
-}
-.lexical-inflection-structure-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  gap: 8px;
-}
-.lexical-inflection-structure-row {
-  display: grid;
-  grid-template-columns: minmax(90px, 0.55fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--paper);
-}
-.lexical-inflection-structure-row > span {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 650;
-}
-.lexical-inflection-structure-row > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.lexical-inflection-structure-row button {
-  padding: 4px 7px;
-  border: 1px solid color-mix(in srgb, var(--green) 22%, var(--line));
-  border-radius: 7px;
-  color: var(--green);
-  background: var(--soft);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.lexical-inflection-structure-row button:hover {
-  border-color: var(--green);
-}
-.lexical-inflection-source {
-  margin: 9px 0 0;
-  color: var(--muted);
-  font-size: 9px;
-}
+
+
+
+
+
+
+
+
+
+
+
 .connector-function-description {
   margin: 0 0 10px;
   color: var(--ink);
@@ -36057,47 +33590,12 @@ html:not([data-theme="dark"]) .adaptive-workspace .keyword-highlight {
 .connector-function-form b {
   color: var(--green);
 }
-.lexical-inflection-reference summary {
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 750;
-  cursor: pointer;
-}
-.lexical-inflection-reference > p {
-  margin: 9px 0;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
-}
-.lexical-inflection-reference > div {
-  display: flex;
-  max-height: 270px;
-  flex-wrap: wrap;
-  gap: 6px;
-  overflow: auto;
-  padding: 2px;
-}
-.lexical-inflection-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  background: var(--paper);
-  font: inherit;
-  font-size: 10px;
-  cursor: pointer;
-}
-.lexical-inflection-chip:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.lexical-inflection-chip small {
-  color: var(--muted);
-  font-size: 8px;
-}
+
+
+
+
+
+
 .conjugation-heading > div > p {
   margin: 7px 0 0;
   color: var(--muted);
@@ -36293,42 +33791,12 @@ html:not([data-theme="dark"]) .adaptive-workspace .keyword-highlight {
   font-size: 12px;
   line-height: 1.5;
 }
-.word-family-switcher {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 14px 0 0;
-}
-.word-family-switcher > span {
-  font-size: 11px;
-  color: var(--muted);
-  margin-right: 6px;
-}
-.word-family-switcher > button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 13px;
-  cursor: pointer;
-}
-.word-family-switcher > button[aria-pressed="true"] {
-  border-color: var(--green);
-  color: var(--green);
-}
-.word-family-switcher small {
-  font-size: 10px;
-  color: var(--muted);
-}
-.word-family-switcher > button:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
+
+
+
+
+
+
 @media (max-width: 640px) {
   .conjugation-heading {
     align-items: flex-start;
@@ -36428,9 +33896,7 @@ html:not([data-theme="dark"]) .lesson-library-search:focus-within {
   padding: 2px 4px 5px 2px;
   overscroll-behavior: contain;
 }
-.vocabulary-series-dialog .dictionary-collection-grid .word-tile {
-  min-height: 400px;
-}
+
 .dictionary-theme-filter {
   display: grid;
   gap: 8px;
@@ -36480,11 +33946,7 @@ html:not([data-theme="dark"]) .lesson-library-search:focus-within {
   color: #fff;
   background: var(--green);
 }
-@media (max-width: 700px) {
-  .vocabulary-series-dialog .dictionary-collection-grid .word-tile {
-    min-height: 0;
-  }
-}
+
 @media (max-width: 650px) {
   .vocabulary-series-overlay {
     padding: 0;
@@ -40172,35 +37634,11 @@ html[data-theme="dark"]
 }
 
 /* Word-detail modal controls use compact icons with the shared app tooltip. */
-.lexical-control-toolbar .word-control-icon {
-  box-sizing: border-box;
-  display: grid;
-  width: 34px;
-  min-width: 34px;
-  height: 32px;
-  min-height: 32px !important;
-  padding: 0 !important;
-  place-items: center;
-}
-.lexical-control-toolbar .word-control-icon svg {
-  display: block;
-  margin: 0;
-}
-.lexical-title-actions .word-favorite-header.active {
-  border-color: #efd68b;
-  color: #9b710a;
-  background: #fff9e7;
-}
-.lexical-title-actions .word-favorite-header:hover {
-  border-color: #efd68b;
-  color: #9b710a;
-  background: #fff9e7;
-}
-.lexical-footer-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+
+
+
+
+
 .word-action-icon-button {
   box-sizing: border-box;
   display: grid !important;
@@ -40223,19 +37661,9 @@ html[data-theme="dark"]
   bottom: calc(100% + 7px);
   transform: translateY(2px);
 }
-.lexical-control-toolbar .word-control-icon::after {
-  top: auto;
-  bottom: calc(100% + 7px);
-  transform: translateY(2px);
-}
-.lexical-control-toolbar .word-control-icon:hover::after,
-.lexical-control-toolbar .word-control-icon:focus-visible::after {
-  transform: translateY(0);
-}
-.lexical-title-actions .word-favorite-header::after {
-  top: calc(100% + 7px);
-  bottom: auto;
-}
+
+
+
 .word-action-icon-button:hover::after,
 .word-action-icon-button:focus-visible::after {
   transform: translateY(0);
@@ -40246,37 +37674,14 @@ html[data-theme="dark"]
   height: 16px;
   margin: 0;
 }
-.lexical-footer-action.word-action-icon-button {
-  flex: 0 0 40px;
-  padding: 0 !important;
-}
-.lexical-delete-word.word-action-icon-button {
-  border-color: #f0d6d1 !important;
-  background: #fff !important;
-  color: #a44e42 !important;
-}
-.lexical-delete-word.word-action-icon-button:hover {
-  border-color: #d99589 !important;
-  background: #fff5f3 !important;
-  color: #a44e42 !important;
-}
+
+
+
 .word-action-spinning {
   animation: grammar-v3-spin 0.9s linear infinite;
 }
-html[data-theme="dark"] .lexical-title-actions .word-favorite-header.active,
-html[data-theme="dark"] .lexical-title-actions .word-favorite-header:hover {
-  border-color: #806b34 !important;
-  color: #f2d48a !important;
-  background: #45381f !important;
-}
-@media (max-width: 760px) {
-  .lexical-footer-tools > .word-action-icon-button {
-    flex: 0 0 40px;
-  }
-  .lexical-footer > .lexical-footer-action.word-action-icon-button {
-    flex: 0 0 40px;
-  }
-}
+
+
 
 /* Align the word-sheet controls and keep icon tooltips clear of the modal edge. */
 .app-tooltip-trigger::after {
@@ -40285,552 +37690,110 @@ html[data-theme="dark"] .lexical-title-actions .word-favorite-header:hover {
   background: #263238;
   box-shadow: 0 5px 16px #101a1d35;
 }
-.lexical-control-label::after {
-  right: auto;
-  left: 0;
-  max-width: min(190px, calc(100vw - 32px));
-  text-align: left;
-}
-.lexical-control-toolbar .word-control-icon::after {
-  right: auto;
-  left: 50%;
-  transform: translate(-50%, 2px);
-}
-.lexical-control-toolbar .word-control-icon:hover::after,
-.lexical-control-toolbar .word-control-icon:focus-visible::after {
-  transform: translate(-50%, 0);
-}
-.lexical-footer-tools .word-action-icon-button::after {
-  right: auto;
-  left: 0;
-  max-width: min(190px, calc(100vw - 32px));
-  text-align: left;
-}
-.lexical-footer-tools .word-action-icon-button:hover::after,
-.lexical-footer-tools .word-action-icon-button:focus-visible::after {
-  transform: translateY(0);
-}
-.lexical-control-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-}
-.lexical-status-group,
-.lexical-difficulty-group {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 7px;
-}
-.lexical-difficulty-group {
-  margin-left: auto;
-}
-.lexical-control-toolbar .word-control-icon {
-  width: 34px;
-  min-width: 34px;
-  height: 32px;
-  min-height: 32px !important;
-  border: 1px solid #dfe5eb !important;
-  border-radius: 9px;
-  color: #5c6f80 !important;
-  background: #fff !important;
-  box-shadow: none !important;
-  transform: none;
-}
-.lexical-control-toolbar .lexical-status-group .word-control-icon.active {
-  border-color: #b8c9d9 !important;
-  color: #345c7e !important;
-  background: #eaf1f7 !important;
-}
-.lexical-difficulty-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid #e0e6eb;
-  border-radius: 11px;
-  background: #f5f7f9;
-}
-.lexical-control-toolbar .lexical-difficulty-toggle .word-control-icon {
-  width: 32px;
-  min-width: 32px;
-  height: 30px;
-  min-height: 30px !important;
-  border-color: transparent !important;
-  border-radius: 8px;
-  color: #657787 !important;
-  background: transparent !important;
-}
-.lexical-control-toolbar .lexical-difficulty-toggle .word-control-icon:hover {
-  background: #e9eef3 !important;
-  color: #3d5d79 !important;
-}
-.lexical-control-toolbar .lexical-difficulty-toggle .word-control-icon.active {
-  border-color: #c7d5e1 !important;
-  color: #315778 !important;
-  background: #e1eaf2 !important;
-}
-.lexical-title-actions .word-audio-btn,
-.lexical-title-actions .word-favorite-header,
-.lexical-title-actions .lexical-speed-control {
-  box-sizing: border-box;
-  display: grid;
-  width: 38px;
-  min-width: 38px;
-  max-width: 38px;
-  height: 38px;
-  min-height: 38px !important;
-  max-height: 38px;
-  padding: 0 !important;
-  place-items: center;
-  border-radius: 10px;
-}
-.lexical-title-actions .word-audio-btn,
-.lexical-title-actions .lexical-speed-control,
-.lexical-close {
-  border-color: #dfe5eb;
-  color: #536879;
-  background: #fff;
-  box-shadow: none;
-}
-.lexical-title-actions .word-audio-btn:hover,
-.lexical-title-actions .lexical-speed-control:hover,
-.lexical-close:hover {
-  border-color: #bccbd8;
-  color: #345c7e;
-  background: #eef3f7;
-}
-.lexical-title-actions .lexical-speed-control {
-  border-color: #dfe5eb;
-  color: #536879;
-  background: #fff;
-  font-size: 9px !important;
-  line-height: 1;
-}
-.lexical-title-actions .word-favorite-header.active {
-  border-color: #efd68b;
-  color: #9b710a;
-  background: #fff9e7;
-}
-.lexical-close {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-}
-.lexical-modal {
-  border-color: #e5e5e5;
-}
-html[data-theme="dark"] .lexical-modal {
-  border-color: var(--line);
-}
-@media (max-width: 760px) {
-  .lexical-control-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .lexical-status-group,
-  .lexical-difficulty-group {
-    width: 100%;
-    margin-left: 0;
-  }
-}
-@media (max-width: 430px) {
-  .lexical-title-actions .word-audio-btn,
-  .lexical-title-actions .word-favorite-header,
-  .lexical-title-actions .lexical-speed-control {
-    width: 38px;
-    min-width: 38px;
-    height: 38px;
-    min-height: 38px !important;
-  }
-  .lexical-close {
-    width: 38px;
-    height: 38px;
-  }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Keep the vocabulary card's header controls together, with close last. */
-.lexical-head-actions {
-  flex: 0 0 auto;
-  align-self: flex-start;
-  gap: 6px;
-}
-.lexical-head-actions .lexical-close {
-  position: static !important;
-  inset: auto !important;
-  flex: 0 0 38px;
-}
+
+
 
 /* Keep the example sentence's neutral border rounded on every edge. */
-.lexical-two-col blockquote {
-  border: 1px solid var(--line) !important;
-  border-radius: 12px !important;
-}
-.lexical-context-example {
-  position: relative;
-}
-.lexical-context-example-head,
-.lexical-aside-title,
-.lexical-trap-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.lexical-context-example-head .lexical-label,
-.lexical-aside-title .lexical-label {
-  margin: 0;
-}
-.lexical-context-example-actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-}
-.lexical-context-example-text {
-  margin: 10px 0 0;
-}
-.lexical-two-col blockquote .lexical-context-translation,
-.lexical-two-col aside .lexical-aside-translation,
-.lexical-trap .lexical-trap-translation {
-  position: relative;
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--green);
-  font-size: 11px;
-}
-.lexical-two-col blockquote .lexical-context-translation > p,
-.lexical-two-col aside .lexical-aside-translation > p,
-.lexical-trap .lexical-trap-translation > p {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 7px);
-  right: 0;
-  width: min(300px, calc(100vw - 48px));
-  box-sizing: border-box;
-  margin: 0;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: 0 8px 22px rgba(47, 47, 47, 0.12);
-  color: var(--ink);
-  font-size: 11px;
-  font-style: normal;
-  line-height: 1.5;
-}
-.lexical-trap-heading {
-  align-items: flex-start;
-}
-.lexical-trap-heading > b {
-  padding-top: 5px;
-}
-.lexical-trap > p {
-  margin: 8px 0 0;
-}
-html[data-theme="dark"]
-  .lexical-two-col
-  blockquote
-  .lexical-context-translation
-  > p,
-html[data-theme="dark"] .lexical-two-col aside .lexical-aside-translation > p,
-html[data-theme="dark"] .lexical-trap .lexical-trap-translation > p {
-  border-color: var(--line);
-  background: var(--soft-strong);
-  color: var(--ink);
-}
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Restore distinct semantic colors for the selected status and difficulty. */
-.lexical-control-toolbar .lexical-status-group .status-to_learn.active {
-  border-color: #ead08b !important;
-  color: #8a6410 !important;
-  background: #fff4d6 !important;
-}
-.lexical-control-toolbar .lexical-status-group .status-learning.active {
-  border-color: #9dcfe5 !important;
-  color: #17638f !important;
-  background: #e6f4fa !important;
-}
-.lexical-control-toolbar .lexical-status-group .status-review.active {
-  border-color: #efc49b !important;
-  color: #a35419 !important;
-  background: #fff0df !important;
-}
-.lexical-control-toolbar .lexical-status-group .status-mastered.active {
-  border-color: #d1d1d1 !important;
-  color: #606060 !important;
-  background: #f1f1f1 !important;
-}
-.lexical-control-toolbar .lexical-difficulty-toggle .difficulty-easy.active {
-  border-color: #d2d2d2 !important;
-  color: #616161 !important;
-  background: #eeeeee !important;
-}
-.lexical-control-toolbar .lexical-difficulty-toggle .difficulty-medium.active {
-  border-color: #ead08b !important;
-  color: #8a6410 !important;
-  background: #fff4d6 !important;
-}
-.lexical-control-toolbar .lexical-difficulty-toggle .difficulty-hard.active {
-  border-color: #e5b4b4 !important;
-  color: #9b3c3c !important;
-  background: #faeaea !important;
-}
-@media (max-width: 430px) {
-  .lexical-head-actions {
-    gap: 4px;
-  }
-  .lexical-head-actions .lexical-close {
-    width: 38px;
-    height: 38px;
-  }
-}
-html[data-theme="dark"]
-  .lexical-control-toolbar
-  .lexical-status-group
-  .status-to_learn.active {
-  border-color: #78602b !important;
-  color: #f2d48a !important;
-  background: #45381f !important;
-}
-html[data-theme="dark"]
-  .lexical-control-toolbar
-  .lexical-status-group
-  .status-learning.active {
-  border-color: #456a82 !important;
-  color: #b8dcf4 !important;
-  background: #243c4a !important;
-}
-html[data-theme="dark"]
-  .lexical-control-toolbar
-  .lexical-status-group
-  .status-review.active {
-  border-color: #875936 !important;
-  color: #f0bd91 !important;
-  background: #422f23 !important;
-}
-html[data-theme="dark"]
-  .lexical-control-toolbar
-  .lexical-status-group
-  .status-mastered.active,
-html[data-theme="dark"]
-  .lexical-control-toolbar
-  .lexical-difficulty-toggle
-  .difficulty-easy.active {
-  border-color: #676767 !important;
-  color: #cbcbcb !important;
-  background: #343434 !important;
-}
-html[data-theme="dark"]
-  .lexical-control-toolbar
-  .lexical-difficulty-toggle
-  .difficulty-medium.active {
-  border-color: #78602b !important;
-  color: #f2d48a !important;
-  background: #45381f !important;
-}
-html[data-theme="dark"]
-  .lexical-control-toolbar
-  .lexical-difficulty-toggle
-  .difficulty-hard.active {
-  border-color: #844d4d !important;
-  color: #e6aaaa !important;
-  background: #442929 !important;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Expand a word card within the viewport while retaining its scrollable content. */
-.lexical-modal.lexical-modal-expanded {
-  width: calc(100vw - 16px);
-  max-width: calc(100vw - 16px);
-  height: calc(100dvh - 16px);
-  max-height: calc(100dvh - 16px);
-}
-.word-modal-backdrop:has(.lexical-modal-expanded) {
-  align-items: center;
-  padding: 8px;
-}
-.lexical-modal-expanded .lexical-content {
-  container: expanded-word-card / inline-size;
-}
-.lexical-modal-expanded .lexical-content > section,
-.lexical-modal-expanded .lexical-content > .lexical-two-col {
-  width: 100%;
-  max-width: none !important;
-}
-.lexical-modal-expanded .lexical-content :is(section, article, aside) {
-  min-width: 0;
-}
+
+
+
+
+
 @container expanded-word-card (min-width: 1100px) {
-  .lexical-two-col {
-    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-    gap: 32px;
-    align-items: start;
-  }
-  .lexical-two-col .lexical-lead,
-  .lexical-grammar p,
-  .modal-quiz-card .question-text {
-    max-width: 80ch;
-  }
+  
+  
   .example-list {
     grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
     align-items: start;
     gap: 18px;
   }
-  .lexical-content-relations > section,
-  .lexical-other-forms {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 22px;
-  }
-  .lexical-content-relations .lexical-section-title,
-  .lexical-content-relations .empty-inline,
-  .lexical-other-forms > .lexical-section-title,
-  .lexical-other-forms > .lexical-inflection-reference {
-    grid-column: 1 / -1;
-  }
-  .lexical-content-relations .relation-block,
-  .lexical-other-forms > .lexical-inflection-structure,
-  .lexical-other-forms > .lexical-grammar {
-    margin: 0;
-  }
+  
+  
+  
   .conjugation-paradigms {
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 18px;
   }
-  .sentence-lab-card:has(.sentence-eval-result) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    align-items: start;
-  }
-  .sentence-lab-card:has(.sentence-eval-result) > .field {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .sentence-lab-card:has(.sentence-eval-result) > .row {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .sentence-lab-card > .sentence-eval-result {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    margin-top: 0;
-  }
+  
+  
+  
+  
 }
-@media (max-width: 760px) {
-  .lexical-head {
-    flex-wrap: wrap;
-  }
-  .lexical-head > .lexical-head-main {
-    flex: 1 1 100%;
-    width: 100%;
-  }
-  .lexical-head > .lexical-head-actions {
-    order: -1;
-  }
-}
+
 
 /* Pin the utility controls to the header's right edge. */
-.lexical-head > .lexical-head-actions {
-  flex: 0 0 auto !important;
-  align-self: flex-start;
-  margin-left: auto !important;
-}
-.lexical-head-actions .lexical-close {
-  display: grid;
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid #d8e0e5 !important;
-  border-radius: 50% !important;
-  color: #586873 !important;
-  background: #f1f4f6 !important;
-  box-shadow: none !important;
-}
-.lexical-head-actions .lexical-close:hover {
-  border-color: #e8bdb6 !important;
-  color: #a44e42 !important;
-  background: #fff0ed !important;
-}
-.lexical-head-actions .lexical-close:focus-visible {
-  outline: 2px solid #aab9c3;
-  outline-offset: 2px;
-}
+
+
+
+
 
 /* Translation disclosures keep their behavior, using compact app-tooltipped icons. */
-.lexical-translate-icon {
-  box-sizing: border-box;
-  display: inline-grid;
-  width: 27px;
-  height: 27px;
-  padding: 0;
-  place-items: center;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--muted);
-  background: var(--paper);
-  cursor: pointer;
-  line-height: 0;
-}
-.lexical-translate-icon::-webkit-details-marker {
-  display: none;
-}
-.lexical-translate-icon:hover,
-.lexical-translate-icon:focus-visible {
-  border-color: #c2c2c2;
-  color: var(--green);
-  background: var(--soft);
-  outline: none;
-}
-html[data-theme="dark"] .lexical-head-actions .lexical-close {
-  border-color: #48545d !important;
-  color: #b6c1c8 !important;
-  background: #2b343a !important;
-}
-html[data-theme="dark"] .lexical-head-actions .lexical-close:hover {
-  border-color: #8c5b55 !important;
-  color: #f0b8ae !important;
-  background: #422d2b !important;
-}
 
-.lexical-list-picker {
-  position: relative;
-  flex: 0 0 auto;
-}
-.lexical-title-actions .lexical-list-trigger.active {
-  border-color: #bebebe !important;
-  color: #575757 !important;
-  background: #f2f2f2 !important;
-}
-.lexical-title-actions .lexical-list-trigger.active:hover {
-  border-color: #999999 !important;
-  color: #4a4a4a !important;
-  background: #ececec !important;
-}
-.lexical-list-menu {
-  position: absolute;
-  z-index: 120;
-  top: calc(100% + 10px);
-  right: 0;
-  box-sizing: border-box;
-  width: 286px;
-  max-width: min(286px, calc(100vw - 32px));
-  padding: 12px;
-  border: 1px solid #e3e3e3;
-  border-radius: 16px;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 0 16px 40px #21212126;
-  animation: lexical-list-menu-in 150ms ease-out;
-}
+
+
+
+
+
+
+
+
+
 @keyframes lexical-list-menu-in {
   from {
     opacity: 0;
@@ -40841,363 +37804,58 @@ html[data-theme="dark"] .lexical-head-actions .lexical-close:hover {
     transform: translateY(0) scale(1);
   }
 }
-.lexical-list-menu-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 9px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-.lexical-list-menu-head > div {
-  display: grid;
-  gap: 4px;
-}
-.lexical-list-menu-head span {
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-.lexical-list-menu-head strong {
-  font-size: 14px;
-  line-height: 1.3;
-}
-.lexical-list-menu-close,
-.lexical-list-delete,
-.lexical-list-create-cancel {
-  display: grid;
-  flex: 0 0 27px;
-  width: 27px;
-  height: 27px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--muted);
-  background: var(--paper);
-  cursor: pointer;
-}
-.lexical-list-menu-close:hover {
-  color: var(--ink);
-  background: var(--soft);
-}
-.lexical-list-menu-word {
-  margin: 7px 0 6px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
-}
-.lexical-list-options {
-  display: grid;
-  max-height: 190px;
-  gap: 5px;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.lexical-list-option-group {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-.lexical-list-option {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 4px;
-}
-.lexical-list-option-toggle {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 7px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  color: var(--ink);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.lexical-list-option-toggle:hover {
-  border-color: var(--line);
-  background: var(--soft);
-}
-.lexical-list-option-toggle:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-.lexical-list-check {
-  display: grid;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--muted);
-  background: var(--paper);
-}
-.lexical-list-option-toggle.selected .lexical-list-check {
-  border-color: #bebebe;
-  color: #575757;
-  background: #f2f2f2;
-}
-.lexical-list-option-copy {
-  display: grid;
-  min-width: 0;
-  gap: 1px;
-}
-.lexical-list-option-copy b {
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lexical-list-option-copy small {
-  color: var(--muted);
-  font-size: 9px;
-  line-height: 1.2;
-}
-.lexical-list-delete {
-  flex-basis: 27px;
-  color: #9a655b;
-  background: transparent;
-}
-.lexical-list-edit {
-  display: grid;
-  flex: 0 0 27px;
-  width: 27px;
-  height: 27px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-}
-.lexical-list-edit:hover {
-  border-color: #d0d0d0;
-  color: var(--green);
-  background: var(--soft);
-}
-.lexical-list-delete:hover {
-  border-color: #e6b7ae;
-  color: #a44e42;
-  background: #fff0ed;
-}
-.lexical-list-rename-form {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 5px;
-  padding: 0 3px 3px 39px;
-}
-.lexical-list-rename-form input {
-  box-sizing: border-box;
-  min-width: 0;
-  height: 29px;
-  flex: 1;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  background: var(--paper);
-  font: inherit;
-  font-size: 10px;
-}
-.lexical-list-rename-form input:focus {
-  border-color: #a0a0a0;
-  outline: 2px solid #e5e5e5;
-}
-.lexical-list-rename-form button {
-  display: grid;
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  color: var(--green);
-  background: var(--paper);
-  cursor: pointer;
-}
-.lexical-list-rename-form button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-.lexical-list-rename-form button:last-child {
-  color: var(--muted);
-}
-.lexical-list-empty {
-  display: grid;
-  justify-items: center;
-  padding: 12px 8px;
-  text-align: center;
-}
-.lexical-list-empty-icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 6px;
-  place-items: center;
-  border: 1px solid #e5e5e5;
-  border-radius: 12px;
-  color: var(--green);
-  background: var(--soft);
-}
-.lexical-list-empty b {
-  font-size: 12px;
-}
-.lexical-list-empty p {
-  max-width: 220px;
-  margin: 5px 0 0;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.5;
-}
-.lexical-list-menu-state {
-  display: flex;
-  min-height: 62px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.lexical-list-error {
-  margin: 7px 0 0;
-  color: #a44e42;
-  font-size: 10px;
-  line-height: 1.45;
-}
-.lexical-list-create-open {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin-top: 7px;
-  padding: 7px 8px;
-  border: 1px dashed #c3c3c3;
-  border-radius: 10px;
-  color: var(--green);
-  background: var(--soft);
-  font-size: 11px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.lexical-list-create-open:hover {
-  border-style: solid;
-  border-color: #999999;
-  background: #eeeeee;
-}
-.lexical-list-create-form {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-.lexical-list-create-form input {
-  box-sizing: border-box;
-  min-width: 0;
-  height: 34px;
-  flex: 1;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: var(--ink);
-  background: var(--paper);
-  font: inherit;
-  font-size: 11px;
-}
-.lexical-list-create-form input:focus {
-  border-color: #a0a0a0;
-  outline: 2px solid #e5e5e5;
-}
-.lexical-list-create-submit {
-  display: inline-flex;
-  height: 34px;
-  align-items: center;
-  gap: 5px;
-  padding: 0 10px;
-  border: 1px solid #5a5a5a;
-  border-radius: 9px;
-  color: #fff;
-  background: #5a5a5a;
-  font-size: 11px;
-  font-weight: 650;
-  cursor: pointer;
-}
-.lexical-list-create-submit:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-.lexical-list-create-cancel:hover {
-  border-color: #d5aaa2;
-  color: #a44e42;
-  background: #fff0ed;
-}
-html[data-theme="dark"] .lexical-list-menu {
-  border-color: var(--line);
-  background: var(--paper);
-  box-shadow: 0 16px 40px #0008;
-}
-html[data-theme="dark"] .lexical-list-menu-close,
-html[data-theme="dark"] .lexical-list-delete,
-html[data-theme="dark"] .lexical-list-edit,
-html[data-theme="dark"] .lexical-list-create-cancel {
-  border-color: var(--line);
-  color: var(--muted);
-  background: var(--paper);
-}
-html[data-theme="dark"] .lexical-list-option-toggle:hover,
-html[data-theme="dark"] .lexical-list-create-open:hover {
-  border-color: var(--line);
-  background: var(--soft-strong);
-}
-html[data-theme="dark"] .lexical-list-check {
-  border-color: var(--line);
-  background: var(--soft);
-}
-html[data-theme="dark"]
-  .lexical-list-option-toggle.selected
-  .lexical-list-check {
-  border-color: #676767;
-  color: #cbcbcb;
-  background: #343434;
-}
-html[data-theme="dark"] .lexical-list-create-form input {
-  border-color: var(--line);
-  color: var(--ink);
-  background: var(--soft);
-}
-html[data-theme="dark"] .lexical-list-rename-form input {
-  border-color: var(--line);
-  color: var(--ink);
-  background: var(--soft);
-}
-html[data-theme="dark"] .lexical-list-rename-form button {
-  border-color: var(--line);
-  color: var(--green);
-  background: var(--soft);
-}
-html[data-theme="dark"] .lexical-list-create-submit {
-  border-color: #676767;
-  background: #5a5a5a;
-}
-@media (max-width: 430px) {
-  .lexical-list-menu {
-    width: min(286px, calc(100vw - 30px));
-    max-width: calc(100vw - 30px);
-    padding: 12px;
-  }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 .custom-lists-library {
   display: grid;
@@ -41626,17 +38284,9 @@ html[data-theme="dark"] .lexical-list-create-submit {
   padding: 2px 5px 5px 2px;
   overscroll-behavior: contain;
 }
-.dictionary-collection-grid .word-tile {
-  border-radius: 14px;
-}
-.dictionary-collection-grid .word-tile-example {
-  border: 1px solid #e8e8e8;
-  border-radius: 9px;
-}
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-example {
-  border-color: var(--line);
-  border-radius: 9px;
-}
+
+
+
 .custom-list-modal-delete {
   display: inline-flex;
   min-height: 34px;
@@ -43374,10 +40024,10 @@ html[data-theme="dark"]
 .grammar-v3-rule-copy { font-family:var(--font-sans,Inter,Arial,sans-serif); color:var(--ink); font-size:15px; }
 
 .interactive-expression { border-radius:3px; background:transparent; color:inherit; }
-.word-expression-context { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px 14px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--ink) 3%, var(--paper)); }
-.word-expression-context b { width:100%; font-size:12px; }
-.word-expression-context > span { width:100%; font-size:11px; color:var(--muted); }
-.word-expression-context button { font-size:12px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--paper); cursor:pointer; }
+
+
+
+
 .grammar-v3-use-grid blockquote { border:1px solid var(--line); border-radius:12px; background:var(--soft); color:var(--ink); padding:14px 16px; }
 .grammar-v3-use-grid h3, .grammar-v3-use-grid .interactive-text-container { color:var(--ink); }
 .grammar-usage-text { font-size:inherit; line-height:1.8; color:var(--ink); }
@@ -43687,26 +40337,13 @@ html[data-theme="dark"] .practice-grammar-correction { background: #214a39; colo
 }
 
 /* Keep the hash icon and label centered inside vocabulary mini-card tag pills. */
-html body .dictionary-collection-grid .word-tags-row .word-tag-chip {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-html body .dictionary-collection-grid .word-tags-row .word-tag-chip svg {
-  display: block;
-  flex: none;
-  margin: 0;
-  vertical-align: initial;
-}
+
+
 
 /* Word card, word hover and selection bar render outside page shells, so
  * they inherited the old green-tinted dark tokens. Give them the neutral
  * dark palette used by the refreshed pages. */
-html[data-theme="dark"] :is(
-    .global-word-menu,
-    .tutor-word-menu,
-    .interactive-word-hover-tooltip
-  ) {
+html[data-theme="dark"] :is(.global-word-menu, .interactive-word-hover-tooltip) {
   --bg: #19191d;
   --paper: #25252b;
   --ink: #f1f1f5;
@@ -43723,20 +40360,7 @@ html[data-theme="dark"] :is(
 /* Inside the frosted word card, sections share the card's glass instead of
  * showing as solid boxes, and the main action reads as a light primary
  * button like the app's other primary actions in dark mode. */
-html[data-theme="dark"] .tutor-word-menu .word-popover-body,
-html[data-theme="dark"] .tutor-word-menu .tutor-word-actions {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .tutor-word-menu .word-collection-action {
-  background: #e8e8ed !important;
-  border-color: transparent !important;
-  color: #242426 !important;
-}
-html[data-theme="dark"] .tutor-word-menu .word-collection-action * {
-  color: inherit !important;
-}
-html[data-theme="dark"] .tutor-word-menu .word-collection-action:hover:not(:disabled) {
-  background: #fff !important;
-  color: #18181b !important;
-}
+
+
+
+
