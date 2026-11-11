@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+25 — 2026-11-11 · Development
+
+- In dark mode, the Vocabulaire word cards no longer sit inside a dark rectangle: the page's colour shows between them again.
+
 ## 1.7.17+24 — 2026-11-11 · Development
 
 - Start FrenchPrep can no longer ask a question that could drop data: if a database change would lose anything, it stops, lists what would be lost and changes nothing.

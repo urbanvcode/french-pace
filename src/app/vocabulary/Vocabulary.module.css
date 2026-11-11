@@ -201,6 +201,12 @@
 .grid.grid {
   gap: var(--space-4);
 }
+/* The grid stays see-through in dark too: the legacy dark rule in globals.css paints any class
+ * containing « -collection » and the like inside main (with !important), which showed a dark
+ * rectangle behind the cards. */
+.grid.grid.grid {
+  background-color: transparent !important;
+}
 .gridItem {
   display: grid;
   min-width: 0;
