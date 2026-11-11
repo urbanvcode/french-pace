@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+30 — 2026-11-11 · Development
+
+- Home, « Mes progrès »: the latest-sessions column keeps its place and name even before any session is saved.
+
 ## 1.7.17+29 — 2026-11-11 · Development
 
 - Profil popup rethought: your picture (click it to change) and your name edited in place on top, then « Réglages rapides » with Thème (Clair, Sombre, Système) and Menu (Complet, Compact), and « Tous les réglages » and « Sauvegarde » at the foot.
