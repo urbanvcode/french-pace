@@ -11,6 +11,7 @@ import type { CompletionRequest, GenerationProvider } from "../src/lib/generatio
 import {
   EXAM_COMPREHENSION_RECIPE,
   checkSupports,
+  settleGraphCondition,
   documentsPrompt,
   examComprehensionInputSchema,
   examComprehensionRecipe,
@@ -124,6 +125,21 @@ test("a cloze question's blank is set by code from its position", async (t) => {
   const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
   assert.deepEqual(fake.log.order, ["units", "questions", "review"]);
   assert.deepEqual((await shipped(id)).units[0].questions.map((q) => q.blank), [1, 2]);
+});
+
+test("a graph whose stated condition fits no single chart gets its condition from the data, at no repair", async (t) => {
+  const batch = plan(["graph"]);
+  const off = { ...supports(batch[0]), graphCondition: { maximumAt: "Février", minimumAt: "Mars", range: 99 } };
+  const fake = fakeProvider(batch, { units: () => JSON.stringify({ units: [off] }) });
+  const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
+  assert.deepEqual(fake.log.order, ["units", "review"]);
+  const [unit] = (await shipped(id)).units;
+  // Chart A is the closest to what was stated (maximum and minimum), and the only one with those extremes.
+  assert.deepEqual(unit.graphCondition, { maximumAt: "Février", minimumAt: "Mars", range: 25 });
+  assert.equal(unit.questions[0].correctOption, "A");
+  // Charts whose extremes are all shared can't be settled: those go back to the model.
+  const tied = { ...off, charts: off.charts.map((chart) => ({ ...chart, values: [10, 10, 10] })) };
+  assert.equal(settleGraphCondition(tied), tied);
 });
 
 const isUnits = (request: CompletionRequest) => request.prompt.includes("Écris SEULEMENT les supports");

@@ -177,7 +177,7 @@ const documentKinds = ["note", "email", "notice", "label", "schedule", "article"
 /** A document kind outside the exam's list (« lettre », « annonce ») becomes the nearest one, so a
  * label costs no repair: articles stay articles, everything else is a notice. */
 export function normaliseKinds(units: unknown[]) {
-  return units.map((raw) => {
+  return units.map(settleGraphCondition).map((raw) => {
     const unit = raw as { type?: unknown; documents?: unknown };
     if (!unit || typeof unit !== "object" || !Array.isArray(unit.documents)) return raw;
     return {
@@ -189,6 +189,46 @@ export function normaliseKinds(units: unknown[]) {
       ),
     };
   });
+}
+
+type ChartFacts = { maxAt: string; minAt: string; range: number } | null;
+/** A chart's extremes, or null when its maximum or minimum is shared (so it can't be the one). */
+function chartFacts(chart: { labels: string[]; values: number[] }): ChartFacts {
+  if (chart.labels.length !== chart.values.length || !chart.values.length) return null;
+  const max = Math.max(...chart.values);
+  const min = Math.min(...chart.values);
+  if (chart.values.filter((value) => value === max).length !== 1 || chart.values.filter((value) => value === min).length !== 1) return null;
+  return { maxAt: chart.labels[chart.values.indexOf(max)], minAt: chart.labels[chart.values.indexOf(min)], range: Math.round((max - min) * 1e6) / 1e6 };
+}
+const hashOf = (text: string) => [...text].reduce((hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0, 7);
+
+/**
+ * Writing four series where exactly one meets a stated condition is arithmetic a model often gets
+ * wrong. When the stated condition doesn't single out one chart, code takes it from a chart whose
+ * extremes no other chart shares: the one closest to what the model stated, else one chosen from
+ * the data, so the key's position isn't always the same. The charts stay the model's.
+ */
+export function settleGraphCondition(raw: unknown) {
+  const unit = raw as { type?: unknown; charts?: unknown; graphCondition?: { maximumAt?: unknown; minimumAt?: unknown; range?: unknown } };
+  if (!unit || typeof unit !== "object" || unit.type !== "graph" || !Array.isArray(unit.charts) || unit.charts.length !== 4) return raw;
+  const parsed = supportsSchema.safeParse(raw);
+  if (parsed.success && graphMatches(parsed.data).length === 1) return raw;
+  const charts = unit.charts as { labels?: unknown; values?: unknown }[];
+  if (!charts.every((chart) => Array.isArray(chart?.labels) && Array.isArray(chart?.values))) return raw;
+  const facts = charts.map((chart) => chartFacts(chart as { labels: string[]; values: number[] }));
+  const key = (fact: ChartFacts) => (fact ? `${fact.maxAt}|${fact.minAt}|${fact.range}` : "");
+  const unique = facts.flatMap((fact, index) => (fact && facts.filter((other) => key(other) === key(fact)).length === 1 ? [index] : []));
+  if (!unique.length) return raw;
+  const stated = unit.graphCondition ?? {};
+  const closeness = (index: number) => {
+    const fact = facts[index]!;
+    return Number(fact.maxAt === stated.maximumAt) + Number(fact.minAt === stated.minimumAt) + Number(fact.range === stated.range);
+  };
+  const best = Math.max(...unique.map(closeness));
+  const pool = unique.filter((index) => closeness(index) === best);
+  const chosen = pool[hashOf(JSON.stringify(charts)) % pool.length];
+  const fact = facts[chosen]!;
+  return { ...unit, graphCondition: { maximumAt: fact.maxAt, minimumAt: fact.minAt, range: fact.range } };
 }
 
 const supportsFound = (units: unknown[], plan: UnitPlan[], only?: string[]): Found[] =>
