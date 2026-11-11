@@ -42,6 +42,9 @@
 
 .panel {
   display: grid;
+  /* One column that may shrink: in Firefox an auto column grows to the tab bar's full width and
+     the page scrolls sideways on a phone (14.2b). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
