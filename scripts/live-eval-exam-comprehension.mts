@@ -74,6 +74,7 @@ const cells: { id: string; config: ExamConfig }[] = [
   { id: "tef-short-B1", config: { exam: "tef", scope: "short", focus: "everyday", level: "B1", theme: "", instructions: "" } },
   { id: "tef-short-C1", config: { exam: "tef", scope: "short", focus: "everyday", level: "C1", theme: "L’environnement", instructions: "" } },
   { id: "tef-short-A2", config: { exam: "tef", scope: "short", focus: "everyday", level: "A2", theme: "", instructions: "" } },
+  { id: "tcf-short-C1", config: { exam: "tcf", scope: "short", focus: "everyday", level: "C1", theme: "", instructions: "" } },
   { id: "tef-graph-B1", config: { exam: "tef", scope: "targeted", focus: "graph", level: "B1", theme: "", instructions: "" } },
   { id: "tcf-full", config: { exam: "tcf", scope: "full", focus: "everyday", level: "B1", theme: "", instructions: "" } },
 ];

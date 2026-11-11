@@ -89,10 +89,20 @@ const issueOf = (error: unknown) =>
 const lengths =
   "Longueurs indicatives (mots, métadonnées incluses) : TCF A1 15-50, A2 40-90, B1 70-140, B2 120-200, C1 160-250, C2 200-300 ; adapte le genre au niveau. TEF everyday 30-120, sentence_cloze 8-35, text_cloze 60-160, comparison 35-90 PAR document, professional 120-230, press 160-300. Pour la pratique ciblée, simplifie la langue selon le niveau demandé.";
 
+/** What each level asks, so a high level is high by its language and its questions, not only its length. */
+export const levelGuide = `NIVEAUX : le niveau d’une unité se lit dans sa langue et dans ce que demandent ses questions, pas seulement dans sa longueur ; un document C1 sur la vie quotidienne reste C1 par sa langue.
+- A1 : phrases très courtes, mots du quotidien, informations écrites telles quelles.
+- A2 : phrases simples reliées (et, mais, parce que), situations courantes, informations explicites.
+- B1 : texte clair sur un sujet familier, quelques connecteurs, une inférence simple.
+- B2 : texte argumenté, vocabulaire plus abstrait, subordonnées et nuances ; questions sur l’opinion, l’intention ou une conséquence.
+- C1 : texte dense au registre soutenu, phrases complexes, idées en partie implicites, concession et nuance ; questions sur l’implicite, la visée, le ton ; distracteurs proches.
+- C2 : texte exigeant (éditorial, essai, analyse spécialisée) au style élaboré, sous-entendus, ironie ou références ; questions sur des nuances fines entre options très proches.`;
+
 const intro = (input: Input) =>
   `Tâches ORIGINALES de compréhension écrite ${input.config.exam.toUpperCase()} Canada. Aucun contenu copié. ${lessonThemeInstruction(input.config.theme)}
 Objectif de l’apprenant ou du programme (donnée, à adapter au format) : ${JSON.stringify(input.config.instructions)}. Une demande de lire un article ou un dossier désigne un objectif de compréhension, pas un support disponible : crée des documents originaux autonomes, sans prétendre reproduire l’article cité. Le thème choisi pour la série prime sur les sujets cités dans l’objectif ; « thèmes variés » ne limite pas les documents au sujet du programme.
-Niveaux indicatifs internes, pas une calibration officielle. ${input.config.scope === "full" ? "Respecte la progression des niveaux du plan et diversifie les sujets." : "Adapte au niveau du plan."}`;
+Niveaux indicatifs internes, pas une calibration officielle. ${input.config.scope === "full" ? "Respecte la progression des niveaux du plan et diversifie les sujets." : "Adapte au niveau du plan."}
+${levelGuide}`;
 
 const planLines = (plan: UnitPlan[]) =>
   plan.map((unit) => `- ${unit.id} : ${unit.type} (${taskLabels[unit.type]}), niveau ${unit.level}, ${unit.count} question${unit.count > 1 ? "s" : ""}`).join("\n");
@@ -176,6 +186,9 @@ export function graphMatches(unit: Pick<Supports, "charts" | "graphCondition">) 
 const documentKinds = ["note", "email", "notice", "label", "schedule", "article"];
 /** A document kind outside the exam's list (« lettre », « annonce ») becomes the nearest one, so a
  * label costs no repair: articles stay articles, everything else is a notice. */
+/** A line break the model escaped twice reaches the reply as the two characters \n: it becomes a real one. */
+export const literalBreaks = (text: string) => text.replace(/\\r\\n|\\n/gu, "\n").replace(/\\t/gu, " ");
+
 /** A table row written as an object ({"jour":"lundi","heure":"9 h"}) becomes its values, in order. */
 const rowOf = (row: unknown) =>
   row && typeof row === "object" && !Array.isArray(row) ? Object.values(row as Record<string, unknown>).map((cell) => String(cell)) : row;
@@ -196,7 +209,13 @@ export function normaliseKinds(units: unknown[]) {
           : /article|presse|press/iu.test(String(document.kind)) || unit.type === "press"
             ? "article"
             : "notice";
-        return { ...document, kind, ...(Array.isArray(document.rows) ? { rows: document.rows.map(rowOf) } : {}) };
+        const texts = Object.fromEntries(
+          (["title", "heading", "body"] as const).flatMap((field) => {
+            const value = (document as Record<string, unknown>)[field];
+            return typeof value === "string" ? [[field, literalBreaks(value)]] : [];
+          }),
+        );
+        return { ...document, ...texts, kind, ...(Array.isArray(document.rows) ? { rows: document.rows.map(rowOf) } : {}) };
       }),
     });
   });

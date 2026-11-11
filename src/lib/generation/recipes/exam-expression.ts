@@ -7,6 +7,7 @@ import { speakingTaskCatalog } from "@/lib/schedule/speaking-task";
 import { writingTaskCatalog } from "@/lib/schedule/writing-task";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import { alignItems } from "../engine/items";
+import { literalBreaks } from "./exam-comprehension";
 import type { GenerationRecipe, RecipePart } from "../engine/recipe";
 
 /**
@@ -140,7 +141,19 @@ const tasksFound = (units: unknown[], input: Input, plan: Plan[]): Found[] =>
 const tidy = (raw: unknown) => {
   const unit = raw as Record<string, unknown> | null;
   if (!unit || typeof unit !== "object") return raw;
-  return { turns: [], spokenPrompt: "", visualOptions: [], questions: [], opening: "", facts: [], documents: [], ...unit };
+  const text = (value: unknown) => (typeof value === "string" ? literalBreaks(value) : value);
+  const filled: Record<string, unknown> = { turns: [], spokenPrompt: "", visualOptions: [], questions: [], opening: "", facts: [], documents: [], ...unit };
+  return {
+    ...filled,
+    instructions: text(filled.instructions),
+    opening: text(filled.opening),
+    facts: Array.isArray(filled.facts) ? filled.facts.map(text) : filled.facts,
+    documents: Array.isArray(filled.documents)
+      ? filled.documents.map((document: unknown) =>
+          document && typeof document === "object" ? { ...document, body: text((document as { body?: unknown }).body) } : document,
+        )
+      : filled.documents,
+  };
 };
 
 export const examTasksPart = (): RecipePart => ({

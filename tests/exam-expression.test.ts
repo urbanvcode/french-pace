@@ -371,3 +371,11 @@ test("an examiner turn that fails is typed, and the conversation and recordings 
   assert.equal(after_.turns.u1.length, 3);
   assert.deepEqual(after_.recordings, recordings);
 });
+
+test("a line break escaped twice in a task becomes a real one", async (t) => {
+  const units = writingUnits("tcf").map((unit, index) => (index === 0 ? { ...unit, instructions: `Bonjour.\\n\\n${unit.instructions}` } : unit));
+  const fake = fakeProvider(() => JSON.stringify({ units }));
+  const id = await runJob(t, withProvider(fake.provider), { config: config("writing"), plan: blueprint(config("writing")) });
+  const made = (await readGenerationResult(id))!.value as ExamExpressionResult;
+  assert.match(made.units[0].instructions, /^Bonjour\.\n\nÉcrivez/u);
+});

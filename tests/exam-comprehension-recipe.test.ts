@@ -299,6 +299,8 @@ test("the documents prompt asks for supports only, with the exam's rules and the
   assert.match(prompt, /graphCondition/u);
   assert.match(prompt, /La fête du quartier/u);
   assert.match(prompt, /TEF Canada/u);
+  // A high level is asked for in the language and the questions, not only in length.
+  assert.match(prompt, /C1 : texte dense au registre soutenu/u);
 });
 
 test("the documents' own checks: counts, ids, blanks and the graph's single match", () => {
@@ -483,4 +485,19 @@ test("the reading exam route on legacy makes no engine job", async () => {
   assert.notEqual(legacy.status, 200, "the old generator needs a real provider, which tests don't have");
   assert.equal(await db.generationJob.count({ where: { owner: "exam-generators" } }), before);
   void taskTypes;
+});
+
+test("a line break escaped twice by the model becomes a real one before any question quotes it", async (t) => {
+  const batch = plan(["everyday"]);
+  const made = supports(batch[0]);
+  const escaped = { ...made, documents: [{ ...made.documents[0], body: made.documents[0].body.replace(". Elle", ".\\n\\nElle") }] };
+  assert.match(escaped.documents[0].body, /\\n\\n/u);
+  const fake = fakeProvider(batch, { units: () => JSON.stringify({ units: [escaped] }) });
+  const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
+  const body = (await shipped(id)).units[0].documents[0].body;
+  assert.doesNotMatch(body, /\\n/u);
+  assert.match(body, /\.\n\nElle/u);
+  // The prompt holds the supports as JSON, so a real break shows there as \n, never as \\n.
+  assert.match(fake.log.questions[0].prompt, /travaux\.\\n\\nElle/u, "the questions are written from the tidied text");
+  assert.doesNotMatch(fake.log.questions[0].prompt, /travaux\.\\\\n/u);
 });
