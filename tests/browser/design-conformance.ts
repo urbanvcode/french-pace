@@ -12,6 +12,7 @@ import { expect, type Page } from "./fixtures";
  *  - no uppercase eyebrows;
  *  - no painted inner box: a field's input or a table cell's content drawn in a fill of its own;
  *  - no generic filter glyph on a filter's pill or options (12.15).
+ * A spec can leave out a part another chunk owns by marking it `data-conformance-skip` (12.9).
  */
 export type ConformanceState = {
   name: string;
@@ -38,6 +39,9 @@ export async function readConformance(page: Page, scope: string[]): Promise<Omit
         ...document.querySelectorAll("dialog[open]"),
       ];
       const visible = (el: Element) => {
+        // A part owned by another chunk, left out on purpose by the spec that marks it (12.9: the word
+        // cards, chunk 12.19, inside the vocabulary lists).
+        if (el.closest("[data-conformance-skip]")) return false;
         const r = el.getBoundingClientRect();
         const style = getComputedStyle(el);
         return r.width > 0 && r.height > 0 && style.visibility !== "hidden" && style.display !== "none";

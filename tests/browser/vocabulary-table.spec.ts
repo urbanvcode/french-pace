@@ -22,7 +22,7 @@ test("dictionary controls collapse, table sorts across pages, and bulk actions p
   try {
     await page.route("**/api/providers", (route) => route.fulfill({ json: [{ id: "manual", configured: true }] }));
     await page.goto(`/vocabulary?mode=dictionary&q=${prefix}`);
-    const controls = page.getByRole("button", { name: /Filtres et tri/ });
+    const controls = page.getByRole("button", { name: /^Filtres/ });
     await expect(controls).toHaveAttribute("aria-expanded", "false");
     await controls.click();
     await expect(page.getByRole("group", { name: "Filtrer : Catégorie", exact: true })).toBeVisible();
@@ -41,13 +41,13 @@ test("dictionary controls collapse, table sorts across pages, and bulk actions p
 
     await controls.click();
     // Filters show one category at a time; choose it before its tiles.
-    const pick = (name: string) => page.getByRole("button", { name: `Choisir le filtre ${name}`, exact: true }).click();
+    const pick = (name: string) => page.getByRole("tab", { name: `Choisir le filtre ${name}`, exact: true }).click();
     await pick("Niveau");
     const levels = page.getByRole("group", {name:"Filtrer : Niveau",exact:true});
-    await levels.getByRole("button", {name:"B1",exact:true}).click();
-    await levels.getByRole("button", {name:"B2",exact:true}).click();
-    await expect(levels.getByRole("button", {name:"B1",exact:true})).toHaveAttribute("aria-pressed", "true");
-    await expect(levels.getByRole("button", {name:"B2",exact:true})).toHaveAttribute("aria-pressed", "true");
+    await levels.getByRole("button", {name:/^B1 /}).click();
+    await levels.getByRole("button", {name:/^B2 /}).click();
+    await expect(levels.getByRole("button", {name:/^B1 /})).toHaveAttribute("aria-pressed", "true");
+    await expect(levels.getByRole("button", {name:/^B2 /})).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(/level=B1%2CB2/);
     await expect(page.locator("tbody tr")).toHaveCount(36);
     await pick("Catégorie");
@@ -55,10 +55,10 @@ test("dictionary controls collapse, table sorts across pages, and bulk actions p
     await categories.getByRole("button", {name:/^Noms/}).click();
     await categories.getByRole("button", {name:/^Verbes/}).click();
     await pick("Niveau");
-    await levels.getByRole("button", {name:"B1",exact:true}).click();
+    await levels.getByRole("button", {name:/^B1 /}).click();
     await expect(page).toHaveURL(/pos=nom%2Cverbe/);
     await page.setViewportSize({width:1440,height:1000});
-    await page.locator(".dictionary-collection").evaluate(node=>node.scrollIntoView({block:"start"}));
+    await page.locator("#dictionary-collection-title").evaluate(node=>node.scrollIntoView({block:"start"}));
     await page.screenshot({path:"tmp/dictionary-choice-filters.png"});
     await expect(page.locator("tbody tr")).toHaveCount(20);
     await controls.click();
@@ -68,7 +68,7 @@ test("dictionary controls collapse, table sorts across pages, and bulk actions p
     const selected = words.slice(0, 2);
     for (const word of selected) await page.getByRole("checkbox", { name: `Sélectionner ${word.french}`, exact: true }).check();
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.locator(".dictionary-collection").evaluate((node) => node.scrollIntoView({ block: "start" }));
+    await page.locator("#dictionary-collection-title").evaluate((node) => node.scrollIntoView({ block: "start" }));
     await page.screenshot({ path: "tmp/dictionary-table-review.png" });
     await page.getByRole("button", { name: "Ajouter la sélection aux favoris", exact: true }).click();
     await expect.poll(async () => db.vocabularyItem.count({ where: { id: { in: selected.map((word) => word.id) }, favorite: true } })).toBe(2);

@@ -358,7 +358,9 @@ async function openEssentials(page: Page, theme = "light") {
   await page.goto("/vocabulary?mode=essentials");
 }
 async function startGuided(page: Page, id: string) {
-  await page.locator(".essentials-topic-row", { hasText: topic(id).title }).first().click();
+  // 12.9: Essentials on a side list; a notion opens from the address as from its row.
+  await page.goto(`/vocabulary?mode=essentials&topic=${id}`);
+  await expect(page.getByRole("heading", { name: topic(id).title })).toBeVisible();
   await page.getByRole("button", { name: /Pratique guidée/ }).click();
   await expect(shell(page)).toBeVisible();
 }
@@ -426,8 +428,8 @@ test.describe("Essentials", () => {
     await expect(results.locator("[data-quiz-result-question]")).toHaveCount(1);
     await expect(results.locator("[data-review-verdict]")).toHaveText("Faux");
     await page.getByRole("button", { name: "Retour aux repères" }).click();
-    await expect(page.locator(".essentials-workspace")).toBeVisible();
-    await expect(page.locator(".essentials-topic-row", { hasText: topic("nombres-cardinaux").title }).first()).toContainText(`Dernier résultat : ${total - 1}/${total}`);
+    await expect(page.locator('[data-essentials-view="topic"]')).toBeVisible();
+    await expect(page.locator("[data-topic-head]")).toContainText(`Dernier résultat : ${total - 1}/${total}`);
   });
 
   test("reloading in the middle opens where the learner was, with what they answered still marked", async ({ page }) => {
@@ -480,7 +482,7 @@ test.describe("Essentials", () => {
     await expect(shell(page)).toBeVisible();
     await page.getByRole("button", { name: "Fermer la séance", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Fermer sans historique" }).click();
-    await expect(page.locator(".essentials-workspace")).toBeVisible();
+    await expect(page.locator('[data-essentials-view="topic"]')).toBeVisible();
     await expect.poll(() => db.practiceSession.findUniqueOrThrow({ where: { id: session.id } }).then((row) => row.status)).toBe("abandoned");
     expect(await db.vocabularyEssentialProgress.count({ where: { lastScore: { not: null } } })).toBe(0);
   });

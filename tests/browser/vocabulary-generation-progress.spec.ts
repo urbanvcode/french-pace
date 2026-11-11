@@ -52,6 +52,8 @@ test("series progress is a popup, counts prepared roots, and resumes after an AP
     });
   });
   await page.goto("/vocabulary?mode=daily&count=15");
+  // 12.9: the creator opens in its own window from « Créer une série ».
+  await page.getByRole("button", { name: "Créer une série", exact: true }).click();
   await page
     .getByRole("button", { name: "Générer les mots", exact: true })
     .click();

@@ -1,6 +1,6 @@
 "use client";
 import GenerationSparkles from "@/components/GenerationSparkles";
-import { CheckCircle2, PauseCircle } from "lucide-react";
+import { PauseIcon, SelectedIcon, iconSize } from "@/components/ui/icons";
 import s from "./VocabularyProgress.module.css";
 import { vocabularyProgressPercent } from "@/lib/vocabulary-progress";
 
@@ -29,7 +29,7 @@ export default function VocabularyProgress({
     total,
     twoPhase ? words : undefined,
   );
-  const Icon = percent === 100 ? CheckCircle2 : PauseCircle;
+  const Icon = percent === 100 ? SelectedIcon : PauseIcon;
   return (
     <div
       className={`${s.panel} ${embedded ? s.embedded : ""}`}
@@ -41,7 +41,7 @@ export default function VocabularyProgress({
         {busy ? (
           !embedded && <GenerationSparkles variant="task" />
         ) : (
-          <Icon size={18} aria-hidden="true" />
+          <Icon size={iconSize.md} aria-hidden="true" />
         )}
         <strong>{label}</strong>
         {percent !== undefined && <span>{percent}%</span>}

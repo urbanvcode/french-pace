@@ -1,156 +1,97 @@
+/* The collection's pages (12.9): one quiet row on the wash, the pages in one capsule. Tokens only. */
 .frame {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-top: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
 }
 .summary {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 .summary strong {
   color: var(--ink);
 }
-.summary small {
-  display: block;
-  font-size: 11px;
+.pages {
+  flex-wrap: nowrap;
 }
-.pages,
-.item,
+.item {
+  display: inline-flex;
+  align-items: center;
+}
+.gap {
+  padding: 0 var(--space-1);
+  color: var(--ink-muted);
+}
+.circle.circle {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.circle:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+.circle.active {
+  background: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--skill-vocabulary) 40%, transparent);
+}
 .jump {
   display: flex;
   align-items: center;
-  gap: 5px;
 }
-.circle,
-.arrow {
-  display: inline-flex;
+.field {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--green);
-  background: var(--paper);
-  font-size: 12px;
-  font-weight: 650;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
+  gap: var(--space-2);
 }
-.circle:hover,
-.arrow:hover {
-  background: var(--soft);
-  border-color: var(--green);
+.field input {
+  width: 3ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
-.active,
-.active:hover {
-  background: var(--green);
-  border-color: var(--green);
-  color: white;
+.jumpLabel {
+  font-weight: 400;
 }
-.arrow:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.gap {
-  color: var(--muted);
-  padding: 0 2px;
-}
-/* Explicit sizing overrides the shared full-width form input styles. */
-.frame .jump {
-  justify-self: end;
-  width: max-content;
-  padding: 3px 4px 3px 10px;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-}
-.jump label,
 .total {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ink-muted);
   white-space: nowrap;
 }
-.frame .jump input {
-  flex: 0 0 36px;
-  width: 36px;
-  min-width: 0;
-  max-width: 36px;
-  height: 28px;
-  margin: 0;
-  text-align: center;
-  padding: 2px;
-  border: 0;
-  border-radius: 5px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 12px;
-}
-.jump .arrow {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  background: transparent;
-}
-.circle:focus-visible,
-.arrow:focus-visible,
-.frame .jump input:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-}
 .error {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--danger);
-  font-size: 12px;
+  flex-basis: 100%;
+  color: var(--state-incorrect-ink);
+  text-align: end;
 }
-@media (max-width: 1000px) {
-  .frame {
-    grid-template-columns: 1fr auto;
-    gap: 8px;
+
+@media (prefers-reduced-motion: reduce) {
+  .circle {
+    transition: none;
   }
-  .pages {
-    grid-column: 1 / -1;
-    grid-row: 2;
+}
+/* On a narrow screen the pages lead, centred, and the jump takes its own line below. */
+@media (max-width: 760px) {
+  .summary {
+    display: none;
+  }
+  .frame {
     justify-content: center;
   }
-  .frame .jump {
-    grid-column: 2;
-    grid-row: 1;
+  .jump {
+    flex-basis: 100%;
+    justify-content: center;
   }
 }
-@media (max-width: 420px) {
-  .frame {
-    padding: 8px;
-  }
-  .pages,
-  .item {
-    gap: 3px;
-  }
-  .circle,
-  .arrow {
-    width: 30px;
-    height: 30px;
-  }
-  .summary {
-    font-size: 11px;
-  }
-}
-.top {
-  margin-bottom: 0;
-}
-:global(.vocabulary-workspace) .pagination {
-  background: transparent;
-  border-color: var(--line);
+
+/* Quiet text straight on the wash, nearer the ink to keep 4.5 at the wash's strongest. */
+.summary {
+  color: color-mix(in srgb, var(--ink) 55%, var(--ink-muted));
 }

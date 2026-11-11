@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import LabWorkspace from "@/components/grammar-lab/LabWorkspace";
-import { readLabHistory } from "@/lib/grammar-lab/history";
+import { readLabShelf } from "@/lib/grammar-lab/history";
 import { LAB_DEMOS } from "@/lib/grammar-lab/fixtures";
 import { categoryForFamilies } from "@/lib/grammar-lab/catalogue";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function GrammarLab() {
   return (
     <LabWorkspace
-      initialHistory={await readLabHistory()}
+      initialShelf={await readLabShelf()}
       references={LAB_DEMOS.map((d) => ({
         id: d.id,
         title: d.lesson.plan.title,

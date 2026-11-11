@@ -16,12 +16,19 @@ test("the production layout keeps frequency compact and translation beside each 
       .locator("h2")
       .evaluate((element) => getComputedStyle(element).fontWeight),
   ).toBe("400");
-  // The card reads the shared muted token (#73737d); it was its own #777a84 before 9.1c batch 5.
+  // The card reads the shared muted token; it was its own #777a84 before 9.1c batch 5. On a page with
+  // a colour wash (Vocabulaire since 12.9) the app draws that token nearer the ink, so the check
+  // compares with the token where the card is, not a fixed colour.
   expect(
-    await tile
-      .locator(".word-tile-translation")
-      .evaluate((element) => getComputedStyle(element).color),
-  ).toBe("rgb(115, 115, 125)");
+    await tile.locator(".word-tile-translation").evaluate((element) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--muted)";
+      element.append(probe);
+      const token = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(element).color === token;
+    }),
+  ).toBe(true);
   await tile.click({ position: { x: 12, y: 100 } });
   const card = page.locator(".word-card-modern");
   expect(

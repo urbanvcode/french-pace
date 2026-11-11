@@ -38,7 +38,6 @@ export const SKIPPED: Record<string, string> = {
   "src/components/exams/CompetencyExamPlayer.tsx": "exam players move to the shell in 13",
   "src/components/writing/WritingAssistance.tsx": "wording: writing editor rebuilt in 12.5; says \"fournisseur IA\"",
   "src/components/study/SentenceLookup.tsx": "wording: rebuilt in 12.4; says \"fournisseur IA\"",
-  "src/components/vocabulary/EssentialsHub.tsx": "Essentials rebuilt in 12",
   "src/app/grammar/legacy/page.tsx": "internal parser error, never rendered",
 };
 
