@@ -1,6 +1,9 @@
 {
+  "1.7.17+32": [
+    "« Mes leçons » fait peau neuve : toute votre bibliothèque dans une seule liste, triable et filtrable."
+  ],
   "1.7.17+31": [
-    "Après un redémarrage, une activité interrompue propose « Réessayer » tout de suite, et une connexion coupée ou une limite d’utilisation est désormais nommée clairement.",
+    "Après un redémarrage, une activité interrompue propose « Réessayer » tout de suite ; une connexion coupée ou une limite atteinte est nommée clairement.",
     "En mode sombre, les cartes de mots et leur fond ne sont plus noirs.",
     "Accueil : Mes progrès montre vos totaux et vos dernières séances côte à côte.",
     "Profil : choisissez le thème et le menu compact directement depuis votre profil."
