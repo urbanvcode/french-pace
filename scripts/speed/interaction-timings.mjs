@@ -62,7 +62,7 @@ async function once(browser, item) {
   await context.addInitScript(INIT);
   const page = await context.newPage();
   try {
-    await page.goto(BASE + item.url, { waitUntil: "load", timeout: 60000 });
+    await page.goto(BASE + (PLACES[item.url] ?? item.url), { waitUntil: "load", timeout: 60000 });
     await settle(page);
     if (item.setup) {
       await item.setup(page);
@@ -72,7 +72,7 @@ async function once(browser, item) {
       window.__armed = true; window.__t0 = null; window.__ev = []; window.__lt = []; window.__frames = [];
     });
     await item.act(page);
-    const done = await page.waitForFunction(item.result, item.arg ?? null, { polling: "raf", timeout: 20000 }).then(() => page.evaluate(() => performance.now()));
+    const done = await page.waitForFunction(item.result, item.arg ?? item.result.arg ?? null, { polling: "raf", timeout: 20000 }).then(() => page.evaluate(() => performance.now()));
     await page.waitForTimeout(500);
     return await page.evaluate(({ done }) => {
       const t0 = window.__t0;
@@ -94,7 +94,16 @@ async function once(browser, item) {
   }
 }
 
-let list = interactions;
+// Pages that need an ID from the data, read from prisma/dev.db (read only).
+const PLACES = {};
+{
+  const { PrismaClient } = require("@prisma/client-frenchprep-v4");
+  const db = new PrismaClient();
+  const pack = await db.newsStudyPack.findFirst({ select: { storyId: true } }).catch(() => null);
+  if (pack) PLACES["@story"] = `/easy-news/${pack.storyId}`;
+  await db.$disconnect();
+}
+let list = interactions.filter((i) => !i.url.startsWith("@") || PLACES[i.url]);
 if (ONLY.length) list = list.filter((i) => ONLY.some((o) => `${i.page} ${i.tab} ${i.name}`.includes(o)));
 const browser = await chromium.launch();
 const results = [];
@@ -116,7 +125,7 @@ for (const item of list) {
   };
   row.over = [
     row.response == null || row.response > row.budget ? "response" : null,
-    row.longest > LONG_BUDGET ? "long task" : null,
+    row.longest > (item.longBudget ?? LONG_BUDGET) ? "long task" : null,
   ].filter(Boolean);
   results.push(row);
   console.log(

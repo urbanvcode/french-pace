@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "report:usage": "tsx scripts/usage-report.mts",
     "check:design": "node scripts/check-design.mjs",
-    "check:speed": "node scripts/speed/route-timings.mjs --budget",
+    "check:speed": "node scripts/speed/route-timings.mjs --budget && node scripts/speed/interaction-timings.mjs --budget",
     "mcp": "tsx scripts/mcp-server.ts",
     "test:e2e": "node scripts/run-isolated-tests.mjs browser",
     "eval:live": "node scripts/live-eval.mjs",
