@@ -5,8 +5,6 @@
  */
 import {
   Square,
-  Pause,
-  Play,
   Rocket,
   Reply,
   Blocks,
@@ -258,9 +256,8 @@ export const OfflineIcon = Unplug;
 /* The premium voice (paid, with credits), and the account it draws from. */
 export const PremiumVoiceIcon = AudioLines;
 /* The sound player and the job list: seek, speed, karaoke, run a job next, a notice when done. */
-/* The sound card's play, pause and stop: line icons in the button's tint (icons pass, 11 Nov). */
-export const SoundPlayIcon = Play;
-export const SoundPauseIcon = Pause;
+/* Stopping a recording, as a labelled action. The sound card's own play, pause and stop are the
+ * soft filled marks of ui/PlayPauseMark (icons pass, 11 Nov). */
 export const SoundStopIcon = Square;
 export const SeekBackIcon = Rewind;
 export const SeekForwardIcon = FastForward;

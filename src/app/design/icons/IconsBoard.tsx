@@ -29,6 +29,7 @@ import {
   TranslateIcon,
 } from "@/components/ui/icons";
 import { MarkLook } from "@/components/ui/mark-look-context";
+import LiquidGlass from "@/components/ui/LiquidGlass";
 import PageWash from "@/components/ui/PageWash";
 import PlayPauseMark, { StopMark } from "@/components/ui/PlayPauseMark";
 import Surface from "@/components/ui/Surface";
@@ -231,11 +232,11 @@ function ProposedRow({ state, form }: { state: RowState; form: "circles" | "caps
 function MenuCircle() {
   const [open, setOpen] = useState(false);
   return (
-    <div data-icon-look="tinted">
+    <LiquidGlass className={s.round}>
       <ControlButton
         variant="icon"
         size="row"
-        className={`${s.flagA} ${s.lifted}`}
+        className={s.glassCircle}
         tooltip={open ? "Fermer le menu" : "Ouvrir le menu"}
         aria-expanded={open}
         data-sample-menu-circle
@@ -245,7 +246,7 @@ function MenuCircle() {
           {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="initial" size="md" />}
         </span>
       </ControlButton>
-    </div>
+    </LiquidGlass>
   );
 }
 
@@ -513,8 +514,8 @@ export default function IconsBoard() {
 
       <Compare
         id="menu-circle"
-        title="2. Le bouton qui ouvre et ferme le menu · appliqué"
-        where="Le cercle du menu compact, en haut à gauche. Cliquez : ouvert, il s’approfondit et la croix apparaît."
+        title="2. Le bouton qui ouvre et ferme le menu · gardé en verre"
+        where="Le cercle du menu compact, en haut à gauche : verre liquide, initiale du logo, sans teinte. Cliquez : la croix apparaît."
         looks={[{ name: "Appliqué", content: <MenuCircle /> }]}
       />
 
@@ -563,7 +564,7 @@ export default function IconsBoard() {
 
       <Compare
         id="sound"
-        title="5. Lecture, pause et arrêt du son · à choisir"
+        title="5. Lecture, pause et arrêt du son · B choisi et appliqué"
         where="Refait : une marque pleine et douce, aux coins arrondis. Cliquez : les deux barres de la pause se replient en triangle, et inversement. Rien ne bouge au repos."
         looks={[
           {

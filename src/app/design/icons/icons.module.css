@@ -157,10 +157,14 @@
 .lifted {
   box-shadow: var(--shadow-control);
 }
-.glassCircle {
-  border-color: transparent;
-  background: transparent;
-  color: var(--ink);
+/* As the compact menu's circle (Navbar.css): the glass is its surface, no tint of its own. */
+.glassCircle.glassCircle.glassCircle {
+  --icon-fill: transparent;
+  --icon-edge: transparent;
+  --icon-ink: var(--ink);
+}
+.glassCircle.glassCircle.glassCircle:hover:not(:disabled) {
+  --icon-fill: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .face {
   display: grid;

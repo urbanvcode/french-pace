@@ -15,13 +15,12 @@ import {
   RecordIcon,
   SeekBackIcon,
   SeekForwardIcon,
-  SoundPauseIcon,
-  SoundPlayIcon,
   SoundStopIcon,
   SpeedIcon,
   iconSize,
 } from "@/components/ui/icons";
 import { ShelfPiece } from "@/components/shelf/ShelfProvider";
+import PlayPauseMark, { StopMark } from "@/components/ui/PlayPauseMark";
 import {
   AUDIO_STATE_EVENT,
   RECORDING_STATE_EVENT,
@@ -188,9 +187,10 @@ function PlaybackPanel({
           <ControlButton
             variant="icon"
             tooltip="Arrêter toute lecture audio"
+            className={styles.stop}
             onClick={view.stop}
           >
-            <SoundStopIcon size={iconSize.sm} />
+            <StopMark />
           </ControlButton>
           <ControlButton variant="icon" tooltip="Réduire" onClick={onClose}>
             <CloseIcon size={iconSize.sm} />
@@ -216,7 +216,8 @@ function PlaybackPanel({
         )}
       </div>
       <SeekBar view={view} times />
-      <div className={styles.transport}>
+      {/* One capsule, no circle at rest: the user's choice for play and pause (icons pass, 11 Nov). */}
+      <ControlGroup aria-label="Commandes de lecture" className={styles.transport}>
         <ControlButton
           variant="icon"
           size="row"
@@ -231,16 +232,12 @@ function PlaybackPanel({
         <ControlButton
           variant="icon"
           size="row"
-          emphasis
           tooltip={paused ? "Reprendre la lecture" : "Mettre en pause"}
           aria-label={paused ? "Reprendre la lecture audio" : "Mettre en pause la lecture audio"}
           onClick={paused ? view.play : view.pause}
+          data-sound-play
         >
-          {paused ? (
-            <SoundPlayIcon size={iconSize.md} />
-          ) : (
-            <SoundPauseIcon size={iconSize.md} />
-          )}
+          <PlayPauseMark playing={!paused} />
         </ControlButton>
         <ControlButton
           variant="icon"
@@ -253,7 +250,7 @@ function PlaybackPanel({
         >
           <SeekForwardIcon size={iconSize.md} />
         </ControlButton>
-      </div>
+      </ControlGroup>
       <div className={styles.speedRow} role="group" aria-label="Vitesse de lecture">
         <SpeedIcon size={iconSize.sm} className={styles.speedIcon} />
         {speedChoices(view.speeds, view.speed).map((rate) => (
