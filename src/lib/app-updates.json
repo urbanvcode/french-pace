@@ -1,4 +1,13 @@
 {
+  "1.7.17+12": [
+    "Vocabulaire s’ouvre bien plus vite : chaque onglet s’affiche en une demi-seconde environ, contre deux ou plus avant."
+  ],
+  "1.7.17+11": [
+    "L’atelier d’écoute fait peau neuve : cartes de scénarios et de moteurs, étoiles pour noter, lecteur audio de l’app, tout en français."
+  ],
+  "1.7.17+10": [
+    "Vocabulaire en rose et verre : recherche claire, repères essentiels dans une liste à côté, et « Créer une série » dans une fenêtre simple."
+  ],
   "1.7.17+9": [
     "Grammaire fait peau neuve : une seule question pour commencer, un index de vos notions, et des leçons plus calmes où la couleur montre la grammaire."
   ],

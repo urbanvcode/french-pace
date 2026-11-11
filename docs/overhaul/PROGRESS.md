@@ -8692,3 +8692,81 @@ A design session with the user on its own preview (`localhost:3110`, the review 
 
 
 **Closed 12 Nov.** Merged the overhaul tip `5cd178e9` (1.7.17+7); only PROGRESS.md conflicted (both sides kept). On the merged source: typecheck 0 errors; `check:design` 0 violations; `npm test` 3,106 tests, 3,105 passed, 0 failed, 1 known TODO; the grammar browser specs (`grammar-lab`, `grammar-entry`, `grammar-studio`, `grammar-lessons-design`, `lab-quiz-flow`, `grammar-lesson-tabs`, `grammar-compound`, `grammar-quiz-feedback`, `grammar-lesson-studio`) 88 passed, 1 skipped (`lab-quiz-flow` screenshots, opt-in), 0 failed; `FRENCHPREP_BLOCK_AI=1 next build` passes. **`grammar-lesson-studio:354` traced**: the shared word renderer dropped an apostrophe that ends an expression (« parce qu'il » read « parce quil »); fixed on the tip by `f7a569b4` (the tutor's chunk: "shared word renderer keeps an apostrophe ending an expression"), which reached this branch with this merge, and the test passes. Nothing in this chunk caused it.
+
+### 12.10b The audio lab's studio controls (2026-11-11, branch `claude/overhaul-12-10b-audio-lab-b4ccd3`, cut from the overhaul tip `5cd178e9` (1.7.17+7), merged with the tip `377c1b21` (1.7.17+10), version left for the manager, design session with the user live on 3113)
+
+A design session on its own preview (`127.0.0.1:3113`, the worktree's own `npm ci`, a copy of the overhaul's database in `E:\Generation\fp-work\12.10b-data` hard-linked as `prisma/dev.db`, Luna only, every paid key blank). No ElevenLabs call was made, paid or free: every ElevenLabs state (connected, credits, voices, library, estimate) was seen through route fakes.
+
+**What the user decided, in their own words.** Before the session, on the live lab: "Keep layout, restyle". On the first stage, live on 3113: "Looks good, finish".
+
+**What changed** (`/settings/audio-lab`: `AudioLab`, `ElevenLabsLab`, `ElevenVoiceBrowser`, `ElevenVoicePreview`, both CSS modules rewritten; same places and order).
+- **Head:** the « Atelier d’écoute » eyebrow folded into the line under the title; the back link is a `ControlLink`; the head's lines in full ink on the wash (muted text measured 4.1 to 4.2).
+- **ElevenLabs panel:** a `SettingsPanel` with the premium-voice icon; check, replace key and disconnect in one `ControlGroup`; the key on `TextField` with a round reveal button and a labelled « Enregistrer »; credits as a `SettingRow`; each character's voices as `SurfaceButton` rows (the chosen one ringed and ticked) with the sample's round play, which shows `SoundBars` while it plays; « Interprétation » as `Tabs`, the ceiling as `Slider` (100 to 2,000 credits), « Estimer les crédits » labelled; the text sent behind a disclosure button instead of `<details>`. ElevenLabs' English accent labels shown in French (`frenchAccentName` in `audio-lab-elevenlabs.ts`).
+- **Voice library:** part of the panel, not a card in it: gender as `Chip`s, `SearchField` with a round search button, voices as rows (their English descriptions kept as data, marked `lang="en"`), preview and choose in one capsule, round page buttons, `LoadingRow`. Still the same piece in the activity audio studio.
+- **Scenario tiles:** `SurfaceButton` tiles, each with an icon for what the scene is (a taxi, a clapperboard, a timer for guided phrasing, a coffee cup, one person, a speaking head, a bed, a handshake); the chosen outline glides between tiles (`SelectionGlide` in the flag colour). Order of preparation as `Tabs` with icons. The plan of interpretation is a labelled toggle button.
+- **Engine tiles:** several can be chosen (`role="checkbox"` kept); the icon says where the engine runs (ElevenLabs, Edge online, this computer); a square tick; an engine not ready recedes by a dashed line and a grey mark, not faded text, with its setup command and a copy button that confirms. « Préparer les échantillons » is the screen's one charcoal action, labelled.
+- **Samples:** rows that are buttons, actions in one capsule (play, regenerate, delete as danger); the number turns into `SoundBars` while that sample plays; the verdict as a small pill; a set-aside sample recedes; progress on `ProgressBar`. The player is the shared `AudioTransport` (centred, a restart button, five-second steps, the shared slider instead of a native range). The transcript's speakers carry flag-coloured dots; the line playing is tinted and its button shows `SoundBars`.
+- **« Ce que vous entendez »:** four scores as rows with the new shared `Rating`; the accent finding a `Toggle` row (was a native checkbox); notes on `TextArea` (was a native textarea); « Retenir » and « Écarter » as `Chip`s with icons (with a line saying why « Retenir » waits); save labelled, with `TickBloom` once when saved.
+- Interface text in French (« runtimes » became « moteurs installés »; ElevenLabs' access names in French).
+
+**Shared pieces.** New `ui/Rating` (stars as buttons with names and tooltips, hover preview, `motion-mark` on a newly reached star, `--rating-mark`), added to `design-conformance`'s shared set. New token `--rating-mark` (flag 1, bright in dark). New icon names: `RatingIcon`, `KeepIcon`, `SetAsideIcon`, `LocalEngineIcon`, `OnlineEngineIcon`, `CreditsIcon`, `BySpeakerIcon`, `PronunciationIcon`, `ConsensusIcon`, `CinemaIcon`, `HotelIcon`, `DepartureIcon`, `PerformanceIcon`. `AudioTransport` takes `pauseLabel`. `SelectionGlide` takes `--glide-colour` (ink by default). All backward compatible.
+
+**Specs.** `audio-lab.spec.ts`: new tests, light and dark: `expectConformance` on six states (connected with a sample, the library, the estimate with the text sent, the plan of interpretation, a sample playing, not connected); contrast at 4.5 or more on the whole page and with the library open; no sideways scroll at 1440, 1024, 768, 664 and 390. One existing test updated: the accent finding is a switch now. The contrast test caught the head's lines (4.1, 4.2) and the sample number in dark (4.0), all fixed.
+
+**Results, retries off, 1 worker, after merging the tip `377c1b21` (1.7.17+10).** The merge's one clash: the tip's grammar `AgreementIcon` (ListChecks) beside this chunk's handshake, renamed `ConsensusIcon`. Typecheck 0 errors. `check:design` 0 violations; baseline lowered by 9 counts, AudioLab, ElevenLabsLab, ElevenVoiceBrowser and ElevenVoicePreview gone from it. `check-green` 0. `npm test`: 3,107 tests, 3,106 passed, 0 failed, 1 known TODO. Browser: `audio-lab`, `settings`, `settings-english`, `premium-voice`, `activity-audio-studio`, `listening-player`, `page-wash`: 70 passed, 1 skipped (`premium-voice`'s review shots, an existing skip), 0 failed. `FRENCHPREP_BLOCK_AI=1 npx next build`: passes, 132 pages; its warnings are the older dynamic file access in the server audio code (`news-audio`, `listening-audio`, `audioCacheManager` and others), none in this chunk's files; the build's rewrite of `next-env.d.ts` was put back.
+
+**Traced while building.** `npm run test:e2e -- audio-lab` runs every spec: the worktree's folder name contains « audio-lab », and Playwright matches the filter against the whole path. Use `tests/browser/audio-lab.spec.ts`.
+
+**For 14.0.** The mic test's legacy `VoiceRecorder` (Réglages) is untouched. `ActivityAudioStudio` only uses the restyled library and preview; its own controls are unchanged.
+
+**Not verified.** A real ElevenLabs connection, library, estimate or paid trial (money; only fakes ran). A real Edge or local engine generation in the lab. Firefox, Safari, a screen reader.
+
+**Changelog bullets** (learner-visible):
+- The audio lab has the app's new look: glass panels over the flag colours, scenario and engine cards with icons that say what they are, and everything in French.
+- Rate what you hear with stars that preview on hover, an accent switch and a notes field, and keep or set aside a sample with one tap.
+- Samples play in the app's audio player, with sound bars on the sample and line playing.
+- ElevenLabs voices show their accent in French, and the voice library is easier to browse.
+
+### 12.9 follow-up: Vocabulaire opens slowly (2026-11-12, same branch, merged with the tip `ceae8ab7` (1.7.17+11), version left for the manager)
+
+**In plain language.** Every Vocabulaire tab made the server work 1.5 to 2 seconds before sending anything, even Essentials and Expressions, which show no saved words. Almost all of it was one step: to count saved words per theme, the page read every saved word's full details (14 MB on the study app's data) and read them again once for each of the 22 themes. Now it reads only the words' tags, counts all themes in one pass, and only on the two tabs that show those counts. The server now answers in 20 to 240 ms, and every tab is usable within about half a second (production, warm). Nothing the learner sees changed.
+
+**Method.** The study app's database copied read-only (SQLite backup API, the source opened `mode=ro`) to `E:\Generation\fp-work\12.9-data\study-copy.db`: 759 saved words, 14.3 MB of `detailsJson`, 15 series, no lists; brought to 2.0's schema on the copy with `prisma db push` (its migration history differs). A production build in its own folder (`FRENCHPREP_NEXT_DIST=.next-perf`, removed after) served with `next start` on 3109, and the dev server, both Luna only with paid keys blank. `fp-work\12.9-data\measure.mjs` drives Chromium: per tab, a fresh context (cold: no cache, first visit) then 3 to 5 visits (warm, median); time to first byte and first contentful paint from the navigation timing, « usable » = the tab's own content visible (a word card, the frequency title, a notion's head, a series card, the lists' panel, the practice panel), the HTML size and the bytes and scripts transferred. Server work timed separately with a script running the page's queries against the copy (removed after).
+
+**Causes found** (query and server times on the copy):
+- The theme counts: all saved words with `detailsJson` read (72 to 99 ms) then parsed once per theme, 22 × 14 MB, about 1,000 ms, on every tab, every request.
+- The theme matching re-normalised every theme term for every tag: 466 ms for 759 words.
+- The collection's queries (the page of 36 words, 9 counts) ran on every tab, including Essentials, Expressions and the series page.
+- `GET /api/vocabulary/updates`: for the whole dictionary it parsed all details and ran one query per word for its version (759 queries, about 800 ms); for a series it ran the same loop and then discarded it. The series page sent one such request per series card (15 at once) as it loaded, queueing the lists' own request behind them.
+
+**Changes** (`app/vocabulary/page.tsx`, `lib/vocabulary-themes.ts`, `app/api/vocabulary/updates/route.ts`, `vocabulary/CardUpdates.tsx`):
+- Only the tags are read (`json_extract(detailsJson, '$.tags')`, 23 ms), only on the collection and series tabs, each word's themes worked out once, the counts and the theme filter from that.
+- The full words are read only when a search needs their forms.
+- The collection's words and counts only where they show (the collection; an open series or pack); the frequent-words view skips the collection's page.
+- A theme's normalised terms are cached: 466 → 51 ms, the same matches.
+- `updates`: a series or list counts its words (it reported all of them before too); the whole dictionary reads each word's version with its row, one query.
+- A series' or list's refresh button no longer asks the server on load (its tooltip shows its own count; its window reloads the state when it opens).
+
+**Before → after, milliseconds** (the study app's data; production median of warm visits unless named):
+
+| Tab | First byte | Usable | Usable, cold | Usable, dev | HTML now |
+|---|---|---|---|---|---|
+| saved words (/vocabulary) | 1979 → 235 | 2198 → 385 | 2569 → 1046 | 2088 → 684 | 1128 KB |
+| frequent words | 1655 → 96 | 1792 → 244 | 2015 → 263 | 1750 → 429 | 209 KB |
+| Essentials | 1772 → 19 | 2248 → 495 | 2184 → 470 | 2251 → 953 | 60 KB |
+| series | 1572 → 95 | 1659 → 165 | 1697 → 207 | 1506 → 300 | 117 KB |
+| lists | 1768 → 88 | 2699 → 522 | 2413 → 535 | 2547 → 1254 | 117 KB |
+| expressions | 1735 → 30 | 1823 → 117 | 2054 → 235 | 1722 → 306 | 127 KB |
+« Usable, cold » is a fresh browser with no cache; for the first row it is also the server's first request after starting. Dev's very first visit also compiles (15.7 s before, 14.3 s after: compiling, not this page).
+
+**Left, and why.**
+- The saved-words page still sends 1.1 MB of HTML: its 36 word cards each carry their whole details for the full card that opens from them. Trimming that means the word card loading its details when opened, which is 12.19's card: proposed for it. It costs about 150 ms of server time warm.
+- Each tab downloads about 0.6 to 0.8 MB of scripts on a first visit (the app shell, the word lists for the frequent words and the near-spelling suggestions); cached after, so warm visits load none. Left as it is.
+- Essentials and the lists become usable after one small request each once the page is ready (about 0.5 s in production); not worth reworking.
+- No index or schema change was needed.
+
+**Results**, after merging the tip (`9d02734f`): typecheck 0, `check:design` 0, `npm test` 3,107 tests, 3,106 passed, 0 failed, 1 TODO; browser (the vocabulary specs, `collection-pagination`, `exercise-quiz-flow`) 60 passed, 4 skipped (opt-in screenshots), 0 failed; `FRENCHPREP_BLOCK_AI=1 next build` passes. The 3109 servers are stopped; the worktree's `prisma/dev.db` now links to the study copy (`fp-work
+.9-data\study-copy.db`), the review copy is still at `fp-work
+.9-data\dev.db`.
+
+**Changelog bullet** (learner-visible): Vocabulaire opens much faster: every tab now shows up in about half a second instead of two or more.
