@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+24 — 2026-11-11 · Development
+
+- Start FrenchPrep can no longer ask a question that could drop data: if a database change would lose anything, it stops, lists what would be lost and changes nothing.
+- Stop FrenchPrep also finds the app when its port can't be seen, and stops only this folder's own processes.
+- Behind the scenes: the switch to 2.0 was rehearsed on a copy of real data (every existing row identical afterwards), with tested backup and restore scripts and written steps for the switch and for going back.
+
 ## 1.7.17+23 — 2026-11-11 · Development
 
 - The Planifier's list view opens and responds 3 to 4 times faster.
