@@ -5,6 +5,11 @@
  */
 import {
   Square,
+  Globe2,
+  Mail,
+  Phone,
+  Scissors,
+  ListCollapse,
   Rocket,
   Reply,
   Blocks,
@@ -173,6 +178,18 @@ import {
   Video,
   Headphones,
   Zap,
+  Star,
+  ThumbsUp,
+  ThumbsDown,
+  Cpu,
+  Cloud,
+  Wallet,
+  UserRound,
+  Speech,
+  Handshake,
+  Clapperboard,
+  BedDouble,
+  CarTaxiFront,
 } from "lucide-react";
 
 export {
@@ -630,3 +647,39 @@ export const WordFamilyIcon = Network;
 export const DictationIcon = Ear;
 /* The tutor asked something: the answers to pick. */
 export const ReplyChoiceIcon = Reply;
+/* The lesson creator (12.1): what each choice is. */
+/** Français général, the course with no exam format. */
+export const GeneralCourseIcon = Globe2;
+/** A message to someone: a writing task, an everyday reading document. */
+export const MessageTaskIcon = Mail;
+/** A story or account to write, or an article to continue. */
+export const StoryTaskIcon = BookOpenText;
+/** A summary to write. */
+export const SummaryTaskIcon = ListCollapse;
+/** A spoken interview about yourself. */
+export const InterviewIcon = UserRound;
+/** A phone call to get information. */
+export const PhoneTaskIcon = Phone;
+/** Part of an audio, cut out to practise on. */
+export const ClipIcon = Scissors;
+/** Gaps to fill in a sentence, and in a text. */
+export const SentenceGapIcon = Type;
+export const TextGapIcon = TextCursorInput;
+/** Practice aimed at one kind of task. */
+export const FocusTaskIcon = Focus;
+/* The audio lab (12.10b): a listening score, a sample kept or set aside, where an engine runs, the
+ * credits, the order a dialogue is prepared in, and what each test scenario is about. */
+export const RatingIcon = Star;
+export const KeepIcon = ThumbsUp;
+export const SetAsideIcon = ThumbsDown;
+export const LocalEngineIcon = Cpu;
+export const OnlineEngineIcon = Cloud;
+export const CreditsIcon = Wallet;
+export const BySpeakerIcon = UserRound;
+export const PronunciationIcon = Speech;
+export const ConsensusIcon = Handshake;
+export const CinemaIcon = Clapperboard;
+export const HotelIcon = BedDouble;
+export const DepartureIcon = CarTaxiFront;
+/* How each line is to be played: the scene's plan of interpretation. */
+export const PerformanceIcon = Drama;

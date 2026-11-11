@@ -99,7 +99,8 @@ export default function CreationMenu() {
                 trigger.current?.focus();
                 window.dispatchEvent(
                   new CustomEvent("frenchprep:create-lesson", {
-                    detail: { skill: "listening" },
+                    // From home no competence is chosen yet: the creator asks it first (12.1).
+                    detail: { skill: "listening", chooseSkill: true },
                   }),
                 );
               }}

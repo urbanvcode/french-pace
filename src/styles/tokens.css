@@ -47,6 +47,8 @@
   --state-partial: #a8740f;
   --state-partial-soft: #f8eed8;
   --state-partial-ink: #7a5408;
+  /* A score's stars (12.10b, Rating): a flag colour, as marks are. */
+  --rating-mark: var(--flag-1);
   --state-warn: #c2621a;
   --state-warn-soft: #fbeadb;
   --state-warn-ink: #8f4510;
@@ -345,6 +347,7 @@
 }
 
 html[data-theme="dark"] {
+  --rating-mark: var(--flag-1-bright);
   --panel-tint-share: 9%;
   --card-motif-share: 14%;
   --surface-page: #19191d;

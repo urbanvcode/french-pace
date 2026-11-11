@@ -47,6 +47,16 @@ export async function measureTextContrast(
           clipped = getComputedStyle(el).clipPath === "inset(50%)" && box.width <= 1 && box.height <= 1;
         }
         if (clipped) continue;
+        // Text scrolled out of a scrolling box (a dialog's body) isn't seen there: what is drawn at
+        // its place is something else, such as the dialog's foot (12.1).
+        let hidden = false;
+        for (let el: Element | null = parent.parentElement; el && !hidden; el = el.parentElement) {
+          const overflow = getComputedStyle(el).overflowY;
+          if (overflow === "visible") continue;
+          const box = el.getBoundingClientRect();
+          hidden = rect.bottom > box.bottom + 1 || rect.top < box.top - 1;
+        }
+        if (hidden) continue;
         found.push({
           text: text.slice(0, 44),
           rect: [rect.left, rect.top, rect.width, rect.height],

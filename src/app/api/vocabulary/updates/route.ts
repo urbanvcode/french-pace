@@ -107,27 +107,29 @@ export async function GET(req: Request) {
       query.get("seriesId") || undefined,
       query.get("listId") || undefined,
     );
+    // Speed (12.9 follow-up): a series or list reports all its words, so it only counts them; the
+    // whole dictionary reads each word's version with its row instead of one query per word.
+    if (scope)
+      return Response.json({
+        outdated: await db.vocabularyItem.count({
+          where: { saved: true, id: { in: scope.ids } },
+        }),
+        job: await latestView(scope.key),
+      });
     const words = await db.vocabularyItem.findMany({
-      where: { saved: true, ...(scope ? { id: { in: scope.ids } } : {}) },
-      select: { id: true, detailsJson: true },
+      where: { saved: true },
+      select: { id: true, detailsJson: true, cardContentVersion: true },
     });
     let outdated = 0;
     for (const word of words) {
       try {
         validateComplete(JSON.parse(word.detailsJson || "null"));
-        if (
-          (await contentMetadata(word.id))?.cardContentVersion !==
-          CARD_CONTENT_VERSION
-        )
-          outdated++;
+        if (word.cardContentVersion !== CARD_CONTENT_VERSION) outdated++;
       } catch {
         outdated++;
       }
     }
-    return Response.json({
-      outdated: scope ? words.length : outdated,
-      job: await latestView(scope?.key),
-    });
+    return Response.json({ outdated, job: await latestView() });
   } catch (error) {
     return failure(error);
   }

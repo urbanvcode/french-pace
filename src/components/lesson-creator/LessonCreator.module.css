@@ -1,0 +1,376 @@
+/* « Créer une séance » (12.1): one question at a time, in the shared Dialog. Tokens only, so light
+ * and dark come from one rule set. */
+
+/* The chosen competence leads: its colour tints chosen options, marks and the one action. Chip and
+ * ControlButton paint chosen and primary states from --action, so the creator redefines it; the
+ * main action is a tinted pill, never charcoal (the user, 12.15). */
+.tone_listening { --tone: var(--skill-listening); }
+.tone_reading { --tone: var(--skill-reading); }
+.tone_writing { --tone: var(--skill-writing); }
+.tone_speaking { --tone: var(--skill-speaking); }
+.dialog {
+  --control-tint: var(--tone);
+  --action: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  --on-action: var(--ink);
+  /* One size while questions change, so the window never jumps or re-centres. */
+  height: min(700px, calc(100dvh - 40px));
+}
+.dialog [role="region"] {
+  flex: 1;
+}
+/* While more waits below, the body's lower edge fades rather than cutting an option in half; at the
+ * end it reads in full. */
+.dialog:has(.guide[data-more]) [role="region"] {
+  mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--space-5)), transparent);
+}
+
+.guide {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-bottom: var(--space-5);
+}
+.fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* From the planner: what the session is for, quietly, above everything. */
+.planner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+}
+.planner > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--tone);
+}
+.plannerText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.plannerName {
+  font-size: var(--type-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* The answers so far: one row of chips, room kept for it so nothing moves when the first arrives. */
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: var(--control-row-h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trail svg {
+  color: var(--tone);
+}
+
+.question {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.questionTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.questionTitle:focus {
+  outline: none;
+}
+.questionTitle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* Options: every one the same bordered card, equal height in its group, with its mark, a name over
+ * a quieter hint, and a circle that holds a check once chosen. The chosen one is softly tinted. */
+.options {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.option.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    transform var(--motion-base) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease);
+}
+.option.option:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+.option.option:disabled {
+  opacity: 0.55;
+}
+.option.option[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--line));
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface-card));
+}
+.optionMark,
+.badge {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  height: var(--row-mark-size-lg);
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+/* A level drawn as its badge: the letters are the mark. */
+.badge {
+  font-size: var(--type-md);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.option[aria-pressed="true"] .optionMark,
+.option[aria-pressed="true"] .badge {
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+  color: var(--tone);
+}
+.optionText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.optionName {
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.optionHint {
+  font-size: var(--type-sm);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.indicator {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  color: var(--tone);
+}
+.option[aria-pressed="true"] .indicator {
+  border-color: transparent;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chips > [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.groupLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.themeGroup {
+  display: grid;
+  gap: var(--space-2);
+}
+.themeOwn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+.clip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.clipNote {
+  grid-column: 1 / -1;
+}
+
+/* The last step: each answer in a line, its mark, name over answer, and a pencil to change it. */
+.recap {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.recap > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+.recapMark {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-card));
+  color: var(--tone);
+}
+.recapText {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-width: 0;
+}
+.recapName {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.recapAnswer {
+  font-size: var(--type-md);
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.recapDetail {
+  grid-column: 2;
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.recap > li[data-missing] .recapAnswer {
+  color: var(--state-warn-ink);
+}
+.resetSeries {
+  justify-self: start;
+}
+.creating {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* The foot, in the Dialog's own actions row, always in view: the session summed up, and its one
+ * action in the competence's colour. */
+.launch {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.summaryText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.summaryName {
+  font-size: var(--type-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.summaryMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.summaryMarks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.launchActions {
+  display: inline-flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.main svg {
+  color: var(--tone);
+}
+
+@media (max-width: 720px) {
+  .three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .recapText {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .recapDetail {
+    grid-column: 1;
+  }
+}
+@media (max-width: 560px) {
+  .dialog {
+    height: calc(100dvh - var(--control-row-h) - var(--space-5));
+  }
+  .two,
+  .themeOwn,
+  .clip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .launchActions {
+    width: 100%;
+  }
+  .launchActions > :last-child {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .option.option,
+  .optionMark,
+  .badge {
+    transition: none;
+  }
+}

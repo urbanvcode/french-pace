@@ -31,76 +31,67 @@ async function shortLesson(status: string, parts: { part: string; status: string
 }
 const allOthersDone = ["translations", "vocabulary", "connectors"].map((part) => ({ part, status: "done" }));
 
+const TEXT =
+  "Le matin, Claire prend le train pour Lyon. Elle arrive à neuf heures et commence son travail au bureau. Pourtant, ce jour-là, une grève bloque la gare et tout le monde attend sur le quai.";
+
+/** 12.1: the course, « Votre document », a text in the one field, the level, then the quiz question. */
 async function openOptions(page: import("@playwright/test").Page) {
   await page.goto("/reading");
   await expect(async () => {
-    await page.getByRole("button", { name: "Créer une leçon", exact: true }).first().click();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("frenchprep:create-lesson", { detail: { skill: "reading" } })));
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
-  if (v2) {
-    // One field for a link, a file or a text.
-    await page.locator(".lesson-creator").getByRole("button", { name: /^Lien, fichier ou texte/ }).click();
-    await page.getByRole("button", { name: "Continuer", exact: true }).click();
-    await page.getByLabel("Lien, texte ou fichier").fill("Le matin, Claire prend le train pour Lyon.");
-    return;
-  }
-  await page.locator(".lesson-creator").getByRole("button", { name: /^Importer un texte/ }).click();
+  await page.getByRole("button", { name: /^TCF Canada/ }).click();
+  await page.getByRole("button", { name: /^Votre document/ }).click();
+  await page.getByLabel(v2 ? "Lien, texte ou fichier" : "Lien ou texte").fill(TEXT);
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.getByLabel(/^Titre/).fill("Un texte");
-  await page.getByLabel("Texte français").fill("Le matin, Claire prend le train pour Lyon.");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(page.locator("[data-question] h3").last()).toHaveText("Combien de questions ?");
 }
 
 test("the questions choice is there on legacy, and gone on v2, with its depth setting kept", async ({ page }) => {
   await openOptions(page);
   await expect(page.getByLabel(/Analyse et quiz complets/)).toHaveCount(v2 ? 0 : 1);
-  await expect(page.getByText("Profondeur du quiz")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Profondeur du quiz" })).toBeVisible();
 });
 
-test("the depth setting is real chips: mouse anywhere on the surface, keyboard, and an honest count", async ({ page }) => {
+test("the depth options: the whole surface, the keyboard, and an honest count", async ({ page }) => {
   await openOptions(page);
   const row = page.getByRole("group", { name: "Profondeur du quiz" });
-  const chip = (name: RegExp) => row.getByRole("button", { name });
-  const auto = chip(/Adaptée à la durée/);
-  const quick = chip(/Rapide/);
-  const deep = chip(/Approfondi/);
+  const option = (name: RegExp) => row.getByRole("button", { name });
+  const auto = option(/^Adaptée à la durée/);
+  const quick = option(/^Rapide/);
+  const deep = option(/^Approfondie/);
   await expect(auto).toHaveAttribute("aria-pressed", "true");
-  await expect(quick).toHaveText(v2 ? "Rapide (jusqu’à 5 QCM)" : "Rapide (5 QCM)");
-  await expect(deep).toHaveText(v2 ? "Approfondi (jusqu’à 15 QCM)" : "Approfondi (15 QCM)");
-  // They sit apart and look like controls, in both themes' shared chip style.
+  // A link lesson's count is a ceiling: a short source carries fewer questions.
+  await expect(quick).toContainText(v2 ? "jusqu’à 5 questions" : "5 questions");
+  await expect(deep).toContainText(v2 ? "jusqu’à 15 questions" : "15 questions");
   const [a, b] = [await auto.boundingBox(), await quick.boundingBox()];
   expect(a!.x + a!.width).toBeLessThan(b!.x);
   expect(await auto.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe("0px");
-  // Mouse, at the very edge of the surface and not on its words.
-  await quick.scrollIntoViewIfNeeded();
+  // Mouse, at the very edge of the surface and not on its words: chosen, and on to the recap.
   const box = (await quick.boundingBox())!;
   await page.mouse.click(box.x + 3, box.y + box.height / 2);
+  const recap = page.getByRole("list", { name: "Résumé de vos choix" });
+  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText(v2 ? "Jusqu’à 5 questions" : "5 questions");
+  // Keyboard: back with the pencil, Tab reaches the next option, Enter chooses it.
+  await page.getByRole("button", { name: "Modifier : Quiz", exact: true }).click();
   await expect(quick).toHaveAttribute("aria-pressed", "true");
-  await expect(auto).toHaveAttribute("aria-pressed", "false");
-  // Keyboard: Tab reaches the next one, Enter and Space choose.
   await quick.focus();
   await page.keyboard.press("Tab");
   await expect(deep).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(deep).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("Shift+Tab");
-  await expect(quick).toBeFocused();
-  await page.keyboard.press("Space");
-  await expect(quick).toHaveAttribute("aria-pressed", "true");
-  await expect(deep).toHaveAttribute("aria-pressed", "false");
-  await deep.click();
-  // The summary on the last step says the same as the chip. On v2 the content step is the last one.
-  if (v2) return;
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(page.getByText("15 questions", { exact: true })).toBeVisible();
+  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText(v2 ? "Jusqu’à 15 questions" : "15 questions");
 });
 
 test("a saved choice not to have questions can't skip them on v2", async ({ page }) => {
   // The choice is saved with a planned lesson's draft, which is where it could skip them unseen.
-  await page.addInitScript(() =>
+  await page.addInitScript((TEXT) =>
     localStorage.setItem(
       "frenchprep:planner-lesson:plan:activity",
-      JSON.stringify({ step: 3, source: "text", title: "Un texte", text: "Le matin, Claire prend le train pour Lyon.", quiz: false }),
+      JSON.stringify({ step: 3, source: "text", title: "Un texte", text: TEXT, quiz: false }),
     ),
+    TEXT,
   );
   await page.goto("/reading");
   await expect(async () => {
@@ -109,8 +100,13 @@ test("a saved choice not to have questions can't skip them on v2", async ({ page
     );
     await expect(page.locator(".lesson-creator")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30000 });
-  await expect(page.getByText(v2 ? "Questions adaptées au document" : "Sans analyse ni quiz")).toBeVisible();
-  await expect(page.getByText(v2 ? "Sans analyse ni quiz" : "Questions adaptées au document")).toHaveCount(0);
+  // 12.1: the recap's quiz line says it.
+  const recap = page.getByRole("list", { name: "Résumé de vos choix" });
+  for (let i = 0; i < 8 && !(await recap.isVisible()); i++) {
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
+    await page.waitForTimeout(450);
+  }
+  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText(v2 ? "Adaptées au document" : "Sans quiz");
 });
 
 test("a short source's lesson says why it has no questions", async ({ page }) => {

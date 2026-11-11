@@ -2,6 +2,24 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+13 — 2026-11-11 · Development
+
+- « Créer une séance » asks one question at a time: each choice moves you on smoothly, your answers stay as chips at the top to change any of them, and the last step lists everything before « Créer la séance ».
+- Every choice is a clear card with an icon that says what it is and a tick in the competence's colour; the foot always sums up your session (format, course, level, questions, time).
+- From the planner the creator opens on its summary, ready to create; from home it first asks which competence.
+- On a phone, popups now start below the top bar instead of under it.
+
+## 1.7.17+12 — 2026-11-11 · Development
+
+- Vocabulary opens much faster: every tab now shows up in about half a second instead of two or more.
+
+## 1.7.17+11 — 2026-11-11 · Development
+
+- The audio lab has the app's new look: glass panels over the flag colours, scenario and engine cards with icons that say what they are, and everything in French.
+- Rate what you hear with stars that preview on hover, an accent switch and a notes field, and keep or set aside a sample with one tap.
+- Samples play in the app's audio player, with sound bars on the sample and line playing.
+- ElevenLabs voices show their accent in French, and the voice library is easier to browse.
+
 ## 1.7.17+10 — 2026-11-11 · Development
 
 - Vocabulary has a new look in its rose colour: glass panels, a cleaner word search, and saved words with filters you can see and remove at a glance.

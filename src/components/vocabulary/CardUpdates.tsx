@@ -80,11 +80,14 @@ export default function CardUpdates({ count, seriesId, listId, iconOnly = false,
     }
   }
   useEffect(() => {
-    void refresh();
+    // Speed (12.9 follow-up): a series' or list's button shows its own word count, and its window
+    // reloads the state when it opens, so only the whole dictionary's button reads it on load
+    // (a series page used to send one request per card before the lists could load).
+    if (!scoped) void refresh();
     return () => {
       running.current = false;
     };
-  }, [endpoint]);
+  }, [endpoint, scoped]);
   async function run(retry = false) {
     running.current = true;
     setBusy(true);
