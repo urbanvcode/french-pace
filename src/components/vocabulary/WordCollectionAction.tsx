@@ -1,8 +1,12 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, BookPlus, Loader2 } from "lucide-react";
 import ControlButton from "@/components/ui/ControlButton";
-import { iconSize, LoadingIcon, SavedWordIcon } from "@/components/ui/icons";
+import {
+  iconSize,
+  LoadingIcon,
+  SavedWordIcon,
+  SaveWordIcon,
+} from "@/components/ui/icons";
 import type { WordAddJob } from "@/lib/server/word-add-queue";
 import { useRouter } from "next/navigation";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -138,9 +142,17 @@ export default function WordCollectionAction({
           {pending || busy ? "Préparation de la fiche…" : retryJobId ? "Réessayer" : existing ? "Compléter la fiche" : "Enregistrer le mot"}
         </ControlButton>
       ) : (
-      <button
-        type="button"
+      <ControlButton
+        size="comfortable"
+        tinted
         className="word-collection-action"
+        icon={
+          busy || pending ? (
+            <LoadingIcon size={iconSize.md} className="spin" />
+          ) : (
+            <SaveWordIcon size={iconSize.md} />
+          )
+        }
         aria-label={
           retryJobId
             ? "Réessayer la création de la fiche"
@@ -148,7 +160,7 @@ export default function WordCollectionAction({
               ? "Compléter la fiche"
               : "Ajouter à ma collection"
         }
-        title={
+        tooltip={
           retryJobId
             ? "Réessayer la création de la fiche"
             : existing
@@ -158,11 +170,6 @@ export default function WordCollectionAction({
         disabled={!ready || disabled || busy || pending}
         onClick={() => void add()}
       >
-        {busy || pending ? (
-          <Loader2 size={15} className="spin" />
-        ) : (
-          <BookPlus size={15} />
-        )}
         {pending
           ? "Fiche en préparation…"
           : busy
@@ -174,13 +181,7 @@ export default function WordCollectionAction({
               : existing
                 ? "Compléter la fiche"
                 : "Ajouter"}
-        {keepOpen && !existing && !busy && !pending && !retryJobId && (
-          <span className="word-collection-action-detail" aria-hidden="true">
-            Fiche complète
-            <ArrowRight size={14} />
-          </span>
-        )}
-      </button>
+      </ControlButton>
       )}
       {!onBusyChange && busy && (
         <span className="word-collection-feedback" role="status">
@@ -194,14 +195,15 @@ export default function WordCollectionAction({
             response={response}
             setResponse={setResponse}
           />
-          <button
-            type="button"
-            className="button primary"
+          <ControlButton
+            size="comfortable"
+            tinted
+            icon={<SaveWordIcon size={iconSize.md} />}
             disabled={!response || busy}
             onClick={() => void add(true)}
           >
             Créer la fiche
-          </button>
+          </ControlButton>
         </div>
       )}
       {!onErrorChange && error && (

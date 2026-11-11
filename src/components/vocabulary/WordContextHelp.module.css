@@ -1,3 +1,4 @@
+/* A word card's AI action row. The card (WordOptionsMenu.module.css) gives the row its look. */
 .contextAction {
   min-width: 0;
 }
@@ -6,4 +7,15 @@
 }
 .chevron {
   margin-left: auto;
+}
+/* What a check says after it ran: a failure, or whether a recheck kept the meaning. */
+.message {
+  margin: 0;
+  padding: 0 var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+.message[role="alert"] {
+  color: var(--state-incorrect-ink);
 }

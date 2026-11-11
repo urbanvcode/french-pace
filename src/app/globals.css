@@ -6123,18 +6123,7 @@ html[data-theme="dark"] .settings-language button.active {
 }
 
 
-@media (max-width: 600px) {
-  .tutor-word-menu:not(.global-word-menu) {
-    left: 12px !important;
-    top: auto !important;
-    right: 12px;
-    bottom: 74px;
-    width: auto !important;
-  }
-  .tutor-word-actions {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
+
 
 .history-empty {
   display: grid;
@@ -6383,46 +6372,15 @@ html[data-theme="dark"] .settings-language button.active {
   }
 }
 
-.tutor-word-menu {
-  padding: 0;
-  overflow: hidden;
-  border-color: var(--green);
-  border-radius: 14px;
-}
-.tutor-word-menu > header {
-  padding: 11px 12px;
-  background: #f8f8f8;
-}
-.word-menu-title {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-}
-.word-menu-title strong {
-  line-height: 1.2;
-}
-.word-menu-title small {
-  color: var(--green);
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.55px;
-}
 
-.tutor-word-actions {
-  padding: 9px;
-}
-.tutor-word-actions > button,
-.tutor-word-actions > a {
-  min-height: 34px;
-  border: 1px solid #eaeaea;
-  background: #f9f9f9;
-}
-.tutor-word-actions > button:hover,
-.tutor-word-actions > a:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
+
+
+
+
+
+
+
+
 
 .grammar-study-layout {
   display: grid;
@@ -21494,312 +21452,77 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 
 /* Modern, Graphical Word Popover Menu */
-.tutor-word-menu {
-  position: fixed;
-  bottom: auto;
-  z-index: 450;
-  width: 324px;
-  max-width: calc(100vw - 24px);
-  padding: 0 !important;
-  overflow: hidden;
-  border: 1px solid var(--line) !important;
-  border-radius: 16px !important;
-  background: #ffffff !important;
-  box-shadow:
-    0 20px 50px rgba(31, 31, 31, 0.2),
-    0 4px 12px rgba(31, 31, 31, 0.05) !important;
-}
-.global-word-menu,
-.tutor-word-menu {
+
+.global-word-menu{
   max-height: min(650px, 85dvh);
   overflow-y: auto;
 }
 
-.word-popover-header {
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 13px 15px 12px !important;
-  background: #f8f8f8 !important;
-  border-bottom: 1px solid #eaeaea !important;
-  gap: 0 !important;
-  box-sizing: border-box !important;
-}
 
-.word-popover-top-bar {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  width: 100% !important;
-  margin-bottom: 8px !important;
-}
 
-.word-popover-badges {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  flex-wrap: wrap !important;
-  min-width: 0 !important;
-}
 
-.word-popover-badge-cefr {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 7px !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  border-radius: 6px !important;
-  background: var(--soft) !important;
-  color: var(--green) !important;
-  letter-spacing: 0.02em !important;
-  border: 1px solid var(--line) !important;
-  line-height: 1.2 !important;
-}
 
-.word-popover-pos {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 6px !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  color: var(--green) !important;
-  background: var(--soft) !important;
-  border-radius: 5px !important;
-  text-transform: lowercase !important;
-  line-height: 1.2 !important;
-}
 
-.word-popover-status-tag {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 6px !important;
-  font-size: 9.5px !important;
-  font-weight: 600 !important;
-  border-radius: 5px !important;
-  background: #f3f3f3 !important;
-  color: var(--green) !important;
-  line-height: 1.2 !important;
-}
 
-.word-popover-close {
-  width: 26px !important;
-  height: 26px !important;
-  padding: 0 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border: 0 !important;
-  border-radius: 7px !important;
-  background: transparent !important;
-  color: var(--green) !important;
-  cursor: pointer !important;
-  flex-shrink: 0 !important;
-  margin-left: auto !important;
-  transition: all 0.12s ease !important;
-}
 
-.word-popover-close:hover {
-  background: var(--soft) !important;
-  color: var(--green) !important;
-}
 
-.word-popover-body {
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-}
 
-.word-popover-title {
-  margin: 0 !important;
-  font-family: var(--serif) !important;
-  font-size: 25px !important;
-  font-weight: 600 !important;
-  line-height: 1.15 !important;
-  color: var(--green) !important;
-  letter-spacing: -0.02em !important;
-  overflow-wrap: break-word !important;
-}
 
-.word-popover-pronunciation {
-  margin-top: 3px !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  color: var(--green) !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  line-height: 1.3 !important;
-}
 
-.pronunciation-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-}
 
-.pronunciation-icon {
-  display: none !important;
-}
 
-.word-popover-translation {
-  margin: 3px 0 0 !important;
-  font-size: 11px !important;
-  font-weight: 400 !important;
-  color: var(--green) !important;
-  line-height: 1.35 !important;
-}
 
-.word-popover-definition {
-  margin: 8px 0 0 !important;
-  padding: 8px 0 0 !important;
-  border-top: 1px solid #eaeaea !important;
-  background: transparent !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-bottom: none !important;
-  border-radius: 0 !important;
-  color: var(--green) !important;
-  font-size: 11px !important;
-  line-height: 1.45 !important;
-}
 
-.word-popover-definition p {
-  margin: 0 !important;
-}
 
-.word-popover-empty-card {
-  margin: 8px 0 0 !important;
-  padding: 8px 0 0 !important;
-  border-top: 1px solid #eaeaea !important;
-  background: transparent !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-bottom: none !important;
-  border-radius: 0 !important;
-}
 
-.word-popover-empty-lead {
-  margin: 0 !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  color: var(--green) !important;
-}
 
-.word-popover-empty-sub {
-  margin: 2px 0 0 !important;
-  font-size: 10px !important;
-  color: var(--green) !important;
-  line-height: 1.35 !important;
-}
 
-.word-popover-checking {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin-top: 5px !important;
-  color: var(--green) !important;
-  font-size: 11px !important;
-}
 
-.word-popover-quick-tr {
-  margin-top: 8px !important;
-  padding: 8px 0 0 !important;
-  border-top: 1px solid #eaeaea !important;
-  background: transparent !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-bottom: none !important;
-  border-radius: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 2px !important;
-}
 
-.word-popover-quick-tr .quick-tr-tag {
-  color: var(--green) !important;
-  font-size: 8.5px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.5px !important;
-}
 
-.word-popover-quick-tr strong {
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  color: var(--green) !important;
-}
 
-.tutor-word-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 10px 12px;
-}
 
-.tutor-word-actions > button,
-.tutor-word-actions > a {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 7px 10px;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
-  background: #f9f9f9;
-  color: var(--green);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
 
-.tutor-word-actions > button:hover,
-.tutor-word-actions > a:hover {
-  border-color: var(--green);
-  background: var(--soft);
-  color: var(--green);
-}
 
-.tutor-word-actions > button:disabled,
-.tutor-word-actions > a:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
 
-.tutor-word-actions .word-menu-full-span {
-  grid-column: 1 / -1;
-  justify-content: center;
-}
 
-.tutor-word-actions .word-menu-match-button {
-  grid-column: 1 / -1;
-}
 
-.tutor-word-actions > .word-collection-action {
-  justify-content: flex-start;
-  color: var(--green);
-  background: #f9f9f9;
-  border-color: #eaeaea;
-  font-weight: 650;
-}
 
-.tutor-word-actions > .word-collection-action:hover {
-  color: var(--green);
-  background: var(--soft);
-  border-color: var(--green);
-}
 
-.tutor-word-actions > .word-collection-action:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
 
-.word-collection-error-banner {
-  margin: 0 12px 10px;
-  font-size: 10.5px;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 .word-collection-feedback,
 .word-collection-manual {
@@ -33558,56 +33281,16 @@ html[data-theme="dark"] .lexical-footer {
 }
 
 /* The floating dictionary actions are outside main, so they need explicit component styling. */
-html[data-theme="dark"] .tutor-word-menu {
-  background: var(--paper) !important;
-  color: var(--ink);
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .word-popover-header {
-  background: var(--soft) !important;
-  background-image: none !important;
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .word-popover-title,
-html[data-theme="dark"] .word-popover-translation,
-html[data-theme="dark"] .word-popover-definition,
-html[data-theme="dark"] .word-popover-empty-lead,
-html[data-theme="dark"] .word-popover-empty-sub {
-  color: var(--ink) !important;
-}
-html[data-theme="dark"] .word-popover-pronunciation,
-html[data-theme="dark"] .word-popover-pos,
-html[data-theme="dark"] .word-popover-badge-cefr {
-  color: var(--green) !important;
-}
-html[data-theme="dark"] .word-popover-pos,
-html[data-theme="dark"] .word-popover-badge-cefr,
-html[data-theme="dark"] .word-popover-status-tag {
-  background: var(--soft-strong) !important;
-  border-color: var(--line) !important;
-}
 
-html[data-theme="dark"] .word-popover-definition,
-html[data-theme="dark"] .word-popover-quick-tr {
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .tutor-word-actions {
-  background: var(--paper) !important;
-}
-html[data-theme="dark"] .tutor-word-actions > button,
-html[data-theme="dark"] .tutor-word-actions > a,
-html[data-theme="dark"] .tutor-word-actions > .word-collection-action {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  border-color: var(--line) !important;
-}
-html[data-theme="dark"] .tutor-word-actions > button:hover,
-html[data-theme="dark"] .tutor-word-actions > a:hover,
-html[data-theme="dark"] .tutor-word-actions > .word-collection-action:hover {
-  background: var(--soft-strong) !important;
-  color: var(--green) !important;
-  border-color: var(--green) !important;
-}
+
+
+
+
+
+
+
+
+
 
 /* Chips and back controls on generated grammar lessons. */
 html[data-theme="dark"] .grammar-v3-back,
@@ -33877,9 +33560,6 @@ html[data-theme="dark"] .word-modal,
 html[data-theme="dark"] .lexical-modal,
 html[data-theme="dark"] .lexical-head,
 html[data-theme="dark"] .lexical-footer,
-html[data-theme="dark"] .tutor-word-menu > header,
-html[data-theme="dark"] .tutor-word-actions > button,
-html[data-theme="dark"] .tutor-word-actions > a,
 html[data-theme="dark"] .speaking-chat-workspace > .panel,
 html[data-theme="dark"] .speaking-chat-workspace > .panel .stack > div,
 html[data-theme="dark"]
@@ -33960,20 +33640,9 @@ html[data-theme="dark"] .dictionary-collection-grid .word-tile blockquote,
 html[data-theme="dark"] .word-tile blockquote {
   color: var(--muted) !important;
 }
-html[data-theme="dark"] .tutor-word-menu,
-html[data-theme="dark"]
-  .tutor-word-menu
-  :is(header, section, p, small, strong, b, a, button, span) {
-  color: var(--ink);
-}
-html[data-theme="dark"] .tutor-word-menu .word-menu-title small {
-  color: var(--green) !important;
-}
-html[data-theme="dark"] .tutor-word-menu button:hover,
-html[data-theme="dark"] .tutor-word-menu a:hover {
-  background: var(--soft-strong) !important;
-  color: var(--ink) !important;
-}
+
+
+
 html[data-theme="dark"] .inspector-tabs button:hover {
   background: var(--soft-strong) !important;
   color: var(--ink) !important;
@@ -34735,42 +34404,16 @@ html[data-theme="dark"] .correction-original-text .keyword-highlight {
 }
 
 /* Keep the floating word card on one intentional dark surface. */
-html[data-theme="dark"] .global-word-menu,
-html[data-theme="dark"] .tutor-word-menu,
-html[data-theme="dark"] .word-popover-body {
+html[data-theme="dark"] .global-word-menu{
   background: var(--soft) !important;
   background-image: none !important;
   color: var(--ink) !important;
 }
-html[data-theme="dark"] .word-popover-header {
-  background: var(--soft) !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-empty-card,
-html[data-theme="dark"] .word-popover-definition,
-html[data-theme="dark"] .word-popover-quick-tr {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-title,
-html[data-theme="dark"] .word-popover-empty-lead,
-html[data-theme="dark"] .word-popover-empty-sub {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-top-bar,
-html[data-theme="dark"] .word-popover-badges {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .word-popover-header .word-frequency-indicator,
-html[data-theme="dark"] .word-popover-header .word-frequency-bars,
-html[data-theme="dark"] .word-popover-header .word-frequency-label {
-  background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-}
+
+
+
+
+
 
 html[data-theme="dark"] .writing-plan-step {
   background: var(--paper) !important;
@@ -34905,8 +34548,7 @@ html[data-theme="dark"] .dictionary-filter-toggle input:checked + span {
 }
 
 /* The floating dictionary card is a popover, not an accented selection. */
-.global-word-menu,
-.tutor-word-menu {
+.global-word-menu{
   border-color: var(--line) !important;
 }
 
@@ -43396,10 +43038,10 @@ html[data-theme="dark"]
 .grammar-v3-rule-copy { font-family:var(--font-sans,Inter,Arial,sans-serif); color:var(--ink); font-size:15px; }
 
 .interactive-expression { border-radius:3px; background:transparent; color:inherit; }
-.word-expression-context { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px 14px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--ink) 3%, var(--paper)); }
-.word-expression-context b { width:100%; font-size:12px; }
-.word-expression-context > span { width:100%; font-size:11px; color:var(--muted); }
-.word-expression-context button { font-size:12px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--paper); cursor:pointer; }
+
+
+
+
 .grammar-v3-use-grid blockquote { border:1px solid var(--line); border-radius:12px; background:var(--soft); color:var(--ink); padding:14px 16px; }
 .grammar-v3-use-grid h3, .grammar-v3-use-grid .interactive-text-container { color:var(--ink); }
 .grammar-usage-text { font-size:inherit; line-height:1.8; color:var(--ink); }
@@ -43724,11 +43366,7 @@ html body .dictionary-collection-grid .word-tags-row .word-tag-chip svg {
 /* Word card, word hover and selection bar render outside page shells, so
  * they inherited the old green-tinted dark tokens. Give them the neutral
  * dark palette used by the refreshed pages. */
-html[data-theme="dark"] :is(
-    .global-word-menu,
-    .tutor-word-menu,
-    .interactive-word-hover-tooltip
-  ) {
+html[data-theme="dark"] :is(.global-word-menu, .interactive-word-hover-tooltip) {
   --bg: #19191d;
   --paper: #25252b;
   --ink: #f1f1f5;
@@ -43745,20 +43383,7 @@ html[data-theme="dark"] :is(
 /* Inside the frosted word card, sections share the card's glass instead of
  * showing as solid boxes, and the main action reads as a light primary
  * button like the app's other primary actions in dark mode. */
-html[data-theme="dark"] .tutor-word-menu .word-popover-body,
-html[data-theme="dark"] .tutor-word-menu .tutor-word-actions {
-  background: transparent !important;
-  background-image: none !important;
-}
-html[data-theme="dark"] .tutor-word-menu .word-collection-action {
-  background: #e8e8ed !important;
-  border-color: transparent !important;
-  color: #242426 !important;
-}
-html[data-theme="dark"] .tutor-word-menu .word-collection-action * {
-  color: inherit !important;
-}
-html[data-theme="dark"] .tutor-word-menu .word-collection-action:hover:not(:disabled) {
-  background: #fff !important;
-  color: #18181b !important;
-}
+
+
+
+

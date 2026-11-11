@@ -165,6 +165,8 @@ import {
   Video,
   Headphones,
   Zap,
+  TextSearch,
+  IdCard,
 } from "lucide-react";
 
 export {
@@ -457,3 +459,8 @@ export const WordFamilyIcon = Network;
 export const DictationIcon = Ear;
 /* The tutor asked something: the answers to pick. */
 export const ReplyChoiceIcon = Reply;
+/* The word cards (12.19): check a word's meaning in its sentence, read it in its sentence, open its
+ * full card. */
+export const CheckMeaningIcon = ScanSearch;
+export const InSentenceIcon = TextSearch;
+export const WordCardIcon = IdCard;
