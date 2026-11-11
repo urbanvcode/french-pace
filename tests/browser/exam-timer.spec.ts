@@ -43,7 +43,7 @@ async function startReading(page: Page, mode: "practice" | "simulation") {
   const started = page.waitForResponse(isSession("start"));
   await page.getByRole("button", { name: "Commencer ou reprendre" }).click();
   const sessionId = (await (await started).json()).sessionId as string;
-  await expect(page.getByRole("radiogroup", { name: "Choisir une réponse" })).toBeVisible();
+  await expect(page.getByRole("radiogroup").first()).toBeVisible();
   return { lessonId, sessionId };
 }
 
@@ -133,7 +133,7 @@ test("old attempts: the old browser clock is copied once, then forgotten by the 
     }
   }, key);
   await page.goto(`/study/${lessonId}?attempt=${attempt.id}`);
-  await expect(page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radiogroup").first().getByRole("radio").nth(2)).toHaveAttribute("aria-checked", "true");
   await expect(shown(page)).toHaveText(/^3:2\d$/);
   await expect.poll(async () => (await meta(attempt.id)).timer?.activeMs).toBe(200_000);
   await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();

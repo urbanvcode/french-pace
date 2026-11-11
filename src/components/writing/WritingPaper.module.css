@@ -1,0 +1,158 @@
+/* The writing page (12.5's, shared since 13.8): the text, the accent keys docked at its foot, the
+ * connectors found, and the length bar. Inset from its panel's edges as in the workshop. */
+.wrap {
+  --paper-colour: var(--skill-writing);
+  display: grid;
+  min-width: 0;
+}
+.paper {
+  margin: 0 var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  transition:
+    border-color var(--motion-base),
+    box-shadow var(--motion-base);
+}
+.paper:hover {
+  border-color: var(--line-strong);
+}
+.paper:focus-within {
+  border-color: var(--paper-colour);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paper-colour) 18%, transparent);
+}
+.editorLabel {
+  display: block;
+}
+.editor {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 420px;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-lg);
+  line-height: 1.8;
+  resize: vertical;
+}
+.editor::placeholder {
+  color: var(--ink-muted);
+}
+.editor:focus-visible {
+  outline: none;
+}
+.editor:disabled {
+  color: var(--ink-muted);
+  cursor: progress;
+}
+.accents {
+  padding: var(--space-2);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface-card));
+}
+.connectorLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) 0;
+}
+.connectorLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.connectorLabel svg {
+  color: var(--paper-colour);
+}
+.connectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.connectors li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--paper-colour) 10%, var(--surface-card));
+  color: var(--ink);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-4) var(--space-5) 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.length {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.length > [data-part="ring-meter"] {
+  color: var(--paper-colour);
+}
+.lengthWords {
+  font-size: var(--type-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.lengthText {
+  display: grid;
+}
+.lengthText strong {
+  font-variant-numeric: tabular-nums;
+}
+.length[data-out] .lengthText > :last-child {
+  color: var(--state-warn-ink);
+}
+.barTools {
+  align-items: center;
+}
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1099px) {
+  .editor {
+    min-height: 360px;
+  }
+}
+@media (max-width: 600px) {
+  .paper,
+  .bar {
+    margin-inline: var(--space-4);
+  }
+  .connectorLine {
+    padding-inline: var(--space-4);
+  }
+  .savedText {
+    display: none;
+  }
+  .editor {
+    min-height: 300px;
+    padding: var(--space-4);
+    font-size: var(--type-base);
+  }
+}

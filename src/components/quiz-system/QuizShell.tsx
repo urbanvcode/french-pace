@@ -17,6 +17,7 @@ import {
   ConfirmIcon,
   ContinueIcon,
   CorrectIcon,
+  FinishIcon,
   FlagIcon,
   LoadingIcon,
   PartialIcon,
@@ -106,6 +107,13 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   onViewChange?: (view: QuizViewChange) => void;
   /** False where nothing is kept between answers (a screen that saves each answer when it is checked), so the header doesn't say « Enregistré ». */
   saveStatus?: boolean;
+  /**
+   * A round « Terminer l’épreuve » in the capsule, for an exam the learner may end before its last
+   * question (13.7). It opens the same dialog as the main button.
+   */
+  finishTool?: boolean;
+  /** Something the screen draws above the question, inside the attempt, such as a listening stage. */
+  stage?: ReactNode;
 };
 
 const verdictBadge: Record<QuizVerdict, { tone: "correct" | "partial" | "incorrect"; icon: ReactNode; word: string }> = {
@@ -327,7 +335,8 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
   const context = contextOf(question, view);
   const doneCount = session.doneCount();
   const meterValue = reviewing ? state.index + 1 : doneCount;
-  const busy = state.phase === "finishing" || state.grading === question.id;
+  const busy = state.phase === "finishing" || state.grading === question.id || state.advancing;
+  const oneWay = session.forwardOnly();
   const checkReady = action !== "check" || (checkAction ? checkAction.ready !== false : session.hasAnswer(question));
   const finishWord = mode === "review" ? "" : (props.finishLabel ?? defaultFinishLabel[mode]);
   const canExit = state.result !== null || Boolean(props.onExit);
@@ -357,6 +366,10 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     ? ""
     : reviewing
       ? "Flèches pour changer de question"
+      : oneWay
+        ? props.keyAnswer && (props.numbersApply?.(question) ?? true)
+          ? "Touches 1 à 4, puis Entrée"
+          : "Entrée pour continuer"
       : props.keyAnswer && (props.numbersApply?.(question) ?? true)
         ? "Touches 1 à 4, puis Entrée"
         : "Flèches pour changer de question";
@@ -399,6 +412,12 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
               <FlagIcon size={16} />
             </ControlButton>
           )}
+          {props.finishTool && state.phase === "active" && mode === "exam" && (
+            <ControlButton variant="icon" tooltip={finishWord} onClick={askToFinish} data-quiz-finish-tool>
+              <FinishIcon size={16} />
+            </ControlButton>
+          )}
+          {!oneWay && (
           <Popover
             label="Toutes les questions"
             className={s.questionsPanel}
@@ -419,6 +438,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
               />
             )}
           </Popover>
+          )}
           {reviewing && state.result !== null && (
             <ControlButton variant="icon" tooltip="Retour aux résultats" onClick={session.closeReview} data-quiz-back-to-results>
               <BackIcon size={16} />
@@ -487,6 +507,8 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         </Message>
       )}
 
+      {props.stage}
+
       <div
         key={question.id}
         ref={questionBox}
@@ -510,7 +532,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
           <ControlButton
             variant="icon"
             tooltip="Question précédente"
-            disabled={state.index === 0}
+            disabled={state.index === 0 || oneWay}
             onClick={() => session.moveTo(state.index - 1)}
           >
             <BackIcon size={16} />
