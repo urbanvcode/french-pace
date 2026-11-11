@@ -73,23 +73,6 @@ const userBody: Part = {
   glint: "M12.4 36.4c1.4-2.8 3.8-4.8 6.8-5.8",
 };
 
-const pill = (x: number): Part => ({
-  shape: { d: `M${x + 4.5} 10a4.5 4.5 0 0 1 4.5 4.5v19a4.5 4.5 0 0 1-9 0v-19a4.5 4.5 0 0 1 4.5-4.5Z` },
-  glow: { cx: x + 4.5, cy: 37, rx: 3.4, ry: 2 },
-  sheen: { cx: x + 3.6, cy: 13, rx: 3, ry: 2 },
-});
-const triangle: Part = {
-  shape: { d: "M14 13c0-3.1 3.4-5 6-3.4l17.4 10.9c2.5 1.6 2.5 5.3 0 6.9L20 38.4c-2.6 1.6-6-.3-6-3.4V13Z" },
-  glow: { cx: 22, cy: 33, rx: 7, ry: 3 },
-  sheen: { cx: 20, cy: 14, rx: 5, ry: 2.4 },
-};
-const square: Part = {
-  shape: { d: "M18 11h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7H18a7 7 0 0 1-7-7V18a7 7 0 0 1 7-7Z" },
-  glow: { cx: 24, cy: 36, rx: 10, ry: 3 },
-  sheen: { cx: 22, cy: 13, rx: 9, ry: 2.6 },
-  glint: "M15.6 21c.2-2.4 1.5-4.2 3.8-5",
-};
-
 /* ------------------------------------------- The glass recipe ------------------------------------- */
 
 /** One set of gradients and blurs, shared by every part of a mark. */
@@ -286,38 +269,3 @@ export function ShelfMark({
     </span>
   );
 }
-
-/* ------------------------------------- The sound card's controls ---------------------------------- */
-
-/**
- * Play, pause and stop, in the flag's blue and red, or solid ink in the plain look. They sit in round
- * buttons on the sound card. A caller's size is ignored, as the glass needs this room to read.
- */
-function SoundMark({ parts, tint }: { parts: Part[]; tint: Colours }) {
-  const look = useContext(MarkLook);
-  const id = useId().replace(/\W/g, "");
-  if (look !== "lottie")
-    return (
-      <svg viewBox="0 0 48 48" className="shelf-mark-sound-ink" aria-hidden="true">
-        {parts.map((part, index) => (
-          <path key={index} d={(part.shape as { d: string }).d} />
-        ))}
-      </svg>
-    );
-  return (
-    <svg viewBox="0 0 48 48" className="shelf-mark-sound-glass" aria-hidden="true">
-      <Defs id={id} tint={tint} />
-      {parts.map((part, index) => (
-        <Glass key={index} id={id} part={part} name={`part${index}`} />
-      ))}
-    </svg>
-  );
-}
-
-const playParts = [triangle];
-const pauseParts = [pill(13), pill(26)];
-const stopParts = [square];
-type SoundIconProps = { size?: number | string; fill?: string; className?: string };
-export const SoundPlayIcon = (_: SoundIconProps) => <SoundMark parts={playParts} tint={slot(1)} />;
-export const SoundPauseIcon = (_: SoundIconProps) => <SoundMark parts={pauseParts} tint={slot(1)} />;
-export const SoundStopIcon = (_: SoundIconProps) => <SoundMark parts={stopParts} tint={slot(3)} />;

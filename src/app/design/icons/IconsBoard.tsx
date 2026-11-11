@@ -4,14 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { JobMark, TutorMark, type JobMarkState } from "@/components/ui/ActivityMarks";
 import Brand from "@/components/ui/Brand";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import {
-  ShelfMark,
-  SoundPauseIcon,
-  SoundPlayIcon,
-  SoundStopIcon,
-  useGesture,
-  type MarkKind,
-} from "@/components/ui/GlassMarks";
+import { ShelfMark, useGesture, type MarkKind } from "@/components/ui/GlassMarks";
 import {
   AddIcon,
   CloseIcon,
@@ -35,14 +28,12 @@ import {
   StopIcon,
   TranslateIcon,
 } from "@/components/ui/icons";
-import LiquidGlass from "@/components/ui/LiquidGlass";
 import { MarkLook } from "@/components/ui/mark-look-context";
 import PageWash from "@/components/ui/PageWash";
 import Surface from "@/components/ui/Surface";
 import Tabs from "@/components/ui/Tabs";
 import { skillIcons } from "@/components/ui/skill-icons";
 import { skillColors, skills, type SkillId } from "@/lib/skill-appearance";
-import shelf from "@/components/shelf/ShelfButtons.module.css";
 import s from "./icons.module.css";
 
 /* ------------------------------------------- Page frame ------------------------------------------- */
@@ -85,33 +76,30 @@ function usePageSwitches() {
 
 type Look = { name: string; note?: string; content: ReactNode };
 
-/** One item: what we have, then one or two proposals, side by side. */
+/** One item, in each of its looks side by side. */
 function Compare({
   id,
   title,
   where,
-  current,
-  proposals,
+  looks,
+  children,
 }: {
   id: string;
   title: string;
   where: string;
-  current: ReactNode;
-  proposals: Look[];
+  looks: Look[];
+  children?: ReactNode;
 }) {
   return (
     <Surface as="section" material="panel" padding="none" className={s.item} data-icons-item={id}>
       <header className={s.itemHead}>
         <h2 className={s.itemTitle}>{title}</h2>
         <p className={s.where}>{where}</p>
+        {children}
       </header>
-      <div className={s.columns} data-columns={proposals.length + 1}>
-        <div className={s.column} data-look-column="current">
-          <span className={s.columnName}>Actuel</span>
-          <div className={s.stage}>{current}</div>
-        </div>
-        {proposals.map((look, index) => (
-          <div key={look.name} className={s.column} data-look-column={`proposal-${index + 1}`}>
+      <div className={s.columns}>
+        {looks.map((look, index) => (
+          <div key={look.name} className={s.column} data-look-column={index}>
             <span className={s.columnName}>{look.name}</span>
             <div className={s.stage}>{look.content}</div>
             {look.note && <p className={s.note}>{look.note}</p>}
@@ -173,7 +161,7 @@ function ShelfMarkButton({
         <ShelfMark kind={kind} gesture={gesture} open={open} onDone={done} />
       </ControlButton>
       {!!unread && (
-        <span key={unread} className={`${proposed ? s.badge : shelf.count} motion-mark`} data-sample-unread>
+        <span key={unread} className={`${s.badge} motion-mark`} data-sample-unread>
           {unread}
         </span>
       )}
@@ -211,28 +199,6 @@ function QueueButton({ proposed, separate, state }: { proposed: boolean; separat
   );
 }
 
-function CurrentRow({ state }: { state: RowState }) {
-  return (
-    <MarkLook.Provider value="lottie">
-      <div className={s.shelfRow}>
-        <LiquidGlass className={s.round}>
-          <TutorButton proposed={false} separate={false} play={state.tutorPlay} />
-        </LiquidGlass>
-        <LiquidGlass className={s.round}>
-          <QueueButton proposed={false} separate={false} state={state} />
-        </LiquidGlass>
-        <LiquidGlass className={s.capsule}>
-          <ControlGroup bare aria-label="Notifications, messages et profil">
-            <ShelfMarkButton kind="bell" proposed={false} separate={false} unread={state.unread} arrivals={state.arrivals} />
-            <ShelfMarkButton kind="mail" proposed={false} separate={false} />
-            <ShelfMarkButton kind="user" proposed={false} separate={false} />
-          </ControlGroup>
-        </LiquidGlass>
-      </div>
-    </MarkLook.Provider>
-  );
-}
-
 function ProposedRow({ state, form }: { state: RowState; form: "circles" | "capsule" }) {
   const separate = form === "circles";
   const marks = (
@@ -261,25 +227,25 @@ function ProposedRow({ state, form }: { state: RowState; form: "circles" | "caps
 
 /* ------------------------------------------- Menu circle ------------------------------------------ */
 
-function MenuCircle({ proposed }: { proposed: boolean }) {
+function MenuCircle() {
   const [open, setOpen] = useState(false);
-  const button = (
-    <ControlButton
-      variant="icon"
-      size="row"
-      className={proposed ? s.flagA : s.glassCircle}
-      tooltip={open ? "Fermer le menu" : "Ouvrir le menu"}
-      aria-expanded={open}
-      data-sample-menu-circle
-      onClick={() => setOpen((now) => !now)}
-    >
-      <span key={String(open)} className={`${s.face} motion-mark`}>
-        {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="initial" size="md" />}
-      </span>
-    </ControlButton>
+  return (
+    <div data-icon-look="tinted">
+      <ControlButton
+        variant="icon"
+        size="row"
+        className={`${s.flagA} ${s.lifted}`}
+        tooltip={open ? "Fermer le menu" : "Ouvrir le menu"}
+        aria-expanded={open}
+        data-sample-menu-circle
+        onClick={() => setOpen((now) => !now)}
+      >
+        <span key={String(open)} className={`${s.face} motion-mark`}>
+          {open ? <CloseIcon size={iconSize.md} /> : <Brand variant="initial" size="md" />}
+        </span>
+      </ControlButton>
+    </div>
   );
-  if (proposed) return <div data-icon-look="tinted">{button}</div>;
-  return <LiquidGlass className={s.round}>{button}</LiquidGlass>;
 }
 
 /* ---------------------------------------- Round icon buttons --------------------------------------- */
@@ -375,32 +341,24 @@ function PrimaryRow({ skill }: { skill?: SkillId }) {
 
 /* ---------------------------------------------- Sound --------------------------------------------- */
 
-function SoundSet({ proposed }: { proposed: boolean }) {
+function SoundSet() {
   const [paused, setPaused] = useState(false);
   return (
-    <MarkLook.Provider value="lottie">
-      <div className={s.setRow} data-icon-look={proposed ? "tinted" : undefined}>
-        <ControlButton
-          variant="icon"
-          size="row"
-          emphasis
-          tooltip={paused ? "Reprendre" : "Mettre en pause"}
-          className={proposed ? s.flagA : undefined}
-          onClick={() => setPaused((now) => !now)}
-        >
-          {proposed ? (
-            paused ? <PlayIcon size={iconSize.md} /> : <PauseIcon size={iconSize.md} />
-          ) : paused ? (
-            <SoundPlayIcon size={iconSize.md} />
-          ) : (
-            <SoundPauseIcon size={iconSize.md} />
-          )}
-        </ControlButton>
-        <ControlButton variant="icon" tooltip="Arrêter" className={proposed ? s.flagB : undefined}>
-          {proposed ? <StopIcon size={iconSize.sm} /> : <SoundStopIcon size={iconSize.xs} />}
-        </ControlButton>
-      </div>
-    </MarkLook.Provider>
+    <div className={s.setRow} data-icon-look="tinted">
+      <ControlButton
+        variant="icon"
+        size="row"
+        emphasis
+        tooltip={paused ? "Reprendre" : "Mettre en pause"}
+        className={s.flagA}
+        onClick={() => setPaused((now) => !now)}
+      >
+        {paused ? <PlayIcon size={iconSize.md} /> : <PauseIcon size={iconSize.md} />}
+      </ControlButton>
+      <ControlButton variant="icon" tooltip="Arrêter" className={s.flagB}>
+        <StopIcon size={iconSize.sm} />
+      </ControlButton>
+    </div>
   );
 }
 
@@ -423,9 +381,9 @@ export default function IconsBoard() {
         <div>
           <h1 className={s.title}>Icônes et marques</h1>
           <p className={s.lede}>
-            Ce que nous avons, à côté de ce que je propose : le style du menu compact, un cercle teinté et
-            une icône au trait de la même couleur, animée au survol, à l’appui et quand quelque chose
-            change. Survolez, cliquez, et changez de thème pour comparer.
+            Le style du menu compact, partout : une icône au trait dans la couleur de ce qu’elle
+            représente, sur un cercle doux de la même couleur, animée au survol, à l’appui et quand
+            quelque chose change. Plus de verre, plus de charbon, plus de couleur pleine.
           </p>
         </div>
         <div className={s.switches}>
@@ -484,108 +442,73 @@ export default function IconsBoard() {
         </div>
       </Surface>
 
-      <Surface as="section" material="panel" padding="none" className={s.item} data-icons-item="bottom-row">
-        <header className={s.itemHead}>
-          <h2 className={s.itemTitle}>1. La rangée du bas</h2>
-          <p className={s.where}>
-            Tuteur, file des générations, cloche avec son compteur, messages, profil. En bas du menu, sur
-            tous les écrans (ShelfButtons, TutorLauncher, AIJobBar, GlassMarks).
-          </p>
-          <div className={s.actions}>
-            <ControlButton
-              size="row"
-              icon={<NoticeIcon size={iconSize.md} />}
-              onClick={() => setRow((now) => ({ ...now, unread: now.unread + 1, arrivals: now.arrivals + 1 }))}
-            >
-              Une notification arrive
-            </ControlButton>
-            <ControlButton
-              size="row"
-              icon={<FinishIcon size={iconSize.md} />}
-              onClick={() =>
-                setRow((now) =>
-                  now.job === "done"
-                    ? { ...now, job: "running", fresh: false }
-                    : { ...now, job: "done", fresh: true },
-                )
-              }
-            >
-              {row.job === "done" ? "Une tâche reprend" : "Une tâche se termine"}
-            </ControlButton>
-            <ControlButton
-              size="row"
-              icon={<PlayIcon size={iconSize.md} />}
-              onClick={() => setRow((now) => ({ ...now, tutorPlay: now.tutorPlay + 1 }))}
-            >
-              Le tuteur bouge
-            </ControlButton>
-          </div>
-        </header>
-        <div className={s.columns} data-columns={3}>
-          <div className={s.column} data-look-column="current">
-            <span className={s.columnName}>Actuel</span>
-            <div className={s.stage}>
-              <CurrentRow state={row} />
-            </div>
-            <p className={s.note}>Marques en verre, colorées, compteur charbon.</p>
-          </div>
-          <div className={s.column} data-look-column="proposal-1">
-            <span className={s.columnName}>Proposé A · cercles séparés</span>
-            <div className={s.stage}>
-              <ProposedRow state={row} form="circles" />
-            </div>
-            <p className={s.note}>
-              Chaque marque dans son cercle teinté, comme le menu compact. Pleine quand son panneau est
-              ouvert. Compteur rouge du drapeau.
-            </p>
-          </div>
-          <div className={s.column} data-look-column="proposal-2">
-            <span className={s.columnName}>Proposé B · une capsule</span>
-            <div className={s.stage}>
-              <ProposedRow state={row} form="capsule" />
-            </div>
-            <p className={s.note}>
-              Cloche, messages et profil dans une capsule givrée, icônes colorées sans cercle au repos ;
-              le cercle vient au survol.
-            </p>
-          </div>
+      <Compare
+        id="bottom-row"
+        title="1. La rangée du bas · appliqué (A, cercles séparés)"
+        where="Tuteur, file des générations, son, cloche avec son compteur, messages, profil : chacun son cercle teinté, marque au trait, compteur rouge du drapeau. Comme en bas de cette page."
+        looks={[
+          {
+            name: "Appliqué",
+            note: "Survolez : chaque marque bouge une fois. Cliquez la cloche, les messages ou le profil : le cercle s’approfondit, l’enveloppe s’ouvre.",
+            content: <ProposedRow state={row} form="circles" />,
+          },
+        ]}
+      >
+        <div className={s.actions}>
+          <ControlButton
+            size="row"
+            icon={<NoticeIcon size={iconSize.md} />}
+            onClick={() => setRow((now) => ({ ...now, unread: now.unread + 1, arrivals: now.arrivals + 1 }))}
+          >
+            Une notification arrive
+          </ControlButton>
+          <ControlButton
+            size="row"
+            icon={<FinishIcon size={iconSize.md} />}
+            onClick={() =>
+              setRow((now) =>
+                now.job === "done" ? { ...now, job: "running", fresh: false } : { ...now, job: "done", fresh: true },
+              )
+            }
+          >
+            {row.job === "done" ? "Une tâche reprend" : "Une tâche se termine"}
+          </ControlButton>
+          <ControlButton
+            size="row"
+            icon={<PlayIcon size={iconSize.md} />}
+            onClick={() => setRow((now) => ({ ...now, tutorPlay: now.tutorPlay + 1 }))}
+          >
+            Le tuteur bouge
+          </ControlButton>
         </div>
-      </Surface>
+      </Compare>
 
       <Compare
         id="menu-circle"
-        title="2. Le bouton qui ouvre et ferme le menu"
-        where="Le cercle du menu compact, en haut à gauche (Navbar). Cliquez pour l’ouvrir et le fermer."
-        current={<MenuCircle proposed={false} />}
-        proposals={[
-          {
-            name: "Proposé",
-            note: "Cercle teinté du drapeau ; ouvert, il se remplit et la croix apparaît.",
-            content: <MenuCircle proposed />,
-          },
-        ]}
+        title="2. Le bouton qui ouvre et ferme le menu · appliqué"
+        where="Le cercle du menu compact, en haut à gauche. Cliquez : ouvert, il s’approfondit et la croix apparaît."
+        looks={[{ name: "Appliqué", content: <MenuCircle /> }]}
       />
 
       <Compare
         id="icon-buttons"
-        title="3. Les boutons ronds, partout dans l’application"
-        where="ControlButton variant « icon » : 416 dans 121 fichiers (activités, expression orale, actualités, écrit, tuteur, quiz, planifier, réglages…), les capsules ControlGroup, « Envoyer » du tuteur."
-        current={<IconSet />}
-        proposals={[
+        title="3. Les boutons ronds, partout · deux looks au choix"
+        where="Réglages, Apparence, Menu et boutons, « Boutons ronds ». Anneau par défaut. Dans une capsule, jamais de cercle par icône. Aucune couleur pleine : sélectionné ou principal, le cercle est seulement plus marqué."
+        looks={[
           {
-            name: "Proposé A · cercle teinté",
-            note: "Comme le menu compact : le cercle est là au repos. Dans une capsule, pas de cercle par icône.",
+            name: "Anneau (par défaut)",
+            note: "Un fin anneau teinté au repos ; le cercle vient au survol.",
             content: (
-              <div data-icon-look="tinted">
+              <div data-icon-look="ring">
                 <IconSet />
               </div>
             ),
           },
           {
-            name: "Proposé B · anneau léger",
-            note: "Plus discret : un fin anneau teinté au repos, le cercle vient au survol.",
+            name: "Cercle (réglage)",
+            note: "Le cercle doux est toujours là, comme dans le menu compact.",
             content: (
-              <div data-icon-look="ring">
+              <div data-icon-look="tinted">
                 <IconSet />
               </div>
             ),
@@ -596,58 +519,25 @@ export default function IconsBoard() {
       <Compare
         id="competence-tint"
         title="3b. Sur l’écran d’une compétence"
-        where="Les mêmes boutons prennent la couleur de la compétence de l’écran (Écoute, Lecture…), sinon le bleu du drapeau."
-        current={
-          <div className={s.setRow}>
-            {SKILLS.map((skill) => {
-              const Glyph = skillIcons[skill];
-              return (
-                <ControlButton key={skill} variant="icon" tooltip={skills[skill].label}>
-                  <Glyph size={iconSize.md} />
-                </ControlButton>
-              );
-            })}
-          </div>
-        }
-        proposals={[{ name: "Proposé", content: <SkillIconRow /> }]}
+        where="Les boutons ronds prennent la couleur de la compétence de l’écran, sinon le bleu du drapeau."
+        looks={[{ name: "Cercle", content: <SkillIconRow /> }]}
       />
 
       <Compare
         id="primary"
-        title="4. Le bouton principal avec texte"
-        where="ControlButton « primary » : 103 dans l’application (Commencer, Enregistrer, Générer…). Charbon aujourd’hui."
-        current={
-          <div className={s.set}>
-            <PrimaryRow />
-            <PrimaryRow skill="speaking" />
-          </div>
-        }
-        proposals={[
-          {
-            name: "Proposé · couleur de l’écran",
-            note: "Plein, de la couleur du drapeau ou de la compétence. Le bouton secondaire ne change pas.",
-            content: (
-              <div className={s.set} data-primary-look="tint">
-                <PrimaryRow />
-                <PrimaryRow skill="speaking" />
-              </div>
-            ),
-          },
+        title="4. Le bouton principal avec texte · à vérifier"
+        where="Plus de charbon ni de couleur pleine : le même remplissage doux que les cercles, dans la couleur de l’écran ou de la compétence. 103 dans l’application."
+        looks={[
+          { name: "Drapeau", content: <PrimaryRow /> },
+          { name: "Compétence (expression orale)", content: <PrimaryRow skill="speaking" /> },
         ]}
       />
 
       <Compare
         id="sound"
-        title="5. Les autres marques en verre"
-        where="Lecture, pause et arrêt de la carte du son (GlobalAudioControl). Aussi : la grande marque du profil, la pastille du nombre sur l’accueil."
-        current={<SoundSet proposed={false} />}
-        proposals={[
-          {
-            name: "Proposé",
-            note: "Icônes au trait dans un cercle teinté ; la lecture reste l’action pleine.",
-            content: <SoundSet proposed />,
-          },
-        ]}
+        title="5. Lecture, pause et arrêt du son · appliqué"
+        where="La carte du son. Icônes au trait ; la lecture, action principale, a un cercle doux un peu plus marqué, jamais plein. « Envoyer » du tuteur suit la même règle."
+        looks={[{ name: "Appliqué", content: <SoundSet /> }]}
       />
 
       <Surface as="section" material="panel" padding="none" className={s.item}>
@@ -659,7 +549,7 @@ export default function IconsBoard() {
           <li>Le vert reste réservé aux bonnes réponses.</li>
           <li>Rien ne bouge au repos ; en mouvement réduit, chaque état est déjà fini.</li>
           <li>
-            Le menu compact garde son style : c’est le modèle. Les onglets du bord d’écran sur téléphone ne
+            Le menu compact garde son style : c’est le modèle, avec son plein pour la page ouverte. Les onglets du bord d’écran sur téléphone ne
             changent pas.
           </li>
         </ul>

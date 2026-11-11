@@ -36,6 +36,7 @@
   height: 100%;
 }
 .toggle {
+  --control-tint: var(--tint-flag-a);
   overflow: hidden;
 }
 

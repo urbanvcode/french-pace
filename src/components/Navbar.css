@@ -182,12 +182,12 @@ html[data-sidebar-hidden="true"] .compact-menu {
 }
 /* The circle is real liquid glass (12.21): the glass carries the shadow and rim, the button stays clear. */
 .compact-menu .compact-glass {
+  display: inline-grid;
   border-radius: var(--r-pill);
 }
 .compact-menu .compact-circle {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ink);
+  --control-tint: var(--menu-flag-a);
+  box-shadow: var(--shadow-control);
 }
 .compact-face {
   display: grid;

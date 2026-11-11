@@ -2,10 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton from "@/components/ui/ControlButton";
 import FloatingLayer from "@/components/ui/FloatingLayer";
 import { ShelfMark, useGesture, type MarkKind } from "@/components/ui/GlassMarks";
-import LiquidGlass from "@/components/ui/LiquidGlass";
+import { MarkLook } from "@/components/ui/mark-look-context";
 import { useLinkOpened } from "@/lib/use-link-opened";
 import NotificationsPanel from "./NotificationsPanel";
 import ProfilePanel, { useLearnerProfile } from "./ProfilePanel";
@@ -15,6 +15,8 @@ import { LaterPanel } from "./ShelfPanels";
 import s from "./ShelfButtons.module.css";
 
 const NAMES: Record<MarkKind, string> = { bell: "Notifications", mail: "Messages", user: "Profil" };
+/** Each mark's tint, the flag's two colours in turn along the row, as in the compact menu. */
+const TINT: Record<MarkKind, string> = { bell: s.flagA, mail: s.flagB, user: s.flagA };
 /** Only one panel at a time sits in this spot: the queue and the sound close theirs on this. */
 export const SHELF_PANEL_OPENED = "frenchprep:shelf-panel-opened";
 
@@ -43,6 +45,9 @@ function ShelfButton({
     <span className={s.item}>
       <ControlButton
         variant="icon"
+        size="row"
+        className={TINT[kind]}
+        data-shelf-mark
         tooltip={label}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -75,8 +80,9 @@ function ShelfButton({
 }
 
 /**
- * Notifications, messages and the learner, in one capsule on the shelf. It can float over a phone's
- * reading text, so it has the glass's rim and blur, and never bends what's behind it.
+ * Notifications, messages and the learner on the shelf: each its own tinted circle with a line mark
+ * that moves on hover, on opening and when something arrives (icons pass, 11 Nov). Always the drawn
+ * marks: the colourful set stays for the queue's rows, the sound and the tutor elsewhere.
  */
 export default function ShelfButtons() {
   const pathname = usePathname();
@@ -142,8 +148,8 @@ export default function ShelfButtons() {
     <>
       <ShelfPiece slot="tools">
         <div ref={capsule} className={s.host} data-floating-piece data-shelf-capsule>
-        <LiquidGlass guardReading guardWithin="[data-shelf]" className={s.capsule} data-shelf-surface>
-          <ControlGroup bare aria-label="Notifications, messages et profil" className={s.row}>
+        <MarkLook.Provider value="drawn">
+          <div role="group" aria-label="Notifications, messages et profil" className={s.row}>
             <ShelfButton
               kind="bell"
               label={unread ? `${NAMES.bell} : ${unread} non ${unread === 1 ? "lue" : "lues"}` : NAMES.bell}
@@ -160,8 +166,8 @@ export default function ShelfButtons() {
               picture={profile.saved.picture}
               onToggle={() => toggle("user")}
             />
-          </ControlGroup>
-        </LiquidGlass>
+          </div>
+        </MarkLook.Provider>
         </div>
       </ShelfPiece>
       {open && (

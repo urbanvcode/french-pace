@@ -149,6 +149,11 @@
   background: var(--action);
   color: var(--on-action);
 }
+/* In a round button the bubble takes the button's tint and circle (icons pass, 11 Nov). */
+:global(button) > .tutorDrawn {
+  background: transparent;
+  color: inherit;
+}
 .bubble {
   width: 62%;
   height: 62%;

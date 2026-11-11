@@ -83,6 +83,8 @@ function VoicePlayer({
       >
         <ControlButton
           variant="icon"
+          size="row"
+          data-shelf-mark
           tooltip={name}
           aria-expanded
           className={styles.toggle}
@@ -188,7 +190,7 @@ function PlaybackPanel({
             tooltip="Arrêter toute lecture audio"
             onClick={view.stop}
           >
-            <SoundStopIcon size={iconSize.xs} fill="currentColor" />
+            <SoundStopIcon size={iconSize.sm} />
           </ControlButton>
           <ControlButton variant="icon" tooltip="Réduire" onClick={onClose}>
             <CloseIcon size={iconSize.sm} />
@@ -235,9 +237,9 @@ function PlaybackPanel({
           onClick={paused ? view.play : view.pause}
         >
           {paused ? (
-            <SoundPlayIcon size={iconSize.md} fill="currentColor" />
+            <SoundPlayIcon size={iconSize.md} />
           ) : (
-            <SoundPauseIcon size={iconSize.md} fill="currentColor" />
+            <SoundPauseIcon size={iconSize.md} />
           )}
         </ControlButton>
         <ControlButton
@@ -320,6 +322,8 @@ function PlaybackPlayer({
       >
         <ControlButton
           variant="icon"
+          size="row"
+          data-shelf-mark
           tooltip={name}
           aria-expanded={open}
           className={styles.toggle}
@@ -470,7 +474,7 @@ export default function GlobalAudioControl() {
         </div>
         <ControlButton
           size="row"
-          icon={<SoundStopIcon size={12} fill="currentColor" />}
+          icon={<SoundStopIcon size={iconSize.sm} />}
           tooltip="Arrêter l'enregistrement vocal"
           onClick={stopVoiceRecording}
           className={styles.action}

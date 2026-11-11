@@ -1,10 +1,9 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { TutorMark } from "@/components/ui/ActivityMarks";
+import { MarkLook, TutorMark } from "@/components/ui/ActivityMarks";
 import ControlButton from "@/components/ui/ControlButton";
-import { useLiquidLens } from "@/components/ui/useLiquidLens";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { ShelfPiece } from "@/components/shelf/ShelfProvider";
 import { openTutor } from "@/lib/tutor/open";
@@ -65,17 +64,6 @@ const TutorLauncher = forwardRef<
   const { play, again } = useMarkPlay();
   const title = usePageTitle();
   const toggle = () => (open ? onClose() : openTutor());
-  // Real liquid glass with the rest of the row (12.21): the row bends or holds as one surface.
-  const lens = useLiquidLens({ guardReading: true, guardWithin: "[data-shelf]" });
-  const setLensNode = lens.ref;
-  const buttonRef = useCallback(
-    (node: HTMLButtonElement | null) => {
-      setLensNode(node);
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref, setLensNode],
-  );
   const wake = {
     onPointerEnter: again,
     onFocus: again,
@@ -84,21 +72,21 @@ const TutorLauncher = forwardRef<
     <ShelfPiece slot="tutor">
       <div className={s.launcher} data-tutor-launcher data-floating-piece>
         <ControlButton
-          ref={buttonRef}
-          {...lens.attrs}
-          style={lens.style}
-          className={lens.refract ? "material-refract" : undefined}
+          ref={ref}
+          className={s.launcherMark}
+          data-shelf-mark
           variant="icon"
           size="row"
           tooltip={open ? "Fermer le tuteur" : NAME}
           aria-label={open ? "Fermer le tuteur" : NAME}
           aria-pressed={open}
-          data-shelf-surface
           onClick={toggle}
           {...wake}
         >
-          {lens.defs}
-          <TutorMark play={play} />
+          {/* The drawn bubble in the tutor's tinted circle, as on the rest of the shelf (icons pass). */}
+          <MarkLook.Provider value="drawn">
+            <TutorMark play={play} />
+          </MarkLook.Provider>
         </ControlButton>
       </div>
     </ShelfPiece>

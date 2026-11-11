@@ -13,6 +13,7 @@ import {
   subscribeMenuLayout,
   type ShelfSide,
 } from "@/lib/menu-layout";
+import { readIconLook, saveIconLook, type IconLook } from "@/lib/icon-look";
 
 type MenuForm = "full" | "compact";
 
@@ -20,6 +21,8 @@ type MenuForm = "full" | "compact";
 export default function MenuLayoutSetting({ en }: { en: boolean }) {
   const [menu, setMenu] = useState<MenuForm>("full");
   const [side, setSide] = useState<ShelfSide>("left");
+  const [iconLook, setIconLook] = useState<IconLook>("ring");
+  useEffect(() => setIconLook(readIconLook()), []);
   useEffect(() => {
     const read = () => {
       setMenu(readMenuCompact() ? "compact" : "full");
@@ -30,6 +33,7 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
   }, []);
   const menuLabel = "Menu";
   const sideLabel = en ? "Buttons at the bottom" : "Boutons en bas";
+  const iconLabel = en ? "Round buttons" : "Boutons ronds";
   return (
     <SettingsPanel
       icon={<ListIcon size={iconSize.md} />}
@@ -86,6 +90,29 @@ export default function MenuLayoutSetting({ en }: { en: boolean }) {
             ]}
           />
         }
+      />
+      <SettingRow
+        label={iconLabel}
+        meta={
+          en
+            ? "Ring: a thin coloured ring, the circle on hover. Circle: always there, as in the compact menu."
+            : "Anneau : un fin anneau coloré, le cercle au survol. Cercle : toujours là, comme dans le menu compact."
+        }
+        control={
+          <Tabs
+            label={iconLabel}
+            value={iconLook}
+            onChange={(next: IconLook) => {
+              setIconLook(next);
+              saveIconLook(next);
+            }}
+            items={[
+              { id: "ring", label: en ? "Ring" : "Anneau" },
+              { id: "tinted", label: en ? "Circle" : "Cercle" },
+            ]}
+          />
+        }
+        data-icon-look-setting
       />
     </SettingsPanel>
   );

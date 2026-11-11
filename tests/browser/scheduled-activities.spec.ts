@@ -43,7 +43,7 @@ test("all five grammar questions separate scenarios, tasks and long answer claus
   // question has the window's width as it had before.
   await page.addInitScript(() => localStorage.setItem("frenchprep:sidebar-hidden", "true"));
   await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
-  await expect(page.locator("[data-menu-glass]")).toBeVisible();
+  await expect(page.locator("[data-menu-circle]")).toBeVisible();
   for (let i = 0; i < 5; i++) {
     await expect(count(page)).toHaveText(`Question ${i + 1} sur 5`);
     if (i === 1 || i === 2) {
