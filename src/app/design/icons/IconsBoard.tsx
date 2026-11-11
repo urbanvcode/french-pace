@@ -619,7 +619,7 @@ export default function IconsBoard() {
         current={
           <div className={s.set}>
             <PrimaryRow />
-            <PrimaryRow skill="listening" />
+            <PrimaryRow skill="speaking" />
           </div>
         }
         proposals={[
@@ -629,7 +629,7 @@ export default function IconsBoard() {
             content: (
               <div className={s.set} data-primary-look="tint">
                 <PrimaryRow />
-                <PrimaryRow skill="listening" />
+                <PrimaryRow skill="speaking" />
               </div>
             ),
           },

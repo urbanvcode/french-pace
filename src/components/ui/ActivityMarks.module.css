@@ -34,7 +34,7 @@
   stroke-dasharray: 0.06 0.065;
 }
 .arc {
-  stroke: var(--ink);
+  stroke: currentColor;
   stroke-linecap: round;
 }
 .paused {

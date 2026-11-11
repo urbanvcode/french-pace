@@ -312,6 +312,12 @@
   background: color-mix(in srgb, var(--icon-tint) 21%, var(--surface-card));
   color: var(--icon-ink);
 }
+/* A mark inside (the shelf's drawings, the tutor's bubble, the queue's ring) takes the button's tint
+ * and drops a disc of its own. */
+:global([data-icon-look]) .control.icon > span {
+  background: transparent;
+  color: inherit;
+}
 /* Hover: the icon grows a little, as in the compact menu. Press: the circle gives. */
 :global([data-icon-look]) .control.icon:hover:not(:disabled) > svg,
 :global([data-icon-look]) .control.icon:hover:not(:disabled) > span {
@@ -350,8 +356,10 @@
 :global([data-icon-look]) .control.icon:disabled {
   opacity: 0.4;
 }
-/* Dark: said again, as the legacy rules above win otherwise. */
+/* Dark: said again, as the legacy rules above win otherwise. The ink is light there, so the icon
+ * leans further toward it to stay readable on its dark circle. */
 :global(html[data-theme="dark"] [data-icon-look]) .control.icon {
+  --icon-ink: color-mix(in srgb, var(--icon-tint) 62%, var(--ink));
   color: var(--icon-ink) !important;
 }
 :global(html[data-theme="dark"] [data-icon-look="tinted"]) .control.icon {

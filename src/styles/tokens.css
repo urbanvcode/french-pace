@@ -509,6 +509,8 @@ html[data-theme="dark"] {
 }
 
 
+/* In dark the flag's bright blue, as the menu takes, so a line icon holds its contrast. */
+html[data-theme="dark"] { --screen-tint: var(--flag-1-bright); }
 /* A competence's screen lends its colour to the round icon buttons on it (icons pass, 11 Nov). */
 :root:has(.page-wash[data-skill="listening"]) { --screen-tint: var(--skill-listening); }
 :root:has(.page-wash[data-skill="speaking"]) { --screen-tint: var(--skill-speaking); }
