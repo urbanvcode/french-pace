@@ -10,6 +10,8 @@ import {
   type LabRun,
 } from "../../src/lib/audio-lab";
 import { listeningWav } from "../../src/lib/server/listening-audio";
+import { expectConformance } from "./design-conformance";
+import { measureTextContrast, type Reading } from "./text-contrast";
 
 function makeRun(profileId = "edge"): LabRun {
   const profile = labProfiles.find((p) => p.id === profileId)!,
@@ -659,3 +661,127 @@ test("French voice library browses both genders and pages, previews existing aud
   );
   expect(state.requests).toHaveLength(0);
 });
+
+/**
+ * 12.10b, the lab on the design language: every state through the shared conformance check, text
+ * contrast at 4.5 on the real page, and no sideways scroll from phone to desktop. The ElevenLabs
+ * account, its library and every sample are fakes: nothing paid runs.
+ */
+const SCOPE = ["[data-page=audio-lab]"];
+async function connectedLab(page: Page, theme: string) {
+  await page.addInitScript((theme) => {
+    localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+  }, theme);
+  const state = await setup(page);
+  state.runs[0].pacing = [{ turnIndex: 2, unitIndex: 0, wpm: 255, attempts: 2, review: true }];
+  const voices = [
+    { id: "femaleFr", name: "Aurore", gender: "female", language: "fr", accent: "parisian", preview: "/api/audio-lab/audio/preview" },
+    { id: "femaleFr2", name: "Camille", gender: "female", language: "fr", accent: "standard", preview: "/api/audio-lab/audio/preview" },
+    { id: "maleFr", name: "Steve", gender: "male", language: "fr", accent: "canadian", preview: "/api/audio-lab/audio/preview" },
+  ];
+  await page.route("**/api/audio-lab/elevenlabs", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          json: { estimatedCredits: 400, characters: 400, remaining: 12800, inputs: [{ text: "Parfait.", voiceId: "femaleFr" }], cues: [{ turn: 0, reason: "Une demande simple, ton posé." }] },
+        })
+      : route.fulfill({
+          json: { configured: true, remaining: 12800, models: [{ id: "eleven_v4", name: "Eleven v4", rate: 1 }], voices },
+        }),
+  );
+  await page.route("**/api/audio-lab/elevenlabs/voices?*", (route) =>
+    route.fulfill({
+      json: {
+        hasMore: true,
+        total: 40,
+        voices: [
+          { id: "lib1", name: "Margaux", gender: "female", language: "fr", accent: "belgian", description: "A warm, calm narrator.", preview: "/api/audio-lab/audio/preview" },
+          { id: "lib2", name: "Paul", gender: "male", language: "fr", accent: "standard", description: "A deep, steady voice.", preview: "/api/audio-lab/audio/preview" },
+        ],
+      },
+    }),
+  );
+  await page.goto("/settings/audio-lab");
+  await expect(page.getByText("12 800 crédits disponibles", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Votre évaluation à l’écoute" })).toBeVisible();
+  return state;
+}
+const report = (readings: Reading[]) => {
+  expect(readings.length, "text was found to measure").toBeGreaterThanOrEqual(20);
+  expect(readings.filter((r) => r.ratio < 4.5), "text below 4.5").toEqual([]);
+};
+
+for (const theme of ["light", "dark"]) {
+  test(`the lab is on the design language in every state: ${theme}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    page.setDefaultTimeout(15_000);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await connectedLab(page, theme);
+    await expectConformance(page, SCOPE, [
+      { name: "connected, one sample" },
+      {
+        name: "voice library",
+        open: async (p) => {
+          await p.getByRole("button", { name: "Parcourir les voix pour Léa", exact: true }).click();
+          await expect(p.getByText("Margaux", { exact: true })).toBeVisible();
+        },
+        close: async (p) => void (await p.getByRole("button", { name: "Fermer la bibliothèque", exact: true }).click()),
+      },
+      {
+        name: "estimate and text sent",
+        open: async (p) => {
+          await p.getByRole("button", { name: "Estimer les crédits ElevenLabs", exact: true }).click();
+          await p.getByRole("button", { name: "Texte envoyé et balises" }).click();
+        },
+      },
+      {
+        name: "plan of interpretation",
+        open: async (p) => {
+          await p
+            .getByRole("button")
+            .filter({ has: p.getByText("De la bibliothèque au cinéma", { exact: true }) })
+            .click();
+          await p.getByRole("button", { name: "Afficher le plan d’interprétation", exact: true }).click();
+        },
+      },
+      {
+        name: "a sample playing",
+        open: async (p) => {
+          await p.getByRole("button", { name: "Écouter l’échantillon 1", exact: true }).click();
+          await expect(p.getByRole("button", { name: "Pause de l’échantillon", exact: true })).toBeVisible();
+        },
+        close: async (p) => void (await p.getByRole("button", { name: "Pause de l’échantillon", exact: true }).click()),
+      },
+      {
+        name: "not connected",
+        open: async (p) => {
+          await p.route("**/api/audio-lab/elevenlabs", (route) => route.fulfill({ json: { configured: false } }));
+          await p.getByRole("button", { name: "Vérifier ElevenLabs", exact: true }).click();
+          await expect(p.getByRole("textbox", { name: "Clé API ElevenLabs", exact: true })).toBeVisible();
+        },
+      },
+    ]);
+  });
+
+  test(`text reads at 4.5 or more, in every part: ${theme}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 5600 });
+    await connectedLab(page, theme);
+    await page.waitForTimeout(1200);
+    report(await measureTextContrast(page, SCOPE));
+    await page.getByRole("button", { name: "Parcourir les voix pour Léa", exact: true }).click();
+    await expect(page.getByText("Margaux", { exact: true })).toBeVisible();
+    await page.waitForTimeout(800);
+    report(await measureTextContrast(page, SCOPE));
+  });
+
+  test(`no sideways scroll from phone to desktop: ${theme}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await connectedLab(page, theme);
+    for (const width of [1440, 1024, 768, 664, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), { message: `${width}` })
+        .toBe(true);
+    }
+  });
+}
