@@ -113,7 +113,7 @@ export default function LabPractice({
           <AiIcon size={iconSize.xl} />
         </span>
         <div>
-          <small>RÉUTILISER CE QUE VOUS AVEZ COMPRIS</small>
+          <small>Réutiliser ce que vous avez compris</small>
           <h2 id="lab-practice-title">
             Une nouvelle situation, le même savoir-faire.
           </h2>
@@ -161,6 +161,7 @@ export default function LabPractice({
             type="submit"
             variant="primary"
             size="comfortable"
+            className={s.quietAction}
             disabled={busy || !ready}
             icon={
               busy ? (

@@ -189,11 +189,11 @@ test("catalogue/custom lessons open in the Studio and refresh without regenerati
   try {
     await page.goto("/grammar");
     await page
-      .getByRole("textbox", { name: "Sujet de la leçon", exact: true })
+      .getByRole("searchbox", { name: "Votre sujet", exact: true })
       .fill("Les mots utiles pour mon projet");
     await page
-      .getByRole("group", { name: "Niveau de la leçon", exact: true })
-      .getByRole("button", { name: "A2", exact: true })
+      .getByRole("tablist", { name: "Votre niveau", exact: true })
+      .getByRole("tab", { name: "A2", exact: true })
       .click();
     await page
       .getByRole("button", { name: "Créer ma leçon", exact: true })
@@ -201,9 +201,7 @@ test("catalogue/custom lessons open in the Studio and refresh without regenerati
     await expect(
       page.getByRole("alert").filter({ hasText: "Leçon non créée" }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "Votre espace grammaire.",
-    );
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grammaire");
     await page
       .getByRole("button", { name: "Créer ma leçon", exact: true })
       .click();
@@ -215,7 +213,8 @@ test("catalogue/custom lessons open in the Studio and refresh without regenerati
       "Leçon personnalisée test",
     );
     expect(calls).toBe(2);
-    await page.getByRole("button", { name: /Exercices/ }).click();
+    // Apprendre and Exercices are the shared mode switch (tabs) since 12.11.
+    await page.getByRole("tab", { name: /Exercices/ }).click();
     await expect(answerRows(page).first()).toBeVisible();
     await expect(
       page.getByRole("group", { name: "Format des exercices", exact: true }),

@@ -14,6 +14,7 @@ import { db } from "@/lib/db";
 import { generatedGrammarSchema } from "@/lib/generated-content";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import GrammarViewTracker from "@/components/grammar/GrammarViewTracker";
+import OldLessonNotice from "@/components/grammar/OldLessonNotice";
 import GrammarPracticeStudio, {
   type GrammarExerciseHistoryItem,
 } from "@/components/grammar/GrammarPracticeStudio";
@@ -226,11 +227,7 @@ export default async function GrammarLesson({
       data-lesson-type={unit.lessonType}
     >
       <GrammarViewTracker lessonId={id} />
-      <Link
-        href={`/grammar?create=1&topic=${encodeURIComponent(unit.titleFrench)}&level=${unit.level}`}
-      >
-        Recréer cette leçon au nouveau format
-      </Link>
+      <OldLessonNotice id={id} title={unit.titleFrench} level={unit.level} />
       <Link
         href="/grammar"
         className="grammar-v3-back app-tooltip-trigger"
