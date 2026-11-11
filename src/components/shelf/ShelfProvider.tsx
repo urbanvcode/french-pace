@@ -106,10 +106,9 @@ export default function ShelfProvider({ children }: { children: ReactNode }) {
             data-floating-whole
             data-place={place}
             data-form="icons"
-            data-icon-look="tinted"
           >
             <div ref={slot.tools} className={s.slot} data-slot="tools" />
-            {/* Each mark is its own tinted circle, as in the compact menu (icons pass, 11 Nov). */}
+            {/* Each mark is its own round button, white by default (icons pass, 11 Nov). */}
             <div role="group" aria-label="Travaux et lecture" className={s.capsule}>
               <div ref={slot.sound} className={s.slot} data-slot="sound" />
               <div ref={slot.job} className={s.slot} data-slot="job" />

@@ -34,9 +34,9 @@ const prepare = (page: Page, theme: string) =>
     localStorage.setItem("frenchprep:mark-look", "lottie");
   }, theme);
 
-// Icons pass (11 Nov): each mark of the row is its own soft tinted circle, as in the compact menu.
+// Icons pass (11 Nov): each mark of the row is its own white circle, its mark in a flag colour.
 for (const theme of ["light", "dark"])
-  test(`${theme}: every mark of the row is a tinted circle of one size`, async ({ page }) => {
+  test(`${theme}: every mark of the row is a white circle of one size`, async ({ page }) => {
     await seedJob();
     await prepare(page, theme);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -49,6 +49,7 @@ for (const theme of ["light", "dark"])
         return {
           size: `${own.width} ${own.height}`,
           fill: own.backgroundColor,
+          ink: own.color,
           round: own.borderTopLeftRadius,
           shadow: own.boxShadow !== "none",
         };
@@ -58,11 +59,12 @@ for (const theme of ["light", "dark"])
     expect(marks).toHaveLength(5);
     expect(new Set(marks.map((mark) => mark.size)).size, JSON.stringify(marks)).toBe(1);
     for (const mark of marks) {
-      expect(mark.fill, "a soft circle, not see-through").not.toBe("rgba(0, 0, 0, 0)");
+      expect(mark.fill, "a circle, not see-through").not.toBe("rgba(0, 0, 0, 0)");
       expect(mark.shadow).toBe(true);
     }
-    // The flag's two colours take turns: not every circle is the same tint.
-    expect(new Set(marks.map((mark) => mark.fill)).size).toBeGreaterThan(1);
+    // One white for all; the flag's two colours take turns in the marks.
+    expect(new Set(marks.map((mark) => mark.fill)).size).toBe(1);
+    expect(new Set(marks.map((mark) => mark.ink)).size).toBeGreaterThan(1);
     await expect(page.locator("[data-shelf] .material-liquid")).toHaveCount(0);
   });
 

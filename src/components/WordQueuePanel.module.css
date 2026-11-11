@@ -78,8 +78,8 @@
 .count {
   display: none;
 }
-/* On the shelf: the queue's own tinted circle in the flag's second colour, like the other marks
- * (icons pass, 11 Nov); its mark is drawn in that tint and grows a little on hover. */
+/* On the shelf: the queue's own white circle, like the other marks, its mark drawn in the flag's
+ * second colour (icons pass, 11 Nov); it grows a little on hover. */
 :global([data-shelf][data-form="icons"]) .summary {
   --mark-perles-room: var(--control-capsule-icon);
   --summary-tint: var(--tint-flag-b);
@@ -89,22 +89,24 @@
   height: var(--control-capsule-icon);
   min-height: 0;
   padding: 0;
+  border: 1px solid var(--line);
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--summary-tint) 13%, var(--surface-card));
+  background: var(--paper);
   box-shadow: var(--shadow-control);
   color: color-mix(in srgb, var(--summary-tint) 78%, var(--ink));
 }
 :global([data-shelf][data-form="icons"]) .summary:hover,
 :global([data-shelf][data-form="icons"]) .summary[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--summary-tint) 22%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--summary-tint) 30%, var(--line));
+  background: color-mix(in srgb, var(--summary-tint) 7%, var(--paper));
 }
 :global(html[data-theme="dark"] [data-shelf][data-form="icons"]) .summary {
-  background: color-mix(in srgb, var(--summary-tint) 18%, var(--surface-card));
+  background: var(--paper);
   color: color-mix(in srgb, var(--summary-tint) 62%, var(--ink));
 }
 :global(html[data-theme="dark"] [data-shelf][data-form="icons"]) .summary:hover,
 :global(html[data-theme="dark"] [data-shelf][data-form="icons"]) .summary[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--summary-tint) 28%, var(--surface-card));
+  background: color-mix(in srgb, var(--summary-tint) 12%, var(--paper));
 }
 :global([data-shelf][data-form="icons"]) .summary > :global([data-job-mark]) {
   background: transparent;

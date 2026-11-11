@@ -46,12 +46,13 @@
   place-items: center;
   width: var(--control-row-h);
   height: var(--control-row-h);
+  border: 1px solid var(--line);
   border-radius: var(--r-circle);
-  background: color-mix(in srgb, var(--control-tint) 13%, var(--surface-card));
+  background: var(--paper);
   color: color-mix(in srgb, var(--control-tint) 78%, var(--ink));
 }
 :global(html[data-theme="dark"]) .portrait {
-  background: color-mix(in srgb, var(--control-tint) 18%, var(--surface-card));
+  background: var(--paper);
   color: color-mix(in srgb, var(--control-tint) 62%, var(--ink));
 }
 .portrait > :global(.shelf-mark) {

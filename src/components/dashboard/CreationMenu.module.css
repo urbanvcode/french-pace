@@ -14,6 +14,8 @@
   max-width: calc(100vw - var(--space-6));
   padding: var(--space-2);
   border-radius: var(--r-lg);
+  /* Solid: the header's fade-in is a backdrop root, so no blur reaches the cards it opens over. */
+  background: var(--surface-card);
   color: var(--ink);
 }
 .kicker {
