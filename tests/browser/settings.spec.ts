@@ -129,7 +129,6 @@ test("every setting survives a reload", async ({ page }) => {
   const display = page.locator("[data-appearance-display]");
   await display.getByRole("tab", { name: "Sombre" }).click();
   await display.getByRole("button", { name: "Océan" }).click();
-  await flip(page, /Couleurs en mouvement/);
   await page.getByRole("tab", { name: "Classique" }).click();
   await flip(page, "Verre qui courbe le fond");
   await page.locator("[data-menu-layout-setting]").getByRole("tab", { name: "Droite" }).click();
@@ -139,7 +138,8 @@ test("every setting survives a reload", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
   await expect(display.getByRole("button", { name: "Océan" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("switch", { name: /Couleurs en mouvement/ })).not.toBeChecked();
+  // 12.19: the word card's moving colours were removed at the user's request, and their switch with them.
+  await expect(page.getByRole("switch", { name: /Couleurs en mouvement/ })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Classique" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("switch", { name: "Verre qui courbe le fond" })).not.toBeChecked();
   await expect(page.locator("[data-menu-layout-setting]").getByRole("tab", { name: "Droite" })).toHaveAttribute("aria-selected", "true");

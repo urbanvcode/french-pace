@@ -174,6 +174,8 @@ import {
   Zap,
   TextSearch,
   IdCard,
+  Equal,
+  ArrowLeftRight,
 } from "lucide-react";
 
 export {
@@ -635,3 +637,6 @@ export const ReplyChoiceIcon = Reply;
 export const CheckMeaningIcon = ScanSearch;
 export const InSentenceIcon = TextSearch;
 export const WordCardIcon = IdCard;
+/** A word's relations on its card: words of close meaning, of opposite meaning. */
+export const SynonymIcon = Equal;
+export const AntonymIcon = ArrowLeftRight;

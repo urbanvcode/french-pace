@@ -1,75 +1,189 @@
+/* The full word card's « Exemples » and « Relations » tabs (12.19). Part of the card: no boxes inside
+ * it, sections parted by hairlines, one type scale, words to explore as pills, each section named
+ * by its coloured mark. */
+.tab {
+  display: grid;
+  gap: var(--space-4);
+}
+.tab.relations {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--space-5);
   margin: 0;
 }
-.tab {
-  display: grid;
-  gap: 18px;
-}
-/* Keep the new layout independent of the old expanded relation-block grid. */
-.tab.relations {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  align-content: start;
-}
 .relations .grid {
-  gap: 14px;
   align-items: start;
 }
-.relations .intro {
-  padding: 12px 16px;
-  border-radius: 14px;
+
+/* What the tab offers: a short heading, no tile. */
+.intro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
 }
-.relations .intro h3 {
-  font-size: 17px;
+.heroIcon {
+  display: none;
 }
-.relations .heroIcon {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+.intro h3 {
+  margin: var(--space-1) 0;
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 650;
+  line-height: 1.35;
 }
-.relations .card {
-  padding: 16px;
-  border-radius: 15px;
+.intro p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.6;
 }
-.relations .heading {
-  gap: 10px;
-  margin-bottom: 12px;
+
+/* Exemples: a numbered list, each sentence leading, its tools beside its number. */
+/* One column, as before: each sentence reads across the card. */
+.examples {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
-.relations .heading h3 {
-  font-size: 15px;
+.example {
+  min-width: 0;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
 }
-.relations .icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+.exampleTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
 }
-.relations .entries {
-  gap: 8px;
+.exampleTop small {
+  flex: 1;
+  font-size: var(--type-xs);
 }
-.relations .entry {
+.number {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--word-action-examples) 13%, var(--surface-card));
+  color: var(--word-action-examples);
+  font-size: var(--type-xxs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.exampleBody {
+  min-width: 0;
+}
+.sentence {
+  margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-lg);
+  line-height: 1.65;
+}
+.translation {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.translationToggle {
+  cursor: pointer;
+  list-style: none;
+}
+.translationToggle::-webkit-details-marker {
+  display: none;
+}
+.translation p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* Relations: one category at a time, named by its mark. */
+.card {
+  min-width: 0;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+.heading small {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.icon {
+  flex: none;
+}
+.entries {
+  display: grid;
+  gap: 0;
+}
+.entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 10px;
-  padding: 9px 11px;
-  border-radius: 10px;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
 }
-.relations .term {
+.term {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   grid-column: 1 / -1;
 }
-.relations .entry .english {
-  margin: 0;
+.term button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 650;
+  transition: color var(--motion-fast) var(--motion-ease);
 }
-.relations .entry p {
-  font-size: 12px;
+.term button:is(:hover, :focus-visible) {
+  color: var(--word-action-card);
+}
+.term span {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.english {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.distinction {
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+  font-size: var(--type-sm);
   line-height: 1.55;
 }
-.relations .term button {
-  font-size: 14px;
+.empty {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
 }
+/* « Nuance d’usage »: a round info button; the note unfolds under the entry. */
 .nuance {
   margin: 0;
   padding: 0;
@@ -78,530 +192,90 @@
   grid-column: 1 / -1;
 }
 .nuance summary {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  border-radius: var(--r-circle);
+  color: var(--ink-muted);
+  list-style: none;
   cursor: pointer;
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 600;
+  transition: background var(--motion-fast) var(--motion-ease);
 }
-.nuance[open] summary {
-  margin-bottom: 6px;
-}
-.relations .tags {
-  padding: 10px 14px;
-  gap: 9px;
-}
-.relations :global(.relation-chip-btn) {
-  padding: 7px 9px;
-  font-size: 11px;
-}
-.compactModal:not(:global(.lexical-modal-expanded)) :global(.lexical-head) {
-  padding: 16px 22px 12px;
-}
-.compactModal:not(:global(.lexical-modal-expanded)) :global(.lexical-title) {
-  margin-top: 8px;
-}
-.compactModal:not(:global(.lexical-modal-expanded))
-  :global(.lexical-title-copy h2) {
-  font-size: 32px;
-}
-.compactModal:not(:global(.lexical-modal-expanded))
-  :global(.word-family-switcher) {
-  margin-top: 10px;
-}
-.compactModal:not(:global(.lexical-modal-expanded)) :global(.lexical-content) {
-  padding: 16px 22px;
-}
-.compactModal:not(:global(.lexical-modal-expanded)) .intro {
+.nuance summary::-webkit-details-marker {
   display: none;
 }
-@container expanded-word-card (min-width: 1100px) {
-  .relations .entries {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-  .relations {
-    max-width: 1500px;
-    margin-inline: auto;
-  }
-}
-.intro {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--soft);
-}
-.heroIcon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  background: var(--paper);
-  color: var(--green);
-  flex-shrink: 0;
-}
-.intro h3 {
-  margin: 3px 0 4px;
-  font-size: 19px;
+.nuance summary:is(:hover, :focus-visible),
+.nuance[open] summary {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--ink);
-  line-height: 1.4;
 }
-.intro p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
+.nuance[open] .distinction {
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
 }
-.examples {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.example {
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 18px;
-  background: var(--paper);
-  min-width: 0;
-}
-.exampleTop {
+
+/* Words to explore, and the card's themes: pills. */
+.card :global(.relation-chips-list),
+.tags :global(.relation-chips-list) {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 15px;
-  color: var(--muted);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
-.exampleTop small {
-  flex: 1;
-  font-size: 11px;
-}
-.number {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  background: var(--soft);
-  color: var(--green);
-  border-radius: 9px;
-  font-size: 11px;
-  font-weight: 700;
-}
-.sentence {
-  margin: 0;
-  font-family: inherit;
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 1.8;
-}
-.translation {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.translationToggle {
+.card :global(.relation-chip-btn),
+.tags :global(.relation-chip-btn) {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 550;
+  transition: background var(--motion-fast) var(--motion-ease);
 }
-.translationToggle::-webkit-details-marker {
-  display: none;
+.card :global(.relation-chip-btn) > svg,
+.tags :global(.relation-chip-btn) > svg {
+  color: var(--word-action-card);
 }
-.translation p {
-  margin: 10px 0 0;
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.65;
+.card :global(.relation-chip-btn):is(:hover, :focus-visible),
+.tags :global(.relation-chip-btn):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--word-action-card) 12%, transparent);
+}
+.card :global(.relation-chip-btn) small {
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
 }
 .tags {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 .tags > span {
   display: inline-flex;
-  gap: 7px;
   align-items: center;
-  color: var(--muted);
-  font-size: 12px;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
 }
-.tags > div {
-  flex: 1;
+
+/* The card a little tighter while Relations is open, unless it is enlarged. */
+.compactModal:not(:global(.lexical-modal-expanded)) .intro {
+  display: none;
 }
-.card :global(.relation-chips-list) {
-  margin-top: 0;
+
+@container expanded-word-card (min-width: 1100px) {
+  .relations .entries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-6);
+  }
 }
-.card :global(.relation-chip-btn) {
-  background: var(--bg);
-  border-color: var(--line);
-  font-size: 12px;
-  padding: 9px 11px;
-}
-.card {
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--paper);
-}
-.heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  background: var(--soft);
-  color: var(--green);
-}
-.heading h3 {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.4;
-}
-.heading small {
-  color: var(--muted);
-}
-.entries {
-  display: grid;
-  gap: 12px;
-}
-.entry {
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-}
-.entry p {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.65;
-}
-.term {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.term button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  font-weight: 650;
-  text-align: left;
-}
-.term button:hover {
-  text-decoration: underline;
-}
-.term span {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--soft);
-  color: var(--muted);
-  font-size: 11px;
-}
-.english {
-  color: var(--muted);
-}
-.distinction {
-  color: var(--ink);
-}
-.empty {
-  margin: 0;
-  padding: 15px;
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.7;
-}
-@media (max-width: 650px) {
-  .grid,
-  .examples {
+@container expanded-word-card (max-width: 760px) {
+  .grid {
     grid-template-columns: 1fr;
-  }
-  .card {
-    padding: 16px;
-  }
-  .intro {
-    padding: 15px;
-    align-items: flex-start;
-  }
-  .intro h3 {
-    font-size: 17px;
-  }
-}
-/* Production layouts share the same semantic components and callbacks. */
-:global(html body .word-card-modern) .intro {
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0;
-  padding: 0;
-  gap: 0;
-}
-:global(html body .word-card-modern) .intro .heroIcon {
-  display: none;
-}
-:global(html body .word-card-modern) .intro .eyebrow {
-  color: var(--muted);
-  font-weight: 400;
-}
-:global(html body .word-card-modern) .intro h3 {
-  color: var(--ink);
-  font-size: 23px;
-  font-weight: 400;
-  letter-spacing: -0.025em;
-}
-:global(html body .word-card-modern) .intro p {
-  color: var(--muted) !important;
-  font-size: 12px;
-}
-:global(html body .word-card-modern) .examples {
-  display: grid;
-  grid-template-columns: 1fr !important;
-  gap: 0;
-}
-:global(html body .word-card-modern) .example {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  column-gap: 12px;
-  padding: 20px 0;
-  position: relative;
-  border: 0 !important;
-  border-bottom: 1px solid var(--line) !important;
-  border-radius: 0;
-  background: transparent !important;
-  box-shadow: none;
-}
-:global(html body .word-card-modern) .exampleTop {
-  display: contents;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-:global(html body .word-card-modern) .exampleTop > small {
-  display: none;
-}
-:global(html body .word-card-modern) .number {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  padding: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
-  width: auto;
-  height: auto;
-}
-:global(html body .word-card-modern) .exampleBody {
-  grid-column: 2;
-  grid-row: 1;
-  padding: 0;
-  min-width: 0;
-}
-:global(html body .word-card-modern) .sentence {
-  color: var(--ink);
-  font-size: 19px;
-  font-weight: 400;
-  line-height: 1.8;
-  margin: 0;
-}
-:global(html body .word-card-modern) .relations .intro {
-  display: none;
-}
-:global(html body .word-card-modern) .relations .heading {
-  border: 0;
-  margin-bottom: 12px;
-}
-:global(html body .word-card-modern) .relations .heading h3 {
-  font-weight: 400;
-  font-size: 21px;
-  color: var(--ink);
-}
-:global(html body .word-card-modern) .relations .icon {
-  background: var(--soft);
-  color: var(--muted);
-}
-:global(html body .word-card-modern) .relations .entries {
-  display: grid;
-  grid-template-columns: 1fr !important;
-  gap: 0;
-}
-:global(html body .word-card-modern) .relations .entry {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 7px 14px;
-  padding: 18px 0;
-  border: 0 !important;
-  border-bottom: 1px solid var(--line) !important;
-  background: transparent !important;
-  border-radius: 0;
-}
-:global(html body .word-card-modern) .relations .term {
-  grid-column: 1;
-}
-:global(html body .word-card-modern) .relations .term button {
-  color: var(--ink) !important;
-  font-size: 22px;
-  font-weight: 400;
-}
-:global(html body .word-card-modern) .relations .term > span {
-  color: var(--muted);
-  font-size: 10px;
-  background: var(--soft);
-}
-:global(html body .word-card-modern) .relations .entry .english {
-  grid-column: 1;
-  color: var(--muted) !important;
-  font-size: 12px;
-}
-:global(html body .word-card-modern) .relations .nuance {
-  grid-column: 2;
-  grid-row: 1/3;
-  max-width: 300px;
-}
-:global(html body .word-card-modern) .relations .nuance[open] {
-  grid-column: 1/-1;
-  grid-row: auto;
-  background: var(--soft);
-  border-radius: 12px;
-  padding: 12px;
-  max-width: none;
-}
-:global(html body .word-card-modern) .relations .nuance summary {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
-}
-:global(html body .word-card-modern) .relations .tags {
-  border: 0;
-  background: transparent;
-  border-radius: 0;
-  padding: 14px 0 0;
-}
-@media (max-width: 650px) {
-  :global(html body .word-card-modern) .example {
-    grid-template-columns: 22px minmax(0, 1fr);
-    gap: 8px;
-  }
-  :global(html body .word-card-modern) .sentence {
-    font-size: 16px;
-  }
-}
-/* Term, grammar and explanation now belong to one aligned relation row. */
-:global(html body .word-card-modern) .relations .entry {
-  grid-template-columns: minmax(0, 1fr) 36px;
-  gap: 4px 16px;
-  align-items: start;
-}
-:global(html body .word-card-modern) .relations .term {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start !important;
-  gap: 10px;
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-}
-:global(html body .word-card-modern) .relations .term > span {
-  margin: 0;
-  flex: none;
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--muted) !important;
-  background: transparent !important;
-  border: 0;
-  padding: 0;
-}
-:global(html body .word-card-modern) .relations .term > span::before {
-  content: "·";
-  padding-right: 8px;
-  color: var(--muted);
-}
-:global(html body .word-card-modern) .relations .entry .english {
-  grid-column: 1;
-  grid-row: 2;
-  margin: 0;
-}
-:global(html body .word-card-modern) .relations .nuance {
-  grid-column: 2;
-  grid-row: 1/3;
-  align-self: center;
-  max-width: none;
-}
-:global(html body .word-card-modern) .relations .nuance summary {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  border: 0;
-  border-radius: 10px;
-  background: var(--soft);
-  color: var(--muted);
-}
-:global(html body .word-card-modern)
-  .relations
-  .nuance
-  summary::-webkit-details-marker {
-  display: none;
-}
-:global(html body .word-card-modern) .relations .nuance[open] {
-  grid-column: 1/-1;
-  grid-row: 3;
-  padding: 12px;
-  background: var(--soft);
-  border-radius: 12px;
-  animation: relation-note-in 0.2s ease-out;
-}
-:global(html body .word-card-modern) .relations .nuance[open] summary {
-  float: right;
-  margin: 0 0 5px 12px;
-}
-:global(html body .word-card-modern) .relations .nuance[open] p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.7;
-}
-@keyframes relation-note-in {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  :global(html body .word-card-modern) .relations .nuance[open] {
-    animation: none;
   }
 }

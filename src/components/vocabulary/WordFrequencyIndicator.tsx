@@ -112,7 +112,7 @@ export default function WordFrequencyIndicator({
           >
             <X size={15} />
           </button>
-          <span className="word-frequency-caption">FRÉQUENCE D’USAGE</span>
+          <span className="word-frequency-caption">Fréquence d’usage</span>
           <strong>{source}</strong>
           <p>
             {rank

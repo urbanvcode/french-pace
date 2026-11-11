@@ -135,7 +135,7 @@ export default function WordSentences({
               <span className={styles.number}>
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <span className={styles.cardLabel}>EN CONTEXTE</span>
+              <span className={styles.cardLabel}>En contexte</span>
               <button
                 type="button"
                 className={styles.audio}
@@ -165,7 +165,7 @@ export default function WordSentences({
             <div className={styles.note}>
               <Lightbulb size={17} />
               <div>
-                <span>LE DÉTAIL À RETENIR</span>
+                <span>Le détail à retenir</span>
                 <p lang="fr">{item.noteFrench}</p>
               </div>
             </div>

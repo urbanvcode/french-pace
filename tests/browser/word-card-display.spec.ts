@@ -70,7 +70,7 @@ test("expanded tabs use the available width and adapt their columns", async ({
         expect(layout.overflow).toBe(false);
       }
       await dialog
-        .getByRole("button", { name: "Formats interactifs", exact: true })
+        .getByRole("tab", { name: "Formats interactifs", exact: true })
         .click();
       const setup = dialog.getByRole("region", {
         name: "Préparer votre exercice",
@@ -86,7 +86,7 @@ test("expanded tabs use the available width and adapt their columns", async ({
         ),
       ).toBe(true);
       await dialog
-        .getByRole("button", {
+        .getByRole("tab", {
           name: "Atelier de phrase (Correction IA)",
           exact: true,
         })
@@ -170,8 +170,15 @@ test("word cards highlight verb forms and open at their normal size", async ({
     });
     await expect(expand).toHaveAttribute("aria-pressed", "false");
     expect(
+      // 12.19: the tools sit in one capsule and the round close follows it, last in the head.
       await expand.evaluate((button) =>
-        button.nextElementSibling?.getAttribute("aria-label"),
+        [
+          ...(button
+            .closest(".lexical-head-actions")
+            ?.querySelectorAll("button[aria-label]") || []),
+        ]
+          .at(-1)
+          ?.getAttribute("aria-label"),
       ),
     ).toBe("Fermer la fiche");
     await expand.click();

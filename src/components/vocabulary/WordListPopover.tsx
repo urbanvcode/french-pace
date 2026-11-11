@@ -43,7 +43,7 @@ export default function WordListPopover({
     <div
       ref={ref}
       popover="manual"
-      className="lexical-list-menu word-list-floating"
+      className="lexical-list-menu word-list-floating material-popover"
       id="lexical-word-list-picker"
       role="dialog"
       aria-label={`Listes pour ${word}`}

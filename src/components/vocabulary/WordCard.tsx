@@ -46,7 +46,12 @@ import {
   XCircle,
 } from "lucide-react";
 import { AddIcon, AiIcon, BackIcon, CloseIcon, CopyIcon, CorrectIcon, DeleteIcon, HintIcon, ListenIcon, LoadingIcon, MinimizeIcon, RestartIcon, iconSize } from "@/components/ui/icons";
-import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import ControlButton, {
+  ControlGroup,
+  ControlLink,
+} from "@/components/ui/ControlButton";
+import Chip from "@/components/ui/Chip";
+import Tabs from "@/components/ui/Tabs";
 import Badge from "@/components/ui/Badge";
 import AnimatedWord from "@/components/ui/AnimatedWord";
 import SoundBars from "@/components/ui/SoundBars";
@@ -54,10 +59,36 @@ import IconMark from "@/components/ui/IconMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { wordActionTone, wordStatusTone } from "@/lib/word-action-tones";
 import {
+  CancelIcon,
+  ConfirmIcon,
+  EditIcon,
+  ActivityIcon,
+  AskQuizIcon,
+  SelectedIcon,
+  AntonymIcon,
+  SynonymIcon,
+  ExpressionIcon,
+  LinkIcon,
+  WordIcon,
+  AskPracticeIcon,
+  DifficultyIcon,
+  EasyIcon,
+  ExpandIcon,
   FavoriteIcon,
+  HardIcon,
   InSentenceIcon,
+  InfoIcon,
   KeywordIcon,
+  LessonIcon,
+  ListIcon,
   MoreIcon,
+  PhrasesIcon,
+  RevisionIcon,
+  SaveWordIcon,
+  TableIcon,
+  TranslateIcon,
+  TrapIcon,
+  WordFamilyIcon,
   learningStatusIcons,
 } from "@/components/ui/icons";
 import WordQuiz from "./WordQuiz";
@@ -71,7 +102,8 @@ import { frequencyRank } from "@/lib/frequency";
 import WordFrequencyIndicator from "./WordFrequencyIndicator";
 import { useWordCardResize } from "./useWordCardResize";
 import "./WordCardRefresh.css";
-import WordCardAura from "./WordCardAura";
+import listStyles from "./WordLists.module.css";
+import TextField from "@/components/ui/TextField";
 import WordListPopover from "./WordListPopover";
 import { PronunciationText } from "./PronunciationToggle";
 import type { WordDetails } from "@/lib/vocabulary";
@@ -1436,12 +1468,12 @@ export default function WordCard({
     }
   }
 
-  const tabs: [Tab, string, typeof BookOpenText][] = [
-    ["meaning", "Sens", BookOpenText],
-    ["examples", "Exemples", Languages],
-    ["relations", "Relations", Network],
-    ["forms", isVerb ? "Conjugaison" : "Grammaire", Table2],
-    ["practice", "Pratiquer", AiIcon],
+  const tabs: [Tab, string, typeof LessonIcon][] = [
+    ["meaning", "Sens", LessonIcon],
+    ["examples", "Exemples", PhrasesIcon],
+    ["relations", "Relations", WordFamilyIcon],
+    ["forms", isVerb ? "Conjugaison" : "Grammaire", TableIcon],
+    ["practice", "Pratiquer", AskPracticeIcon],
   ];
 
   const tileStatus =
@@ -1659,11 +1691,11 @@ export default function WordCard({
       )}
 
       {open && (
-        <div className="word-modal-backdrop" onMouseDown={closeModal}>
+        <div className="word-modal-backdrop material-scrim" onMouseDown={closeModal}>
           <section
             ref={cardResize.ref}
             style={cardResize.style}
-            className={`lexical-modal word-card-modern material-frost${expanded ? " lexical-modal-expanded" : ""}${tab === "relations" ? ` ${relationsStyle.compactModal}` : ""}`}
+            className={`lexical-modal word-card-modern material-popover${expanded ? " lexical-modal-expanded" : ""}${tab === "relations" ? ` ${relationsStyle.compactModal}` : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="lexical-word-title"
@@ -1671,22 +1703,22 @@ export default function WordCard({
           >
             {cardResize.handles}
             <header className="lexical-head">
-              <WordCardAura />
               <div className="lexical-head-main">
                 {history.length > 0 && (
-                  <button
-                    type="button"
+                  <ControlButton
+                    variant="quiet"
+                    size="comfortable"
                     className="modal-back-btn"
                     onClick={goBackInHistory}
-                    title="Revenir au mot précédent"
+                    tooltip="Revenir au mot précédent"
+                    icon={<BackIcon size={iconSize.md} />}
                   >
-                    <BackIcon size={13} />
                     Retour à « {history[history.length - 1].french} »
-                  </button>
+                  </ControlButton>
                 )}
 
-                <div className="row align-center gap-xs lexical-meta-line">
-                  <span className="badge">{activeWord.cefrLevel}</span>
+                <div className="lexical-meta-line">
+                  <Badge>{activeWord.cefrLevel}</Badge>
 
                   <span className="word-kind">{activeWord.partOfSpeech}</span>
                   <WordFrequencyIndicator
@@ -1698,8 +1730,8 @@ export default function WordCard({
                     <span className="word-register-badge">{d.register}</span>
                   )}
                   {loadingInspect && (
-                    <span className="small muted row align-center gap-xs">
-                      <Loader2 size={12} className="spin text-accent" />
+                    <span className="lexical-loading" role="status">
+                      <LoadingIcon size={iconSize.xs} className="spin" />
                       Chargement de la fiche…
                     </span>
                   )}
@@ -1707,8 +1739,16 @@ export default function WordCard({
 
                 <div className="lexical-title lexical-hero-row">
                   <div className="lexical-title-copy">
-                    <h2 id="lexical-word-title" lang="fr">
-                      {activeHeadword}
+                    <h2
+                      id="lexical-word-title"
+                      lang="fr"
+                      aria-label={activeHeadword}
+                    >
+                      <AnimatedWord
+                        key={activeWord.id}
+                        text={activeHeadword}
+                        lit={playingAudioText === activeWord.french}
+                      />
                     </h2>
                     <div
                       className="lexical-pronunciation"
@@ -1729,7 +1769,12 @@ export default function WordCard({
                   role="group"
                   aria-label="Entrées de la famille de mots"
                 >
-                  <span>Famille de mots</span>
+                  <span className="lexical-row-label">
+                    <IconMark tint={wordActionTone.card} size="bare">
+                      <WordFamilyIcon size={iconSize.sm} />
+                    </IconMark>
+                    Famille de mots
+                  </span>
                   {(rootWord.details?.familyCards?.length
                     ? rootWord.details.familyCards
                     : [
@@ -1739,10 +1784,10 @@ export default function WordCard({
                         },
                       ]
                   ).map((entry) => (
-                    <button
+                    <Chip
                       key={`${entry.french}-${entry.partOfSpeech}`}
-                      type="button"
-                      aria-pressed={
+                      className="word-family-entry"
+                      selected={
                         entry.french === activeWord.french &&
                         entry.partOfSpeech === activeWord.partOfSpeech
                       }
@@ -1762,23 +1807,24 @@ export default function WordCard({
                                 preview.partOfSpeech === entry.partOfSpeech,
                             )?.details.gender,
                       )}
+                      {" "}
                       <small>{entry.partOfSpeech}</small>
-                    </button>
+                    </Chip>
                   ))}
-                  <button
-                    type="button"
+                  <ControlButton
+                    variant="icon"
                     className="word-family-complete"
                     aria-label="Compléter la famille de mots"
-                    title="Générer ensemble les entrées de la famille"
+                    tooltip="Générer ensemble les entrées de la famille"
                     disabled={generatingFamily || loadingInspect}
                     onClick={() => void completeWordFamily()}
                   >
                     {generatingFamily ? (
-                      <Loader2 size={16} className="spin" />
+                      <LoadingIcon size={iconSize.md} className="spin" />
                     ) : (
-                      <AiIcon size={16} />
+                      <AiIcon size={iconSize.md} />
                     )}
-                  </button>
+                  </ControlButton>
                 </div>
 
                 {d?.familyNote &&
@@ -1801,41 +1847,47 @@ export default function WordCard({
                 )}
                 {tags.length > 0 && (
                   <div className="modal-tags-list">
-                    <Tag size={12} className="muted" />
                     {tags.map((tag) => (
-                      <span
+                      <SurfaceButton
                         key={tag}
-                        className="word-tag-chip clickable"
+                        className="word-tag-chip"
                         onClick={(e) => handleTagClick(e, tag)}
+                        title={`Catégorie : ${tag}`}
                       >
-                        #{tag}
-                      </span>
+                        <KeywordIcon size={iconSize.xs} aria-hidden="true" />
+                        {tag}
+                      </SurfaceButton>
                     ))}
                   </div>
                 )}
               </div>
               <div className="lexical-title-actions lexical-head-actions">
-                <TooltipButton
-                  type="button"
-                  className="word-audio-btn large"
+                <ControlGroup aria-label="Outils de la fiche">
+                <ControlButton
+                  variant="icon"
+                  className="word-audio-btn large lexical-listen"
                   onClick={playAudio}
                   aria-label="Écouter la prononciation"
                   tooltip="Écouter la prononciation"
                 >
-                  <ListenIcon size={16} />
-                </TooltipButton>
-                <TooltipButton
-                  type="button"
+                  {playingAudioText === activeWord.french ? (
+                    <SoundBars />
+                  ) : (
+                    <ListenIcon size={iconSize.md} />
+                  )}
+                </ControlButton>
+                <ControlButton
+                  variant="icon"
                   onClick={cycleSpeed}
-                  className="badge small lexical-speed-control"
+                  className="lexical-speed-control"
                   aria-label={`Vitesse d’élocution : ${audioSpeed.toFixed(2)} fois`}
                   tooltip="Changer la vitesse d’élocution"
                 >
                   {audioSpeed.toFixed(2)}×
-                </TooltipButton>
+                </ControlButton>
                 <div className="lexical-list-picker" ref={listPickerRef}>
-                  <TooltipButton
-                    type="button"
+                  <ControlButton
+                    variant="icon"
                     className={
                       "word-audio-btn large lexical-list-trigger" +
                       (customLists.some((list) => list.containsWord)
@@ -1864,76 +1916,78 @@ export default function WordCard({
                     }
                   >
                     {customLists.some((list) => list.containsWord) ? (
-                      <List size={16} />
+                      <ListIcon size={iconSize.md} />
                     ) : (
-                      <AddIcon size={17} />
+                      <AddIcon size={iconSize.md} />
                     )}
-                  </TooltipButton>
+                  </ControlButton>
                   {listPickerOpen && (
                     <WordListPopover
                       anchor={listPickerRef}
                       word={activeWord.french}
                     >
-                      <div className="lexical-list-menu-head">
+                      <div className={listStyles.head}>
                         <div>
-                          <span>VOS LISTES</span>
+                          <span className={listStyles.kicker}>Vos listes</span>
                           <strong>Classer ce mot</strong>
+                          <span className={listStyles.word} lang="fr">
+                            {activeWord.french}
+                          </span>
                         </div>
-                        <button
-                          type="button"
-                          className="lexical-list-menu-close"
+                        <ControlButton
+                          variant="icon"
                           aria-label="Fermer les listes"
+                          tooltip="Fermer"
                           onClick={() => setListPickerOpen(false)}
                         >
-                          <CloseIcon size={15} />
-                        </button>
-                      </div>
-                      <div className="lexical-list-menu-word" lang="fr">
-                        {activeWord.french}
+                          <CloseIcon size={iconSize.md} />
+                        </ControlButton>
                       </div>
                       {listsLoading ? (
-                        <div className="lexical-list-menu-state">
-                          <Loader2 size={15} className="spin" />
+                        <div className={listStyles.state} role="status">
+                          <LoadingIcon size={iconSize.sm} className="spin" />
                           Chargement des listes…
                         </div>
                       ) : customLists.length ? (
-                        <div className="lexical-list-options">
+                        <div className={listStyles.options}>
                           {customLists.map((list) => (
-                            <div
-                              className="lexical-list-option-group"
-                              key={list.id}
-                            >
-                              <div className="lexical-list-option">
-                                <button
-                                  type="button"
-                                  className={
-                                    "lexical-list-option-toggle " +
-                                    (list.containsWord ? "selected" : "")
-                                  }
+                            <div className={listStyles.group} key={list.id}>
+                              <div className={listStyles.option}>
+                                <SurfaceButton
+                                  className={listStyles.toggle}
                                   onClick={() => void toggleWordList(list)}
                                   disabled={changingListId === list.id}
                                   aria-pressed={list.containsWord}
                                 >
-                                  <span className="lexical-list-check">
+                                  <IconMark
+                                    tint={
+                                      list.containsWord
+                                        ? wordActionTone.card
+                                        : undefined
+                                    }
+                                  >
                                     {changingListId === list.id ? (
-                                      <Loader2 size={14} className="spin" />
+                                      <LoadingIcon
+                                        size={iconSize.sm}
+                                        className="spin"
+                                      />
                                     ) : list.containsWord ? (
-                                      <CorrectIcon size={14} />
+                                      <CorrectIcon size={iconSize.sm} />
                                     ) : (
-                                      <AddIcon size={14} />
+                                      <AddIcon size={iconSize.sm} />
                                     )}
-                                  </span>
-                                  <span className="lexical-list-option-copy">
+                                  </IconMark>
+                                  <span className={listStyles.copy}>
                                     <b>{list.name}</b>
                                     <small>
                                       {list.wordCount} mot
                                       {list.wordCount === 1 ? "" : "s"}
                                     </small>
                                   </span>
-                                </button>
-                                <TooltipButton
-                                  type="button"
-                                  className="lexical-list-edit"
+                                </SurfaceButton>
+                                <ControlButton
+                                  variant="icon"
+                                  size="inline"
                                   onClick={() => {
                                     setRenamingListId(list.id);
                                     setRenamingListName(list.name);
@@ -1942,66 +1996,71 @@ export default function WordCard({
                                   aria-label={"Renommer la liste" + list.name}
                                   tooltip="Renommer la liste"
                                 >
-                                  <PenTool size={13} />
-                                </TooltipButton>
-                                <TooltipButton
-                                  type="button"
-                                  className="lexical-list-delete"
+                                  <EditIcon size={iconSize.sm} />
+                                </ControlButton>
+                                <ControlButton
+                                  variant="icon"
+                                  size="inline"
+                                  danger
                                   onClick={() => void deleteWordList(list)}
                                   aria-label={"Supprimer la liste" + list.name}
                                   tooltip="Supprimer la liste"
                                 >
-                                  <DeleteIcon size={14} />
-                                </TooltipButton>
+                                  <DeleteIcon size={iconSize.sm} />
+                                </ControlButton>
                               </div>
                               {renamingListId === list.id && (
                                 <form
-                                  className="lexical-list-rename-form"
+                                  className={listStyles.form}
                                   onSubmit={(event) =>
                                     void renameWordList(event, list)
                                   }
                                 >
-                                  <input
+                                  <TextField
+                                    label="Nouveau nom de la liste"
                                     autoFocus
                                     maxLength={40}
                                     value={renamingListName}
                                     onChange={(event) =>
                                       setRenamingListName(event.target.value)
                                     }
-                                    aria-label="Nouveau nom de la liste"
                                   />
-                                  <button
+                                  <ControlButton
+                                    variant="icon"
                                     type="submit"
-                                    className="lexical-list-rename-save"
                                     aria-label="Enregistrer le nom"
+                                    tooltip="Enregistrer le nom"
                                     disabled={
                                       !renamingListName.trim() || renamingList
                                     }
                                   >
                                     {renamingList ? (
-                                      <Loader2 size={13} className="spin" />
+                                      <LoadingIcon
+                                        size={iconSize.sm}
+                                        className="spin"
+                                      />
                                     ) : (
-                                      <CorrectIcon size={13} />
+                                      <ConfirmIcon size={iconSize.sm} />
                                     )}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="lexical-list-rename-cancel"
+                                  </ControlButton>
+                                  <ControlButton
+                                    variant="icon"
                                     aria-label="Annuler le renommage"
+                                    tooltip="Annuler"
                                     onClick={() => setRenamingListId("")}
                                   >
-                                    <CloseIcon size={13} />
-                                  </button>
+                                    <CancelIcon size={iconSize.sm} />
+                                  </ControlButton>
                                 </form>
                               )}
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <div className="lexical-list-empty">
-                          <span className="lexical-list-empty-icon">
-                            <List size={18} />
-                          </span>
+                        <div className={listStyles.empty}>
+                          <IconMark tint={wordActionTone.card}>
+                            <ListIcon size={iconSize.md} />
+                          </IconMark>
                           <b>Vos listes commencent ici</b>
                           <p>
                             Créez des groupes personnels pour retrouver vos mots
@@ -2010,16 +2069,17 @@ export default function WordCard({
                         </div>
                       )}
                       {listError && (
-                        <p className="lexical-list-error" role="alert">
+                        <p className={listStyles.error} role="alert">
                           {listError}
                         </p>
                       )}
                       {showCreateList ? (
                         <form
-                          className="lexical-list-create-form"
+                          className={listStyles.form}
                           onSubmit={(event) => void createWordList(event)}
                         >
-                          <input
+                          <TextField
+                            label="Nom de la nouvelle liste"
                             autoFocus
                             maxLength={40}
                             value={newListName}
@@ -2027,46 +2087,53 @@ export default function WordCard({
                               setNewListName(event.target.value)
                             }
                             placeholder="Nom de la liste"
-                            aria-label="Nom de la nouvelle liste"
                           />
-                          <button
+                          <ControlButton
                             type="submit"
-                            className="lexical-list-create-submit"
+                            size="comfortable"
+                            tinted
                             disabled={!newListName.trim() || creatingList}
+                            icon={
+                              creatingList ? (
+                                <LoadingIcon
+                                  size={iconSize.md}
+                                  className="spin"
+                                />
+                              ) : (
+                                <ConfirmIcon size={iconSize.md} />
+                              )
+                            }
                           >
-                            {creatingList ? (
-                              <Loader2 size={14} className="spin" />
-                            ) : (
-                              <CorrectIcon size={14} />
-                            )}
                             Créer
-                          </button>
-                          <button
-                            type="button"
-                            className="lexical-list-create-cancel"
+                          </ControlButton>
+                          <ControlButton
+                            variant="icon"
                             aria-label="Annuler la création"
+                            tooltip="Annuler"
                             onClick={() => {
                               setShowCreateList(false);
                               setNewListName("");
                             }}
                           >
-                            <CloseIcon size={15} />
-                          </button>
+                            <CancelIcon size={iconSize.md} />
+                          </ControlButton>
                         </form>
                       ) : (
-                        <button
-                          type="button"
-                          className="lexical-list-create-open"
+                        <ControlButton
+                          size="comfortable"
+                          variant="quiet"
+                          className={listStyles.create}
                           onClick={() => setShowCreateList(true)}
+                          icon={<AddIcon size={iconSize.md} />}
                         >
-                          <AddIcon size={15} /> Créer une nouvelle liste
-                        </button>
+                          Créer une nouvelle liste
+                        </ControlButton>
                       )}
                     </WordListPopover>
                   )}
                 </div>
-                <TooltipButton
-                  type="button"
+                <ControlButton
+                  variant="icon"
                   disabled={unsavedFamily && open}
                   onClick={toggleFavorite}
                   className={`word-audio-btn large word-favorite-header ${favorite ? "active" : ""}`}
@@ -2078,10 +2145,13 @@ export default function WordCard({
                     favorite ? "Retirer des favoris" : "Ajouter aux favoris"
                   }
                 >
-                  <Star size={16} fill={favorite ? "currentColor" : "none"} />
-                </TooltipButton>
-                <TooltipButton
-                  type="button"
+                  <FavoriteIcon
+                    size={iconSize.md}
+                    fill={favorite ? "currentColor" : "none"}
+                  />
+                </ControlButton>
+                <ControlButton
+                  variant="icon"
                   className="word-audio-btn large lexical-expand"
                   onClick={() => {
                     cardResize.reset();
@@ -2095,17 +2165,22 @@ export default function WordCard({
                     expanded ? "Réduire la fiche" : "Agrandir la fiche"
                   }
                 >
-                  {expanded ? <MinimizeIcon size={16} /> : <Maximize2 size={16} />}
-                </TooltipButton>
-                <TooltipButton
-                  type="button"
-                  className="icon-button lexical-close"
+                  {expanded ? (
+                    <MinimizeIcon size={iconSize.md} />
+                  ) : (
+                    <ExpandIcon size={iconSize.md} />
+                  )}
+                </ControlButton>
+                </ControlGroup>
+                <ControlButton
+                  variant="icon"
+                  className="lexical-close"
                   onClick={closeModal}
                   aria-label="Fermer la fiche"
                   tooltip="Fermer la fiche"
                 >
-                  <CloseIcon size={18} />
-                </TooltipButton>
+                  <CloseIcon size={iconSize.md} />
+                </ControlButton>
               </div>
               <div className="lexical-learning-tools">
                 {/* Word Lifecycle & Difficulty Toolbar */}
@@ -2117,29 +2192,33 @@ export default function WordCard({
                     aria-label="Statut du mot"
                   >
                     <Tooltip text="Classement de révision">
-<span
-                      className="small muted lexical-control-label"
-                      tabIndex={0}
-                    >
-                      Statut <CircleHelp size={12} aria-hidden="true" />
-                    </span>
-</Tooltip>
+                      <span className="lexical-control-label" tabIndex={0}>
+                        Statut
+                        <InfoIcon size={iconSize.xs} aria-hidden="true" />
+                      </span>
+                    </Tooltip>
+                    <ControlGroup aria-label="Statut du mot">
                     {(
                       [
-                        ["to_learn", "À apprendre", Bookmark],
-                        ["learning", "En cours", Clock],
-                        ["review", "À réviser", AlertTriangle],
-                        ["mastered", "Acquis", CheckCircle2],
+                        ["to_learn", "À apprendre", learningStatusIcons.to_learn],
+                        ["learning", "En cours", learningStatusIcons.learning],
+                        ["review", "À réviser", learningStatusIcons.review],
+                        ["mastered", "Acquis", learningStatusIcons.mastered],
                       ] as const
                     ).map(([st, label, Icon]) => {
                       const isActive = wordStatus === st;
                       return (
-                        <TooltipButton
+                        <ControlButton
                           key={st}
-                          type="button"
+                          variant="icon"
                           disabled={unsavedFamily}
                           onClick={() => updateStatus(st)}
-                          className={`button small word-control word-control-icon status-${st} ${isActive ? "active" : "ghost"}`}
+                          className={`word-control word-control-icon status-${st} ${isActive ? "active" : "ghost"}`}
+                          style={
+                            {
+                              "--status-tint": wordStatusTone[st],
+                            } as React.CSSProperties
+                          }
                           aria-label={label}
                           aria-pressed={isActive}
                           tooltip={
@@ -2151,77 +2230,65 @@ export default function WordCard({
                             }[st]
                           }
                         >
-                          <Icon size={15} aria-hidden="true" />
-                        </TooltipButton>
+                          <Icon size={iconSize.md} aria-hidden="true" />
+                        </ControlButton>
                       );
                     })}
+                    </ControlGroup>
                   </div>
 
                   {/* Personal difficulty toggle */}
                   <div className="lexical-control-group lexical-difficulty-group">
                     <Tooltip text="Difficulté personnelle du mot">
-<span
-                      className="small muted lexical-control-label"
-                      tabIndex={0}
-                    >
-                      Difficulté <CircleHelp size={12} aria-hidden="true" />
-                    </span>
-</Tooltip>
-                    <div
+                      <span className="lexical-control-label" tabIndex={0}>
+                        Difficulté
+                        <InfoIcon size={iconSize.xs} aria-hidden="true" />
+                      </span>
+                    </Tooltip>
+                    <ControlGroup
                       className="lexical-difficulty-toggle"
-                      role="group"
                       aria-label="Difficulté personnelle"
                     >
                       {(
                         [
-                          ["easy", "Facile", Feather],
-                          ["medium", "Moyen", Gauge],
-                          ["hard", "Difficile", Dumbbell],
+                          ["easy", "Facile", EasyIcon],
+                          ["medium", "Moyen", DifficultyIcon],
+                          ["hard", "Difficile", HardIcon],
                         ] as const
-                      ).map(([diff, label, DifficultyIcon]) => {
+                      ).map(([diff, label, DifficultyGlyph]) => {
                         const isActive = difficulty === diff;
                         return (
-                          <TooltipButton
+                          <ControlButton
                             key={diff}
-                            type="button"
+                            variant="icon"
                             disabled={unsavedFamily}
                             onClick={() => updateDifficulty(diff)}
-                            className={`button small word-control word-control-icon difficulty-${diff} ${isActive ? "active" : "ghost"}`}
+                            className={`word-control word-control-icon difficulty-${diff} ${isActive ? "active" : "ghost"}`}
                             aria-label={`Difficulté : ${label}`}
                             aria-pressed={isActive}
                             tooltip={label}
                           >
-                            <DifficultyIcon size={15} aria-hidden="true" />
-                          </TooltipButton>
+                            <DifficultyGlyph size={iconSize.md} aria-hidden="true" />
+                          </ControlButton>
                         );
                       })}
-                    </div>
+                    </ControlGroup>
                   </div>
                 </div>
               </div>
             </header>
 
-            <nav
+            <Tabs
               className="lexical-tabs"
-              role="tablist"
-              aria-label="Contenu de la fiche mot"
-            >
-              {tabs.map(([id, label, Icon]) => (
-                <TooltipButton
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === id}
-                  className={` ${tab === id ? "active" : ""}`}
-                  aria-label={label}
-                  tooltip={label}
-                  onClick={() => setTab(id)}
-                >
-                  <Icon size={17} />
-                  <span className="word-card-tab-label">{label}</span>
-                </TooltipButton>
-              ))}
-            </nav>
+              label="Contenu de la fiche mot"
+              items={tabs.map(([id, label, Icon]) => ({
+                id,
+                label,
+                icon: <Icon size={iconSize.md} />,
+              }))}
+              value={tab}
+              onChange={setTab}
+            />
 
             <div
               ref={contentRef}
@@ -2232,7 +2299,7 @@ export default function WordCard({
               {tab === "meaning" && (
                 <div className="lexical-two-col">
                   <section>
-                    <span className="lexical-label">DÉFINITION & CONTEXTE</span>
+                    <h3 className="lexical-label">Définition et contexte</h3>
                     <p className="lexical-lead">
                       <InteractiveText
                         text={
@@ -2248,9 +2315,7 @@ export default function WordCard({
                     </p>
                     {(d?.grammarFrench || activeWord.grammarFrench) && (
                       <>
-                        <span className="lexical-label">
-                          EMPLOI GRAMMATICAL
-                        </span>
+                        <h3 className="lexical-label">Emploi grammatical</h3>
                         <p>
                           <InteractiveText
                             text={
@@ -2266,29 +2331,37 @@ export default function WordCard({
                     {displaySentence && (
                       <blockquote className="lexical-context-example">
                         <div className="lexical-context-example-head">
-                          <span className="lexical-label">EN CONTEXTE</span>
+                          <h3 className="lexical-label">
+                            <IconMark tint={wordActionTone.context} size="bare">
+                              <InSentenceIcon size={iconSize.sm} />
+                            </IconMark>
+                            En contexte
+                          </h3>
                           <div className="lexical-context-example-actions">
-                            <button
-                              type="button"
-                              className="word-audio-btn"
+                            <ControlButton
+                              variant="icon"
+                              size="inline"
+                              className="word-audio-btn lexical-listen"
                               onClick={(e) => playAudio(e, displaySentence!)}
-                              title="Écouter la phrase en français"
+                              aria-label="Écouter la phrase en français"
+                              tooltip="Écouter la phrase"
                             >
-                              <ListenIcon size={13} />
-                            </button>
-                            <button
-                              type="button"
+                              {playingAudioText === displaySentence ? (
+                                <SoundBars />
+                              ) : (
+                                <ListenIcon size={iconSize.sm} />
+                              )}
+                            </ControlButton>
+                            <ControlButton
+                              variant="icon"
+                              size="inline"
                               onClick={cycleSpeed}
-                              className="badge small"
-                              title="Vitesse d'élocution (cliquez pour basculer)"
-                              style={{
-                                cursor: "pointer",
-                                fontSize: "0.65rem",
-                                padding: "1px 5px",
-                              }}
+                              className="lexical-speed-control"
+                              aria-label={`Vitesse d’élocution : ${audioSpeed.toFixed(2)} fois`}
+                              tooltip="Changer la vitesse d’élocution"
                             >
-                              {audioSpeed.toFixed(2)}x
-                            </button>
+                              {audioSpeed.toFixed(2)}×
+                            </ControlButton>
                             <details
                               className="lexical-context-translation"
                               onToggle={(e) => {
@@ -2311,7 +2384,7 @@ export default function WordCard({
                                 className="lexical-translate-icon"
                                 aria-label="Voir la traduction"
                               >
-                                <Languages size={14} aria-hidden="true" />
+                                <TranslateIcon size={iconSize.sm} aria-hidden="true" />
                               </summary>
 </Tooltip>
                               <p lang="en">
@@ -2339,14 +2412,14 @@ export default function WordCard({
                   </section>
                   <aside>
                     <div className="lexical-aside-title">
-                      <span className="lexical-label">REPÈRES</span>
+                      <h3 className="lexical-label">Repères</h3>
                       <details className="lexical-aside-translation">
                         <Tooltip text="Aide en anglais">
 <summary
                           className="lexical-translate-icon"
                           aria-label="Aide en anglais"
                         >
-                          <Languages size={14} aria-hidden="true" />
+                          <TranslateIcon size={iconSize.sm} aria-hidden="true" />
                         </summary>
 </Tooltip>
                         <p lang="en">{activeWord.english}</p>
@@ -2373,7 +2446,12 @@ export default function WordCard({
                     {d?.commonMistake && (
                       <div className="lexical-trap">
                         <div className="lexical-trap-heading">
-                          <b>Piège à éviter</b>
+                          <b>
+                            <IconMark tint={wordStatusTone.review} size="bare">
+                              <TrapIcon size={iconSize.sm} />
+                            </IconMark>
+                            Piège à éviter
+                          </b>
                           <details
                             className="lexical-trap-translation"
                             onToggle={(e) => {
@@ -2396,7 +2474,7 @@ export default function WordCard({
                               className="lexical-translate-icon"
                               aria-label="Aide en anglais (traduction)"
                             >
-                              <Languages size={13} aria-hidden="true" />
+                              <TranslateIcon size={iconSize.sm} aria-hidden="true" />
                             </summary>
 </Tooltip>
                             <p lang="en">
@@ -2425,11 +2503,8 @@ export default function WordCard({
               {tab === "examples" && (
                 <section className={relationsStyle.tab}>
                   <div className={relationsStyle.intro}>
-                    <span className={relationsStyle.heroIcon}>
-                      <Languages size={23} />
-                    </span>
                     <div>
-                      <span className="eyebrow">EN CONTEXTE</span>
+                      <span className="eyebrow">En contexte</span>
                       <h3>Des phrases que vous pouvez réutiliser</h3>
                       <p>
                         Écoutez, explorez les mots et affichez la traduction à
@@ -2446,22 +2521,28 @@ export default function WordCard({
                         >
                           <div className={relationsStyle.exampleTop}>
                             <span className={relationsStyle.number}>
-                              {String(index + 1).padStart(2, "0")}
+                              {index + 1}
                             </span>
                             <small>Exemple en contexte</small>
                             <div className="word-example-actions">
-                              <TooltipButton
-                                type="button"
-                                className="word-audio-btn"
+                              <ControlButton
+                                variant="icon"
+                                size="inline"
+                                className="word-audio-btn lexical-listen"
                                 onClick={(e) => playAudio(e, example.french)}
                                 aria-label="Écouter cet exemple en français"
                                 tooltip="Écouter cet exemple"
                               >
-                                <ListenIcon size={15} />
-                              </TooltipButton>
-                              <TooltipButton
-                                type="button"
-                                className="word-audio-btn"
+                                {playingAudioText === example.french ? (
+                                  <SoundBars />
+                                ) : (
+                                  <ListenIcon size={iconSize.sm} />
+                                )}
+                              </ControlButton>
+                              <ControlButton
+                                variant="icon"
+                                size="inline"
+                                className="word-audio-btn lexical-translate"
                                 aria-label="Voir la traduction"
                                 tooltip="Voir la traduction"
                                 aria-expanded={exampleTranslations.includes(
@@ -2477,8 +2558,8 @@ export default function WordCard({
                                   )
                                 }
                               >
-                                <Languages size={15} />
-                              </TooltipButton>
+                                <TranslateIcon size={iconSize.sm} />
+                              </ControlButton>
                             </div>
                           </div>
                           <div className={relationsStyle.exampleBody}>
@@ -2525,29 +2606,28 @@ export default function WordCard({
                     className="word-relation-browser"
                     aria-label="Catégories de relations"
                   >
-                    <div>
+                    <ControlGroup aria-label="Catégories">
                       {(
                         [
-                          ["synonyms", "Synonymes", CopyIcon],
-                          ["antonyms", "Antonymes", ArrowLeftRight],
-                          ["collocations", "Combinaisons", Link2],
-                          ["family", "Famille", Network],
-                          ["expressions", "Expressions", BookOpenText],
+                          ["synonyms", "Synonymes", SynonymIcon],
+                          ["antonyms", "Antonymes", AntonymIcon],
+                          ["collocations", "Combinaisons", LinkIcon],
+                          ["family", "Famille", WordFamilyIcon],
+                          ["expressions", "Expressions", ExpressionIcon],
                         ] as const
                       ).map(([key, label, Icon]) => (
-                        <TooltipButton
+                        <ControlButton
                           key={key}
-                          type="button"
-                          
+                          variant="icon"
                           aria-label={label}
                           tooltip={label}
                           aria-pressed={relationSection === key}
                           onClick={() => setRelationSection(key)}
                         >
-                          <Icon size={17} />
-                        </TooltipButton>
+                          <Icon size={iconSize.md} />
+                        </ControlButton>
                       ))}
-                    </div>
+                    </ControlGroup>
                     <span>
                       {
                         (
@@ -2563,11 +2643,8 @@ export default function WordCard({
                     </span>
                   </nav>
                   <div className={relationsStyle.intro}>
-                    <span className={relationsStyle.heroIcon}>
-                      <Network size={23} />
-                    </span>
                     <div>
-                      <span className="eyebrow">RÉSEAU LEXICAL</span>
+                      <span className="eyebrow">Réseau lexical</span>
                       <h3>Les liens autour de « {activeWord.french} »</h3>
                       <p className="muted">
                         Explorez les mots proches, les opposés et les usages en
@@ -2585,13 +2662,16 @@ export default function WordCard({
                           key={key}
                         >
                           <header className={relationsStyle.heading}>
-                            <span className={relationsStyle.icon}>
+                            <IconMark
+                              tint={wordActionTone.card}
+                              className={relationsStyle.icon}
+                            >
                               {key === "synonyms" ? (
-                                <CopyIcon size={18} />
+                                <SynonymIcon size={iconSize.md} />
                               ) : (
-                                <ArrowLeftRight size={18} />
+                                <AntonymIcon size={iconSize.md} />
                               )}
-                            </span>
+                            </IconMark>
                             <div>
                               <h3>
                                 {key === "synonyms" ? "Synonymes" : "Antonymes"}
@@ -2611,8 +2691,8 @@ export default function WordCard({
                                   className={relationsStyle.entry}
                                 >
                                   <div className={relationsStyle.term}>
-                                    <button
-                                      type="button"
+                                    <SurfaceButton
+                                      lang="fr"
                                       onClick={() =>
                                         void inspectWord(
                                           item.form,
@@ -2621,11 +2701,11 @@ export default function WordCard({
                                       }
                                     >
                                       {item.form}
-                                      <ChevronRight
-                                        size={14}
+                                      <MoreIcon
+                                        size={iconSize.sm}
                                         aria-hidden="true"
                                       />
-                                    </button>
+                                    </SurfaceButton>
                                     <span>{item.partOfSpeech}</span>
                                   </div>
                                   <p
@@ -2636,16 +2716,15 @@ export default function WordCard({
                                   </p>
                                   <details className={relationsStyle.nuance}>
                                     <Tooltip text="Nuance d’usage">
-<summary
-                                      className=""
+                                    <summary
                                       aria-label={`Nuance d’usage : ${item.form}`}
                                     >
-                                      <Info size={17} aria-hidden="true" />
+                                      <InfoIcon size={iconSize.md} aria-hidden="true" />
                                       <span className="word-card-action-text">
                                         Nuance d’usage
                                       </span>
                                     </summary>
-</Tooltip>
+                                    </Tooltip>
                                     <p className={relationsStyle.distinction}>
                                       {item.distinction}
                                     </p>
@@ -2670,9 +2749,12 @@ export default function WordCard({
                       data-active={relationSection === "collocations"}
                     >
                       <header className={relationsStyle.heading}>
-                        <span className={relationsStyle.icon}>
-                          <Link2 size={18} />
-                        </span>
+                        <IconMark
+                          tint={wordActionTone.card}
+                          className={relationsStyle.icon}
+                        >
+                          <LinkIcon size={iconSize.md} />
+                        </IconMark>
                         <div>
                           <h3>Combinaisons fréquentes</h3>
                           <small>Les mots qui s’emploient ensemble</small>
@@ -2681,16 +2763,15 @@ export default function WordCard({
                       {d?.collocations?.length ? (
                         <div className="relation-chips-list">
                           {d.collocations.map((item) => (
-                            <button
-                              type="button"
+                            <SurfaceButton
                               key={item}
                               className="relation-chip-btn"
                               onClick={() => inspectWord(item)}
                               title={`Explorer « ${item} »`}
                             >
-                              <AiIcon size={11} className="text-accent" />
+                              <WordIcon size={iconSize.xs} aria-hidden="true" />
                               {item}
-                            </button>
+                            </SurfaceButton>
                           ))}
                         </div>
                       ) : (
@@ -2705,9 +2786,12 @@ export default function WordCard({
                       data-active={relationSection === "family"}
                     >
                       <header className={relationsStyle.heading}>
-                        <span className={relationsStyle.icon}>
-                          <Network size={18} />
-                        </span>
+                        <IconMark
+                          tint={wordActionTone.card}
+                          className={relationsStyle.icon}
+                        >
+                          <WordFamilyIcon size={iconSize.md} />
+                        </IconMark>
                         <div>
                           <h3>Famille du mot</h3>
                           <small>Explorez les mots dérivés</small>
@@ -2716,8 +2800,7 @@ export default function WordCard({
                       {d?.wordFamilyRelations?.length ? (
                         <div className="relation-chips-list">
                           {d.wordFamilyRelations.map((item) => (
-                            <button
-                              type="button"
+                            <SurfaceButton
                               key={`${item.form}-${item.relationType}`}
                               className="relation-chip-btn"
                               onClick={() =>
@@ -2729,28 +2812,27 @@ export default function WordCard({
                               }
                               title={item.note || `Explorer « ${item.form} »`}
                             >
-                              <AiIcon size={11} className="text-accent" />
+                              <WordIcon size={iconSize.xs} aria-hidden="true" />
                               {item.form}
                               <small>
                                 {familyRelationLabels[item.relationType] ||
                                   "mot lié"}
                               </small>
-                            </button>
+                            </SurfaceButton>
                           ))}
                         </div>
                       ) : d?.wordFamily?.length ? (
                         <div className="relation-chips-list">
                           {d.wordFamily.map((item) => (
-                            <button
-                              type="button"
+                            <SurfaceButton
                               key={item}
                               className="relation-chip-btn"
                               onClick={() => inspectWord(item, undefined, true)}
                               title={`Explorer « ${item} »`}
                             >
-                              <AiIcon size={11} className="text-accent" />
+                              <WordIcon size={iconSize.xs} aria-hidden="true" />
                               {item}
-                            </button>
+                            </SurfaceButton>
                           ))}
                         </div>
                       ) : (
@@ -2764,7 +2846,8 @@ export default function WordCard({
                   {tags.length > 0 && (
                     <div className={relationsStyle.tags}>
                       <span>
-                        <Tag size={15} /> Thèmes associés
+                        <KeywordIcon size={iconSize.sm} aria-hidden="true" />
+                        Thèmes associés
                       </span>
                       <div className="relation-chips-list">
                         {tags
@@ -2777,16 +2860,15 @@ export default function WordCard({
                               ) === index,
                           )
                           .map((tag) => (
-                            <button
-                              type="button"
+                            <SurfaceButton
                               key={tag}
                               className="relation-chip-btn"
                               onClick={(e) => handleTagClick(e, tag)}
                               title={`Filtrer par #${tag}`}
                             >
-                              <Hash size={11} className="text-accent" />
+                              <KeywordIcon size={iconSize.xs} aria-hidden="true" />
                               {tag}
-                            </button>
+                            </SurfaceButton>
                           ))}
                       </div>
                     </div>
@@ -2812,7 +2894,7 @@ export default function WordCard({
                       <div className="lexical-section-title conjugation-heading">
                         <div>
                           <span className="eyebrow">
-                            TABLEAU DE CONJUGAISON
+                            Tableau de conjugaison
                           </span>
                           <h3>Les formes de « {activeWord.french} »</h3>
                           <p>
@@ -2820,51 +2902,33 @@ export default function WordCard({
                             composés précisent leur source et leur auxiliaire.
                           </p>
                         </div>
-                        <span className="conjugation-verified-badge">
-                          <CheckCircle2 size={13} /> Référence morphologique
-                        </span>
+                        <Badge
+                          className="conjugation-verified-badge"
+                          icon={<SelectedIcon size={iconSize.xs} />}
+                        >
+                          Référence morphologique
+                        </Badge>
                       </div>
-                      <div
+                      <Tabs
                         className="conjugation-mood-tabs"
-                        role="tablist"
-                        aria-label="Modes et formes verbales"
-                      >
-                        {conjugationMoodTabs.map((mood) => {
-                          const count = visibleConjugations.filter(
-                            (entry) => entry.mood === mood.id,
-                          ).length;
-                          if (!count) return null;
-                          const MoodIcon = (
-                            {
-                              indicatif: BookOpenText,
-                              subjonctif: AiIcon,
-                              conditionnel: Clock,
-                              impératif: Send,
-                              formes: Table2,
-                              constructions: Network,
-                            } as const
-                          )[mood.id];
-                          return (
-                            <div
-                              key={mood.id}
-                              className="word-conjugation-mode"
-                            >
-                              <TooltipButton
-                                aria-label={mood.label}
-                                tooltip={`${mood.label} · ${count} tableaux`}
-                                type="button"
-                                role="tab"
-                                aria-selected={conjugationMood === mood.id}
-                                className={` ${conjugationMood === mood.id ? "active" : ""}`}
-                                onClick={() => setConjugationMood(mood.id)}
-                              >
-                                <MoodIcon size={17} />
-                              </TooltipButton>
-                              <span>{mood.label}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
+                        label="Modes et formes verbales"
+                        items={conjugationMoodTabs
+                          .map((mood) => ({
+                            mood,
+                            count: visibleConjugations.filter(
+                              (entry) => entry.mood === mood.id,
+                            ).length,
+                          }))
+                          .filter(({ count }) => count > 0)
+                          .map(({ mood, count }) => ({
+                            id: mood.id,
+                            label: mood.label,
+                            count,
+                            ariaLabel: `${mood.label} · ${count} tableaux`,
+                          }))}
+                        value={conjugationMood}
+                        onChange={setConjugationMood}
+                      />
                       <div className="conjugation-paradigms">
                         {visibleConjugations
                           .filter((entry) => entry.mood === conjugationMood)
@@ -2899,10 +2963,10 @@ export default function WordCard({
                                   }
                                 >
                                   {paradigm.source === "LEFFF"
-                                    ? "LEXIQUE"
+                                    ? "Lexique"
                                     : paradigm.source === "construction"
-                                      ? "CONSTRUCTION"
-                                      : "FICHE"}
+                                      ? "Construction"
+                                      : "Fiche"}
                                 </span>
                               </header>
                               <div
@@ -2972,8 +3036,7 @@ export default function WordCard({
                           </p>
                           <div>
                             {unrepresentedVerbForms.map((entry) => (
-                              <button
-                                type="button"
+                              <SurfaceButton
                                 key={entry.form}
                                 className="lexical-inflection-chip"
                                 onClick={() => inspectWord(entry.form)}
@@ -2985,7 +3048,7 @@ export default function WordCard({
                                 {entry.features.length > 0 && (
                                   <small>{entry.features.join(" · ")}</small>
                                 )}
-                              </button>
+                              </SurfaceButton>
                             ))}
                           </div>
                         </details>
@@ -2995,7 +3058,7 @@ export default function WordCard({
                     <>
                       <div className="lexical-section-title">
                         <div>
-                          <span className="eyebrow">GRAMMAIRE & FORMES</span>
+                          <span className="eyebrow">Grammaire et formes</span>
                           <h3>Grammaire du mot</h3>
                         </div>
                       </div>
@@ -3019,7 +3082,7 @@ export default function WordCard({
                           <header>
                             <div>
                               <span className="eyebrow">
-                                FONCTION DANS LE DISCOURS
+                                Fonction dans le discours
                               </span>
                               <h4>
                                 {connectorDefinition
@@ -3048,7 +3111,7 @@ export default function WordCard({
                         <div className="lexical-inflection-structure">
                           <header>
                             <div>
-                              <span className="eyebrow">ADVERBE</span>
+                              <span className="eyebrow">Adverbe</span>
                               <h4>
                                 {adverbIsInvariant
                                   ? "Forme invariable"
@@ -3061,12 +3124,11 @@ export default function WordCard({
                             <div className="lexical-inflection-structure-row">
                               <span>Forme de référence</span>
                               <div>
-                                <button
-                                  type="button"
+                                <SurfaceButton
                                   onClick={() => inspectWord(activeWord.french)}
                                 >
                                   {activeWord.french}
-                                </button>
+                                </SurfaceButton>
                               </div>
                             </div>
                             {adverbAlternatives.length > 0 && (
@@ -3074,8 +3136,7 @@ export default function WordCard({
                                 <span>Autres formes LEFFF</span>
                                 <div>
                                   {adverbAlternatives.map((entry) => (
-                                    <button
-                                      type="button"
+                                    <SurfaceButton
                                       key={entry.form}
                                       onClick={() => inspectWord(entry.form)}
                                       title={
@@ -3084,7 +3145,7 @@ export default function WordCard({
                                       }
                                     >
                                       {entry.form}
-                                    </button>
+                                    </SurfaceButton>
                                   ))}
                                 </div>
                               </div>
@@ -3101,7 +3162,7 @@ export default function WordCard({
                         <div className="lexical-inflection-structure">
                           <header>
                             <div>
-                              <span className="eyebrow">NOM & NOMBRE</span>
+                              <span className="eyebrow">Nom et nombre</span>
                               <h4>Singulier et pluriel</h4>
                             </div>
                             <span>
@@ -3146,13 +3207,12 @@ export default function WordCard({
                                     </span>
                                     <div>
                                       {displayedForms.map((form) => (
-                                        <button
-                                          type="button"
+                                        <SurfaceButton
                                           key={form}
                                           onClick={() => inspectWord(form)}
                                         >
                                           {form}
-                                        </button>
+                                        </SurfaceButton>
                                       ))}
                                     </div>
                                   </div>
@@ -3172,7 +3232,7 @@ export default function WordCard({
                             <header>
                               <div>
                                 <span className="eyebrow">
-                                  ACCORD DE L’ADJECTIF
+                                  Accord de l’adjectif
                                 </span>
                                 <h4>Genre et nombre</h4>
                               </div>
@@ -3186,13 +3246,12 @@ export default function WordCard({
                                   <span>{row.label}</span>
                                   <div>
                                     {row.forms.map((form) => (
-                                      <button
-                                        type="button"
+                                      <SurfaceButton
                                         key={form}
                                         onClick={() => inspectWord(form)}
                                       >
                                         {form}
-                                      </button>
+                                      </SurfaceButton>
                                     ))}
                                   </div>
                                 </div>
@@ -3213,8 +3272,7 @@ export default function WordCard({
                           <p>{nonVerbResidualNote}</p>
                           <div>
                             {unclassifiedNonVerbForms.map((entry) => (
-                              <button
-                                type="button"
+                              <SurfaceButton
                                 key={entry.form}
                                 className="lexical-inflection-chip"
                                 onClick={() => inspectWord(entry.form)}
@@ -3226,7 +3284,7 @@ export default function WordCard({
                                 {entry.features.length > 0 && (
                                   <small>{entry.features.join(" · ")}</small>
                                 )}
-                              </button>
+                              </SurfaceButton>
                             ))}
                           </div>
                         </details>
@@ -3241,50 +3299,38 @@ export default function WordCard({
                   <div className="lexical-section-title">
                     <div>
                       <span className="eyebrow">
-                        PRATIQUE ACTIVE & CONTEXTUELLE
+                        Pratique active et contextuelle
                       </span>
                       <h3>Entraînez-vous avec « {activeWord.french} »</h3>
                     </div>
                   </div>
 
-                  <div className="practice-mode-tabs">
-                    <TooltipButton
-                      type="button"
-                      className={` practice-mode-tab ${practiceMode === "quiz" ? "active" : ""}`}
-                      aria-label="Quiz contextuel"
-                      tooltip="Quiz contextuel"
-                      onClick={() => setPracticeMode("quiz")}
-                    >
-                      <AiIcon size={14} />
-                      <span className="word-card-action-text">
-                        Quiz contextuel
-                      </span>
-                    </TooltipButton>
-                    <TooltipButton
-                      type="button"
-                      className={` practice-mode-tab ${practiceMode === "sentence" ? "active" : ""}`}
-                      aria-label="Atelier de phrase (Correction IA)"
-                      tooltip="Atelier de phrase (Correction IA)"
-                      onClick={() => setPracticeMode("sentence")}
-                    >
-                      <PenTool size={14} />
-                      <span className="word-card-action-text">
-                        Atelier de phrase (Correction IA)
-                      </span>
-                    </TooltipButton>
-                    <TooltipButton
-                      type="button"
-                      className={` practice-mode-tab ${practiceMode === "interactive" ? "active" : ""}`}
-                      aria-label="Formats interactifs"
-                      tooltip="Formats interactifs"
-                      onClick={() => setPracticeMode("interactive")}
-                    >
-                      <Dumbbell size={14} />
-                      <span className="word-card-action-text">
-                        Formats interactifs
-                      </span>
-                    </TooltipButton>
-                  </div>
+                  <Tabs
+                    className="practice-mode-tabs"
+                    label="Façons de pratiquer"
+                    items={[
+                      {
+                        id: "quiz" as const,
+                        label: "Quiz",
+                        ariaLabel: "Quiz contextuel",
+                        icon: <AskQuizIcon size={iconSize.md} />,
+                      },
+                      {
+                        id: "sentence" as const,
+                        label: "Atelier de phrase",
+                        ariaLabel: "Atelier de phrase (Correction IA)",
+                        icon: <AskPracticeIcon size={iconSize.md} />,
+                      },
+                      {
+                        id: "interactive" as const,
+                        label: "Formats interactifs",
+                        ariaLabel: "Formats interactifs",
+                        icon: <ActivityIcon size={iconSize.md} />,
+                      },
+                    ]}
+                    value={practiceMode}
+                    onChange={setPracticeMode}
+                  />
 
                   {practiceMode === "interactive" && (
                     <ExerciseStudio key={word.id} targetWord={word.french} />
@@ -3769,42 +3815,47 @@ export default function WordCard({
                     }
                   />
                 )}
-                <TooltipButton
-                  type="button"
-                  className="button danger small lexical-delete-word word-action-icon-button"
+                <ControlButton
+                  variant="icon"
+                  danger
+                  className="lexical-delete-word"
                   disabled={busy || unsavedFamily}
                   onClick={() => void removeWord()}
                   aria-label="Supprimer la fiche"
                   tooltip="Supprimer la fiche"
                 >
-                  <DeleteIcon size={16} aria-hidden="true" />
-                </TooltipButton>
+                  <DeleteIcon size={iconSize.md} aria-hidden="true" />
+                </ControlButton>
               </div>
               {unsavedFamily ? (
-                <TooltipButton
-                  type="button"
-                  className="button primary lexical-footer-action word-action-icon-button"
+                <ControlButton
+                  size="comfortable"
+                  tinted
+                  className="lexical-footer-action"
                   disabled={busy}
                   onClick={() => void saveFamilyPreview()}
                   aria-label="Enregistrer ce mot"
-                  tooltip="Enregistrer ce mot"
+                  icon={
+                    busy ? (
+                      <LoadingIcon size={iconSize.md} className="spin" />
+                    ) : (
+                      <SaveWordIcon size={iconSize.md} />
+                    )
+                  }
                 >
-                  {busy ? (
-                    <Loader2 size={16} className="spin" aria-hidden="true" />
-                  ) : (
-                    <BookmarkPlus size={16} aria-hidden="true" />
-                  )}
-                </TooltipButton>
+                  Enregistrer
+                </ControlButton>
               ) : (
-                <Tooltip text="Réviser ce mot">
-<Link
+                <ControlLink
                   href="/flashcards"
-                  className="button primary lexical-footer-action word-action-icon-button"
+                  size="comfortable"
+                  tinted
+                  className="lexical-footer-action"
                   aria-label="Réviser ce mot"
+                  icon={<RevisionIcon size={iconSize.md} />}
                 >
-                  <RestartIcon size={16} aria-hidden="true" />
-                </Link>
-</Tooltip>
+                  Réviser
+                </ControlLink>
               )}
             </footer>
             <ErrorMessage message={error} />
