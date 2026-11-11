@@ -41,7 +41,11 @@ export type ExamGrade = ChoiceGrade & {
   notes?: string[];
 };
 export type ExamOutcome = {
-  review: ReviewItem[];
+  /**
+   * The graded questions, when this attempt stored its corrections. Left out for an older attempt
+   * that didn't: the bilan then reads them from the server's answer analysis.
+   */
+  review?: ReviewItem[];
   score: number;
   total: number;
   unanswered: number;

@@ -209,7 +209,7 @@ export default function ReadingExamPlayer({
       return {
         grades,
         result: {
-          review,
+          review: result.corrections.length ? review : undefined,
           score: result.score,
           total: result.total,
           unanswered: result.unanswered,

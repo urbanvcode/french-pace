@@ -323,7 +323,7 @@ export default function ListeningExamPlayer({
       return {
         grades,
         result: {
-          review: reviewItems,
+          review: result.corrections.length ? reviewItems : undefined,
           score: result.score,
           total: result.total,
           unanswered: result.unanswered,

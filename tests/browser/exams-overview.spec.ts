@@ -257,8 +257,9 @@ test("the bilan: score, the shared answers, Analyser, the series beside", async 
   await expect(rail.getByRole("button", { name: /Reprendre : tentative/ })).toHaveCount(1);
   await expect(rail.getByRole("tab", { name: "Simulation chronométrée" })).toBeVisible();
   await expect(rail.getByRole("button", { name: "Refaire l’épreuve" })).toBeVisible();
-  // The player's own review stays inside: each task folded, with its audio.
-  await expect(bilan.getByText("Un · Revoir la tâche")).toBeVisible();
+  // Each answer opens again in the player's own review (13.7: the shared quiz, with the audio's transcript).
+  await bilan.getByRole("button", { name: "Revoir la question 1" }).click();
+  await expect(page.locator("[data-quiz-question]")).toBeVisible();
   expect(open.id).toBeTruthy();
   expect(errors).toEqual([]);
 });

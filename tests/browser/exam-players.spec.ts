@@ -52,7 +52,11 @@ async function tabTo(page: Page, selector: string) {
 async function tabToText(page: Page, text: string) {
   for (let i = 0; i < 80; i++) {
     await page.keyboard.press("Tab");
-    if (await page.evaluate((t) => document.activeElement?.tagName === "BUTTON" && (document.activeElement.textContent ?? "").includes(t), text)) return;
+    const reached = await page.evaluate((t) => {
+      const el = document.activeElement;
+      return el?.tagName === "BUTTON" && `${el.textContent ?? ""} ${el.getAttribute("aria-label") ?? ""}`.includes(t);
+    }, text);
+    if (reached) return;
   }
   throw new Error(`Tab never reached « ${text} »`);
 }
@@ -107,7 +111,8 @@ test("reading, keyboard only: start, answer with 1 to 4, go on with Enter, finis
   await expect(page.locator("[data-exam-outcome]")).toBeVisible();
   // Every right answer is B: all answers are right.
   await expect(page.getByText("Votre résultat")).toBeVisible();
-  await tabToText(page, "Revoir les questions");
+  // Each answer in the bilan's list opens again in the player (13.9's bilan, 13.7's review).
+  await tabToText(page, "Revoir la question 1");
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-exam-evidence]")).toBeVisible();
 });
@@ -190,7 +195,7 @@ test("listening: answers wait for the audio, the attempt only moves forward, and
   await page.locator("[data-quiz-primary]").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Terminer l’épreuve" }).click();
   await expect(page.locator("[data-exam-outcome]")).toBeVisible();
-  await page.getByRole("button", { name: /Revoir les questions/ }).click();
+  await page.getByRole("button", { name: "Revoir la question 1" }).click();
   await expect(page.locator("[data-exam-transcript]")).toContainText("près de la porte");
   await expectConformance(page, SCOPE, [{ name: "listening review" }]);
 });
