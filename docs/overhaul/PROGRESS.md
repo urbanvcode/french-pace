@@ -8599,3 +8599,22 @@ A design session with the user live on its own preview (`localhost:3108`, the wo
 - The tutor can now give you mini exercises (put the words in order, match the pairs, find the mistake, rebuild a sentence you hear), conjugation tables that colour what changes, sentence formulas, a step-by-step plan with ready phrases for a letter or a text, a word's family, the same idea in three registers, and role-play scenes where you pick your next line; key words in its examples are highlighted.
 - Write in English, or ask how to say something, and the French comes first in its own box, ready to listen to.
 - Conversations get a short French name from your first message, and you can rename them yourself from the title or the history.
+
+## Comprehension generator: Chunk 13.5 (2026-11-11, branch `claude/overhaul-13-5-6-exam-generators-30433c`, cut from `5cd178e9` at `1.7.17+7`, version left alone, no screens)
+
+### 13.5 plan and targets, written before any code
+
+**What changes.**
+1. **Format-driven plan.** `makeBlueprint` (reading) reads its parts, question counts and per-unit question count from `src/lib/exams/formats/` instead of its own 39 / 25% / 55% splits and `[7,6,2,4,1,5,4]`. Full exams keep the app's even rising A1→C2 spread (`level-spread`, an app choice). A test pins that every plan comes out identical to today's, and that the full plans' per-question levels match the spread. `publicExam`'s 3600 comes from the data.
+2. **One recipe, `exam-comprehension`, on the engine** (5.7 item repair, 5.9 review), behind the existing `exam-comprehension` flag, which stays on `legacy`. Per batch of up to 3 units: `document` writes the documents, charts and graph conditions only; `questions` writes the questions from those final documents; `review` is 5.9's part, reading the batch's questions as QuizItems against the documents, with the exam's code rules (`validateUnit`) as checks before it. The two solver copies' rule (blind solve, key must match, no second answer) is the review's `wrong_key` / `second_answer` / `no_support`, so its strictness stays.
+3. **Routes.** `api/reading/exam/generate` calls the recipe for a batch when the flag is `v2` (a pasted manual reply keeps the old code). Draft saving, resume, duplicate-document and id checks, and the finished lesson stay exactly as they are. On `legacy` nothing changes.
+4. **Listening.** Asked the manager whether the recipe also covers `api/exams/generate` (listening) and `api/exams/from-source`, since the brief says listening generation stays on `legacy`. Until answered: reading only; listening exam code untouched.
+
+**Decision taken: question levels.** The old solver wrote a per-question `difficultyLevel` that scoring reads; the new path keeps the plan's level (the format's spread), which is what "level distribution matches the spec" asks. The live run checks with an eval-only level reader whether the documents really sit at their planned level. On `legacy` stored levels are untouched.
+
+**Targets** (fixed now; the "before" is measured on the same batches through the old route, as `BASELINE.md` has no exam numbers: `/api/exams/*` and `/api/reading/*` had no recorded use):
+- **Calls per batch at most 4, repairs at most 2** (Stage 6's bar), P50 and P90 seconds per batch reported against the old path.
+- **Zero critical defects shipped:** every shipped unit passes `validateUnit` and the review with no blocking finding; and the same review, run as a check on old-path output, gives the "faults found" comparison.
+- **Seeded test on exam formats:** faults planted by code into clean generated units of every reading type (wrong key, second answer, no support, wrong explanation, leaked answer, forbidden format): **catch at least 90%**; clean units wrongly blocked reported (5.9's target under 10%, with its caveat that a small clean set can't prove it).
+- **Level spread:** full plans match the spread exactly (unit test); live, the level reader puts **at least 80% of units within one level of plan**, signed mean within ±0.5 level.
+- Free Luna only (`gpt-6-luna`, no fallback, paid keys blank), under the Luna lock, own data in `fp-work\13.5-data`.

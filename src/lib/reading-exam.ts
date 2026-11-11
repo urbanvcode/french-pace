@@ -1,5 +1,6 @@
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { z } from "zod";
+import { currentFormat } from "@/lib/exams/formats";
 
 export const taskTypes = [
   "everyday",
@@ -114,6 +115,41 @@ export type PublicExam = {
   durationSeconds: number;
 };
 
+/** The app's even rising spread for a full exam (open question `level-spread`: an app choice). */
+export const levelSpread = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+export const spreadLevel = (index: number, total: number) =>
+  levelSpread[Math.min(5, Math.floor((index / total) * 6))];
+
+/** Shorter series and targeted practice are the app's own, not part of either exam. */
+const TCF_SERIES = { medium: 20, short: 12 } as const;
+const TCF_SERIES_SPLIT = { everyday: 0.25, professional: 0.55 } as const;
+const TEF_SERIES = {
+  medium: [4, 3, 1, 2, 1, 2, 2],
+  short: [2, 2, 1, 1, 1, 1, 1],
+} as const;
+const TEF_TARGETED = { shared: 6, single: 12 } as const;
+
+/** Questions per unit for a task type, from the exam's reading parts. */
+function questionsPerUnit(exam: ExamConfig["exam"], type: TaskType) {
+  return (
+    currentFormat(exam).reading.parts.find((part) => part.type === type)
+      ?.questionsPerUnit ?? 1
+  );
+}
+
+/** Units of a full exam, in order, from the format data. */
+function fullExamUnits(exam: ExamConfig["exam"]) {
+  return currentFormat(exam).reading.parts.flatMap((part) =>
+    Array.from(
+      {
+        length:
+          (part.lastQuestion - part.firstQuestion + 1) / part.questionsPerUnit,
+      },
+      () => ({ type: part.type as TaskType, count: part.questionsPerUnit }),
+    ),
+  );
+}
+
 export function makeBlueprint(config: ExamConfig): UnitPlan[] {
   const units: UnitPlan[] = [];
   const add = (type: TaskType, n: number, count = 1) => {
@@ -127,59 +163,46 @@ export function makeBlueprint(config: ExamConfig): UnitPlan[] {
       });
   };
   if (config.exam === "tcf") {
-    if (
-      config.scope === "targeted" &&
-      !["everyday", "professional", "press"].includes(config.focus)
-    )
+    const tcfTypes = currentFormat("tcf").reading.parts.map((part) => part.type);
+    if (config.scope === "targeted" && !tcfTypes.includes(config.focus))
       throw new Error(
         "Ce type de tâche appartient au TEF. Choisissez des documents, des textes professionnels ou des articles pour le TCF.",
       );
-    const total =
-      config.scope === "full" ? 39 : config.scope === "medium" ? 20 : 12;
-    for (let i = 0; i < total; i++)
-      add(
-        config.scope === "targeted"
-          ? config.focus
-          : i < total * 0.25
-            ? "everyday"
-            : i < total * 0.55
-              ? "professional"
-              : "press",
-        1,
-      );
     if (config.scope === "full")
-      units.forEach((u, i) => {
-        u.level = ["A1", "A2", "B1", "B2", "C1", "C2"][
-          Math.min(5, Math.floor((i / total) * 6))
-        ];
-      });
+      for (const unit of fullExamUnits("tcf")) add(unit.type, 1, unit.count);
+    else {
+      const total = config.scope === "targeted" ? TCF_SERIES.short : TCF_SERIES[config.scope];
+      for (let i = 0; i < total; i++)
+        add(
+          config.scope === "targeted"
+            ? config.focus
+            : i < total * TCF_SERIES_SPLIT.everyday
+              ? "everyday"
+              : i < total * TCF_SERIES_SPLIT.professional
+                ? "professional"
+                : "press",
+          1,
+          questionsPerUnit("tcf", config.scope === "targeted" ? config.focus : "everyday"),
+        );
+    }
   } else if (config.scope === "targeted") {
+    const shared = questionsPerUnit("tef", config.focus) > 1;
     add(
       config.focus,
-      ["text_cloze", "professional", "press"].includes(config.focus) ? 6 : 12,
-      ["text_cloze", "professional", "press"].includes(config.focus) ? 2 : 1,
+      shared ? TEF_TARGETED.shared : TEF_TARGETED.single,
+      questionsPerUnit("tef", config.focus),
     );
+  } else if (config.scope === "full") {
+    for (const unit of fullExamUnits("tef")) add(unit.type, 1, unit.count);
   } else {
-    const counts =
-      config.scope === "full"
-        ? [7, 6, 2, 4, 1, 5, 4]
-        : config.scope === "medium"
-          ? [4, 3, 1, 2, 1, 2, 2]
-          : [2, 2, 1, 1, 1, 1, 1];
     taskTypes.forEach((type, i) =>
-      add(
-        type,
-        counts[i],
-        ["text_cloze", "professional", "press"].includes(type) ? 2 : 1,
-      ),
+      add(type, TEF_SERIES[config.scope as "medium" | "short"][i], questionsPerUnit("tef", type)),
     );
-    if (config.scope === "full")
-      units.forEach((u, i) => {
-        u.level = ["A1", "A2", "B1", "B2", "C1", "C2"][
-          Math.min(5, Math.floor((i / units.length) * 6))
-        ];
-      });
   }
+  if (config.scope === "full")
+    units.forEach((unit, i) => {
+      unit.level = spreadLevel(i, units.length);
+    });
   return units;
 }
 
@@ -337,7 +360,7 @@ export function publicExam(
     count: units.reduce((n, u) => n + u.questions.length, 0),
     durationSeconds:
       config.scope === "full"
-        ? 3600
+        ? currentFormat(config.exam).reading.durationSeconds
         : units.reduce((n, u) => n + u.questions.length, 0) * 90,
     units: units.map(({ graphCondition: _condition, questions, ...unit }) => ({
       ...unit,
