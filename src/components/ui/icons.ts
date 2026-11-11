@@ -194,6 +194,8 @@ import {
   Clapperboard,
   BedDouble,
   CarTaxiFront,
+  ListX,
+  Boxes,
 } from "lucide-react";
 
 export {
@@ -208,6 +210,7 @@ export {
   Clock3 as LaterIcon,
   Copy as CopyIcon,
   X as CloseIcon,
+  X as DismissIcon,
   Check as CorrectIcon,
   Check as ConfirmIcon,
   ShieldQuestion as AskIcon,
@@ -695,3 +698,9 @@ export const HotelIcon = BedDouble;
 export const DepartureIcon = CarTaxiFront;
 /* How each line is to be played: the scene's plan of interpretation. */
 export const PerformanceIcon = Drama;
+/* The bottom row's lists (fixes desk, 11 Nov): take one row or group off the list, clear the whole
+ * list, and the two ways similar rows fold together (by kind, or by work session). Taking a row off
+ * never stops a job or deletes what it made. DismissIcon (X) is in the export list above. */
+export const ClearListIcon = ListX;
+export const GroupByKindIcon = Boxes;
+export const GroupBySessionIcon = Clock3;
