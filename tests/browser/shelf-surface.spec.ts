@@ -3,7 +3,7 @@ import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 
 /**
- * The row of marks: one surface for every piece, no band of light over its marks, and a theme that
+ * The row of marks: a tinted circle for every piece, no band of light over its marks, and a theme that
  * every part of the page follows at once.
  */
 async function seedJob() {
@@ -34,25 +34,38 @@ const prepare = (page: Page, theme: string) =>
     localStorage.setItem("frenchprep:mark-look", "lottie");
   }, theme);
 
+// Icons pass (11 Nov): each mark of the row is its own white circle, its mark in a flag colour.
 for (const theme of ["light", "dark"])
-  test(`${theme}: every piece of the row is one surface`, async ({ page }) => {
+  test(`${theme}: every mark of the row is a white circle of one size`, async ({ page }) => {
     await seedJob();
     await prepare(page, theme);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/text-analysis");
     await expect(page.locator(".ai-job-bar")).toBeVisible();
     await expect(page.locator("[data-shelf]")).toHaveAttribute("data-form", "icons");
-    const looks = await page.locator("[data-shelf] [data-shelf-surface]").evaluateAll((pieces) =>
+    const marks = await page.locator("[data-shelf] [data-shelf-mark]").evaluateAll((pieces) =>
       pieces.map((piece) => {
         const own = getComputedStyle(piece);
-        const layer = getComputedStyle(piece, "::before");
-        // Each piece has its own lens (12.21), so only its id may differ.
-        const lens = layer.backdropFilter.replace(/url\([^)]*\)/g, "url(lens)");
-        return [own.backgroundColor, own.borderTopColor, own.borderTopWidth, own.boxShadow, layer.backgroundColor, lens].join(" | ");
+        return {
+          size: `${own.width} ${own.height}`,
+          fill: own.backgroundColor,
+          ink: own.color,
+          round: own.borderTopLeftRadius,
+          shadow: own.boxShadow !== "none",
+        };
       }),
     );
-    expect(looks).toHaveLength(3);
-    expect(new Set(looks).size, looks.join("\n")).toBe(1);
+    // Tutor, queue, bell, messages, profile.
+    expect(marks).toHaveLength(5);
+    expect(new Set(marks.map((mark) => mark.size)).size, JSON.stringify(marks)).toBe(1);
+    for (const mark of marks) {
+      expect(mark.fill, "a circle, not see-through").not.toBe("rgba(0, 0, 0, 0)");
+      expect(mark.shadow).toBe(true);
+    }
+    // One white for all; the flag's two colours take turns in the marks.
+    expect(new Set(marks.map((mark) => mark.fill)).size).toBe(1);
+    expect(new Set(marks.map((mark) => mark.ink)).size).toBeGreaterThan(1);
+    await expect(page.locator("[data-shelf] .material-liquid")).toHaveCount(0);
   });
 
 // The user: the band of light over the marks spilled outside them, on all three. It's gone.
@@ -70,7 +83,8 @@ for (const kind of ["bell", "mail", "user"])
       document
         .getAnimations()
         .filter((one) => ((one.effect as KeyframeEffect)?.target as Element | null)?.closest?.("[data-mark]"))
-        .map((one) => (one as CSSAnimation).animationName),
+        // Transitions (the icon growing on hover) have no name: only animations are looked at.
+        .map((one) => (one as CSSAnimation).animationName ?? ""),
     );
     expect(names.length, "the mark still moves").toBeGreaterThan(0);
     expect(names.filter((name) => name.includes("sweep"))).toEqual([]);
@@ -86,7 +100,7 @@ test("the theme follows at once, both ways, and after a reload", async ({ page }
     page.evaluate(() => ({
       theme: document.documentElement.dataset.theme,
       page: getComputedStyle(document.body).backgroundColor,
-      capsule: getComputedStyle(document.querySelector("[data-shelf-capsule] .material-liquid")!, "::before").backgroundColor,
+      capsule: getComputedStyle(document.querySelector("[data-shelf-button=user]")!).backgroundColor,
       toggle: document.querySelector<HTMLInputElement>("input[data-theme-switch]")?.checked,
     }));
   await page.locator("[data-shelf-button=user]").click();

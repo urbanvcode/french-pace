@@ -130,4 +130,4 @@ export function saveLiquidBend(on: boolean) {
 }
 
 /** Runs before the first paint, so neither white cards, a softer wash nor bending switched off ever flash the default. */
-export const PAGE_GLASS_SCRIPT = `try{var a=JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}"),r=document.documentElement;if(a.pageGlass===false)r.dataset.pageGlass="off";if(a.liquidBend===false)r.dataset.liquidBend="off";if(typeof a.washStrength==="number"&&a.washStrength>=0&&a.washStrength<=1)r.style.setProperty("--wash-strength",String(a.washStrength))}catch(e){}`;
+export const PAGE_GLASS_SCRIPT = `try{var a=JSON.parse(localStorage.getItem("${APPEARANCE_KEY}")||"{}"),r=document.documentElement;if(a.pageGlass===false)r.dataset.pageGlass="off";if(a.liquidBend===false)r.dataset.liquidBend="off";if(a.iconLook==="tinted")r.dataset.iconLook="tinted";if(typeof a.washStrength==="number"&&a.washStrength>=0&&a.washStrength<=1)r.style.setProperty("--wash-strength",String(a.washStrength))}catch(e){}`;

@@ -78,15 +78,55 @@
 .count {
   display: none;
 }
+/* On the shelf: the queue's own white circle, like the other marks, its mark drawn in the flag's
+ * second colour (icons pass, 11 Nov); it grows a little on hover. */
 :global([data-shelf][data-form="icons"]) .summary {
   --mark-perles-room: var(--control-capsule-icon);
+  --summary-tint: var(--tint-flag-b);
   position: relative;
   justify-content: center;
   width: var(--control-capsule-icon);
   height: var(--control-capsule-icon);
   min-height: 0;
   padding: 0;
+  border: 1px solid var(--line);
   border-radius: var(--r-circle);
+  background: var(--paper);
+  box-shadow: var(--shadow-control);
+  color: color-mix(in srgb, var(--summary-tint) 78%, var(--ink));
+}
+:global([data-shelf][data-form="icons"]) .summary:hover,
+:global([data-shelf][data-form="icons"]) .summary[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--summary-tint) 30%, var(--line));
+  background: color-mix(in srgb, var(--summary-tint) 7%, var(--paper));
+}
+:global(html[data-theme="dark"] [data-shelf][data-form="icons"]) .summary {
+  background: var(--paper);
+  color: color-mix(in srgb, var(--summary-tint) 62%, var(--ink));
+}
+:global(html[data-theme="dark"] [data-shelf][data-form="icons"]) .summary:hover,
+:global(html[data-theme="dark"] [data-shelf][data-form="icons"]) .summary[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--summary-tint) 12%, var(--paper));
+}
+:global([data-shelf][data-form="icons"]) .summary > :global([data-job-mark]) {
+  background: transparent;
+  box-shadow: none;
+}
+/* The mark takes the circle's tint, except a failure, which keeps its state's colour. */
+:global([data-shelf][data-form="icons"]) .summary > :global([data-job-mark]:not([data-job-mark="failed"])) {
+  color: inherit;
+  transition: transform var(--motion-enter) var(--motion-ease-out);
+}
+:global([data-shelf][data-form="icons"]) .summary:hover > :global([data-job-mark]) {
+  transform: scale(1.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  :global([data-shelf][data-form="icons"]) .summary:hover > :global([data-job-mark]) {
+    transform: none;
+  }
+}
+:global(html[data-reduced-motion="true"] [data-shelf][data-form="icons"]) .summary:hover > :global([data-job-mark]) {
+  transform: none;
 }
 :global([data-shelf][data-form="icons"]) .summaryText,
 :global([data-shelf][data-form="icons"]) .summaryChevron {
@@ -102,8 +142,9 @@
   height: var(--icon-md);
   padding: 0 var(--space-1);
   border-radius: var(--r-pill);
-  background: var(--action);
-  color: var(--on-action);
+  background: var(--mark-badge);
+  box-shadow: 0 0 0 2px var(--surface-card);
+  color: var(--on-image);
   font-size: var(--type-xxs);
   font-style: normal;
   font-weight: 600;
