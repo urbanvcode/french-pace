@@ -4,7 +4,8 @@ import {
   selectedPracticeFormats,
   togglePracticeFormat,
 } from "@/lib/interactive-practice";
-import { Check, Search } from "lucide-react";
+import { CorrectIcon, SearchIcon, iconSize } from "./icons";
+import SurfaceButton from "./SurfaceButton";
 import s from "./VisualOptions.module.css";
 export type VisualOption = {
   value: string;
@@ -82,7 +83,7 @@ export default function VisualOptions({
     <div className={s.root} id={id}>
       {searchable && (
         <label className={s.search}>
-          <Search size={14} aria-hidden="true" />
+          <SearchIcon size={14} aria-hidden="true" />
           <input
             aria-label={`Rechercher : ${label}`}
             value={query}
@@ -99,7 +100,7 @@ export default function VisualOptions({
         aria-disabled={disabled || undefined}
       >
         {visible.map((option, index) => (
-          <button
+          <SurfaceButton
             type="button"
             key={option.value}
             role={multiple ? "checkbox" : "radio"}
@@ -128,9 +129,9 @@ export default function VisualOptions({
               {option.detail && <small>{option.detail}</small>}
             </span>
             {selected.includes(option.value) && (
-              <Check size={14} className={s.check} aria-hidden="true" />
+              <CorrectIcon size={iconSize.sm} className={s.check} aria-hidden="true" />
             )}
-          </button>
+          </SurfaceButton>
         ))}
         {!visible.length && (
           <span className={s.empty}>Aucune option correspondante.</span>
