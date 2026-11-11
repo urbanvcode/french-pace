@@ -283,6 +283,22 @@ test("emptying the history takes everything finished, whatever the setting, and 
   assert.deepEqual([await statusOf(done), await statusOf(failed), await statusOf(running)], ["deleted", "failed", "processing"]);
 });
 
+test("dismissing rows of the history hides only those, and only if finished: nothing running stops", async () => {
+  const shown = await requestJob("completed", 1_000);
+  const other = await requestJob("completed", 1_000);
+  const running = await requestJob("processing", 1_000);
+  const failed = await requestJob("failed", 1_000);
+  await hideFinishedJobs(new Date(), [shown, running, failed]);
+  assert.deepEqual(
+    [await statusOf(shown), await statusOf(other), await statusOf(running), await statusOf(failed)],
+    ["deleted", "completed", "processing", "failed"],
+  );
+  assert.equal((await telemetryOf(shown)).clearedFrom, "completed");
+  // An empty list names nothing.
+  await hideFinishedJobs(new Date(), []);
+  assert.equal(await statusOf(other), "completed");
+});
+
 test("the list's reads sweep at most once a minute", async () => {
   await setQueueChoices({ cleanup: "1h" });
   const now = Date.now();

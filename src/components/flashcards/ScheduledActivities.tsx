@@ -325,7 +325,10 @@ export default function ScheduledActivities({
       initialAttemptId
     )
       return;
+    // Only an activity with nothing open starts itself: a practice already on screen is never
+    // replaced (and remounted, closing any word menu) when the AI provider finishes loading.
     const shouldStart =
+      !attempt &&
       !detail.history.length &&
       detail.task.activity.learningStage !== "discovery";
     if (shouldStart) {

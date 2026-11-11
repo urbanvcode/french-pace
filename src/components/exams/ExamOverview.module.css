@@ -1,0 +1,269 @@
+/* The exams page (13.9, « B · Repenser »). Tokens only, so light and dark come from one rule set. */
+.page {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+  padding-bottom: var(--space-7);
+}
+/* Text that sits on the wash itself takes full ink, for contrast with the wash at its strongest. */
+.onWash.onWash {
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.headText {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Where you stand: one panel leads the page. */
+.board.board {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.boardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.boardRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cell {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.cell + .cell {
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--line);
+}
+.level {
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.cell[data-empty] .level {
+  color: var(--ink-muted);
+}
+.boardNote {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* Open attempts, to take up again. */
+.resume {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.resumePlace {
+  display: grid;
+  min-width: 0;
+}
+.resumeItem.resumeItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+}
+.resumeItem[data-skill="listening"] { --row-skill: var(--skill-listening); }
+.resumeItem[data-skill="speaking"] { --row-skill: var(--skill-speaking); }
+.resumeItem[data-skill="reading"] { --row-skill: var(--skill-reading); }
+.resumeItem[data-skill="writing"] { --row-skill: var(--skill-writing); }
+.go.go.go.go {
+  flex-shrink: 0;
+  --icon-tint: var(--row-skill);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
+  box-shadow: var(--shadow-control);
+}
+.go.go.go.go:hover {
+  --icon-fill: color-mix(in srgb, var(--row-skill) 8%, var(--paper));
+}
+
+/* The collection's tools: one panel with the view switch, the search and the filter pills. */
+.tools.tools {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+}
+.toolRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.search {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+}
+.selection {
+  display: inline-flex;
+  margin-left: auto;
+}
+.selectionCount {
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+/* Attempts as rows in one panel. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.rowMark {
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--space-7) + var(--space-1));
+}
+.rowText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+.rowTitle {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowTitle:hover {
+  text-decoration: underline;
+}
+.rowTitle:focus-visible {
+  border-radius: var(--r-xs);
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+}
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.rowResult {
+  display: inline-flex;
+}
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.empty.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-5);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+.emptyIcon {
+  color: var(--ink-muted);
+}
+.more {
+  justify-self: center;
+}
+
+@media (max-width: 1024px) {
+  .boardRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cell + .cell {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .cell:nth-child(even) {
+    padding-left: var(--space-5);
+    border-left: 1px solid var(--line);
+  }
+}
+@media (max-width: 720px) {
+  .board.board {
+    padding: var(--space-4);
+  }
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--space-3) var(--space-4);
+  }
+  .rowResult,
+  .rowActions {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (max-width: 480px) {
+  .boardRow {
+    gap: var(--space-4);
+  }
+  .cell:nth-child(even) {
+    padding-left: var(--space-4);
+  }
+  .level {
+    font-size: var(--type-2xl);
+  }
+}

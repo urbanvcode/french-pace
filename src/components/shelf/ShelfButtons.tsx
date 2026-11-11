@@ -7,6 +7,7 @@ import FloatingLayer from "@/components/ui/FloatingLayer";
 import { ShelfMark, useGesture, type MarkKind } from "@/components/ui/GlassMarks";
 import { MarkLook } from "@/components/ui/mark-look-context";
 import { useLinkOpened } from "@/lib/use-link-opened";
+import { usePanelPrefs } from "@/lib/panel-prefs";
 import NotificationsPanel from "./NotificationsPanel";
 import ProfilePanel, { useLearnerProfile } from "./ProfilePanel";
 import { ShelfPiece } from "./ShelfProvider";
@@ -91,6 +92,7 @@ export default function ShelfButtons() {
   const capsule = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const { refresh, notices, readAll } = notifications;
+  const [{ size }] = usePanelPrefs();
 
   const close = useCallback((returnFocus = false) => {
     setOpen((now) => {
@@ -178,12 +180,14 @@ export default function ShelfButtons() {
             className={`${s.panel} material-frost motion-enter`}
             data-floating-piece
             data-shelf-panel={open}
+            data-panel-size={size}
           >
             {open === "bell" && (
               <NotificationsPanel
                 notices={notices}
                 wasNew={wasNew}
                 retry={notifications.retry}
+                dismiss={notifications.dismiss}
                 onClose={() => close(true)}
                 onOpened={() => close()}
               />

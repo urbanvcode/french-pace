@@ -90,9 +90,9 @@ export async function endedOldRows() {
 }
 
 /** Finished rows that ended by `before`, for the list's own cleanup. */
-export async function hideFinishedOldRows(before: Date) {
+export async function hideFinishedOldRows(before: Date, ids?: string[]) {
   const rows = await db.practiceSession.findMany({
-    where: { kind, status: "completed", OR: [{ completedAt: { lte: before } }, { completedAt: null, createdAt: { lte: before } }] },
+    where: { kind, status: "completed", ...(ids ? { id: { in: ids } } : {}), OR: [{ completedAt: { lte: before } }, { completedAt: null, createdAt: { lte: before } }] },
     select: { id: true },
   });
   for (const row of rows) await clearOldRows(row.id);

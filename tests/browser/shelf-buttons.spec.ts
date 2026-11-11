@@ -295,8 +295,10 @@ test.describe("notifications", () => {
     if (!lines) await expect(update).toHaveCount(0);
     else {
       await expect(update).toContainText("FrenchPrep a changé");
-      await expect(update.getByRole("button")).toHaveAttribute("aria-expanded", "false");
-      await update.getByRole("button").click();
+      // Its own button opens it; the round one beside it takes it off the bell (11 Nov).
+      const opener = update.getByRole("button", { name: /FrenchPrep a changé/ });
+      await expect(opener).toHaveAttribute("aria-expanded", "false");
+      await opener.click();
       await expect(update.locator("[data-notice-details] li")).toHaveText(lines);
     }
   });

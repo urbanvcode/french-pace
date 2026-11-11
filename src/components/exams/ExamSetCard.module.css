@@ -1,0 +1,174 @@
+/* One exam set as a card (13.9), in the Activités card's manner (12.15). Tokens only, so light and
+ * dark come from one rule set. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+}
+.place {
+  display: grid;
+  min-width: 0;
+}
+.card.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  cursor: pointer;
+  isolation: isolate;
+}
+.card[data-skill="listening"] { --card-skill: var(--skill-listening); }
+.card[data-skill="speaking"] { --card-skill: var(--skill-speaking); }
+.card[data-skill="reading"] { --card-skill: var(--skill-reading); }
+.card[data-skill="writing"] { --card-skill: var(--skill-writing); }
+.card:hover,
+.card:focus-within {
+  box-shadow:
+    var(--shadow-3),
+    inset 0 1px 0 var(--material-rim);
+}
+/* An attempt still open, or a card chosen for deletion: a ring of its colour round it. */
+.card[data-state="progress"],
+.card[data-selected] {
+  box-shadow:
+    var(--shadow-2),
+    inset 0 1px 0 var(--material-rim),
+    inset 0 0 0 var(--card-ring-width) color-mix(in srgb, var(--card-skill) 55%, transparent);
+}
+
+.motif {
+  position: absolute;
+  top: calc(var(--space-7) + var(--space-3));
+  right: calc(var(--space-6) * -1);
+  z-index: -1;
+  width: var(--card-motif-size);
+  height: var(--card-motif-size);
+  color: color-mix(in srgb, var(--card-skill) var(--card-motif-share), transparent);
+  stroke-width: var(--icon-stroke);
+  transform: rotate(-12deg);
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+.card:hover .motif,
+.card:focus-within .motif {
+  transform: rotate(-6deg) scale(1.04);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.kind {
+  display: grid;
+  min-width: 0;
+}
+.kind > :first-child {
+  color: var(--ink);
+}
+.corner {
+  display: inline-flex;
+  margin-left: auto;
+}
+.chosen.chosen.chosen.chosen {
+  --icon-tint: var(--card-skill);
+  --icon-fill: color-mix(in srgb, var(--card-skill) 12%, var(--paper));
+  --icon-edge: color-mix(in srgb, var(--card-skill) 45%, transparent);
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+.nameLink {
+  display: -webkit-box;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.nameLink:focus-visible {
+  border-radius: var(--r-xs);
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.markItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+.last {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+/* The bilan and delete wait until the card is pointed at or reached by keyboard. */
+.more {
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.card:hover .more,
+.card:focus-within .more {
+  opacity: 1;
+}
+@media (hover: none) {
+  .more {
+    opacity: 1;
+  }
+}
+/* The card's action: a round button tinted in the competence's colour, as on Activités. */
+.go.go.go.go {
+  flex-shrink: 0;
+  --icon-tint: var(--card-skill);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
+  box-shadow: var(--shadow-control);
+}
+.go.go.go.go:hover {
+  --icon-fill: color-mix(in srgb, var(--card-skill) 8%, var(--paper));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motif,
+  .more {
+    transition: none;
+  }
+  .card:hover .motif,
+  .card:focus-within .motif {
+    transform: rotate(-12deg);
+  }
+}
+:global(html[data-reduced-motion="true"]) .card:hover .motif,
+:global(html[data-reduced-motion="true"]) .card:focus-within .motif {
+  transform: rotate(-12deg);
+}

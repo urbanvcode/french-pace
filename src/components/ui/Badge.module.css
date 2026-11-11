@@ -9,6 +9,14 @@
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
+  /* Never wider than its row: a long label ends in an ellipsis and keeps its full text as a tooltip. */
+  max-width: 100%;
+  min-width: 0;
+}
+.text {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .badge svg {
   flex-shrink: 0;

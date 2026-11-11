@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { JobMark, MarkLook } from "@/components/ui/ActivityMarks";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import GroupedList, { ListViewTools } from "@/components/ui/GroupedList";
 import {
+  ClearListIcon,
   CloseIcon,
   DeleteIcon,
   iconSize,
@@ -24,6 +26,8 @@ import {
 } from "@/lib/job-list";
 import type { QueueChoices } from "@/lib/job-queue-settings";
 import { changeQueue, type QueueChange } from "@/lib/job-queue-client";
+import { usePanelPrefs } from "@/lib/panel-prefs";
+import { groupRows, spanLabel } from "@/lib/row-groups";
 import { useLinkOpened } from "@/lib/use-link-opened";
 import JobQueueRow, { type QueueItem } from "./JobQueueRow";
 import QueueSettings from "./QueueSettings";
@@ -143,6 +147,19 @@ export default function WordQueuePanel({
   const history = jobs
     .filter((job) => job.status === "completed")
     .sort(newestFirst);
+  const [{ size, grouping }] = usePanelPrefs();
+  // Similar finished jobs fold together (lib/row-groups.ts), by the time each ended.
+  const historyGroups = groupRows(history.slice(0, HISTORY_SHOWN), {
+    mode: grouping,
+    keyOf: (job) => job.id,
+    kindOf: (job) => job.title,
+    timeOf: (job) => {
+      const time = job.endedAt ?? Date.parse(job.createdAt || "");
+      return Number.isFinite(time) ? time : undefined;
+    },
+  });
+  // Off the list only: the job is hidden as « Vider l’historique » does, what it made stays.
+  const hide = (ids: string[]) => void change({ action: "hide", ids }, "hide");
   const current = jobs.filter(
     (job) => job.status !== "completed" || justFinished(job, now),
   );
@@ -263,6 +280,7 @@ export default function WordQueuePanel({
       <div
         className={`${s.reveal} material-frost`}
         data-open={expanded}
+        data-panel-size={size}
         data-floating-piece={expanded || undefined}
         inert={!expanded}
         aria-hidden={!expanded}
@@ -271,8 +289,10 @@ export default function WordQueuePanel({
           <header className={s.panelHead}>
             <span className={s.panelTitle}>Vos générations</span>
             <span className={s.panelTools}>
+              <ListViewTools grouping={tab === "history"} />
               <ControlButton
                 variant="icon"
+                size="row"
                 tooltip="Fermer la file"
                 onClick={onExpand}
               >
@@ -323,16 +343,27 @@ export default function WordQueuePanel({
           {rowsShown && tab === "history" && (
             <div className={`scroll-gutter ${s.groups}`} data-queue-history>
               {history.length ? (
-                <ul className={s.rows}>
-                  {history.slice(0, HISTORY_SHOWN).map((job) => (
+                <GroupedList
+                  className={s.rows}
+                  aria-label="Historique des générations"
+                  groups={historyGroups}
+                  renderRow={(job) => (
                     <JobQueueRow
                       key={job.id}
                       job={job}
                       ended={endedAgo(job, now)}
+                      onDismiss={() => hide([job.id])}
                       {...rowProps(job)}
                     />
-                  ))}
-                </ul>
+                  )}
+                  head={(group) => ({
+                    mark: <JobMark state="done" />,
+                    title: grouping === "kind" ? group.items[0].title : "Séance de travail",
+                    line: `${endedAgo(group.items[0], now)} · ${spanLabel(group)}`,
+                  })}
+                  onDismissGroup={(group) => hide(group.items.map((job) => job.id))}
+                  dismissLabel={(group) => `Retirer ces ${group.items.length} générations de l’historique`}
+                />
               ) : (
                 <p className={s.empty}>Rien de terminé pour le moment.</p>
               )}
@@ -392,7 +423,7 @@ export default function WordQueuePanel({
             <div className={s.panelFoot}>
               <ControlButton
                 size="row"
-                icon={<DeleteIcon size={icon} />}
+                icon={<ClearListIcon size={icon} />}
                 disabled={!!busy}
                 onClick={() => void change({ action: "clear_finished" }, "all")}
               >

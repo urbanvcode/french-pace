@@ -1,0 +1,87 @@
+/* A finished exam's bilan (13.9, « B · Repenser »): the bilan on the left, the series on the right.
+ * Tokens only. */
+.bilan {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+/* Text that sits on the wash itself takes full ink, for contrast with the wash at its strongest. */
+.onWash.onWash {
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.headAction {
+  display: inline-flex;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  align-items: start;
+  gap: var(--space-5);
+}
+.main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.summary {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.notice.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+}
+.noticeIcon {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+  color: var(--state-warn-ink);
+}
+.rail {
+  position: sticky;
+  top: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.next.next {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.nextHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.nextActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+@media (max-width: 1024px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    position: static;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    align-items: start;
+  }
+}

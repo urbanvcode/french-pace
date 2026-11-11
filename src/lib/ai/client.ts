@@ -5,6 +5,7 @@ import { GENERATION_PROVIDERS } from "../generation/providers";
 import { AIFeatureRequiredError, callAI } from "./gateway";
 import type { AIFeature } from "./features";
 import { AUTOMATIC_PROVIDERS } from "./automatic-providers";
+import { CodexStreamError, streamCodexReply } from "./codex-stream";
 // Preserve old validated imports and saved records; availability and the UI
 // expose only automatic connections.
 export const providers = ["manual", ...AUTOMATIC_PROVIDERS] as const;
@@ -42,6 +43,11 @@ type GenerationOptions = {
   files?: { mimeType: string; fileUri: string }[];
   task?: GenerationTask;
   signal?: AbortSignal;
+  /**
+   * The reply so far, as it is written, where the connection can say (Codex CLI, with no picture or
+   * file). Called with "" when a stream is abandoned for the ordinary call. Other connections never call it.
+   */
+  onText?: (soFar: string) => void;
 };
 export type GenerateOptions = GenerationOptions & {
   feature: AIFeature;
@@ -55,13 +61,22 @@ export type GenerateOptions = GenerationOptions & {
 async function executeGeneration(
   provider: Provider,
   prompt: string,
-  { json = true, image, audio, files, task, signal }: GenerationOptions,
+  { json = true, image, audio, files, task, signal, onText }: GenerationOptions,
 ) {
   if (provider === "manual")
     throw new Error(
       "Choose an account or API connection in IA et réglages to use AI features.",
     );
   assertAIAllowed();
+  if (onText && provider === "codex-cli" && !image && !audio?.length && !files?.length) {
+    try {
+      return await streamCodexReply(prompt, { task, signal, onText });
+    } catch (error) {
+      if (!(error instanceof CodexStreamError)) throw error;
+      // The stream couldn't finish: what was shown goes, and the ordinary call answers.
+      onText("");
+    }
+  }
   // Callers parse the text themselves, so a cut-off reply reaches them as text,
   // as it always has. `generateValidatedJson` recognises it there.
   const { text } = await GENERATION_PROVIDERS[provider].complete({
@@ -90,7 +105,7 @@ export async function generate(
   prompt: string,
   options: GenerateOptions,
 ): Promise<string> {
-  const { signal, feature, timeoutMs, deadlines, ...request } = options ?? {};
+  const { signal, feature, timeoutMs, deadlines, onText, ...request } = options ?? {};
   if (!feature) throw new AIFeatureRequiredError();
   if (provider === "manual") return executeGeneration(provider, prompt, request);
   assertAIAllowed();
@@ -124,6 +139,7 @@ export async function generate(
         (queueSignal) =>
           executeGeneration(provider, prompt, {
             ...request,
+            onText,
             // Created here, once the call has its turn.
             signal: combineSignals([
               signal,

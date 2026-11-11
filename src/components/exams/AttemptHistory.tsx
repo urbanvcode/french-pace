@@ -1,6 +1,7 @@
 "use client";
 import { formatDuration } from "@/lib/format-duration";
 import { useEffect, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import Badge from "@/components/ui/Badge";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { Skeleton } from "@/components/ui/Progress";
@@ -40,6 +41,7 @@ export default function AttemptHistory({
   refreshKey,
   onCurrentDeleted,
   skill,
+  compact = false,
 }: {
   reference: string;
   family: "reading" | "competency";
@@ -48,7 +50,13 @@ export default function AttemptHistory({
   onCurrentDeleted: () => void;
   /** The competence of this series: a finished attempt then shows its score as a ring of its colour. */
   skill?: SkillId;
+  /**
+   * The bilan's side column (13.9): no helper line, each row's date as its name, and the way to its
+   * bilan as a round button beside delete, so a narrow column holds a row on two lines at most.
+   */
+  compact?: boolean;
 }) {
+  const router = useRouter();
   const [attempts, setAttempts] = useState<Attempt[]>([]),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
@@ -75,6 +83,8 @@ export default function AttemptHistory({
       active = false;
     };
   }, [reference, family, refreshKey]);
+  const hrefOf = (id: string) =>
+    `${family === "reading" ? `/study/${reference}?mode=reading` : `/exams/${reference}?view=exam`}&attempt=${id}`;
   async function remove(a: Attempt) {
     if (
       !(await confirm({
@@ -110,6 +120,7 @@ export default function AttemptHistory({
       material="panel"
       padding="none"
       className={`${s.history} motion-enter`}
+      data-compact={compact || undefined}
       aria-labelledby={`${reference}-attempts`}
     >
       <header className={s.head}>
@@ -120,9 +131,11 @@ export default function AttemptHistory({
           <h2 id={`${reference}-attempts`} className={t.panelTitle}>
             Mes tentatives
           </h2>
-          <span className={t.meta}>
-            Vos passages sur cette série, avec leurs résultats et réponses.
-          </span>
+          {!compact && (
+            <span className={t.meta}>
+              Vos passages sur cette série, avec leurs résultats et réponses.
+            </span>
+          )}
         </div>
         <Badge>{attempts.length}</Badge>
       </header>
@@ -158,16 +171,22 @@ export default function AttemptHistory({
                 )}
                 <div className={s.copy}>
                   <span className={s.name}>
-                    {a.mode === "simulation"
-                      ? "Simulation"
-                      : "Pratique accompagnée"}
+                    {compact
+                      ? new Date(a.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })
+                      : a.mode === "simulation"
+                        ? "Simulation"
+                        : "Pratique accompagnée"}
                     {a.id === currentId && <Badge>Affichée</Badge>}
                   </span>
                   <span className={`${t.meta} ${s.meta}`}>
-                    {new Date(a.date).toLocaleString("fr-FR", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
+                    {compact
+                      ? a.mode === "simulation"
+                        ? "Simulation"
+                        : "Pratique"
+                      : new Date(a.date).toLocaleString("fr-FR", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
                     {a.seconds != null && (
                       <span className={s.duration}>
                         <DurationIcon size={iconSize.xs} aria-hidden="true" /> {formatDuration(a.seconds)}
@@ -188,16 +207,29 @@ export default function AttemptHistory({
                   </span>
                 </div>
                 <div className={s.actions}>
-                  <ControlLink
-                    href={`${family === "reading" ? `/study/${reference}?mode=reading` : `/exams/${reference}?view=exam`}&attempt=${a.id}`}
-                    icon={done ? <ReportIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
-                  >
-                    {done ? "Voir le bilan" : "Reprendre"}
-                  </ControlLink>
+                  {compact ? (
+                    a.id !== currentId && (
+                      <ControlButton
+                        variant="icon"
+                        tooltip={done ? "Voir le bilan" : "Reprendre"}
+                        aria-label={`${done ? "Voir le bilan" : "Reprendre"} : tentative du ${new Date(a.date).toLocaleString("fr-FR")}`}
+                        onClick={() => router.push(hrefOf(a.id))}
+                      >
+                        {done ? <ReportIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
+                      </ControlButton>
+                    )
+                  ) : (
+                    <ControlLink
+                      href={hrefOf(a.id)}
+                      icon={done ? <ReportIcon size={iconSize.md} /> : <PlayIcon size={iconSize.md} />}
+                    >
+                      {done ? "Voir le bilan" : "Reprendre"}
+                    </ControlLink>
+                  )}
                   {done && (
                     <ControlButton
                       variant="icon"
-                      size="row"
+                      size={compact ? "default" : "row"}
                       danger
                       disabled={!!busy}
                       onClick={() => void remove(a)}

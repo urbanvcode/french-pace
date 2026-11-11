@@ -170,6 +170,10 @@
     opacity var(--motion-base) var(--motion-ease),
     visibility var(--motion-slow);
 }
+/* The compact popup (11 Nov): only as tall as a few rows, until the expand button makes it long. */
+.reveal[data-panel-size="compact"] {
+  max-height: min(var(--shelf-panel-compact-max), var(--shelf-panel-max));
+}
 .reveal:not([data-open="true"]) {
   border: 0;
   box-shadow: none;
@@ -201,7 +205,8 @@
 .panelTools {
   display: inline-flex;
   flex: none;
-  gap: var(--space-1);
+  align-items: center;
+  gap: var(--space-2);
 }
 .empty {
   margin: 0;
