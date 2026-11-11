@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+16 — 2026-11-11 · Development
+
+- If marking an exam's writing or speaking stops part-way, the tasks already marked are kept and « Réessayer » marks only what is left; your texts and recordings are never touched.
+- Behind the scenes, exam reading, listening and expression sets can now be made by the new generation engine with its review step; it stays switched off until measured numbers are approved.
+
 ## 1.7.17+15 — 2026-11-11 · Development
 
 - The word card that opens when you click a word has a cleaner look: coloured icons, a soft hover, a tinted « Ajouter » and a solid surface from its first frame.
