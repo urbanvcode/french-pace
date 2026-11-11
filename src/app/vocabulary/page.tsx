@@ -1,3 +1,5 @@
+import { tileWordDetails } from "@/lib/vocabulary-tile";
+import { savedWordTags, themesOfTags } from "@/lib/server/saved-word-themes";
 import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -47,7 +49,6 @@ import EssentialsHub from "@/components/vocabulary/EssentialsHub";
 import { FREQUENCY_WORDS } from "@/lib/frequency";
 import {
   VOCABULARY_THEMES,
-  vocabularyThemeMatches,
 } from "@/lib/vocabulary-themes";
 
 export const dynamic = "force-dynamic";
@@ -238,28 +239,10 @@ export default async function Vocabulary({
   // the tags are read, by SQLite, and only on the tabs that count themes (the collection's filters
   // and the series' themes); the full words are read only when a search needs their forms.
   const needsThemes = activeMode === "dictionary" || activeMode === "daily";
-  const savedTags = needsThemes
-    ? (
-        await db.$queryRaw<Array<{ id: string; french: string; tags: string | null }>>`
-          SELECT id, french, json_extract(detailsJson, '$.tags') AS tags
-          FROM VocabularyItem WHERE saved = 1`
-      ).map((row) => {
-        let tags: string[] = [];
-        try {
-          const parsed: unknown = row.tags ? JSON.parse(row.tags) : [];
-          if (Array.isArray(parsed))
-            tags = parsed.filter((tag): tag is string => typeof tag === "string");
-        } catch {}
-        return { id: row.id, french: row.french, tags };
-      })
-    : [];
-  const themesOf = (tags: string[]) =>
-    VOCABULARY_THEMES.filter(({ id }) =>
-      tags.some((tag) => vocabularyThemeMatches(id, tag)),
-    ).map(({ id }) => id);
+  const savedTags = needsThemes ? await savedWordTags() : [];
   const wordThemes = savedTags.map((word) => ({
     id: word.id,
-    themes: new Set(themesOf(word.tags)),
+    themes: new Set(themesOfTags(word.tags)),
   }));
   const vocabularyThemeCounts = Object.fromEntries(
     VOCABULARY_THEMES.map(({ id }) => [
@@ -480,7 +463,7 @@ export default async function Vocabulary({
       status: word.status,
       difficulty: word.difficulty,
       favorite: word.favorite,
-      details,
+      ...tileWordDetails(details, word.partOfSpeech),
       createdAt: word.createdAt.toISOString(),
     };
   });
@@ -577,7 +560,7 @@ export default async function Vocabulary({
                   status: w.status,
                   difficulty: w.difficulty,
                   favorite: w.favorite,
-                  details,
+                  ...tileWordDetails(details, w.partOfSpeech),
                 }}
               />
             );
@@ -664,7 +647,7 @@ export default async function Vocabulary({
                     status: w.status,
                     difficulty: w.difficulty,
                     favorite: w.favorite,
-                    details,
+                    ...tileWordDetails(details, w.partOfSpeech),
                   }}
                 />
               );

@@ -203,9 +203,26 @@ export function isFrenchLookupToken(text: string) {
 
 const adverbBienAfter =
   /^(?:vois|voit|voient|voyons|voyez|voyait|voyaient|vu|sais|sait|savons|savez|savent|savait|savaient|su|sens|sent|sentons|sentez|sentent|sentait|senti|comprends|comprend|comprenons|comprenez|comprennent|comprenait|compris|dis|dit|disons|dites|disent|disait|pense|penses|pensons|pensez|pensent|pensait|pensé|crois|croit|croyons|croyez|croient|croyait|cru|rappelle|rappelles|rappelons|rappelez|rappellent|remarque|remarques|remarquons|remarquez|remarquent|constate|constates|constatons|constatez|constatent|montre|montrent|montrait)$/iu;
+/**
+ * The tokenizers already built, by their list of expressions. Speed pass (11 Nov): every
+ * interactive text built its own from the same few hundred expressions, a large pattern each
+ * time; a list of 391 activities built 782 of them. A tokenizer is pure, so texts with the same
+ * expressions share one. The few most recent lists are kept.
+ */
+const tokenizers = new Map<string, (text: string) => string[]>();
+const KEPT_TOKENIZERS = 24;
 export function createExpressionTokenizer(
   expressions: string[] = commonFrenchExpressions,
 ) {
+  const key = expressions.join("");
+  const known = tokenizers.get(key);
+  if (known) return known;
+  const tokenizer = buildExpressionTokenizer(expressions);
+  if (tokenizers.size >= KEPT_TOKENIZERS) tokenizers.delete(tokenizers.keys().next().value!);
+  tokenizers.set(key, tokenizer);
+  return tokenizer;
+}
+function buildExpressionTokenizer(expressions: string[]) {
   const phrases = [
     ...new Set(
       expressions

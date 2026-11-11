@@ -9037,3 +9037,82 @@ On its own preview (`127.0.0.1:3117`, the worktree's own `npm ci`, a SQLite back
 **After the bilan merge** (retries off): typecheck 0, `check:design` 0, `check-green` 0, `npm test` 3,177 tests, 3,176 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 next build` passes. Browser: `exam-players`, `exam-session`, `exam-timer`, `exam-stored-scores`, `exams-overview`, `reading-creation`, `scheduled-activities`: 88 passed, 3 failed on the first run (two of `exam-players` and one of `exams-overview`, all on the old « Revoir les questions » / folded review); after the fixes, `exam-players` + `exams-overview` + `exam-session`: 37 passed, 0 failed. `scheduled-activities:1236` passes with the tip's word-menu fix.
 
 **Not verified.** Real listening speech (the copy's audio files are missing; tone files and a silent WAV stood in), a real recording's transcript (local transcription is unavailable on this machine, so recordings were kept without one, as the screen says), a live AI marking or examiner turn (the failure paths were driven by route fakes), Firefox, Safari, a screen reader.
+### Whole-app speed pass (2026-11-11, branch `claude/overhaul-speed-pass-22d23d`, cut from `4b8632f7` (1.7.17+16), merged with the tips `f418887d` (1.7.17+17), `4f773974` (1.7.17+18) and `2d710a68` (1.7.17+21), version left for the manager)
+
+**In plain language.** Every screen was timed on a copy of the learner's real database. Most were already quick (a quarter to a third of a second). The slow ones were Activités, Révision and every activity opened from them: the server worked 0.8 to 1.3 s before sending anything, for the reason Vocabulaire did before 12.9 (it read every saved word's full details to count words per theme). They now answer in about 0.1 s and are usable in about 0.3 s. A word clicked in a story now fills its menu in about 0.3 s instead of 0.9 s, and every page stopped reading all 14 MB of saved words for one small list. Word tiles carry only what they show; the full card reads the rest when it opens.
+
+**Method.** The study database copied read-only (SQLite backup API, source `mode=ro`) to `E:\Generation\fp-work\speed-data\study-copy.db` (759 saved words, 14.5 MB of details, 391 planned activities, 241 archived queue rows) and linked as this worktree's `prisma/dev.db`; already on 2.0's schema (`db push`: in sync). A production build in its own folder (`.next-speed`), `next start` on 3116, AI blocked, paid keys blank. The new `scripts/speed/route-timings.mjs` (below) timed 39 screens and 2 clicks: whole-HTML server time and size (`fetch`, median), then Chromium at 1440 px, one cold visit and 3 (before) or 5 (after) warm ones, medians. « Usable »: the heading (or the route's own selector) visible and hydrated, no `LoadingRow` or `Skeleton` left (both now carry `data-loading`). « Settled »: usable and the page's own `/api` requests done (the job bar's and the bell's polls aside). Long tasks are summed as the client's own work. Causes were found with request traces and by timing the handlers' steps in `tsx` on the copy.
+
+**Causes and fixes, worst first.**
+1. **`/flashcards` (Activités, Révision, every player, the report): 0.8 to 1.3 s of server work.** The page read every saved word's `detailsJson` and parsed it once per theme (22 × 14 MB). It now reads only the tags with `json_extract` and counts all themes in one pass, through a shared helper `src/lib/server/saved-word-themes.ts` (`savedWordTags`, `themesOfTags`, `countThemes`) that Vocabulaire now uses too. The helper guards with `json_valid`: one malformed `detailsJson` made SQLite fail the whole query (12.9's query had the same weakness; the new test found it).
+2. **`GET /api/vocabulary/expressions`, on every page with French text: about 200 ms.** It read every saved word's details for `lookupForms`; now only that field, with `json_extract`. Requests made at the same moment (the AI connection check and others) waited behind it on the one SQLite connection.
+3. **A word clicked in a text: 0.9 s to fill its menu.** The click asks for a fresh read of the saved words on purpose (H.1: the menu always reads fresh, as some edits touch no revision), and that stays. The family-preview catalog built from those words is now kept per word by its exact `detailsJson` (`vocabulary-catalog.ts`), so only a changed word is parsed again (90 → 3 ms); with fixes 2 and 5 the menu fills in about 0.3 s.
+4. **Opening a news story: two POSTs through the AI queue (about 260 ms each, and a finished job each time) to read a saved explanation and study pack.** Fixed, then reverted on the user's scope change (11 Nov: no changes to generation routes or their rules). Left as it was: story settled about 0.98 s.
+5. **The job bar's poll (every 1.8 s, on every page): about 110 ms.** It parsed the 241 archived queue rows (7.9 MB) each time. They're now kept between polls, keyed by a covering-index fingerprint (count and rowids, about 1 ms) and dropped by « Effacer » (`clearOldRows`), the only thing that changes them; a data reset's hard delete changes the fingerprint.
+6. **Word cards load their details on open (the item from 12.19).** The vocabulary page's three tile callers pass `tileWordDetails` (`src/lib/vocabulary-tile.ts`): the fields a tile shows, its highlight forms and `detailsPending`. `WordCard` reads `/api/vocabulary/[id]` when it opens and shows a `LoadingRow` in the card until then, so nothing (enrich, family save, lists) can act on the light copy; a failed read shows the error and tries again on the next open. The other six callers are unchanged. Saved-words HTML 1,166 → 368 KB. Time to usable stayed within this machine's noise (an A/B on the same server, two alternating rounds: 0.49 to 0.61 s with and without), and the card opens in about 0.2 s both ways: its cost is the card's own render (0.45 to 0.58 s of long tasks), not data.
+
+**Before → after** (production, warm medians, ms). The full table with every screen is `E:\Generation\fp-work\speed-logs\table.md`, raw runs `before2.json` and `after2.json` beside it.
+
+| Screen | Server | Usable | Settled |
+|---|---:|---:|---:|
+| Activités | 1128 → 103 | 1431 → 319 | 1767 → 556 |
+| Révision | 1139 → 102 | 1393 → 312 | 1696 → 535 |
+| Players, 6 kinds | 800–1285 → 94–113 | 991–1494 → 309–348 | 1298–1826 → 553–617 |
+| Activity report | 822 → 111 | 1005 → 277 | 1343 → 487 |
+| Word in a story, click | | 372 → 279 (cold 897 → 363) | |
+| Saved words | 166 → 185; HTML 1166 → 368 KB | within noise, 0.45–0.85 s both | |
+| Home, Planifier | 47–49 | 268–288 | 422–753 |
+| Every other screen | 3–128 | 182–495 | 207–569 |
+
+The Vocabulaire tabs fixed in 12.9 (the control) are where 12.9 left them: server 11 to 128 ms, usable 0.36 to 0.46 s.
+
+**Left, and why.**
+- `/api/scheduled-activities` sends all 391 planned activities (920 KB) to home, Planifier and Activités, and Planifier's HTML carries the same days again (1 MB). Server 37 ms and usable within 0.3 s, so the cost is payload and about 250 ms of long tasks; trimming it means checking every consumer.
+- The full word card's render (0.45 to 0.58 s of long tasks on open) and 250 to 400 ms of long tasks on the Activités screens, Essentials, Expressions and the analyser are client rendering in large components; no data fix helps, and all are under budget.
+- A clicked word still reads all saved words fresh (85 ms), by H.1's design; trusting the snapshot would need every edit to bump a revision.
+- No index or schema change was needed.
+
+**The budget check.** `npm run check:speed` runs the page check (`node scripts/speed/route-timings.mjs --budget`) and then the interaction check (`node scripts/speed/interaction-timings.mjs --budget`). The page check times every main screen and the two clicks against a production server (`--base`, default `http://127.0.0.1:3116`) on a copy of real data, reads the IDs for pages that need one from `prisma/dev.db` (read only), and fails when a warm median goes over budget: settled 1.5 s for a screen, 2 s for a player or a lesson, 0.8 s for a click, and 0.8 s of server time for the whole HTML. Options: `--only a,b`, `--runs n`, `--out file.json`, `--no-browser`. Every screen is under budget now; before this pass the 9 `/flashcards` screens were over.
+
+**Interactions (added on the user's request, 11 Nov: "some tabs in planifier like list view, where we open a lot of things had the same delay in opening or interacting not smooth, please check for all interactions").** `scripts/speed/interaction-timings.mjs` with its list in `scripts/speed/interactions.mjs` times 47 interactions on 9 pages: every tab and view switch, the rows, dialogs, popovers, filters, sorts and searches, and the word card's tabs. Each run opens the page fresh in production, waits until it is quiet, then acts. « Response » runs from the pointer-down or key-down's own time stamp to the first animation frame with the result on screen; « INP » is the browser's Event Timing duration; long tasks and frames over 34 ms are counted from the input to 500 ms after the result. Before and after were measured on the same machine and data, from a baseline build of `e8ed324b` (before any interaction fix) and the fixed build, 3 runs each, medians. The full table, grouped by page and tab, is `E:\Generation\fp-work\speed-logs\int-table.md`.
+
+**Causes and fixes, all at the source, so every screen with long lists or many texts gains.**
+1. **Every click redrew every word-clickable text on the page.** Each `InteractiveText` listens to every click to close its word menu, and called `setMenu(null)` even when nothing was open; React then redrew most of them. Planifier's list has 782 such texts (two per activity), so opening a row, a filter or a dialog cost 0.3 to 1 s of script. Now a text only closes what it has open (`menuOpen` and `hoverShown` refs).
+2. **Each text built its own tokenizer.** `createExpressionTokenizer` turned the few hundred known expressions into one large pattern for every text on every draw. Tokenizers are now kept per expression list (`french-expression-text.ts`, the 24 most recent lists), and a text starts from the saved expressions already read (`knownExpressionCatalog`), so it isn't drawn again when the shared request answers.
+3. **`DataTable` redrew and re-sorted all rows on every change.** Rows are now memoised (redrawn only when their row, columns, actions or label change, the open handler read through a ref), the sort runs once per change of rows or sort with each key read once, and a long table draws 40 rows at once and 40 more each frame. Planifier's list (`ScheduleActivityList`) keeps its filtered rows, columns and actions stable so the memo holds.
+
+**Before → after, the interactions that moved** (response ms; longest task in brackets):
+
+| Page | Tab | Interaction | Response |
+|---|---|---|---:|
+| Planifier | views | open Toutes les activités | 1132 → 221 (732 → 81) |
+| Planifier | views | back to Aujourd’hui from the list | 337 → 109 (222 → 71) |
+| Planifier | views | À rattraper | 213 → 131 (142 → 86) |
+| Planifier | Toutes les activités | open a row's instructions | 1415 → 381 (1002 → 297) |
+| Planifier | Toutes les activités | sort by Activité | 842 → 244 (818 → 221) |
+| Planifier | Toutes les activités | type a letter in the search | 381 → 117 (349 → 91) |
+| Planifier | Toutes les activités | open the Compétence filter | 309 → 37 (289 → 0) |
+| Vocabulaire | word card | open a card | 147 → 90 |
+| Vocabulaire | word card | tabs Exemples, Relations, Conjugaison, Pratiquer | 58–140 → 23–111 |
+| Actualités | story | click a word | 432 → 303 |
+
+Everything else was already fast and stayed so: Planifier's Semaine, Mois, day picks, Historique and Adapter mon plan (32–100 ms), Activités' tabs, list view, filters and search (27–93), Vocabulaire's filters, sort and pronunciation (18–25), Grammaire (20–32), Réglages' categories (29–44), Daily French (16–28), Actualités' filters and editions (26–52), the tutor's menu (14), the home page's Créer menu and progress (14–17).
+
+**Left, with the cause.**
+- Opening a row in Planifier's list (381 ms): what's left is the browser restyling the whole 20,000-node page twice, once for the dialog and once for the shared floating layer (job bar, sound card) moving into the dialog so it stays usable above it (`FloatingLayer`). Only drawing fewer rows would help, which changes how the list behaves.
+- Sorting that list (244 ms): the browser lays out the 391-row table again, as its columns size themselves; `table-layout: fixed` would change the column widths.
+- Opening the list draws its first 40 rows in 221 ms and the rest over the next frames; the search, the catch-up view and leaving the list are 109 to 131 ms.
+- The word card's tab switches (up to 111 ms) drop 9 to 13 frames while the frosted card repaints its glass. Headless Chromium paints blur in software, so this may not show on a real GPU; not verified on one.
+- A clicked word's menu (303 ms) waits for the server's fresh read of the saved words, by H.1's design.
+- The exam players and the exam library, results and history were left to the sessions rebuilding them and weren't timed here.
+
+These have their own budgets in `interactions.mjs`, each with its cause in a comment; every other interaction has 100 ms. Every interaction is within budget now (`--budget`, 3 runs: exit 0), and no long task is over 200 ms except opening a row (297, budget 350) and the sort (221, budget 300).
+
+**Generation check: dropped.** The user changed the scope on 11 Nov ("this speed pass was more about interacting with pages tabs etc … i dont want to mess with generation rules"). The 8 BASELINE cells had already been run once on Luna before that message (reports kept in `fp-work\speed-logs\gen-reports`, not used); no generation file was changed, and the two easy-news route changes were reverted.
+
+**Tests.** New `tests/speed-pass.test.ts` (5): theme counts from the tags equal the old count over the whole details, malformed and non-list tags included; a tile's light details keep what it shows and drop the heavy parts, with the highlight forms; the archived queue rows kept between polls follow « Effacer », a deletion and a new row; the kept family catalog equals a fresh one and follows changes; texts with the same expressions share one tokenizer that splits as before.
+
+**Files.** New: `scripts/speed/route-timings.mjs`, `scripts/speed/interaction-timings.mjs`, `scripts/speed/interactions.mjs`, `src/lib/server/saved-word-themes.ts`, `src/lib/vocabulary-tile.ts`, `tests/speed-pass.test.ts`. Changed: `app/flashcards/page.tsx`, `app/vocabulary/page.tsx`, `api/vocabulary/expressions/route.ts`, `lib/ai/old-queue-rows.ts`, `lib/vocabulary-catalog.ts`, `components/vocabulary/WordCard.tsx`, `components/ui/Progress.tsx` (`data-loading` on `LoadingRow` and `Skeleton`), `components/ui/DataTable.tsx`, `components/schedule/ScheduleActivityList.tsx`, `components/vocabulary/InteractiveText.tsx`, `lib/expression-catalog-client.ts`, `lib/french-expression-text.ts`, `package.json` (`check:speed` runs both checks).
+
+**Results, after merging the tip `2d710a68` (1.7.17+21).** Typecheck clean, `check:design` 0 (every count the same as the tip's), `check-green` 0, `npm test` 3,176 tests: 3,175 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npx next build` passes. Browser, retries off, 37 specs (the vocabulary and word-card specs, the word hover, menu, popup and options specs, `interactive-practice`, `activites` and its sweep, `revision-flow`, `revision-layout`, both easy-news specs, `ai-job-bar`, `ai-generation-queue`, `scheduled-activities`, `planifier`, `planner`, `schedule-overhaul`, `planifier-audit`, `selection-help`, `learning-help`, `daily-french-studio`, `grammar-studio`, `text-analysis`, `writing-workspace`): 308 passed, 9 skipped (opt-in screenshots), 1 failed: `ai-generation-queue:11`, the queue's « Vos générations » label measured outside its button inside two nested dialogs. That spec mocks `/api/ai/queue` entirely and checks layout only; no file of this branch reaches either, and it failed the same way on every run of this pass. Not run on a clean tip, so « not this branch's » is by reading. `word-card-refresh:3` now waits for the card's details before counting its header parts (the new loading moment). The page timings were taken before the tip merges; the interaction timings on `a73264b0`, before the last merge. Every server started for this pass is stopped.
+

@@ -112,7 +112,8 @@ import TextField from "@/components/ui/TextField";
 import TextArea from "@/components/ui/TextArea";
 import WordListPopover from "./WordListPopover";
 import { PronunciationText } from "./PronunciationToggle";
-import type { WordDetails } from "@/lib/vocabulary";
+import { wordDetailsSchema, type WordDetails } from "@/lib/vocabulary";
+import { LoadingRow } from "@/components/ui/Progress";
 import { post, ErrorMessage } from "../ui";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -142,6 +143,10 @@ export type CollectionWord = {
   favorite?: boolean | null;
   repetitions: number;
   details: WordDetails | null;
+  /** A tile's light details only (`tileWordDetails`): the card reads the rest when it opens. */
+  detailsPending?: boolean;
+  /** The forms the tile highlights in its sentence while the details wait. */
+  highlightForms?: string[];
 };
 
 type Tab = "meaning" | "examples" | "relations" | "forms" | "practice";
@@ -570,6 +575,41 @@ export default function WordCard({
   const [open, setOpen] = useState(initialOpen);
   const [expanded, setExpanded] = useState(false);
   const cardResize = useWordCardResize(open);
+  // Speed pass (11 Nov): the vocabulary page's tiles carry light details; the whole card is read
+  // here when it opens, and its body waits for it, so nothing acts on the light copy.
+  const [detailsError, setDetailsError] = useState("");
+  const detailsPending = Boolean(rootWord.detailsPending);
+  useEffect(() => {
+    if (!open || !rootWord.detailsPending) return;
+    const id = rootWord.id;
+    let live = true;
+    setDetailsError("");
+    fetch(`/api/vocabulary/${encodeURIComponent(id)}`, { cache: "no-store" })
+      .then(async (response) => {
+        const saved = await response.json();
+        if (!response.ok || saved.id !== id)
+          throw new Error(saved.error || "Impossible de charger la fiche.");
+        let details: WordDetails | null = null;
+        try {
+          const parsed = wordDetailsSchema.safeParse(JSON.parse(saved.detailsJson || "null"));
+          if (parsed.success) details = parsed.data;
+        } catch {}
+        if (!live) return;
+        const full = (current: CollectionWord): CollectionWord =>
+          current.id === id
+            ? { ...current, details, detailsPending: false, highlightForms: undefined }
+            : current;
+        setRootWord(full);
+        setActiveWord(full);
+      })
+      .catch((cause) => {
+        if (live)
+          setDetailsError(cause instanceof Error ? cause.message : "Impossible de charger la fiche.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, rootWord.id, rootWord.detailsPending]);
   useEffect(() => {
     if (initialOpen) {
       setOpen(true);
@@ -1641,7 +1681,7 @@ export default function WordCard({
                 <InteractiveText
                   text={tileSentence}
                   targetWord={rootWord.french}
-                  targetWordForms={targetWordForms}
+                  targetWordForms={rootWord.detailsPending ? rootWord.highlightForms : targetWordForms}
                 />
               </blockquote>
             </section>
@@ -1725,6 +1765,16 @@ export default function WordCard({
             onMouseDown={(e) => e.stopPropagation()}
           >
             {cardResize.handles}
+            {detailsPending ? (
+              <div className="lexical-head">
+                <h2 id="lexical-word-title" lang="fr">{rootHeadword}</h2>
+                {detailsError ? (
+                  <ErrorMessage message={detailsError} />
+                ) : (
+                  <LoadingRow>Ouverture de la fiche…</LoadingRow>
+                )}
+              </div>
+            ) : (<>
             <header className="lexical-head">
               <div className="lexical-head-main">
                 {history.length > 0 && (
@@ -3950,6 +4000,7 @@ export default function WordCard({
               )}
             </footer>
             <ErrorMessage message={error} />
+            </>)}
           </section>
         </div>,
           portalHost,

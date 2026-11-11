@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Badge from "@/components/ui/Badge";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import DataTable, { type DataColumn } from "@/components/ui/DataTable";
@@ -85,7 +85,9 @@ export default function ScheduleActivityList({
     [days, today],
   );
   const current = rows.find((row) => row.activity.id === selected);
-  const filtered = rows.filter(
+  // Speed pass (11 Nov): the filtered rows, columns and actions keep their identity between renders,
+  // so the table redraws only the rows that changed (opening one used to redraw all 391).
+  const filtered = useMemo(() => rows.filter(
     ({ activity: a, date, status: state }) =>
       (!skill || a.skill === skill) &&
       (!stage || a.learningStage === stage) &&
@@ -97,7 +99,7 @@ export default function ScheduleActivityList({
         normalize(
           [a.title, a.guidance, a.objective, a.focusItems?.join(" "), skills[a.skill]?.label, date].join(" "),
         ).includes(normalize(query))),
-  );
+  ), [rows, skill, stage, level, status, from, to, query]);
   const filtering = !!(query || skill || stage || level || status || from || to);
   function reset() {
     setQuery("");
@@ -108,7 +110,7 @@ export default function ScheduleActivityList({
     setFrom("");
     setTo("");
   }
-  const columns: DataColumn<Row>[] = [
+  const columns = useMemo((): DataColumn<Row>[] => [
     { id: "date", label: "Date", sort: (r) => r.date, render: (r) => formatDate(r.date) },
     {
       id: "title",
@@ -159,7 +161,34 @@ export default function ScheduleActivityList({
       sort: (r) => statuses[r.status],
       render: (r) => <Badge tone={r.status === "overdue" ? "warn" : "neutral"}>{statuses[r.status]}</Badge>,
     },
-  ];
+  ], []);
+  const handlers = useRef({ onToggle, onOpenDay });
+  handlers.current = { onToggle, onOpenDay };
+  const actions = useCallback(
+    (r: Row) => (
+      <ControlGroup aria-label={`Actions : ${r.activity.title}`} className={s.actions}>
+        <ControlButton
+          variant="icon"
+          tooltip="Voir la séance"
+          aria-label={`Voir la séance du ${formatDate(r.date)}`}
+          onClick={() => handlers.current.onOpenDay(r.date)}
+        >
+          <TodayIcon size={iconSize.md} />
+        </ControlButton>
+        <ControlButton
+          variant="icon"
+          tooltip={r.activity.checked ? "Annuler la validation" : "Valider après votre pratique"}
+          aria-label={`${r.activity.checked ? "Décocher" : "Terminer"} : ${r.activity.title}`}
+          aria-pressed={!!r.activity.checked}
+          disabled={pending}
+          onClick={() => handlers.current.onToggle(r.date, r.activity)}
+        >
+          {r.activity.checked ? <RestartIcon size={iconSize.md} /> : <CorrectIcon size={iconSize.md} />}
+        </ControlButton>
+      </ControlGroup>
+    ),
+    [pending],
+  );
   return (
     <Surface
       as="section"
@@ -261,28 +290,7 @@ export default function ScheduleActivityList({
         onOpen={(r) => setSelected(r.activity.id)}
         initialSort={{ column: "date", descending: false }}
         empty="Aucune activité ne correspond à vos filtres."
-        actions={(r) => (
-          <ControlGroup aria-label={`Actions : ${r.activity.title}`} className={s.actions}>
-            <ControlButton
-              variant="icon"
-              tooltip="Voir la séance"
-              aria-label={`Voir la séance du ${formatDate(r.date)}`}
-              onClick={() => onOpenDay(r.date)}
-            >
-              <TodayIcon size={iconSize.md} />
-            </ControlButton>
-            <ControlButton
-              variant="icon"
-              tooltip={r.activity.checked ? "Annuler la validation" : "Valider après votre pratique"}
-              aria-label={`${r.activity.checked ? "Décocher" : "Terminer"} : ${r.activity.title}`}
-              aria-pressed={!!r.activity.checked}
-              disabled={pending}
-              onClick={() => onToggle(r.date, r.activity)}
-            >
-              {r.activity.checked ? <RestartIcon size={iconSize.md} /> : <CorrectIcon size={iconSize.md} />}
-            </ControlButton>
-          </ControlGroup>
-        )}
+        actions={actions}
       />
       {current && (
         <ActivityBoard

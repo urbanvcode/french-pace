@@ -38,7 +38,7 @@ export function Spinner({
  */
 export function LoadingRow({ children }: { children: ReactNode }) {
   return (
-    <div role="status" className={s.row}>
+    <div role="status" className={s.row} data-loading="">
       <Brand variant="loader" size="md" />
       <span>{children}</span>
     </div>
@@ -90,7 +90,7 @@ export function Skeleton({
   label?: string;
 }) {
   return (
-    <div role="status" aria-label={label} className={s.skeleton}>
+    <div role="status" aria-label={label} className={s.skeleton} data-loading="">
       {Array.from({ length: lines }, (_, index) => (
         <span
           key={index}

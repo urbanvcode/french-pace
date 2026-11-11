@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import SurfaceButton from "./SurfaceButton";
 import { SortAscendingIcon, SortDescendingIcon, SortIcon, iconSize } from "./icons";
 import s from "./DataTable.module.css";
@@ -59,21 +59,30 @@ export default function DataTable<T>({
   const sort = sortState ?? own;
   const setSort = onSort ?? setOwn;
   const column = columns.find((c) => c.id === sort.column);
-  const sorted = column?.sort && !onSort
-    ? [...rows].sort((a, b) => {
-        const x = column.sort!(a);
-        const y = column.sort!(b);
-        const compared =
-          typeof x === "number" && typeof y === "number"
-            ? x - y
-            : String(x).localeCompare(String(y), "fr", { numeric: true });
-        return sort.descending ? -compared : compared;
-      })
-    : rows;
-  const fromInside = (event: MouseEvent | KeyboardEvent) =>
-    !!(event.target as Element).closest(
-      "button:not([data-row-open]), a, input, .interactive-word, .global-word-menu, .selection-tutor-popover",
-    );
+  const sortBy = column?.sort && !onSort ? column.sort : undefined;
+  // Speed pass (11 Nov): sorted once per change of rows or sort, each row's key read once, rather
+  // than on every render with the sort function called twice per comparison.
+  const sortRef = useRef(sortBy);
+  sortRef.current = sortBy;
+  const sorted = useMemo(() => {
+    const by = sortRef.current;
+    if (!by) return rows;
+    const keyed = rows.map((row) => ({ row, key: by(row) }));
+    keyed.sort((a, b) => {
+      const compared =
+        typeof a.key === "number" && typeof b.key === "number"
+          ? a.key - b.key
+          : String(a.key).localeCompare(String(b.key), "fr", { numeric: true });
+      return sort.descending ? -compared : compared;
+    });
+    return keyed.map((item) => item.row);
+  }, [rows, sort.column, sort.descending, !sortBy]);
+  // The open handler is read when a row is used, so rows don't re-render when a parent passes a
+  // new function each render.
+  const openRef = useRef(onOpen);
+  openRef.current = onOpen;
+  // A long table mounts in steps of a few dozen rows a frame, so opening it answers at once.
+  const shownCount = useProgressiveCount(sorted.length);
   return (
     <div className={s.wrap} role="region" aria-label={label}>
       <table className={s.table}>
@@ -118,33 +127,18 @@ export default function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {sorted.map((row) => (
-            <tr
+          {sorted.slice(0, shownCount).map((row) => (
+            <Row
               key={rowKey(row)}
+              row={row}
               id={rowId?.(row)}
-              {...rowData?.(row)}
-              className={onOpen ? s.openable : ""}
-              tabIndex={onOpen ? 0 : undefined}
-              aria-label={onOpen ? rowLabel(row) : undefined}
-              onClick={(event) => {
-                if (!onOpen || fromInside(event) || window.getSelection()?.toString().trim()) return;
-                onOpen(row);
-              }}
-              onKeyDown={(event) => {
-                if (!onOpen || event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onOpen(row);
-                }
-              }}
-            >
-              {columns.map((c) => (
-                <td key={c.id} className={c.main ? s.main : ""}>
-                  {c.render(row)}
-                </td>
-              ))}
-              {actions && <td className={s.actions}>{actions(row)}</td>}
-            </tr>
+              data={rowData?.(row)}
+              label={onOpen ? rowLabel(row) : undefined}
+              openable={!!onOpen}
+              openRef={openRef as React.RefObject<((row: unknown) => void) | undefined>}
+              columns={columns as DataColumn<unknown>[]}
+              actions={actions as ((row: unknown) => ReactNode) | undefined}
+            />
           ))}
         </tbody>
       </table>
@@ -152,3 +146,85 @@ export default function DataTable<T>({
     </div>
   );
 }
+
+const fromInside = (event: MouseEvent | KeyboardEvent) =>
+  !!(event.target as Element).closest(
+    "button:not([data-row-open]), a, input, .interactive-word, .global-word-menu, .selection-tutor-popover",
+  );
+
+type RowProps = {
+  row: unknown;
+  id?: string;
+  data?: Record<string, string | undefined>;
+  label?: string;
+  openable: boolean;
+  openRef: React.RefObject<((row: unknown) => void) | undefined>;
+  columns: DataColumn<unknown>[];
+  actions?: (row: unknown) => ReactNode;
+};
+const sameData = (a?: Record<string, string | undefined>, b?: Record<string, string | undefined>) => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+};
+/**
+ * One row, drawn again only when its row, its columns, its actions or its label change (speed pass,
+ * 11 Nov): opening a row, typing in a search or re-sorting no longer redraws every other row. A
+ * parent that builds its columns or actions anew on each render still gets a fresh row each time.
+ */
+const Row = memo(
+  function Row({ row, id, data, label, openable, openRef, columns, actions }: RowProps) {
+    return (
+      <tr
+        id={id}
+        {...data}
+        className={openable ? s.openable : ""}
+        tabIndex={openable ? 0 : undefined}
+        aria-label={label}
+        onClick={(event) => {
+          const open = openRef.current;
+          if (!open || fromInside(event) || window.getSelection()?.toString().trim()) return;
+          open(row);
+        }}
+        onKeyDown={(event) => {
+          const open = openRef.current;
+          if (!open || event.target !== event.currentTarget) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            open(row);
+          }
+        }}
+      >
+        {columns.map((c) => (
+          <td key={c.id} className={c.main ? s.main : ""}>
+            {c.render(row)}
+          </td>
+        ))}
+        {actions && <td className={s.actions}>{actions(row)}</td>}
+      </tr>
+    );
+  },
+  (a, b) =>
+    a.row === b.row &&
+    a.columns === b.columns &&
+    a.actions === b.actions &&
+    a.label === b.label &&
+    a.id === b.id &&
+    a.openable === b.openable &&
+    sameData(a.data, b.data),
+);
+
+const FIRST_ROWS = 40;
+const ROWS_PER_FRAME = 40;
+/** How many rows to draw: the first few dozen at once, then more each frame until all are drawn. */
+function useProgressiveCount(total: number) {
+  const [count, setCount] = useState(Math.min(total, FIRST_ROWS));
+  useEffect(() => {
+    if (count >= total) return;
+    const frame = requestAnimationFrame(() => setCount((n) => Math.min(total, n + ROWS_PER_FRAME)));
+    return () => cancelAnimationFrame(frame);
+  }, [count, total]);
+  return Math.min(count, total);
+}
+
