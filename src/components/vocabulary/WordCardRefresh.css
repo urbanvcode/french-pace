@@ -321,6 +321,8 @@ html body .lexical-modal.word-card-modern {
   box-shadow: var(--shadow-3);
   container: expanded-word-card / inline-size;
   overflow: hidden;
+  /* Opening a fold (a translation, a nuance) never scrolls what is being read. */
+  overflow-anchor: none;
   /* It rises without scaling, so its size is final from the first frame. */
   --motion-zoom: 1;
   animation: motion-pop var(--motion-enter) var(--motion-ease-out) both;
@@ -528,6 +530,18 @@ html body .word-card-modern :is(.word-family-entry, [class*="tenseChoice"] > but
   background: color-mix(in srgb, var(--word-action-card) 14%, var(--surface-card)) !important;
   color: color-mix(in srgb, var(--word-action-card) 60%, var(--ink)) !important;
 }
+/* A long family word stays inside the card: the pill can shrink and its words wrap. */
+html body .word-card-modern .word-family-entry {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+/* On the chosen pill's tint, its small part of speech reads in the pill's own colour (contrast). */
+html body .word-card-modern .word-family-entry[aria-pressed="true"] small {
+  color: inherit !important;
+}
 html body .word-card-modern .word-family-entry small {
   margin-left: var(--space-1);
   color: var(--ink-muted);
@@ -636,6 +650,7 @@ html body .word-card-modern .lexical-content {
   min-height: 0;
   padding: var(--space-4) var(--space-6) var(--space-5);
   overflow: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
 }
 html body .word-card-modern .lexical-content > :is(section, .lexical-two-col) {

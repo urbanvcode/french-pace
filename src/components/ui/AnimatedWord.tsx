@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 
 /**
  * A word whose letters rise one after the other when it first appears and, with `lit`, light up in
@@ -25,16 +25,19 @@ export default function AnimatedWord({
             {" "}
           </span>
         ) : (
-          <span
-            key={index}
-            aria-hidden="true"
-            className={`motion-letter${rise ? "" : " motion-letter-still"}`}
-            style={{ "--motion-order": index } as CSSProperties}
-          >
-            <span className={lit ? "motion-letter-lit" : undefined}>
-              {letter}
+          <Fragment key={index}>
+            {/* A break opportunity between letters: a long word still wraps inside its box. */}
+            {index > 0 && <wbr />}
+            <span
+              aria-hidden="true"
+              className={`motion-letter${rise ? "" : " motion-letter-still"}`}
+              style={{ "--motion-order": index } as CSSProperties}
+            >
+              <span className={lit ? "motion-letter-lit" : undefined}>
+                {letter}
+              </span>
             </span>
-          </span>
+          </Fragment>
         ),
       )}
     </>

@@ -2195,6 +2195,7 @@ export default function WordCard({
                 </ControlGroup>
                 <ControlButton
                   variant="icon"
+                  size="row"
                   className="lexical-close"
                   onClick={closeModal}
                   aria-label="Fermer la fiche"

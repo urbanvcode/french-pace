@@ -4718,12 +4718,7 @@ html[data-theme="dark"] .settings-language button.active {
 .text-accent {
   color: var(--green);
 }
-.word-tags-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 10px 0 6px;
-}
+
 .word-tag-chip {
   display: inline-flex;
   align-items: center;
@@ -4743,15 +4738,7 @@ html[data-theme="dark"] .settings-language button.active {
 .word-tag-chip.clickable:hover {
   background: #e9e9e9;
 }
-.word-tag-more {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 5px;
-  border-radius: 6px;
-  background: #f2f2f2;
-  color: var(--muted);
-  font-size: 9px;
-}
+
 
 
 .word-phonetic {
@@ -19064,25 +19051,8 @@ html[data-theme="dark"] .word-hover-box-focus {
 
 
 
-.dictionary-collection-grid .word-tags-row {
-  min-height: 43px;
-  max-height: 43px;
-  align-content: flex-start;
-  overflow: hidden;
-  margin: 8px 0 4px;
-  gap: 4px;
-}
-.dictionary-collection-grid .word-tags-row .word-tag-chip,
-.dictionary-collection-grid .word-tags-row .word-tag-more {
-  display: inline-flex;
-  min-height: 23px;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: 7px;
-  font-size: 9px;
-  line-height: 1.2;
-}
+
+
 
 
 
@@ -19274,23 +19244,8 @@ html[data-theme="dark"] .word-hover-box-focus {
 
 
 
-.dictionary-collection-grid .word-tags-row {
-  min-height: 31px;
-  max-height: 31px;
-  align-content: center;
-  margin: 7px 0 3px;
-  gap: 4px;
-}
-.dictionary-collection-grid .word-tags-row .word-tag-chip,
-.dictionary-collection-grid .word-tags-row .word-tag-more {
-  min-height: 21px;
-  padding: 2px 7px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 9px;
-}
+
+
 
 
 
@@ -19313,14 +19268,7 @@ html[data-theme="dark"] .word-hover-box-focus {
 
 
 
-.dictionary-collection-grid .word-tags-row {
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-  align-content: flex-start;
-  margin: 11px 0 8px;
-  gap: 5px;
-}
+
 
 
 
@@ -31436,14 +31384,7 @@ html[data-theme="dark"] .lesson-library-tags span {
 
 /* Word cards contain several small white buttons and badges independent of the card surface. */
 
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tags-row
-  .word-tag-chip,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tags-row
-  .word-tag-more,
+
 html[data-theme="dark"] .dictionary-collection-grid .word-audio-btn{
   background: var(--soft) !important;
   background-image: none !important;
@@ -40418,17 +40359,8 @@ html[data-theme="dark"] .practice-grammar-correction { background: #214a39; colo
 }
 
 /* Keep the hash icon and label centered inside vocabulary mini-card tag pills. */
-html body .dictionary-collection-grid .word-tags-row .word-tag-chip {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-html body .dictionary-collection-grid .word-tags-row .word-tag-chip svg {
-  display: block;
-  flex: none;
-  margin: 0;
-  vertical-align: initial;
-}
+
+
 
 /* Word card, word hover and selection bar render outside page shells, so
  * they inherited the old green-tinted dark tokens. Give them the neutral
