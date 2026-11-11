@@ -240,15 +240,17 @@
   transform: rotate(-12deg);
 }
 
-/* The card's action (the user's pick, 12.15): a round button tinted in the competence's colour, at the
- * row height beside the capsule. A finished card's is the quiet one: neutral, never a primary. */
-.actionRound.actionRound {
-  border-color: color-mix(in srgb, var(--card-skill) 30%, transparent);
-  background: color-mix(in srgb, var(--card-skill) 14%, var(--surface-card));
-  color: var(--card-skill);
+/* The card's action (12.15, made white in the icons pass, 11 Nov): a white circle lifted off the card,
+ * its icon in the competence's colour, at the row height beside the capsule. A finished card's is the
+ * quiet one: neutral, never a primary. Through the round buttons' variables, so dark and states follow. */
+.actionRound.actionRound.actionRound.actionRound {
+  --icon-tint: var(--card-skill);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
+  box-shadow: var(--shadow-control);
 }
-.actionRound.actionRound:hover {
-  background: color-mix(in srgb, var(--card-skill) 22%, var(--surface-card));
+.actionRound.actionRound.actionRound.actionRound:hover {
+  --icon-fill: color-mix(in srgb, var(--card-skill) 8%, var(--paper));
 }
 .actionQuiet.actionQuiet {
   background: transparent;

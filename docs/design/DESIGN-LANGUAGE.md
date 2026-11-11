@@ -23,7 +23,7 @@ And on how far to take it:
 5. **Nothing hardcoded.** The look can be changed from one place later.
 6. **Readable first.** Text contrast is measured, at least 4.5, on the real page, with the wash at its strongest. Frost, not bending, behind reading text.
 
-**Two glasses, for different jobs.** Panels use frost (`material="panel"`). Real liquid glass (`LiquidGlass`: the background bends along the edges, with a bright rim) is for a few small pieces over colour: chunk 12.21 puts it on the compact menu's circle, the bottom row when no text is behind it, and small marks, with a setting to turn it off. Sample: `/design/glass`. Never behind reading text, and no large bending panels.
+**Two glasses, for different jobs.** Panels use frost (`material="panel"`). Real liquid glass (`LiquidGlass`: the background bends along the edges, with a bright rim) is for a few small pieces over colour: chunk 12.21 put it on the compact menu's circle, the bottom row and small marks, with a setting to turn it off. Since the icons pass (11 Nov) only the compact menu's circle (the logo's initial, which the user kept in glass) and the home's count badge still use it; the bottom row and the sound card's marks are tinted circles. Sample: `/design/glass`. Never behind reading text, and no large bending panels.
 
 ## Colour
 
@@ -57,7 +57,7 @@ Competences: listening blue, speaking purple, reading teal, writing orange, gram
 
 See them live at `/design/kit`, with every wash at `/design/wash`.
 
-Controls: pill-shaped labelled buttons, charcoal primary actions, circular icon-only utilities with tooltips, grouped in a floating capsule. Inset focus rings. Learning filters are clickable across their whole surface.
+Controls: pill-shaped labelled buttons, a white main action with its icon in the screen's colour, circular icon-only utilities in the compact menu's style with tooltips, grouped in a floating capsule. Inset focus rings. Learning filters are clickable across their whole surface.
 
 ## Consistency: one of each
 
@@ -71,11 +71,25 @@ Built in chunks 9.1a to 9.1c, before Stage 12. One way to do each thing, so the 
 - Icon-only buttons have an accessible label and a tooltip.
 
 **Buttons**
-- `ControlButton` has four labelled kinds: `primary` (charcoal, the screen's main action), `secondary`, `quiet`, `danger`, plus `variant="icon"` for circular utilities.
+- `ControlButton` has four labelled kinds: `primary` (the screen's main action: a white pill, dark label, its leading icon in the screen's colour), `secondary`, `quiet`, `danger`, plus `variant="icon"` for circular utilities.
 - Sizes: `default`, `comfortable`, `row`, and for round icons `inline` (12.6): an icon tool set inside a line of text, such as « Écouter » and « Traduire » beside a reply. Related utilities sit in one `ControlGroup` capsule, without a tile for each icon.
 - Keep visible text on the main action. Use icon-only for familiar utilities: refresh, settings, history, add, copy, delete.
 - Confirmation dialogs are the exception: `ConfirmDialog`, with icon-only X and tick.
 - Selected, hover, focus, disabled and dark states come with the component. Don't restyle them.
+
+**Icon buttons and marks (icons pass, 11 Nov 2026)**
+
+The user: "can make the icons like the side bar compact ones and animaate them, dont like t he glass icons and back default icons." Every round icon and mark now speaks the compact menu's language. One rule, in the shared components, so every screen follows:
+
+- **A line icon in a tint, on a soft circle of that tint.** The tint says what it belongs to: the caller's `--control-tint`, else `--screen-tint` (the flag's blue, or the competence's colour on a screen with `<PageWash skill>`, through `:has` in `tokens.css`). Delete is red. The flag's two colours as tints are `--tint-flag-a` and `--tint-flag-b`.
+- **Two looks, the learner's choice** in Réglages, Apparence, Menu et boutons, « Boutons ronds » (`lib/icon-look.ts`, `data-icon-look` on `<html>`): « Blanc », the default, a white circle with a thin neutral edge and the icon in its tint ("alot of faint blue icons ... should be all made white like Créer une activité"; "blanc will be default"); « Cercle », a soft circle of the tint, as in the compact menu. Inside a `ControlGroup` capsule neither paints a circle at rest. Hover lifts the circle (shadow, a breath of the tint, the icon grows); selected or open shows an edge of the tint, no shadow.
+- **No solid colour and no charcoal.** The user: solid fills are "too dark and jarring", and "wherever there were black buttons, we should have made them white". The main labelled action is a white pill with a dark label and only its icon in the tint; `emphasis` (send) and a card's own round action are a white circle, lifted, with the icon in the tint. The compact menu's current page keeps its fill: it is the model.
+- **Motion on change only**: the icon grows a little on hover, the circle gives on press. The bottom row's marks are the drawn `ShelfMark`s (bell swings, envelope opens, profile nods), the tutor's bubble rises, the queue's tick blooms when a job ends. Under reduced motion nothing moves.
+- **The bottom row**: tutor, queue, sound, bell, messages and profile are separate white circles, lifted, their drawn marks taking turns in the flag's two colours. A count is the flag's red, `--mark-badge`, white figures.
+- **Play and pause** are one soft filled mark that folds from the pause's bars into the play triangle (`ui/PlayPauseMark`), in a capsule with no circle at rest (the user picked « B · sans cercle »). Stop is `StopMark`.
+- **The compact menu's circle stays liquid glass**, with the logo's initial and no tint (the user: "i want the glas icon for F logo not blue tint").
+- Home's « Créer » menu: a solid card (the header's fade-in keeps a frost from blurring), each choice with a tinted mark.
+- Contrast measured on `/design/icons`: every icon and label 5.0 or more in light, 5.5 or more in dark. The record of what was proposed and chosen is that page.
 
 **Colours**
 - Only tokens, by role. Pick by what the thing is, not how it looks:
