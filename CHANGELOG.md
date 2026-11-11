@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+20 — 2026-11-11 · Development
+
+- The Examens page is rebuilt: « Où vous en êtes » leads with a TCF / TEF switch and, for each competence, your last score as a ring with its CECR and NCLC levels and a way to open the bilan or start.
+- « À reprendre » lists the attempts you left open.
+- Series and attempts share one collection with tabs, one search field and filters by competence, exam, scope and level; series are cards in the Activités style, and several can be deleted at once.
+- A finished attempt opens on a new bilan: your result, « Analyser mes réponses », the questions to review with « Analyser » on each, your earlier attempts and what to do next.
+
 ## 1.7.17+19 — 2026-11-11 · Development
 
 - Generations history and notifications group similar rows (by type, or by work session) with a count that opens.
