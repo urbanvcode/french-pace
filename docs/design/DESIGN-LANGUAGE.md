@@ -122,6 +122,7 @@ Built in chunks 9.1a to 9.1c, before Stage 12. One way to do each thing, so the 
 | Sound playing | `SoundBars` |
 | The page reacts | `swellWash()` in `src/lib/page-wash.ts`. Use it rarely |
 | A list reorders | `useGlide` in `src/lib/use-glide.ts` |
+| Something stays while the layout changes around it | `usePlaceGlide` (the tutor's writing box, centred in an empty chat, glides to the foot on the first message); `useSideGlide` for sideways only |
 | Lottie set | `ready`, `queue`, `voice`, `listening`, `generating`, `tutor`, `results`, in `src/components/ui/animations.ts` |
 
 The colourful set and the plain ring and bars are one setting, « Animations de la file, du son et du tuteur ». New marks need both.

@@ -3,10 +3,12 @@ import { generate, providers, type Provider } from "@/lib/ai/client";
 import { GENERATION_PROVIDERS } from "@/lib/generation/providers";
 import { attachedLabels, targetsFrom } from "@/lib/tutor/context";
 import { classifyTutorFailure, tutorErrorResponse, TutorError } from "@/lib/tutor/errors";
-import { buildTutorPrompt, FORM_LIMITS } from "@/lib/tutor/prompt";
+import { buildTutorPrompt, FORM_LIMITS, replyLimits } from "@/lib/tutor/prompt";
 import { checkReplyQuizzes, withinLimit, type QuizCallPurpose } from "@/lib/tutor/quiz-check";
 import { askForReply } from "@/lib/tutor/reply";
-import { tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
+import { conversationTitle, readTitle, tutorTurnFields, type TutorTurnReply } from "@/lib/tutor/request";
+import type { TutorPart } from "@/lib/tutor/parts";
+import { nextFor } from "@/lib/tutor/suggestions";
 import { readTutorSnapshot } from "./tutor-snapshot";
 import { conversationExists, findSavedTurn, recentTurns, saveTurn } from "./tutor-store";
 import { clearTurnStage, setTurnStage } from "./tutor-turn-stage";
@@ -79,6 +81,7 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
   const targets = targetsFrom(input.context, sections);
   const prompt = buildTutorPrompt({
     form: input.form,
+    depth: input.depth,
     level: input.level,
     frenchOnly: input.frenchOnly,
     history,
@@ -88,11 +91,11 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     targets,
     hasImage: !!input.image,
   });
-  const { parts: asked, stats } = await askForReply(prompt, (text) => {
+  const { parts: asked, raw, stats } = await askForReply(prompt, (text) => {
     const left = REPLY_LIMIT_MS - (Date.now() - started);
     return withinLimit(left, stop, (limit) => call(text, input, "reply", limit));
   }, {
-    maxParts: FORM_LIMITS[input.form].maxParts,
+    maxParts: replyLimits(input.form, input.depth).maxParts,
     learnerText: input.text,
     targets: Object.fromEntries(targets.map((target) => [target.ref, target.href])),
   });
@@ -105,11 +108,17 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     { stop, onStage: (stage) => setTurnStage(input.turnId, stage) },
   );
   if (stop?.aborted) throw new TutorError("stopped");
+  // Read after the quiz check, which may have dropped a quiz the steps would point at. No extra call.
+  const linkTargets = Object.fromEntries(targets.map((target) => [target.ref, target.href]));
+  const next = nextFor(raw, parts, sections, { targets: linkTargets, learnerText: input.text });
   const turn = await saveTurn({
     conversationId: input.conversationId,
     turnId: input.turnId,
     text: input.text,
     parts,
+    next,
+    // The tutor's own title; failing that, its French version of a message written in another language.
+    title: input.conversationId ? null : (readTitle(raw) ?? frenchTitle(parts)),
     attached: attachedLabels(input.context, sections),
     hadImage: !!input.image,
   });
@@ -135,6 +144,11 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
       },
     },
   };
+}
+
+function frenchTitle(parts: readonly TutorPart[]) {
+  const rephrase = parts.find((part) => part.kind === "rephrase");
+  return rephrase?.kind === "rephrase" ? conversationTitle(rephrase.french.replace(/[«»]/gu, "").replace(/[.!?]+$/u, "")) : null;
 }
 
 /** The route's half: every failure leaves as a typed value, with its cause kept in the log only. */

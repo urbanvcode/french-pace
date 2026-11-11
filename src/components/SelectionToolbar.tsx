@@ -17,7 +17,7 @@ import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import t from "@/components/ui/Type.module.css";
 import { contextTitle, openTutor } from "@/lib/tutor/open";
 import { playFrenchAudio } from "@/lib/audioSettings";
-import { useAIProvider } from "@/lib/use-ai-provider";
+import { readyAIProvider, useAIProvider } from "@/lib/use-ai-provider";
 import { getTranscriptSelectionText } from "@/lib/transcript-selection";
 import { sessionAIKey, withSessionAI } from "@/lib/session-ai-cache";
 import { post } from "@/components/ui";
@@ -207,19 +207,25 @@ export default function SelectionToolbar() {
   };
   const translate = async () => {
     if (!selection || translating) return;
-    if (!ready || provider === "manual") {
+    setTranslating(true);
+    const version = requestVersion.current;
+    // A click right after the page opens can land before the saved connection is read:
+    // wait for it instead of saying none is set.
+    const active = ready ? { provider, ready } : await readyAIProvider();
+    if (requestVersion.current !== version) return;
+    if (!active.ready || active.provider === "manual") {
+      setTranslating(false);
       setTranslation(
         "Activez un fournisseur IA dans les réglages pour obtenir la traduction.",
       );
       return;
     }
-    setTranslating(true);
-    const version = requestVersion.current;
+    const chosen = active.provider;
     try {
       const result = await withSessionAI<{ translation: string }>(
         sessionAIKey(
           "selection-translation",
-          provider,
+          chosen,
           selection.text.toLocaleLowerCase("fr"),
           selection.context,
         ),
@@ -227,7 +233,7 @@ export default function SelectionToolbar() {
           post<{ translation: string }>("/api/vocabulary/translate", {
             text: selection.text,
             context: selection.context,
-            provider,
+            provider: chosen,
           }),
       );
       if (requestVersion.current === version)
