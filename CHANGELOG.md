@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+10 — 2026-11-11 · Development
+
+- Vocabulary has a new look in its rose colour: glass panels, a cleaner word search, and saved words with filters you can see and remove at a glance.
+- The frequent-words list is easier to browse: a rank filter that works, categories as chips, and each word as a card with listen and add.
+- Essentials is rethought: every topic stays in a list beside the one you're reading, so switching takes one click; the colour chart shows real shades.
+- "Create a series" opens a calm window: pick a subject or an idea, set the size and word types, and see your series summed up before generating; your series cards are easier to read.
+- Personal lists and saved series open in clean windows, and choosing words is one tap on a row.
+- Word cards open full-size again from the vocabulary lists.
+
 ## 1.7.17+9 — 2026-11-11 · Development
 
 - Grammaire has a new look: one panel asks « Que souhaitez-vous éclaircir ? » with the search, the levels and « Créer ma leçon » in one row, and the notion you choose stands out on its own card.
