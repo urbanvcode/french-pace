@@ -1253,7 +1253,8 @@ test("Dans cette phrase opens a saved contextual explanation inside the word men
     const menu = page.getByRole("dialog", { name: "Actions pour achetant", exact: true });
     const contextAction = menu.getByRole("button", { name: "Dans cette phrase", exact: true });
     await expect(contextAction).toHaveCSS("display", "flex");
-    await expect(contextAction).toHaveCSS("font-size", "12px");
+    // 12.19: the card's actions use the shared type scale's small role (13 px).
+    await expect(contextAction).toHaveCSS("font-size", "13px");
     await contextAction.click();
     const panel = menu.getByRole("region", { name: "Dans cette phrase", exact: true });
     await expect(panel).toContainText("gérondif présent");
@@ -1562,7 +1563,8 @@ test("expense hover chooses the noun from its determiner without a meaning choos
   const menu = page.getByRole("dialog", { name: "Actions pour dépenses", exact: true });
   await expect(menu).not.toContainText("Plusieurs sens");
   await expect(menu.getByRole("button", { name: "Ouvrir la fiche", exact: true })).toBeVisible();
-  await expect(menu).toContainText("nom");
+  // 12.19: the part of speech is a badge, « Nom ».
+  await expect(menu).toContainText("Nom");
   } finally {
     await db.vocabularyItem.delete({ where: { id: entry.id } });
   }
