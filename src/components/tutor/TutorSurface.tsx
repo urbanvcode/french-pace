@@ -143,6 +143,7 @@ export default function TutorSurface({
       <TurnNotice
         phase={chat.phase}
         stage={chat.stage}
+        writing={!!chat.replyDraft}
         failure={chat.failure}
         offline={noConnection}
         openFailed={chat.openFailed}
@@ -250,6 +251,8 @@ export default function TutorSurface({
                 <MessageList
                   messages={chat.messages}
                   pending={chat.pending}
+                  replyDraft={chat.replyDraft}
+                  shownParts={chat.shownParts}
                   onAction={onAction}
                   onSend={send}
                   copyText={(message) => replyToText(message.parts)}

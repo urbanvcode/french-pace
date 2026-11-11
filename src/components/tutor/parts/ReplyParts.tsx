@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AnswerRow, { type AnswerState } from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
 import LottieMark from "@/components/ui/LottieMark";
+import QuotedText from "@/components/ui/QuotedText";
 import {
   ActivityIcon,
   ContinueIcon,
@@ -336,6 +337,28 @@ function Prose({ text }: { text: string }) {
         ) : (
           <p key={index}>
             <Words text={block.text} />
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
+/**
+ * The text the tutor is still writing. Plain words, set as a text part is, with its cited terms in
+ * emphasis: word hover and cards come when the part is finished and drawn by `Prose`.
+ */
+export function WritingText({ text }: { text: string }) {
+  return (
+    <div className={s.prose} data-part="text" data-writing>
+      {readableText(text).map((block, index) =>
+        block.heading ? (
+          <strong key={index} className={s.proseHeading}>
+            <QuotedText text={block.text} />
+          </strong>
+        ) : (
+          <p key={index}>
+            <QuotedText text={block.text} />
           </p>
         ),
       )}
@@ -739,18 +762,29 @@ function PartView({ part, onAction }: { part: TutorPart; onAction: OnTutorAction
 export function ReplyParts({
   parts,
   onAction = (action) => runTutorAction(action),
+  settled = 0,
+  children,
 }: {
   parts: readonly TutorPart[];
   onAction?: OnTutorAction;
+  /** The first parts already on screen while the reply was written: they don't arrive again. */
+  settled?: number;
+  /** What follows the parts, such as the text still being written. */
+  children?: ReactNode;
 }) {
   return (
     <div className={s.parts} data-reply-parts>
       {parts.map((part, index) => (
-        // Parts arrive in turn, once, when the reply does.
-        <div key={`${part.kind}-${index}`} className={`${s.partSlot} motion-enter`} style={{ "--motion-order": index } as CSSProperties}>
+        // Parts arrive in turn, once: when the reply does, or each as it is written.
+        <div
+          key={`${part.kind}-${index}`}
+          className={index < settled ? s.partSlot : `${s.partSlot} motion-enter`}
+          style={{ "--motion-order": Math.max(0, index - settled) } as CSSProperties}
+        >
           <PartView part={part} onAction={onAction} />
         </div>
       ))}
+      {children}
     </div>
   );
 }
