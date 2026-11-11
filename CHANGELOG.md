@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+23 — 2026-11-11 · Development
+
+- The Planifier's list view opens and responds 3 to 4 times faster.
+- Pages, tabs, dialogs and word cards were timed across the app on real data, and the slow ones fixed: Vocabulaire and its expressions, Flashcards, word cards and long tables respond faster.
+- Nothing looks or behaves differently; activity generation is unchanged.
+
 ## 1.7.17+22 — 2026-11-11 · Development
 
 - Reading and listening exams run on a new player laid out like an exam sheet: the document or the listening stage above each question, immediate correction in guided practice, and no answer shown before the end of a simulation.
