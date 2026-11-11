@@ -1,4 +1,7 @@
 {
+  "1.7.17+8": [
+    "Le résumé du jour s’ouvre au centre, puis ne bouge plus pendant la lecture, même en ouvrant le panneau des voix."
+  ],
   "1.7.17+6": [
     "Tuteur refait : un vrai écran de discussion, des suites proposées en boutons, trois niveaux de réponse et de nouveaux mini-exercices."
   ],

@@ -159,6 +159,13 @@ import {
   PanelRightClose,
   PanelRightOpen,
   BookmarkPlus,
+  Clock3,
+  GitBranch,
+  UsersRound,
+  MapPin,
+  Tags,
+  ArrowDownAZ,
+  Layers3,
   SquareCheck,
   CheckCheck,
   ExternalLink,
@@ -450,7 +457,6 @@ import {
   Gauge as VocabGauge,
   CalendarArrowDown as VocabNewest,
   CalendarArrowUp as VocabOldest,
-  ArrowDownAZ as VocabAz,
   ArrowUpAZ as VocabZa,
   ChartNoAxesColumnIncreasing as VocabFrequency,
   LayoutGrid as VocabGrid,
@@ -514,7 +520,6 @@ export const EasyIcon = VocabFeather;
 export const HardIcon = VocabDumbbell;
 export const NewestIcon = VocabNewest;
 export const OldestIcon = VocabOldest;
-export const AlphabeticalIcon = VocabAz;
 export const ReverseAlphabeticalIcon = VocabZa;
 /** How common a word is: « Répertoire fréquent », a word's frequency. */
 export const FrequencyIcon = VocabFrequency;
@@ -583,6 +588,22 @@ export const essentialCategoryIcons: Record<string, VocabLucideIcon> = {
   home: VocabHouse,
   food: VocabApple,
 };
+
+/* 12.11, grammar: what a notion is about (tenses, moods, verbs, pronouns, agreements, sentences,
+ * determiners, prepositions), a notion of the catalogue, the alphabetical order and my lessons. */
+export const TenseIcon = Clock3;
+export const MoodIcon = Compass;
+/** A grammar family: verb constructions (« Verbes »). VerbIcon is a verb as used in a text (12.17). */
+export const VerbConstructionIcon = GitBranch;
+export const PronounIcon = UsersRound;
+export const AgreementIcon = ListChecks;
+export const AgreementLinkIcon = Link2;
+export const SentenceIcon = MessageSquareText;
+export const DeterminerIcon = Tags;
+export const PrepositionIcon = MapPin;
+export const NotionIcon = BookOpen;
+export const AlphabeticalIcon = ArrowDownAZ;
+export const MyLessonsIcon = Layers3;
 
 /** Icon sizes for JSX, the same numbers as `--icon-*` in tokens.css (a test keeps them equal). */
 export const iconSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 28 } as const;

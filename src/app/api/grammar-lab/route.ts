@@ -1,8 +1,13 @@
-import { readLabHistory } from "@/lib/grammar-lab/history";
+import { readLabHistory, readLabShelf } from "@/lib/grammar-lab/history";
 import { failure } from "@/lib/http";
 export async function GET(req: Request) {
   try {
     const q = new URL(req.url).searchParams;
+    if (q.get("view") === "shelf")
+      return Response.json(
+        { items: await readLabShelf() },
+        { headers: { "cache-control": "no-store" } },
+      );
     return Response.json(
       await readLabHistory({
         q: q.get("q") || "",

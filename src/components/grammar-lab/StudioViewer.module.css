@@ -8,7 +8,7 @@
   position: relative;
   flex: 1;
   min-width: 150px;
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 18px;
@@ -32,7 +32,7 @@
   top: 45%;
   color: var(--muted);
   z-index: 1;
-  background: var(--paper);
+  background: var(--figure);
   border-radius: 50%;
 }
 @media (max-width: 640px) {
@@ -46,12 +46,19 @@
     transform: rotate(90deg);
   }
 }
+/*
+ * The grammar lesson (12.11, "keep layout restyle and improve look … highly visual lessons, dont
+ * make it boring text"): the app's tokens, the grammar wash, glass for the step bar, the slide and
+ * the footer, shared controls. The lesson's own figures keep their colours.
+ */
 .studio {
-  --ink: #252735;
-  --muted: #777986;
-  --line: #e6e6ed;
-  --paper: #fff;
-  --soft: #f7f7fa;
+  /* Quiet on purpose: in a lesson, colour tells the concepts apart, so the chrome stays near grey. */
+  --grammar: color-mix(in srgb, var(--skill-grammar) 42%, var(--ink-muted));
+  --chrome-soft: color-mix(in srgb, var(--ink) 5%, transparent);
+  --chrome: color-mix(in srgb, var(--ink) 9%, transparent);
+  /* Figures and boxes inside the glass: see-through, so no solid card sits inside a card. */
+  --figure: color-mix(in srgb, var(--surface-card) 62%, transparent);
+  --figure-soft: color-mix(in srgb, var(--ink) 3%, transparent);
   --violet-soft: color-mix(in srgb, var(--grammar) 9%, var(--paper));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   max-width: 1180px;
@@ -106,37 +113,8 @@
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 27px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.topbar a {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  color: var(--muted);
-  text-decoration: none;
-  padding: 5px 0;
-}
-.topbar a:hover {
-  color: var(--grammar);
-}
-.topbar > span {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-}
-.topbar svg {
-  color: var(--grammar);
-}
-.topbar b {
-  border: 1px solid var(--line);
-  padding: 2px 7px;
-  border-radius: 5px;
-  font-weight: 500;
-  font-size: 10px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 .lessonSelector {
   display: flex;
@@ -163,7 +141,7 @@
   white-space: nowrap;
 }
 .lessonSelector button[aria-pressed="true"] {
-  background: var(--paper);
+  background: var(--figure);
   border-color: var(--line);
   color: var(--ink);
   box-shadow: 0 2px 5px #15162b06;
@@ -184,24 +162,40 @@
 }
 .lessonMeta {
   display: flex;
-  gap: 9px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   align-items: center;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ink);
+  font-size: var(--type-sm);
 }
-.lessonMeta i {
-  width: 3px;
-  height: 3px;
-  background: var(--muted);
-  border-radius: 50%;
-  opacity: 0.5;
+.metaCategory {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+}
+.levelTag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.4em;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--chrome);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.7;
 }
 .lessonHeading h1 {
-  font-size: clamp(25px, 2.5vw, 36px);
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.045em;
-  margin-top: 9px;
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-top: var(--space-2);
 }
 .lessonStamp {
   display: flex;
@@ -225,32 +219,35 @@
 .pillars {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  background: var(--paper);
-  padding: 9px;
-  border-radius: 18px;
-  margin-bottom: 14px;
-  box-shadow: 0 3px 15px #191b3703;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--r-xl);
+  margin-bottom: var(--space-4);
 }
 .pillars button {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
   position: relative;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-muted);
   border: none;
-  border-radius: 11px;
+  border-radius: var(--r-lg);
   text-align: left;
-  padding: 12px 9px;
+  padding: var(--space-2);
   min-width: 0;
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
 }
 .pillars button:hover {
-  background: var(--soft);
+  background: var(--chrome-soft);
+  color: var(--ink);
 }
 .pillars button[aria-current="step"] {
-  color: var(--grammar);
-  background: var(--violet-soft);
+  color: var(--ink);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
 }
 .pillars button > span:last-of-type {
   display: grid;
@@ -259,13 +256,34 @@
   font-weight: 550;
 }
 .pillars small {
-  font-size: 9px;
-  opacity: 0.65;
-  letter-spacing: 0.06em;
+  font-size: var(--type-xxs);
+  color: var(--ink-muted);
 }
 .navIcon {
-  display: inline-flex;
+  display: inline-grid;
   flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: var(--chrome-soft);
+  color: var(--ink-muted);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
+}
+.navIcon > svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.pillars button[data-passed] .navIcon {
+  background: var(--chrome);
+  color: var(--ink);
+}
+.pillars button[aria-current="step"] .navIcon {
+  background: var(--chrome);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
 .pillars button > i {
   position: absolute;
@@ -286,12 +304,7 @@
   transform: translateY(0);
 }
 .canvas {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 25px;
-  box-shadow:
-    0 9px 40px #1a1b3705,
-    0 2px 4px #1a1b3702;
+  border-radius: var(--r-xl);
   overflow: hidden;
   min-height: 560px;
 }
@@ -349,7 +362,7 @@
   align-items: flex-start;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: var(--soft);
+  background: var(--figure-soft);
   padding: 13px;
   color: var(--muted);
   font-size: 12px;
@@ -448,7 +461,7 @@
   display: grid;
   place-items: center;
   color: var(--muted);
-  background: var(--soft);
+  background: var(--figure-soft);
   font-size: 12px;
   flex-shrink: 0;
 }
@@ -461,7 +474,7 @@
   padding: 23px;
   border: 1px solid var(--line);
   border-radius: 17px;
-  background: var(--soft);
+  background: var(--figure-soft);
 }
 .objective svg {
   color: var(--grammar);
@@ -472,7 +485,6 @@
   font-size: 10px;
   font-weight: 650;
   color: var(--muted);
-  text-transform: uppercase;
   letter-spacing: 0.1em;
 }
 .objective p {
@@ -664,7 +676,6 @@
   padding: 0 15px 13px;
   font-size: 9px;
   color: var(--muted);
-  text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 .mappingRow {
@@ -675,7 +686,7 @@
   padding: 13px 0;
 }
 .mappingRow > div {
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   border-radius: 13px;
   padding: 12px 18px;
@@ -746,7 +757,7 @@
   font-size: 9px;
 }
 .feature {
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   color: var(--muted);
   font-size: 10px;
@@ -781,14 +792,21 @@
   display: flex;
   gap: 22px;
   padding: 22px;
-  background: var(--soft);
+  background: var(--figure-soft);
   border: 1px solid var(--line);
   border-radius: 17px;
 }
 .cardNumber {
-  font-size: 12px;
-  color: var(--muted);
-  padding-top: 1px;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: var(--chrome);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
 }
 .formulaCard > div:last-child {
   flex: 1;
@@ -816,18 +834,42 @@
   align-items: center;
   max-width: 100%;
 }
+/* A formula reads as one: its parts as quiet tiles joined by small round signs, the last part (what
+ * you get) stronger. */
 .formula b {
-  font-size: 12px;
-  padding: 9px 13px;
-  border-radius: 9px;
+  font-size: var(--type-sm);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
-  background: var(--paper);
-  font-weight: 500;
+  background: var(--figure);
+  color: var(--ink);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
+.formula > span:last-child:not(:first-child) b {
+  background: var(--surface-card);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-1);
+}
 .formula i {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: var(--r-circle);
+  background: var(--chrome);
+  color: var(--ink);
   font-style: normal;
-  color: var(--muted);
+  font-weight: 600;
+  line-height: 1;
+}
+/* A legacy dark rule paints every b in the page in plain ink: keep the endings in the grammar colour. */
+:global(html[data-theme="dark"]) .studio .conjugatedForm b,
+:global(html[data-theme="dark"]) .studio .conjugatedForm em {
+  color: var(--grammar);
+}
+:global(html[data-theme="dark"]) .studio .formula b {
+  color: var(--ink);
 }
 .details {
   margin-top: 22px;
@@ -896,7 +938,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   padding: 13px 16px;
-  background: var(--soft);
+  background: var(--figure-soft);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -973,7 +1015,7 @@
   align-items: flex-start;
   gap: 13px;
   border-radius: 13px;
-  background: var(--soft);
+  background: var(--figure-soft);
   padding: 18px 22px;
   margin-top: 24px;
 }
@@ -996,7 +1038,7 @@
   position: relative;
   min-width: 0;
   padding: 27px;
-  background: var(--soft);
+  background: var(--figure-soft);
   border: 1px solid var(--line);
   border-radius: 18px;
 }
@@ -1091,7 +1133,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  background: var(--soft);
+  background: var(--figure-soft);
   border-radius: 9px;
   padding: 12px 14px;
   margin-top: 20px !important;
@@ -1188,7 +1230,7 @@
   align-items: center;
   gap: 13px;
   text-align: left;
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   color: var(--ink);
   border-radius: 11px;
@@ -1212,7 +1254,7 @@
   color: var(--grammar);
 }
 .options button:hover {
-  background: var(--soft);
+  background: var(--figure-soft);
 }
 .options button.selectedOption {
   background: var(--violet-soft);
@@ -1223,7 +1265,7 @@
   align-items: flex-start;
   gap: 11px;
   border-radius: 11px;
-  background: var(--soft);
+  background: var(--figure-soft);
   margin-top: 13px;
   padding: 16px 18px;
   animation: reveal 0.3s var(--ease);
@@ -1243,7 +1285,7 @@
 }
 .practiceSource {
   padding: 16px 20px;
-  background: var(--soft);
+  background: var(--figure-soft);
   border-radius: 11px;
   font-size: 18px;
   margin-bottom: 14px !important;
@@ -1255,7 +1297,7 @@
 .answerForm input,
 .practice textarea {
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--figure);
   color: var(--ink);
   padding: 12px 15px;
   border-radius: 11px;
@@ -1346,51 +1388,29 @@
 .viewerFooter {
   position: relative;
   z-index: 20;
-  margin-top: 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 5px 22px #191b3708;
+  margin-top: var(--space-4);
+  border-radius: var(--r-xl);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 13px 17px;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4);
 }
 .floatingFooter {
   position: sticky;
   bottom: 84px;
 }
-.previous,
-.next {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+.previous.previous,
+.next.next {
   min-width: 120px;
-  padding: 12px 17px;
-  border-radius: 12px;
-  font-size: 12px !important;
-  font-weight: 550 !important;
+  justify-content: center;
 }
-.previous {
-  border: 1px solid var(--line);
-  background: var(--paper);
-  color: var(--muted);
-}
-.next {
-  background: var(--grammar);
-  color: var(--on-skill);
-  border: 1px solid transparent;
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--grammar) 14%, transparent);
-}
-.next:not(:disabled):hover {
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--grammar) 25%, transparent);
-  transform: translateY(-1px);
-}
-.previous:not(:disabled):hover {
-  background: var(--soft);
+/* « Suivant » leads as a quiet raised fill, never charcoal; its icon follows it. */
+.next.next {
+  --action: color-mix(in srgb, var(--ink) 9%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--ink) 14%, var(--surface-card));
+  --on-action: var(--ink);
+  flex-direction: row-reverse;
 }
 .progress {
   min-width: 180px;
@@ -1399,8 +1419,8 @@
   text-align: center;
 }
 .progress > span {
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--type-sm);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .progress > span i {
@@ -1409,12 +1429,12 @@
   font-weight: 400;
 }
 .progress > div {
-  height: 3px;
-  border-radius: 5px;
+  height: 4px;
+  border-radius: var(--r-pill);
   overflow: hidden;
-  background: var(--line);
-  margin: 6px auto 5px;
-  max-width: 140px;
+  background: var(--chrome);
+  margin: var(--space-2) auto var(--space-1);
+  max-width: 160px;
 }
 .progress > div span {
   height: 100%;
@@ -1424,27 +1444,17 @@
   transition: width 0.45s var(--ease);
 }
 .progress small {
-  font-size: 9px;
-  color: var(--muted);
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
 }
 .localNote {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 15px;
-  color: var(--muted);
-  font-size: 10px;
-  margin-top: 13px;
-}
-.localNote button {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  border: none;
-  color: var(--muted);
-  background: transparent;
-  padding: 4px;
-  font-size: 10px;
+  gap: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  margin-top: var(--space-3);
 }
 .srOnly {
   position: absolute;
@@ -1496,14 +1506,6 @@
     transform: scale(1);
   }
 }
-:global(html[data-theme="dark"]) .studio {
-  --ink: #e7e6ee;
-  --muted: #a4a1b1;
-  --line: #34343f;
-  --paper: #202128;
-  --soft: #25262e;
-  --grammar: #aaa3ef !important;
-}
 :global(html[data-theme="dark"]) .concept {
   color: color-mix(in srgb, var(--concept) 65%, #fff);
 }
@@ -1526,7 +1528,6 @@
 /* Override the legacy page-wide dark button palette inside this preview only. */
 :global(html[data-theme="dark"]) .studio .pillars button,
 :global(html[data-theme="dark"]) .studio .lessonSelector button,
-:global(html[data-theme="dark"]) .studio .localNote button,
 :global(html[data-theme="dark"]) .studio .textButton {
   background-color: transparent !important;
   color: var(--muted) !important;
@@ -1542,8 +1543,7 @@
   .studio
   .lessonSelector
   button[aria-pressed="true"],
-:global(html[data-theme="dark"]) .studio .options button,
-:global(html[data-theme="dark"]) .studio .previous {
+:global(html[data-theme="dark"]) .studio .options button {
   background-color: var(--paper) !important;
   color: var(--ink) !important;
   border-color: var(--line) !important;
@@ -1551,11 +1551,6 @@
 :global(html[data-theme="dark"]) .studio .options button.selectedOption {
   background-color: var(--violet-soft) !important;
   border-color: var(--grammar) !important;
-}
-:global(html[data-theme="dark"]) .studio .next {
-  background-color: var(--grammar) !important;
-  color: #202128 !important;
-  border-color: transparent !important;
 }
 :global(html[data-theme="dark"]) .studio .answerForm > button {
   background-color: var(--ink) !important;
@@ -1571,7 +1566,9 @@
   .lessonStamp {
     display: none;
   }
+  /* Nine steps don't fit one row here: two rows, so none is hidden past the bar's edge. */
   .pillars {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 6px;
   }
   .pillars button {
@@ -1581,7 +1578,8 @@
     padding: 10px 3px 13px;
   }
   .pillars button > span:last-of-type {
-    font-size: 10px;
+    font-size: var(--type-xs);
+    overflow-wrap: normal;
   }
   .pillars small {
     display: none;
@@ -1635,11 +1633,7 @@
     margin-bottom: 20px;
   }
   .lessonHeading h1 {
-    font-size: 27px;
-    max-width: 400px;
-  }
-  .lessonMeta {
-    font-size: 10px;
+    font-size: var(--type-2xl);
   }
   .pillars {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1660,7 +1654,7 @@
     height: 14px;
   }
   .pillars button > span:last-of-type {
-    font-size: 9px;
+    font-size: var(--type-xs);
   }
   .canvas {
     border-radius: 18px;
@@ -1977,49 +1971,18 @@
 }
 .experienceBar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  margin-bottom: 25px;
-}
-.modeSwitch {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--line);
-  background: var(--soft);
-  padding: 4px;
-  border-radius: 12px;
-}
-.modeSwitch button {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  padding: 8px 13px;
-  font-size: 12px;
-}
-.modeSwitch button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--grammar);
-  border-color: var(--line);
-  box-shadow: 0 2px 7px #17192c05;
-}
-.modeSwitch button > span {
-  font-size: 9px;
-  padding: 1px 5px;
-  background: var(--violet-soft);
-  border-radius: 4px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 .wordHint {
   display: flex;
-  gap: 7px;
+  gap: var(--space-2);
   align-items: center;
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
 .wordHint svg {
   color: var(--grammar);
@@ -2040,7 +2003,7 @@
 .introConcepts section {
   padding: 18px 21px;
   border-radius: 13px;
-  background: var(--soft);
+  background: var(--figure-soft);
   border: 1px solid var(--line);
 }
 .introConcepts p {
@@ -2082,7 +2045,7 @@
   box-sizing: border-box;
   width: 100%;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   border-radius: 11px;
   padding: 12px 15px;
@@ -2121,7 +2084,7 @@
   font-size: 11px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: var(--paper);
+  background: var(--figure);
   color: var(--muted);
 }
 .editor :global(.accent-keyboard) button:hover,
@@ -2144,7 +2107,7 @@
   border-radius: 5px;
   font-size: 11px;
   color: var(--muted);
-  background: var(--paper);
+  background: var(--figure);
 }
 .answerForm {
   align-items: flex-start;
@@ -2165,7 +2128,7 @@
   margin-top: 24px;
   border: 1px solid var(--line);
   border-radius: 23px;
-  background: var(--paper);
+  background: var(--figure);
   padding: clamp(22px, 3.5vw, 42px);
 }
 @media (max-width: 520px) {
@@ -2194,7 +2157,7 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 13px 17px;
-  background: var(--paper);
+  background: var(--figure);
 }
 .practiceToolbar label {
   display: flex;
@@ -2260,12 +2223,12 @@
   border-color: color-mix(in srgb, var(--grammar) 20%, var(--line));
 }
 .questionDots button[aria-current="step"] > span {
-  background: var(--paper);
+  background: var(--figure);
   border-color: transparent;
 }
 .practiceQuestion {
   min-height: 380px;
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   border-radius: 23px;
   padding: clamp(24px, 4vw, 48px);
@@ -2306,7 +2269,7 @@
   flex-wrap: wrap;
   gap: 7px;
   min-height: 85px;
-  background: var(--soft);
+  background: var(--figure-soft);
   border: 1px dashed var(--line);
   border-radius: 13px;
   padding: 16px;
@@ -2321,7 +2284,7 @@
   padding: 9px 13px;
   font-size: 14px;
   border-radius: 9px;
-  background: var(--paper);
+  background: var(--figure);
   color: var(--ink);
   border: 1px solid var(--line);
 }
@@ -2355,7 +2318,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 17px;
-  background: var(--soft);
+  background: var(--figure-soft);
 }
 .matchingExercise label > span {
   font-size: 14px;
@@ -2369,7 +2332,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 10px;
-  background: var(--paper);
+  background: var(--figure);
   color: var(--ink);
   font: inherit;
   font-size: 12px;
@@ -2387,7 +2350,7 @@
   text-align: center;
 }
 .practiceSummary {
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   padding: 35px;
   border-radius: 22px;
@@ -2595,32 +2558,9 @@
   }
 }
 
-/* Keep the complete lesson path on one row; small screens scroll within the bar. */
-.pillars {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  align-items: stretch;
-  gap: 2px;
-  overscroll-behavior-x: contain;
-}
-.pillars button {
-  flex: 1 0 auto;
-  min-width: 106px;
-  white-space: nowrap;
-}
+/* The lesson path wraps on smaller screens (5, then 4 steps a row): no scroll inside the bar (12.11). */
 .pillars button > span:last-of-type {
   display: grid;
-}
-@media (max-width: 640px) {
-  .pillars button {
-    min-width: 96px;
-    padding: 10px 8px;
-  }
-  .pillars {
-    padding: 6px;
-    gap: 2px;
-  }
 }
 
 .homeHeading {
@@ -2742,7 +2682,7 @@
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: var(--paper);
+  background: var(--figure);
 }
 .choiceStart {
   flex: 1;
@@ -2792,6 +2732,8 @@
   margin-bottom: 26px;
 }
 .events {
+  --event-label: 1.25rem;
+  --event-row: 24px;
   padding: 30px 32px 20px;
 }
 .eventsTrack {
@@ -2803,26 +2745,28 @@
 }
 .eventStop {
   display: grid;
+  grid-template-rows: var(--event-label) var(--event-row);
   justify-items: center;
   align-content: start;
-  gap: 9px;
+  gap: var(--space-2);
   text-align: center;
 }
 .eventStop small {
-  font-size: 10px;
+  height: var(--event-label);
+  font-size: var(--type-xs);
   font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: var(--muted);
+  line-height: var(--event-label);
+  color: var(--ink-muted);
 }
 .eventMark {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--paper);
+  background: var(--figure);
   border: 3px solid var(--concept);
   position: relative;
   z-index: 1;
+  align-self: center;
 }
 .eventStop[data-when="reference"] .eventMark {
   width: 20px;
@@ -2851,7 +2795,7 @@
   position: absolute;
   left: 6%;
   right: 6%;
-  top: 36px;
+  top: calc(var(--event-label) + var(--space-2) + var(--event-row) / 2 - 1px);
   height: 2px;
   border-radius: 2px;
   /* The single deliberate gradient: time moving forward. */
@@ -2891,7 +2835,7 @@
   align-items: flex-start;
   padding: 16px 18px;
   border-radius: 14px;
-  background: var(--soft);
+  background: var(--figure-soft);
 }
 .keyIdeas li > i {
   flex-shrink: 0;
@@ -2932,7 +2876,7 @@
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--figure);
   color: var(--ink);
   text-decoration: none;
   transition: border-color 0.2s, background 0.2s;
@@ -2967,7 +2911,7 @@
 .conjugationTables table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
@@ -2991,7 +2935,7 @@
   color: var(--muted);
   padding: 2px 9px;
   border-radius: 999px;
-  background: var(--soft);
+  background: var(--figure-soft);
 }
 .conjugationTables tr + tr {
   border-top: 1px solid var(--line);
@@ -3035,7 +2979,7 @@
   margin-top: 22px;
   padding: 16px 18px;
   border-radius: 14px;
-  background: var(--soft);
+  background: var(--figure-soft);
 }
 .constructionNote svg {
   flex-shrink: 0;
@@ -3068,6 +3012,7 @@
     grid-template-columns: 22px 1fr;
     justify-items: start;
     text-align: left;
+    grid-template-rows: none;
     column-gap: 14px;
     row-gap: 2px;
   }
@@ -3108,7 +3053,7 @@
   margin: 26px 0 18px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--paper);
+  background: var(--figure);
   overflow: hidden;
 }
 .compareRows > section {
@@ -3176,7 +3121,7 @@
   border-top: none;
   padding: 16px 18px;
   border-radius: 13px;
-  background: var(--soft);
+  background: var(--figure-soft);
 }
 @media (max-width: 760px) {
   .signalCard {
@@ -3206,7 +3151,6 @@
 .legendGroup > span {
   font-weight: 600;
   letter-spacing: 0.5px;
-  text-transform: uppercase;
   font-size: 10px;
   margin-right: 2px;
 }
@@ -3289,13 +3233,12 @@
   padding: 22px 24px;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: var(--paper);
+  background: var(--figure);
 }
 .checkStep {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.6px;
-  text-transform: uppercase;
   color: var(--grammar);
 }
 .checkCard h3 {
@@ -3318,7 +3261,7 @@
   padding: 12px 14px;
   border-radius: 13px;
   border: 1px solid var(--line);
-  background: var(--soft);
+  background: var(--figure-soft);
   color: var(--ink);
   font-size: 15px;
 }
@@ -3332,7 +3275,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--paper);
+  background: var(--figure);
   border: 1px solid var(--line);
   font-size: 12px;
   color: var(--muted);
@@ -3368,7 +3311,7 @@
   margin-top: 12px;
   padding: 12px 16px;
   border-radius: 12px;
-  background: var(--soft);
+  background: var(--figure-soft);
   font-size: 15px;
 }
 .checkReveal {
@@ -3379,7 +3322,7 @@
   padding: 10px 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--figure);
   color: var(--grammar);
   font-size: 13px;
   font-weight: 500;
@@ -3406,4 +3349,16 @@
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
+}
+
+/* The steps wrap where nine don't fit one row, so none hides past the bar's edge and no word breaks. */
+@media (max-width: 1120px) {
+  .pillars {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .pillars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

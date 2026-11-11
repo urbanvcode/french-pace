@@ -757,6 +757,12 @@
 :global(html[data-reduced-motion="true"]) .journal .stage {
   animation: none;
 }
+/* The voice panel beside the journal takes the journal's height and scrolls inside it, so opening it
+ * never makes the window taller and nothing already read moves (12.17). */
+.fit .panelRoom {
+  contain: size;
+  overflow-y: auto;
+}
 .journalPane {
   display: flex;
   flex: 1;
