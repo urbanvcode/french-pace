@@ -17,17 +17,24 @@
 .verified > svg {
   color: var(--word-action-check);
 }
-.tenses {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+/* One tense at a time (the user, 11 Nov 2026): its name chosen from a row of pills, then one clear
+ * table in a faint box, a line per person with its own listen button. */
+.view {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
+}
+.tenseChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 .tense {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-3);
+  max-width: 640px;
+  padding: var(--space-4) var(--space-5) var(--space-3);
   border-radius: var(--r-md);
   background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
@@ -35,18 +42,23 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 .head h4 {
   margin: 0;
   color: var(--ink);
-  font-size: var(--type-lg);
+  font-size: var(--type-xl);
   font-weight: 650;
   line-height: 1.3;
 }
 .head span {
   color: var(--ink-muted);
-  font-size: var(--type-xs);
+  font-size: var(--type-sm);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 .listen {
   color: var(--word-action-listen);
@@ -56,25 +68,28 @@
 }
 .forms {
   display: grid;
-  gap: 2px;
 }
 .forms > div {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--space-2);
-  padding: 2px 0;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+}
+.forms > div:first-child {
+  border-top: 0;
 }
 .single > div {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .forms span {
   color: var(--ink-muted);
-  font-size: var(--type-sm);
+  font-size: var(--type-base);
 }
 .forms b {
   color: var(--ink);
-  font-size: var(--type-base);
+  font-size: var(--type-xl);
   font-weight: 550;
   overflow-wrap: anywhere;
 }
@@ -83,17 +98,10 @@
   font-weight: 700;
 }
 .note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1);
   margin: 0;
   color: var(--ink-muted);
-  font-size: var(--type-xs);
-  line-height: 1.5;
-}
-.note > svg {
-  flex: none;
-  margin-top: 2px;
+  font-size: var(--type-sm);
+  line-height: 1.55;
 }
 .coverage {
   display: flex;

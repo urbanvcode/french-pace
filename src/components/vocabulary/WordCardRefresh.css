@@ -520,6 +520,13 @@ html body .word-card-modern .lexical-row-label {
   font-size: var(--type-xs);
   font-weight: 600;
 }
+/* A chosen pill on the card is a soft tint of the word's colour, never charcoal (the card hosts no
+ * charcoal action), wherever the card opens. */
+html body .word-card-modern :is(.word-family-entry, [class*="tenseChoice"] > button)[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--word-action-card) 30%, transparent) !important;
+  background: color-mix(in srgb, var(--word-action-card) 14%, var(--surface-card)) !important;
+  color: color-mix(in srgb, var(--word-action-card) 60%, var(--ink)) !important;
+}
 html body .word-card-modern .word-family-entry small {
   margin-left: var(--space-1);
   color: var(--ink-muted);

@@ -5,6 +5,7 @@ import { vocabularyHeadword } from "@/lib/vocabulary-headword";
 import { conjugationEnding } from "@/lib/conjugation-ending";
 
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import WordFormAnalysis, { type WordForm } from "./WordFormAnalysis";
@@ -588,8 +589,21 @@ export default function WordCard({
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [tab, activeWord.id]);
+  /* The card opens on the page itself (or the open dialog it belongs to), never inside its tile:
+   * a tile mid-animation carries a transform, which would hold a fixed backdrop inside it. */
+  const placeRef = useRef<HTMLSpanElement>(null);
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setPortalHost(
+      placeRef.current?.closest<HTMLElement>("dialog[open]") || document.body,
+    );
+  }, [open]);
   const [conjugationMood, setConjugationMood] =
     useState<ConjugationMood>("indicatif");
+  /** The one tense shown (12.19, the user's choice: one tense at a time); "" is the mood's first. */
+  const [conjugationTense, setConjugationTense] = useState("");
+  const [conjugationNote, setConjugationNote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loadingInspect, setLoadingInspect] = useState(false);
   const [generatingFamily, setGeneratingFamily] = useState(false);
@@ -1692,7 +1706,10 @@ export default function WordCard({
         </article>
       )}
 
-      {open && (
+      <span ref={placeRef} hidden />
+      {open &&
+        portalHost &&
+        createPortal(
         <div className="word-modal-backdrop material-scrim" onMouseDown={closeModal}>
           <section
             ref={cardResize.ref}
@@ -2876,21 +2893,50 @@ export default function WordCard({
                             ariaLabel: `${mood.label} · ${count} tableaux`,
                           }))}
                         value={conjugationMood}
-                        onChange={setConjugationMood}
+                        onChange={(mood) => {
+                          setConjugationMood(mood);
+                          setConjugationTense("");
+                          setConjugationNote(false);
+                        }}
                       />
-                      <div className={conj.tenses}>
-                        {visibleConjugations
-                          .filter((entry) => entry.mood === conjugationMood)
-                          .map((paradigm) => {
-                            const spoken = paradigm.forms
-                              .map((form) =>
-                                [form.pronoun, form.form].filter(Boolean).join(" "),
-                              )
-                              .join(", ");
-                            return (
+                      {(() => {
+                        const inMood = visibleConjugations.filter(
+                          (entry) => entry.mood === conjugationMood,
+                        );
+                        const paradigm =
+                          inMood.find(
+                            (entry) => entry.tense === conjugationTense,
+                          ) || inMood[0];
+                        if (!paradigm) return null;
+                        const line = (form: { pronoun: string; form: string }) =>
+                          [form.pronoun, form.form].filter(Boolean).join(" ");
+                        const spoken = paradigm.forms.map(line).join(", ");
+                        return (
+                          <div className={conj.view}>
+                            {inMood.length > 1 && (
+                              <div
+                                className={conj.tenseChoice}
+                                role="group"
+                                aria-label="Temps"
+                              >
+                                {inMood.map((entry) => (
+                                  <Chip
+                                    key={entry.tense}
+                                    selected={entry.tense === paradigm.tense}
+                                    onClick={() => {
+                                      setConjugationTense(entry.tense);
+                                      setConjugationNote(false);
+                                    }}
+                                  >
+                                    {entry.label}
+                                  </Chip>
+                                ))}
+                              </div>
+                            )}
                             <article
-                              className={conj.tense}
+                              className={`${conj.tense} motion-fade-in`}
                               key={`${paradigm.mood}-${paradigm.tense}`}
+                              aria-label={paradigm.label}
                             >
                               <header className={conj.head}>
                                 <div>
@@ -2921,21 +2967,46 @@ export default function WordCard({
                                         : "Fiche"}
                                   </span>
                                 </div>
-                                <ControlButton
-                                  variant="icon"
-                                  size="inline"
-                                  className={conj.listen}
-                                  aria-label={`Écouter : ${paradigm.label}`}
-                                  tooltip="Écouter ce temps"
-                                  onClick={(e) => void playAudio(e, spoken)}
-                                >
-                                  {playingAudioText === spoken ? (
-                                    <SoundBars />
-                                  ) : (
-                                    <ListenIcon size={iconSize.sm} />
+                                <div className={conj.tools}>
+                                  {paradigm.note && (
+                                    <ControlButton
+                                      variant="icon"
+                                      size="inline"
+                                      aria-label="Note sur ce temps"
+                                      tooltip={
+                                        conjugationNote
+                                          ? "Masquer la note"
+                                          : "Note sur ce temps"
+                                      }
+                                      aria-expanded={conjugationNote}
+                                      onClick={() =>
+                                        setConjugationNote((value) => !value)
+                                      }
+                                    >
+                                      <InfoIcon size={iconSize.sm} />
+                                    </ControlButton>
                                   )}
-                                </ControlButton>
+                                  <ControlButton
+                                    variant="icon"
+                                    size="inline"
+                                    className={conj.listen}
+                                    aria-label={`Écouter : ${paradigm.label}`}
+                                    tooltip="Écouter tout le temps"
+                                    onClick={(e) => void playAudio(e, spoken)}
+                                  >
+                                    {playingAudioText === spoken ? (
+                                      <SoundBars />
+                                    ) : (
+                                      <ListenIcon size={iconSize.sm} />
+                                    )}
+                                  </ControlButton>
+                                </div>
                               </header>
+                              {conjugationNote && paradigm.note && (
+                                <p className={`${conj.note} motion-fade-in`}>
+                                  {paradigm.note}
+                                </p>
+                              )}
                               <div
                                 className={`${conj.forms} ${paradigm.kind === "non_personnel" ? conj.single : ""}`}
                               >
@@ -2947,6 +3018,7 @@ export default function WordCard({
                                     paradigm.mood,
                                     paradigm.kind,
                                   );
+                                  const said = line(form);
                                   return (
                                     <div key={`${form.pronoun}-${index}`}>
                                       <span>{form.pronoun}</span>
@@ -2958,19 +3030,29 @@ export default function WordCard({
                                           </strong>
                                         )}
                                       </b>
+                                      <ControlButton
+                                        variant="icon"
+                                        size="inline"
+                                        className={conj.listen}
+                                        aria-label={`Écouter : ${said}`}
+                                        tooltip="Écouter"
+                                        onClick={(e) => void playAudio(e, said)}
+                                      >
+                                        {playingAudioText === said ? (
+                                          <SoundBars />
+                                        ) : (
+                                          <ListenIcon size={iconSize.sm} />
+                                        )}
+                                      </ControlButton>
                                     </div>
                                   );
                                 })}
                               </div>
-                              {paradigm.note && (
-                                <p className={conj.note}>
-                                  <InfoIcon size={iconSize.xs} aria-hidden="true" />
-                                  {paradigm.note}
-                                </p>
-                              )}
                             </article>
-                            );
-                          })}
+                          </div>
+                        );
+                      })()}
+                      <div>
                         {!visibleConjugations.some(
                           (entry) => entry.mood === conjugationMood,
                         ) && (
@@ -3821,8 +3903,9 @@ export default function WordCard({
             </footer>
             <ErrorMessage message={error} />
           </section>
-        </div>
-      )}
+        </div>,
+          portalHost,
+        )}
       {confirmDialog}
     </>,
   );
