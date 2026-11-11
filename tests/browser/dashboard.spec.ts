@@ -59,9 +59,13 @@ test("dashboard creation offers both studios without navigating away", async ({
   await expect(
     page.getByRole("button", { name: /Une activité Une pratique/ }),
   ).toBeVisible();
-  expect(await create.evaluate((el) => getComputedStyle(el).color)).toBe(
-    "rgb(255, 255, 255)",
-  );
+  // Icons pass (11 Nov): the main action is a soft tint with its label in that tint, not charcoal.
+  const paint = await create.evaluate((el) => ({
+    label: getComputedStyle(el).color,
+    fill: getComputedStyle(el).backgroundColor,
+  }));
+  expect(paint.label).not.toBe("rgb(255, 255, 255)");
+  expect(paint.label).not.toBe(paint.fill);
   await page.getByRole("button", { name: /Une leçon Un support/ }).click();
   const lesson = page.locator(".lesson-creator");
   await expect(lesson).toBeVisible();

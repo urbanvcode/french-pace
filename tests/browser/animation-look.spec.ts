@@ -238,16 +238,17 @@ test.describe("the colourful set's cost while it runs", () => {
     await page.setViewportSize(desk);
     await prepare(page, "light", "lottie");
     await page.goto("/vocabulary");
-    await showJob(page);
+    await showSound(page);
     await page.waitForTimeout(1500);
-    // Distinct pictures of Perles over two seconds, read on every display frame.
+    // Distinct pictures of Onde over two seconds, read on every display frame (the shelf's job mark
+    // is drawn since the icons pass; Onde is the colourful mark left there).
     const pictures = await page.evaluate(
       () =>
         new Promise<number>((resolve) => {
           const seen = new Set<string>();
           const start = performance.now();
           const read = () => {
-            seen.add(document.querySelector("[data-job-mark] svg")!.innerHTML);
+            seen.add(document.querySelector("[data-sound-levels] svg")!.innerHTML);
             if (performance.now() - start < 2000) requestAnimationFrame(read);
             else resolve(seen.size);
           };
@@ -297,24 +298,23 @@ test.describe("room to read", () => {
       const sizes = await page.evaluate(() => {
         const width = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().width ?? 0;
         return {
-          // Perles' own art, wider than the mark's height where the shelf has room sideways.
-          job: width("[data-job-mark] > span"),
+          // The queue's drawn ring and tick, in its circle (icons pass, 11 Nov).
+          job: width("[data-shelf] [data-job-mark]"),
           sound: width("[data-sound-levels]"),
           tutor: width("[data-tutor-mark]"),
         };
       });
-      // Perles' beads fill it sideways, so a bead is a third of its width: from 34 px they read.
-      expect(sizes.job, `${size.width}: job`).toBeGreaterThanOrEqual(34);
+      expect(sizes.job, `${size.width}: job`).toBeGreaterThanOrEqual(16);
       expect(sizes.sound, `${size.width}: sound`).toBeGreaterThanOrEqual(28);
       expect(sizes.tutor, `${size.width}: tutor`).toBeGreaterThanOrEqual(28);
-      // The count never sits on the beads.
+      // The count never sits on the mark.
       const crossing = await page.evaluate(() => {
         const count = document.querySelector("[data-shelf] i")?.getBoundingClientRect();
-        const art = document.querySelector("[data-job-mark] > span")?.getBoundingClientRect();
+        const art = document.querySelector("[data-shelf] [data-job-mark]")?.getBoundingClientRect();
         if (!count || !art || !count.width) return false;
         return count.left < art.right && art.left < count.right && count.top < art.top + art.height * 0.62 && art.top + art.height * 0.3 < count.bottom;
       });
-      expect(crossing, `${size.width}: count over the beads`).toBe(false);
+      expect(crossing, `${size.width}: count over the mark`).toBe(false);
     }
   });
 });

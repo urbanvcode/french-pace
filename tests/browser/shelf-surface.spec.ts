@@ -81,7 +81,8 @@ for (const kind of ["bell", "mail", "user"])
       document
         .getAnimations()
         .filter((one) => ((one.effect as KeyframeEffect)?.target as Element | null)?.closest?.("[data-mark]"))
-        .map((one) => (one as CSSAnimation).animationName),
+        // Transitions (the icon growing on hover) have no name: only animations are looked at.
+        .map((one) => (one as CSSAnimation).animationName ?? ""),
     );
     expect(names.length, "the mark still moves").toBeGreaterThan(0);
     expect(names.filter((name) => name.includes("sweep"))).toEqual([]);
