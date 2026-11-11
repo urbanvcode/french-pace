@@ -2,6 +2,15 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+22 — 2026-11-11 · Development
+
+- Reading and listening exams run on a new player laid out like an exam sheet: the document or the listening stage above each question, immediate correction in guided practice, and no answer shown before the end of a simulation.
+- After an exam, each question opens again with its document or transcript and the evidence highlighted; each transcript line can be heard again.
+- The writing exam uses the same writing page as the Écrire activity: the paper, accent keys, length ring and saved state, with « Écrire / Relire ».
+- The speaking exam prepares on its own stage with a ring for the time left, then runs as a conversation with the microphone in front.
+- If marking or an examiner's turn fails, the exam says so, offers « Réessayer » when it can, and shows the tasks already marked.
+- The new bilan replaces the old results inside every exam player.
+
 ## 1.7.17+21 — 2026-11-11 · Development
 
 - The tutor's reply now appears as it is written, in the full page and the mini window, on the Codex connection: the first words show after about 3 seconds instead of the whole reply after 6 to 13.
