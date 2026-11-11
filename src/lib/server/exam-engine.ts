@@ -9,13 +9,21 @@ import {
   examComprehensionRecipe,
   type ExamComprehensionResult,
 } from "@/lib/generation/recipes/exam-comprehension";
+import {
+  EXAM_EXPRESSION_RECIPE,
+  examExpressionInputSchema,
+  examExpressionRecipe,
+  type ExamExpressionResult,
+} from "@/lib/generation/recipes/exam-expression";
+import { validateUnit as validateCompetencyUnit, type Config, type Plan, type Unit } from "@/lib/competency-exam";
 import { changeGenerationJob, enqueueGenerationJob, readTelemetry } from "@/lib/generation/runner/jobs";
 import { createGenerationWorker, type GenerationRecipeRun, type GenerationRecipes, type GenerationWorker } from "@/lib/generation/runner/worker";
 import { engineStepOf } from "@/lib/job-steps";
 import { validateUnit, type ExamConfig, type ExamUnit, type UnitPlan } from "@/lib/reading-exam";
 
 /**
- * Exam generation on the engine (13.5, 13.6), behind `exam-comprehension`, which stays on `legacy`. A route keeps its drafts, resume and saving, and asks here for one batch.
+ * Exam generation on the engine (13.5, 13.6), behind `exam-comprehension` and `exam-expression`,
+ * which stay on `legacy`. A route keeps its drafts, resume and saving, and asks here for one batch.
  * A pasted manual reply has no parts to run, so it keeps the old code.
  */
 const OWNER = "exam-generators";
@@ -27,8 +35,12 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const examComprehensionOn = (provider: string, response?: string) =>
   engineFor("exam-comprehension") === "v2" && provider !== "manual" && response === undefined;
 
+export const examExpressionOn = (provider: string, response?: string) =>
+  engineFor("exam-expression") === "v2" && provider !== "manual" && response === undefined;
+
 const RECIPES: Record<string, GenerationRecipe> = {
   [EXAM_COMPREHENSION_RECIPE]: examComprehensionRecipe,
+  [EXAM_EXPRESSION_RECIPE]: examExpressionRecipe,
 };
 
 type ExamWorker = { recipes: GenerationRecipes; worker: GenerationWorker | null };
@@ -111,3 +123,14 @@ export async function readingBatchOnEngine(config: ExamConfig, plan: UnitPlan[],
   });
 }
 
+/** The writing or speaking tasks of an exam, written and checked on the engine, each validated once
+ * more with its plan as the old path stores it. */
+export async function expressionBatchOnEngine(config: Config, plan: Plan[], previous: Unit[], provider: string): Promise<Unit[]> {
+  const input = examExpressionInputSchema.parse({ config, plan, avoid: previous.map((unit) => unit.title) });
+  const made = await runExamJob<ExamExpressionResult>(EXAM_EXPRESSION_RECIPE, provider, input);
+  return plan.map((unitPlan) => {
+    const unit = made.units.find((candidate) => candidate.id === unitPlan.id);
+    if (!unit) throw new Error(GENERIC_MESSAGE);
+    return validateCompetencyUnit(unit, unitPlan, config);
+  });
+}

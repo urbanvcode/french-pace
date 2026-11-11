@@ -17,6 +17,7 @@ import {
   validateUnit,
   type Unit,
 } from "@/lib/competency-exam";
+import { examExpressionOn, expressionBatchOnEngine } from "@/lib/server/exam-engine";
 import {
   renderAudio,
   renderVisuals,
@@ -242,27 +243,33 @@ async function queuedPOST(req: Request) {
       return results;
     };
     const metadata = JSON.parse(draft.metaJson!);
-    let raw =
-      b.response ??
-      (metadata.pendingStart === previous.length
-        ? metadata.pendingResponse
-        : undefined) ??
-      (await generate(b.provider, prompt));
-    await db.practiceSession.updateMany({
-      where: {
-        id: draft.id,
-        kind: "competency_exam_draft",
-        questionsJson: draft.questionsJson,
-      },
-      data: {
-        metaJson: JSON.stringify({
-          ...metadata,
-          pendingStart: previous.length,
-          pendingResponse: raw,
-        }),
-      },
-    });
-    let units = await validateWithRepair(raw);
+    // Chunk 13.6: writing and speaking tasks on the engine, behind `exam-expression`. Listening keeps the code below.
+    let units: Unit[];
+    if (c.skill !== "listening" && examExpressionOn(b.provider, b.response))
+      units = await expressionBatchOnEngine(c, batch, previous, b.provider);
+    else {
+      const raw =
+        b.response ??
+        (metadata.pendingStart === previous.length
+          ? metadata.pendingResponse
+          : undefined) ??
+        (await generate(b.provider, prompt));
+      await db.practiceSession.updateMany({
+        where: {
+          id: draft.id,
+          kind: "competency_exam_draft",
+          questionsJson: draft.questionsJson,
+        },
+        data: {
+          metaJson: JSON.stringify({
+            ...metadata,
+            pendingStart: previous.length,
+            pendingResponse: raw,
+          }),
+        },
+      });
+      units = await validateWithRepair(raw);
+    }
     if (c.skill === "listening") {
       if (b.provider !== "manual") {
         for (let reviewAttempt = 0; reviewAttempt < 3; reviewAttempt++) {

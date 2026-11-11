@@ -114,6 +114,9 @@ export type AttemptState = SessionClock & {
   >;
   result?: AttemptResult;
   evaluation?: ExpressionEvaluation;
+  /** Since 13.6: written tasks already marked while the others wait or failed. A retry marks only
+   * what's missing. Gone once the whole evaluation is stored. */
+  evaluationProgress?: { tasks: ExpressionEvaluation["tasks"] };
 };
 
 /** A reading attempt, without its answers, which have their own column. */

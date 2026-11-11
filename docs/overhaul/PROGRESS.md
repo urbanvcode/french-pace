@@ -8618,3 +8618,14 @@ A design session with the user live on its own preview (`localhost:3108`, the wo
 - **Seeded test on exam formats:** faults planted by code into clean generated units of every reading type (wrong key, second answer, no support, wrong explanation, leaked answer, forbidden format): **catch at least 90%**; clean units wrongly blocked reported (5.9's target under 10%, with its caveat that a small clean set can't prove it).
 - **Level spread:** full plans match the spread exactly (unit test); live, the level reader puts **at least 80% of units within one level of plan**, signed mean within ±0.5 level.
 - Free Luna only (`gpt-6-luna`, no fallback, paid keys blank), under the Luna lock, own data in `fp-work\13.5-data`.
+
+## Expression generator and evaluation: Chunk 13.6 (2026-11-11, same branch, after 13.5, version left alone, no screens)
+
+### 13.6 plan and targets (written after the code was drafted, while 13.5 was being measured, and before any 13.6 live read)
+
+**What changes.**
+1. **`exam-expression` recipe** for the writing and speaking tasks of `/api/exams/generate`, behind the existing `exam-expression` flag, which stays on `legacy`. One part writes the exam's 2 or 3 tasks from the task catalogues 6.4 and 6.5 already use (`writingTaskCatalog`, `speakingTaskCatalog`), with the format's word limits, documents and times. Code checks each task: `validateUnit` (documents, two distinct views, the role-play's opening and facts), the word limits named in the consigne, document lengths, a short opening. A failing task is rewritten alone (5.7). No AI review: there are no questions, as in 6.4 and 6.5. Listening in the same route keeps its code untouched.
+2. **`/api/exams/evaluate`**: each written task's judgement (M.2's core) is saved in the attempt the moment it's made (`evaluationProgress`); a later failure keeps it, and the retry sends only the tasks not yet marked. Provider failures come back typed (`src/lib/exams/service-failure.ts`): a code, a fixed French sentence, `retryable`, what is kept, and the tasks already marked. Speaking marking keeps M.2's prompt and path, with typed errors.
+3. **`/api/exams/turn`**: typed errors; the conversation and recordings are never touched by a failure, and the turn can be asked again alone. **`/api/exams/record`** is kept as it is.
+
+**Targets.** Calls per exam at most 4 and repairs at most 2 on the engine, with seconds per exam against the old path on the same configs (the old path's "before" is measured here: `BASELINE.md` has no exam numbers). Faults found by the recipe's code checks run on both paths' output: none shipped on the engine, and the old path's count reported. A planted failure on live Luna: the learner's texts and recordings unchanged, the marked task kept, and the retry marking only what was left.
