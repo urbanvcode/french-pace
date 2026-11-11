@@ -1,4 +1,7 @@
 {
+  "1.7.17+34": [
+    "Clavier et lecteurs d’écran : les fenêtres de la barre du bas et le menu d’un mot s’ouvrent au clavier ; une nouvelle notification est annoncée."
+  ],
   "1.7.17+33": [
     "Toute l’app suit un seul langage : tailles de texte, arrondis et animations sur l’échelle commune ; textes gris un peu plus lisibles."
   ],
