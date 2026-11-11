@@ -282,7 +282,12 @@
   transition: transform var(--motion-base) var(--motion-ease);
 }
 .disclosure[data-open] {
-  transform: rotate(90deg);
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .disclosure {
+    transition: none;
+  }
 }
 .notes {
   display: grid;
@@ -664,4 +669,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+.pictureQuestion {
+  display: grid;
+  gap: var(--space-4);
+}
+.pictureQuestion h2 {
+  margin: 0;
 }

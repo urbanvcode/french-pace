@@ -48,6 +48,15 @@ async function tabTo(page: Page, selector: string) {
   throw new Error(`Tab never reached ${selector}`);
 }
 
+/** The same, up to a button whose words contain `text`. */
+async function tabToText(page: Page, text: string) {
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab");
+    if (await page.evaluate((t) => document.activeElement?.tagName === "BUTTON" && (document.activeElement.textContent ?? "").includes(t), text)) return;
+  }
+  throw new Error(`Tab never reached « ${text} »`);
+}
+
 /** Two short audio tasks with written answers: 2 s to read the choices, 2 s of audio, time to answer. */
 function shortListening(): Unit[] {
   const unit = (id: string): Unit =>
@@ -98,7 +107,7 @@ test("reading, keyboard only: start, answer with 1 to 4, go on with Enter, finis
   await expect(page.locator("[data-exam-outcome]")).toBeVisible();
   // Every right answer is B: all answers are right.
   await expect(page.getByText("Votre résultat")).toBeVisible();
-  await tabTo(page, "[data-quiz-results] button:has-text('Revoir les questions')");
+  await tabToText(page, "Revoir les questions");
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-exam-evidence]")).toBeVisible();
 });
@@ -130,7 +139,7 @@ test("reading: practice correction shows the evidence in the document; the desig
   await expect(page.locator("[data-quiz-question]")).toBeVisible();
   await page.locator("[data-exam-immediate]").click();
   await expect(page.locator('[data-quiz-mode="practice-immediate"][data-quiz-phase="active"]')).toBeVisible();
-  await page.keyboard.press("2");
+  await page.getByRole("radio").nth(1).click();
   await page.locator("[data-quiz-primary]").click();
   await expect(page.locator("[data-exam-evidence]")).toBeVisible();
   await expectConformance(page, SCOPE, [
@@ -143,7 +152,7 @@ test("reading: practice correction shows the evidence in the document; the desig
     {
       name: "finish dialog",
       open: async (p) => p.locator("[data-quiz-finish-tool]").click(),
-      close: async (p) => p.getByRole("alertdialog").getByRole("button", { name: "Continuer l’épreuve" }).click(),
+      close: async (p) => p.keyboard.press("Escape"),
     },
   ]);
   await page.locator("[data-quiz-finish-tool]").click();

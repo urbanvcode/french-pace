@@ -7,8 +7,9 @@ import { choiceReviewItem } from "@/lib/quiz/client-review";
 import { asLeftBlank } from "@/components/quiz-system";
 import ControlButton from "@/components/ui/ControlButton";
 import Surface from "@/components/ui/Surface";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import t from "@/components/ui/Type.module.css";
-import { CorrectIcon, DurationIcon, FlagIcon, QuestionsIcon, ReadingSheetIcon, RefreshIcon, iconSize } from "@/components/ui/icons";
+import { CorrectIcon, DurationIcon, FinishIcon, FlagIcon, QuestionsIcon, ReadingSheetIcon, RefreshIcon, iconSize } from "@/components/ui/icons";
 import { taskLabels, type Letter, type PublicExam } from "@/lib/reading-exam";
 import type { AttemptMeta, ExamAnswers, ExamResult } from "@/lib/exams/session";
 import type { PauseReason } from "@/lib/exams/practice-timer";
@@ -83,6 +84,7 @@ export default function ReadingExamPlayer({
   const offset = useRef(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const expiring = useRef(false);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
   const units = exam.units;
   const items = useMemo<ExamItem[]>(
@@ -328,6 +330,35 @@ export default function ReadingExamPlayer({
     });
   }
 
+  /**
+   * Ends a practice attempt early while it corrects each question (the shared quiz then waits for
+   * every question). Unanswered questions count as wrong, as they always have here.
+   */
+  async function finishEarly() {
+    const current = latest.current;
+    if (!current || current.result) return;
+    const left = items.filter((item) => lastSnapshot.current?.answers[item.id] === undefined && !current.answers[item.id]).length;
+    const yes = await confirm({
+      title: "Terminer l’épreuve ?",
+      message: left ? `Il reste ${left} question${left > 1 ? "s" : ""} sans réponse. Vous ne pourrez plus changer vos réponses.` : "Vous ne pourrez plus changer vos réponses.",
+      confirmLabel: "Terminer l’épreuve",
+    });
+    if (!yes) return;
+    const snapshot = lastSnapshot.current;
+    try {
+      const next = await send({
+        action: "finish",
+        sessionId: current.sessionId,
+        ...(snapshot ? { answers: toLetters(snapshot.answers), flags: snapshot.flags, index: snapshot.index } : {}),
+      });
+      adopt(next);
+      setHandIns((n) => n + 1);
+      setGeneration((n) => n + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible de terminer.");
+    }
+  }
+
   function clearAttempt() {
     try {
       localStorage.removeItem(storageKey);
@@ -403,7 +434,18 @@ export default function ReadingExamPlayer({
         label={`${exam.title}, compréhension écrite`}
         skill="reading"
         keyAnswer={choiceKeyAnswer}
-        tools={finished ? undefined : timer}
+        tools={
+          finished ? undefined : (
+            <>
+              {timer}
+              {shellMode === "practice-immediate" && (
+                <ControlButton variant="icon" tooltip="Terminer l’épreuve" onClick={() => void finishEarly()} data-quiz-finish-tool>
+                  <FinishIcon size={iconSize.md} />
+                </ControlButton>
+              )}
+            </>
+          )
+        }
         finishTool
         renderQuestion={(context) => {
           const unit = unitOf(context.question.id);
@@ -476,6 +518,7 @@ export default function ReadingExamPlayer({
         </div>
       )}
       {shell}
+      {confirmDialog}
       {finished && (
         <AttemptHistory
           reference={lessonId}

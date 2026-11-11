@@ -84,7 +84,15 @@ function PictureChoice({ context }: { context: ExamContext }) {
 
 /** The answers of a question: written rows, or pictures. Help is off in an exam. */
 export function ExamChoice({ context }: { context: ExamContext }) {
-  if (context.question.pictures?.length) return <PictureChoice context={context} />;
+  if (context.question.pictures?.length)
+    return (
+      <div className={s.pictureQuestion}>
+        <h2 className={t.panelTitle} lang="fr">
+          <Words text={context.question.prompt.text} />
+        </h2>
+        <PictureChoice context={context} />
+      </div>
+    );
   return (
     <ChoiceQuestion
       question={context.question}
@@ -196,7 +204,8 @@ export function ComprehensionResults({
       />
       <QuizResults
         items={outcome.review}
-        controls={context}
+        // The estimate above plays the one « results » moment, after a hand-in only; the list starts quiet.
+        controls={{ ...context, resultsView: context.resultsView ?? "exam" }}
         skill={skill}
         actions={
           <>
@@ -210,7 +219,7 @@ export function ComprehensionResults({
                 { id: "simulation", label: "Simulation", icon: <DurationIcon size={iconSize.sm} />, ariaLabel: "Simulation chronométrée" },
               ]}
             />
-            <ControlButton size="row" tinted icon={<RestartIcon size={iconSize.md} />} disabled={busy} onClick={onRestart} data-exam-restart>
+            <ControlButton size="row" variant="primary" icon={<RestartIcon size={iconSize.md} />} disabled={busy} onClick={onRestart} data-exam-restart>
               Refaire cette épreuve
             </ControlButton>
           </>

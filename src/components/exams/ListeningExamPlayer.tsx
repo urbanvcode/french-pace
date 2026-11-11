@@ -456,7 +456,7 @@ export default function ListeningExamPlayer({
         </ol>
       </div>
       {phase === "ready" && (
-        <ControlButton tinted size="comfortable" icon={<PlayIcon size={iconSize.md} />} disabled={busy} onClick={() => void request("listen").catch((e: Error) => setError(e.message))} data-exam-listen>
+        <ControlButton variant="primary" size="comfortable" icon={<PlayIcon size={iconSize.md} />} disabled={busy} onClick={() => void request("listen").catch((e: Error) => setError(e.message))} data-exam-listen>
           Lancer l’écoute
         </ControlButton>
       )}

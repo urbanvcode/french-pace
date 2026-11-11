@@ -451,7 +451,7 @@ export default function ExpressionExamPlayer({
   const next = (
     <ControlButton
       size="row"
-      tinted
+      variant="primary"
       icon={last ? <FinishIcon size={iconSize.md} /> : <ContinueIcon size={iconSize.md} />}
       disabled={blocked}
       onClick={() => (last ? void finishAttempt() : void run("advance", skill === "writing" ? { draft: draftRef.current } : {}))}
@@ -537,7 +537,7 @@ export default function ExpressionExamPlayer({
             {!state!.evaluation && (
               <ControlButton
                 size="row"
-                tinted
+                variant="primary"
                 icon={thinking === "evaluate" ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} />}
                 disabled={Boolean(thinking) || uploading}
                 aria-busy={thinking === "evaluate" || undefined}
@@ -628,7 +628,7 @@ export default function ExpressionExamPlayer({
           <ControlButton size="row" icon={<TrainTaskIcon size={iconSize.md} />} onClick={() => window.dispatchEvent(new CustomEvent("frenchprep:create-lesson", { detail: { skill, exam: config.exam, step: 2 } }))}>
             Créer un entraînement ciblé
           </ControlButton>
-          <ControlButton size="row" tinted icon={<RestartIcon size={iconSize.md} />} disabled={busy} onClick={() => void begin(true)} data-exam-restart>
+          <ControlButton size="row" variant="primary" icon={<RestartIcon size={iconSize.md} />} disabled={busy} onClick={() => void begin(true)} data-exam-restart>
             Refaire cette épreuve
           </ControlButton>
         </div>
@@ -775,7 +775,7 @@ export default function ExpressionExamPlayer({
             </div>
             {documents(unit)}
             <div className={s.actions}>
-              <ControlButton size="row" tinted icon={<PlayIcon size={iconSize.md} />} disabled={blocked} onClick={() => void run("advance")} data-exam-begin-talk>
+              <ControlButton size="row" variant="primary" icon={<PlayIcon size={iconSize.md} />} disabled={blocked} onClick={() => void run("advance")} data-exam-begin-talk>
                 Commencer l’échange
               </ControlButton>
             </div>

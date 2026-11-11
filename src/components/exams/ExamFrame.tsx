@@ -150,7 +150,7 @@ export function ExamStart({
             </ControlButton>
           )}
           <ControlButton
-            tinted
+            variant="primary"
             size="comfortable"
             icon={busy || !ready ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <PlayIcon size={iconSize.md} />}
             disabled={busy || !ready}

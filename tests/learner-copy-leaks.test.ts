@@ -33,8 +33,6 @@ export const SKIPPED: Record<string, string> = {
   "src/components/speaking/PronunciationLab.tsx": "not rendered by any screen since before 12.8 (only GuidedSpeakingLesson's type is imported); for 14.0 to remove or rebuild",
   "src/app/listening/page.tsx": "wording: listening landing rebuilt in 12.2; shows the raw source code (e.g. RFI) as a label",
   "src/app/reading/page.tsx": "wording: reading landing rebuilt in 12.2; shows the raw source code in upper case",
-  "src/components/reading/ReadingExamPlayer.tsx": "wording: exam player rebuilt in 13; shows a raw error message when saving fails",
-  "src/components/exams/CompetencyExamPlayer.tsx": "exam players move to the shell in 13",
   "src/components/writing/WritingAssistance.tsx": "wording: writing editor rebuilt in 12.5; says \"fournisseur IA\"",
   "src/components/study/SentenceLookup.tsx": "wording: rebuilt in 12.4; says \"fournisseur IA\"",
   "src/app/grammar/legacy/page.tsx": "internal parser error, never rendered",
