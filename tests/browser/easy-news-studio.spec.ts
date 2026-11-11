@@ -525,6 +525,15 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
     fullPage: true,
     animations: "disabled",
   });
+  // Escape closes the innermost layer first: a word's hover card, then the window. The pointer is
+  // placed on purpose, since one left where « Ouvrir le résumé » was clicked can rest on a word of
+  // the reopened, centred window and open its card (12.17: that made this step depend on the order).
+  await dialog.locator(".interactive-word").first().hover();
+  await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".interactive-word-hover-tooltip")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await page.mouse.move(0, 0);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
