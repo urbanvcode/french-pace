@@ -15,6 +15,8 @@ import { useNotifications } from "./useNotifications";
 import { LaterPanel } from "./ShelfPanels";
 import s from "./ShelfButtons.module.css";
 
+const FOCUSABLE =
+  "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']";
 const NAMES: Record<MarkKind, string> = { bell: "Notifications", mail: "Messages", user: "Profil" };
 /** Each mark's tint, the flag's two colours in turn along the row, as in the compact menu. */
 const TINT: Record<MarkKind, string> = { bell: s.flagA, mail: s.flagB, user: s.flagA };
@@ -135,6 +137,18 @@ export default function ShelfButtons() {
     };
   }, [open, close]);
 
+  // The panel sits in the floating layer, away from its button in the page's order: the keyboard
+  // goes in on opening (as Popover does), and leaving it at either end comes back to the button.
+  useEffect(() => {
+    if (!open) return;
+    // A frame later: the floating layer may only just have taken the panel in.
+    const frame = requestAnimationFrame(() => {
+      const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+      (first ?? panel.current)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
   // Seen as soon as it's open. What was new stays marked in the list until it closes.
   const [wasNew, setWasNew] = useState<string[]>([]);
   useEffect(() => {
@@ -145,11 +159,25 @@ export default function ShelfButtons() {
   }, [open, notifications.unread.length, notices.length]);
 
   const unread = notifications.unread.length;
+  // The bell's count only changes its name, which a screen reader doesn't read out: say it once
+  // when something new arrives, politely, after what is being read.
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    if (!notifications.arrivals) return;
+    setAnnounced(
+      unread ? `${unread} ${unread === 1 ? "notification non lue" : "notifications non lues"}` : "",
+    );
+    // Only on an arrival, not on every read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notifications.arrivals]);
   return (
     <>
       <ShelfPiece slot="tools">
         <div ref={capsule} className={s.host} data-floating-piece data-shelf-capsule>
         <MarkLook.Provider value="drawn">
+          <span role="status" className={s.announce} data-shelf-announce>
+            {announced}
+          </span>
           <div role="group" aria-label="Notifications, messages et profil" className={s.row}>
             <ShelfButton
               kind="bell"
@@ -177,6 +205,15 @@ export default function ShelfButtons() {
             ref={panel}
             role="dialog"
             aria-label={NAMES[open]}
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key !== "Tab" || event.defaultPrevented) return;
+              const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)];
+              const edge = event.shiftKey ? controls[0] : controls.at(-1);
+              if (controls.length && document.activeElement !== edge) return;
+              event.preventDefault();
+              close(true);
+            }}
             className={`${s.panel} material-frost motion-enter`}
             data-floating-piece
             data-shelf-panel={open}

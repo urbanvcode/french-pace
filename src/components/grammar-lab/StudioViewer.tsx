@@ -1400,7 +1400,7 @@ function StudioContent() {
   }, [requested]);
   const lesson = generated || STUDIO_LESSONS.find((l) => l.id === lessonId);
   return (
-    <main
+    <div
       className={`${s.studio} ${!lessonId ? s.home : ""}`}
       data-grammar-studio
     >
@@ -1434,7 +1434,7 @@ function StudioContent() {
           Leçon introuvable. Retrouvez vos leçons depuis l’accueil.
         </p>
       )}
-    </main>
+    </div>
   );
 }
 

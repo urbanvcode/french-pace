@@ -369,6 +369,10 @@ export default function InteractiveText({
   const instanceId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuSequence = useRef(0);
+  // Opened from the keyboard (Enter or Space on a word): the keyboard goes into the menu once,
+  // and Escape brings it back to the word (14.2b). A pointer leaves focus where it is.
+  const keyboardOpener = useRef<HTMLElement | null>(null);
+  const focusedMenu = useRef(0);
   const [menu, setMenu] = useState<{
     word: string;
     x: number;
@@ -457,6 +461,12 @@ export default function InteractiveText({
       );
     };
     fit();
+    if (keyboardOpener.current && focusedMenu.current !== menu.sequence) {
+      focusedMenu.current = menu.sequence;
+      element
+        .querySelector<HTMLElement>("button:not(:disabled), a[href], [tabindex='0']")
+        ?.focus({ preventScroll: true });
+    }
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     window.addEventListener("resize", fit);
@@ -943,6 +953,9 @@ export default function InteractiveText({
       event.preventDefault();
       event.stopPropagation();
       setMenu(null);
+      const opener = keyboardOpener.current;
+      keyboardOpener.current = null;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
     document.addEventListener("keydown", escape, true);
     return () => {
@@ -966,6 +979,8 @@ export default function InteractiveText({
         ? event
         : (event.currentTarget as HTMLElement);
     setHoverTooltip(null);
+    keyboardOpener.current =
+      !(event instanceof HTMLElement) && "key" in event ? target : null;
     const sentence =
       knownSentence ||
       wordSentence(target, word, context || contextText || text);

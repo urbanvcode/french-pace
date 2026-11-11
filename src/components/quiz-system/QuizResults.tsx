@@ -234,7 +234,7 @@ export default function QuizResults({
     (analysisAttempt && <ResultsAnalyseAction attempt={analysisAttempt} saved={saved} />);
 
   return (
-    <section className={s.results} aria-labelledby="quiz-results-title">
+    <section className={s.results} aria-labelledby={ownSummary ? undefined : "quiz-results-title"} aria-label={ownSummary ? "Résultats" : undefined}>
       {ownSummary ?? (
       <Surface material="panel" padding="roomy" className={s.summary} data-skill={skill}>
         <MomentMark name="results" trigger={moment} size="lg" />

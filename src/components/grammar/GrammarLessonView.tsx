@@ -114,7 +114,7 @@ export default function GrammarLessonView({
         panelId={panelId}
         ready={ready}
       />
-      <main
+      <div
         id={panelId}
         className={`grammar-v3-content ${s.panels}`}
         data-mode={full ? "full" : "tabs"}
@@ -123,7 +123,7 @@ export default function GrammarLessonView({
         aria-label={full ? undefined : labels[active]}
       >
         {children}
-      </main>
+      </div>
     </div>
   );
 }

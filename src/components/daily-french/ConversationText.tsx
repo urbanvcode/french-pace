@@ -258,7 +258,7 @@ export default function ConversationText({
               open ? `Masquer la traduction : ${label}` : `Traduire : ${label}`
             }
             aria-expanded={open}
-            aria-controls={`${id}-translation`}
+            aria-controls={open ? `${id}-translation` : undefined}
             onClick={() => void translate()}
           >
             <TranslateIcon size={iconSize.sm} />

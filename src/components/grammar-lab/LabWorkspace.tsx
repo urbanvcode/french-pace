@@ -410,7 +410,7 @@ export default function LabWorkspace({
                 size="row"
                 icon={<OptionsIcon size={iconSize.md} aria-hidden="true" />}
                 aria-expanded={contextOpen}
-                aria-controls="lab-context-panel"
+                aria-controls={contextOpen ? "lab-context-panel" : undefined}
                 className={s.contextToggle}
                 onClick={() => setContextOpen((o) => !o)}
               >
