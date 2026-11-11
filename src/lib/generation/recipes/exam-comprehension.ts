@@ -25,7 +25,7 @@ import { REVIEW_PART, questionReviewPart } from "./question-review";
  * independent solvers and keeps their rule: a reader solves every question without the key, and a
  * different answer, a second defensible answer or no support blocks it. The exam's own code rules
  * (`validateUnit`: ids, counts, blanks, quotes, the graph's single match) run before the review.
- * Behind the `exam-comprehension` flag, which stays on `legacy`.
+ * Behind the `exam-comprehension` flag, on `v2` since 2026-11-11 (the user, on the 13.5 numbers).
  */
 export const EXAM_COMPREHENSION_RECIPE = "exam-comprehension";
 

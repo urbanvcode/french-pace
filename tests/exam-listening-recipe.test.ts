@@ -121,8 +121,9 @@ async function runJob(t: { after(fn: () => Promise<void>): void }, recipe: Gener
   return (await readGenerationResult(id))!.value as ExamListeningResult;
 }
 
-test("exam listening has its own flag, on legacy, apart from reading's", () => {
-  assert.equal(engineFor("exam-listening", {}), "legacy");
+test("exam listening has its own flag, on the engine by default (user, 2026-11-11), apart from reading's", () => {
+  assert.equal(engineFor("exam-listening", {}), "v2");
+  process.env[FLAG] = "legacy";
   assert.equal(examListeningOn("codex-cli"), false);
   process.env[engineFlagName("exam-comprehension")] = "v2";
   assert.equal(examComprehensionOn("codex-cli"), true);
@@ -230,6 +231,7 @@ test("/api/exams/generate for listening on the engine saves the units without au
 });
 
 test("/api/exams/generate for listening on legacy makes no engine job", async () => {
+  process.env[FLAG] = "legacy";
   const c = config();
   const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
   const start = (await (await generateRoute(post({ config: c, provider: "codex-cli" }))).json()) as { draftId: string };
@@ -257,6 +259,7 @@ test("/api/exams/from-source on the engine writes the extract's two questions an
     { ...questions(plan)[1], evidence: "deux millions de dollars" },
   ];
   const request = (draftId: string) => new Request("http://localhost/api/exams/from-source", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, provider: "codex-cli", draftId }) });
+  process.env[FLAG] = "legacy";
   const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
   const legacyDraft = await makeDraft();
   assert.notEqual((await fromSource(request(legacyDraft.id))).status, 200);

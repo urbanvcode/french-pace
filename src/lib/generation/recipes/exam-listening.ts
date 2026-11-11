@@ -18,8 +18,8 @@ import { REVIEW_PART, questionReviewPart } from "./question-review";
  * the script, four distinct options, four images for a visual task, the spoken question) run
  * before the review. An authentic RFI extract (`source`) gives its transcript as the script, so
  * only the questions are written. Audio is rendered afterwards by the route, as today
- * (`server/exam-audio.ts`). Behind the `exam-listening` flag, which stays on `legacy`: nothing a
- * learner gets for listening changes until the user moves it.
+ * (`server/exam-audio.ts`). Behind the `exam-listening` flag, on `v2` since 2026-11-11
+ * (the user, on the 13.5 listening numbers); `legacy` brings the old code back.
  */
 export const EXAM_LISTENING_RECIPE = "exam-listening";
 

@@ -99,9 +99,10 @@ async function runJob(t: { after(fn: () => Promise<void>): void }, recipe: Gener
 
 // ---------- the recipe ----------
 
-test("exam expression stays on legacy by default, nothing in the API starts it, and manual keeps the old code", () => {
-  assert.equal(engineFor("exam-expression", {}), "legacy");
+test("exam expression is on the engine by default (user, 2026-11-11), the flag goes back, nothing in the API starts it, and manual keeps the old code", () => {
+  assert.equal(engineFor("exam-expression", {}), "v2");
   assert.equal(EXAM_EXPRESSION_RECIPE in apiRecipes({}), false);
+  process.env[FLAG] = "legacy";
   assert.equal(examExpressionOn("codex-cli"), false);
   process.env[FLAG] = "v2";
   assert.equal(examExpressionOn("codex-cli"), true);
@@ -192,6 +193,7 @@ test("/api/exams/generate on the engine writes a writing exam in one batch and s
 });
 
 test("/api/exams/generate on legacy makes no engine job for writing", async () => {
+  process.env[FLAG] = "legacy";
   const c = config("writing");
   const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
   const start = (await (await generateRoute(post("/api/exams/generate", { config: c, provider: "codex-cli" }))).json()) as { draftId: string };
