@@ -24,14 +24,18 @@ const prepare = (page: Page, theme = "light", look = "") =>
     [theme, look],
   );
 
-/** Counts the page's animation-frame requests, which is all a looping Lottie file ever costs. */
+/**
+ * Counts the page's animation-frame requests, which is all a looping Lottie file ever costs. The
+ * liquid glass's one-off check after the page changes (useTextBehind, at most one frame per change,
+ * never a loop) is left out: it answers the page, not an animation (traced 11 Nov, icons pass).
+ */
 const countFrames = (page: Page) =>
   page.addInitScript(() => {
     const w = window as unknown as { __frames: number };
     w.__frames = 0;
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) => {
-      w.__frames += 1;
+      if (!(new Error().stack ?? "").includes("useTextBehind")) w.__frames += 1;
       return raf(callback);
     };
   });
