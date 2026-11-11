@@ -52,7 +52,8 @@ async function openActivity(page: Page) {
   await board.locator("article").first().getByRole("button", { name: /Voir les consignes/ }).last().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "La méthode" })).toBeVisible();
-  await dialog.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  // A word popup that closes as the pointer leaves cancels its animation; that is not a failure.
+  await dialog.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined))));
   // The dialog opens under the pointer, which may rest on one of its words (12.13c's popup puts
   // words where the card's info button was): move it clear and let that word's popup close first.
   await page.mouse.move(0, 0);

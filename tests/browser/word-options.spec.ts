@@ -144,7 +144,7 @@ test("word options use coloured action rows, animate from the word and keep smal
     ).toBe(true);
     const colours = await actions
       .locator(
-        '[data-word-action="audio"] > svg, [data-word-action="examples"] > svg',
+        '[data-word-action="audio"] > [data-icon-mark], [data-word-action="examples"] > [data-icon-mark]',
       )
       .evaluateAll((elements) =>
         elements.map((element) => getComputedStyle(element).color),
