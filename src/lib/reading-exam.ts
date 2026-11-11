@@ -335,7 +335,8 @@ export function validateUnit(input: unknown, plan: UnitPlan): ExamUnit {
       unit.questions[0].evidence.sourceId !== unit.charts[matches[0]].id
     )
       throw new Error("La preuve doit être liée au graphique correct.");
-    unit.questions[0].questionFrench = `Quel graphique présente son maximum en ${condition.maximumAt}, son minimum en ${condition.minimumAt} et un écart de ${condition.range.toLocaleString("fr")} ${unit.charts[0].axisLabel} entre ces deux valeurs ?`;
+    // Labels and units are quoted, so any label reads correctly (« Mardi », « 2021 », « Nombre de photos »).
+    unit.questions[0].questionFrench = `Quel graphique a son maximum pour « ${condition.maximumAt} », son minimum pour « ${condition.minimumAt} » et un écart de ${condition.range.toLocaleString("fr")} entre ces deux valeurs (${unit.charts[0].axisLabel}) ?`;
     unit.questions[0].options = {
       A: "Graphique A",
       B: "Graphique B",

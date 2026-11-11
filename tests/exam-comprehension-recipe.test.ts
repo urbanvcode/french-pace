@@ -108,6 +108,24 @@ function questions(unit: UnitPlan) {
   return Array.from({ length: unit.count }, (_, index) => q(index + 1, {}));
 }
 
+test("a document kind outside the exam's list costs no repair", async (t) => {
+  const batch = plan(["everyday", "press"]);
+  const odd = batch.map(supports).map((unit, index) => ({ ...unit, documents: unit.documents.map((d) => ({ ...d, kind: index ? "chronique" : "lettre" })) }));
+  const fake = fakeProvider(batch, { units: () => JSON.stringify({ units: odd }) });
+  const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
+  assert.deepEqual(fake.log.order, ["units", "questions", "review"]);
+  const { units } = await shipped(id);
+  assert.deepEqual(units.map((unit) => unit.documents[0].kind), ["notice", "article"]);
+});
+
+test("a cloze question's blank is set by code from its position", async (t) => {
+  const batch = plan(["text_cloze"]);
+  const fake = fakeProvider(batch, { questions: () => JSON.stringify({ questions: questions(batch[0]).map((q) => ({ ...q, blank: undefined })) }) });
+  const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
+  assert.deepEqual(fake.log.order, ["units", "questions", "review"]);
+  assert.deepEqual((await shipped(id)).units[0].questions.map((q) => q.blank), [1, 2]);
+});
+
 const isUnits = (request: CompletionRequest) => request.prompt.includes("Écris SEULEMENT les supports");
 const isQuestions = (request: CompletionRequest) => request.prompt.includes("Les supports ci-dessous sont définitifs");
 const isReview = (request: CompletionRequest) => request.prompt.startsWith("Tu relis");
@@ -260,15 +278,18 @@ test("a clean batch takes three calls, ships units the exam's validator accepts,
   assert.match(fake.log.reviews[0].prompt, /u3q1 · Texte B · u3-b · Annonce 2/u);
 });
 
-test("a graph's key and stem are set by code from its data, whatever the model wrote", async (t) => {
+test("a graph's question is written by code from its data: key, stem, explanation and why each other chart fails", async (t) => {
   const batch = plan(["graph"]);
   const fake = fakeProvider(batch);
   const id = await runJob(t, withProvider(fake.provider), { config: config(), plan: batch });
   const [unit] = (await shipped(id)).units;
   assert.equal(unit.questions[0].correctOption, "A");
   assert.equal(unit.questions[0].evidence.sourceId, "u1-a");
-  assert.match(unit.questions[0].questionFrench, /maximum en Février, son minimum en Mars/u);
-  assert.equal(fake.calls(), 3);
+  assert.equal(unit.questions[0].questionFrench, "Quel graphique a son maximum pour « Février », son minimum pour « Mars » et un écart de 25 entre ces deux valeurs (ventes) ?");
+  assert.match(unit.questions[0].explanation, /Le graphique A est le seul/u);
+  assert.match(unit.questions[0].distractorNotes.B, /son maximum est pour « Janvier »/u);
+  // No model writes a graph question: the documents and the review are the only calls.
+  assert.deepEqual(fake.log.order, ["units", "review"]);
 });
 
 test("a unit whose documents break the format is rewritten alone, before any question is written", async (t) => {

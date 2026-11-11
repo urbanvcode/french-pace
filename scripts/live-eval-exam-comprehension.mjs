@@ -1,4 +1,4 @@
-// Chunk 13.5: the live run of the reading exam generator, on the engine or on the old code, through
+// Chunks 13.5 and 13.6 (--expression): the live run of the exam generators, on the engine or on the old code, through
 // the real route, with a throwaway database under --data. Spends free Luna calls only: Codex on
 // gpt-6-luna, no fallback model, every paid key blank. Needs FRENCHPREP_LIVE_EVAL=1, or --dry-run.
 import fs from 'node:fs';
@@ -42,5 +42,7 @@ const env = {
   ANTHROPIC_API_KEY: '',
   ELEVENLABS_API_KEY: '',
 };
-const child = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/live-eval-exam-comprehension.mts', ...args], { env, stdio: 'inherit' });
+// --expression runs 13.6's script instead, with the same isolation.
+const script = args.includes('--expression') ? 'scripts/live-eval-exam-expression.mts' : 'scripts/live-eval-exam-comprehension.mts';
+const child = spawnSync(process.execPath, ['--import', 'tsx', script, ...args.filter(x => x !== '--expression')], { env, stdio: 'inherit' });
 process.exitCode = child.status ?? 1;

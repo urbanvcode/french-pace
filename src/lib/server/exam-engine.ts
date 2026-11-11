@@ -15,8 +15,7 @@ import { engineStepOf } from "@/lib/job-steps";
 import { validateUnit, type ExamConfig, type ExamUnit, type UnitPlan } from "@/lib/reading-exam";
 
 /**
- * Exam generation on the engine (13.5, 13.6), behind `exam-comprehension` and `exam-expression`,
- * which stay on `legacy`. A route keeps its drafts, resume and saving, and asks here for one batch.
+ * Exam generation on the engine (13.5, 13.6), behind `exam-comprehension`, which stays on `legacy`. A route keeps its drafts, resume and saving, and asks here for one batch.
  * A pasted manual reply has no parts to run, so it keeps the old code.
  */
 const OWNER = "exam-generators";
@@ -111,3 +110,4 @@ export async function readingBatchOnEngine(config: ExamConfig, plan: UnitPlan[],
     return validateUnit(unit, unitPlan);
   });
 }
+
