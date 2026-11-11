@@ -1,0 +1,25 @@
+{
+ "/grammar/legacy (light)": {
+  "colour": 105
+ },
+ "/lessons (light)": {
+  "colour": 120
+ },
+ "/lessons": {
+  "radius": 213,
+  "type": 292,
+  "motion": 33
+ },
+ "/vocabulary (light)": {
+  "colour": 10
+ },
+ "/grammar/legacy (dark)": {
+  "colour": 3
+ },
+ "/lessons (dark)": {
+  "colour": 82
+ },
+ "/vocabulary (dark)": {
+  "colour": 10
+ }
+}

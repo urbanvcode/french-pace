@@ -19146,7 +19146,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   width: 4px;
   height: 5px;
   border-radius: var(--r-xs);
-  background: #e3e3e3;
+  background: var(--line);
 }
 .word-frequency-bars i:nth-child(2) {
   height: 7px;
