@@ -525,6 +525,15 @@ test("news digest keeps independent reading tools, audio, keyboard containment a
     fullPage: true,
     animations: "disabled",
   });
+  // Escape closes the innermost layer first: a word's hover card, then the window. The pointer is
+  // placed on purpose, since one left where « Ouvrir le résumé » was clicked can rest on a word of
+  // the reopened, centred window and open its card (12.17: that made this step depend on the order).
+  await dialog.locator(".interactive-word").first().hover();
+  await expect(page.locator(".interactive-word-hover-tooltip")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".interactive-word-hover-tooltip")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await page.mouse.move(0, 0);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -998,6 +1007,17 @@ test("news ElevenLabs offers direction, exact credit review, explicit generation
       element.getAnimations().map((animation) => animation.finished),
     );
   });
+  // The window opens centred within the room the floating layer leaves (12.17, the user): equal
+  // space above and below, ±2 px. Then it stays put as it grows (the assertion just below).
+  const gaps = await page.getByRole("dialog").evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      above: rect.top - (parseFloat(style.top) || 0),
+      below: innerHeight - (parseFloat(style.bottom) || 0) - rect.bottom,
+    };
+  });
+  expect(Math.abs(gaps.above - gaps.below)).toBeLessThanOrEqual(2);
   const before = await introduction.boundingBox();
   await expect(
     toolbar.getByRole("button", { name: "Son de l’app", exact: true }),
@@ -1673,5 +1693,67 @@ test("12.17: easy-news holds the design language in light and dark", async ({ pa
       await shelf.evaluate((element) => (element as Element).remove());
       expect(low, `${theme} ${path}`).toEqual([]);
     }
+  }
+});
+
+test("12.17: le journal parlé opens centred at every width and stays inside the screen", async ({ page }) => {
+  await page.route("**/api/easy-news/daily-digest", (route) =>
+    route.fulfill({
+      json: {
+        dateKey: today,
+        storyCount: 2,
+        sources: ids.slice(0, 2).map((id, i) => ({
+          title: titles[i],
+          source: "franceinfo",
+          category: categories[i],
+          sourceUrl: `https://www.franceinfo.fr/${prefix}-${i}.html`,
+          imageUrl: `/test-news/${i}.svg`,
+        })),
+        digest: {
+          headline: "Les idées qui font avancer la ville",
+          subtitle: "Un regard sur les projets du quotidien.",
+          introduction: "Bonjour, voici les nouvelles du jour.",
+          sections: [
+            { sourceIndex: 1, summary: original },
+            { sourceIndex: 2, summary: "Un théâtre accueille de nouveaux publics." },
+          ],
+          closing: "À demain pour une nouvelle découverte.",
+        },
+      },
+    }),
+  );
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 768 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 844 },
+    { width: 1440, height: 560 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/easy-news");
+    await page.getByRole("button", { name: /Ouvrir le résumé/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Les idées qui font avancer la ville" })).toBeVisible();
+    await dialog.evaluate(async (element) => {
+      await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+    });
+    const box = await dialog.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const top = parseFloat(style.top) || 0;
+      const bottom = innerHeight - (parseFloat(style.bottom) || 0);
+      return { above: rect.top - top, below: bottom - rect.bottom };
+    });
+    const label = `${size.width}×${size.height}`;
+    // Inside the room the floating layer leaves, and centred in it (±2 px).
+    expect(box.above, label).toBeGreaterThanOrEqual(-1);
+    expect(box.below, label).toBeGreaterThanOrEqual(-1);
+    expect(Math.abs(box.above - box.below), label).toBeLessThanOrEqual(2);
+    // Changing subject keeps the window where it is: nothing already read moves.
+    const top = (await dialog.boundingBox())!.y;
+    await dialog.getByRole("button", { name: "Sujet suivant" }).click();
+    await page.waitForTimeout(300);
+    const after = (await dialog.boundingBox())!.y;
+    expect(after, label).toBeLessThanOrEqual(top + 1);
   }
 });

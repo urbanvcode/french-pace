@@ -64,9 +64,7 @@
   min-width: 0;
 }
 .paneLabel {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  font-size: var(--type-xs);
   font-weight: 600;
   color: var(--muted);
   display: flex;

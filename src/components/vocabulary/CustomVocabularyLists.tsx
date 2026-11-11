@@ -3,7 +3,6 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 
 
-import VisualSelect from "@/components/ui/VisualSelect";
 import {
   useCallback,
   useEffect,
@@ -11,24 +10,47 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import type { LucideIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import Badge from "@/components/ui/Badge";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import Dialog from "@/components/ui/Dialog";
+import FilterGroup from "@/components/ui/FilterGroup";
+import SearchField from "@/components/ui/SearchField";
+import { RowMark } from "@/components/ui/SectionHeading";
+import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import TextField from "@/components/ui/TextField";
+import t from "@/components/ui/Type.module.css";
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  CalendarDays,
-  Check,
-  CheckCheck,
-  ChevronRight,
-  Grid2X2,
-  Layers3,
-  List,
-  Pencil,
-  Plus,
-  Search,
-  Star,
-  Trash2,
-  X,
-} from "lucide-react";
+  AddIcon,
+  CancelIcon,
+  ClearChoiceIcon,
+  CloseIcon,
+  ConfirmIcon,
+  DateIcon,
+  DeleteIcon,
+  EditIcon,
+  FavoriteIcon,
+  GridViewIcon,
+  LevelIcon,
+  ListIcon,
+  NewestIcon,
+  NotFavoriteIcon,
+  OldestIcon,
+  RestartIcon,
+  ReverseAlphabeticalIcon,
+  SearchIcon,
+  SelectedIcon,
+  SortIcon,
+  WordIcon,
+  WordKindIcon,
+  iconSize,
+  partOfSpeechIcons,
+} from "@/components/ui/icons";
+import { ErrorMessage } from "@/components/ui";
+import c from "./CustomVocabularyLists.module.css";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import WordCard from "./WordCard";
 import CardUpdates from "./CardUpdates";
@@ -398,745 +420,382 @@ export default function CustomVocabularyLists({
     selectedWordIds.includes(word.id),
   );
 
+  const removable = selectedWordIds.filter((id) => detail?.words.some((word) => word.id === id));
+  const circle = (on: boolean) =>
+    on ? <SelectedIcon size={iconSize.md} aria-hidden="true" className={c.tick} /> : <span className={c.circle} aria-hidden="true" />;
+  const mark = (Icon: LucideIcon) => <Icon size={iconSize.sm} aria-hidden="true" />;
+
   return formatQuotedNodes((
-    <div className="custom-lists-library" aria-label="Listes personnelles">
-      {
-        <>
-          <div className="custom-lists-toolbar">
-            <label className="series-library-search">
-              <Search size={16} />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Rechercher une liste…"
-                aria-label="Rechercher une liste"
-              />
-              {search && (
-                <button
-                  type="button"
-                  aria-label="Effacer la recherche"
-                  onClick={() => setSearch("")}
+    <div className={c.root} aria-label="Listes personnelles">
+      <div className={c.toolbar}>
+        <SearchField label="Rechercher une liste" placeholder="Rechercher une liste…" value={search} onChange={(event) => setSearch(event.target.value)} className={c.search} />
+        <Tabs<"cards" | "list">
+          label="Présentation des listes"
+          size="row"
+          value={view}
+          onChange={onViewChange}
+          items={[
+            { id: "cards", label: "Cartes", tooltip: "Affichage en cartes", icon: <GridViewIcon size={iconSize.md} aria-hidden="true" /> },
+            { id: "list", label: "Liste", tooltip: "Affichage en liste", icon: <ListIcon size={iconSize.md} aria-hidden="true" /> },
+          ]}
+        />
+        <ControlButton variant="secondary" size="row" icon={<AddIcon size={iconSize.md} />} aria-expanded={showCreate} onClick={() => setShowCreate((current) => !current)}>
+          Nouvelle liste
+        </ControlButton>
+      </div>
+      {showCreate && (
+        <form className={`${c.create} motion-unfold`} onSubmit={(event) => void createList(event)}>
+          <TextField id="custom-list-name" label="Nom de votre liste" maxLength={40} autoFocus value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Ex. Expressions à retenir" className={c.createField} />
+          <ControlButton type="submit" variant="primary" size="row" icon={<AddIcon size={iconSize.md} />} disabled={!newName.trim() || creating}>
+            {creating ? "Création…" : "Créer la liste"}
+          </ControlButton>
+          <ControlButton
+            variant="icon"
+            size="row"
+            tooltip="Annuler"
+            onClick={() => {
+              setShowCreate(false);
+              setNewName("");
+            }}
+          >
+            <CloseIcon size={iconSize.md} />
+          </ControlButton>
+        </form>
+      )}
+      {error && !selectedListId && <ErrorMessage message={error} />}
+      {loading ? (
+        <p className={`${t.meta} ${c.muted}`} role="status">Chargement de vos listes…</p>
+      ) : !lists.length ? (
+        <Surface as="div" material="panel" padding="none" className={c.empty}>
+          <RowMark icon={ListIcon} tone="vocabulary" size="lg" />
+          <span className={t.label}>Vos listes personnelles commencent ici</span>
+          <span className={`${t.meta} ${c.muted}`}>Créez une liste pour regrouper les mots que vous voulez retrouver ensemble.</span>
+        </Surface>
+      ) : !visibleLists.length ? (
+        <Surface as="div" material="panel" padding="none" className={c.empty}>
+          <RowMark icon={SearchIcon} tone="vocabulary" size="lg" />
+          <span className={t.label}>Aucune liste trouvée</span>
+          <span className={`${t.meta} ${c.muted}`}>Essayez un autre nom pour rechercher dans vos listes.</span>
+        </Surface>
+      ) : (
+        <div className={view === "list" ? c.list : c.cards}>
+          {visibleLists.map((item, index) => (
+            <div key={item.id} className="motion-enter motion-release" style={{ "--motion-order": Math.min(index, 10) } as CSSProperties}>
+              <Surface as="article" material="panel" padding="none" className={`${c.item} motion-lift`} data-custom-list>
+                <SurfaceButton
+                  className={c.open}
+                  onClick={() => {
+                    setDetailMode("view");
+                    setRenameOpen(false);
+                    setSelectedListId(item.id);
+                  }}
                 >
-                  <X size={15} />
-                </button>
-              )}
-            </label>
-            <div
-              className="series-view-toggle"
-              role="group"
-              aria-label="Présentation des listes"
-            >
-              <button
-                type="button"
-                aria-label="Affichage en cartes"
-                title="Cartes"
-                className={view === "cards" ? "active" : ""}
-                onClick={() => onViewChange("cards")}
-              >
-                <Grid2X2 size={16} />
-              </button>
-              <button
-                type="button"
-                aria-label="Affichage en liste"
-                title="Liste"
-                className={view === "list" ? "active" : ""}
-                onClick={() => onViewChange("list")}
-              >
-                <List size={17} />
-              </button>
+                  <RowMark icon={ListIcon} tone="vocabulary" />
+                  <span className={c.text}>
+                    <span className={c.name}>{item.name}</span>
+                    <span className={`${t.meta} ${c.meta}`}>
+                      <span>{mark(DateIcon)} {frenchDate(item.createdAt)}</span>
+                      <span>{mark(WordIcon)} {item.wordCount} mot{item.wordCount === 1 ? "" : "s"}</span>
+                    </span>
+                  </span>
+                </SurfaceButton>
+                <ControlGroup className={c.actions} aria-label={`Actions pour ${item.name}`}>
+                  <CardUpdates count={item.wordCount} listId={item.id} iconOnly grouped onComplete={() => { if (selectedListId === item.id) void loadDetail(item.id); }} />
+                  <ControlButton variant="icon" danger tooltip="Supprimer cette liste" aria-label={`Supprimer la liste ${item.name}`} onClick={() => void deleteList(item)}>
+                    <DeleteIcon size={iconSize.md} />
+                  </ControlButton>
+                </ControlGroup>
+              </Surface>
             </div>
-            <button
-              type="button"
-              className="custom-list-create-button"
-              onClick={() => setShowCreate((current) => !current)}
-            >
-              <Plus size={15} /> Nouvelle liste
-            </button>
-          </div>
-          {showCreate && (
-            <form
-              className="custom-list-create-form"
-              onSubmit={(event) => void createList(event)}
-            >
-              <label htmlFor="custom-list-name">Nom de votre liste</label>
-              <input
-                id="custom-list-name"
-                maxLength={40}
-                autoFocus
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                placeholder="Ex. Expressions à retenir"
-              />
-              <button type="submit" disabled={!newName.trim() || creating}>
-                {creating ? "Création…" : "Créer la liste"}
-              </button>
-              <button
-                type="button"
-                className="custom-list-cancel"
-                onClick={() => {
-                  setShowCreate(false);
-                  setNewName("");
-                }}
-                aria-label="Annuler"
-              >
-                <X size={15} />
-              </button>
-            </form>
-          )}
-          {error && (
-            <p className="custom-list-error" role="alert">
-              {error}
-            </p>
-          )}
-          {loading ? (
-            <div className="custom-list-empty">Chargement de vos listes…</div>
-          ) : !lists.length ? (
-            <div className="series-library-empty">
-              <span>
-                <List size={20} />
+          ))}
+        </div>
+      )}
+
+      <Dialog
+        open={!!selectedListId}
+        onClose={closeList}
+        size="large"
+        closeButton
+        scrollBody
+        className={c.dialog}
+        icon={<RowMark icon={ListIcon} tone="vocabulary" size="lg" />}
+        title={
+          detail ? (
+            renameOpen ? (
+              "Renommer la liste"
+            ) : (
+              <span className={c.titleRow}>
+                <span id="custom-list-dialog-title">{detail.name}</span>
+                <ControlButton
+                  variant="icon"
+                  size="inline"
+                  tooltip="Renommer la liste"
+                  onClick={() => {
+                    setRenameValue(detail.name);
+                    setRenameOpen(true);
+                    setError("");
+                  }}
+                >
+                  <EditIcon size={iconSize.sm} />
+                </ControlButton>
               </span>
-              <div>
-                <b>Vos listes personnelles commencent ici</b>
-                <p>
-                  Créez une liste pour regrouper les mots que vous voulez
-                  retrouver ensemble.
-                </p>
-              </div>
-            </div>
-          ) : !visibleLists.length ? (
-            <div className="series-library-empty">
-              <span>
-                <Search size={20} />
-              </span>
-              <div>
-                <b>Aucune liste trouvée</b>
-                <p>Essayez un autre nom pour rechercher dans vos listes.</p>
-              </div>
-            </div>
+            )
           ) : (
-            <div className={`series-library-items ${view}`}>
-              {visibleLists.map((item) => (
-                <article
-                  className="series-library-item custom-list-library-item"
-                  key={item.id}
-                >
-                  <button
-                    type="button"
-                    className="series-library-open custom-list-open"
+            "Liste personnelle"
+          )
+        }
+        description={detail ? `Créée le ${frenchDate(detail.createdAt)} · ${detail.wordCount} mot${detail.wordCount === 1 ? "" : "s"}` : undefined}
+      >
+        {detailLoading && !detail ? (
+          <p className={`${t.meta} ${c.muted}`} role="status">Ouverture de la liste…</p>
+        ) : detail ? (
+          <div className={c.detail} data-mode={detailMode}>
+            {renameOpen && (
+              <form className={c.rename} onSubmit={(event) => void renameList(event)}>
+                  <TextField label="Nouveau nom de la liste" autoFocus maxLength={40} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} className={c.renameField} />
+                  <ControlButton type="submit" variant="icon" size="row" tooltip="Enregistrer le nom" disabled={!renameValue.trim() || renaming}>
+                    <ConfirmIcon size={iconSize.md} />
+                  </ControlButton>
+                  <ControlButton variant="icon" size="row" tooltip="Annuler le renommage" onClick={() => setRenameOpen(false)}>
+                    <CancelIcon size={iconSize.md} />
+                  </ControlButton>
+                </form>
+            )}
+            <div className={c.detailBar}>
+              <SearchField label="Rechercher dans cette liste" placeholder="Rechercher dans cette liste…" value={wordSearch} onChange={(event) => setWordSearch(event.target.value)} className={c.search} />
+              <Tabs<"view" | "edit">
+                label="Mode de la liste"
+                size="row"
+                value={detailMode === "view" ? "view" : "edit"}
+                onChange={(next) => {
+                  setDetailMode(next);
+                  if (next === "view") setSelectedWordIds([]);
+                }}
+                items={[
+                  { id: "view", label: "Voir les fiches", icon: <GridViewIcon size={iconSize.sm} aria-hidden="true" /> },
+                  { id: "edit", label: "Modifier la liste", icon: <EditIcon size={iconSize.sm} aria-hidden="true" /> },
+                ]}
+              />
+              <ControlGroup aria-label="Actions de la liste">
+                <CardUpdates count={detail.wordCount} listId={detail.id} iconOnly grouped onComplete={() => void loadDetail(detail.id)} />
+                <ControlButton variant="icon" danger tooltip="Supprimer la liste" aria-label={`Supprimer la liste ${detail.name}`} onClick={() => void deleteList(detail)}>
+                  <DeleteIcon size={iconSize.md} />
+                </ControlButton>
+              </ControlGroup>
+            </div>
+            {error && <ErrorMessage message={error} />}
+            {detailMode === "view" ? (
+              !detail.words.length ? (
+                <div className={c.emptyInline}>
+                  <RowMark icon={WordIcon} tone="vocabulary" size="lg" />
+                  <span className={t.label}>Cette liste est vide</span>
+                  <span className={`${t.meta} ${c.muted}`}>Modifiez la liste pour y ajouter des mots de votre dictionnaire.</span>
+                </div>
+              ) : !visibleWords.length ? (
+                <p className={`${t.meta} ${c.muted}`}>Aucun mot ne correspond à cette recherche.</p>
+              ) : (
+                <div className="word-grid dictionary-collection-grid">
+                  {visibleWords.map((word) => {
+                    let details = null;
+                    try {
+                      const parsed = wordDetailsSchema.safeParse(JSON.parse(word.detailsJson || "null"));
+                      if (parsed.success) details = parsed.data;
+                    } catch {}
+                    return (
+                      <WordCard
+                        key={word.id}
+                        word={{
+                          id: word.id,
+                          french: word.french,
+                          english: word.english,
+                          definitionFrench: word.definitionFrench,
+                          grammarFrench: word.grammarFrench,
+                          partOfSpeech: word.partOfSpeech,
+                          cefrLevel: word.cefrLevel,
+                          notes: word.notes,
+                          contextSentence: word.contextSentence,
+                          learned: word.learnedAt !== null || word.status === "mastered",
+                          status: word.status,
+                          difficulty: word.difficulty,
+                          favorite: word.favorite,
+                          repetitions: word.repetitions,
+                          details,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              )
+            ) : (
+              <>
+                <div className={c.editBar}>
+                  <ControlButton
+                    variant="primary"
+                    size="row"
+                    icon={<AddIcon size={iconSize.md} />}
                     onClick={() => {
-                      setDetailMode("view");
-                      setRenameOpen(false);
-                      setSelectedListId(item.id);
+                      setError("");
+                      setPickerOpen(true);
+                      setSelectedDictionaryIds([]);
                     }}
                   >
-                    <span className="series-library-icon">
-                      <List size={17} />
-                    </span>
-                    <span className="series-library-copy">
-                      <strong>{item.name}</strong>
-                      <span className="series-library-meta">
-                        <span>
-                          <CalendarDays size={13} />
-                          {frenchDate(item.createdAt)}
-                        </span>
-                        <span>
-                          <Layers3 size={13} />
-                          {item.wordCount} mot{item.wordCount === 1 ? "" : "s"}
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-                  <div className="series-collection-actions">
-                  <CardUpdates count={item.wordCount} listId={item.id} iconOnly onComplete={() => { if (selectedListId === item.id) void loadDetail(item.id); }} />
-                  <button
-                    type="button"
-                    className="series-delete-button app-tooltip-trigger"
-                    data-tooltip="Supprimer cette liste"
-                    aria-label={`Supprimer la liste ${item.name}`}
-                    onClick={() => void deleteList(item)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </>
-      }
-      {selectedListId && (
-        <div
-          className="vocabulary-series-overlay custom-list-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeList();
-          }}
-        >
-          <section
-            className="vocabulary-selected-series vocabulary-series-dialog custom-list-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="custom-list-dialog-title"
-            aria-label={
-              detail
-                ? `Liste personnelle : ${detail.name}`
-                : "Liste personnelle"
-            }
-          >
-            {detailLoading && !detail ? (
-              <div className="custom-list-empty">Ouverture de la liste…</div>
-            ) : detail ? (
-              <>
-                <header className="custom-list-modal-header">
-                  <div>
-                    <button
-                      type="button"
-                      className="vocabulary-series-back"
-                      onClick={closeList}
+                    Ajouter du dictionnaire
+                  </ControlButton>
+                  {detail.words.length > 1 && (
+                    <ControlButton
+                      variant="quiet"
+                      size="row"
+                      icon={selectedVisibleWords.length === visibleWords.length ? <ClearChoiceIcon size={iconSize.md} /> : <SelectedIcon size={iconSize.md} />}
+                      onClick={() => setSelectedWordIds(selectedVisibleWords.length === visibleWords.length ? [] : visibleWords.map((word) => word.id))}
                     >
-                      <ArrowLeft size={15} /> Toutes les listes
-                    </button>
-                    <span className="eyebrow">LISTE PERSONNELLE</span>
-                    <div className="custom-list-name-row">
-                      {renameOpen ? (
-                        <form
-                          className="custom-list-rename-form"
-                          onSubmit={(event) => void renameList(event)}
-                        >
-                          <input
-                            autoFocus
-                            maxLength={40}
-                            value={renameValue}
-                            onChange={(event) =>
-                              setRenameValue(event.target.value)
-                            }
-                            aria-label="Nouveau nom de la liste"
-                          />
-                          <button
-                            type="submit"
-                            aria-label="Enregistrer le nom"
-                            disabled={!renameValue.trim() || renaming}
-                          >
-                            <Check size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Annuler le renommage"
-                            onClick={() => setRenameOpen(false)}
-                          >
-                            <X size={15} />
-                          </button>
-                        </form>
-                      ) : (
-                        <>
-                          <h2 id="custom-list-dialog-title">{detail.name}</h2>
-                          <button
-                            type="button"
-                            className="custom-list-rename-trigger app-tooltip-trigger"
-                            aria-label="Renommer la liste"
-                            data-tooltip="Renommer la liste"
-                            onClick={() => {
-                              setRenameValue(detail.name);
-                              setRenameOpen(true);
-                              setError("");
-                            }}
-                          >
-                            <Pencil size={14} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                    <p>
-                      Créée le {frenchDate(detail.createdAt)} ·{" "}
-                      {detail.wordCount} mot{detail.wordCount === 1 ? "" : "s"}{" "}
-                      · Gérez les mots de cette liste.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="vocabulary-series-close"
-                    aria-label="Fermer la liste"
-                    onClick={closeList}
-                  >
-                    <X size={19} />
-                  </button>
-                  <div className="vocabulary-series-count">
-                    <Layers3 size={16} /> {detail.wordCount} mots
-                    <div className="series-count-refresh"><CardUpdates count={detail.wordCount} listId={detail.id} iconOnly onComplete={() => void loadDetail(detail.id)} /></div>
-                  </div>
-                </header>
-                <div
-                  className={`custom-list-dialog-body ${detailMode === "view" ? "view" : "edit"}`}
-                >
-                  {detailMode === "view" ? (
-                    <>
-                      <div className="custom-list-detail-toolbar custom-list-view-toolbar">
-                        <label className="series-library-search">
-                          <Search size={15} />
-                          <input
-                            value={wordSearch}
-                            onChange={(event) =>
-                              setWordSearch(event.target.value)
-                            }
-                            placeholder="Rechercher dans cette liste…"
-                            aria-label="Rechercher dans cette liste"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="custom-list-add-words"
-                          onClick={() => setDetailMode("edit")}
-                        >
-                          <Pencil size={14} /> Modifier la liste
-                        </button>
-                        <button
-                          type="button"
-                          className="series-delete-button custom-list-modal-delete"
-                          aria-label={`Supprimer la liste ${detail.name}`}
-                          onClick={() => void deleteList(detail)}
-                        >
-                          <Trash2 size={15} />
-                          <span>Supprimer la liste</span>
-                        </button>
-                      </div>
-                      {error && (
-                        <p className="custom-list-error" role="alert">
-                          {error}
-                        </p>
-                      )}
-                      {!detail.words.length ? (
-                        <div className="series-library-empty custom-list-detail-empty">
-                          <span>
-                            <BookOpen size={20} />
-                          </span>
-                          <div>
-                            <b>Cette liste est vide</b>
-                            <p>
-                              Modifiez la liste pour y ajouter des mots de votre
-                              dictionnaire.
-                            </p>
-                          </div>
-                        </div>
-                      ) : !visibleWords.length ? (
-                        <div className="custom-list-empty">
-                          Aucun mot ne correspond à cette recherche.
-                        </div>
-                      ) : (
-                        <div className="word-grid dictionary-collection-grid custom-list-view-cards">
-                          {visibleWords.map((word) => {
-                            let details = null;
-                            try {
-                              const parsed = wordDetailsSchema.safeParse(
-                                JSON.parse(word.detailsJson || "null"),
-                              );
-                              if (parsed.success) details = parsed.data;
-                            } catch {}
-                            return (
-                              <WordCard
-                                key={word.id}
-                                word={{
-                                  id: word.id,
-                                  french: word.french,
-                                  english: word.english,
-                                  definitionFrench: word.definitionFrench,
-                                  grammarFrench: word.grammarFrench,
-                                  partOfSpeech: word.partOfSpeech,
-                                  cefrLevel: word.cefrLevel,
-                                  notes: word.notes,
-                                  contextSentence: word.contextSentence,
-                                  learned:
-                                    word.learnedAt !== null ||
-                                    word.status === "mastered",
-                                  status: word.status,
-                                  difficulty: word.difficulty,
-                                  favorite: word.favorite,
-                                  repetitions: word.repetitions,
-                                  details,
-                                }}
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <div className="custom-list-detail-toolbar">
-                        <label className="series-library-search">
-                          <Search size={15} />
-                          <input
-                            value={wordSearch}
-                            onChange={(event) =>
-                              setWordSearch(event.target.value)
-                            }
-                            placeholder="Rechercher dans cette liste…"
-                            aria-label="Rechercher dans cette liste"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="custom-list-add-words"
-                          onClick={() => {
-                            setError("");
-                            setPickerOpen(true);
-                            setSelectedDictionaryIds([]);
-                          }}
-                        >
-                          <Plus size={15} /> Ajouter du dictionnaire
-                        </button>
-                        {!!selectedWordIds.filter((id) =>
-                          detail.words.some((word) => word.id === id),
-                        ).length && (
-                          <button
-                            type="button"
-                            className="custom-list-remove-words"
-                            disabled={savingWords}
-                            onClick={() =>
-                              void changeMembership(
-                                selectedWordIds.filter((id) =>
-                                  detail.words.some((word) => word.id === id),
-                                ),
-                                false,
-                              )
-                            }
-                          >
-                            <Trash2 size={14} /> Retirer{" "}
-                            {
-                              selectedWordIds.filter((id) =>
-                                detail.words.some((word) => word.id === id),
-                              ).length
-                            }
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="custom-list-view-words"
-                          onClick={() => {
-                            setDetailMode("view");
-                            setSelectedWordIds([]);
-                          }}
-                        >
-                          <Grid2X2 size={14} /> Voir les fiches
-                        </button>
-                        <button
-                          type="button"
-                          className="series-delete-button custom-list-modal-delete"
-                          aria-label={`Supprimer la liste ${detail.name}`}
-                          onClick={() => void deleteList(detail)}
-                        >
-                          <Trash2 size={15} />
-                          <span>Supprimer la liste</span>
-                        </button>
-                      </div>
-                      {error && (
-                        <p className="custom-list-error" role="alert">
-                          {error}
-                        </p>
-                      )}
-                      {detail.words.length > 1 && (
-                        <button
-                          type="button"
-                          className="custom-list-select-all"
-                          onClick={() =>
-                            setSelectedWordIds(
-                              selectedVisibleWords.length ===
-                                visibleWords.length
-                                ? []
-                                : visibleWords.map((word) => word.id),
-                            )
-                          }
-                        >
-                          {selectedVisibleWords.length ===
-                          visibleWords.length ? (
-                            <X size={13} />
-                          ) : (
-                            <CheckCheck size={13} />
-                          )}
-                          {selectedVisibleWords.length === visibleWords.length
-                            ? "Tout désélectionner"
-                            : "Tout sélectionner"}
-                        </button>
-                      )}
-                      {!detail.words.length ? (
-                        <div className="series-library-empty custom-list-detail-empty">
-                          <span>
-                            <BookOpen size={20} />
-                          </span>
-                          <div>
-                            <b>Cette liste est vide</b>
-                            <p>
-                              Ajoutez plusieurs mots de votre dictionnaire pour
-                              les regrouper ici.
-                            </p>
-                          </div>
-                        </div>
-                      ) : !visibleWords.length ? (
-                        <div className="custom-list-empty">
-                          Aucun mot ne correspond à cette recherche.
-                        </div>
-                      ) : (
-                        <div className="custom-list-words">
-                          {visibleWords.map((word) => (
-                            <label
-                              className={`custom-list-word-row ${selectedWordIds.includes(word.id) ? "selected" : ""}`}
-                              key={word.id}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={selectedWordIds.includes(word.id)}
-                                onChange={() => toggleWordSelection(word.id)}
-                                aria-label={`Sélectionner ${word.french}`}
-                              />
-                              <span className="custom-list-word-cefr">
-                                {word.cefrLevel}
-                              </span>
-                              <span className="custom-list-word-copy">
-                                <strong lang="fr">{word.french}</strong>
-                                <span lang="en">{word.english}</span>
-                                {word.definitionFrench && (
-                                  <small>{word.definitionFrench}</small>
-                                )}
-                              </span>
-                              {word.partOfSpeech && (
-                                <span className="custom-list-word-pos">
-                                  {word.partOfSpeech}
-                                </span>
-                              )}
-                              <ChevronRight
-                                className="custom-list-word-arrow"
-                                size={15}
-                              />
-                            </label>
-                          ))}
-                        </div>
-                      )}
-                    </>
+                      {selectedVisibleWords.length === visibleWords.length ? "Tout désélectionner" : "Tout sélectionner"}
+                    </ControlButton>
+                  )}
+                  {!!removable.length && (
+                    <ControlButton variant="danger" size="row" icon={<DeleteIcon size={iconSize.md} />} disabled={savingWords} onClick={() => void changeMembership(removable, false)}>
+                      Retirer {removable.length}
+                    </ControlButton>
                   )}
                 </div>
+                {!detail.words.length ? (
+                  <div className={c.emptyInline}>
+                    <RowMark icon={WordIcon} tone="vocabulary" size="lg" />
+                    <span className={t.label}>Cette liste est vide</span>
+                    <span className={`${t.meta} ${c.muted}`}>Ajoutez plusieurs mots de votre dictionnaire pour les regrouper ici.</span>
+                  </div>
+                ) : !visibleWords.length ? (
+                  <p className={`${t.meta} ${c.muted}`}>Aucun mot ne correspond à cette recherche.</p>
+                ) : (
+                  <ul className={c.words} role="group" aria-label="Mots de la liste">
+                    {visibleWords.map((word) => {
+                      const on = selectedWordIds.includes(word.id);
+                      return (
+                        <li key={word.id}>
+                          <SurfaceButton className={c.word} role="checkbox" aria-checked={on} aria-label={`Sélectionner ${word.french}`} onClick={() => toggleWordSelection(word.id)}>
+                            {circle(on)}
+                            <Badge>{word.cefrLevel}</Badge>
+                            <span className={c.text}>
+                              <span lang="fr" className={c.name}>{word.french}</span>
+                              <span lang="en" className={`${t.meta} ${c.muted}`}>{word.english}</span>
+                              {word.definitionFrench && <span className={`${t.meta} ${c.muted} ${c.clamp}`}>{word.definitionFrench}</span>}
+                            </span>
+                            {word.partOfSpeech && <span className={`${t.meta} ${c.muted}`}>{word.partOfSpeech}</span>}
+                          </SurfaceButton>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </>
-            ) : (
-              <div className="custom-list-empty">
-                {error || "Cette liste n’existe plus."}
-              </div>
             )}
-          </section>
+          </div>
+        ) : (
+          <p className={`${t.meta} ${c.muted}`}>{error || "Cette liste n’existe plus."}</p>
+        )}
+      </Dialog>
+
+      <Dialog
+        open={pickerOpen && !!detail}
+        onClose={() => setPickerOpen(false)}
+        size="wide"
+        closeButton
+        scrollBody
+        className={c.dialog}
+        icon={<RowMark icon={AddIcon} tone="vocabulary" size="lg" />}
+        title="Ajouter depuis votre dictionnaire"
+        description={detail ? `Les mots sélectionnés seront ajoutés à « ${detail.name} ».` : undefined}
+        actions={
+          <>
+            <span className={`${t.meta} ${c.muted}`}>
+              {selectedDictionaryIds.length} sélectionné{selectedDictionaryIds.length === 1 ? "" : "s"}
+              {dictionaryWords.length === 100 ? " · affinez la recherche pour voir d’autres mots" : ""}
+            </span>
+            <ControlButton variant="primary" size="comfortable" icon={<AddIcon size={iconSize.md} />} disabled={!selectedDictionaryIds.length || savingWords} onClick={() => void changeMembership(selectedDictionaryIds, true)}>
+              Ajouter à la liste
+            </ControlButton>
+          </>
+        }
+      >
+        <div className={c.picker}>
+          <SearchField label="Rechercher dans le dictionnaire" autoFocus placeholder="Mot, traduction ou définition…" value={dictionarySearch} onChange={(event) => setDictionarySearch(event.target.value)} />
+          <div className={c.pickerFilters}>
+            <FilterGroup
+              label="Catégorie"
+              allLabel="Toutes"
+              icon={mark(WordKindIcon)}
+              value={dictionaryFilters.pos}
+              onChange={(pos) => setDictionaryFilters((current) => ({ ...current, pos }))}
+              options={[
+                ["nom", "Noms"], ["verbe", "Verbes"], ["adjectif", "Adjectifs"], ["adverbe", "Adverbes"], ["connecteur", "Connecteurs"], ["locution", "Locutions"],
+              ].map(([value, label]) => ({ value, label, icon: mark(partOfSpeechIcons[value]) }))}
+            />
+            <FilterGroup
+              label="Niveau"
+              allLabel="Tous les niveaux"
+              icon={mark(LevelIcon)}
+              value={dictionaryFilters.level}
+              onChange={(level) => setDictionaryFilters((current) => ({ ...current, level }))}
+              options={(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map((level) => ({ value: level, label: `Niveau ${level}`, icon: <Badge>{level}</Badge> }))}
+            />
+            <FilterGroup
+              label="Favoris"
+              allLabel="Tous"
+              icon={mark(FavoriteIcon)}
+              value={dictionaryFilters.favorite}
+              onChange={(favorite) => setDictionaryFilters((current) => ({ ...current, favorite }))}
+              options={[{ value: "1", label: "Favoris seulement", icon: mark(FavoriteIcon) }, { value: "0", label: "Sans favoris", icon: mark(NotFavoriteIcon) }]}
+            />
+            <FilterGroup
+              label="Trier"
+              allLabel="A → Z"
+              icon={mark(SortIcon)}
+              value={dictionaryFilters.sort === "az" ? "" : dictionaryFilters.sort}
+              onChange={(sort) => setDictionaryFilters((current) => ({ ...current, sort: sort || "az" }))}
+              options={[
+                { value: "za", label: "Z → A", icon: mark(ReverseAlphabeticalIcon) },
+                { value: "newest", label: "Plus récents", icon: mark(NewestIcon) },
+                { value: "oldest", label: "Plus anciens", icon: mark(OldestIcon) },
+                { value: "favorites", label: "Favoris d’abord", icon: mark(FavoriteIcon) },
+              ]}
+            />
+            <ControlButton variant="quiet" size="row" icon={<RestartIcon size={iconSize.md} />} onClick={() => setDictionaryFilters({ level: "", pos: "", favorite: "", sort: "az" })}>
+              Réinitialiser
+            </ControlButton>
+          </div>
+          {error && <ErrorMessage message={error} />}
+          {dictionaryLoading ? (
+            <p className={`${t.meta} ${c.muted}`} role="status">Recherche dans le dictionnaire…</p>
+          ) : !dictionaryWords.length ? (
+            <p className={`${t.meta} ${c.muted}`}>Aucun mot disponible. Enregistrez d’abord des mots dans votre dictionnaire.</p>
+          ) : (
+            <ul className={c.words} role="group" aria-label="Mots du dictionnaire">
+              {dictionaryWords.map((word) => {
+                const on = selectedDictionaryIds.includes(word.id);
+                return (
+                  <li key={word.id}>
+                    <SurfaceButton
+                      className={c.word}
+                      role="checkbox"
+                      aria-checked={on}
+                      aria-label={`${word.french} · ${word.english}`}
+                      onClick={() => setSelectedDictionaryIds((current) => (current.includes(word.id) ? current.filter((id) => id !== word.id) : [...current, word.id]))}
+                    >
+                      {circle(on)}
+                      <Badge>{word.cefrLevel}</Badge>
+                      <span className={c.text}>
+                        <span lang="fr" className={c.name}>{word.french}</span>
+                        <span lang="en" className={`${t.meta} ${c.muted}`}>{word.english}</span>
+                      </span>
+                      {word.partOfSpeech && <span className={`${t.meta} ${c.muted}`}>{word.partOfSpeech}</span>}
+                      {word.favorite && <FavoriteIcon size={iconSize.sm} aria-label="Favori" className={c.favorite} />}
+                    </SurfaceButton>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
-      )}
-      {pickerOpen && detail && (
-        <div
-          className="custom-word-picker-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setPickerOpen(false);
-          }}
-        >
-          <section
-            className="custom-word-picker"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="custom-word-picker-title"
-          >
-            <header>
-              <div>
-                <span className="series-kicker">AJOUTER DES MOTS</span>
-                <h3 id="custom-word-picker-title">Depuis votre dictionnaire</h3>
-                <p>Les mots sélectionnés seront ajoutés à « {detail.name} ».</p>
-              </div>
-              <button
-                type="button"
-                aria-label="Fermer"
-                onClick={() => setPickerOpen(false)}
-              >
-                <X size={17} />
-              </button>
-            </header>
-            <div className="custom-word-picker-search">
-              <Search size={15} />
-              <input
-                autoFocus
-                value={dictionarySearch}
-                onChange={(event) => setDictionarySearch(event.target.value)}
-                placeholder="Rechercher par mot, traduction ou définition…"
-                aria-label="Rechercher dans le dictionnaire"
-              />
-              {dictionarySearch && (
-                <button
-                  type="button"
-                  aria-label="Effacer la recherche"
-                  onClick={() => setDictionarySearch("")}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-            <div className="custom-word-picker-filters">
-              <label>
-                <span>Catégorie</span>
-                <VisualSelect
-                  value={dictionaryFilters.pos}
-                  onChange={(event) =>
-                    setDictionaryFilters((current) => ({
-                      ...current,
-                      pos: event.target.value,
-                    }))
-                  } aria-label="Catégorie"
-                >
-                  <option value="">Toutes</option>
-                  <option value="nom">Noms</option>
-                  <option value="verbe">Verbes</option>
-                  <option value="adjectif">Adjectifs</option>
-                  <option value="adverbe">Adverbes</option>
-                  <option value="connecteur">Connecteurs</option>
-                  <option value="locution">Locutions</option>
-                </VisualSelect>
-              </label>
-              <label>
-                <span>Niveau</span>
-                <VisualSelect
-                  value={dictionaryFilters.level}
-                  onChange={(event) =>
-                    setDictionaryFilters((current) => ({
-                      ...current,
-                      level: event.target.value,
-                    }))
-                  } aria-label="Niveau"
-                >
-                  <option value="">Tous</option>
-                  {(["A1", "A2", "B1", "B2", "C1", "C2"] as const).map(
-                    (level) => (
-                      <option key={level} value={level}>
-                        {level}
-                      </option>
-                    ),
-                  )}
-                </VisualSelect>
-              </label>
-              <label>
-                <span>Favoris</span>
-                <VisualSelect
-                  value={dictionaryFilters.favorite}
-                  onChange={(event) =>
-                    setDictionaryFilters((current) => ({
-                      ...current,
-                      favorite: event.target.value,
-                    }))
-                  } aria-label="Favoris"
-                >
-                  <option value="">Tous</option>
-                  <option value="1">Favoris seulement</option>
-                  <option value="0">Sans favoris</option>
-                </VisualSelect>
-              </label>
-              <label>
-                <span>Trier</span>
-                <VisualSelect
-                  value={dictionaryFilters.sort}
-                  onChange={(event) =>
-                    setDictionaryFilters((current) => ({
-                      ...current,
-                      sort: event.target.value,
-                    }))
-                  } aria-label="Trier"
-                >
-                  <option value="az">A → Z</option>
-                  <option value="za">Z → A</option>
-                  <option value="newest">Plus récents</option>
-                  <option value="oldest">Plus anciens</option>
-                  <option value="favorites">Favoris d’abord</option>
-                </VisualSelect>
-              </label>
-              <button
-                type="button"
-                className="custom-word-picker-reset"
-                onClick={() =>
-                  setDictionaryFilters({
-                    level: "",
-                    pos: "",
-                    favorite: "",
-                    sort: "az",
-                  })
-                }
-              >
-                Réinitialiser
-              </button>
-            </div>
-            {error && (
-              <p className="custom-list-error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="custom-word-picker-list">
-              {dictionaryLoading ? (
-                <div className="custom-list-empty">
-                  Recherche dans le dictionnaire…
-                </div>
-              ) : !dictionaryWords.length ? (
-                <div className="custom-list-empty">
-                  Aucun mot disponible. Enregistrez d’abord des mots dans votre
-                  dictionnaire.
-                </div>
-              ) : (
-                dictionaryWords.map((word) => (
-                  <label
-                    className={`custom-word-picker-item ${selectedDictionaryIds.includes(word.id) ? "selected" : ""}`}
-                    key={word.id}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedDictionaryIds.includes(word.id)}
-                      onChange={() =>
-                        setSelectedDictionaryIds((current) =>
-                          current.includes(word.id)
-                            ? current.filter((id) => id !== word.id)
-                            : [...current, word.id],
-                        )
-                      }
-                    />
-                    <span className="custom-list-word-cefr">
-                      {word.cefrLevel}
-                    </span>
-                    <span>
-                      <strong lang="fr">{word.french}</strong>
-                      <small lang="en">{word.english}</small>
-                    </span>
-                    {word.partOfSpeech && (
-                      <small className="custom-list-word-pos">
-                        {word.partOfSpeech}
-                      </small>
-                    )}
-                    {word.favorite && (
-                      <Star
-                        className="custom-list-favorite"
-                        size={14}
-                        fill="currentColor"
-                        aria-label="Favori"
-                      />
-                    )}
-                  </label>
-                ))
-              )}
-            </div>
-            <footer>
-              <span>
-                {selectedDictionaryIds.length} sélectionné
-                {selectedDictionaryIds.length === 1 ? "" : "s"}
-                {dictionaryWords.length === 100
-                  ? " · affinez la recherche pour voir d’autres mots"
-                  : ""}
-              </span>
-              <button
-                type="button"
-                className="custom-list-picker-add"
-                disabled={!selectedDictionaryIds.length || savingWords}
-                onClick={() =>
-                  void changeMembership(selectedDictionaryIds, true)
-                }
-              >
-                <Plus size={15} /> Ajouter à la liste
-              </button>
-            </footer>
-          </section>
-        </div>
-      )}
+      </Dialog>
       {confirmDialog}
     </div>
   ));

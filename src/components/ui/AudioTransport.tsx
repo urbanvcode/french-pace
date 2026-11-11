@@ -45,6 +45,7 @@ export default function AudioTransport({
   disabled = false,
   preparing = false,
   playLabel = "Écouter",
+  pauseLabel = "Pause",
   playIcon,
   layout = "row",
   wave = false,
@@ -69,6 +70,8 @@ export default function AudioTransport({
   preparing?: boolean;
   /** The play button's name while paused. */
   playLabel?: string;
+  /** Its name while playing, when « Pause » alone isn't enough on the page. */
+  pauseLabel?: string;
   /** Its icon while paused, when it does something else, such as preparing the audio again. */
   playIcon?: ReactNode;
   /**
@@ -93,7 +96,7 @@ export default function AudioTransport({
       variant="icon"
       size="row"
       className={s.play}
-      tooltip={playing ? "Pause" : playLabel}
+      tooltip={playing ? pauseLabel : playLabel}
       aria-pressed={playing}
       disabled={disabled || preparing}
       onClick={onToggle}

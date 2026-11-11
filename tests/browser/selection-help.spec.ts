@@ -121,7 +121,7 @@ test("interactive words select like plain text without padding gaps", async ({
   );
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("apprendre");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const paragraph = page

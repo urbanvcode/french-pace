@@ -63,7 +63,7 @@ test("selection toolbar preserves native selection, fits the screen and retains 
   });
   await page.goto("/vocabulary?mode=dictionary");
   await page
-    .getByRole("textbox", { name: "Mot à chercher", exact: true })
+    .getByRole("searchbox", { name: "Mot à chercher", exact: true })
     .fill("festival");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   const paragraph = page
