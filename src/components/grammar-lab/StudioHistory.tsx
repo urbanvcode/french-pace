@@ -1,19 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import {
-  Search,
-  History,
-  BookOpen,
-  Sparkles,
-  ArrowLeft,
-  ArrowRight,
-  Play,
-  RotateCcw,
-  Trash2,
-  Clock3,
-  CheckCircle2,
-  LoaderCircle,
-} from "lucide-react";
+import { Search, BookOpen, ArrowLeft, ArrowRight } from "lucide-react";
+import { AiIcon, PlayIcon, DeleteIcon, DurationIcon, HistoryIcon, LoadingIcon, RestartIcon, SelectedIcon } from "@/components/ui/icons";
 import {
   practiceFormatLabels,
   selectedPracticeFormats,
@@ -23,6 +11,8 @@ import type {
   listStudioAttempts,
 } from "@/lib/grammar-lab/studio-exercises";
 import s from "./StudioHistory.module.css";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import ControlButton from "@/components/ui/ControlButton";
 type Sets = Awaited<ReturnType<typeof listStudioSets>>;
 type SetItem = Sets["sets"][number];
 type Attempts = Awaited<ReturnType<typeof listStudioAttempts>>;
@@ -146,7 +136,7 @@ export default function StudioHistory({
     <section className={s.library} aria-label="Historique des exercices">
       <header className={s.header}>
         <span className={s.headingIcon}>
-          <History size={19} />
+          <HistoryIcon size={19} />
         </span>
         <div>
           <h3>Votre bibliothèque</h3>
@@ -178,7 +168,7 @@ export default function StudioHistory({
             aria-label="Séries enregistrées"
           >
             {sets.sets.map((set) => (
-              <button
+              <SurfaceButton
                 key={set.id}
                 className={s.series}
                 aria-pressed={browse?.id === set.id}
@@ -188,7 +178,7 @@ export default function StudioHistory({
                   {set.source === "prepared" ? (
                     <BookOpen size={16} />
                   ) : (
-                    <Sparkles size={16} />
+                    <AiIcon size={16} />
                   )}
                 </span>
                 <span className={s.seriesText}>
@@ -203,15 +193,15 @@ export default function StudioHistory({
                 >
                   {set.latestAttempt ? (
                     set.latestAttempt.status === "completed" ? (
-                      <CheckCircle2 size={13} />
+                      <SelectedIcon size={13} />
                     ) : (
-                      <Clock3 size={13} />
+                      <DurationIcon size={13} />
                     )
                   ) : (
                     <span className={s.newDot} />
                   )}
                 </span>
-              </button>
+              </SurfaceButton>
             ))}
           </div>
           {!sets.sets.length && (
@@ -219,23 +209,27 @@ export default function StudioHistory({
           )}
           {sets.total > 10 && (
             <nav className={s.pager} aria-label="Pages des séries">
-              <button
+              <ControlButton
+                variant="icon"
+                size="inline"
+                tooltip="Séries précédentes"
                 disabled={page === 0}
-                aria-label="Séries précédentes"
                 onClick={() => setPage((p) => p - 1)}
               >
                 <ArrowLeft size={14} />
-              </button>
+              </ControlButton>
               <span>
                 {page + 1} / {Math.ceil(sets.total / 10)}
               </span>
-              <button
+              <ControlButton
+                variant="icon"
+                size="inline"
+                tooltip="Séries suivantes"
                 disabled={(page + 1) * 10 >= sets.total}
-                aria-label="Séries suivantes"
                 onClick={() => setPage((p) => p + 1)}
               >
                 <ArrowRight size={14} />
-              </button>
+              </ControlButton>
             </nav>
           )}
         </div>
@@ -256,17 +250,19 @@ export default function StudioHistory({
                   {browse.focus && <p className={s.focus}>{browse.focus}</p>}
                 </div>
                 {browse.source === "generated" && (
-                  <button
-                    className={s.iconButton}
-                    aria-label={`Supprimer la série ${browse.title}`}
+                  <ControlButton
+                    variant="icon"
+                    size="inline"
+                    danger
+                    tooltip={`Supprimer la série ${browse.title}`}
                     onClick={() => onDelete({ id: browse.id, kind: "set" })}
                   >
-                    <Trash2 size={15} />
-                  </button>
+                    <DeleteIcon size={15} />
+                  </ControlButton>
                 )}
               </div>
               <div className={s.detailActions}>
-                <button
+                <SurfaceButton
                   className={s.practice}
                   onClick={() =>
                     onOpen(
@@ -278,15 +274,15 @@ export default function StudioHistory({
                     )
                   }
                 >
-                  <Play size={13} />
+                  <PlayIcon size={13} />
                   {browse.latestAttempt?.status === "active"
                     ? "Reprendre"
                     : "Pratiquer"}
-                </button>
-                <button onClick={() => onOpen(browse, undefined, true)}>
-                  <RotateCcw size={13} />
+                </SurfaceButton>
+                <SurfaceButton onClick={() => onOpen(browse, undefined, true)}>
+                  <RestartIcon size={13} />
                   Nouvel essai
-                </button>
+                </SurfaceButton>
                 <span>
                   {attempts.total} {attempts.total === 1 ? "essai" : "essais"}
                 </span>
@@ -301,7 +297,7 @@ export default function StudioHistory({
                   { id: "active", label: "En cours" },
                   { id: "completed", label: "Terminés" },
                 ].map((item) => (
-                  <button
+                  <SurfaceButton
                     key={item.id}
                     aria-pressed={status === item.id}
                     onClick={() => {
@@ -310,13 +306,13 @@ export default function StudioHistory({
                     }}
                   >
                     {item.label}
-                  </button>
+                  </SurfaceButton>
                 ))}
               </div>
               <div className={s.attemptList} aria-busy={busy}>
                 {busy ? (
                   <div className={s.empty}>
-                    <LoaderCircle size={16} className={s.spin} />
+                    <LoadingIcon size={16} className={s.spin} />
                     Chargement…
                   </div>
                 ) : (
@@ -324,12 +320,12 @@ export default function StudioHistory({
                     <div key={attempt.id} className={s.attempt}>
                       <span className={s.attemptIcon}>
                         {attempt.status === "completed" ? (
-                          <CheckCircle2 size={16} />
+                          <SelectedIcon size={16} />
                         ) : (
-                          <Clock3 size={16} />
+                          <DurationIcon size={16} />
                         )}
                       </span>
-                      <button
+                      <SurfaceButton
                         className={s.openAttempt}
                         onClick={() =>
                           onOpen(
@@ -342,7 +338,7 @@ export default function StudioHistory({
                       >
                         <strong>{date(attempt.createdAt)}</strong>
                         <small>{formats(attempt.format)}</small>
-                      </button>
+                      </SurfaceButton>
                       <div className={s.result}>
                         {attempt.status === "completed" ? (
                           <>
@@ -371,7 +367,7 @@ export default function StudioHistory({
                           </>
                         )}
                       </div>
-                      <button
+                      <SurfaceButton
                         className={s.resume}
                         onClick={() =>
                           onOpen(
@@ -386,23 +382,25 @@ export default function StudioHistory({
                           ? "Résultats"
                           : "Reprendre"}
                         <ArrowRight size={13} />
-                      </button>
-                      <button
-                        className={s.iconButton}
-                        aria-label={`Supprimer la séance du ${date(attempt.createdAt)}`}
+                      </SurfaceButton>
+                      <ControlButton
+                        variant="icon"
+                        size="inline"
+                        danger
+                        tooltip={`Supprimer la séance du ${date(attempt.createdAt)}`}
                         onClick={() =>
                           onDelete({ id: attempt.id, kind: "attempt" })
                         }
                       >
-                        <Trash2 size={14} />
-                      </button>
+                        <DeleteIcon size={14} />
+                      </ControlButton>
                     </div>
                   ))
                 )}
               </div>
               {!busy && !attempts.total && (
                 <div className={s.empty}>
-                  <History size={22} />
+                  <HistoryIcon size={22} />
                   <strong>
                     {status === "all"
                       ? "Tout commence par un premier essai."
@@ -413,23 +411,27 @@ export default function StudioHistory({
               )}
               {attempts.total > 10 && (
                 <nav className={s.pager} aria-label="Pages des essais">
-                  <button
+                  <ControlButton
+                    variant="icon"
+                    size="inline"
+                    tooltip="Essais précédents"
                     disabled={attemptPage === 0}
                     onClick={() => setAttemptPage((p) => p - 1)}
-                    aria-label="Essais précédents"
                   >
                     <ArrowLeft size={14} />
-                  </button>
+                  </ControlButton>
                   <span>
                     {attemptPage + 1} / {Math.ceil(attempts.total / 10)}
                   </span>
-                  <button
+                  <ControlButton
+                    variant="icon"
+                    size="inline"
+                    tooltip="Essais suivants"
                     disabled={(attemptPage + 1) * 10 >= attempts.total}
                     onClick={() => setAttemptPage((p) => p + 1)}
-                    aria-label="Essais suivants"
                   >
                     <ArrowRight size={14} />
-                  </button>
+                  </ControlButton>
                 </nav>
               )}
             </>

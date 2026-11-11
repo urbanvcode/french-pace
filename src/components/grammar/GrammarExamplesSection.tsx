@@ -5,7 +5,8 @@ import GrammarInteractiveText from "./GrammarInteractiveText";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { Check, RefreshCw, BookOpen, Volume2 } from "lucide-react";
+import { BookOpen } from "lucide-react";
+import { CorrectIcon, ListenIcon, RefreshIcon } from "@/components/ui/icons";
 import GrammarUsageText from "./GrammarUsageText";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import GrammarSectionAsk from "@/components/grammar/GrammarSectionAsk";
@@ -111,7 +112,7 @@ export default function GrammarExamplesSection({
             disabled={!ready || busy}
             onClick={() => void regenerate()}
           >
-            <RefreshCw
+            <RefreshIcon
               size={16}
               className={busy ? "grammar-v3-spinning" : ""}
             />
@@ -134,7 +135,7 @@ export default function GrammarExamplesSection({
             disabled={busy || !response.trim()}
             onClick={() => void regenerate(response)}
           >
-            <Check size={17} />
+            <CorrectIcon size={17} />
           </TooltipButton>
         </div>
       )}
@@ -210,7 +211,7 @@ export default function GrammarExamplesSection({
                     )
                   }
                 >
-                  <Volume2 size={16} />
+                  <ListenIcon size={16} />
                 </TooltipButton>
               </div>
             </div>

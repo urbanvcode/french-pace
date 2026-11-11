@@ -56,12 +56,12 @@
   overflow-wrap: anywhere;
 }
 .copy b {
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 600;
   line-height: 1.4;
 }
 .copy small {
-  font-size: 10px;
+  font-size: var(--type-micro);
   line-height: 1.4;
   color: var(--muted);
 }
@@ -94,14 +94,14 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--type-xs);
   outline: none;
 }
 .search:focus-within {
   border-color: var(--accent);
 }
 .empty {
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
   padding: 10px;
 }

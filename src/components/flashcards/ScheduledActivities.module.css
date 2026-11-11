@@ -64,7 +64,7 @@
   gap: 14px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
 }
 .document > header {
   display: flex;
@@ -78,7 +78,7 @@
   gap: 6px;
   padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   color: inherit;
   font-size: var(--type-xs);
@@ -90,7 +90,7 @@
   max-width: 520px;
   padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   text-align: left;
 }
 .preparationFailed p {
@@ -139,7 +139,7 @@
   font-size: var(--type-xxs);
   color: var(--skill);
   background: color-mix(in srgb, var(--skill) 8%, var(--paper));
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 }
 .brief .resourceRow {
   padding: 12px;
@@ -205,7 +205,7 @@
   background: var(--paper);
   border: 1px solid var(--line);
   padding: 6px 10px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   font-size: var(--type-xxs);
 }
 .targetResults {
@@ -217,7 +217,7 @@
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--paper);
 }
 .targetResults article > svg {
@@ -237,7 +237,7 @@
   margin-top: 12px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 .correctionRow span {
   color: var(--muted);
@@ -251,7 +251,7 @@
   padding: 18px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   margin-top: 12px !important;
 }
 .inlineActions {
@@ -342,7 +342,7 @@
   padding: 16px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 .activityEvaluation .correctionRow {
   display: grid;
@@ -390,7 +390,7 @@
 }
 .evidenceHighlight {
   padding: 1px 3px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: color-mix(in srgb, var(--state-partial) 23%, var(--paper));
   color: var(--ink);
 }
@@ -400,7 +400,7 @@
 .targetResult[data-status="missing"] .targetTitle span { color: var(--state-incorrect-ink); }
 .correctionChange strong {
   padding: 2px 5px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: color-mix(in srgb, var(--skill) 12%, var(--paper));
   color: var(--skill);
 }
@@ -411,7 +411,7 @@
 .nextPracticePanel {
   padding: 20px 24px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--paper);
 }
 .nextPracticePanel p { margin-top: 8px; }
@@ -424,7 +424,7 @@
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--r-sm);
 }
 .evaluationReferences summary {
   cursor: pointer;
@@ -450,7 +450,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: var(--paper);
   box-shadow: var(--shadow-3);
   overflow: hidden;
@@ -471,12 +471,12 @@
 .historyMenuList { overflow: auto; padding: 5px 10px; }
 .historyMenuRow { display: flex; align-items: center; gap: 5px; padding: 5px; border-bottom: 1px solid var(--line); }
 .historyMenuRow:last-child { border-bottom: 0; }
-.historyOpen { flex: 1; min-width: 0; display: grid; gap: 5px; padding: 9px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.historyOpen { flex: 1; min-width: 0; display: grid; gap: 5px; padding: 9px; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .historyOpen:hover { background: color-mix(in srgb, var(--skill) 7%, var(--paper)); }
 .historyMenuTitle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--type-xs); font-weight: 650; }
 .historyMenuMeta { font-size: var(--type-xxs); color: var(--muted); }
-.historyDelete { display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
-.historyRepeat { display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; border: 0; border-radius: 8px; background: transparent; color: var(--skill); cursor: pointer; }
+.historyDelete { display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--muted); cursor: pointer; }
+.historyRepeat { display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--skill); cursor: pointer; }
 .historyRepeat:hover { background: color-mix(in srgb, var(--skill) 9%, var(--paper)); }
 .historyRepeat:disabled { opacity: .4; cursor: default; }
 .historyDelete:hover { background: color-mix(in srgb, var(--state-incorrect) 10%, var(--paper)); color: var(--state-incorrect-ink); }
@@ -510,7 +510,7 @@
 .card {
   padding: 24px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--panel, var(--surface));
   min-width: 0;
 }
@@ -541,13 +541,13 @@
   padding: 0;
   flex-shrink: 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--paper);
   color: var(--skill, var(--ink));
   cursor: pointer;
   transition:
-    background 0.15s,
-    transform 0.15s;
+    background var(--motion-exit),
+    transform var(--motion-exit);
 }
 .icon:hover {
   background: color-mix(in srgb, var(--skill, var(--ink)) 8%, var(--paper));
@@ -564,7 +564,7 @@
   background: var(--skill);
   color: var(--on-skill);
   border-color: transparent;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
 }
 .primaryIcon:hover {
   background: var(--skill);
@@ -576,7 +576,7 @@
   padding: 14px 18px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 .actions > span {
   margin-left: auto;
@@ -587,7 +587,7 @@
   padding: 24px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
 }
 .heading h2 {
   margin: 14px 0 12px;
@@ -602,7 +602,7 @@
 .heading .meta > svg {
   padding: 10px;
   box-sizing: content-box;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--skill) 10%, var(--paper));
 }
 .resourceRow {
@@ -612,7 +612,7 @@
   gap: 18px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   font-size: var(--type-sm);
 }
 .card details {
@@ -633,7 +633,7 @@
 .readingPassage {
   padding: 22px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: var(--paper);
   line-height: 1.75;
 }
@@ -672,21 +672,21 @@
 /* The open activity's head and brief: no white box round them (12.6); the back row sits on the wash. */
 .activityIntro { display: grid; gap: var(--space-3); }
 .activityIntro .heading { border: 0; background: transparent; }
-.helpDetails { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.helpDetails { padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); }
 .helpDetails summary { padding: 14px 16px; font-weight: 600; color: var(--ink); list-style: none; }
 .helpDetails summary::-webkit-details-marker { display: none; }
 .helpChevron { margin-left: auto; }
 .helpDetails[open] .helpChevron { transform: rotate(180deg); }
 .helpDetails ul { padding: 0 16px 16px; margin: 0; list-style: none; gap: 0; }
 .helpDetails li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); }
-.hintNumber { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--muted) 8%, var(--paper)); color: var(--muted); font-size: var(--type-xxs); }
-.stageBadge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--muted) 6%, var(--paper)); color: var(--muted); font-size: var(--type-xs); line-height: 1.4; }
+.hintNumber { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 8%, var(--paper)); color: var(--muted); font-size: var(--type-xxs); }
+.stageBadge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--r-xs); background: color-mix(in srgb, var(--muted) 6%, var(--paper)); color: var(--muted); font-size: var(--type-xs); line-height: 1.4; }
 
 /* Calendar options compare the same days in parallel columns. */
 .scheduleOption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 18px; padding: 4px 0; text-align: left; }
 .scheduleColumn { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 8px; }
 .scheduleColumn + .scheduleColumn { border-left: 1px solid var(--line); padding-left: 18px; }
-.scheduleDay { display: inline-block; font-size: var(--type-xs); line-height: 1.3; font-weight: 650; text-transform: capitalize; letter-spacing: .03em; color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, var(--paper)); padding: 4px 8px; border-radius: 6px; }
+.scheduleDay { display: inline-block; font-size: var(--type-xs); line-height: 1.3; font-weight: 650; text-transform: capitalize; letter-spacing: .03em; color: var(--muted); background: color-mix(in srgb, var(--muted) 8%, var(--paper)); padding: 4px 8px; border-radius: var(--r-xs); }
 .scheduleTask { font-size: var(--type-base); line-height: 1.6; font-weight: 400; color: var(--ink); }
 @media (max-width: 600px) { .scheduleOption { grid-template-columns: 1fr; gap: 12px; } .scheduleColumn + .scheduleColumn { border-left: 0; border-top: 1px solid var(--line); padding: 12px 0 0; } }
 
@@ -694,7 +694,7 @@
 .briefChevronOpen { transform: rotate(180deg); }
 
 .collapsibleHeading { position: relative; cursor: pointer; isolation: isolate; }
-.briefSurfaceToggle { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; border: 0; border-radius: 17px; background: transparent; cursor: pointer; }
+.briefSurfaceToggle { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; border: 0; border-radius: var(--r-md); background: transparent; cursor: pointer; }
 .briefSurfaceToggle:focus-visible { outline: 2px solid var(--skill); outline-offset: -4px; }
 .collapsibleHeading > div { position: relative; z-index: 1; pointer-events: none; }
 .collapsibleHeading > div h2, .collapsibleHeading > .headerActions { pointer-events: auto; }
@@ -702,7 +702,7 @@
 
 .grammarReference {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   font-size: var(--type-sm);
   overflow: hidden;
 }
@@ -723,7 +723,7 @@
 .referenceLessons button {
   display: flex; align-items: center; gap: 9px; width: 100%;
   padding: 9px 14px 9px 4px; text-align: left; background: transparent;
-  border: 0; border-radius: 6px; color: var(--ink); font: inherit; cursor: pointer;
+  border: 0; border-radius: var(--r-xs); color: var(--ink); font: inherit; cursor: pointer;
 }
 .referenceLessons button span { flex: 1; }
 .referenceLessons button:not(:disabled):hover,

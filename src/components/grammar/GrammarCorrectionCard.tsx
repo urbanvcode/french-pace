@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { CircleX, CircleCheck, ArrowRight, Lightbulb } from "lucide-react";
+import { CircleX, ArrowRight } from "lucide-react";
+import { HintIcon, SelectedIcon } from "@/components/ui/icons";
 import { answerWordDiff } from "@/lib/answer-diff";
 import GrammarInteractiveText from "./GrammarInteractiveText";
 import GrammarReadableText from "./GrammarReadableText";
@@ -93,7 +94,7 @@ export default function GrammarCorrectionCard({
             />
             <div className={s.correctSentence}>
               <span className={s.sentenceLabel}>
-                <CircleCheck size={15} /> À dire
+                <SelectedIcon size={15} /> À dire
               </span>
               <p>
                 <CorrectionSentence
@@ -110,7 +111,7 @@ export default function GrammarCorrectionCard({
         <div className={s.correctionReason}>
           <div className={s.reasonHeading}>
             <span className={s.reasonLabel}>
-              <Lightbulb size={16} /> Pourquoi ?
+              <HintIcon size={16} /> Pourquoi ?
             </span>
             {english && (
               <TranslationPopover>

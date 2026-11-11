@@ -11,20 +11,8 @@ import {
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowRightLeft,
-  ArrowDownWideNarrow,
-  ArrowUpWideNarrow,
-  LayoutGrid,
-  ArrowUpDown,
-  CheckCircle2,
-  CircleHelp,
-  ListChecks,
-  PenLine,
-  Search,
-  WandSparkles,
-} from "lucide-react";
-import { AiIcon, BackIcon, CloseIcon, ContinueIcon, DeleteIcon, DurationIcon, OptionsIcon, PlayIcon, RestartIcon } from "@/components/ui/icons";
+import { ArrowRightLeft, ArrowDownWideNarrow, ArrowUpWideNarrow, LayoutGrid, ArrowUpDown, CircleHelp, ListChecks, PenLine, Search } from "lucide-react";
+import { AiIcon, BackIcon, CloseIcon, ContinueIcon, DeleteIcon, DurationIcon, OptionsIcon, PlayIcon, RestartIcon, SelectedIcon } from "@/components/ui/icons";
 import PracticeRunner from "@/components/PracticeRunner";
 import GrammarSectionAsk from "@/components/grammar/GrammarSectionAsk";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
@@ -67,7 +55,7 @@ const FORMATS: {
     id: "correction",
     label: "Corriger une erreur",
     detail: "Repérer et corriger",
-    Icon: CheckCircle2,
+    Icon: SelectedIcon,
   },
   {
     id: "transformation",
@@ -336,7 +324,7 @@ export default function GrammarPracticeStudio({
       >
         <div className="grammar-v3-builder-title">
           <span className="grammar-ai-icon">
-            <WandSparkles size={15} />
+            <AiIcon size={15} />
           </span>
           <div>
             <b>Créer une nouvelle série</b>
@@ -363,7 +351,7 @@ export default function GrammarPracticeStudio({
               <PracticeFormatIcon format={id} size={16} />
 
               {selectedPracticeFormats(format).includes(id) && (
-                <CheckCircle2
+                <SelectedIcon
                   className="grammar-v3-format-check"
                   size={15}
                   aria-hidden="true"
@@ -760,7 +748,7 @@ export default function GrammarPracticeStudio({
                         Dernier résultat
                       </span>
                       <b>
-                        <CheckCircle2 size={14} /> {item.latestAttempt.score}
+                        <SelectedIcon size={14} /> {item.latestAttempt.score}
                         <span>/{item.latestAttempt.total}</span>
                       </b>
                       <small>
@@ -824,7 +812,7 @@ export default function GrammarPracticeStudio({
                     aria-label={`Créer une version améliorée de ${item.titleFrench}`}
                     onClick={() => improveSet(item)}
                   >
-                    <WandSparkles size={14} />
+                    <AiIcon size={14} />
                   </TooltipButton>
                   <TooltipButton
                     type="button"

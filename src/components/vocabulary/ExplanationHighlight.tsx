@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, X } from "lucide-react";
+import { BookOpen } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { CloseIcon, iconSize } from "@/components/ui/icons";
 import s from "./ExplanationHighlight.module.css";
 export default function ExplanationHighlight({
   word,
@@ -60,9 +63,8 @@ export default function ExplanationHighlight({
   }, []);
   return (
     <>
-      <button
+      <SurfaceButton
         ref={anchor}
-        type="button"
         className={`${s.highlight} ${kind === "connector" ? s.connector : s.word}`}
         aria-haspopup="dialog"
         aria-expanded={Boolean(position)}
@@ -86,7 +88,7 @@ export default function ExplanationHighlight({
         }}
       >
         {word}
-      </button>
+      </SurfaceButton>
       {position &&
         portal &&
         createPortal(
@@ -114,22 +116,23 @@ export default function ExplanationHighlight({
                   ? "Connecteur · son rôle"
                   : "Mot utile · pourquoi ce choix"}
               </span>
-              <button
-                aria-label="Fermer l’explication"
+              <ControlButton
+                variant="icon"
+                tooltip="Fermer l’explication"
                 onClick={() => {
                   anchor.current?.focus();
                   hide();
                 }}
               >
-                <X size={16} />
-              </button>
+                <CloseIcon size={iconSize.md} aria-hidden />
+              </ControlButton>
             </div>
             <strong lang="fr">{word}</strong>
             <p>
               {explanation ||
                 "Explorez ce mot dans le dictionnaire pour en savoir plus."}
             </p>
-            <button
+            <SurfaceButton
               className={s.dictionary}
               onClick={(event) => {
                 event.preventDefault();
@@ -138,7 +141,7 @@ export default function ExplanationHighlight({
               }}
             >
               <BookOpen size={16} /> Ouvrir le dictionnaire
-            </button>
+            </SurfaceButton>
           </div>,
           portal,
         )}

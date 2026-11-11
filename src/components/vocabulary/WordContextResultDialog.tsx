@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import ControlButton from "@/components/ui/ControlButton";
+import { CloseIcon, iconSize } from "@/components/ui/icons";
 import QuotedText from "@/components/ui/QuotedText";
 import type { WordContextResult } from "@/lib/word-context-result";
 import s from "./WordContextResultDialog.module.css";
@@ -38,14 +40,13 @@ export default function WordContextResultDialog({
             <span className="eyebrow">EXPLICATION ENREGISTRÉE</span>
             <h2 id="saved-context-title">Dans cette phrase</h2>
           </div>
-          <button
-            type="button"
-            className="button small"
+          <ControlButton
+            icon={<CloseIcon size={iconSize.md} aria-hidden />}
             onClick={onClose}
             aria-label="Fermer l’explication"
           >
             Fermer
-          </button>
+          </ControlButton>
         </header>
         <p className={s.word}>{result.word}</p>
         <p className={s.sentence}>

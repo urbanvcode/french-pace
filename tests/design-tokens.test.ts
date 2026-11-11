@@ -87,6 +87,7 @@ test("tokens stay under 40 colours", () => {
       !name.startsWith("--flag-") &&
       !name.startsWith("--tone-") &&
       !name.startsWith("--stage-") &&
+      !name.startsWith("--avatar-") &&
       !name.startsWith("--essential-colour-"),
   );
   assert.ok(colours.length < 40, `${colours.length} colour tokens`);
@@ -116,6 +117,13 @@ test("the broadcast stage stays at 8 colours, the same in both themes", () => {
   for (const [name] of stage) assert.equal(dark().has(name), false, name);
 });
 
+test("the drawn speakers' palette stays at 26 colours, the same in both themes (14.0)", () => {
+  // ListeningAvatar's skin and hair tones and the face's fixed parts: an illustration, not the theme.
+  const avatar = [...root()].filter(([name, value]) => name.startsWith("--avatar-") && isColourLiteral(value));
+  assert.equal(avatar.length, 26);
+  for (const [name] of avatar) assert.equal(dark().has(name), false, name);
+});
+
 test("the Essentials swatches are the colour words taught, the same in both themes (12.9)", () => {
   // Each names the colour a word means (« rouge », « bleu marine »…), so it never follows the theme.
   const swatches = [...root()].filter(([name, value]) => name.startsWith("--essential-colour-") && isColourLiteral(value));
@@ -139,7 +147,8 @@ test("the dark block defines every colour token, apart from the named theme-inde
     "--blue",
     "--on-image",
   ]);
-  for (const name of root().keys()) if (name.startsWith("--stage-") || name.startsWith("--essential-colour-")) independent.add(name);
+  for (const name of root().keys())
+    if (name.startsWith("--stage-") || name.startsWith("--essential-colour-") || name.startsWith("--avatar-")) independent.add(name);
   for (const [name, value] of root()) {
     if (isColourLiteral(value) && !independent.has(name))
       assert.ok(dark().has(name), `${name} has no dark value`);

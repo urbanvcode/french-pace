@@ -48,7 +48,7 @@
 .indeterminate i {
   position: absolute;
   width: 35%;
-  animation: progress 1.5s ease-in-out infinite;
+  animation: progress var(--motion-loop) ease-in-out infinite;
 }
 .track[data-busy="true"]:not(.indeterminate)::after {
   content: "";
@@ -57,7 +57,7 @@
   width: 35%;
   border-radius: inherit;
   background: color-mix(in srgb, var(--surface-card) 45%, transparent);
-  animation: progress 1.5s ease-in-out infinite;
+  animation: progress var(--motion-loop) ease-in-out infinite;
 }
 @keyframes progress {
   from {

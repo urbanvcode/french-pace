@@ -1,6 +1,7 @@
 "use client";
 
-import { Palette, Lightbulb } from "lucide-react";
+import { Palette } from "lucide-react";
+import { HintIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useId, useState } from "react";
 import type { GeneratedGrammar } from "@/lib/generated-content";
@@ -92,7 +93,7 @@ export default function GrammarConjugationTable({ table }: { table: Table }) {
               className="grammar-conjugation-toggle"
               onClick={() => setShowFormation(!showFormation)}
             >
-              <Lightbulb size={17} />
+              <HintIcon size={17} />
             </TooltipButton>
           )}
           {canColor && (

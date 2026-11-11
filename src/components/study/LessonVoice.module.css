@@ -29,7 +29,7 @@
   font-size: var(--type-sm);
 }
 .spin {
-  animation: lesson-voice-spin 1s linear infinite;
+  animation: lesson-voice-spin var(--motion-spin) linear infinite;
 }
 .problem {
   color: var(--ink-muted);

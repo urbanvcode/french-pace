@@ -9,7 +9,7 @@ import {
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import TranslationPopover from "@/components/grammar/TranslationPopover";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { Volume2 } from "lucide-react";
+import { ListenIcon } from "@/components/ui/icons";
 import { useState } from "react";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import { type LabSentence, type LabPlan } from "@/lib/grammar-lab/schema";
@@ -23,14 +23,14 @@ export { clauseStyle, conceptRoles, type ConceptRole };
 import s from "./GrammarLab.module.css";
 
 export const CONCEPT_COLOURS = [
-  "#356ac3",
-  "#8560bb",
-  "#a5681b",
-  "#bd526c",
-  "#217a8b",
-  "#766045",
-  "#6357a3",
-  "#397284",
+  "var(--skill-listening)",
+  "var(--skill-grammar)",
+  "var(--tone-sand)",
+  "var(--skill-vocabulary)",
+  "var(--skill-reading)",
+  "var(--tone-clay)",
+  "var(--tone-indigo)",
+  "var(--tone-teal)",
 ];
 export function conceptColour(concepts: LabPlan["concepts"], id: string) {
   if (id === "passe-compose") return CONCEPT_COLOURS[0];
@@ -266,7 +266,7 @@ export default function Sentence({
               }
             }}
           >
-            <Volume2 size={15} />
+            <ListenIcon size={15} />
           </TooltipButton>
         </div>
       )}

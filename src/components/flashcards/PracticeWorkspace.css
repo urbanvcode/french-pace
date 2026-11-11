@@ -54,13 +54,13 @@ html body .practice-workspace .practice-destinations > button {
   padding: 20px;
   text-align: left;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   color: var(--muted);
   background: var(--practice-tile);
   box-shadow: none;
   transition:
-    background 200ms,
-    transform 200ms;
+    background var(--motion-base),
+    transform var(--motion-base);
 }
 html body .practice-workspace .practice-destinations > button.active {
   color: var(--ink);
@@ -70,14 +70,14 @@ html body .practice-workspace .practice-destinations > button.active {
 }
 .practice-destinations b {
   display: block;
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 .practice-destinations small {
   display: block;
   margin-top: 6px;
-  font-size: 10px;
+  font-size: var(--type-micro);
   color: var(--muted);
   font-weight: 400;
 }
@@ -125,7 +125,7 @@ html body .practice-workspace .revision-goal-block {
   grid-row: 2;
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--r-lg);
   background: var(--practice-tile);
 }
 html body .practice-workspace .revision-step {
@@ -137,17 +137,17 @@ html body .practice-workspace .revision-step > span {
   height: 24px;
   background: none;
   color: var(--muted);
-  font-size: 9px;
+  font-size: var(--type-micro);
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: var(--r-circle);
 }
 html body .practice-workspace .revision-step h3 {
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 html body .practice-workspace .revision-step p {
-  font-size: 10px;
+  font-size: var(--type-micro);
   line-height: 1.6;
   margin-top: 6px;
 }
@@ -159,7 +159,7 @@ html body .practice-workspace .revision-mode-option {
   min-height: 84px;
   padding: 15px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: var(--practice-tile);
   gap: 12px;
   box-shadow: none;
@@ -186,11 +186,11 @@ html
   color: var(--ink);
 }
 html body .practice-workspace .revision-mode-option b {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   font-weight: 600;
 }
 html body .practice-workspace .revision-mode-option small {
-  font-size: 9px;
+  font-size: var(--type-micro);
   line-height: 1.6;
   margin-top: 5px;
 }
@@ -202,7 +202,7 @@ html
   grid-row: 2;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: var(--r-lg);
   background: var(--practice-tile) !important;
 }
 html
@@ -223,7 +223,7 @@ html
   :is(.revision-vocabulary-theme-option, .revision-topic-option) {
   padding: 12px;
   min-height: 66px;
-  border-radius: 13px;
+  border-radius: var(--r-md);
   border: 1px solid var(--line);
   background: var(--paper);
   box-shadow: none;
@@ -240,11 +240,11 @@ html body .practice-workspace .revision-vocabulary-theme-option > svg {
   color: var(--muted);
 }
 html body .practice-workspace .revision-vocabulary-theme-option b {
-  font-size: 10px;
+  font-size: var(--type-micro);
   font-weight: 500;
 }
 html body .practice-workspace .revision-vocabulary-theme-option strong {
-  font-size: 8px;
+  font-size: var(--type-micro);
   font-weight: 500;
   background: var(--soft);
   color: var(--muted);
@@ -254,11 +254,11 @@ html body .practice-workspace .revision-topic-option {
   align-items: center;
 }
 html body .practice-workspace .revision-topic-copy b {
-  font-size: 10px;
+  font-size: var(--type-micro);
   font-weight: 600;
 }
 html body .practice-workspace .revision-topic-copy small {
-  font-size: 9px;
+  font-size: var(--type-micro);
   line-height: 1.5;
 }
 html body .practice-workspace .revision-series-choice {
@@ -278,7 +278,7 @@ html body .practice-workspace .revision-series-choice {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font-size: 10px;
+  font-size: var(--type-micro);
   color: var(--ink);
   list-style: none;
   cursor: pointer;
@@ -286,14 +286,14 @@ html body .practice-workspace .revision-series-choice {
 .revision-series-disclosure > summary::before {
   content: "+";
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--type-lg);
 }
 .revision-series-disclosure[open] > summary::before {
   content: "−";
 }
 .revision-series-disclosure summary > span {
   margin-left: auto;
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--muted);
   max-width: 60%;
   overflow: hidden;
@@ -306,16 +306,16 @@ html body .practice-workspace .revision-series-choice.in-catalog > span {
 html body .practice-workspace .revision-choice-tabs {
   border: 0;
   background: var(--soft);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 3px;
 }
 html body .practice-workspace .revision-choice-tabs button {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 8px;
   background: none;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--type-micro);
 }
 html body .practice-workspace .revision-choice-tabs button.active {
   background: var(--paper);
@@ -328,7 +328,7 @@ html body .practice-workspace .revision-goal-options {
 }
 html body .practice-workspace .revision-goal-options button {
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--r-md);
   padding: 13px 5px;
   background: var(--paper);
   color: var(--ink);
@@ -339,23 +339,23 @@ html body .practice-workspace .revision-goal-options button.active {
   border-color: var(--muted);
 }
 html body .practice-workspace .revision-goal-options b {
-  font-size: 21px;
+  font-size: var(--type-2xl);
   font-weight: 500;
 }
 html body .practice-workspace .revision-goal-options small {
-  font-size: 9px;
+  font-size: var(--type-micro);
 }
 html
   body
   .practice-workspace
   :is(.revision-goal-note, .revision-selected-note) {
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--muted);
   line-height: 1.7;
 }
 .revision-extra-settings {
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   margin-top: 22px;
   padding: 18px 22px;
   background: var(--practice-tile);
@@ -367,18 +367,18 @@ html
   gap: 12px;
   color: var(--ink);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .revision-extra-settings summary small {
   display: block;
-  font-size: 9px;
+  font-size: var(--type-micro);
   color: var(--muted);
   margin-top: 5px;
 }
 .revision-extra-settings > summary > span:last-child {
   margin-left: auto;
   color: var(--muted);
-  font-size: 9px;
+  font-size: var(--type-micro);
 }
 .revision-extra-settings > .panel {
   border: 0;
@@ -390,12 +390,12 @@ html body .practice-workspace .revision-start-row {
   padding: 18px 22px;
   margin: 22px 0 0;
   border: 1px solid var(--line);
-  border-radius: 21px;
+  border-radius: var(--r-lg);
   background: var(--practice-tile);
   gap: 22px;
 }
 html body .practice-workspace .revision-start-row p {
-  font-size: 10px;
+  font-size: var(--type-micro);
   color: var(--muted);
   line-height: 1.7;
 }
@@ -404,7 +404,7 @@ html body .practice-workspace .revision-card-source {
   grid-row: 2;
   padding: 22px;
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: var(--r-lg);
   background: var(--practice-tile);
 }
 html body .practice-workspace .revision-card-source .revision-series-choice {
@@ -423,15 +423,15 @@ html
 html body .practice-workspace .revision-resume-callout {
   background: var(--practice-tile);
   border: 1px solid var(--line);
-  border-radius: 21px;
+  border-radius: var(--r-lg);
   margin-bottom: 24px;
 }
 html body .practice-workspace .revision-question-main {
-  border-radius: 22px;
+  border-radius: var(--r-lg);
   background: var(--paper);
 }
 html body .practice-workspace .revision-answer-option {
-  border-radius: 15px;
+  border-radius: var(--r-md);
   background: var(--practice-tile);
 }
 html body .practice-workspace .revision-answer-option.selected {
@@ -439,7 +439,7 @@ html body .practice-workspace .revision-answer-option.selected {
   background: var(--soft);
 }
 html body .practice-workspace .button {
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
 html body .practice-workspace .button.primary {
   background: var(--action) !important;
@@ -479,16 +479,16 @@ html body .practice-workspace :is(button, summary, a):focus-visible {
     grid-template-columns: 20px minmax(0, 1fr);
     gap: 10px;
     padding: 16px;
-    border-radius: 17px;
+    border-radius: var(--r-md);
   }
   .practice-destinations > button > svg:last-child {
     display: none;
   }
   .practice-destinations b {
-    font-size: 11px;
+    font-size: var(--type-xxs);
   }
   .practice-destinations small {
-    font-size: 9px;
+    font-size: var(--type-micro);
     line-height: 1.5;
   }
   html body .practice-workspace .revision-setup-grid {

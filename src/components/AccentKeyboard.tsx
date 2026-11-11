@@ -241,7 +241,7 @@ export default function AccentKeyboard({
       {letters.map((letter) => {
         const character = uppercase ? letter.toLocaleUpperCase("fr") : letter;
         return (
-          <button
+          <SurfaceButton
             key={letter}
             type="button"
             disabled={disabled}
@@ -256,7 +256,7 @@ export default function AccentKeyboard({
             }
           >
             {character}
-          </button>
+          </SurfaceButton>
         );
       })}
       {suggestionsKey && (

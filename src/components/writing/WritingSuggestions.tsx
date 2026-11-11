@@ -19,6 +19,7 @@ import {
   WordIcon,
 } from "@/components/ui/icons";
 import { motionMs } from "@/lib/motion";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import WritingSuggestionOptions from "./WritingSuggestionOptions";
@@ -533,7 +534,7 @@ export default function WritingSuggestions({
                         <span>{categoryLabels[category]}</span>
                       </div>
                     )}
-                    <button
+                    <SurfaceButton
                       id={`${id}-${index}`}
                       role="option"
                       className={s.option}
@@ -565,7 +566,7 @@ export default function WritingSuggestions({
                           Tab
                         </kbd>
                       )}
-                    </button>
+                    </SurfaceButton>
                   </Fragment>
                 );
               })}

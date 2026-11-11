@@ -34,10 +34,10 @@
   gap: 8px;
   justify-self: start;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   padding: 12px 17px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--type-sm);
   cursor: pointer;
 }
 .productionReview > button:disabled {
@@ -47,7 +47,7 @@
 .productionFeedback {
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   display: grid;
   gap: 18px;
   background: var(--paper);
@@ -57,29 +57,29 @@
   align-items: center;
   gap: 9px;
   margin: 0;
-  font-size: 17px;
+  font-size: var(--type-lg);
 }
 .productionFeedback h4 svg {
-  color: #9280d2;
+  color: var(--skill-grammar);
 }
 .productionFeedback p {
-  font-size: 13px;
+  font-size: var(--type-sm);
   line-height: 1.75;
   margin: 5px 0 0;
 }
 .productionFeedback > div > strong {
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 600;
 }
 .productionFeedback blockquote {
   margin: 10px 0;
   padding: 9px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: var(--r-sm);
+  font-size: var(--type-sm);
 }
 .productionFeedback > small {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
   line-height: 1.65;
 }
@@ -88,13 +88,13 @@
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .writingChange > span:first-child {
-  color: #bc5865;
+  color: var(--state-incorrect);
 }
 .writingChange > strong {
-  color: #358b73;
+  color: var(--ink);
 }
 .writingChange > p {
   flex-basis: 100%;
@@ -112,16 +112,16 @@
   gap: 8px;
   min-height: 40px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--paper);
   color: var(--ink);
   padding: 9px 14px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--type-sm);
   cursor: pointer;
   transition:
-    background 0.18s,
-    transform 0.18s;
+    background var(--motion-base),
+    transform var(--motion-base);
 }
 .actions button:hover,
 .active button:hover,
@@ -134,7 +134,7 @@
   transform: scale(0.98);
 }
 .actions span {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   opacity: 0.7;
 }
 .primary {
@@ -149,7 +149,7 @@
   border-radius: var(--r-xl);
   padding: 24px;
   margin-bottom: 24px;
-  animation: appear 0.23s ease-out;
+  animation: appear var(--motion-enter) ease-out;
 }
 .composer {
   display: grid;
@@ -157,7 +157,7 @@
   padding: 30px;
 }
 .composer .sectionHeading h3 {
-  font-size: 27px;
+  font-size: var(--type-3xl);
   letter-spacing: -0.8px;
 }
 .formatChoices {
@@ -172,15 +172,15 @@
   justify-content: space-between;
   flex-wrap: wrap;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--type-xs);
   margin: 0 0 -8px;
 }
 .selectionHint span {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
 }
 .composer .formatTile {
-  --tile-accent: #8a78d7;
+  --tile-accent: var(--skill-grammar);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -189,24 +189,24 @@
   text-align: left;
   gap: 13px;
   padding: 18px;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   min-width: 0;
   background: var(--paper);
   border: 1px solid var(--line);
   transition:
-    background 0.2s,
-    border-color 0.2s,
-    box-shadow 0.2s,
-    transform 0.2s;
+    background var(--motion-base),
+    border-color var(--motion-base),
+    box-shadow var(--motion-base),
+    transform var(--motion-base);
 }
 .formatTile[data-tone="blue"] {
-  --tile-accent: #5487cb;
+  --tile-accent: var(--skill-listening);
 }
 .formatTile[data-tone="amber"] {
-  --tile-accent: #b98a43;
+  --tile-accent: var(--tone-sand);
 }
 .formatTile[data-tone="cyan"] {
-  --tile-accent: #529da7;
+  --tile-accent: var(--skill-reading);
 }
 .composer .formatTile:hover {
   background: color-mix(in srgb, var(--tile-accent) 5%, var(--paper));
@@ -222,7 +222,7 @@
   place-items: center;
   width: 35px;
   height: 35px;
-  border-radius: 11px;
+  border-radius: var(--r-sm);
   color: var(--tile-accent);
   background: color-mix(in srgb, var(--tile-accent) 11%, var(--paper));
 }
@@ -231,20 +231,20 @@
   gap: 5px;
 }
 .tileCopy strong {
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 550;
   letter-spacing: -0.25px;
 }
 .composer .tileCopy small {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   font-weight: 400;
   line-height: 1.5;
 }
 .tilePreview {
   display: block;
   margin-top: auto;
-  border-radius: 8px;
-  font-size: 11px;
+  border-radius: var(--r-xs);
+  font-size: var(--type-xxs);
   letter-spacing: 0.2px;
   color: var(--tile-accent);
   padding: 6px 9px;
@@ -258,7 +258,7 @@
   top: 13px;
   width: 17px;
   height: 17px;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   border: 1px solid var(--line);
   display: grid;
   place-items: center;
@@ -294,13 +294,13 @@
 .mixedTile .tileIcon {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
 }
 .mixedTile .tileCopy {
   flex: 1;
 }
 .mixedTile .tileCopy strong {
-  font-size: 16px;
+  font-size: var(--type-lg);
 }
 .mixedTile .tilePreview {
   margin: 0;
@@ -310,7 +310,7 @@
   background: transparent;
   border: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
   padding: 0;
   min-height: 26px;
   margin-top: -10px;
@@ -320,11 +320,11 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
-  font-size: 13px;
+  font-size: var(--type-sm);
   color: var(--ink);
 }
 .builderLabel svg {
-  color: #9486cf;
+  color: var(--skill-grammar);
 }
 .builderLabel small {
   margin-left: auto;
@@ -341,20 +341,20 @@
   gap: 8px 12px;
   background: var(--paper);
   padding: 14px 10px;
-  border-radius: 15px;
+  border-radius: var(--r-md);
 }
 .rhythms strong {
-  font-size: 21px;
+  font-size: var(--type-2xl);
   font-weight: 500;
   line-height: 1;
 }
 .rhythms small {
   grid-column: 1/-1;
-  font-size: 11px !important;
+  font-size: var(--type-xxs) !important;
 }
 .composer .rhythms button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--grammar) 9%, var(--paper));
-  border-color: #9a8cd2;
+  border-color: var(--skill-grammar);
 }
 .paceGraphic {
   display: flex;
@@ -366,7 +366,7 @@
   display: block;
   width: 4px;
   height: 7px;
-  border-radius: 2px;
+  border-radius: var(--r-xs);
   background: var(--line);
 }
 .paceGraphic i:nth-child(2) {
@@ -379,7 +379,7 @@
   height: 19px;
 }
 .paceGraphic i[data-filled="true"] {
-  background: #9a8cd2;
+  background: var(--skill-grammar);
 }
 .contextSection {
   border-top: 1px solid var(--line);
@@ -394,7 +394,7 @@
   background: transparent;
 }
 .contextToggle > svg:first-child {
-  color: #9486cf;
+  color: var(--skill-grammar);
   flex: none;
 }
 .contextToggle > svg:last-child {
@@ -406,13 +406,13 @@
   gap: 4px;
 }
 .contextToggle small {
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .contextContent {
   display: grid;
   gap: 12px;
   padding-top: 17px;
-  animation: appear 0.2s ease-out;
+  animation: appear var(--motion-base) ease-out;
 }
 .contextPresets {
   display: flex;
@@ -420,18 +420,18 @@
   flex-wrap: wrap;
 }
 .composer .contextPresets button {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   min-height: 34px;
   padding: 7px 10px;
   gap: 6px;
 }
 .composer .contextPresets button[aria-pressed="true"] {
-  color: #9486cf;
+  color: var(--skill-grammar);
   background: color-mix(in srgb, var(--grammar) 8%, var(--paper));
-  border-color: #9a8cd2;
+  border-color: var(--skill-grammar);
 }
 .personalContext input {
-  font-size: 12px !important;
+  font-size: var(--type-xs) !important;
   background: color-mix(in srgb, var(--line) 7%, var(--paper)) !important;
 }
 .quizFilters {
@@ -447,13 +447,13 @@
 }
 .quizFilters button {
   border: 1px solid transparent !important;
-  border-radius: 10px !important;
+  border-radius: var(--r-sm) !important;
   padding: 8px 10px !important;
   min-height: 36px;
-  font-size: 12px !important;
+  font-size: var(--type-xs) !important;
 }
 .quizFilters button[aria-pressed="true"] {
-  color: #9486cf !important;
+  color: var(--skill-grammar) !important;
   background: color-mix(in srgb, var(--grammar) 9%, var(--paper)) !important;
   border-color: color-mix(in srgb, var(--grammar) 30%, var(--line)) !important;
 }
@@ -470,7 +470,7 @@
   .formatTile:not(.mixedTile) .tileIcon {
     width: 26px;
     height: 26px;
-    border-radius: 8px;
+    border-radius: var(--r-xs);
   }
   .formatTile:not(.mixedTile) .tileIcon svg {
     width: 16px;
@@ -500,13 +500,13 @@
     gap: 11px;
   }
   .tileCopy strong {
-    font-size: 13px;
+    font-size: var(--type-sm);
   }
   .composer .tileCopy small {
-    font-size: 10px;
+    font-size: var(--type-micro);
   }
   .tilePreview {
-    font-size: 9px;
+    font-size: var(--type-micro);
     padding: 5px 7px;
   }
   .composer .mixedTile {
@@ -516,19 +516,19 @@
     display: none;
   }
   .mixedTile .tileCopy strong {
-    font-size: 15px;
+    font-size: var(--type-base);
   }
   .rhythms {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .composer .sectionHeading h3 {
-    font-size: 25px;
+    font-size: var(--type-3xl);
   }
   .quizFilters {
     gap: 3px;
   }
   .quizFilters button {
-    font-size: 11px !important;
+    font-size: var(--type-xxs) !important;
     padding: 7px 8px !important;
   }
 }
@@ -547,7 +547,7 @@
 }
 .sectionHeading h3,
 .active h3 {
-  font-size: 19px;
+  font-size: var(--type-xl);
   margin: 0 0 6px;
   letter-spacing: -0.35px;
 }
@@ -558,7 +558,7 @@
 .history small,
 .attemptHistory small,
 .confirm p {
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.6;
   color: var(--muted);
   margin: 0;
@@ -571,7 +571,7 @@
   height: 38px;
   background: color-mix(in srgb, var(--grammar) 10%, var(--paper));
   color: var(--grammar);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
 }
 .formGrid {
   display: grid;
@@ -581,7 +581,7 @@
 .composer label {
   display: grid;
   gap: 9px;
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 550;
 }
 .composer label small {
@@ -595,7 +595,7 @@
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   padding: 12px;
   width: 100%;
   min-width: 0;
@@ -603,7 +603,7 @@
 .composer input:focus,
 .composer select:focus,
 .search input:focus {
-  outline: 2px solid #a59ae1;
+  outline: 2px solid var(--skill-grammar);
   outline-offset: 2px;
 }
 .formFooter {
@@ -632,14 +632,14 @@
   padding: 16px 20px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  font-size: 13px;
+  border-radius: var(--r-md);
+  font-size: var(--type-sm);
   color: var(--ink);
   margin-bottom: 18px;
 }
 .error p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
   margin: 8px 0 0;
 }
 .history .sectionHeading {
@@ -654,7 +654,7 @@
 }
 .search input {
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 .setList {
   display: grid;
@@ -665,7 +665,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   border: 1px solid transparent;
 }
 .selected {
@@ -689,7 +689,7 @@
   font-weight: 550;
 }
 .openSet span {
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -706,13 +706,13 @@
   color: var(--muted);
 }
 .score {
-  font-size: 12px;
+  font-size: var(--type-xs);
   white-space: nowrap;
 }
 .pagination {
   justify-content: center;
   margin-top: 18px;
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
 }
 .composer button:disabled,
@@ -731,7 +731,7 @@
   align-items: center;
   gap: 9px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--type-md);
   list-style: none;
   min-height: 32px;
 }
@@ -742,11 +742,11 @@
   margin-left: auto;
 }
 .attemptHistory summary span {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   color: var(--muted);
 }
 .attemptHistory > p {
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
   line-height: 1.6;
 }
@@ -756,7 +756,7 @@
   gap: 16px;
   padding: 15px 0;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .attemptRow > div {
   flex: 1;
@@ -772,7 +772,7 @@
   text-align: right;
 }
 .danger {
-  color: #ba4354 !important;
+  color: var(--state-incorrect) !important;
 }
 .confirm > div {
   flex: 1;
@@ -782,10 +782,10 @@
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .spin {
-  animation: spin 1s linear infinite;
+  animation: spin var(--motion-spin) linear infinite;
 }
 :global(html[data-theme="dark"]) .composer .formatTile,
 :global(html[data-theme="dark"]) .composer .rhythms button,
@@ -807,8 +807,8 @@
   .composer
   .contextPresets
   button[aria-pressed="true"] {
-  background: color-mix(in srgb, #a89be1 12%, var(--paper)) !important;
-  border-color: #a89be1 !important;
+  background: color-mix(in srgb, var(--skill-grammar) 12%, var(--paper)) !important;
+  border-color: var(--skill-grammar) !important;
 }
 :global(html[data-theme="dark"]) .composer .contextToggle,
 :global(html[data-theme="dark"]) .composer .moreFormats {
@@ -841,7 +841,7 @@
   .history,
   .attemptHistory {
     padding: 17px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
   }
   .sectionHeading {
     flex-wrap: wrap;
@@ -875,13 +875,13 @@
     width: 100%;
   }
   .active h3 {
-    font-size: 17px;
+    font-size: var(--type-lg);
   }
   .actions {
     gap: 8px;
   }
   .actions button {
-    font-size: 12px;
+    font-size: var(--type-xs);
     padding: 9px 11px;
   }
 }
@@ -915,18 +915,18 @@
 }
 .seriesSummary small {
   color: var(--grammar);
-  font-size: 10px;
+  font-size: var(--type-micro);
 }
 .seriesSummary h3 {
   margin: 0;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 600;
   line-height: 1.5;
 }
 .seriesSummary > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .workspace .actions {
   margin: 0;
@@ -934,7 +934,7 @@
   flex-shrink: 0;
 }
 .workspace .actions button[aria-expanded="true"] {
-  border-color: #a799dd;
+  border-color: var(--skill-grammar);
 }
 @media (max-width: 1000px) {
   .workspace {
@@ -957,7 +957,7 @@
   .workspace .actions button {
     justify-content: center;
     padding: 10px;
-    font-size: 11px;
+    font-size: var(--type-xxs);
   }
   .workspace .actions button:last-child {
     grid-column: 1 / -1;

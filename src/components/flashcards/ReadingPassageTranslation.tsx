@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import WritingTranslation from "@/components/writing/WritingTranslation";
 import { ErrorMessage, post } from "@/components/ui";
+import ControlButton from "@/components/ui/ControlButton";
+import { RefreshIcon, iconSize } from "@/components/ui/icons";
 import { useAIProvider } from "@/lib/use-ai-provider";
 
 const translations = new Map<string, Promise<string>>();
@@ -60,13 +62,13 @@ function TranslationBody({
     return (
       <>
         <ErrorMessage message={error} />
-        <button
+        <ControlButton
           type="button"
-          className="button small"
+          icon={<RefreshIcon size={iconSize.md} aria-hidden />}
           onClick={() => setRetry((value) => value + 1)}
         >
           Réessayer
-        </button>
+        </ControlButton>
       </>
     );
   if (!translation) return <p role="status">Préparation de la traduction…</p>;

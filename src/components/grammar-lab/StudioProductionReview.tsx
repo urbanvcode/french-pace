@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, LoaderCircle, CheckCircle2, Lightbulb } from "lucide-react";
+import { AiIcon, HintIcon, LoadingIcon, SelectedIcon } from "@/components/ui/icons";
 import { post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import GrammarUsageText from "@/components/grammar/GrammarUsageText";
 import type { StudioWritingReview } from "@/lib/grammar-lab/studio-writing";
 import e from "./StudioExercises.module.css";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 export default function StudioProductionReview({
   lessonId,
   text,
@@ -63,31 +64,31 @@ export default function StudioProductionReview({
       className={e.productionReview}
       aria-label="Relecture de votre texte"
     >
-      <button
+      <SurfaceButton
         type="button"
         className={e.primary}
         disabled={busy || !ready || text.trim().length < 3}
         onClick={() => void request()}
       >
         {busy ? (
-          <LoaderCircle size={15} className={e.spin} />
+          <LoadingIcon size={15} className={e.spin} />
         ) : (
-          <Sparkles size={15} />
+          <AiIcon size={15} />
         )}{" "}
         {busy
           ? "Relecture en cours…"
           : review
             ? "Relire à nouveau"
             : "Faire relire mon texte"}
-      </button>
+      </SurfaceButton>
       {error && <p role="alert">{error} Votre brouillon reste disponible.</p>}
       {review && (
         <div className={e.productionFeedback} aria-live="polite">
           <h4>
             {review.status === "target_met" ? (
-              <CheckCircle2 size={17} />
+              <SelectedIcon size={17} />
             ) : (
-              <Lightbulb size={17} />
+              <HintIcon size={17} />
             )}
             {
               {

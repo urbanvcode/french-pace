@@ -7,15 +7,15 @@
   place-items: center;
   min-height: 116px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: var(--soft);
 }
 .sentence {
-  font-size: 18px;
+  font-size: var(--type-xl);
   line-height: 2;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--paper);
   overflow-wrap: anywhere;
 }
@@ -29,11 +29,11 @@
   vertical-align: baseline;
   border: 1px solid var(--line);
   border-bottom-width: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
-  font-size: 17px;
+  font-size: var(--type-lg);
 }
 .sentence input:focus {
   outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
@@ -42,15 +42,15 @@
 }
 .sentence input::placeholder {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--type-xs);
 }
 @media (max-width: 500px) {
   .sentence {
     padding: 12px;
-    font-size: 17px;
+    font-size: var(--type-lg);
   }
   .sentence input {
     width: 115px;
-    font-size: 15px;
+    font-size: var(--type-base);
   }
 }

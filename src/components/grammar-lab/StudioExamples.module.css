@@ -9,7 +9,7 @@
   gap: 20px;
 }
 .examples > header p {
-  font-size: 14px;
+  font-size: var(--type-md);
   line-height: 1.7;
   color: var(--muted);
   margin: 0;
@@ -21,11 +21,11 @@
   background: var(--paper);
   color: var(--grammar);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   min-height: 40px;
   padding: 9px 12px;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--type-xxs);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -42,10 +42,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 25px;
   border: 1px solid var(--line);
-  border-radius: 21px;
+  border-radius: var(--r-lg);
   padding: 24px;
   background: var(--paper);
-  animation: appear 0.25s ease-out;
+  animation: appear var(--motion-enter) ease-out;
 }
 .exampleMain {
   min-width: 0;
@@ -55,7 +55,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: var(--type-xxs);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -63,17 +63,17 @@
   display: grid;
   place-items: center;
   flex: none;
-  font-size: 10px;
+  font-size: var(--type-micro);
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   color: var(--grammar);
-  background: color-mix(in srgb, #9280d2 9%, var(--paper));
+  background: color-mix(in srgb, var(--skill-grammar) 9%, var(--paper));
   font-style: normal;
 }
 .sentence {
   margin-top: 18px;
-  font-size: 20px;
+  font-size: var(--type-xl);
   line-height: 1.8;
   letter-spacing: -0.2px;
 }
@@ -96,7 +96,7 @@
   grid-template-columns: minmax(75px, 0.6fr) 14px minmax(0, 1.2fr);
   gap: 5px 12px;
   padding: 11px 13px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--line) 6%, var(--paper));
 }
 .role {
@@ -112,11 +112,11 @@
   height: 5px;
   width: 5px;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: var(--part-colour);
 }
 .part > strong {
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 550;
   color: var(--part-colour);
   line-height: 1.7;
@@ -126,30 +126,30 @@
   color: var(--muted);
 }
 .part > p {
-  font-size: 11px;
+  font-size: var(--type-xxs);
   line-height: 1.7;
   margin: 0;
   color: var(--muted);
 }
 .error {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   padding: 14px;
-  font-size: 12px;
+  font-size: var(--type-xs);
   line-height: 1.7;
 }
 .error small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--type-xxs);
 }
 .status {
-  font-size: 12px;
+  font-size: var(--type-xs);
   color: var(--muted);
   margin: 0;
 }
 .spin {
-  animation: spin 1s linear infinite;
+  animation: spin var(--motion-spin) linear infinite;
 }
 :global(html[data-theme="dark"]) .examples > header > button.refreshButton {
   background: var(--paper) !important;
@@ -163,7 +163,7 @@
     padding: 19px;
   }
   .sentence {
-    font-size: 18px;
+    font-size: var(--type-xl);
   }
   .examples > header {
     align-items: flex-start;

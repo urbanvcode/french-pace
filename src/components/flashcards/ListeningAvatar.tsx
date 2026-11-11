@@ -27,24 +27,8 @@ export default function ListeningAvatar({
   const hash = appearanceHash(seed);
   const pick = (salt: number, count: number) =>
     ((Math.imul(hash ^ salt, 2246822519) >>> 0) >>> 3) % count;
-  const skin = [
-    "#f3d6bf",
-    "#e8bb98",
-    "#d5a27b",
-    "#b97e58",
-    "#935e41",
-    "#714833",
-    "#eac7ae",
-  ][pick(11, 7)];
-  const hair = [
-    "#342b2b",
-    "#594235",
-    "#92633f",
-    "#c38b4f",
-    "#d6bc83",
-    "#9c543e",
-    "#8d929d",
-  ][pick(29, 7)];
+  const skin = `var(--avatar-skin-${pick(11, 7) + 1})`;
+  const hair = `var(--avatar-hair-${pick(29, 7) + 1})`;
   const shape = pick(47, 3);
   const hairStyle =
     gender === "female"
@@ -82,64 +66,64 @@ export default function ListeningAvatar({
     >
       <circle cx="50" cy="50" r="48" fill="currentColor" opacity=".1" />
       {[1, 6, 7, 8].includes(hairStyle) && (
-        <path d="M26 40h48v33H26z" fill={hair} />
+        <path d="M26 40h48v33H26z" style={{ fill: hair }} />
       )}
-      {hairStyle === 5 && <circle cx="55" cy="13" r="12" fill={hair} />}
+      {hairStyle === 5 && <circle cx="55" cy="13" r="12" style={{ fill: hair }} />}
       <path
         d="M19 95c1-23 13-34 31-34s30 11 31 34"
         fill="currentColor"
         opacity=".85"
       />
-      <path d="M43 58h14v10c-4 5-10 5-14 0z" fill={skin} />
+      <path d="M43 58h14v10c-4 5-10 5-14 0z" style={{ fill: skin }} />
       {outfit === "presenter" ? (
         <>
-          <path d="m37 65 13 6 13-6-5 30H42z" fill="#eeeef4" />
-          <path d="m37 65 9 30H28l-4-12zm26 0 13 18-4 12H54z" fill="#34394e" />
+          <path d="m37 65 13 6 13-6-5 30H42z" style={{ fill: "var(--avatar-shirt)" }} />
+          <path d="m37 65 9 30H28l-4-12zm26 0 13 18-4 12H54z" style={{ fill: "var(--avatar-suit)" }} />
           <path
             d="m37 65-4 13 9 2-4 5 8 10m17-30 4 13-9 2 4 5-8 10"
             fill="none"
-            stroke="#6f7590"
+            style={{ stroke: "var(--avatar-lapel)" }}
             strokeWidth="1"
           />
           {gender === "male" && (
-            <path d="m47 73 3-2 3 2-2 5 3 17h-8l3-17z" fill="#8d82b5" />
+            <path d="m47 73 3-2 3 2-2 5 3 17h-8l3-17z" style={{ fill: "var(--avatar-tie)" }} />
           )}
-          <circle cx="63" cy="79" r="1.4" fill="#bac0d0" />
+          <circle cx="63" cy="79" r="1.4" style={{ fill: "var(--avatar-pin)" }} />
         </>
       ) : pick(107, 3) === 0 ? (
         <>
-          <path d="m37 65 13 9 13-9-5 15-8-6-8 6z" fill="#fff" opacity=".85" />
-          <path d="M50 75v20" stroke="#fff" opacity=".35" strokeWidth="2" />
+          <path d="m37 65 13 9 13-9-5 15-8-6-8 6z" style={{ fill: "var(--avatar-highlight)" }} opacity=".85" />
+          <path d="M50 75v20" style={{ stroke: "var(--avatar-highlight)" }} opacity=".35" strokeWidth="2" />
         </>
       ) : pick(107, 3) === 1 ? (
         <path
           d="M24 84h52M22 91h56"
-          stroke="#fff"
+          style={{ stroke: "var(--avatar-highlight)" }}
           opacity=".35"
           strokeWidth="3"
         />
       ) : (
         <path
           d="M37 65q13 15 26 0"
-          stroke="#fff"
+          style={{ stroke: "var(--avatar-highlight)" }}
           opacity=".45"
           strokeWidth="3"
           fill="none"
         />
       )}
-      <circle cx="29" cy="43" r="4" fill={skin} />
-      <circle cx="71" cy="43" r="4" fill={skin} />
+      <circle cx="29" cy="43" r="4" style={{ fill: skin }} />
+      <circle cx="71" cy="43" r="4" style={{ fill: skin }} />
       <ellipse
         cx="50"
         cy="41"
         rx={shape === 0 ? 22 : 20}
         ry={shape === 2 ? 27 : 25}
-        fill={skin}
+        style={{ fill: skin }}
       />
-      <path d={hairPaths[hairStyle]} fill={hair} />
+      <path d={hairPaths[hairStyle]} style={{ fill: hair }} />
       <g className={small ? undefined : s.avatarEyes}>
-        <circle cx="42" cy="43" r="1.8" fill="#302b29" />
-        <circle cx="58" cy="43" r="1.8" fill="#302b29" />
+        <circle cx="42" cy="43" r="1.8" style={{ fill: "var(--avatar-eye)" }} />
+        <circle cx="58" cy="43" r="1.8" style={{ fill: "var(--avatar-eye)" }} />
       </g>
       <path
         d={
@@ -149,20 +133,20 @@ export default function ListeningAvatar({
               ? "M37 34l9 3m8 0 9-3"
               : "M37 35q5-2 9 0m8 0q5-2 9 0"
         }
-        stroke={hair}
+        style={{ stroke: hair }}
         strokeWidth="1.4"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="m50 44-2 6h3"
-        stroke="#8b584b"
+        style={{ stroke: "var(--avatar-nose)" }}
         strokeWidth="1"
         opacity=".35"
         fill="none"
       />
       {freckles && (
-        <g fill="#8c5141" opacity=".4">
+        <g style={{ fill: "var(--avatar-freckle)" }} opacity=".4">
           <circle cx="35" cy="49" r=".8" />
           <circle cx="39" cy="50" r=".7" />
           <circle cx="62" cy="50" r=".7" />
@@ -172,7 +156,7 @@ export default function ListeningAvatar({
       {beard && (
         <path
           d="M33 49q17 27 34 0l-2 12q-15 17-30 0z"
-          fill={hair}
+          style={{ fill: hair }}
           opacity=".7"
         />
       )}
@@ -184,16 +168,16 @@ export default function ListeningAvatar({
             : "M43 54q7 6 14 0"
         }
         fill="none"
-        stroke="#854f45"
+        style={{ stroke: "var(--avatar-lip)" }}
         strokeWidth="2"
         strokeLinecap="round"
       />
       <g className={s.avatarSpeechMouth}>
-        <ellipse cx="50" cy="56" rx="5.5" ry="5" fill="#713f3b" />
-        <ellipse cx="50" cy="59" rx="3" ry="1.4" fill="#db8b87" />
+        <ellipse cx="50" cy="56" rx="5.5" ry="5" style={{ fill: "var(--avatar-mouth)" }} />
+        <ellipse cx="50" cy="59" rx="3" ry="1.4" style={{ fill: "var(--avatar-tongue)" }} />
       </g>
       {glasses && (
-        <g fill="none" stroke={hair} strokeWidth="1.6">
+        <g fill="none" style={{ stroke: hair }} strokeWidth="1.6">
           <rect x="33" y="38" width="15" height="11" rx="4" />
           <rect x="52" y="38" width="15" height="11" rx="4" />
           <path d="M48 42h4m-23-1 4 1m34 0 4-1" />

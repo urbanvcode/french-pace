@@ -1,20 +1,7 @@
 "use client";
 import { useState, type CSSProperties } from "react";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowRightLeft,
-  BookOpen,
-  GitBranch,
-  Layers3,
-  Link2,
-  ListOrdered,
-  MessageCircleQuestion,
-  RefreshCw,
-  Send,
-  Table2,
-  X,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowRightLeft, BookOpen, GitBranch, Layers3, Link2, ListOrdered, MessageCircleQuestion, Send, Table2 } from "lucide-react";
+import { CloseIcon, RefreshIcon } from "@/components/ui/icons";
 import type { LabBlock, LabPlan } from "@/lib/grammar-lab/schema";
 import { hasRenewableExamples } from "@/lib/grammar-lab/schema";
 import Sentence, { LabText, ConceptTag, conceptColour } from "./LabSentence";
@@ -23,6 +10,7 @@ import QuotedText from "@/components/ui/QuotedText";
 import { post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import s from "./GrammarLab.module.css";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 
 const icons = {
   explanation: BookOpen,
@@ -94,7 +82,7 @@ export default function LabBlockView({
             aria-expanded={asking}
             onClick={() => setAsking(!asking)}
           >
-            {asking ? <X size={16} /> : <MessageCircleQuestion size={16} />}
+            {asking ? <CloseIcon size={16} /> : <MessageCircleQuestion size={16} />}
           </TooltipButton>
           {onRenew && hasRenewableExamples(block) && (
             <TooltipButton
@@ -102,7 +90,7 @@ export default function LabBlockView({
               aria-label="Renouveler ces exemples"
               onClick={() => onRenew(block.id)}
             >
-              <RefreshCw size={15} />
+              <RefreshIcon size={15} />
             </TooltipButton>
           )}
         </div>
@@ -393,13 +381,14 @@ export default function LabBlockView({
               placeholder="Par exemple : pourquoi cette forme ici ?"
               required
             />
-            <button
+            <SurfaceButton
+              type="submit"
               className={s.primary}
               disabled={!ready || busy || question.trim().length < 2}
             >
               <Send size={16} />
               {busy ? "Réflexion…" : "Demander"}
-            </button>
+            </SurfaceButton>
           </div>
           {error && (
             <p role="alert" className={s.error}>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Dice5, Search, Sparkles } from "lucide-react";
+import { Dice5, Search } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { AiIcon, ThemeIcon } from "@/components/ui/icons";
 
 import { ALL_PRESET_TOPICS, TOPIC_CATEGORIES } from "@/lib/topic-catalog";
 export { ALL_PRESET_TOPICS, TOPIC_CATEGORIES } from "@/lib/topic-catalog";
@@ -58,7 +60,7 @@ export default function TopicPicker({
             }}
           />
           <span>
-            <Sparkles size={18} />
+            <AiIcon size={18} />
             <span>
               <b>Choisir un thème · facultatif</b>
               <small>
@@ -73,10 +75,10 @@ export default function TopicPicker({
         <>
           <div className="row between topic-picker-header">
             <div className="row align-center gap-sm">
-              <Sparkles size={16} className="text-accent" />
+              <ThemeIcon size={16} className="text-accent" />
               <b>Thème d’apprentissage</b>
             </div>
-            <button
+            <SurfaceButton
               type="button"
               className="topic-random"
               onClick={random}
@@ -84,11 +86,11 @@ export default function TopicPicker({
             >
               <Dice5 size={14} />
               Surprenez-moi
-            </button>
+            </SurfaceButton>
           </div>
 
           <div className="topic-category-nav">
-            <button
+            <SurfaceButton
               type="button"
               className={category === "all" ? "active" : ""}
               onClick={() => {
@@ -96,9 +98,9 @@ export default function TopicPicker({
               }}
             >
               Tous ({ALL_PRESET_TOPICS.length})
-            </button>
+            </SurfaceButton>
             {TOPIC_CATEGORIES.map((c) => (
-              <button
+              <SurfaceButton
                 type="button"
                 key={c.id}
                 className={category === c.id ? "active" : ""}
@@ -107,7 +109,7 @@ export default function TopicPicker({
                 }}
               >
                 {c.label}
-              </button>
+              </SurfaceButton>
             ))}
           </div>
 
@@ -122,28 +124,28 @@ export default function TopicPicker({
                 placeholder="Filtrer les thèmes (ex. santé, travail, voyage…)"
               />
               {search && (
-                <button
+                <SurfaceButton
                   type="button"
                   className="topic-search-clear"
                   onClick={() => setSearch("")}
                   aria-label="Effacer la recherche"
                 >
                   ×
-                </button>
+                </SurfaceButton>
               )}
             </div>
           </div>
 
           <div className="topic-chips">
             {filteredTopics.map((topic) => (
-              <button
+              <SurfaceButton
                 type="button"
                 key={topic}
                 className={value === topic ? "active" : ""}
                 onClick={() => onChange(topic)}
               >
                 {topic}
-              </button>
+              </SurfaceButton>
             ))}
             {filteredTopics.length === 0 && (
               <span className="small muted">

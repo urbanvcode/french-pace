@@ -39,6 +39,7 @@ import Sentence, { ConceptTag } from "./LabSentence";
 import LabCheckCard, { type LabFeedback, type LabResponse } from "./LabCheck";
 import LabPractice from "./LabPractice";
 import s from "./GrammarLab.module.css";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 type ReaderRecord = Omit<LabRecord, "lesson"> & { lesson: PublicLabLesson };
 type Revision = { id: string; number: number; createdAt: string };
 export default function LabReader({
@@ -464,7 +465,7 @@ export default function LabReader({
           <aside className={`${s.outline} material-panel`}>
             <nav aria-label="Étapes de la leçon">
               {core.map((step, i) => (
-                <button
+                <SurfaceButton
                   key={step.id}
                   aria-current={
                     mode === "guided" && active === step.id ? "step" : undefined
@@ -474,7 +475,7 @@ export default function LabReader({
                 >
                   <span>{String(i + 1).padStart(2, "0")}</span>
                   <span>{step.title}</span>
-                </button>
+                </SurfaceButton>
               ))}
             </nav>
             {plan.prerequisites.length > 0 && (
@@ -500,7 +501,7 @@ export default function LabReader({
               <div className={s.detailLinks}>
                 <small>Aller plus loin</small>
                 {details.map((step) => (
-                  <button
+                  <SurfaceButton
                     key={step.id}
                     aria-current={active === step.id ? "step" : undefined}
                     disabled={!progressReady}
@@ -509,7 +510,7 @@ export default function LabReader({
                     <HintIcon size={iconSize.sm} aria-hidden="true" />
                     {step.title}
                     <NextIcon size={iconSize.sm} aria-hidden="true" />
-                  </button>
+                  </SurfaceButton>
                 ))}
               </div>
             )}

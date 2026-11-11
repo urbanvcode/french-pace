@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { ArrowDownUp, ArrowDown, ArrowUp, Star, X, Bookmark, Clock3, CircleCheck, AlertTriangle, Trash2, FolderPlus, FolderMinus, Gauge, Feather, Dumbbell } from "lucide-react";
+import { ArrowDownUp, ArrowDown, ArrowUp, Star, Bookmark, FolderPlus, FolderMinus, Gauge, Feather, Dumbbell } from "lucide-react";
+import { CloseIcon, DeleteIcon, learningStatusIcons } from "@/components/ui/icons";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import TooltipButton from "@/components/ui/TooltipButton";
 import DictionaryActionMenu from "./DictionaryActionMenu";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -13,10 +15,10 @@ import s from "./DictionaryCollection.module.css";
 
 export type DictionaryRow = CollectionWord & { createdAt: string };
 const statuses = {
-  to_learn: { label: "À apprendre", icon: Bookmark },
-  learning: { label: "En cours", icon: Clock3 },
-  mastered: { label: "Acquis", icon: CircleCheck },
-  review: { label: "À réviser", icon: AlertTriangle },
+  to_learn: { label: "À apprendre", icon: learningStatusIcons.to_learn },
+  learning: { label: "En cours", icon: learningStatusIcons.learning },
+  mastered: { label: "Acquis", icon: learningStatusIcons.mastered },
+  review: { label: "À réviser", icon: learningStatusIcons.review },
 };
 const columns: { key: VocabularySortColumn; label: string }[] = [
   { key: "french", label: "Mot" }, { key: "english", label: "Sens anglais" },
@@ -72,9 +74,9 @@ export default function DictionaryTable({ rows, matchingIds, sortBy, direction, 
   return <section className={s.tableSection} aria-label="Liste des fiches">
     {!!selected.size && <div className={s.bulkBar} aria-label="Actions sur les fiches sélectionnées">
       <strong>{selected.size} sélectionnée{selected.size > 1 ? "s" : ""}</strong>
-      {selected.size < matchingIds.length && <button className={s.textAction} disabled={busy} onClick={() => setSelected(new Set(matchingIds))}>Tous les résultats ({matchingIds.length})</button>}
+      {selected.size < matchingIds.length && <SurfaceButton className={s.textAction} disabled={busy} onClick={() => setSelected(new Set(matchingIds))}>Tous les résultats ({matchingIds.length})</SurfaceButton>}
       <TooltipButton tooltip="Ajouter aux favoris" aria-label="Ajouter la sélection aux favoris" className={s.iconButton} disabled={busy} onClick={() => void apply({ action: "favorite", favorite: true })}><Star size={16} /></TooltipButton>
-      <TooltipButton tooltip="Retirer des favoris" aria-label="Retirer la sélection des favoris" className={s.iconButton} disabled={busy} onClick={() => void apply({ action: "favorite", favorite: false })}><Star size={16} /><X size={10} className={s.smallOverlay} /></TooltipButton>
+      <TooltipButton tooltip="Retirer des favoris" aria-label="Retirer la sélection des favoris" className={s.iconButton} disabled={busy} onClick={() => void apply({ action: "favorite", favorite: false })}><Star size={16} /><CloseIcon size={10} className={s.smallOverlay} /></TooltipButton>
       <DictionaryActionMenu label="Progression" icon={<Bookmark size={14} />} disabled={busy} onChoose={(status) => void apply({ action: "status", status })}
         options={Object.entries(statuses).map(([value, item]) => { const Icon = item.icon; return { value, label: item.label, icon: <Icon size={14} /> }; })} />
       <DictionaryActionMenu label="Difficulté" icon={<Gauge size={14} />} disabled={busy} onChoose={(difficulty) => void apply({ action: "difficulty", difficulty })}
@@ -82,8 +84,8 @@ export default function DictionaryTable({ rows, matchingIds, sortBy, direction, 
       {!!lists.length && <DictionaryActionMenu label="Ajouter à une liste" icon={<FolderPlus size={14} />} disabled={busy}
         options={lists.map((list) => ({ value: list.id, label: list.name }))} onChoose={(listId) => void apply({ action: "list", listId, inList: true })} />}
       {activeListId && <TooltipButton tooltip="Retirer de cette liste" aria-label="Retirer la sélection de cette liste" className={s.iconButton} disabled={busy} onClick={() => void apply({ action: "list", listId: activeListId, inList: false })}><FolderMinus size={17} /></TooltipButton>}
-      <TooltipButton tooltip="Retirer de ma collection" aria-label="Retirer la sélection de ma collection" className={`${s.iconButton} ${s.danger}`} disabled={busy} onClick={() => void apply({ action: "remove" })}><Trash2 size={16} /></TooltipButton>
-      <TooltipButton tooltip="Effacer la sélection" aria-label="Effacer la sélection" className={s.iconButton} onClick={() => setSelected(new Set())}><X size={16} /></TooltipButton>
+      <TooltipButton tooltip="Retirer de ma collection" aria-label="Retirer la sélection de ma collection" className={`${s.iconButton} ${s.danger}`} disabled={busy} onClick={() => void apply({ action: "remove" })}><DeleteIcon size={16} /></TooltipButton>
+      <TooltipButton tooltip="Effacer la sélection" aria-label="Effacer la sélection" className={s.iconButton} onClick={() => setSelected(new Set())}><CloseIcon size={16} /></TooltipButton>
     </div>}
     <ErrorMessage message={error} />
     {message && <p className={s.feedback} role="status">{message}</p>}
@@ -94,9 +96,9 @@ export default function DictionaryTable({ rows, matchingIds, sortBy, direction, 
             const next = new Set(current); rows.forEach((row) => { if (allPage) next.delete(row.id); else next.add(row.id); }); return next;
           })} /></th>
           {columns.map((column) => <th key={column.key} aria-sort={column.key === sortBy ? direction === "asc" ? "ascending" : "descending" : "none"}>
-            <button disabled={pending || busy} onClick={() => sort(column.key)} aria-label={`Trier par ${column.label}`}>
+            <SurfaceButton disabled={pending || busy} onClick={() => sort(column.key)} aria-label={`Trier par ${column.label}`}>
               {column.label}{column.key === sortBy ? direction === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} /> : <ArrowDownUp size={13} />}
-            </button>
+            </SurfaceButton>
           </th>)}
         </tr></thead>
         <tbody>{rows.map((row) => {

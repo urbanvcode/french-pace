@@ -8,6 +8,7 @@ import GrammarUsageText from "@/components/grammar/GrammarUsageText";
 import GrammarConjugationTable from "@/components/grammar/GrammarConjugationTable";
 import GrammarLessonText from "@/components/grammar/GrammarLessonText";
 import Link from "next/link";
+import PageWash from "@/components/ui/PageWash";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -25,15 +26,20 @@ import {
   lessonExampleHighlights,
 } from "@/lib/grammar-highlights";
 import {
-  AlertTriangle,
   ArrowLeftRight,
-  BrainCircuit,
   CircleHelp,
   ListChecks,
   Table2,
   Target,
 } from "lucide-react";
-import { AiIcon, BackIcon, CorrectIcon, DurationIcon } from "@/components/ui/icons";
+import {
+  AiIcon,
+  BackIcon,
+  CorrectIcon,
+  DurationIcon,
+  RuleIcon,
+  WarningIcon,
+} from "@/components/ui/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -222,482 +228,490 @@ export default async function GrammarLesson({
   );
 
   return (
-    <div
-      className={`grammar-v3-page ${studio.studio}`}
-      data-lesson-type={unit.lessonType}
-    >
-      <GrammarViewTracker lessonId={id} />
-      <OldLessonNotice id={id} title={unit.titleFrench} level={unit.level} />
-      <Link
-        href="/grammar"
-        className="grammar-v3-back app-tooltip-trigger"
-        aria-label="Toutes les leçons"
-        data-tooltip="Toutes les leçons"
+    <>
+      <PageWash skill="grammar" />
+      <div
+        className={`grammar-v3-page ${studio.studio}`}
+        data-lesson-type={unit.lessonType}
       >
-        <BackIcon size={19} />
-      </Link>
+        <GrammarViewTracker lessonId={id} />
+        <OldLessonNotice id={id} title={unit.titleFrench} level={unit.level} />
+        <Link
+          href="/grammar"
+          className="grammar-v3-back app-tooltip-trigger"
+          aria-label="Toutes les leçons"
+          data-tooltip="Toutes les leçons"
+        >
+          <BackIcon size={19} />
+        </Link>
 
-      <header className="grammar-v3-hero">
-        <div className="grammar-v3-hero-topline">
-          <span className="grammar-v3-level-pill">{unit.level}</span>
-          <span className="grammar-v3-ai-pill">
-            <span className="grammar-ai-icon">
-              <AiIcon size={13} />
-            </span>
-            Leçon générée par l’IA
-          </span>
-          {unit.tags
-            .filter((tag) => tag.toLowerCase() !== unit.level.toLowerCase())
-            .map((tag) => (
-              <span className="grammar-v3-tag" key={tag}>
-                {tag}
+        <header className="grammar-v3-hero">
+          <div className="grammar-v3-hero-topline">
+            <span className="grammar-v3-level-pill">{unit.level}</span>
+            <span className="grammar-v3-ai-pill">
+              <span className="grammar-ai-icon">
+                <AiIcon size={13} />
               </span>
-            ))}
-        </div>
-        <h1>
-          <GrammarInteractiveText
-            text={unit.titleFrench}
-            className="grammar-heading-text"
-          />
-        </h1>
-        <p className="grammar-v3-summary">
-          <GrammarInteractiveText
-            text={unit.summaryFrench}
-            className="grammar-heading-text"
-          />
-        </p>
-        <div className="grammar-v3-objective-strip">
-          <span>
-            <Target size={17} />
-          </span>
-          <div>
-            <small>OBJECTIF DE LA LEÇON</small>
-            <GrammarInteractiveText text={unit.objectiveFrench} />
+              Leçon générée par l’IA
+            </span>
+            {unit.tags
+              .filter((tag) => tag.toLowerCase() !== unit.level.toLowerCase())
+              .map((tag) => (
+                <span className="grammar-v3-tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
           </div>
-        </div>
-        <TranslationPopover>
-          <p lang="en">{unit.summaryEnglish}</p>
-        </TranslationPopover>
-      </header>
-
-      <GrammarLessonView
-        available={[
-          "regle",
-          ...(unit.formationSteps.length || unit.constructionSteps.length
-            ? ["construction"]
-            : []),
-          ...(unit.conjugationTables.length || unit.conjugation.length
-            ? ["formes"]
-            : []),
-          ...(unit.uses.length ? ["usages"] : []),
-          ...(unit.contrast.length ? ["comparaisons"] : []),
-          "exemples",
-          ...(unit.commonMistakes.length || unit.pitfalls.length
-            ? ["erreurs"]
-            : []),
-          ...(unit.signalWords.length || unit.memoryTips.length
-            ? ["reperes"]
-            : []),
-          "exercices",
-        ]}
-      >
-        <section className="grammar-v3-card grammar-v3-rule" id="regle">
-          <SectionHeading
-            icon={<BrainCircuit size={18} />}
-            eyebrow="COMPRENDRE"
-            title="La règle"
-            lessonId={id}
-            level={unit.level}
-            context={JSON.stringify({
-              règle: unit.ruleFrench,
-              formule: unit.formula,
-            })}
-            translation={<GrammarLessonText text={unit.ruleEnglish} english />}
-          />
-          <div className="grammar-v3-rule-copy">
-            <GrammarLessonText text={unit.ruleFrench} />
+          <h1>
+            <GrammarInteractiveText
+              text={unit.titleFrench}
+              className="grammar-heading-text"
+            />
+          </h1>
+          <p className="grammar-v3-summary">
+            <GrammarInteractiveText
+              text={unit.summaryFrench}
+              className="grammar-heading-text"
+            />
+          </p>
+          <div className="grammar-v3-objective-strip">
+            <span>
+              <Target size={17} />
+            </span>
+            <div>
+              <small>OBJECTIF DE LA LEÇON</small>
+              <GrammarInteractiveText text={unit.objectiveFrench} />
+            </div>
           </div>
-          {(unit.formula || unit.formulaPatterns.length > 0) && (
-            <div className="grammar-v3-formula grammar-lesson-formula">
-              <div>
-                {unit.formulaPatterns.length ? (
-                  <>
-                    <div className={studio.contentLabel}>
-                      La phrase et ses composants
-                    </div>
-                    <GrammarLessonText
-                      text={unit.formula}
-                      formula
-                      patterns={unit.formulaPatterns}
-                    />
-                  </>
-                ) : (
-                  <GrammarLessonText text={unit.formula} formula />
-                )}
-              </div>
-            </div>
-          )}
-        </section>
+          <TranslationPopover>
+            <p lang="en">{unit.summaryEnglish}</p>
+          </TranslationPopover>
+        </header>
 
-        {(unit.formationSteps.length > 0 ||
-          unit.constructionSteps.length > 0) && (
-          <section className="grammar-v3-card" id="construction">
+        <GrammarLessonView
+          available={[
+            "regle",
+            ...(unit.formationSteps.length || unit.constructionSteps.length
+              ? ["construction"]
+              : []),
+            ...(unit.conjugationTables.length || unit.conjugation.length
+              ? ["formes"]
+              : []),
+            ...(unit.uses.length ? ["usages"] : []),
+            ...(unit.contrast.length ? ["comparaisons"] : []),
+            "exemples",
+            ...(unit.commonMistakes.length || unit.pitfalls.length
+              ? ["erreurs"]
+              : []),
+            ...(unit.signalWords.length || unit.memoryTips.length
+              ? ["reperes"]
+              : []),
+            "exercices",
+          ]}
+        >
+          <section className="grammar-v3-card grammar-v3-rule" id="regle">
             <SectionHeading
-              icon={<ListChecks size={18} />}
-              eyebrow="CONSTRUIRE"
-              title="Former la structure pas à pas"
-              lessonId={id}
-              level={unit.level}
-              context={JSON.stringify(
-                unit.constructionSteps.length
-                  ? unit.constructionSteps
-                  : unit.formationSteps,
-              )}
-            />
-            <ol
-              className={studio.constructionList}
-              aria-label="Les étapes de construction"
-            >
-              {(unit.constructionSteps.length
-                ? unit.constructionSteps
-                : unit.formationSteps.map((instruction) => ({
-                    title: "",
-                    instruction,
-                    example: "",
-                    highlights: [],
-                  }))
-              ).map((step, index) => (
-                <li className={studio.constructionStep} key={index}>
-                  <span className={studio.stepNumber} aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="grammar-v3-step-copy">
-                    {step.title && (
-                      <h3>
-                        <GrammarInteractiveText
-                          text={step.title}
-                          className="grammar-heading-text"
-                        />
-                      </h3>
-                    )}
-                    <GrammarReadableText text={step.instruction} />
-                    {step.example && (
-                      <blockquote>
-                        <span className="grammar-example-caption">Exemple</span>
-                        <GrammarUsageText
-                          text={step.example}
-                          highlights={lessonExampleHighlights(
-                            unit,
-                            step.example,
-                            step.highlights,
-                          )}
-                        />
-                      </blockquote>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {unit.conjugationTables.length > 0 && (
-          <section className="grammar-v3-card" id="formes">
-            <SectionHeading
-              icon={<Table2 size={18} />}
-              eyebrow="OBSERVER LES FORMES"
-              title="Conjugaison"
-              lessonId={id}
-              level={unit.level}
-              context={JSON.stringify(unit.conjugationTables)}
-            />
-            <div className="grammar-v3-tables">
-              {unit.conjugationTables.map((table, index) => (
-                <GrammarConjugationTable
-                  table={table}
-                  key={`${table.title}-${index}`}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-        {unit.conjugationTables.length === 0 && unit.conjugation.length > 0 && (
-          <section className="grammar-v3-card" id="formes">
-            <SectionHeading
-              icon={<Table2 size={18} />}
-              eyebrow="OBSERVER LES FORMES"
-              title="Les formes à connaître"
-              lessonId={id}
-              level={unit.level}
-              context={JSON.stringify(unit.conjugation)}
-            />
-            <div className="grammar-v3-conjugation-table">
-              <div className={studio.formsLabels}>
-                <span>Repère</span>
-                <span>Forme à retenir</span>
-              </div>
-              {unit.conjugation.map((row, index) => (
-                <div key={`${row.subject}-${index}`}>
-                  <span>{row.subject}</span>
-                  <strong>{row.form}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {unit.uses.length > 0 && (
-          <section className="grammar-v3-card" id="usages">
-            <SectionHeading
-              icon={<CircleHelp size={18} />}
-              eyebrow="CHOISIR LE BON USAGE"
-              title="Quand employer cette structure"
-              lessonId={id}
-              level={unit.level}
-              context={JSON.stringify(unit.uses)}
-            />
-            <div className={studio.usageGuide}>
-              {unit.uses.map((use, index) => (
-                <article className={studio.usageRow} key={index}>
-                  <h3>
-                    <GrammarInteractiveText
-                      text={use.label}
-                      className="grammar-heading-text"
-                    />
-                  </h3>
-                  <div className={studio.usageBody}>
-                    <GrammarReadableText
-                      text={use.explanation}
-                      highlights={[
-                        ...lessonExampleHighlights(unit, use.example),
-                        ...use.highlights,
-                      ]}
-                    />
-                    {use.example && (
-                      <blockquote className={studio.usageExample}>
-                        <span className={studio.usageExampleLabel}>
-                          Exemple
-                        </span>
-                        <GrammarUsageText
-                          text={use.example}
-                          highlights={[
-                            ...lessonExampleHighlights(unit, use.example),
-                            ...use.highlights,
-                          ]}
-                        />
-                      </blockquote>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {unit.contrast.length > 0 && (
-          <section className="grammar-v3-card" id="comparaisons">
-            <SectionHeading
-              icon={<ArrowLeftRight size={18} />}
-              eyebrow="FAIRE LA DIFFÉRENCE"
-              title="À ne pas confondre"
-              lessonId={id}
-              level={unit.level}
-              context={JSON.stringify(unit.contrast)}
-            />
-            <div className="grammar-v3-contrast-grid">
-              {unit.contrast.map((item, index) => (
-                <article
-                  key={`${index}-${item.label}`}
-                  className={studio.comparisonCard}
-                >
-                  <h3>
-                    <GrammarInteractiveText
-                      text={item.label}
-                      className="grammar-heading-text"
-                    />
-                  </h3>
-                  <GrammarReadableText text={item.explanation} />
-                  <div className="grammar-comparison-examples">
-                    {item.example
-                      .split(/\s+(?:vs\.?|\/)\s+/i)
-                      .map((phrase, n) => (
-                        <blockquote key={n}>
-                          <span className="grammar-example-caption">
-                            <ArrowLeftRight size={13} />
-                            {item.label.split(/\s+(?:vs\.?|ou|\/)\s+/i)[n] ||
-                              `Exemple ${n + 1}`}
-                          </span>
-                          <GrammarUsageText
-                            text={phrase}
-                            highlights={lessonExampleHighlights(
-                              unit,
-                              phrase,
-                              item.highlights,
-                            )}
-                          />
-                        </blockquote>
-                      ))}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <GrammarExamplesSection
-          lessonId={id}
-          level={unit.level}
-          examples={unit.examples}
-          fallbackHighlights={grammarHighlightFallback(unit)}
-          lessonTitle={unit.titleFrench}
-        />
-
-        {(unit.commonMistakes.length > 0 || unit.pitfalls.length > 0) && (
-          <section className="grammar-v3-card grammar-v3-errors" id="erreurs">
-            <SectionHeading
-              icon={<AlertTriangle size={18} />}
-              eyebrow="ÉVITER LES PIÈGES"
-              title="Erreurs fréquentes et corrections"
+              icon={<RuleIcon size={18} />}
+              eyebrow="COMPRENDRE"
+              title="La règle"
               lessonId={id}
               level={unit.level}
               context={JSON.stringify({
-                erreurs: unit.commonMistakes,
-                pièges: unit.pitfalls,
+                règle: unit.ruleFrench,
+                formule: unit.formula,
               })}
+              translation={
+                <GrammarLessonText text={unit.ruleEnglish} english />
+              }
             />
-            <div className="grammar-v3-error-list">
-              <GrammarSequence
-                label="Correction"
-                items={[
-                  ...unit.commonMistakes.map((mistake, index) => ({
-                    label: `Correction ${index + 1}`,
-                    content: (
-                      <GrammarCorrectionCard
-                        key={`mistake-${index}`}
-                        index={index}
-                        incorrect={mistake.incorrect}
-                        correct={mistake.correct}
-                        explanation={mistake.explanationFrench}
-                        english={mistake.explanationEnglish}
-                      />
-                    ),
-                  })),
-                  ...unit.pitfalls.map((pitfall, index) => ({
-                    label: `Correction ${unit.commonMistakes.length + index + 1}`,
-                    content: (
-                      <GrammarCorrectionCard
-                        key={`pitfall-${index}`}
-                        index={unit.commonMistakes.length + index}
-                        incorrect={pitfall.french}
-                        correct={pitfall.correctionFrench}
-                        explanation={pitfall.reasonFrench}
-                        english={pitfall.english}
-                      />
-                    ),
-                  })),
-                ]}
-              />
+            <div className="grammar-v3-rule-copy">
+              <GrammarLessonText text={unit.ruleFrench} />
             </div>
+            {(unit.formula || unit.formulaPatterns.length > 0) && (
+              <div className="grammar-v3-formula grammar-lesson-formula">
+                <div>
+                  {unit.formulaPatterns.length ? (
+                    <>
+                      <div className={studio.contentLabel}>
+                        La phrase et ses composants
+                      </div>
+                      <GrammarLessonText
+                        text={unit.formula}
+                        formula
+                        patterns={unit.formulaPatterns}
+                      />
+                    </>
+                  ) : (
+                    <GrammarLessonText text={unit.formula} formula />
+                  )}
+                </div>
+              </div>
+            )}
           </section>
-        )}
 
-        {(unit.signalWords.length > 0 || unit.memoryTips.length > 0) && (
-          <div className="grammar-v3-memory-grid" id="reperes">
-            {unit.signalWords.length > 0 && (
-              <section className="grammar-v3-card">
+          {(unit.formationSteps.length > 0 ||
+            unit.constructionSteps.length > 0) && (
+            <section className="grammar-v3-card" id="construction">
+              <SectionHeading
+                icon={<ListChecks size={18} />}
+                eyebrow="CONSTRUIRE"
+                title="Former la structure pas à pas"
+                lessonId={id}
+                level={unit.level}
+                context={JSON.stringify(
+                  unit.constructionSteps.length
+                    ? unit.constructionSteps
+                    : unit.formationSteps,
+                )}
+              />
+              <ol
+                className={studio.constructionList}
+                aria-label="Les étapes de construction"
+              >
+                {(unit.constructionSteps.length
+                  ? unit.constructionSteps
+                  : unit.formationSteps.map((instruction) => ({
+                      title: "",
+                      instruction,
+                      example: "",
+                      highlights: [],
+                    }))
+                ).map((step, index) => (
+                  <li className={studio.constructionStep} key={index}>
+                    <span className={studio.stepNumber} aria-hidden="true">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div className="grammar-v3-step-copy">
+                      {step.title && (
+                        <h3>
+                          <GrammarInteractiveText
+                            text={step.title}
+                            className="grammar-heading-text"
+                          />
+                        </h3>
+                      )}
+                      <GrammarReadableText text={step.instruction} />
+                      {step.example && (
+                        <blockquote>
+                          <span className="grammar-example-caption">
+                            Exemple
+                          </span>
+                          <GrammarUsageText
+                            text={step.example}
+                            highlights={lessonExampleHighlights(
+                              unit,
+                              step.example,
+                              step.highlights,
+                            )}
+                          />
+                        </blockquote>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {unit.conjugationTables.length > 0 && (
+            <section className="grammar-v3-card" id="formes">
+              <SectionHeading
+                icon={<Table2 size={18} />}
+                eyebrow="OBSERVER LES FORMES"
+                title="Conjugaison"
+                lessonId={id}
+                level={unit.level}
+                context={JSON.stringify(unit.conjugationTables)}
+              />
+              <div className="grammar-v3-tables">
+                {unit.conjugationTables.map((table, index) => (
+                  <GrammarConjugationTable
+                    table={table}
+                    key={`${table.title}-${index}`}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+          {unit.conjugationTables.length === 0 &&
+            unit.conjugation.length > 0 && (
+              <section className="grammar-v3-card" id="formes">
                 <SectionHeading
-                  icon={<Target size={18} />}
-                  eyebrow="REPÈRES"
-                  title="Mots indicateurs"
+                  icon={<Table2 size={18} />}
+                  eyebrow="OBSERVER LES FORMES"
+                  title="Les formes à connaître"
                   lessonId={id}
                   level={unit.level}
-                  context={JSON.stringify(unit.signalWords)}
+                  context={JSON.stringify(unit.conjugation)}
                 />
-                <div className="grammar-v3-signal-list">
-                  {unit.signalWords.map((word) => (
-                    <span key={word}>
-                      <GrammarInteractiveText text={word} />
-                    </span>
+                <div className="grammar-v3-conjugation-table">
+                  <div className={studio.formsLabels}>
+                    <span>Repère</span>
+                    <span>Forme à retenir</span>
+                  </div>
+                  {unit.conjugation.map((row, index) => (
+                    <div key={`${row.subject}-${index}`}>
+                      <span>{row.subject}</span>
+                      <strong>{row.form}</strong>
+                    </div>
                   ))}
                 </div>
               </section>
             )}
-            {unit.memoryTips.length > 0 && (
-              <section className="grammar-v3-card">
-                <SectionHeading
-                  icon={<BrainCircuit size={18} />}
-                  eyebrow="MÉMORISER"
-                  title="Astuces pratiques"
-                  lessonId={id}
-                  level={unit.level}
-                  context={JSON.stringify(unit.memoryTips)}
+
+          {unit.uses.length > 0 && (
+            <section className="grammar-v3-card" id="usages">
+              <SectionHeading
+                icon={<CircleHelp size={18} />}
+                eyebrow="CHOISIR LE BON USAGE"
+                title="Quand employer cette structure"
+                lessonId={id}
+                level={unit.level}
+                context={JSON.stringify(unit.uses)}
+              />
+              <div className={studio.usageGuide}>
+                {unit.uses.map((use, index) => (
+                  <article className={studio.usageRow} key={index}>
+                    <h3>
+                      <GrammarInteractiveText
+                        text={use.label}
+                        className="grammar-heading-text"
+                      />
+                    </h3>
+                    <div className={studio.usageBody}>
+                      <GrammarReadableText
+                        text={use.explanation}
+                        highlights={[
+                          ...lessonExampleHighlights(unit, use.example),
+                          ...use.highlights,
+                        ]}
+                      />
+                      {use.example && (
+                        <blockquote className={studio.usageExample}>
+                          <span className={studio.usageExampleLabel}>
+                            Exemple
+                          </span>
+                          <GrammarUsageText
+                            text={use.example}
+                            highlights={[
+                              ...lessonExampleHighlights(unit, use.example),
+                              ...use.highlights,
+                            ]}
+                          />
+                        </blockquote>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {unit.contrast.length > 0 && (
+            <section className="grammar-v3-card" id="comparaisons">
+              <SectionHeading
+                icon={<ArrowLeftRight size={18} />}
+                eyebrow="FAIRE LA DIFFÉRENCE"
+                title="À ne pas confondre"
+                lessonId={id}
+                level={unit.level}
+                context={JSON.stringify(unit.contrast)}
+              />
+              <div className="grammar-v3-contrast-grid">
+                {unit.contrast.map((item, index) => (
+                  <article
+                    key={`${index}-${item.label}`}
+                    className={studio.comparisonCard}
+                  >
+                    <h3>
+                      <GrammarInteractiveText
+                        text={item.label}
+                        className="grammar-heading-text"
+                      />
+                    </h3>
+                    <GrammarReadableText text={item.explanation} />
+                    <div className="grammar-comparison-examples">
+                      {item.example
+                        .split(/\s+(?:vs\.?|\/)\s+/i)
+                        .map((phrase, n) => (
+                          <blockquote key={n}>
+                            <span className="grammar-example-caption">
+                              <ArrowLeftRight size={13} />
+                              {item.label.split(/\s+(?:vs\.?|ou|\/)\s+/i)[n] ||
+                                `Exemple ${n + 1}`}
+                            </span>
+                            <GrammarUsageText
+                              text={phrase}
+                              highlights={lessonExampleHighlights(
+                                unit,
+                                phrase,
+                                item.highlights,
+                              )}
+                            />
+                          </blockquote>
+                        ))}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <GrammarExamplesSection
+            lessonId={id}
+            level={unit.level}
+            examples={unit.examples}
+            fallbackHighlights={grammarHighlightFallback(unit)}
+            lessonTitle={unit.titleFrench}
+          />
+
+          {(unit.commonMistakes.length > 0 || unit.pitfalls.length > 0) && (
+            <section className="grammar-v3-card grammar-v3-errors" id="erreurs">
+              <SectionHeading
+                icon={<WarningIcon size={18} />}
+                eyebrow="ÉVITER LES PIÈGES"
+                title="Erreurs fréquentes et corrections"
+                lessonId={id}
+                level={unit.level}
+                context={JSON.stringify({
+                  erreurs: unit.commonMistakes,
+                  pièges: unit.pitfalls,
+                })}
+              />
+              <div className="grammar-v3-error-list">
+                <GrammarSequence
+                  label="Correction"
+                  items={[
+                    ...unit.commonMistakes.map((mistake, index) => ({
+                      label: `Correction ${index + 1}`,
+                      content: (
+                        <GrammarCorrectionCard
+                          key={`mistake-${index}`}
+                          index={index}
+                          incorrect={mistake.incorrect}
+                          correct={mistake.correct}
+                          explanation={mistake.explanationFrench}
+                          english={mistake.explanationEnglish}
+                        />
+                      ),
+                    })),
+                    ...unit.pitfalls.map((pitfall, index) => ({
+                      label: `Correction ${unit.commonMistakes.length + index + 1}`,
+                      content: (
+                        <GrammarCorrectionCard
+                          key={`pitfall-${index}`}
+                          index={unit.commonMistakes.length + index}
+                          incorrect={pitfall.french}
+                          correct={pitfall.correctionFrench}
+                          explanation={pitfall.reasonFrench}
+                          english={pitfall.english}
+                        />
+                      ),
+                    })),
+                  ]}
                 />
-                <ul className="grammar-v3-tip-list">
-                  {unit.memoryTips.map((tip, index) => (
-                    <li key={index}>
-                      <CorrectIcon size={15} />
-                      <GrammarReadableText text={tip} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </div>
-        )}
+              </div>
+            </section>
+          )}
 
-        <GrammarPracticeStudio
-          key={`${id}-${search.practiceFocus || ""}-${search.stage || ""}`}
-          initialFocus={search.practiceFocus?.slice(0, 600)}
-          initialStage={search.stage}
-          lessonId={id}
-          level={unit.level}
-          history={exerciseHistory}
-          historyPage={currentPage}
-          historyPageCount={pageCount}
-          historyTotalCount={setCount}
-          historySearch={exerciseSearch}
-          historyFormat={exerciseFormat}
-          historySort={exerciseSort}
-        />
-
-        {legacyAttempts.length > 0 && (
-          <section className="grammar-v3-card grammar-v3-legacy-history">
-            <SectionHeading
-              icon={<DurationIcon size={18} />}
-              eyebrow="HISTORIQUE ANTÉRIEUR"
-              title="Essais du quiz précédent"
-              lessonId={id}
-              level={unit.level}
-              context="Cette section résume les résultats des anciens quiz de grammaire de la leçon."
-            />
-            <p className="grammar-v3-legacy-note">
-              Ces essais ont été réalisés avec la première version des exercices
-              de la leçon.
-            </p>
-            <div className="grammar-v3-legacy-list">
-              {legacyAttempts.map((attempt) => {
-                const total = questionCount(attempt.questionsJson);
-                const score = attempt.answers.filter(
-                  (answer) => answer.correct,
-                ).length;
-                return (
-                  <div key={attempt.id}>
-                    <span>
-                      {attempt.createdAt.toLocaleString("fr-FR", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </span>
-                    <b>
-                      {score}/{total}
-                    </b>
+          {(unit.signalWords.length > 0 || unit.memoryTips.length > 0) && (
+            <div className="grammar-v3-memory-grid" id="reperes">
+              {unit.signalWords.length > 0 && (
+                <section className="grammar-v3-card">
+                  <SectionHeading
+                    icon={<Target size={18} />}
+                    eyebrow="REPÈRES"
+                    title="Mots indicateurs"
+                    lessonId={id}
+                    level={unit.level}
+                    context={JSON.stringify(unit.signalWords)}
+                  />
+                  <div className="grammar-v3-signal-list">
+                    {unit.signalWords.map((word) => (
+                      <span key={word}>
+                        <GrammarInteractiveText text={word} />
+                      </span>
+                    ))}
                   </div>
-                );
-              })}
+                </section>
+              )}
+              {unit.memoryTips.length > 0 && (
+                <section className="grammar-v3-card">
+                  <SectionHeading
+                    icon={<RuleIcon size={18} />}
+                    eyebrow="MÉMORISER"
+                    title="Astuces pratiques"
+                    lessonId={id}
+                    level={unit.level}
+                    context={JSON.stringify(unit.memoryTips)}
+                  />
+                  <ul className="grammar-v3-tip-list">
+                    {unit.memoryTips.map((tip, index) => (
+                      <li key={index}>
+                        <CorrectIcon size={15} />
+                        <GrammarReadableText text={tip} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
-          </section>
-        )}
-      </GrammarLessonView>
-    </div>
+          )}
+
+          <GrammarPracticeStudio
+            key={`${id}-${search.practiceFocus || ""}-${search.stage || ""}`}
+            initialFocus={search.practiceFocus?.slice(0, 600)}
+            initialStage={search.stage}
+            lessonId={id}
+            level={unit.level}
+            history={exerciseHistory}
+            historyPage={currentPage}
+            historyPageCount={pageCount}
+            historyTotalCount={setCount}
+            historySearch={exerciseSearch}
+            historyFormat={exerciseFormat}
+            historySort={exerciseSort}
+          />
+
+          {legacyAttempts.length > 0 && (
+            <section className="grammar-v3-card grammar-v3-legacy-history">
+              <SectionHeading
+                icon={<DurationIcon size={18} />}
+                eyebrow="HISTORIQUE ANTÉRIEUR"
+                title="Essais du quiz précédent"
+                lessonId={id}
+                level={unit.level}
+                context="Cette section résume les résultats des anciens quiz de grammaire de la leçon."
+              />
+              <p className="grammar-v3-legacy-note">
+                Ces essais ont été réalisés avec la première version des
+                exercices de la leçon.
+              </p>
+              <div className="grammar-v3-legacy-list">
+                {legacyAttempts.map((attempt) => {
+                  const total = questionCount(attempt.questionsJson);
+                  const score = attempt.answers.filter(
+                    (answer) => answer.correct,
+                  ).length;
+                  return (
+                    <div key={attempt.id}>
+                      <span>
+                        {attempt.createdAt.toLocaleString("fr-FR", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                      <b>
+                        {score}/{total}
+                      </b>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </GrammarLessonView>
+      </div>
+    </>
   );
 }

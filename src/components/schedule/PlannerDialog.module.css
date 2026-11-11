@@ -12,7 +12,7 @@ dialog.frame.wide[open] {
   max-height: min(94dvh, 1120px);
 }
 .frame > header h2 {
-  font-size: 20px;
+  font-size: var(--type-xl);
   line-height: 1.45;
   min-width: 0;
 }
@@ -34,7 +34,7 @@ dialog.frame.wide[open] {
     padding: 16px;
   }
   .frame > header h2 {
-    font-size: 17px;
+    font-size: var(--type-lg);
   }
   .body {
     padding: 16px;

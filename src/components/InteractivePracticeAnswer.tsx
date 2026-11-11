@@ -8,7 +8,9 @@ import ListeningGapsAnswer from "@/components/ListeningGapsAnswer";
 import ConversationPracticeAnswer from "@/components/ConversationPracticeAnswer";
 import MatchingPracticeAnswer from "@/components/MatchingPracticeAnswer";
 import PracticeAudioButton from "./PracticeAudioButton";
-import { RotateCcw, Check } from "lucide-react";
+import ControlButton from "@/components/ui/ControlButton";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { ConfirmIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import type { InteractiveQuestion } from "@/lib/interactive-practice";
 import { restoreTiles } from "@/components/quiz-system/formats";
 import styles from "./InteractivePracticeAnswer.module.css";
@@ -84,16 +86,16 @@ export default function InteractivePracticeAnswer({
             Écoutez, puis répétez à voix haute. Vous pouvez réécouter autant de
             fois que nécessaire.
           </p>
-          <button
+          <ControlButton
             type="button"
-            className={`button ${value === "repeated" ? "primary" : ""}`}
+            variant={value === "repeated" ? "primary" : "secondary"}
+            icon={<ConfirmIcon size={iconSize.md} aria-hidden />}
             aria-pressed={value === "repeated"}
             disabled={disabled}
             onClick={() => onChange(value === "repeated" ? "" : "repeated")}
           >
-            <Check size={17} />
             {value === "repeated" ? "Phrase répétée" : "J’ai répété la phrase"}
-          </button>
+          </ControlButton>
           <small className="muted">
             Pratique libre · Votre prononciation n’est pas évaluée
             automatiquement.
@@ -124,7 +126,7 @@ export default function InteractivePracticeAnswer({
               )
             ) : selected.length ? (
               selected.map((index, position) => (
-                <button
+                <SurfaceButton
                   key={index}
                   disabled={disabled}
                   onClick={() =>
@@ -132,7 +134,7 @@ export default function InteractivePracticeAnswer({
                   }
                 >
                   {tokens[index]}
-                </button>
+                </SurfaceButton>
               ))
             ) : (
               <span>
@@ -143,25 +145,26 @@ export default function InteractivePracticeAnswer({
           <div className={styles.tileHeading}><span>MOTS DISPONIBLES</span></div>
           <div className={styles.tiles}>
             {tokens.map((token, index) => (
-              <button
+              <SurfaceButton
                 key={index}
                 disabled={disabled || selected.includes(index)}
                 onClick={() => select([...selected, index])}
               >
                 {token}
-              </button>
+              </SurfaceButton>
             ))}
           </div>
           {value && (
             <PracticeAudioButton text={value} label="Écouter votre phrase" />
           )}
-          <button
-            className="button small ghost"
+          <ControlButton
+            variant="quiet"
+            icon={<RestartIcon size={iconSize.sm} aria-hidden />}
             disabled={disabled}
             onClick={() => select([])}
           >
-            <RotateCcw size={14} /> Recommencer la phrase
-          </button>
+            Recommencer la phrase
+          </ControlButton>
         </>
       ) : question.responseType === "matching" ? (
         <MatchingPracticeAnswer

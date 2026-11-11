@@ -1,36 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ListFilter,
-  PenLine,
-  Sparkles,
-  History,
-  Plus,
-  RotateCcw,
-  Trash2,
-  ChevronDown,
-  Search,
-  LoaderCircle,
-  Clock3,
-  Check,
-  Layers3,
-  MousePointer2,
-  TextCursorInput,
-  Blocks,
-  Link2,
-  ArrowLeftRight,
-  AudioLines,
-  Volume2,
-  Languages,
-  MessagesSquare,
-  WandSparkles,
-  BriefcaseBusiness,
-  Plane,
-  MessageCircle,
-  GraduationCap,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ListFilter, PenLine, ChevronDown, Search, Layers3, MousePointer2, TextCursorInput, Blocks, Link2, ArrowLeftRight, AudioLines, Languages, MessagesSquare, BriefcaseBusiness, Plane, MessageCircle, GraduationCap } from "lucide-react";
+import { AddIcon, AiIcon, CorrectIcon, DeleteIcon, DurationIcon, EditIcon, HistoryIcon, ListenIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
 import PracticeRunner, {
   type PracticeRunnerAdapter,
 } from "@/components/PracticeRunner";
@@ -47,6 +18,7 @@ import { STUDIO_FORMATS } from "@/lib/grammar-lab/studio-practice";
 import type { listStudioSets } from "@/lib/grammar-lab/studio-exercises";
 import s from "./StudioViewer.module.css";
 import e from "./StudioExercises.module.css";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 type SetList = Awaited<ReturnType<typeof listStudioSets>>;
 type SetItem = SetList["sets"][number];
 
@@ -89,7 +61,7 @@ const FORMAT_TILES = [
     label: "Écouter et répéter",
     hint: "Passer du son à la parole",
     preview: "Écouter  ·  Dire",
-    icon: Volume2,
+    icon: ListenIcon,
     tone: "cyan",
   },
   {
@@ -410,7 +382,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
           role="group"
           aria-label="Gérer les séries et les essais"
         >
-          <button
+          <SurfaceButton
             className={e.primary}
             onClick={() => {
               setComposer((v) => !v);
@@ -418,10 +390,10 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
             }}
             aria-expanded={composer}
           >
-            <Plus size={17} />
+            <AddIcon size={17} />
             Nouvelle série
-          </button>
-          <button
+          </SurfaceButton>
+          <SurfaceButton
             onClick={() => {
               setHistory((v) => !v);
               setComposer(false);
@@ -429,17 +401,17 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
             }}
             aria-expanded={history}
           >
-            <History size={17} />
+            <HistoryIcon size={17} />
             Mes séries <span>{sets.total}</span>
-          </button>
-          <button
+          </SurfaceButton>
+          <SurfaceButton
             disabled={!selected || loading}
             onClick={() => selected && choose(selected, undefined, true)}
             title="Recommencer les questions de cette série"
           >
-            <RotateCcw size={16} />
+            <RestartIcon size={16} />
             Nouvel essai
-          </button>
+          </SurfaceButton>
         </div>
       </div>
       {error && (
@@ -461,7 +433,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
         >
           <div className={e.sectionHeading}>
             <span className={e.icon}>
-              <Sparkles size={19} />
+              <AiIcon size={19} />
             </span>
             <div>
               <h3>À votre façon.</h3>
@@ -488,7 +460,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
             {FORMAT_TILES.filter((_, i) => i < 7 || moreFormats).map((tile) => {
               const Icon = tile.icon;
               return (
-                <button
+                <SurfaceButton
                   key={tile.id}
                   type="button"
                   disabled={busy}
@@ -510,26 +482,26 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                     {tile.preview}
                   </span>
                   <span className={e.tileCheck} aria-hidden="true">
-                    {selectedTypes.includes(tile.id) && <Check size={12} />}
+                    {selectedTypes.includes(tile.id) && <CorrectIcon size={12} />}
                   </span>
-                </button>
+                </SurfaceButton>
               );
             })}
           </div>
-          <button
+          <SurfaceButton
             type="button"
             className={e.moreFormats}
             aria-expanded={moreFormats}
             onClick={() => setMoreFormats((v) => !v)}
           >
-            <Plus size={14} />
+            <AddIcon size={14} />
             {moreFormats
               ? "Revenir aux essentiels"
               : "Explorer les formats audio et conversation"}
-          </button>
+          </SurfaceButton>
           <div className={e.rhythmSection}>
             <div className={e.builderLabel}>
-              <Clock3 size={15} />
+              <DurationIcon size={15} />
               <span>Votre rythme</span>
               <small>{count} questions</small>
             </div>
@@ -544,7 +516,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                 { n: 8, label: "Aller plus loin" },
                 { n: 10, label: "Se dépasser" },
               ].map((pace, i) => (
-                <button
+                <SurfaceButton
                   type="button"
                   key={pace.n}
                   disabled={busy || pace.n < typeCount}
@@ -561,24 +533,24 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                   </span>
                   <strong>{pace.n}</strong>
                   <small>{pace.label}</small>
-                </button>
+                </SurfaceButton>
               ))}
             </div>
           </div>
           <div className={e.contextSection}>
-            <button
+            <SurfaceButton
               type="button"
               className={e.contextToggle}
               aria-expanded={contextOpen}
               onClick={() => setContextOpen((v) => !v)}
             >
-              <WandSparkles size={17} />
+              <EditIcon size={17} />
               <span>
                 Le rendre plus personnel
                 <small>Une situation, un objectif, une envie.</small>
               </span>
-              <Plus size={16} />
-            </button>
+              <AddIcon size={16} />
+            </SurfaceButton>
             {contextOpen && (
               <div className={e.contextContent}>
                 <div
@@ -594,7 +566,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                   ].map((preset) => {
                     const Icon = preset.icon;
                     return (
-                      <button
+                      <SurfaceButton
                         type="button"
                         key={preset.label}
                         aria-pressed={focus === preset.label}
@@ -606,7 +578,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                       >
                         <Icon size={14} />
                         {preset.label}
-                      </button>
+                      </SurfaceButton>
                     );
                   })}
                 </div>
@@ -631,12 +603,12 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
             <span>
               {busy ? (
                 <>
-                  <LoaderCircle size={15} className={e.spin} />
+                  <LoadingIcon size={15} className={e.spin} />
                   Préparation et vérification… vous pouvez continuer le quiz.
                 </>
               ) : (
                 <>
-                  <Sparkles size={15} />
+                  <AiIcon size={15} />
                   {count} questions ·{" "}
                   {format === "mixed"
                     ? "Un peu de tout"
@@ -648,14 +620,14 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                 </>
               )}
             </span>
-            <button
+            <SurfaceButton
               type="submit"
               className={e.primary}
               disabled={busy || !ready}
             >
-              <Sparkles size={16} />
+              <AiIcon size={16} />
               {busy ? "En cours…" : "Générer la série"}
-            </button>
+            </SurfaceButton>
           </div>
         </form>
       )}
@@ -669,10 +641,10 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
             </b>
             <p>La leçon et les autres séries seront conservées.</p>
           </div>
-          <button onClick={() => setDeleteTarget(null)}>Annuler</button>
-          <button className={e.danger} onClick={() => void remove()}>
+          <SurfaceButton onClick={() => setDeleteTarget(null)}>Annuler</SurfaceButton>
+          <SurfaceButton className={e.danger} onClick={() => void remove()}>
             Supprimer
-          </button>
+          </SurfaceButton>
         </div>
       )}
       {history && (
@@ -686,7 +658,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
       )}
       {loading && (
         <p className={e.loading}>
-          <LoaderCircle size={16} className={e.spin} />
+          <LoadingIcon size={16} className={e.spin} />
           Chargement de vos exercices…
         </p>
       )}

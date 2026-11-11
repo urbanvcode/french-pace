@@ -19,7 +19,7 @@
   gap: 13px;
 }
 .identity > span {
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 600;
   letter-spacing: -0.035em;
   white-space: nowrap;
@@ -28,7 +28,7 @@
   margin-left: 1px;
 }
 .identity > small {
-  font-size: 10px;
+  font-size: var(--type-micro);
   color: var(--chrome-muted);
   padding-left: 13px;
   border-left: 1px solid var(--chrome-line);
@@ -38,7 +38,7 @@
   align-items: center;
   gap: 8px;
   color: var(--chrome-muted);
-  font-size: 10px;
+  font-size: var(--type-micro);
   white-space: nowrap;
 }
 .language > span {
@@ -47,14 +47,14 @@
   width: 27px;
   height: 27px;
   border: 1px solid var(--chrome-line);
-  border-radius: 50%;
-  font-size: 8px;
+  border-radius: var(--r-circle);
+  font-size: var(--type-micro);
   font-weight: 600;
   color: var(--chrome-ink);
   background: var(--chrome-fill);
 }
 .topbar.topbar > button {
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border-color: var(--chrome-line);
   color: var(--chrome-muted);
   background: var(--chrome-fill);

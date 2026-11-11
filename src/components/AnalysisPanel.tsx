@@ -2,6 +2,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { post, ManualExchange, ErrorMessage } from "./ui";
+import ControlButton from "@/components/ui/ControlButton";
+import {
+  AnalyseIcon,
+  SaveIcon,
+  TimingIcon,
+  TranscriptIcon,
+  iconSize,
+} from "@/components/ui/icons";
 import { useAIProvider } from "@/lib/use-ai-provider";
 export default function AnalysisPanel({
   id,
@@ -65,13 +73,13 @@ export default function AnalysisPanel({
       {hasText ? (
         <>
           {audio && (
-            <button
-              className="button small"
+            <ControlButton
+              icon={<TimingIcon size={iconSize.md} aria-hidden />}
               disabled={busy}
               onClick={() => run("transcribe")}
             >
               Add audio timing with Gemini API (optional)
-            </button>
+            </ControlButton>
           )}
           {prompt && (
             <ManualExchange
@@ -80,8 +88,9 @@ export default function AnalysisPanel({
               setResponse={setResponse}
             />
           )}
-          <button
-            className="button primary"
+          <ControlButton
+            variant="primary"
+            icon={<AnalyseIcon size={iconSize.md} aria-hidden />}
             disabled={busy || !ready}
             onClick={() => run("analyze")}
           >
@@ -92,7 +101,7 @@ export default function AnalysisPanel({
                 : provider === "manual"
                   ? "Prepare prompt"
                   : "Analyze lesson"}
-          </button>
+          </ControlButton>
         </>
       ) : (
         <>
@@ -105,21 +114,22 @@ export default function AnalysisPanel({
             />
           </label>
           <div className="row">
-            <button
-              className="button primary"
+            <ControlButton
+              variant="primary"
+              icon={<SaveIcon size={iconSize.md} aria-hidden />}
               disabled={busy || !text.trim()}
               onClick={() => run("paste")}
             >
               Save transcript
-            </button>
+            </ControlButton>
             {audio && (
-              <button
-                className="button"
+              <ControlButton
+                icon={<TranscriptIcon size={iconSize.md} aria-hidden />}
                 disabled={busy}
                 onClick={() => run("transcribe")}
               >
                 {busy ? "Working…" : "Transcribe with Gemini API"}
-              </button>
+              </ControlButton>
             )}
           </div>
         </>

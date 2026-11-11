@@ -17,14 +17,12 @@ import {
 } from "@/lib/audioSettings";
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowLeftRight,
   Link2,
   Bookmark,
   BookmarkPlus,
   BookOpenText,
   CheckCheck,
-  CheckCircle2,
   ChevronRight,
   Clock,
   GraduationCap,
@@ -36,7 +34,6 @@ import {
   CircleHelp,
   Languages,
   List,
-  Loader2,
   Maximize2,
   Network,
   PenTool,
@@ -481,8 +478,7 @@ function renderAnnotatedSentence(
     if (seg.type === "error" && seg.error) {
       const isSelected = activeErrorIndex === seg.errorIndex;
       elements.push(
-        <button
-          type="button"
+        <SurfaceButton
           key={`err-${i}`}
           className={`eval-token error ${isSelected ? "selected" : ""}`}
           onClick={() => {
@@ -497,7 +493,7 @@ function renderAnnotatedSentence(
           <span className="token-strike">{seg.text}</span>
           <span className="token-arrow">→</span>
           <span className="token-fix">{seg.error.corrected}</span>
-        </button>,
+        </SurfaceButton>,
       );
     } else if (seg.type === "target") {
       elements.push(
@@ -3594,7 +3590,7 @@ export default function WordCard({
                                 {sentenceResult.wordUsageStatus ===
                                 "parfait" ? (
                                   <>
-                                    <CheckCircle2 size={13} />
+                                    <SelectedIcon size={13} />
                                     Mot cible : Emploi parfait
                                   </>
                                 ) : sentenceResult.wordUsageStatus ===
@@ -3752,7 +3748,7 @@ export default function WordCard({
                                 gap: 10,
                               }}
                             >
-                              <CheckCircle2 size={18} />
+                              <SelectedIcon size={18} />
                               <div>
                                 <b>Parfait ! Aucune faute détectée.</b>
                                 <p
@@ -3783,13 +3779,7 @@ export default function WordCard({
                                     </span>
                                   </div>
                                   <div className="row align-center gap-xs">
-                                    <button
-                                      type="button"
-                                      className="button small"
-                                      style={{
-                                        padding: "3px 8px",
-                                        fontSize: 11,
-                                      }}
+                                    <ControlButton
                                       onClick={() => {
                                         setSentenceInput(
                                           sentenceResult.correctedSentence,
@@ -3815,7 +3805,7 @@ export default function WordCard({
                                           Insérer
                                         </>
                                       )}
-                                    </button>
+                                    </ControlButton>
                                   </div>
                                 </header>
                                 <p className="version-quote" lang="fr">
@@ -3837,13 +3827,7 @@ export default function WordCard({
                                     </span>
                                   </div>
                                   <div className="row align-center gap-xs">
-                                    <button
-                                      type="button"
-                                      className="button small"
-                                      style={{
-                                        padding: "3px 8px",
-                                        fontSize: 11,
-                                      }}
+                                    <ControlButton
                                       onClick={() => {
                                         const text =
                                           sentenceResult.nativeAlternative ||
@@ -3867,7 +3851,7 @@ export default function WordCard({
                                           Copier
                                         </>
                                       )}
-                                    </button>
+                                    </ControlButton>
                                   </div>
                                 </header>
                                 <p className="version-quote" lang="fr">
@@ -3902,9 +3886,8 @@ export default function WordCard({
 
                           {/* Bottom Actions Bar */}
                           <div className="eval-actions-bar">
-                            <button
-                              type="button"
-                              className="button small"
+                            <ControlButton
+                              icon={<RestartIcon size={iconSize.sm} aria-hidden />}
                               onClick={() => {
                                 setSentenceInput("");
                                 setSubmittedSentence("");
@@ -3912,13 +3895,12 @@ export default function WordCard({
                                 setActiveErrorIndex(null);
                               }}
                             >
-                              <RestartIcon size={12} />
                               Nouvelle phrase d'entraînement
-                            </button>
+                            </ControlButton>
 
-                            <button
-                              type="button"
-                              className="button small primary"
+                            <ControlButton
+                              variant="primary"
+                              icon={<PenTool size={iconSize.sm} aria-hidden />}
                               onClick={() => {
                                 const textarea = document.querySelector(
                                   ".sentence-lab-textarea",
@@ -3932,9 +3914,8 @@ export default function WordCard({
                                 }
                               }}
                             >
-                              <PenTool size={12} />
                               Modifier ma phrase et réévaluer
-                            </button>
+                            </ControlButton>
                           </div>
                         </div>
                       )}

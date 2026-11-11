@@ -19,7 +19,7 @@
   position: absolute;
   inset: 10px;
   z-index: -1;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: radial-gradient(
     circle,
     color-mix(in srgb, var(--aura-violet) 16%, transparent),
@@ -91,7 +91,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--r-circle);
   background: color-mix(in srgb, var(--muted) 7%, var(--paper));
 }
 .steps li[aria-current="step"] {
@@ -116,7 +116,7 @@
 .clock {
   font-variant-numeric: tabular-nums;
   padding: 4px 8px;
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--muted) 7%, var(--paper));
 }
 @keyframes breathe {

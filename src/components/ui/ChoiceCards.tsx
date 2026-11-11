@@ -1,5 +1,6 @@
 "use client";
-import { Check } from "lucide-react";
+import { CorrectIcon, iconSize } from "./icons";
+import SurfaceButton from "./SurfaceButton";
 import s from "./ChoiceCards.module.css";
 import type { ReactNode } from "react";
 
@@ -23,7 +24,7 @@ export default function ChoiceCards<T extends string>({
       <legend>{label}</legend>
       <div className={compact ? s.chips : s.cards}>
         {options.map((option) => (
-          <button
+          <SurfaceButton
             key={option.value}
             type="button"
             aria-pressed={value === option.value}
@@ -38,14 +39,14 @@ export default function ChoiceCards<T extends string>({
             )}
             {!compact && (
               <span className={s.indicator} aria-hidden="true">
-                {value === option.value && <Check size={13} />}
+                {value === option.value && <CorrectIcon size={iconSize.xs} />}
               </span>
             )}
             <span className={s.copy}>
               <b>{option.label}</b>
               {option.detail && <small>{option.detail}</small>}
             </span>
-          </button>
+          </SurfaceButton>
         ))}
       </div>
     </fieldset>

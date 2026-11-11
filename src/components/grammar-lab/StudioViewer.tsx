@@ -10,26 +10,8 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  CheckCheck,
-  CircleHelp,
-  Compass,
-  GitBranch,
-  Headphones,
-  Layers3,
-  Lightbulb,
-  MessageCircle,
-  MoveRight,
-  PenLine,
-  Sparkles,
-  Target,
-  TriangleAlert,
-  X,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CheckCheck, CircleHelp, Compass, GitBranch, Headphones, Layers3, MessageCircle, MoveRight, PenLine, Target } from "lucide-react";
+import { BackIcon, CloseIcon, CorrectIcon, DurationIcon, HintIcon, InfoIcon, LessonIcon, NextIcon, PreviousIcon, RestartIcon, TaskIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import {
   STUDIO_LESSONS,
   STUDIO_PILLARS,
@@ -54,20 +36,10 @@ import ModeSwitch from "@/components/ui/ModeSwitch";
 import PageWash from "@/components/ui/PageWash";
 import SkillMark from "@/components/ui/SkillMark";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
-import {
-  BackIcon,
-  DurationIcon,
-  InfoIcon,
-  LessonIcon,
-  NextIcon,
-  PreviousIcon,
-  RestartIcon,
-  TaskIcon,
-  iconSize,
-} from "@/components/ui/icons";
 import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import StudioProductionReview from "./StudioProductionReview";
 import StudioExamples from "./StudioExamples";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 const TEACHING_ORDER = [-1, 0, 1, 7, 2, 3, 4, 5, 6];
 
 const icons = [
@@ -75,7 +47,7 @@ const icons = [
   Layers3,
   Compass,
   GitBranch,
-  TriangleAlert,
+  WarningIcon,
   Headphones,
   PenLine,
   BookOpen,
@@ -202,7 +174,7 @@ function LessonChecks({ lesson }: { lesson: StudioLesson }) {
         </h3>
         <div className={s.checkOptions} role="radiogroup">
           {options.map((option, i) => (
-            <button
+            <SurfaceButton
               key={i}
               role="radio"
               aria-checked={choice === i}
@@ -214,16 +186,16 @@ function LessonChecks({ lesson }: { lesson: StudioLesson }) {
               <span className={s.checkLetter}>
                 {choice === i ? (
                   option.correct ? (
-                    <Check size={14} />
+                    <CorrectIcon size={14} />
                   ) : (
-                    <X size={14} />
+                    <CloseIcon size={14} />
                   )
                 ) : (
                   String.fromCharCode(65 + i)
                 )}
               </span>
               {option.text}
-            </button>
+            </SurfaceButton>
           ))}
         </div>
         {picked && (
@@ -259,10 +231,10 @@ function LessonChecks({ lesson }: { lesson: StudioLesson }) {
               </p>
             </div>
           ) : (
-            <button className={s.checkReveal} onClick={() => setRevealed(true)}>
+            <SurfaceButton className={s.checkReveal} onClick={() => setRevealed(true)}>
               Faites-le mentalement, puis voyez une réponse
               <ArrowRight size={15} />
-            </button>
+            </SurfaceButton>
           )}
         </section>
       )}
@@ -333,7 +305,7 @@ function SlideLegend({
           <div key={role} className={s.legendGroup} role="group" aria-label={title}>
             <span>{title}</span>
             {items.map((concept) => (
-              <button
+              <SurfaceButton
                 type="button"
                 key={concept.id}
                 className={`${s.legendItem} ${focus === concept.id ? s.legendActive : ""}`}
@@ -354,7 +326,7 @@ function SlideLegend({
               >
                 <i aria-hidden="true" />
                 {concept.label}
-              </button>
+              </SurfaceButton>
             ))}
           </div>
         );
@@ -746,7 +718,7 @@ function LessonViewer({
         </span>
       </div>
       <nav className={`${s.pillars} material-panel`} aria-label="Sections de la leçon">
-        <button
+        <SurfaceButton
           data-passed={position > 0 || undefined}
           aria-current={slide === -1 ? "step" : undefined}
           onClick={() => go(-1)}
@@ -759,12 +731,12 @@ function LessonViewer({
             <small>Pour commencer</small>Introduction
           </span>
           <i />
-        </button>
+        </SurfaceButton>
         {TEACHING_ORDER.slice(1).map((index, navPosition) => {
           const p = STUDIO_PILLARS[index];
           const NavIcon = icons[index];
           return (
-            <button
+            <SurfaceButton
               key={p.label}
               data-passed={navPosition + 1 < position || undefined}
               aria-current={slide === index ? "step" : undefined}
@@ -779,7 +751,7 @@ function LessonViewer({
                 {p.label}
               </span>
               <i />
-            </button>
+            </SurfaceButton>
           );
         })}
       </nav>
@@ -823,7 +795,7 @@ function LessonViewer({
               {lesson.introduction.focus ? (
                 <section className={s.keyIdeas} aria-label="Idées clés">
                   <span className={s.sectionLabel}>
-                    <Lightbulb size={15} />
+                    <HintIcon size={15} />
                     {lesson.introduction.focus.length} idées clés
                   </span>
                   <ol>
@@ -923,7 +895,7 @@ function LessonViewer({
                 aria-label="Comprendre cette réponse"
               >
                 <div className={s.sectionLabel}>
-                  <Lightbulb size={16} />
+                  <HintIcon size={16} />
                   Ce que cette réponse nous dit
                 </div>
                 <div className={s.sceneObservations}>
@@ -1046,7 +1018,7 @@ function LessonViewer({
                 ))}
               </div>
               <div className={s.insight}>
-                <Lightbulb size={21} />
+                <HintIcon size={21} />
                 <p>
                   <GrammarInteractiveText text={lesson.signals.caution} />
                 </p>
@@ -1104,21 +1076,21 @@ function LessonViewer({
                   <div className={s.correctionPair}>
                     <div>
                       <span className={s.incorrectLabel}>
-                        <TriangleAlert size={14} />À corriger
+                        <WarningIcon size={14} />À corriger
                       </span>
                       <p className={s.incorrect}>{item.before}</p>
                     </div>
                     <ArrowRight className={s.correctionArrow} size={20} />
                     <div>
                       <span className={s.correctLabel}>
-                        <Check size={15} />
+                        <CorrectIcon size={15} />
                         Forme correcte
                       </span>
                       <Example lesson={lesson} sentence={item.after} />
                     </div>
                   </div>
                   <p className={s.why}>
-                    <Lightbulb size={16} />
+                    <HintIcon size={16} />
                     <GrammarInteractiveText text={item.why} />
                   </p>
                 </section>
@@ -1145,7 +1117,7 @@ function LessonViewer({
                 ))}
               </div>
               <div className={s.takeaway}>
-                <Sparkles size={22} />
+                <HintIcon size={22} />
                 <p>
                   <GrammarInteractiveText text={lesson.usage.takeaway} />
                 </p>
@@ -1161,9 +1133,9 @@ function LessonViewer({
                     Retrouvez les exercices dans le quiz de grammaire, avec les
                     formats et interactions habituels.
                   </p>
-                  <button className={s.textButton} onClick={onPractice}>
+                  <SurfaceButton className={s.textButton} onClick={onPractice}>
                     Ouvrir les exercices <ArrowRight size={15} />
-                  </button>
+                  </SurfaceButton>
                 </div>
               </div>
               <LessonChecks lesson={lesson} />
@@ -1209,7 +1181,7 @@ function LessonViewer({
                   aria-label="Points à vérifier dans votre texte"
                 >
                   <div className={s.reviewHeading}>
-                    <Lightbulb size={16} />
+                    <HintIcon size={16} />
                     <span>Avant de terminer</span>
                     <small>Quelques repères pour vous relire</small>
                   </div>

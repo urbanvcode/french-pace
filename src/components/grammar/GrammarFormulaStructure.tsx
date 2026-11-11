@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { Plus, Workflow } from "lucide-react";
+import { Workflow } from "lucide-react";
+import { AddIcon } from "@/components/ui/icons";
 import GrammarInteractiveText from "./GrammarInteractiveText";
 import s from "./GrammarFormulaStructure.module.css";
 import { splitFormula, unwrapFormulaGroup } from "@/lib/grammar-formula";
@@ -36,7 +37,7 @@ export default function GrammarFormulaStructure({ text }: { text: string }) {
                     <Fragment key={n}>
                       {n > 0 && (
                         <span className={s.join} aria-label="puis">
-                          <Plus size={14} />
+                          <AddIcon size={14} />
                         </span>
                       )}
                       <span className={s.component} data-kind={kind(part)}>

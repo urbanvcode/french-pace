@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, FileText, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { FileText, ShieldCheck } from "lucide-react";
+import { ConfirmIcon, SelectedIcon } from "@/components/ui/icons";
 import {
   activityPreparationLabels,
   type ActivityPreparation,
@@ -38,7 +39,7 @@ export default function ActivityPreparationProgress({
   const steps = [
     { label: "Contenu", Icon: FileText },
     { label: "Contrôles", Icon: ShieldCheck },
-    { label: "Prêt", Icon: CheckCircle2 },
+    { label: "Prêt", Icon: SelectedIcon },
   ];
   const finished = preparation.stage === "ready";
   const failed = preparation.stage === "failed";
@@ -53,7 +54,7 @@ export default function ActivityPreparationProgress({
       <div className={s.hero} aria-hidden="true">
         <div className={s.halo} />
         {finished ? (
-          <CheckCircle2 className={s.ready} size={48} />
+          <SelectedIcon className={s.ready} size={48} />
         ) : (
           <GenerationSparkles
             variant={queued ? "queue" : "task"}
@@ -92,7 +93,7 @@ export default function ActivityPreparationProgress({
               data-complete={complete}
             >
               <span className={s.stepIcon}>
-                {complete ? <Check size={16} /> : <Icon size={16} />}
+                {complete ? <ConfirmIcon size={16} /> : <Icon size={16} />}
               </span>
               <span>{label}</span>
             </li>

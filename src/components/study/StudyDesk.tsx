@@ -10,15 +10,7 @@ import type {
   VocabularyItem,
   LessonConnector,
 } from "@prisma/client-frenchprep-v4";
-import {
-  Check,
-  ExternalLink,
-  Plus,
-  Repeat,
-  Sparkles,
-  Volume2,
-  X,
-} from "lucide-react";
+import { ExternalLink, Repeat } from "lucide-react";
 import WordLookup from "./WordLookup";
 import SentenceLookup from "./SentenceLookup";
 import { ErrorMessage, post } from "../ui";
@@ -45,6 +37,8 @@ import TextArea from "@/components/ui/TextArea";
 import Toggle from "@/components/ui/Toggle";
 import t from "@/components/ui/Type.module.css";
 import {
+  AddIcon,
+  ConfirmIcon,
   AiIcon,
   CloseIcon,
   NoteIcon,
@@ -627,7 +621,7 @@ export default function StudyDesk({
   function plain(text: string, context: string, offset: number) {
     return text.split(/([\p{L}]+(?:[’'-][\p{L}]+)*)/gu).map((part, i) =>
       i % 2 === 1 ? (
-        <button
+        <SurfaceButton
           key={`plain-${offset}-${i}`}
           className="lexical plain-word"
           onClick={() =>
@@ -646,7 +640,7 @@ export default function StudyDesk({
           }
         >
           {part}
-        </button>
+        </SurfaceButton>
       ) : (
         part
       ),
@@ -686,7 +680,7 @@ export default function StudyDesk({
         highlight && connector ? `connector-${connector.category}` : "";
       nodes.push(
         term.word ? (
-          <button
+          <SurfaceButton
             key={start}
             className={`lexical ${className}`}
             onFocus={() => openSelection(term.word!)}
@@ -694,7 +688,7 @@ export default function StudyDesk({
             aria-label={`Look up ${m[0]}`}
           >
             {m[0]}
-          </button>
+          </SurfaceButton>
         ) : (
           <mark
             key={start}
@@ -1466,7 +1460,7 @@ export default function StudyDesk({
                               </div>
                             )}
                           </div>
-                          <button
+                          <SurfaceButton
                             type="button"
                             className="selection-close"
                             aria-label="Fermer la sélection"
@@ -1475,8 +1469,8 @@ export default function StudyDesk({
                               setSelectedKind(null);
                             }}
                           >
-                            <X size={16} />
-                          </button>
+                            <CloseIcon size={16} />
+                          </SurfaceButton>
                         </header>
                         <h3
                           className={`selection-panel-term ${selected.french.trim().split(/\s+/u).length > 14 ? "selection-panel-term--dense" : selected.french.trim().split(/\s+/u).length > 8 ? "selection-panel-term--compact" : ""}`}
@@ -1505,7 +1499,7 @@ export default function StudyDesk({
                                 <div className="selection-source">
                                   <div className="selection-source-heading">
                                     <span>PHRASE SOURCE</span>
-                                    <button
+                                    <SurfaceButton
                                       type="button"
                                       aria-label="Voir la phrase dans le texte"
                                       onClick={() =>
@@ -1515,7 +1509,7 @@ export default function StudyDesk({
                                       }
                                     >
                                       <ExternalLink size={12} />
-                                    </button>
+                                    </SurfaceButton>
                                   </div>
                                   <p lang="fr">
                                     «{" "}
@@ -1572,7 +1566,7 @@ export default function StudyDesk({
                                 <div className="selection-source">
                                   <div className="selection-source-heading">
                                     <span>PHRASE SOURCE</span>
-                                    <button
+                                    <SurfaceButton
                                       type="button"
                                       aria-label="Voir la phrase dans le texte"
                                       onClick={() =>
@@ -1582,7 +1576,7 @@ export default function StudyDesk({
                                       }
                                     >
                                       <ExternalLink size={12} />
-                                    </button>
+                                    </SurfaceButton>
                                   </div>
                                   <p lang="fr">
                                     «{" "}
@@ -1598,7 +1592,7 @@ export default function StudyDesk({
                                 </div>
                               )}
                             <footer className="selection-panel-footer">
-                              <button
+                              <SurfaceButton
                                 type="button"
                                 className="selection-icon-action"
                                 aria-label={`Écouter ${selected.french}`}
@@ -1608,10 +1602,10 @@ export default function StudyDesk({
                                   })
                                 }
                               >
-                                <Volume2 size={16} />
-                              </button>
+                                <ListenIcon size={16} />
+                              </SurfaceButton>
                               {selected.id && selectedKind === "word" && (
-                                <button
+                                <SurfaceButton
                                   type="button"
                                   className={`selection-icon-action ${saved.has(selected.id) ? "is-saved" : ""}`}
                                   aria-label={
@@ -1623,13 +1617,13 @@ export default function StudyDesk({
                                   onClick={() => save(selected.id)}
                                 >
                                   {saved.has(selected.id) ? (
-                                    <Check size={16} />
+                                    <ConfirmIcon size={16} />
                                   ) : (
-                                    <Plus size={16} />
+                                    <AddIcon size={16} />
                                   )}
-                                </button>
+                                </SurfaceButton>
                               )}
-                              <button
+                              <SurfaceButton
                                 type="button"
                                 className="selection-tutor-action"
                                 aria-label={`Demander au tuteur à propos de ${selected.french}`}
@@ -1645,8 +1639,8 @@ export default function StudyDesk({
                                   })
                                 }
                               >
-                                <Sparkles size={15} />
-                              </button>
+                                <AiIcon size={15} />
+                              </SurfaceButton>
                             </footer>
                           </>
                         )}

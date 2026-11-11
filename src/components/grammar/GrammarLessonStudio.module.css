@@ -1,7 +1,7 @@
 .studio {
-  --lesson-blue: #386bbb;
-  --lesson-violet: #7960ad;
-  --lesson-warm: #ab6547;
+  --lesson-blue: var(--skill-listening);
+  --lesson-violet: var(--skill-grammar);
+  --lesson-warm: var(--tone-clay);
   width: min(100%, 1160px);
   color: var(--ink);
   font-family: var(--font-sans, Inter, Arial, sans-serif);
@@ -524,11 +524,6 @@
 .studio a:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 4px;
-}
-:global(html[data-theme="dark"]) .studio {
-  --lesson-blue: #93baf2;
-  --lesson-violet: #baa4e5;
-  --lesson-warm: #dfab8c;
 }
 @keyframes enter {
   from {
