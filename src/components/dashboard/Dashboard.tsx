@@ -194,28 +194,30 @@ export default function Dashboard({
               </li>
             ))}
           </ul>
-          {data.recent.length ? (
-            <ul className={s.recent} aria-label="Dernières séances">
-              {data.recent.slice(0, 3).map((item) => {
-                const mark = sessionMark(item);
-                return (
-                  <li key={item.id} className={`${s.row} ${s.recentRow} motion-lift`}>
-                    <RowMark icon={mark.icon} tone={mark.tone} />
-                    <span className={s.recentText}>
-                      <Link className={s.rowLink} href={item.href}>
-                        {item.title}
-                      </Link>
-                      <small>
-                        {item.label} · <time dateTime={item.occurredAt}>{formatActivityDate(item.occurredAt)}</time>
-                      </small>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className={`${s.note} ${s.recentEmpty}`}>Vos séances enregistrées apparaîtront ici.</p>
-          )}
+          <div className={s.recentColumn} role="group" aria-label="Dernières séances">
+            {data.recent.length ? (
+              <ul className={s.recent}>
+                {data.recent.slice(0, 3).map((item) => {
+                  const mark = sessionMark(item);
+                  return (
+                    <li key={item.id} className={`${s.row} ${s.recentRow} motion-lift`}>
+                      <RowMark icon={mark.icon} tone={mark.tone} />
+                      <span className={s.recentText}>
+                        <Link className={s.rowLink} href={item.href}>
+                          {item.title}
+                        </Link>
+                        <small>
+                          {item.label} · <time dateTime={item.occurredAt}>{formatActivityDate(item.occurredAt)}</time>
+                        </small>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className={s.note}>Vos séances enregistrées apparaîtront ici.</p>
+            )}
+          </div>
         </div>
       </Surface>
 

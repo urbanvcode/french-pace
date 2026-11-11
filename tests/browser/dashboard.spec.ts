@@ -138,7 +138,7 @@ test("homepage keeps the programme and review actionable at desktop and mobile s
   // sit beside the totals in the « Mes progrès » panel (1.7.17+28, always open).
   await expect(home.getByRole("region", { name: "Mots à revoir" })).toBeVisible();
   await expect(
-    home.getByRole("list", { name: "Dernières séances" }),
+    home.getByRole("group", { name: "Dernières séances" }),
   ).toBeVisible();
   await expect(home.getByText("Aucune séance en attente")).toHaveCount(0);
   await expect(
