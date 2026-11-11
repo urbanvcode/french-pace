@@ -384,7 +384,7 @@ function SoundSet({ form }: { form: SoundForm }) {
       </ControlGroup>
     );
   return (
-    <div className={s.setRow} data-icon-look={form === "soft" ? "tinted" : "ring"}>
+    <div className={s.setRow} data-icon-look={form === "soft" ? "tinted" : "white"}>
       {play}
       {stop}
     </div>
@@ -522,13 +522,13 @@ export default function IconsBoard() {
       <Compare
         id="icon-buttons"
         title="3. Les boutons ronds, partout · deux looks au choix"
-        where="Réglages, Apparence, Menu et boutons, « Boutons ronds ». Anneau par défaut. Dans une capsule, jamais de cercle par icône. Aucune couleur pleine : sélectionné ou principal, le cercle est seulement plus marqué."
+        where="Réglages, Apparence, Menu et boutons, « Boutons ronds ». Blanc par défaut. Dans une capsule, jamais de cercle par icône. Aucune couleur pleine : sélectionné ou principal, le cercle est seulement plus marqué."
         looks={[
           {
-            name: "Anneau (par défaut)",
-            note: "Un fin anneau teinté au repos ; le cercle vient au survol.",
+            name: "Blanc (par défaut)",
+            note: "Un cercle blanc, l’icône en couleur, comme les pilules blanches à côté.",
             content: (
-              <div data-icon-look="ring">
+              <div data-icon-look="white">
                 <IconSet />
               </div>
             ),

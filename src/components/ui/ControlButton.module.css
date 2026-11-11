@@ -106,25 +106,27 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------
- * Round icon buttons (icons pass, 11 Nov): the compact menu's style. A line icon in a tint, on a soft
- * circle of the same tint. The tint says what the button belongs to: the caller's --control-tint,
- * else the screen's (--screen-tint: the flag's blue, or the competence's on its screen); delete is
- * red. Two looks, a choice in Réglages (lib/icon-look.ts), set as [data-icon-look] on <html>:
- *   ring (default): no fill at rest, a thin tinted ring; the circle comes on hover.
- *   tinted:          the circle is there at rest, as in the compact menu.
- * Inside a capsule (ControlGroup) neither paints a circle at rest. Every state is a muted fill: no
- * solid colour, no charcoal. States only change the variables; the paint rules read them.
+ * Round icon buttons (icons pass, 11 Nov): the compact menu's language. A line icon in a tint: the
+ * caller's --control-tint, else the screen's (--screen-tint: the flag's blue, or the competence's on
+ * its screen); delete is red. Two looks, a choice in Réglages (lib/icon-look.ts), set as
+ * [data-icon-look] on <html>:
+ *   white (default): a white circle lifted off the page, as the white pills beside it (the user:
+ *                    "alot of faint blue icons ... should be all made white like Créer une activité").
+ *   tinted:          a soft circle of the tint, as in the compact menu.
+ * Inside a capsule (ControlGroup) neither paints a circle at rest. No solid colour, no charcoal.
+ * States only change the variables; the paint rules read them.
  * ------------------------------------------------------------------------------------------------- */
 .icon {
   --icon-tint: var(--control-tint, var(--screen-tint));
   /* Toward the ink, so the icon reads at 4.5 on its own circle. */
   --icon-ink: color-mix(in srgb, var(--icon-tint) 78%, var(--ink));
-  --icon-fill: transparent;
-  --icon-edge: color-mix(in srgb, var(--icon-tint) 32%, transparent);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
   --icon-circle: color-mix(in srgb, var(--icon-tint) 13%, var(--surface-card));
-  --icon-hover: color-mix(in srgb, var(--icon-tint) 21%, var(--surface-card));
+  --icon-hover: color-mix(in srgb, var(--icon-tint) 7%, var(--paper));
   --icon-on: color-mix(in srgb, var(--icon-tint) 28%, var(--surface-card));
   border-color: var(--icon-edge);
+  box-shadow: var(--shadow-control);
   background: var(--icon-fill);
   color: var(--icon-ink);
   transition:
@@ -137,10 +139,10 @@
   --icon-fill: var(--icon-circle);
   --icon-edge: transparent;
 }
-/* A sample of the ring look inside the tinted one (/design/icons). */
-:global(html [data-icon-look] [data-icon-look="ring"]) .icon:not(.iconPrimary) {
-  --icon-fill: transparent;
-  --icon-edge: color-mix(in srgb, var(--icon-tint) 32%, transparent);
+/* A sample of the white look inside the tinted one (/design/icons). */
+:global(html [data-icon-look] [data-icon-look="white"]) .icon:not(.iconPrimary) {
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
 }
 .iconDanger {
   --icon-tint: var(--state-incorrect);
@@ -152,33 +154,42 @@
   --icon-edge: var(--line);
   box-shadow: var(--shadow-control);
 }
-/* Hover, open, pressed: the circle deepens a little, the icon keeps its tint. */
+/* Hover: the white takes a breath of the tint and its edge, the icon grows. Inside a capsule, below,
+ * a soft tint instead. */
 .control.icon:hover:not(:disabled) {
   --icon-fill: var(--icon-hover);
-  --icon-edge: transparent;
+  --icon-edge: color-mix(in srgb, var(--icon-tint) 30%, var(--line));
   background: var(--icon-fill);
   border-color: var(--icon-edge);
   color: var(--icon-ink);
 }
+/* Selected or open: a white circle lifted off the page, the icon in its tint, like the main actions
+ * (the user: "make sure this icon in planifier white too"). Inside a capsule, below, a soft tint. */
 .control.icon[aria-pressed="true"],
 .control.icon[aria-expanded="true"] {
-  --icon-fill: var(--icon-on);
-  --icon-edge: color-mix(in srgb, var(--icon-tint) 40%, transparent);
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
+  box-shadow: var(--shadow-control);
 }
 .group .icon,
 .bare .icon {
   --icon-fill: transparent;
   --icon-edge: transparent;
+  box-shadow: none;
 }
 .group .control.icon:hover:not(:disabled),
 .bare .control.icon:hover:not(:disabled) {
   --icon-fill: color-mix(in srgb, var(--icon-tint) 13%, transparent);
+  --icon-edge: transparent;
+  box-shadow: none;
 }
 .group .control.icon[aria-pressed="true"],
 .group .control.icon[aria-expanded="true"],
 .bare .control.icon[aria-pressed="true"],
 .bare .control.icon[aria-expanded="true"] {
   --icon-fill: color-mix(in srgb, var(--icon-tint) 20%, transparent);
+  --icon-edge: transparent;
+  box-shadow: none;
 }
 .control.icon:focus-visible {
   outline-color: var(--icon-ink) !important;
@@ -202,9 +213,8 @@
 /* Dark: light ink, so the icon leans further toward it; circles a little stronger. */
 :global(html[data-theme="dark"]) .icon {
   --icon-ink: color-mix(in srgb, var(--icon-tint) 62%, var(--ink));
-  --icon-edge: color-mix(in srgb, var(--icon-tint) 38%, transparent);
   --icon-circle: color-mix(in srgb, var(--icon-tint) 18%, var(--surface-card));
-  --icon-hover: color-mix(in srgb, var(--icon-tint) 23%, var(--surface-card));
+  --icon-hover: color-mix(in srgb, var(--icon-tint) 12%, var(--paper));
   --icon-on: color-mix(in srgb, var(--icon-tint) 26%, var(--surface-card));
 }
 /* The main action and a pressed one sit on the stronger circle: their icon leans further still. */
@@ -212,14 +222,14 @@
 :global(html[data-theme="dark"]) .control.icon[aria-expanded="true"] {
   --icon-ink: color-mix(in srgb, var(--icon-tint) 52%, var(--ink));
 }
-:global(html[data-theme="dark"][data-icon-look="tinted"]) .icon:not(.iconPrimary),
-:global(html[data-theme="dark"] [data-icon-look="tinted"]) .icon:not(.iconPrimary) {
+:global(html[data-theme="dark"][data-icon-look="tinted"]) .icon:not(.iconPrimary, [aria-pressed="true"], [aria-expanded="true"]),
+:global(html[data-theme="dark"] [data-icon-look="tinted"]) .icon:not(.iconPrimary, [aria-pressed="true"], [aria-expanded="true"]) {
   --icon-fill: var(--icon-circle);
   --icon-edge: transparent;
 }
-:global(html[data-theme="dark"] [data-icon-look] [data-icon-look="ring"]) .icon:not(.iconPrimary) {
-  --icon-fill: transparent;
-  --icon-edge: color-mix(in srgb, var(--icon-tint) 38%, transparent);
+:global(html[data-theme="dark"] [data-icon-look] [data-icon-look="white"]) .icon:not(.iconPrimary) {
+  --icon-fill: var(--paper);
+  --icon-edge: var(--line);
 }
 /* Legacy app dark rules target every button; the shared variants are said again. */
 :global(html[data-theme="dark"]) .control.secondary {
@@ -276,6 +286,18 @@
 }
 :global(html[data-theme="dark"]) .control.tinted:hover:not(:disabled) {
   background: color-mix(in srgb, var(--control-tint) 26%, var(--surface-card)) !important;
+}
+/* A round button with the tinted prop follows the round look: the tint is its icon's colour. */
+.control.icon.tinted {
+  --icon-tint: var(--control-tint);
+  border-color: var(--icon-edge);
+  background: var(--icon-fill);
+  color: var(--icon-ink);
+}
+:global(html[data-theme="dark"]) .control.icon.tinted {
+  border-color: var(--icon-edge) !important;
+  background: var(--icon-fill) !important;
+  color: var(--icon-ink) !important;
 }
 /* Destructive, labelled. Icon-only delete is a round icon in red (.iconDanger). */
 .danger {

@@ -3,8 +3,11 @@
   flex-shrink: 0;
   z-index: 5;
 }
+/* The popover material: its fill hides the card behind from its first frame. The header fades in,
+ * which keeps a frost's blur from reaching the page under it (icons pass, 11 Nov). */
 .options {
   position: absolute;
+  z-index: 10;
   top: calc(100% + var(--space-2));
   right: 0;
   width: 330px;
@@ -23,7 +26,7 @@
 }
 .option {
   display: grid;
-  grid-template-columns: var(--icon-xl) minmax(0, 1fr) var(--icon-md);
+  grid-template-columns: var(--control-capsule-icon) minmax(0, 1fr) var(--icon-md);
   align-items: center;
   gap: var(--space-3);
   width: 100%;
@@ -35,6 +38,44 @@
 }
 .option:hover {
   background: var(--surface-soft);
+}
+/* Each choice's mark, as in the compact menu: a line icon in a flag colour on a soft circle of it. */
+.mark {
+  display: grid;
+  place-items: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--mark-tint) 13%, var(--surface-card));
+  color: color-mix(in srgb, var(--mark-tint) 78%, var(--ink));
+  transition: transform var(--motion-enter) var(--motion-ease-out);
+}
+:global(html[data-theme="dark"]) .mark {
+  background: color-mix(in srgb, var(--mark-tint) 18%, var(--surface-card));
+  color: color-mix(in srgb, var(--mark-tint) 62%, var(--ink));
+}
+.option:is(:hover, :focus-visible) .mark {
+  transform: scale(1.08);
+}
+.flagA {
+  --mark-tint: var(--tint-flag-a);
+}
+.flagB {
+  --mark-tint: var(--tint-flag-b);
+}
+.mark svg {
+  stroke-width: var(--icon-stroke);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mark {
+    transition: none;
+  }
+  .option:is(:hover, :focus-visible) .mark {
+    transform: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .option:is(:hover, :focus-visible) .mark {
+  transform: none;
 }
 .option b {
   display: block;
@@ -48,7 +89,7 @@
   color: var(--ink-muted);
   line-height: 1.45;
 }
-.option svg {
+.go {
   color: var(--ink-muted);
 }
 @media (max-width: 600px) {
