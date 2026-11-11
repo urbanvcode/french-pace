@@ -197,6 +197,7 @@ export default function WordQueuePanel({
           className={s.summary}
           aria-label={expanded ? "Réduire la file" : "Afficher la file"}
           aria-expanded={expanded}
+          data-shelf-mark
           onClick={onExpand}
         >
           <MarkLook.Provider value="drawn">

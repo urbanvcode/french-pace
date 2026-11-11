@@ -43,7 +43,8 @@ async function seedToday() {
 }
 
 /**
- * 12.21: real liquid glass on the menu's circle, the row of marks and home's badge. Bending can be
+ * 12.21: real liquid glass on the menu's circle and home's badge (the row of marks left it in the
+ * icons pass, 11 Nov). Bending can be
  * turned off in Réglages, before the first paint too, and never sits over reading text: at every
  * side of the row, and while the page scrolls under it.
  */
@@ -116,7 +117,7 @@ test("bending off is there before the first paint, survives a reload and leaves 
   }));
   expect(look.blur).toContain("blur");
   expect(look.rim).toContain("gradient");
-  expect(await pieces.count()).toBeGreaterThan(1);
+  expect(await pieces.count()).toBeGreaterThanOrEqual(1);
 
   await page.goto("/settings");
   const toggle = page.locator("[data-liquid-bend-setting]");
@@ -130,14 +131,15 @@ test("bending off is there before the first paint, survives a reload and leaves 
   await expect(page.locator("[data-menu-glass]")).toHaveAttribute("data-liquid", "refract");
 });
 
-for (const side of ["left", "center", "right"])
-  test(`row on the ${side}: never bends over reading text, scrolling or still`, async ({ page }) => {
+// Icons pass (11 Nov): the row of marks is tinted circles now; the menu's circle is the glass left
+// floating over the page, so it is the one that must never bend over reading text.
+test("the menu's circle never bends over reading text, scrolling or still", async ({ page }) => {
     await page.setViewportSize(desk);
     // With today's schedule, as the badge tests have it: the page is the same whatever runs beside it.
     await seedToday();
-    await prepare(page, { shelfSide: side });
+    await prepare(page, {});
     await page.goto("/");
-    const row = page.locator("[data-shelf-capsule] [data-shelf-surface]");
+    const row = page.locator("[data-menu-glass]");
     await expect(row).toBeVisible();
     // Home's cards slide in as it opens: once they've settled, nothing under the row may be bent.
     await page.waitForTimeout(1200);
@@ -163,16 +165,6 @@ for (const side of ["left", "center", "right"])
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(row).toHaveAttribute("data-liquid", "refract");
     expect(await bendingOverText(page)).toEqual([]);
-    // The row's pieces bend as one surface, and the bend is really drawn on its layer.
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const shown = [...document.querySelectorAll<HTMLElement>("[data-shelf] [data-shelf-surface]")].filter((el) => el.offsetWidth);
-          return shown.length > 1 && shown.every((el) => el.dataset.liquid === "refract");
-        }),
-      )
-      .toBe(true);
-    expect(await row.evaluate((el) => getComputedStyle(el, "::before").backdropFilter)).toContain("url(");
   });
 
 for (const theme of ["light", "dark"])

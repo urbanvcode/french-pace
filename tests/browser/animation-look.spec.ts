@@ -75,11 +75,12 @@ test.describe("the setting", () => {
     await showSound(page);
     const setting = await openQueueSettings(page);
     await expect(setting.getByRole("tab", { name: "Colorées" })).toHaveAttribute("aria-selected", "true");
-    // The colourful set: Perles on the job, Onde on the sound, Bulle on the tutor, glass on the capsule.
-    await expect(page.locator('[data-job-mark][data-look="lottie"]')).toHaveCount(1);
+    // The colourful set: Onde on the sound. Since the icons pass (11 Nov) the shelf's own circles are
+    // always drawn, whatever this says: the job's ring, the tutor's bubble, bell, envelope and profile.
     await expect(page.locator('[data-sound-levels][data-look="lottie"]')).toHaveCount(1);
-    await expect(page.locator('[data-tutor-mark="lottie"]')).toHaveCount(1);
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await expect(page.locator('[data-shelf] [data-job-mark][data-look="drawn"]')).toHaveCount(1);
+    await expect(page.locator('[data-tutor-mark="drawn"]')).toHaveCount(1);
+    await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
 
     await setting.getByRole("tab", { name: "Anneau et barres" }).click();
     await expect(page.locator('[data-job-mark][data-look="drawn"]')).toHaveCount(1);
@@ -99,8 +100,8 @@ test.describe("the setting", () => {
     await expect(again.getByRole("tab", { name: "Anneau et barres" })).toHaveAttribute("aria-selected", "true");
 
     await again.getByRole("tab", { name: "Colorées" }).click();
-    await expect(page.locator('[data-job-mark][data-look="lottie"]')).toHaveCount(1);
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await expect(page.locator('[data-sound-levels][data-look="lottie"]')).toHaveCount(1);
+    await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
   });
 
   test("Réglages shows the same setting once, in the queue's section, and agrees with the panel", async ({ page }) => {
@@ -113,7 +114,7 @@ test.describe("the setting", () => {
     await expect(section.locator("[data-mark-look-setting]")).toHaveCount(1);
     await expect(section.getByRole("tab", { name: "Anneau et barres" })).toHaveAttribute("aria-selected", "true");
     await section.getByRole("tab", { name: "Colorées" }).click();
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await expect(section.getByRole("tab", { name: "Colorées" })).toHaveAttribute("aria-selected", "true");
     expect(await page.evaluate(() => localStorage.getItem("frenchprep:mark-look"))).toBe("lottie");
   });
 
@@ -122,14 +123,15 @@ test.describe("the setting", () => {
     await prepare(page);
     await page.goto("/vocabulary");
     await whenHydrated(page.locator('[data-shelf-button="bell"]'));
-    await expect(page.locator('[data-shelf-capsule] [data-look="glass"]')).toHaveCount(3);
+    await showSound(page);
+    await expect(page.locator('[data-sound-levels][data-look="lottie"]')).toHaveCount(1);
     const other = await context.newPage();
     await other.goto("/vocabulary");
     await whenHydrated(other.locator('[data-shelf-button="bell"]'));
     await other.evaluate(() => {
       localStorage.setItem("frenchprep:mark-look", "drawn");
     });
-    await expect(page.locator('[data-shelf-capsule] [data-look="plain"]')).toHaveCount(3);
+    await expect(page.locator('[data-sound-levels][data-look="drawn"]')).toHaveCount(1);
     await other.close();
   });
 });

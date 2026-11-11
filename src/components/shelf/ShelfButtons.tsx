@@ -45,7 +45,6 @@ function ShelfButton({
     <span className={s.item}>
       <ControlButton
         variant="icon"
-        size="row"
         className={TINT[kind]}
         data-shelf-mark
         tooltip={label}

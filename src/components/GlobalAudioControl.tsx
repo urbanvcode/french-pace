@@ -82,7 +82,6 @@ function VoicePlayer({
       >
         <ControlButton
           variant="icon"
-          size="row"
           data-shelf-mark
           tooltip={name}
           aria-expanded
@@ -319,7 +318,6 @@ function PlaybackPlayer({
       >
         <ControlButton
           variant="icon"
-          size="row"
           data-shelf-mark
           tooltip={name}
           aria-expanded={open}

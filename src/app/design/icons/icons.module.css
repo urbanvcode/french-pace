@@ -157,6 +157,12 @@
 .lifted {
   box-shadow: var(--shadow-control);
 }
+/* The shelf's size, as in the app (Shelf.module.css). */
+.shelfRow .lifted.lifted.lifted {
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  min-height: var(--control-capsule-icon);
+}
 /* As the compact menu's circle (Navbar.css): the glass is its surface, no tint of its own. */
 .glassCircle.glassCircle.glassCircle {
   --icon-fill: transparent;

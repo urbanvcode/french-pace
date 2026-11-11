@@ -85,8 +85,8 @@
   --summary-tint: var(--tint-flag-b);
   position: relative;
   justify-content: center;
-  width: var(--control-row-h);
-  height: var(--control-row-h);
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
   min-height: 0;
   padding: 0;
   border-radius: var(--r-circle);

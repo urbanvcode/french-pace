@@ -76,7 +76,6 @@ const TutorLauncher = forwardRef<
           className={s.launcherMark}
           data-shelf-mark
           variant="icon"
-          size="row"
           tooltip={open ? "Fermer le tuteur" : NAME}
           aria-label={open ? "Fermer le tuteur" : NAME}
           aria-pressed={open}
