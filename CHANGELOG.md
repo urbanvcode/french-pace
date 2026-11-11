@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+34 — 2026-11-11 · Development
+
+- With the keyboard alone, the bell, messages and profile popups now take you inside them when they open, and leaving them with Tab or Escape brings you back to their button.
+- Closing the generations queue with its « Fermer » button or Escape puts the keyboard back on the queue's summary instead of losing it at the top of the page.
+- A word opened with Enter or Space now moves the keyboard into its menu (listen, check the meaning, add to your collection); Escape closes it and returns to the word.
+- A screen reader now hears when a new notification arrives (« 1 notification non lue »), not only a silent change of the bell's count.
+- Grammar lessons and the grammar studio no longer announce a second « main » region inside the page's own.
+- Buttons that open a panel (search, filters, the creation menu, translations, the speaking lesson's brief, Réglages' tabs) no longer point a screen reader at a part that isn't on screen yet; the exam bilan's results section has its own name.
+- In Firefox on a phone, opening Vocabulary's filters no longer makes the page scroll sideways.
+
 ## 1.7.17+33 — 2026-11-11 · Development
 
 - 14.0 design walk: « Analyser mes réponses » and « Mes tendances » now sit on the flag colour wash like the other screens.
