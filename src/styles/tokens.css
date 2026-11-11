@@ -82,7 +82,6 @@
   --tint-flag-b: var(--flag-3);
   /* A count on a mark (unread notifications): the flag's red, deep enough for white figures. */
   --mark-badge: color-mix(in srgb, var(--flag-3) 45%, var(--flag-3-deep));
-  --on-mark-badge: #fff;
   /* How much competence colour a tint carries over the card. Text on a tint stays at 4.5:1. */
   --tint-share: 10%;
   /* Text and icons on a solid competence fill. */

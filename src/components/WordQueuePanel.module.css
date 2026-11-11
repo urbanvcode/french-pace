@@ -139,7 +139,7 @@
   border-radius: var(--r-pill);
   background: var(--mark-badge);
   box-shadow: 0 0 0 2px var(--surface-card);
-  color: var(--on-mark-badge);
+  color: var(--on-image);
   font-size: var(--type-xxs);
   font-style: normal;
   font-weight: 600;

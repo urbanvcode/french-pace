@@ -29,7 +29,7 @@
   /* The flag's red, deep enough for white figures, ringed off the circle it sits on. */
   background: var(--mark-badge);
   box-shadow: 0 0 0 2px var(--surface-card);
-  color: var(--on-mark-badge);
+  color: var(--on-image);
   font-size: var(--type-xxs);
   font-weight: 600;
   pointer-events: none;
