@@ -121,11 +121,11 @@ test("liquid glass bends in Chromium and falls back when asked", async ({
   expect(map).toMatch(/^data:image\/png;base64,/);
 
   await page.goto("/design/glass?mode=fallback");
-  await expect(page.locator(".material-liquid").first()).toBeVisible();
+  // The sample's glass: the app's compact menu circle is hidden while the full menu shows.
+  const piece = page.locator(".material-liquid:not([data-menu-glass])").first();
+  await expect(piece).toBeVisible();
   await expect(page.locator('[data-liquid="refract"]')).toHaveCount(0);
-  const fallback = await page
-    .locator(".material-liquid")
-    .first()
+  const fallback = await piece
     .evaluate((el) => getComputedStyle(el).backdropFilter);
   expect(fallback).toContain("blur(");
   expect(fallback).not.toContain("url(");
