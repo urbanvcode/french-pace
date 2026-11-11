@@ -59,7 +59,7 @@
 .views .activeView {
   color: var(--green);
   background: var(--paper);
-  box-shadow: 0 1px 5px #0000000d;
+  box-shadow: var(--shadow-control);
 }
 .drawer {
   display: grid;
@@ -205,10 +205,10 @@
   color: var(--green);
 }
 .status[data-status="review"] {
-  color: #aa722e;
+  color: var(--state-partial);
 }
 .status[data-status="learning"] {
-  color: #5978a0;
+  color: var(--aura-indigo);
 }
 .iconButton {
   position: relative;
@@ -232,10 +232,10 @@
   cursor: default;
 }
 .favorite {
-  color: #b38829;
+  color: var(--state-partial);
 }
 .danger {
-  color: #b36054;
+  color: var(--state-incorrect);
 }
 .smallOverlay {
   position: absolute;
@@ -284,7 +284,7 @@
   border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 8px 30px #24242426;
+  box-shadow: var(--shadow-3);
 }
 .actionMenu button {
   display: flex;
@@ -454,8 +454,8 @@
   color: var(--green);
 }
 .choiceOptions button.selectedChoice b {
-  color: white;
-  background: #ffffff26;
+  color: var(--aura-glow);
+  background: color-mix(in srgb, var(--aura-glow) 15%, transparent);
 }
 .filterActions {
   display: flex;
@@ -527,19 +527,19 @@
   height: 40px;
   border-radius: 12px;
   background: var(--soft);
-  color: #7586d9;
+  color: var(--aura-sky);
 }
 .filterCategories > button:nth-child(4n + 2) > span {
-  color: #c47f9b;
-  background: #f4e9ef;
+  color: var(--aura-rose);
+  background: color-mix(in srgb, var(--aura-rose) 14%, transparent);
 }
 .filterCategories > button:nth-child(4n + 3) > span {
-  color: #b9945e;
-  background: #f5efdf;
+  color: var(--aura-peach);
+  background: color-mix(in srgb, var(--aura-peach) 14%, transparent);
 }
 .filterCategories > button:nth-child(4n) > span {
-  color: #6f9eac;
-  background: #e5eff2;
+  color: var(--skill-reading);
+  background: color-mix(in srgb, var(--skill-reading) 14%, transparent);
 }
 .filterCategories > button[aria-pressed="true"] {
   background: var(--soft);
@@ -584,7 +584,7 @@
   font-weight: 500;
 }
 :global(.vocabulary-workspace) .filterToggle > svg:first-child {
-  color: #8491d8;
+  color: var(--aura-sky);
 }
 :global(.vocabulary-workspace) .filterPanel {
   padding: 18px 20px;
@@ -643,16 +643,16 @@
 :global(.vocabulary-workspace) .choiceOptions button > svg {
   width: 21px;
   height: 21px;
-  color: #8391ce;
+  color: var(--aura-sky);
 }
 :global(.vocabulary-workspace) .choiceOptions button:nth-child(4n + 2) > svg {
-  color: #c48da4;
+  color: var(--aura-rose);
 }
 :global(.vocabulary-workspace) .choiceOptions button:nth-child(4n + 3) > svg {
-  color: #bea16d;
+  color: var(--aura-peach);
 }
 :global(.vocabulary-workspace) .choiceOptions button:nth-child(4n) > svg {
-  color: #78a8b3;
+  color: var(--skill-reading);
 }
 :global(.vocabulary-workspace) .choiceOptions button:hover {
   transform: translateY(-2px);
@@ -662,7 +662,7 @@
 :global(.vocabulary-workspace) .choiceOptions button.selectedChoice {
   color: var(--ink);
   background: var(--soft-strong);
-  border-color: #b5bde055;
+  border-color: color-mix(in srgb, var(--aura-sky) 33%, transparent);
 }
 :global(.vocabulary-workspace) .choiceOptions button.selectedChoice > svg {
   color: var(--green);
@@ -692,25 +692,25 @@
 }
 :global(html[data-theme="dark"]) .filterCategories > button > span {
   background: var(--soft);
-  color: #a1afff;
+  color: var(--aura-sky);
 }
 :global(html[data-theme="dark"])
   .filterCategories
   > button:nth-child(4n + 2)
   > span {
-  color: #eaa9bf;
+  color: var(--aura-rose);
 }
 :global(html[data-theme="dark"])
   .filterCategories
   > button:nth-child(4n + 3)
   > span {
-  color: #e7c08a;
+  color: var(--aura-peach);
 }
 :global(html[data-theme="dark"])
   .filterCategories
   > button:nth-child(4n)
   > span {
-  color: #a3d0d7;
+  color: var(--skill-reading);
 }
 @keyframes filter-reveal {
   from {

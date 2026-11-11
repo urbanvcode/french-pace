@@ -13270,8 +13270,8 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 24px;
   padding: 0 8px;
   border-radius: 7px;
-  color: var(--green-strong);
-  background: var(--soft);
+  color: var(--ink);
+  background: var(--surface-soft);
   font-size: 10px;
   font-weight: 850;
 }
@@ -13786,7 +13786,7 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 .grammar-library-list {
   overflow: hidden;
-  border: 1px solid #e7e7e7;
+  border: 1px solid var(--line);
   border-radius: 13px;
   background: #fff;
 }
@@ -13795,7 +13795,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   grid-template-columns: minmax(0, 1fr) 265px;
   gap: 20px;
   padding: 17px 18px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line);
   transition: background 0.15s;
 }
 .grammar-library-row:last-child {
@@ -13856,7 +13856,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   gap: 6px;
   min-width: 0;
   padding-left: 17px;
-  border-left: 1px solid #f0f0f0;
+  border-left: 1px solid var(--line);
 }
 .grammar-library-viewed {
   display: flex;
@@ -14224,8 +14224,8 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 .grammar-topic-level,
 .grammar-library-level {
-  color: var(--green-strong);
-  background: var(--soft);
+  color: var(--ink);
+  background: var(--surface-soft);
 }
 .grammar-topic-result-copy {
   gap: 4px;
@@ -14368,7 +14368,7 @@ html[data-theme="dark"] .word-hover-box-focus {
 .grammar-history-categories {
   margin: 18px 0 0;
   padding-bottom: 15px;
-  border-bottom: 1px solid #ededed;
+  border-bottom: 1px solid var(--line);
 }
 .grammar-history-toolbar {
   grid-template-columns: minmax(260px, 1fr) auto;

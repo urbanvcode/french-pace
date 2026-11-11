@@ -27,8 +27,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: #9280d2;
-  background: color-mix(in srgb, #9280d2 9%, var(--paper));
+  color: var(--skill-grammar);
+  background: color-mix(in srgb, var(--skill-grammar) 9%, var(--paper));
   width: 34px;
   height: 34px;
   border-radius: 11px;
@@ -101,12 +101,12 @@
   transition: background 0.18s;
 }
 .series:hover {
-  background: color-mix(in srgb, #9280d2 6%, var(--paper));
+  background: color-mix(in srgb, var(--skill-grammar) 6%, var(--paper));
 }
 .series[aria-pressed="true"] {
   background: var(--paper);
   border-color: var(--line);
-  box-shadow: 0 1px 4px #00000004;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 2%, transparent);
 }
 .seriesIcon {
   width: 30px;
@@ -132,7 +132,7 @@
   white-space: nowrap;
 }
 .seriesState {
-  color: #9280d2;
+  color: var(--skill-grammar);
   flex: none;
 }
 .newDot {
@@ -140,7 +140,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #9280d2;
+  background: var(--skill-grammar);
   opacity: 0.55;
 }
 .detail {
@@ -200,7 +200,7 @@
   font-size: 11px !important;
 }
 .detailActions .practice {
-  background: #8273cf !important;
+  background: var(--skill-grammar) !important;
   border-color: transparent !important;
   color: white !important;
 }
@@ -224,8 +224,8 @@
   font-size: 11px;
 }
 .filters button[aria-pressed="true"] {
-  color: #9280d2;
-  background: color-mix(in srgb, #9280d2 10%, var(--paper));
+  color: var(--skill-grammar);
+  background: color-mix(in srgb, var(--skill-grammar) 10%, var(--paper));
 }
 .attemptList {
   max-height: 330px;
@@ -241,7 +241,7 @@
   min-height: 60px;
 }
 .attemptIcon {
-  color: #9280d2;
+  color: var(--skill-grammar);
   flex: none;
   display: grid;
   place-items: center;
@@ -295,7 +295,7 @@
 }
 .result > i > i {
   height: 100%;
-  background: #9280d2;
+  background: var(--skill-grammar);
   display: block;
 }
 .result > small {
@@ -384,18 +384,18 @@
   .library
   .catalog
   button.series[aria-pressed="true"] {
-  background: color-mix(in srgb, #9280d2 10%, var(--paper)) !important;
+  background: color-mix(in srgb, var(--skill-grammar) 10%, var(--paper)) !important;
 }
 :global(html[data-theme="dark"])
   .library
   .detail
   .filters
   button[aria-pressed="true"] {
-  background: color-mix(in srgb, #9280d2 15%, var(--paper)) !important;
-  color: #b1a2e8 !important;
+  background: color-mix(in srgb, var(--skill-grammar) 15%, var(--paper)) !important;
+  color: var(--skill-grammar) !important;
 }
 :global(html[data-theme="dark"]) .library .detailActions .practice {
-  background: #8273cf !important;
+  background: var(--skill-grammar) !important;
   color: white !important;
   border-color: transparent !important;
 }

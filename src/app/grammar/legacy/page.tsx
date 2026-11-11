@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageWash from "@/components/ui/PageWash";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 
@@ -13,12 +14,13 @@ import {
 } from "@/lib/grammar-topics";
 import {
   BookOpenCheck,
-  Clock3,
   Eye,
   GraduationCap,
   Layers,
   Search,
 } from "lucide-react";
+import { DurationIcon } from "@/components/ui/icons";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 
 export const dynamic = "force-dynamic";
 
@@ -213,321 +215,327 @@ export default async function Grammar({
   });
 
   return (
-    <div className="grammar-home">
-      <header className="grammar-home-heading">
-        <div className="grammar-home-title">
-          <span className="eyebrow">VOTRE ESPACE GRAMMAIRE</span>
-          <h1>Anciennes leçons</h1>
-          <p>
-            Des leçons ciblées, générées par l’IA et classées selon votre niveau
-            de français.
-          </p>
-        </div>
-        <div className="grammar-home-stats">
-          <span>
-            <BookOpenCheck size={16} />
-            <b>{totalLessons}</b> {totalLessons === 1 ? "leçon" : "leçons"}
-          </span>
-          <span>
-            <Clock3 size={16} />
-            <b>{totalSessions}</b> {totalSessions === 1 ? "séance" : "séances"}
-          </span>
-        </div>
-      </header>
-
-      <Link href="/grammar?create=1" className="button">
-        Créer une leçon avec le nouveau format
-      </Link>
-
-      <section className="grammar-history" id="lecons-enregistrees">
-        <div className="grammar-history-heading">
-          <div>
-            <span className="eyebrow">VOTRE PROGRESSION</span>
-            <h2>Leçons enregistrées</h2>
+    <>
+      <PageWash skill="grammar" />
+      <div className="grammar-home">
+        <header className="grammar-home-heading">
+          <div className="grammar-home-title">
+            <span className="eyebrow">VOTRE ESPACE GRAMMAIRE</span>
+            <h1>Anciennes leçons</h1>
             <p>
-              Retrouvez vos leçons, leur dernière consultation et vos essais.
+              Des leçons ciblées, générées par l’IA et classées selon votre
+              niveau de français.
             </p>
           </div>
-          <span className="grammar-history-count">
-            <GraduationCap size={16} />
-            {filteredCount === 0
-              ? "0 leçon"
-              : `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(
-                  currentPage * PAGE_SIZE,
-                  filteredCount,
-                )} sur ${filteredCount}`}
-          </span>
-        </div>
-
-        {/* Category Filter Toolbar */}
-        <div
-          className="grammar-history-categories"
-          aria-label="Filtrer par catégorie"
-        >
-          <span className="grammar-history-cat-label">
-            <Layers size={13} />
-            <span>Catégories :</span>
-          </span>
-          <div className="grammar-history-cat-tabs">
-            <Link
-              href={historyHref(activeLevel, undefined, query)}
-              className={`grammar-history-cat-tab ${!activeCategory ? "active" : ""}`}
-              aria-current={!activeCategory ? "page" : undefined}
-            >
-              Toutes
-            </Link>
-            {GRAMMAR_CATEGORIES.map((cat) => (
-              <Link
-                key={cat.id}
-                href={historyHref(activeLevel, cat.id, query)}
-                className={`grammar-history-cat-tab ${activeCategory === cat.id ? "active" : ""}`}
-                aria-current={activeCategory === cat.id ? "page" : undefined}
-                title={cat.description}
-              >
-                {cat.shortTitle}
-              </Link>
-            ))}
+          <div className="grammar-home-stats">
+            <span>
+              <BookOpenCheck size={16} />
+              <b>{totalLessons}</b> {totalLessons === 1 ? "leçon" : "leçons"}
+            </span>
+            <span>
+              <DurationIcon size={16} />
+              <b>{totalSessions}</b>{" "}
+              {totalSessions === 1 ? "séance" : "séances"}
+            </span>
           </div>
-        </div>
+        </header>
 
-        {/* Level and Search Toolbar */}
-        <div className="grammar-history-toolbar">
-          <form
-            className="grammar-history-search-form"
-            action="/grammar/legacy#lecons-enregistrees"
+        <Link href="/grammar?create=1" className="button">
+          Créer une leçon avec le nouveau format
+        </Link>
+
+        <section className="grammar-history" id="lecons-enregistrees">
+          <div className="grammar-history-heading">
+            <div>
+              <span className="eyebrow">VOTRE PROGRESSION</span>
+              <h2>Leçons enregistrées</h2>
+              <p>
+                Retrouvez vos leçons, leur dernière consultation et vos essais.
+              </p>
+            </div>
+            <span className="grammar-history-count">
+              <GraduationCap size={16} />
+              {filteredCount === 0
+                ? "0 leçon"
+                : `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(
+                    currentPage * PAGE_SIZE,
+                    filteredCount,
+                  )} sur ${filteredCount}`}
+            </span>
+          </div>
+
+          {/* Category Filter Toolbar */}
+          <div
+            className="grammar-history-categories"
+            aria-label="Filtrer par catégorie"
           >
-            {activeLevel && (
-              <input type="hidden" name="level" value={activeLevel} />
-            )}
-            {activeCategory && (
-              <input type="hidden" name="category" value={activeCategory} />
-            )}
-            <label className="grammar-history-search">
-              <Search size={17} aria-hidden="true" />
-              <span className="sr-only">Rechercher dans vos leçons</span>
-              <input
-                name="q"
-                defaultValue={query}
-                placeholder="Titre ou notion à retrouver…"
-              />
-            </label>
-            <button
-              className="sr-only"
-              type="submit"
-              aria-label="Rechercher dans les leçons"
-            >
-              Rechercher
-            </button>
-          </form>
-          <nav
-            className="grammar-history-levels"
-            aria-label="Filtrer les leçons par niveau"
-          >
-            <span>NIVEAU</span>
-            <Link
-              href={historyHref(undefined, activeCategory, query)}
-              className={!activeLevel ? "active" : ""}
-              aria-current={!activeLevel ? "page" : undefined}
-            >
-              Tous
-            </Link>
-            {LEVELS.map((level) => (
+            <span className="grammar-history-cat-label">
+              <Layers size={13} />
+              <span>Catégories :</span>
+            </span>
+            <div className="grammar-history-cat-tabs">
               <Link
-                key={level}
-                href={historyHref(level, activeCategory, query)}
-                className={activeLevel === level ? "active" : ""}
-                aria-current={activeLevel === level ? "page" : undefined}
+                href={historyHref(activeLevel, undefined, query)}
+                className={`grammar-history-cat-tab ${!activeCategory ? "active" : ""}`}
+                aria-current={!activeCategory ? "page" : undefined}
               >
-                {level}
+                Toutes
               </Link>
-            ))}
-          </nav>
-        </div>
-
-        {preparedLessons.length > 0 ? (
-          <div className="grammar-library-list">
-            {preparedLessons.map(({ lesson, parsed }) => {
-              const questionTotal = parsed.success
-                ? parsed.data.questions.length
-                : 0;
-              const session = latestSession.get(lesson.id);
-              const sessionTotal = session
-                ? questionCount(session.questionsJson, questionTotal)
-                : questionTotal;
-              const tags = parsed.success
-                ? parsed.data.tags
-                : parseTags(lesson.tagsJson);
-              const justGenerated = search.new === lesson.id;
-
-              // Resolve human-friendly category badge
-              let categoryLabel = "Grammaire";
-              if (parsed.success) {
-                const catFound = GRAMMAR_CATEGORIES.find(
-                  (c) => c.title === parsed.data.category,
-                );
-                if (catFound) {
-                  categoryLabel = catFound.shortTitle;
-                } else {
-                  const inferred = getCategoryFromLessonType(
-                    parsed.data.lessonType,
-                  );
-                  categoryLabel =
-                    GRAMMAR_CATEGORIES.find((c) => c.id === inferred)
-                      ?.shortTitle ||
-                    parsed.data.category ||
-                    "Grammaire";
-                }
-              }
-
-              return (
-                <article
-                  className={`grammar-library-row ${justGenerated ? "is-new" : ""}`}
-                  id={`grammar-lesson-${lesson.id}`}
-                  key={lesson.id}
+              {GRAMMAR_CATEGORIES.map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={historyHref(activeLevel, cat.id, query)}
+                  className={`grammar-history-cat-tab ${activeCategory === cat.id ? "active" : ""}`}
+                  aria-current={activeCategory === cat.id ? "page" : undefined}
+                  title={cat.description}
                 >
-                  <a
-                    className="grammar-library-card-hit"
-                    href={`/grammar/${lesson.id}`}
-                    aria-label={`Ouvrir la leçon ${lesson.titleFrench}`}
-                  />
-                  <div className="grammar-library-row-main">
-                    <div className="grammar-library-topline">
-                      <span className="grammar-library-level">
-                        {lesson.level}
-                      </span>
-                      <span className="grammar-library-cat-badge">
-                        {categoryLabel}
-                      </span>
-                      <span>
-                        {parsed.success
-                          ? `${parsed.data.questions.length} exercices`
-                          : "Leçon"}
-                      </span>
-                      {justGenerated && (
-                        <span className="grammar-library-new-badge">
-                          Nouvelle leçon
+                  {cat.shortTitle}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Level and Search Toolbar */}
+          <div className="grammar-history-toolbar">
+            <form
+              className="grammar-history-search-form"
+              action="/grammar/legacy#lecons-enregistrees"
+            >
+              {activeLevel && (
+                <input type="hidden" name="level" value={activeLevel} />
+              )}
+              {activeCategory && (
+                <input type="hidden" name="category" value={activeCategory} />
+              )}
+              <label className="grammar-history-search">
+                <Search size={17} aria-hidden="true" />
+                <span className="sr-only">Rechercher dans vos leçons</span>
+                <input
+                  name="q"
+                  defaultValue={query}
+                  placeholder="Titre ou notion à retrouver…"
+                />
+              </label>
+              <SurfaceButton
+                className="sr-only"
+                type="submit"
+                aria-label="Rechercher dans les leçons"
+              >
+                Rechercher
+              </SurfaceButton>
+            </form>
+            <nav
+              className="grammar-history-levels"
+              aria-label="Filtrer les leçons par niveau"
+            >
+              <span>NIVEAU</span>
+              <Link
+                href={historyHref(undefined, activeCategory, query)}
+                className={!activeLevel ? "active" : ""}
+                aria-current={!activeLevel ? "page" : undefined}
+              >
+                Tous
+              </Link>
+              {LEVELS.map((level) => (
+                <Link
+                  key={level}
+                  href={historyHref(level, activeCategory, query)}
+                  className={activeLevel === level ? "active" : ""}
+                  aria-current={activeLevel === level ? "page" : undefined}
+                >
+                  {level}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {preparedLessons.length > 0 ? (
+            <div className="grammar-library-list">
+              {preparedLessons.map(({ lesson, parsed }) => {
+                const questionTotal = parsed.success
+                  ? parsed.data.questions.length
+                  : 0;
+                const session = latestSession.get(lesson.id);
+                const sessionTotal = session
+                  ? questionCount(session.questionsJson, questionTotal)
+                  : questionTotal;
+                const tags = parsed.success
+                  ? parsed.data.tags
+                  : parseTags(lesson.tagsJson);
+                const justGenerated = search.new === lesson.id;
+
+                // Resolve human-friendly category badge
+                let categoryLabel = "Grammaire";
+                if (parsed.success) {
+                  const catFound = GRAMMAR_CATEGORIES.find(
+                    (c) => c.title === parsed.data.category,
+                  );
+                  if (catFound) {
+                    categoryLabel = catFound.shortTitle;
+                  } else {
+                    const inferred = getCategoryFromLessonType(
+                      parsed.data.lessonType,
+                    );
+                    categoryLabel =
+                      GRAMMAR_CATEGORIES.find((c) => c.id === inferred)
+                        ?.shortTitle ||
+                      parsed.data.category ||
+                      "Grammaire";
+                  }
+                }
+
+                return (
+                  <article
+                    className={`grammar-library-row ${justGenerated ? "is-new" : ""}`}
+                    id={`grammar-lesson-${lesson.id}`}
+                    key={lesson.id}
+                  >
+                    <a
+                      className="grammar-library-card-hit"
+                      href={`/grammar/${lesson.id}`}
+                      aria-label={`Ouvrir la leçon ${lesson.titleFrench}`}
+                    />
+                    <div className="grammar-library-row-main">
+                      <div className="grammar-library-topline">
+                        <span className="grammar-library-level">
+                          {lesson.level}
                         </span>
+                        <span className="grammar-library-cat-badge">
+                          {categoryLabel}
+                        </span>
+                        <span>
+                          {parsed.success
+                            ? `${parsed.data.questions.length} exercices`
+                            : "Leçon"}
+                        </span>
+                        {justGenerated && (
+                          <span className="grammar-library-new-badge">
+                            Nouvelle leçon
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="grammar-library-title">
+                        {lesson.titleFrench}
+                      </h3>
+                      <p className="grammar-library-summary">
+                        {lesson.summaryFrench}
+                      </p>
+                      {tags.length > 0 && (
+                        <div
+                          className="grammar-library-tags"
+                          aria-label="Mots-clés"
+                        >
+                          {tags.map((tag: string) => (
+                            <span key={tag}>{tag}</span>
+                          ))}
+                        </div>
                       )}
                     </div>
-                    <h3 className="grammar-library-title">
-                      {lesson.titleFrench}
-                    </h3>
-                    <p className="grammar-library-summary">
-                      {lesson.summaryFrench}
-                    </p>
-                    {tags.length > 0 && (
-                      <div
-                        className="grammar-library-tags"
-                        aria-label="Mots-clés"
-                      >
-                        {tags.map((tag: string) => (
-                          <span key={tag}>{tag}</span>
-                        ))}
+                    <div className="grammar-library-row-meta">
+                      <div className="grammar-library-viewed">
+                        <Eye size={14} />
+                        <span>
+                          {lesson.lastViewedAt ? (
+                            <>
+                              Consultée le{" "}
+                              <time
+                                dateTime={lesson.lastViewedAt.toISOString()}
+                              >
+                                {lesson.lastViewedAt.toLocaleString("fr-FR", {
+                                  dateStyle: "medium",
+                                  timeStyle: "short",
+                                })}
+                              </time>
+                            </>
+                          ) : (
+                            "Pas encore consultée"
+                          )}
+                        </span>
                       </div>
-                    )}
-                  </div>
-                  <div className="grammar-library-row-meta">
-                    <div className="grammar-library-viewed">
-                      <Eye size={14} />
-                      <span>
-                        {lesson.lastViewedAt ? (
-                          <>
-                            Consultée le{" "}
-                            <time dateTime={lesson.lastViewedAt.toISOString()}>
-                              {lesson.lastViewedAt.toLocaleString("fr-FR", {
-                                dateStyle: "medium",
-                                timeStyle: "short",
-                              })}
-                            </time>
-                          </>
-                        ) : (
-                          "Pas encore consultée"
-                        )}
-                      </span>
+                      <div className="grammar-library-practice">
+                        {session
+                          ? `${
+                              session.answers.filter((answer) => answer.correct)
+                                .length
+                            }/${sessionTotal} bonnes réponses au dernier essai`
+                          : "Pas encore pratiquée"}
+                      </div>
+                      <div className="grammar-library-created">
+                        Créée le {lesson.createdAt.toLocaleDateString("fr-FR")}
+                      </div>
+                      <Link
+                        style={{ position: "relative", zIndex: 2 }}
+                        href={`/grammar?create=1&topic=${encodeURIComponent(lesson.titleFrench)}&level=${lesson.level}`}
+                      >
+                        Recréer au nouveau format
+                      </Link>
+                      <GrammarLessonActions
+                        id={lesson.id}
+                        title={lesson.titleFrench}
+                      />
                     </div>
-                    <div className="grammar-library-practice">
-                      {session
-                        ? `${
-                            session.answers.filter((answer) => answer.correct)
-                              .length
-                          }/${sessionTotal} bonnes réponses au dernier essai`
-                        : "Pas encore pratiquée"}
-                    </div>
-                    <div className="grammar-library-created">
-                      Créée le {lesson.createdAt.toLocaleDateString("fr-FR")}
-                    </div>
-                    <Link
-                      style={{ position: "relative", zIndex: 2 }}
-                      href={`/grammar?create=1&topic=${encodeURIComponent(lesson.titleFrench)}&level=${lesson.level}`}
-                    >
-                      Recréer au nouveau format
-                    </Link>
-                    <GrammarLessonActions
-                      id={lesson.id}
-                      title={lesson.titleFrench}
-                    />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="grammar-history-empty">
-            <span className="grammar-empty-icon">
-              <BookOpenCheck size={21} />
-            </span>
-            <h3>
-              {query || activeLevel || activeCategory
-                ? "Aucune leçon ne correspond à ces critères."
-                : "Vos leçons apparaîtront ici."}
-            </h3>
-            <p>
-              {query || activeLevel || activeCategory
-                ? "Essayez d'élargir votre recherche ou de réinitialiser certains filtres."
-                : "Recherchez une notion ou saisissez un sujet pour créer votre première leçon."}
-            </p>
-          </div>
-        )}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grammar-history-empty">
+              <span className="grammar-empty-icon">
+                <BookOpenCheck size={21} />
+              </span>
+              <h3>
+                {query || activeLevel || activeCategory
+                  ? "Aucune leçon ne correspond à ces critères."
+                  : "Vos leçons apparaîtront ici."}
+              </h3>
+              <p>
+                {query || activeLevel || activeCategory
+                  ? "Essayez d'élargir votre recherche ou de réinitialiser certains filtres."
+                  : "Recherchez une notion ou saisissez un sujet pour créer votre première leçon."}
+              </p>
+            </div>
+          )}
 
-        {pageCount > 1 && (
-          <nav
-            className="grammar-history-pagination"
-            aria-label="Pages des leçons"
-          >
-            {currentPage > 1 ? (
-              <Link
-                href={historyHref(
-                  activeLevel,
-                  activeCategory,
-                  query,
-                  currentPage - 1,
-                )}
-              >
-                ← Précédent
-              </Link>
-            ) : (
-              <span className="disabled">← Précédent</span>
-            )}
-            <span>
-              Page {currentPage} sur {pageCount}
-            </span>
-            {currentPage < pageCount ? (
-              <Link
-                href={historyHref(
-                  activeLevel,
-                  activeCategory,
-                  query,
-                  currentPage + 1,
-                )}
-              >
-                Suivant →
-              </Link>
-            ) : (
-              <span className="disabled">Suivant →</span>
-            )}
-          </nav>
-        )}
-      </section>
-    </div>
+          {pageCount > 1 && (
+            <nav
+              className="grammar-history-pagination"
+              aria-label="Pages des leçons"
+            >
+              {currentPage > 1 ? (
+                <Link
+                  href={historyHref(
+                    activeLevel,
+                    activeCategory,
+                    query,
+                    currentPage - 1,
+                  )}
+                >
+                  ← Précédent
+                </Link>
+              ) : (
+                <span className="disabled">← Précédent</span>
+              )}
+              <span>
+                Page {currentPage} sur {pageCount}
+              </span>
+              {currentPage < pageCount ? (
+                <Link
+                  href={historyHref(
+                    activeLevel,
+                    activeCategory,
+                    query,
+                    currentPage + 1,
+                  )}
+                >
+                  Suivant →
+                </Link>
+              ) : (
+                <span className="disabled">Suivant →</span>
+              )}
+            </nav>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

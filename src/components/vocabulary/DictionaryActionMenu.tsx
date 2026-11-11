@@ -1,6 +1,7 @@
 "use client";
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import s from "./DictionaryCollection.module.css";
 export default function DictionaryActionMenu({ label, icon, options, disabled, onChoose }: {
   label: string; icon: ReactNode; options: { value: string; label: string; icon?: ReactNode }[];
@@ -19,7 +20,7 @@ export default function DictionaryActionMenu({ label, icon, options, disabled, o
   }, [open]);
   function close() { menu.current?.hidePopover(); setOpen(false); trigger.current?.focus({ preventScroll: true }); }
   return <>
-    <button ref={trigger} className={s.actionMenuTrigger} disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{icon}{label}<ChevronDown size={12} /></button>
+    <SurfaceButton ref={trigger} className={s.actionMenuTrigger} disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{icon}{label}<ChevronDown size={12} /></SurfaceButton>
     {open && <div id={id} ref={menu} className={s.actionMenu} popover="auto" role="menu" aria-label={label}
       onToggle={(event) => { if (!event.currentTarget.matches(":popover-open")) setOpen(false); }}
       onKeyDown={(event) => {
@@ -30,7 +31,7 @@ export default function DictionaryActionMenu({ label, icon, options, disabled, o
           buttons[(current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus({ preventScroll: true });
         }
       }}>
-      {options.map((option) => <button key={option.value} type="button" role="menuitem" onClick={() => { close(); onChoose(option.value); }}>{option.icon || icon}<span>{option.label}</span></button>)}
+      {options.map((option) => <SurfaceButton key={option.value} type="button" role="menuitem" onClick={() => { close(); onChoose(option.value); }}>{option.icon || icon}<span>{option.label}</span></SurfaceButton>)}
     </div>}
   </>;
 }

@@ -60,7 +60,7 @@
   font-size: 17px;
 }
 .productionFeedback h4 svg {
-  color: #9280d2;
+  color: var(--skill-grammar);
 }
 .productionFeedback p {
   font-size: 13px;
@@ -91,10 +91,10 @@
   font-size: 13px;
 }
 .writingChange > span:first-child {
-  color: #bc5865;
+  color: var(--state-incorrect);
 }
 .writingChange > strong {
-  color: #358b73;
+  color: var(--state-correct);
 }
 .writingChange > p {
   flex-basis: 100%;
@@ -180,7 +180,7 @@
   color: var(--muted);
 }
 .composer .formatTile {
-  --tile-accent: #8a78d7;
+  --tile-accent: var(--skill-grammar);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -200,13 +200,13 @@
     transform 0.2s;
 }
 .formatTile[data-tone="blue"] {
-  --tile-accent: #5487cb;
+  --tile-accent: var(--skill-listening);
 }
 .formatTile[data-tone="amber"] {
-  --tile-accent: #b98a43;
+  --tile-accent: var(--tone-sand);
 }
 .formatTile[data-tone="cyan"] {
-  --tile-accent: #529da7;
+  --tile-accent: var(--skill-reading);
 }
 .composer .formatTile:hover {
   background: color-mix(in srgb, var(--tile-accent) 5%, var(--paper));
@@ -324,7 +324,7 @@
   color: var(--ink);
 }
 .builderLabel svg {
-  color: #9486cf;
+  color: var(--skill-grammar);
 }
 .builderLabel small {
   margin-left: auto;
@@ -354,7 +354,7 @@
 }
 .composer .rhythms button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--grammar) 9%, var(--paper));
-  border-color: #9a8cd2;
+  border-color: var(--skill-grammar);
 }
 .paceGraphic {
   display: flex;
@@ -379,7 +379,7 @@
   height: 19px;
 }
 .paceGraphic i[data-filled="true"] {
-  background: #9a8cd2;
+  background: var(--skill-grammar);
 }
 .contextSection {
   border-top: 1px solid var(--line);
@@ -394,7 +394,7 @@
   background: transparent;
 }
 .contextToggle > svg:first-child {
-  color: #9486cf;
+  color: var(--skill-grammar);
   flex: none;
 }
 .contextToggle > svg:last-child {
@@ -426,9 +426,9 @@
   gap: 6px;
 }
 .composer .contextPresets button[aria-pressed="true"] {
-  color: #9486cf;
+  color: var(--skill-grammar);
   background: color-mix(in srgb, var(--grammar) 8%, var(--paper));
-  border-color: #9a8cd2;
+  border-color: var(--skill-grammar);
 }
 .personalContext input {
   font-size: 12px !important;
@@ -453,7 +453,7 @@
   font-size: 12px !important;
 }
 .quizFilters button[aria-pressed="true"] {
-  color: #9486cf !important;
+  color: var(--skill-grammar) !important;
   background: color-mix(in srgb, var(--grammar) 9%, var(--paper)) !important;
   border-color: color-mix(in srgb, var(--grammar) 30%, var(--line)) !important;
 }
@@ -603,7 +603,7 @@
 .composer input:focus,
 .composer select:focus,
 .search input:focus {
-  outline: 2px solid #a59ae1;
+  outline: 2px solid var(--skill-grammar);
   outline-offset: 2px;
 }
 .formFooter {
@@ -772,7 +772,7 @@
   text-align: right;
 }
 .danger {
-  color: #ba4354 !important;
+  color: var(--state-incorrect) !important;
 }
 .confirm > div {
   flex: 1;
@@ -807,8 +807,8 @@
   .composer
   .contextPresets
   button[aria-pressed="true"] {
-  background: color-mix(in srgb, #a89be1 12%, var(--paper)) !important;
-  border-color: #a89be1 !important;
+  background: color-mix(in srgb, var(--skill-grammar) 12%, var(--paper)) !important;
+  border-color: var(--skill-grammar) !important;
 }
 :global(html[data-theme="dark"]) .composer .contextToggle,
 :global(html[data-theme="dark"]) .composer .moreFormats {
@@ -934,7 +934,7 @@
   flex-shrink: 0;
 }
 .workspace .actions button[aria-expanded="true"] {
-  border-color: #a799dd;
+  border-color: var(--skill-grammar);
 }
 @media (max-width: 1000px) {
   .workspace {

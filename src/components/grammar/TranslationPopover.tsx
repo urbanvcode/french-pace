@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import TooltipButton from "@/components/ui/TooltipButton";
-import { Languages, X } from "lucide-react";
+import { Languages } from "lucide-react";
+import { CloseIcon } from "@/components/ui/icons";
 
 export default function TranslationPopover({
   children,
@@ -113,7 +114,7 @@ export default function TranslationPopover({
                   button.current?.focus();
                 }}
               >
-                <X size={14} />
+                <CloseIcon size={14} />
               </TooltipButton>
             </div>
             <div lang="en">{children}</div>

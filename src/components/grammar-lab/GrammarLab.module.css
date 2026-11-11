@@ -5,10 +5,10 @@
  */
 .lab {
   --lab-chrome: color-mix(in srgb, var(--ink) 9%, transparent);
-  --lab-blue: #356ac3;
-  --lab-violet: #8560bb;
-  --lab-gold: #a5681b;
-  --lab-rose: #bd526c;
+  --lab-blue: var(--skill-listening);
+  --lab-violet: var(--skill-grammar);
+  --lab-gold: var(--tone-sand);
+  --lab-rose: var(--skill-vocabulary);
   --lab-action: color-mix(in srgb, var(--skill-grammar) 40%, var(--ink-muted));
   --lab-soft: color-mix(in srgb, var(--ink) 3%, var(--paper));
   width: min(100%, 1190px);
@@ -208,7 +208,7 @@
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--paper);
-  box-shadow: 0 8px 30px #152c4610;
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .creatorIntro {
   display: flex;
@@ -281,7 +281,7 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--paper);
-  box-shadow: 0 14px 35px #152c4626;
+  box-shadow: 0 14px 35px color-mix(in srgb, var(--ink) 15%, transparent);
 }
 .suggestions button {
   display: flex;
@@ -395,7 +395,7 @@
   color: var(--ink);
   background: var(--paper);
   border-color: var(--line);
-  box-shadow: 0 2px 4px #152c4607;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--ink) 3%, transparent);
 }
 .librarySearch {
   display: flex;
@@ -453,7 +453,7 @@
 }
 .lessonCard:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 25px #152c4610;
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--ink) 6%, transparent);
   border-color: color-mix(in srgb, var(--ink) 22%, var(--line));
 }
 .cardTop {
@@ -563,7 +563,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 5px;
-  box-shadow: 0 10px 25px #152c4622;
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--ink) 13%, transparent);
 }
 .versions a {
   display: flex;
@@ -1460,7 +1460,7 @@
 }
 .option[data-selected="true"] .optionLetter {
   background: var(--lab-action);
-  color: #fff;
+  color: var(--on-image);
   border-color: var(--lab-action);
 }
 .lab .answerInput {
@@ -1888,22 +1888,12 @@
     transform: translateY(0);
   }
 }
-:global(html[data-theme="dark"]) .lab {
-  --paper: #1d2026;
-  --ink: #edf0f5;
-  --muted: #a5adb9;
-  --line: #363c46;
-  --lab-blue: #8eb6f6;
-  --lab-violet: #c0a1e8;
-  --lab-gold: #dfb66b;
-  --lab-rose: #ee9db0;
-}
 :global(html[data-theme="dark"]) .highlight {
-  color: color-mix(in srgb, var(--concept) 48%, #fff);
+  color: color-mix(in srgb, var(--concept) 48%, var(--on-image));
   background: color-mix(in srgb, var(--concept) 22%, transparent);
 }
 :global(html[data-theme="dark"]) .conceptTag {
-  color: color-mix(in srgb, var(--concept) 48%, #fff);
+  color: color-mix(in srgb, var(--concept) 48%, var(--on-image));
 }
 @media (min-width: 1500px) {
   .readerLayout {

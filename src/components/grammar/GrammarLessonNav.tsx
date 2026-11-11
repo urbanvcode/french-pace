@@ -1,27 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  BrainCircuit,
-  ListChecks,
-  Table2,
-  CircleHelp,
-  ArrowLeftRight,
-  BookOpen,
-  AlertTriangle,
-} from "lucide-react";
-import { AiIcon, HintIcon } from "@/components/ui/icons";
+import { ListChecks, Table2, CircleHelp, ArrowLeftRight, BookOpen } from "lucide-react";
+import { AiIcon, HintIcon, RuleIcon, WarningIcon } from "@/components/ui/icons";
 import TooltipButton from "@/components/ui/TooltipButton";
 import s from "./GrammarLessonStudio.module.css";
 
 const sections = [
-  { id: "regle", label: "La règle", Icon: BrainCircuit },
+  { id: "regle", label: "La règle", Icon: RuleIcon },
   { id: "construction", label: "Construction", Icon: ListChecks },
   { id: "formes", label: "Conjugaison et formes", Icon: Table2 },
   { id: "usages", label: "Quand l’utiliser", Icon: CircleHelp },
   { id: "comparaisons", label: "À ne pas confondre", Icon: ArrowLeftRight },
   { id: "exemples", label: "Exemples en contexte", Icon: BookOpen },
-  { id: "erreurs", label: "Erreurs à éviter", Icon: AlertTriangle },
+  { id: "erreurs", label: "Erreurs à éviter", Icon: WarningIcon },
   { id: "reperes", label: "Repères et mémorisation", Icon: HintIcon },
   { id: "exercices", label: "S’entraîner", Icon: AiIcon },
 ];

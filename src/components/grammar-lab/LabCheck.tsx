@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Check, CircleHelp, Eye, Lightbulb, RotateCcw, X } from "lucide-react";
+import { CircleHelp, Eye } from "lucide-react";
+import { CloseIcon, CorrectIcon, HintIcon, RestartIcon } from "@/components/ui/icons";
 import type {
   LabPlan,
   LabSentence,
@@ -10,6 +11,8 @@ import Sentence from "./LabSentence";
 import AccentKeyboard from "@/components/AccentKeyboard";
 import QuotedText from "@/components/ui/QuotedText";
 import s from "./GrammarLab.module.css";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import ControlButton from "@/components/ui/ControlButton";
 export type LabFeedback = {
   correct: boolean;
   firstCorrect: boolean;
@@ -165,7 +168,7 @@ export default function LabCheckCard({
           </div>
           <div className={s.tiles}>
             {check.tokens.map((token, i) => (
-              <button
+              <SurfaceButton
                 type="button"
                 key={i}
                 aria-pressed={order.includes(i)}
@@ -179,15 +182,16 @@ export default function LabCheckCard({
                 }
               >
                 {token}
-              </button>
+              </SurfaceButton>
             ))}
-            <button
-              type="button"
-              aria-label="Recommencer la phrase"
+            <ControlButton
+              variant="icon"
+              size="inline"
+              tooltip="Recommencer la phrase"
               onClick={() => setOrder([])}
             >
-              <RotateCcw size={15} />
-            </button>
+              <RestartIcon size={15} />
+            </ControlButton>
           </div>
         </div>
       ) : check.kind === "matching" ? (
@@ -245,24 +249,24 @@ export default function LabCheckCard({
         </>
       )}
       <div className={s.checkActions}>
-        <button className={s.primary} disabled={!complete || busy}>
-          <Check size={16} />
+        <SurfaceButton type="submit" className={s.primary} disabled={!complete || busy}>
+          <CorrectIcon size={16} />
           {busy
             ? "Vérification…"
             : feedback
               ? "Vérifier à nouveau"
               : "Vérifier"}
-        </button>
+        </SurfaceButton>
         <details className={s.hint}>
           <summary>
-            <Lightbulb size={15} />
+            <HintIcon size={15} />
             Un indice
           </summary>
           <p>
             <QuotedText text={check.hint} />
           </p>
         </details>
-        <button
+        <SurfaceButton
           type="button"
           className={s.textButton}
           disabled={busy}
@@ -270,7 +274,7 @@ export default function LabCheckCard({
         >
           <Eye size={15} />
           Voir la réponse
-        </button>
+        </SurfaceButton>
       </div>
       {error && (
         <p className={s.error} role="alert">
@@ -284,11 +288,11 @@ export default function LabCheckCard({
             data-correct={feedback.correct && !feedback.revealed}
           >
             {feedback.correct && !feedback.revealed ? (
-              <Check size={18} />
+              <CorrectIcon size={18} />
             ) : feedback.revealed ? (
               <Eye size={18} />
             ) : (
-              <X size={18} />
+              <CloseIcon size={18} />
             )}
             <strong>
               {feedback.revealed

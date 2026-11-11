@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import { cleanPronunciation, simplifyIpa } from "@/lib/simple-pronunciation";
 
 type PronunciationMode = "ipa" | "simple";
@@ -33,8 +34,8 @@ export function PronunciationModeControl() {
     <div className="pronunciation-mode-control" role="group" aria-label="Affichage de la prononciation">
       <span>Prononciation</span>
       <div className="pronunciation-toggle-control">
-        <button type="button" aria-pressed={mode === "ipa"} onClick={() => setMode("ipa")}>IPA</button>
-        <button type="button" aria-pressed={mode === "simple"} onClick={() => setMode("simple")}>Simplifiée</button>
+        <SurfaceButton aria-pressed={mode === "ipa"} onClick={() => setMode("ipa")}>IPA</SurfaceButton>
+        <SurfaceButton aria-pressed={mode === "simple"} onClick={() => setMode("simple")}>Simplifiée</SurfaceButton>
       </div>
     </div>
   );

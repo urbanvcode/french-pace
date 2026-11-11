@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ControlButton from "@/components/ui/ControlButton";
+import { CloseIcon, iconSize } from "@/components/ui/icons";
 import { wordDetailsSchema } from "@/lib/vocabulary";
 import type { CollectionWord } from "./WordCard";
 
@@ -126,9 +128,9 @@ export default function WordCardOverlay() {
           <p role={error ? "alert" : "status"}>
             {error || "Ouverture de la fiche…"}
           </p>
-          <button type="button" className="button" onClick={() => setId(null)}>
+          <ControlButton icon={<CloseIcon size={iconSize.md} aria-hidden />} onClick={() => setId(null)}>
             Fermer
-          </button>
+          </ControlButton>
         </div>
       )}
     </dialog>,

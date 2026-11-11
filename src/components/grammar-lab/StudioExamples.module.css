@@ -68,7 +68,7 @@
   height: 28px;
   border-radius: 9px;
   color: var(--grammar);
-  background: color-mix(in srgb, #9280d2 9%, var(--paper));
+  background: color-mix(in srgb, var(--skill-grammar) 9%, var(--paper));
   font-style: normal;
 }
 .sentence {

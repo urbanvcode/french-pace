@@ -144,7 +144,7 @@
   background: var(--figure);
   border-color: var(--line);
   color: var(--ink);
-  box-shadow: 0 2px 5px #15162b06;
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 2%, transparent);
 }
 .lessonSelector button svg {
   color: var(--grammar);
@@ -583,7 +583,7 @@
   position: relative;
   width: 88%;
   padding: 2px 0;
-  color: #8560bb;
+  color: var(--skill-grammar);
 }
 .scene > span {
   font-size: 16px;
@@ -599,10 +599,10 @@
   height: 8px;
   background: linear-gradient(
     90deg,
-    #8560bb20,
-    #8560bb90 22%,
-    #8560bb90 80%,
-    #8560bb20
+    color-mix(in srgb, var(--skill-grammar) 12%, transparent),
+    color-mix(in srgb, var(--skill-grammar) 56%, transparent) 22%,
+    color-mix(in srgb, var(--skill-grammar) 56%, transparent) 80%,
+    color-mix(in srgb, var(--skill-grammar) 12%, transparent)
   );
   border-radius: 10px;
   flex: 1;
@@ -611,7 +611,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #8560bb30;
+  background: color-mix(in srgb, var(--skill-grammar) 19%, transparent);
 }
 .scene small,
 .event small {
@@ -625,7 +625,7 @@
   left: 63%;
   top: 94px;
   display: grid;
-  color: #356ac3;
+  color: var(--skill-listening);
   padding-top: 51px;
 }
 .event::before {
@@ -635,7 +635,7 @@
   left: 7px;
   height: 47px;
   width: 1px;
-  background: #356ac350;
+  background: color-mix(in srgb, var(--skill-listening) 31%, transparent);
 }
 .eventDot {
   position: absolute;
@@ -643,10 +643,10 @@
   left: 0;
   width: 15px;
   height: 15px;
-  background: #356ac3;
-  border: 4px solid color-mix(in srgb, #356ac3 20%, var(--paper));
+  background: var(--skill-listening);
+  border: 4px solid color-mix(in srgb, var(--skill-listening) 20%, var(--paper));
   border-radius: 50%;
-  box-shadow: 0 0 0 5px color-mix(in srgb, #356ac3 8%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--skill-listening) 8%, transparent);
   animation: eventAppear 0.8s var(--ease) both;
 }
 .event strong {
@@ -741,8 +741,8 @@
 }
 .agreementNodes em {
   font-style: normal;
-  color: #8560bb;
-  background: #8560bb12;
+  color: var(--skill-grammar);
+  background: color-mix(in srgb, var(--skill-grammar) 7%, transparent);
   border-radius: 9px;
   padding: 2px 6px;
   margin-left: 3px;
@@ -1114,7 +1114,7 @@
   margin-bottom: 8px;
 }
 .incorrectLabel {
-  color: #a36442;
+  color: var(--tone-clay);
 }
 .correctLabel {
   color: var(--grammar);
@@ -1122,7 +1122,7 @@
 .incorrect {
   font-size: 16px;
   color: var(--muted);
-  text-decoration: underline wavy #a3644266;
+  text-decoration: underline wavy color-mix(in srgb, var(--tone-clay) 40%, transparent);
   text-underline-offset: 5px;
 }
 .correctionArrow {
@@ -1507,23 +1507,23 @@
   }
 }
 :global(html[data-theme="dark"]) .concept {
-  color: color-mix(in srgb, var(--concept) 65%, #fff);
+  color: color-mix(in srgb, var(--concept) 65%, var(--on-image));
 }
 :global(html[data-theme="dark"]) .scene {
-  color: #bba1e0;
+  color: var(--skill-grammar);
 }
 :global(html[data-theme="dark"]) .event {
-  color: #92b8f1;
+  color: var(--skill-listening);
 }
 :global(html[data-theme="dark"]) .mappingRow strong {
-  color: color-mix(in srgb, var(--concept) 65%, #fff);
+  color: color-mix(in srgb, var(--concept) 65%, var(--on-image));
 }
 :global(html[data-theme="dark"]) .agreementNodes em {
-  color: #bba1e0;
-  background: #8560bb28;
+  color: var(--skill-grammar);
+  background: color-mix(in srgb, var(--skill-grammar) 16%, transparent);
 }
 :global(html[data-theme="dark"]) .incorrectLabel {
-  color: #d0a285;
+  color: var(--tone-clay);
 }
 /* Override the legacy page-wide dark button palette inside this preview only. */
 :global(html[data-theme="dark"]) .studio .pillars button,
@@ -2592,9 +2592,9 @@
   display: grid;
   place-items: center;
   border-radius: 20px;
-  color: #8273cf;
-  background: color-mix(in srgb, #8273cf 10%, var(--paper));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #8273cf 7%, transparent);
+  color: var(--skill-grammar);
+  background: color-mix(in srgb, var(--skill-grammar) 10%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--skill-grammar) 7%, transparent);
 }
 .homeHeading h1 {
   margin: 0 0 8px;
@@ -2636,7 +2636,7 @@
   width: 65px;
   height: 71px;
   border-radius: 22px;
-  background: color-mix(in srgb, #8273cf 8%, var(--paper));
+  background: color-mix(in srgb, var(--skill-grammar) 8%, var(--paper));
 }
 .homeHeading h1 {
   font-size: clamp(31px, 3.4vw, 44px);
@@ -3047,7 +3047,7 @@
   }
 }
 :global(html[data-theme="dark"]) .eventStop strong {
-  color: color-mix(in srgb, var(--concept) 60%, #fff);
+  color: color-mix(in srgb, var(--concept) 60%, var(--on-image));
 }
 .compareRows {
   margin: 26px 0 18px;
@@ -3290,13 +3290,13 @@
   color: var(--on-skill);
 }
 .checkOptions button[data-state="wrong"] {
-  border-color: color-mix(in srgb, #d9534f 55%, transparent);
-  background: color-mix(in srgb, #d9534f 7%, var(--paper));
+  border-color: color-mix(in srgb, var(--state-incorrect) 55%, transparent);
+  background: color-mix(in srgb, var(--state-incorrect) 7%, var(--paper));
 }
 .checkOptions button[data-state="wrong"] .checkLetter {
-  background: #d9534f;
-  border-color: #d9534f;
-  color: #fff;
+  background: var(--state-incorrect);
+  border-color: var(--state-incorrect);
+  color: var(--on-image);
 }
 .checkFeedback {
   margin-top: 14px;

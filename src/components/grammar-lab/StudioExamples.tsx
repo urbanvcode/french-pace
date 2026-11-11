@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { RefreshCw, LoaderCircle, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { LoadingIcon, RefreshIcon } from "@/components/ui/icons";
 import Sentence, { conceptColour } from "./LabSentence";
 import GrammarUsageText from "@/components/grammar/GrammarUsageText";
 import type { StudioLesson } from "@/lib/grammar-lab/studio-fixtures";
@@ -11,6 +12,7 @@ import {
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { post } from "@/components/ui";
 import s from "./StudioExamples.module.css";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 export default function StudioExamples({ lesson }: { lesson: StudioLesson }) {
   const { provider, ready } = useAIProvider(),
     [examples, setExamples] = useState(() => initialStudioExamples(lesson)),
@@ -68,7 +70,7 @@ export default function StudioExamples({ lesson }: { lesson: StudioLesson }) {
     <section className={s.examples} aria-label="Exemples expliqués">
       <header>
         <p>Trois situations pour voir comment la règle fonctionne.</p>
-        <button
+        <SurfaceButton
           className={s.refreshButton}
           type="button"
           aria-label="Générer trois nouveaux exemples"
@@ -77,12 +79,12 @@ export default function StudioExamples({ lesson }: { lesson: StudioLesson }) {
           onClick={() => void refresh()}
         >
           {busy ? (
-            <LoaderCircle size={17} className={s.spin} />
+            <LoadingIcon size={17} className={s.spin} />
           ) : (
-            <RefreshCw size={17} />
+            <RefreshIcon size={17} />
           )}
           <span>{busy ? "Préparation…" : "Nouveaux exemples"}</span>
-        </button>
+        </SurfaceButton>
       </header>
       {error && (
         <div className={s.error} role="alert">

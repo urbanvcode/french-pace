@@ -11,12 +11,12 @@
   box-decoration-break: clone;
 }
 .connector {
-  background: color-mix(in srgb, var(--paper) 65%, #e9c477) !important;
-  border-bottom: 2px solid #ba922f !important;
+  background: color-mix(in srgb, var(--paper) 65%, var(--state-partial)) !important;
+  border-bottom: 2px solid var(--state-partial) !important;
 }
 .word {
-  background: color-mix(in srgb, var(--paper) 83%, #518cae) !important;
-  border-bottom: 2px solid #729eb5 !important;
+  background: color-mix(in srgb, var(--paper) 83%, var(--skill-vocabulary)) !important;
+  border-bottom: 2px solid color-mix(in srgb, var(--skill-vocabulary) 70%, transparent) !important;
 }
 .highlight:focus-visible {
   outline: 2px solid var(--green);
@@ -33,7 +33,7 @@
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 16px 18px;
-  box-shadow: 0 12px 38px #34343426;
+  box-shadow: var(--shadow-3);
   white-space: normal;
   text-align: left;
   font:
@@ -55,16 +55,7 @@
   color: var(--green);
 }
 .heading button {
-  display: grid;
-  place-items: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  cursor: pointer;
-  border-radius: 6px;
 }
 .card > strong {
   display: block;
