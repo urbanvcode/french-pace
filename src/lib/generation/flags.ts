@@ -13,6 +13,8 @@ export const generationRecipes = [
   "quiz",
   "answer-analysis",
   "exam-comprehension",
+  /** Exam listening (13.5): its own switch, so reading can move while listening stays (manager, 2026-11-11). */
+  "exam-listening",
   "exam-expression",
   "word-card",
 ] as const;
@@ -33,6 +35,7 @@ const defaultEngines: Record<GenerationRecipe, GenerationEngine> = {
   quiz: "legacy",
   "answer-analysis": "legacy",
   "exam-comprehension": "legacy",
+  "exam-listening": "legacy",
   "exam-expression": "legacy",
   "word-card": "legacy",
 };

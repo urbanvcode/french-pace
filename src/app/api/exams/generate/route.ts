@@ -17,7 +17,7 @@ import {
   validateUnit,
   type Unit,
 } from "@/lib/competency-exam";
-import { examExpressionOn, expressionBatchOnEngine } from "@/lib/server/exam-engine";
+import { examExpressionOn, examListeningOn, expressionBatchOnEngine, listeningBatchOnEngine } from "@/lib/server/exam-engine";
 import {
   renderAudio,
   renderVisuals,
@@ -245,8 +245,11 @@ async function queuedPOST(req: Request) {
     const metadata = JSON.parse(draft.metaJson!);
     // Chunk 13.6: writing and speaking tasks on the engine, behind `exam-expression`. Listening keeps the code below.
     let units: Unit[];
+    // 13.5: listening scripts and questions on the engine, behind `exam-listening`; audio is rendered on the next request, as before.
+    const listeningOnEngine = c.skill === "listening" && examListeningOn(b.provider, b.response);
     if (c.skill !== "listening" && examExpressionOn(b.provider, b.response))
       units = await expressionBatchOnEngine(c, batch, previous, b.provider);
+    else if (listeningOnEngine) units = await listeningBatchOnEngine(c, batch, previous, b.provider);
     else {
       const raw =
         b.response ??
@@ -270,7 +273,7 @@ async function queuedPOST(req: Request) {
       });
       units = await validateWithRepair(raw);
     }
-    if (c.skill === "listening") {
+    if (c.skill === "listening" && !listeningOnEngine) {
       if (b.provider !== "manual") {
         for (let reviewAttempt = 0; reviewAttempt < 3; reviewAttempt++) {
           const candidate = units.map((u) => ({

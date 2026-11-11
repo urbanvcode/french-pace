@@ -15,6 +15,12 @@ import {
   examExpressionRecipe,
   type ExamExpressionResult,
 } from "@/lib/generation/recipes/exam-expression";
+import {
+  EXAM_LISTENING_RECIPE,
+  examListeningInputSchema,
+  examListeningRecipe,
+  type ExamListeningResult,
+} from "@/lib/generation/recipes/exam-listening";
 import { validateUnit as validateCompetencyUnit, type Config, type Plan, type Unit } from "@/lib/competency-exam";
 import { changeGenerationJob, enqueueGenerationJob, readTelemetry } from "@/lib/generation/runner/jobs";
 import { createGenerationWorker, type GenerationRecipeRun, type GenerationRecipes, type GenerationWorker } from "@/lib/generation/runner/worker";
@@ -38,9 +44,14 @@ export const examComprehensionOn = (provider: string, response?: string) =>
 export const examExpressionOn = (provider: string, response?: string) =>
   engineFor("exam-expression") === "v2" && provider !== "manual" && response === undefined;
 
+/** Exam listening has its own switch, so reading can move while listening stays on `legacy`. */
+export const examListeningOn = (provider: string, response?: string) =>
+  engineFor("exam-listening") === "v2" && provider !== "manual" && response === undefined;
+
 const RECIPES: Record<string, GenerationRecipe> = {
   [EXAM_COMPREHENSION_RECIPE]: examComprehensionRecipe,
   [EXAM_EXPRESSION_RECIPE]: examExpressionRecipe,
+  [EXAM_LISTENING_RECIPE]: examListeningRecipe,
 };
 
 type ExamWorker = { recipes: GenerationRecipes; worker: GenerationWorker | null };
@@ -133,4 +144,26 @@ export async function expressionBatchOnEngine(config: Config, plan: Plan[], prev
     if (!unit) throw new Error(GENERIC_MESSAGE);
     return validateCompetencyUnit(unit, unitPlan, config);
   });
+}
+
+/** Listening units (scripts and questions), written and reviewed on the engine, without audio:
+ * the route renders it afterwards, as it does today. */
+export async function listeningBatchOnEngine(config: Config, plan: Plan[], previous: Unit[], provider: string): Promise<Unit[]> {
+  const input = examListeningInputSchema.parse({ config, plan, avoid: previous.map((unit) => unit.title) });
+  const made = await runExamJob<ExamListeningResult>(EXAM_LISTENING_RECIPE, provider, input);
+  if (!made.reviewed) throw new Error(GENERIC_MESSAGE);
+  return plan.map((unitPlan) => {
+    const unit = made.units.find((candidate) => candidate.id === unitPlan.id);
+    if (!unit) throw new Error(GENERIC_MESSAGE);
+    return validateCompetencyUnit(unit, unitPlan, config);
+  });
+}
+
+/** The questions of an authentic extract: its transcript is the script. */
+export async function sourceQuestionsOnEngine(config: Config, unit: Unit, provider: string): Promise<Unit["questions"]> {
+  const { plan, audio: _audio, visualUrls: _urls, ...source } = unit;
+  const input = examListeningInputSchema.parse({ config, plan: [plan], source });
+  const made = await runExamJob<ExamListeningResult>(EXAM_LISTENING_RECIPE, provider, input);
+  if (!made.reviewed || !made.units[0]) throw new Error(GENERIC_MESSAGE);
+  return validateCompetencyUnit({ ...made.units[0], turns: unit.turns }, plan, config).questions;
 }
