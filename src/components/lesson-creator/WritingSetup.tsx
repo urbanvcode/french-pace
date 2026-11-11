@@ -21,7 +21,9 @@ const taskIcons: Record<string, LucideIcon> = {
 /** How long the text is: a range, or a minimum when the exam sets only that. */
 function words(exam: string, task: string) {
   const bounds = writingBounds(exam, task);
-  return bounds.max ? `${bounds.min}–${bounds.max} mots` : `${bounds.min} mots minimum`;
+  const range = bounds.max ? `${bounds.min}–${bounds.max} mots` : `${bounds.min} mots minimum`;
+  // Without an exam, the range is a guide to practise with, not a rule.
+  return exam === "general" ? `${range}, fourchette de pratique` : range;
 }
 
 /** Expression écrite: one task with its length and criteria, or the whole exam. */

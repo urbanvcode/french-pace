@@ -29,9 +29,20 @@ async function openCreator(page: Page, skill: "reading" | "listening" = "reading
 }
 async function toTheField(page: Page, skill: "reading" | "listening" = "reading") {
   await openCreator(page, skill);
-  // The older steps have one card for each kind of source: a link to an article is the nearest.
-  await page.locator(".lesson-creator").getByRole("button", { name: v2 ? /^Lien, fichier ou texte/ : /^Lien vers un article/ }).click();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  // 12.1: one question at a time. The course, then « Votre document », and the one field.
+  const creator = page.locator(".lesson-creator");
+  await creator.getByRole("button", { name: /^TCF Canada/ }).click();
+  await creator.getByRole("button", { name: /^Votre document/ }).click();
+  await expect(creator.locator("[data-question] h3").last()).toHaveText("Votre document");
+}
+/** From the field to « Créer la séance »: the level and the quiz keep their defaults. */
+async function createNow(page: Page) {
+  const create = page.getByRole("button", { name: "Créer la séance", exact: true });
+  for (let i = 0; i < 6 && !(await create.isVisible()); i++) {
+    await page.getByRole("button", { name: "Continuer", exact: true }).click();
+    await page.waitForTimeout(450);
+  }
+  await create.click();
 }
 async function savedLesson(status: string, parts: { part: string; status: string }[] = []) {
   const row = await db.lesson.create({
@@ -52,9 +63,12 @@ const done = (...names: string[]) => names.map((part) => ({ part, status: "done"
 
 test("the older steps stay as they are while the flag is on legacy", async ({ page }) => {
   test.skip(v2, "Legacy only.");
-  await openCreator(page);
-  await expect(page.locator(".lesson-creator").getByRole("button", { name: /^Lien, fichier ou texte/ })).toHaveCount(0);
-  await expect(page.locator(".lesson-creator").getByRole("button", { name: /^Lien vers un article/ })).toBeVisible();
+  // On legacy a document's quiz stays optional: its switch is on the quiz question.
+  await toTheField(page);
+  await page.getByLabel("Lien ou texte").fill(TEXT);
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(page.getByText("Analyse et quiz complets")).toBeVisible();
   const id = await savedLesson("pending");
   await page.goto(`/study/${id}?mode=reading`);
   await expect(page.getByText("MAKE THIS LESSON YOURS")).toBeVisible();
@@ -74,12 +88,10 @@ test("one field takes a link, a text or a file, and says what it understood", as
   await expect(page.getByText("Article reconnu")).toBeVisible();
   await field.fill("Bonjour");
   await expect(page.getByText(/un peu court/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Créer la leçon", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continuer", exact: true })).toBeDisabled();
   await field.fill(TEXT);
   await expect(page.getByText(/Texte reconnu · \d+ mots/)).toBeVisible();
-  // The content step is the last: the main action creates.
-  await expect(page.locator(".lesson-creator-footer small")).toHaveText("2/2");
-  await expect(page.getByRole("button", { name: "Créer la leçon", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Continuer", exact: true })).toBeEnabled();
   await expect(page.getByText("Analyse et quiz complets")).toHaveCount(0);
 });
 
@@ -96,7 +108,7 @@ test("a file turns the field into its transcript, and never promises one that ca
   // Tests run with no connection able to listen: the box asks for the text instead.
   await expect(field).toHaveAttribute("placeholder", "Collez ici la transcription du fichier.");
   await expect(page.getByText("Laissez vide pour la transcrire automatiquement.")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Créer la leçon", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Continuer", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Retirer le fichier" }).click();
   await expect(page.getByLabel("Lien, texte ou fichier")).toBeVisible();
 });
@@ -106,7 +118,7 @@ test("one action opens the lesson at once, with its text and the rest filling in
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
   const started = Date.now();
-  await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+  await createNow(page);
   await page.waitForURL(/\/study\//, { timeout: 15000 });
   await expect(page.locator(".lesson-creator")).toHaveCount(0);
   await expect(page.getByText("Le maire a annoncé hier").first()).toBeVisible({ timeout: 15000 });
@@ -131,7 +143,7 @@ test("a link that can't be read opens an empty lesson with a French sentence, an
   test.skip(!v2, "v2 only.");
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill("https://exemple.invalid/article-protege");
-  await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+  await createNow(page);
   await page.waitForURL(/\/study\//, { timeout: 15000 });
   ids.push(lessonIdFromUrl(page.url()));
   // No check on « Votre leçon se prépare » here: a link that can't be read can fail before the page paints, and then the
@@ -175,7 +187,7 @@ test("stop works, and what is on screen after it is what is really left", async 
   test.skip(!v2 || !process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS, "v2 with the test hold only.");
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
-  await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+  await createNow(page);
   await page.waitForURL(/\/study\//, { timeout: 15000 });
   ids.push(lessonIdFromUrl(page.url()));
   await page.getByRole("button", { name: "Arrêter" }).click();
@@ -188,7 +200,7 @@ test("leaving the page and coming back shows the live state", async ({ page }) =
   test.skip(!v2 || !process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS, "v2 with the test hold only.");
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
-  await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+  await createNow(page);
   await page.waitForURL(/\/study\//, { timeout: 15000 });
   const url = page.url();
   ids.push(lessonIdFromUrl(url));
@@ -252,7 +264,7 @@ test("shots for review", async ({ page }) => {
       await toTheField(page);
       await settle();
       await page.screenshot({ path: name("creator-empty") });
-      await page.getByLabel(v2 ? "Lien, texte ou fichier" : /Lien de l’article/).first().fill("https://www.rfi.fr/fr/france/20260101-un-titre");
+      await page.getByLabel(v2 ? "Lien, texte ou fichier" : "Lien ou texte").first().fill("https://www.rfi.fr/fr/france/20260101-un-titre");
       await settle();
       await page.screenshot({ path: name("creator-link") });
       // The lessons.
@@ -274,14 +286,14 @@ test("shots for review", async ({ page }) => {
         // Filling in place and an empty lesson, from a real start.
         await toTheField(page);
         await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
-        await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+        await createNow(page);
         await page.waitForURL(/\/study\//, { timeout: 15000 });
         ids.push(lessonIdFromUrl(page.url()));
         await settle();
         await page.screenshot({ path: name("lesson-filling") });
         await toTheField(page);
         await page.getByLabel("Lien, texte ou fichier").fill("https://exemple.invalid/article-protege");
-        await page.getByRole("button", { name: "Créer la leçon", exact: true }).click();
+        await createNow(page);
         await page.waitForURL(/\/study\//, { timeout: 15000 });
         ids.push(lessonIdFromUrl(page.url()));
         await settle();

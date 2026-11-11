@@ -324,6 +324,8 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
           const old = JSON.parse(localStorage.getItem(plannerKey(identity.scheduleId, identity.activityId)) || "null");
           if (typeof old?.savedLessonId === "string") setSavedLessonId(old.savedLessonId);
         } catch {}
+      // With link-lesson on v2 a lesson always gets its questions, whatever an old draft saved.
+      if (questionsAlways) next = { ...next, quiz: true };
       setPlannerIdentity(identity);
       setPlannerActivity(detail.origin === "planner" ? detail.activityTitle || detail.theme || "Activité de votre programme" : "");
       setDraft(next);

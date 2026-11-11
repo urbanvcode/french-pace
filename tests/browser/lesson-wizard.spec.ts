@@ -43,7 +43,7 @@ test.afterAll(async () => {
   await db.studySchedule.deleteMany({ where: { title: planTitle } });
 });
 
-test("all competencies use the same wizard, with accessible steps and no dropdowns", async ({
+test("every competence opens in the same creator from its landing, one question at a time, with no dropdowns", async ({
   page,
 }) => {
   await page.goto("/writing");
@@ -53,52 +53,38 @@ test("all competencies use the same wizard, with accessible steps and no dropdow
   await whenHydrated(create);
   await create.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeFocused();
-  expect(await dialog.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(
-    "none",
-  );
-  for (const [skill, title] of [
-    ["listening", "Compréhension orale"],
-    ["reading", "Compréhension écrite"],
-    ["writing", "Expression écrite"],
-    ["speaking", "Expression orale"],
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Créer un exercice d’écriture");
+  // Focus is inside the creator, and the window draws no outline of its own.
+  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  expect(await dialog.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+  const question = dialog.locator("[data-question] h3").last();
+  for (const [name, skill] of [
+    ["Écoute", "listening"],
+    ["Lecture", "reading"],
+    ["Parole", "speaking"],
+    ["Écriture", "writing"],
   ]) {
-    await dialog.getByRole("button", { name: new RegExp(`^${title}`) }).click();
-    await expect(dialog).toHaveAttribute("data-skill", skill);
+    await dialog.getByRole("button", { name: /^Modifier : Compétence/ }).click();
+    await dialog.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    await expect(dialog.locator("[data-creator-skill]")).toHaveAttribute("data-creator-skill", skill);
+    await expect(question).toHaveText("Pour quel parcours ?");
     await expect(dialog.locator("select")).toHaveCount(0);
-    await dialog
-      .getByRole("button", { name: "Continuer", exact: true })
-      .click();
-    await expect(
-      dialog
-        .getByRole("navigation", { name: "Étapes de création" })
-        .getByRole("button", { name: /Contenu/ }),
-    ).toHaveAttribute("aria-current", "step");
-    await dialog
-      .getByRole("navigation", { name: "Étapes de création" })
-      .getByRole("button", { name: "Format", exact: true })
-      .click();
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
   await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
-  );
-  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
-  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(
-    dialog.getByRole("region", { name: "Résumé de vos choix" }),
-  ).toBeVisible();
-  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
-  );
-  const back = dialog.getByRole("button", { name: "Retour", exact: true });
-  const contrast = await back.evaluate((el) => {
-    const s = getComputedStyle(el);
-    return { bg: s.backgroundColor, ink: s.color };
-  });
-  expect(contrast.bg).not.toBe("rgb(255, 255, 255)");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // Writing, Français général: a task, a level and a theme, then the recap.
+  await dialog.getByRole("button", { name: /^Français général/ }).click();
+  await expect(question).toHaveText("Quel type d’écrit ?");
+  for (let i = 0; i < 3; i++) await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(dialog.getByRole("list", { name: "Résumé de vos choix" })).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // The main action is the competence's soft fill, never white and never charcoal.
+  const main = dialog.getByRole("button", { name: "Créer la séance", exact: true });
+  const fill = await main.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(fill).not.toBe("rgb(255, 255, 255)");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });
@@ -157,17 +143,24 @@ test("planner oral and listening settings preserve their objective through gener
   }).toPass({ timeout: 15000 });
 
   const dialog = page.getByRole("dialog");
+  const question = dialog.locator("[data-question] h3").last();
   await expect(dialog.getByLabel("Activité du planificateur")).toContainText(
     "Projet smartphone",
   );
-  await expect(
-    dialog.getByRole("button", { name: /^Section B/ }),
-  ).toHaveAttribute("aria-pressed", "true");
+  // Everything is chosen by the planner: the creator opens on the recap.
+  const recap = dialog.getByRole("list", { name: "Résumé de vos choix" });
+  await expect(recap).toContainText("Section B · Convaincre");
+  await dialog.getByRole("button", { name: "Modifier : Parcours", exact: true }).click();
   await dialog.getByRole("button", { name: /^TCF Canada/ }).click();
+  await expect(question).toHaveText("Une tâche ou l’examen entier ?");
+  await dialog.getByRole("button", { name: /^Entraînement ciblé/ }).click();
+  await expect(question).toHaveText("Quelle épreuve orale ?");
   await expect(
     dialog.getByRole("button", { name: /^Tâche 3/ }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog.getByLabel("Sujet ou situation d’examen")).toHaveValue(
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(dialog.getByLabel("Votre thème")).toHaveValue(
     "Un smartphone durable",
   );
   await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
@@ -202,14 +195,10 @@ test("planner oral and listening settings preserve their objective through gener
     listening,
   );
   await expect(
-    dialog.getByRole("button", { name: /^Série courte/ }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    dialog.getByRole("button", { name: "Continuer", exact: true }),
-  ).toBeEnabled();
-  await dialog.getByRole("button", { name: "Continuer", exact: true }).click();
+    dialog.getByRole("list", { name: "Résumé de vos choix" }),
+  ).toContainText("Série courte");
   await dialog
-    .getByRole("button", { name: "Créer la leçon", exact: true })
+    .getByRole("button", { name: "Créer la séance", exact: true })
     .click();
   await expect.poll(() => config?.scope).toBe("short");
   expect(config.theme).toBe("La consommation durable");
