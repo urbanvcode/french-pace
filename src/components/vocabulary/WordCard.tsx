@@ -60,6 +60,8 @@ import IconMark from "@/components/ui/IconMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { wordActionTone, wordStatusTone } from "@/lib/word-action-tones";
 import {
+  NextIcon,
+  PreviousIcon,
   CancelIcon,
   ConfirmIcon,
   EditIcon,
@@ -2908,6 +2910,20 @@ export default function WordCard({
                             (entry) => entry.tense === conjugationTense,
                           ) || inMood[0];
                         if (!paradigm) return null;
+                        // Every tense in mood order, so the arrows can walk across moods too.
+                        const all = conjugationMoodTabs.flatMap((mood) =>
+                          visibleConjugations.filter(
+                            (entry) => entry.mood === mood.id,
+                          ),
+                        );
+                        const at = all.indexOf(paradigm);
+                        const go = (step: number) => {
+                          const next = all[at + step];
+                          if (!next) return;
+                          setConjugationMood(next.mood as ConjugationMood);
+                          setConjugationTense(next.tense);
+                          setConjugationNote(false);
+                        };
                         const line = (form: { pronoun: string; form: string }) =>
                           [form.pronoun, form.form].filter(Boolean).join(" ");
                         const spoken = paradigm.forms.map(line).join(", ");
@@ -2968,10 +2984,40 @@ export default function WordCard({
                                   </span>
                                 </div>
                                 <div className={conj.tools}>
+                                  <ControlGroup aria-label="Parcourir les temps">
+                                    <ControlButton
+                                      variant="icon"
+                                      aria-label="Temps précédent"
+                                      tooltip={
+                                        all[at - 1]
+                                          ? `Précédent : ${all[at - 1].label}`
+                                          : "Premier temps"
+                                      }
+                                      disabled={at <= 0}
+                                      onClick={() => go(-1)}
+                                    >
+                                      <PreviousIcon size={iconSize.md} />
+                                    </ControlButton>
+                                    <span className={conj.position}>
+                                      {at + 1} / {all.length}
+                                    </span>
+                                    <ControlButton
+                                      variant="icon"
+                                      aria-label="Temps suivant"
+                                      tooltip={
+                                        all[at + 1]
+                                          ? `Suivant : ${all[at + 1].label}`
+                                          : "Dernier temps"
+                                      }
+                                      disabled={at >= all.length - 1}
+                                      onClick={() => go(1)}
+                                    >
+                                      <NextIcon size={iconSize.md} />
+                                    </ControlButton>
+                                  </ControlGroup>
                                   {paradigm.note && (
                                     <ControlButton
                                       variant="icon"
-                                      size="inline"
                                       aria-label="Note sur ce temps"
                                       tooltip={
                                         conjugationNote
@@ -2988,7 +3034,6 @@ export default function WordCard({
                                   )}
                                   <ControlButton
                                     variant="icon"
-                                    size="inline"
                                     className={conj.listen}
                                     aria-label={`Écouter : ${paradigm.label}`}
                                     tooltip="Écouter tout le temps"

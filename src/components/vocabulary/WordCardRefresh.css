@@ -442,8 +442,9 @@ html body .word-card-modern .lexical-head-actions {
 html body .word-card-modern .lexical-listen {
   color: var(--word-action-listen);
 }
-/* The speed reads as its value: a small pill the height of its round neighbours. */
-html body .word-card-modern .lexical-speed-control {
+/* The speed reads as its value: a small pill the height of its round neighbours, also at the inline
+ * size beside « En contexte » (the shared .control.icon.inline sets a fixed width). */
+html body .word-card-modern .lexical-speed-control.lexical-speed-control.lexical-speed-control {
   width: auto;
   min-width: 0;
   padding: 0 var(--space-2);

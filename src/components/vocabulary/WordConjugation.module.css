@@ -58,7 +58,14 @@
 .tools {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
+}
+.position {
+  min-width: 3.5em;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 .listen {
   color: var(--word-action-listen);
