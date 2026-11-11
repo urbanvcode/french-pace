@@ -3638,36 +3638,9 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
 .word-grid {
   align-items: start;
 }
-.word-tile {
-  min-height: 255px;
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: white;
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition:
-    transform 0.16s,
-    border-color 0.16s,
-    box-shadow 0.16s;
-}
-.word-tile:hover,
-.word-tile:focus {
-  transform: translateY(-3px);
-  border-color: var(--green);
-  box-shadow: var(--shadow-md);
-  outline: 0;
-}
-.word-tile-top,
-.word-tile-title,
-.word-tile footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
+
+
+
 .word-kind {
   color: var(--muted);
   font-size: 10px;
@@ -3680,58 +3653,13 @@ body[data-settings-language="en"] .settings-grid.english-settings-grid {
   font-size: 9px;
   font-weight: 700;
 }
-.word-tile-title {
-  justify-content: flex-start;
-  margin: 20px 0 11px;
-}
-.word-tile-title h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 29px;
-  font-weight: 500;
-}
-.word-tile-title > span {
-  color: var(--muted);
-  font-size: 10px;
-}
-.word-tile > p {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0 0 13px;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.word-tile blockquote {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin: 0;
-  padding: 9px 11px;
-  border: none;
-  border-left: none;
-  color: var(--muted);
-  background: #f9f9f9;
-  font-family: var(--serif);
-  font-size: 12px;
-}
-.word-tile footer {
-  margin-top: auto;
-  padding-top: 16px;
-  color: var(--muted);
-  font-size: 9px;
-}
-.word-tile footer button {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  color: var(--green);
-  background: transparent;
-  font-weight: 700;
-}
+
+
+
+
+
+
+
 .lexical-modal {
   width: min(900px, 100%);
   max-height: 92vh;
@@ -5099,10 +5027,7 @@ html[data-theme="dark"] .settings-language button.active {
   width: 28px;
   height: 28px;
 }
-.word-tile-compact {
-  min-height: 180px;
-  padding: 14px;
-}
+
 .daily-set-banner {
   display: flex;
   align-items: center;
@@ -13048,9 +12973,7 @@ html[data-theme="dark"] .word-hover-box-focus {
   width: 100%;
   margin-top: 0;
 }
-.word-tile-top .row {
-  flex-wrap: wrap;
-}
+
 .word-frequency-badge {
   font-size: 0.7rem;
   white-space: nowrap;
@@ -19613,112 +19536,19 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 100%;
   overflow: hidden;
 }
-.dictionary-collection-grid .word-tile {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 300px;
-  height: 100%;
-  padding: 14px;
-  gap: 0;
-  border: 1px solid #e7e7e7;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(45, 45, 45, 0.035);
-  transition:
-    border-color 0.16s,
-    box-shadow 0.16s,
-    transform 0.16s;
-}
-.dictionary-collection-grid .word-tile:hover,
-.dictionary-collection-grid .word-tile:focus-visible {
-  border-color: var(--green);
-  box-shadow: 0 10px 23px rgba(56, 56, 56, 0.09);
-  transform: translateY(-2px);
-  outline: 0;
-}
-.dictionary-collection-grid .word-tile-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 9px;
-  min-height: 38px;
-}
-.dictionary-collection-grid .word-tile-top > .row:first-child {
-  min-width: 0;
-  align-content: flex-start;
-  gap: 5px;
-}
-.dictionary-collection-grid .word-tile-top > .row:last-child {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 5px;
-  max-width: 145px;
-}
-.dictionary-collection-grid .word-tile-top .badge {
-  min-height: 21px;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 9px;
-  line-height: 1.2;
-}
-.dictionary-collection-grid .word-tile-top .word-kind {
-  padding: 3px 2px;
-  font-size: 10px;
-}
-.dictionary-collection-grid .word-tile-top .word-audio-btn {
-  display: grid;
-  width: 27px;
-  height: 27px;
-  flex: none;
-  place-items: center;
-  border: 1px solid #e9e9e9;
-  border-radius: 8px;
-  background: #fff;
-  cursor: pointer;
-}
-.dictionary-collection-grid .word-tile-top .word-audio-btn:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.dictionary-collection-grid .word-tile-title {
-  min-height: 50px;
-  margin: 9px 0 6px;
-  align-items: flex-start;
-}
-.dictionary-collection-grid .word-tile-title h2 {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-family: var(--font-sans, Inter, Arial, sans-serif);
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-}
-.dictionary-collection-grid .word-tile-def {
-  display: -webkit-box;
-  min-height: 45px;
-  max-height: 45px;
-  margin: 0 0 8px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  font-size: 11px;
-  line-height: 1.45;
-}
-.dictionary-collection-grid .word-tile blockquote {
-  min-height: 51px;
-  max-height: 51px;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  overflow: hidden;
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 1.4;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
 .dictionary-collection-grid .word-tags-row {
   min-height: 43px;
   max-height: 43px;
@@ -19738,25 +19568,9 @@ html[data-theme="dark"] .word-hover-box-focus {
   font-size: 9px;
   line-height: 1.2;
 }
-.dictionary-collection-grid .word-tile footer {
-  min-height: 34px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid #f0f0f0;
-  font-size: 10px;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore {
-  display: inline-flex;
-  min-height: 30px;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 8px;
-  border-radius: 7px;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore:hover {
-  background: var(--soft);
-}
+
+
+
 @media (max-width: 700px) {
   .dictionary-advanced-filters {
     top: calc(100% + 8px);
@@ -19777,12 +19591,8 @@ html[data-theme="dark"] .word-hover-box-focus {
     grid-column: 1/-1;
     justify-self: stretch;
   }
-  .dictionary-collection-grid .word-tile {
-    min-height: 280px;
-  }
-  .dictionary-collection-grid .word-tile-title h2 {
-    font-size: 19px;
-  }
+  
+  
 }
 @media (max-width: 430px) {
   .dictionary-advanced-filters {
@@ -19951,71 +19761,16 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 
 /* The collection tile is a compact learning card: word, meaning, usage, then study state. */
-.dictionary-collection-grid .word-tile {
-  min-height: 326px;
-  padding: 16px;
-  border-color: #e6e6e6;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(47, 47, 47, 0.045);
-}
-.dictionary-collection-grid .word-tile:hover,
-.dictionary-collection-grid .word-tile:focus-visible {
-  border-color: var(--green);
-  box-shadow: 0 8px 20px rgba(59, 59, 59, 0.085);
-  transform: translateY(-2px);
-}
-.dictionary-collection-grid .word-tile-top {
-  display: flex;
-  min-height: 30px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.dictionary-collection-grid .word-tile-meta {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.dictionary-collection-grid .word-tile-meta > .badge {
-  display: inline-flex;
-  min-height: 23px;
-  align-items: center;
-  padding: 0 8px;
-  border-radius: 7px;
-  background: var(--soft);
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 750;
-}
-.dictionary-collection-grid .word-tile-meta .word-kind {
-  color: var(--green);
-  font-size: 10px;
-}
-.dictionary-collection-grid .word-tile-quick-actions {
-  display: flex;
-  flex: none;
-  gap: 5px;
-}
-.dictionary-collection-grid .word-tile-quick-actions .word-audio-btn {
-  width: 29px;
-  height: 29px;
-  border: 1px solid #e9e9e9;
-  border-radius: 8px;
-  background: #fff;
-}
-.dictionary-collection-grid .word-tile-quick-actions .word-audio-btn:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-.dictionary-collection-grid .word-tile-frequency-row {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-  margin-top: 3px;
-}
+
+
+
+
+
+
+
+
+
+
 .word-frequency-indicator {
   display: inline-flex;
   align-items: center;
@@ -20110,72 +19865,14 @@ html[data-theme="dark"] .word-hover-box-focus {
   background: var(--soft) !important;
   color: var(--green-strong) !important;
 }
-.dictionary-collection-grid .word-tile-title {
-  min-height: 0;
-  margin: 8px 0 2px;
-  align-items: flex-start;
-}
-.dictionary-collection-grid .word-tile-title h2 {
-  font-family: var(--serif);
-  font-size: 27px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-.dictionary-collection-grid .word-tile-translation {
-  min-height: 18px;
-  margin: 0 0 8px;
-  color: var(--green);
-  font-size: 11px;
-  line-height: 1.4;
-}
-.dictionary-collection-grid .word-tile-def {
-  min-height: 48px;
-  max-height: 48px;
-  margin: 0 0 10px;
-  color: var(--green);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.dictionary-collection-grid .word-tile-example {
-  min-height: 61px;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 7px 9px;
-  border-left: 2px solid var(--green);
-  border-radius: 0 7px 7px 0;
-  background: #f7f7f7;
-  overflow: hidden;
-}
-.dictionary-collection-grid .word-tile-example > span {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--green);
-  font-size: 8px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-}
-.dictionary-collection-grid .word-tile-example blockquote {
-  display: -webkit-box;
-  min-height: 0;
-  max-height: 32px;
-  margin: 0;
-  padding: 0;
-  border: none !important;
-  border-left: none !important;
-  overflow: hidden;
-  background: transparent;
-  color: var(--green);
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.word-tile-example blockquote {
-  border: none !important;
-  border-left: none !important;
-}
+
+
+
+
+
+
+
+
 .dictionary-collection-grid .word-tags-row {
   min-height: 31px;
   max-height: 31px;
@@ -20193,106 +19890,28 @@ html[data-theme="dark"] .word-hover-box-focus {
   color: var(--green);
   font-size: 9px;
 }
-.dictionary-collection-grid .word-tile footer {
-  min-height: 38px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid #f0f0f0;
-}
-.word-tile-progress {
-  display: grid;
-  gap: 3px;
-}
-.word-status-pill {
-  display: inline-flex;
-  width: max-content;
-  align-items: center;
-  gap: 4px;
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 700;
-}
-.word-status-pill.status-mastered {
-  color: var(--green);
-}
-.word-status-pill.status-review {
-  color: #ad5146;
-}
-.word-status-pill.status-to_learn {
-  color: #4267aa;
-}
-.word-tile-progress small {
-  color: var(--green);
-  font-size: 8px;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore {
-  min-height: 30px;
-  padding: 0 9px;
-  border: 1px solid var(--green);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--green);
-  font-size: 9px;
-  font-weight: 700;
-}
-.dictionary-collection-grid .word-tile footer .word-tile-explore:hover {
-  border-color: var(--green);
-  background: var(--soft);
-}
-@media (max-width: 700px) {
-  .dictionary-collection-grid .word-tile {
-    min-height: 305px;
-    padding: 14px;
-  }
-  .dictionary-collection-grid .word-tile-title h2 {
-    font-size: 24px;
-  }
-}
+
+
+
+
+
+
+
+
+
+
 
 /* Let card content set its height so long definitions and examples remain readable. */
 .dictionary-collection-grid > .word-card {
   height: auto;
   overflow: visible;
 }
-.dictionary-collection-grid .word-tile {
-  min-height: 340px;
-  height: auto;
-  padding: 18px;
-  gap: 0;
-  overflow: visible;
-}
-.dictionary-collection-grid .word-tile-title {
-  min-height: 0;
-  margin: 12px 0 4px;
-}
-.dictionary-collection-grid .word-tile-translation {
-  min-height: 0;
-  margin: 0 0 12px;
-}
-.dictionary-collection-grid .word-tile-def {
-  display: block;
-  min-height: 0;
-  max-height: none;
-  margin: 0 0 14px;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-  line-height: 1.55;
-}
-.dictionary-collection-grid .word-tile-example {
-  min-height: 0;
-  max-height: none;
-  margin: 0;
-  padding: 10px 11px;
-  overflow: visible;
-}
-.dictionary-collection-grid .word-tile-example blockquote {
-  display: block;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-  line-height: 1.55;
-}
+
+
+
+
+
+
 .dictionary-collection-grid .word-tags-row {
   min-height: 0;
   max-height: none;
@@ -20301,16 +19920,8 @@ html[data-theme="dark"] .word-hover-box-focus {
   margin: 11px 0 8px;
   gap: 5px;
 }
-.dictionary-collection-grid .word-tile footer {
-  min-height: 42px;
-  padding-top: 10px;
-}
-@media (max-width: 700px) {
-  .dictionary-collection-grid .word-tile {
-    min-height: 0;
-    padding: 16px;
-  }
-}
+
+
 
 /* Pronunciation can switch globally between IPA and a learner-friendly respelling. */
 .pronunciation-mode-control {
@@ -20355,29 +19966,9 @@ html[data-theme="dark"] .word-hover-box-focus {
   color: var(--green);
   box-shadow: 0 1px 3px rgba(41, 41, 41, 0.14);
 }
-.dictionary-collection-grid .word-tile-pronunciation {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  gap: 6px;
-  margin: -5px 0 10px;
-  color: var(--green);
-  font-size: 9px;
-  line-height: 1.3;
-}
-.dictionary-collection-grid .word-tile-pronunciation > span {
-  flex: none;
-  color: var(--green);
-  font-size: 8px;
-  font-weight: 650;
-}
-.dictionary-collection-grid .word-tile-pronunciation .pronunciation-value {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--green);
-  font-size: 10px;
-  font-weight: 650;
-}
+
+
+
 .lexical-pronunciation {
   display: flex;
   align-items: center;
@@ -20676,22 +20267,9 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 
 /* Pronunciation stays clear and upright, with no duplicate label on each card. */
-.dictionary-collection-grid .word-tile-pronunciation {
-  display: block;
-  margin: 2px 0 3px;
-  color: var(--green);
-  font-size: 10px;
-  line-height: 1.3;
-}
-.dictionary-collection-grid .word-tile-pronunciation .pronunciation-value {
-  color: var(--green);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 550;
-}
-.dictionary-collection-grid .word-tile-translation {
-  margin: 0 0 12px;
-}
+
+
+
 .lexical-title-copy > .lexical-pronunciation {
   display: block;
   width: auto;
@@ -32589,17 +32167,7 @@ html[data-theme="dark"] .pronunciation-toggle-control,
 html[data-theme="dark"] .dictionary-sort-control,
 html[data-theme="dark"] .dictionary-sort-controls,
 html[data-theme="dark"] .dictionary-collection-tools > div[class*="sort"],
-html[data-theme="dark"] .collection-sort > div,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile-quick-actions
-  .word-audio-btn,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile
-  footer
-  .word-tile-explore {
+html[data-theme="dark"] .collection-sort > div{
   background-color: var(--paper) !important;
   background-image: none !important;
   color: var(--ink);
@@ -32649,9 +32217,7 @@ html[data-theme="dark"] .dictionary-hub-intro p,
 html[data-theme="dark"] .dictionary-collection-heading p {
   color: var(--muted);
 }
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-example {
-  background: var(--soft) !important;
-}
+
 html[data-theme="dark"] .essentials-browser,
 html[data-theme="dark"] .essentials-study,
 html[data-theme="dark"] .essentials-study-header,
@@ -33359,7 +32925,7 @@ html[data-theme="dark"] .lesson-library-tags span {
 }
 
 /* Word cards contain several small white buttons and badges independent of the card surface. */
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-meta > .badge,
+
 html[data-theme="dark"]
   .dictionary-collection-grid
   .word-tags-row
@@ -33369,7 +32935,6 @@ html[data-theme="dark"]
   .word-tags-row
   .word-tag-more,
 html[data-theme="dark"] .dictionary-collection-grid .word-audio-btn,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-explore,
 html[data-theme="dark"] .lexical-title-actions .word-audio-btn,
 html[data-theme="dark"] .modal-tags-list > .word-tag-chip {
   background: var(--soft) !important;
@@ -33378,7 +32943,6 @@ html[data-theme="dark"] .modal-tags-list > .word-tag-chip {
   border-color: var(--line) !important;
 }
 html[data-theme="dark"] .dictionary-collection-grid .word-audio-btn:hover,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-explore:hover,
 html[data-theme="dark"] .lexical-title-actions .word-audio-btn:hover,
 html[data-theme="dark"] .modal-tags-list > .word-tag-chip:hover {
   background: var(--soft-strong) !important;
@@ -33543,13 +33107,6 @@ html[data-theme="dark"] .practice-choice-grid > button,
 html[data-theme="dark"] .lexical-two-col aside,
 html[data-theme="dark"] .lexical-trap,
 html[data-theme="dark"] .example-list article,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-example,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile-example
-  blockquote,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile blockquote,
-html[data-theme="dark"] .word-tile blockquote,
 html[data-theme="dark"] .word-modal,
 html[data-theme="dark"] .lexical-modal,
 html[data-theme="dark"] .lexical-head,
@@ -33625,13 +33182,7 @@ html[data-theme="dark"] .daily-series-generate:hover:not(:disabled),
 html[data-theme="dark"] .daily-series-generate {
   color: #fff !important;
 }
-html[data-theme="dark"] .daily-series-example,
-html[data-theme="dark"]
-  .dictionary-collection-grid
-  .word-tile-example
-  blockquote,
-html[data-theme="dark"] .dictionary-collection-grid .word-tile blockquote,
-html[data-theme="dark"] .word-tile blockquote {
+html[data-theme="dark"] .daily-series-example{
   color: var(--muted) !important;
 }
 
@@ -36077,9 +35628,7 @@ html:not([data-theme="dark"]) .lesson-library-search:focus-within {
   padding: 2px 4px 5px 2px;
   overscroll-behavior: contain;
 }
-.vocabulary-series-dialog .dictionary-collection-grid .word-tile {
-  min-height: 400px;
-}
+
 .dictionary-theme-filter {
   display: grid;
   gap: 8px;
@@ -36129,11 +35678,7 @@ html:not([data-theme="dark"]) .lesson-library-search:focus-within {
   color: #fff;
   background: var(--green);
 }
-@media (max-width: 700px) {
-  .vocabulary-series-dialog .dictionary-collection-grid .word-tile {
-    min-height: 0;
-  }
-}
+
 @media (max-width: 650px) {
   .vocabulary-series-overlay {
     padding: 0;
@@ -41275,17 +40820,9 @@ html[data-theme="dark"] .lexical-list-create-submit {
   padding: 2px 5px 5px 2px;
   overscroll-behavior: contain;
 }
-.dictionary-collection-grid .word-tile {
-  border-radius: 14px;
-}
-.dictionary-collection-grid .word-tile-example {
-  border: 1px solid #e8e8e8;
-  border-radius: 9px;
-}
-html[data-theme="dark"] .dictionary-collection-grid .word-tile-example {
-  border-color: var(--line);
-  border-radius: 9px;
-}
+
+
+
 .custom-list-modal-delete {
   display: inline-flex;
   min-height: 34px;

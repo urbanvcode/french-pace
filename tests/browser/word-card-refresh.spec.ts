@@ -15,7 +15,7 @@ test("the production layout keeps frequency compact and translation beside each 
     await tile
       .locator("h2")
       .evaluate((element) => getComputedStyle(element).fontWeight),
-  ).toBe("400");
+  ).toBe("650"); // 12.19: the tile's word is on the type scale, no longer the light serif
   // The card reads the shared muted token; it was its own #777a84 before 9.1c batch 5. On a page with
   // a colour wash (Vocabulaire since 12.9) the app draws that token nearer the ink, so the check
   // compares with the token where the card is, not a fixed colour.

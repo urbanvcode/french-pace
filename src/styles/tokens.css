@@ -83,6 +83,11 @@
   --word-action-examples: var(--skill-speaking);
   --word-action-card: var(--skill-vocabulary);
   --word-action-tutor: var(--flag-1);
+  /* A word's learning status (12.19), on its tile and its card: the icon in this colour. */
+  --word-status-to-learn: var(--skill-vocabulary);
+  --word-status-learning: var(--skill-listening);
+  --word-status-review: var(--state-partial-ink);
+  --word-status-mastered: var(--skill-grammar);
   /* How much competence colour a tint carries over the card. Text on a tint stays at 4.5:1. */
   --tint-share: 10%;
   /* Text and icons on a solid competence fill. */

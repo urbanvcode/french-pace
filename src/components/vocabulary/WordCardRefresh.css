@@ -13,23 +13,30 @@
   --green: var(--action-tone);
   --green-strong: var(--action);
 }
+/* The word tile (12.19): a vocabulary list's and a series' card for one word. Same places and order
+ * as before; a glass panel with one type scale, round controls, the status by its coloured icon,
+ * and a gentle lift on hover (motion-lift's distance). */
 html body .word-tile.word-tile-modern {
   display: flex;
   flex-direction: column;
   gap: 0;
   min-height: 0;
   height: auto;
-  padding: 20px 20px 0 !important;
-  border: 1px solid var(--line) !important;
-  border-radius: 22px !important;
-  background: var(--paper) !important;
-  color: var(--ink) !important;
+  padding: var(--space-5) var(--space-5) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  color: var(--ink);
   box-shadow: var(--shadow-control);
-  transform: none;
+  cursor: pointer;
   transition:
-    transform 500ms cubic-bezier(0.2, 0.85, 0.25, 1.1),
-    box-shadow 350ms,
-    border-color 250ms;
+    transform var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease);
+}
+html body .word-tile.word-tile-modern:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
 }
 /* Scroll the series grid, never compress the content of its cards to fit it. */
 html body .word-tile.word-tile-modern > * {
@@ -41,211 +48,185 @@ html body .vocabulary-series-dialog > .word-grid {
   align-content: start;
   align-items: stretch;
 }
-html
-  body
-  .word-tile-modern
-  :is(
-    .word-tile-title,
-    .word-tile-pronunciation,
-    .word-tile-translation,
-    .word-tile-example,
-    .word-tile-example blockquote,
-    .word-tags-row
-  ) {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-  -webkit-line-clamp: unset;
-}
 @media (hover: hover) and (pointer: fine) {
   html body .word-tile.word-tile-modern:hover {
-    transform: translateY(-4px) scale(1.004) !important;
-    box-shadow: var(--shadow-2) !important;
-    border-color: color-mix(in srgb, var(--line) 65%, var(--muted)) !important;
+    transform: translateY(calc(-1 * var(--motion-lift)));
+    box-shadow: var(--shadow-2);
+    border-color: var(--line-strong);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .word-tile.word-tile-modern:hover {
+    transform: none;
   }
 }
 html body .word-tile-modern .word-tile-top {
-  margin: 0 0 7px;
-  padding: 0;
-  gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
 }
 html body .word-tile-modern .word-tile-meta {
-  gap: 8px;
-  color: var(--muted);
-  font-size: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: var(--control-capsule-icon);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
-html body .word-tile-modern .word-tile-meta > .badge {
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  border: 0;
-  border-radius: 6px;
-  padding: 3px 6px;
-  font-size: 10px;
+html body .word-tile-modern :is(.word-kind, .word-register-badge) {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
 }
-html body .word-tile-modern .word-kind {
-  color: var(--muted) !important;
-  font-size: 10px;
-  font-weight: 400;
+html body .word-tile-modern .word-tile-quick-actions {
+  flex: none;
+}
+html body .word-tile-modern .word-tile-listen {
+  color: var(--word-action-listen);
+}
+html body .word-tile-modern .word-tile-favorite[aria-pressed="true"] {
+  color: var(--state-partial-ink);
+}
+/* The shared control's legacy dark rule paints every icon button's glyph; keep these two coloured. */
+html[data-theme="dark"] body .word-tile-modern .word-tile-listen {
+  color: var(--word-action-listen) !important;
+}
+html[data-theme="dark"] body .word-tile-modern .word-tile-favorite[aria-pressed="true"] {
+  color: var(--state-partial-ink) !important;
 }
 html body .word-tile-modern .word-tile-frequency-row {
-  margin: 0 0 15px;
-  padding: 0;
-  min-height: 0;
+  margin: 0 0 var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
 }
 html body .word-tile-modern .word-frequency-label {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 400;
-}
-html body .word-tile-modern .word-tile-title {
-  margin: 0 0 5px;
-  padding: 0;
-  min-height: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
 }
 html body .word-tile-modern .word-tile-title h2 {
-  font:
-    400 clamp(24px, 2vw, 32px)/1.3 Georgia,
-    serif !important;
-  letter-spacing: -0.035em;
-  color: var(--ink) !important;
-  background: none !important;
   margin: 0;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 html body .word-tile-modern .word-tile-pronunciation {
-  margin: 0;
-  color: var(--muted) !important;
-  font-size: 11px;
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   line-height: 1.5;
 }
 html body .word-tile-modern .pronunciation-value {
-  color: var(--muted) !important;
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 html body .word-tile-modern .word-tile-translation {
-  color: var(--muted) !important;
-  font-size: 12px;
-  margin: 3px 0 0;
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   line-height: 1.5;
 }
 html body .word-tile-modern .word-tile-def {
-  color: var(--ink) !important;
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 17px 0 16px;
   display: block;
-  -webkit-line-clamp: unset;
-  min-height: 0;
-  max-height: none;
-  height: auto;
+  margin: var(--space-4) 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  line-height: 1.65;
 }
+/* « En contexte »: part of the tile under a hairline, not a box inside it. */
 html body .word-tile-modern .word-tile-example {
-  background: var(--soft) !important;
-  border: 0 !important;
-  border-radius: 13px;
-  padding: 14px;
-  color: var(--ink) !important;
-  margin: 0;
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
 }
-html body .word-tile-modern .word-tile-example > span {
-  color: var(--muted) !important;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
+html body .word-tile-modern .word-tile-example-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
 }
 html body .word-tile-modern .word-tile-example blockquote {
-  color: var(--ink) !important;
-  font-size: 12px;
-  line-height: 1.8;
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
-  background: transparent !important;
   border: 0;
-}
-html body .word-tile-modern .word-tile-quick-actions button {
-  border: 0;
-  background: transparent !important;
-  border-radius: 9px;
-  min-width: 30px;
-  min-height: 30px;
-  width: 30px;
-  height: 30px;
-  color: var(--muted);
-}
-html body .word-tile-modern footer {
-  margin-top: auto;
-  padding: 11px 0 !important;
-  border-top: 1px solid var(--line);
-  background: transparent !important;
-  gap: 8px;
-}
-html body .word-tile-modern .word-tile-explore {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  border: 0 !important;
-  border-radius: 50% !important;
-  background: var(--soft) !important;
-  color: var(--ink) !important;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  box-shadow: none;
-}
-html body .word-tile-modern .word-status-pill {
-  color: var(--muted) !important;
-  background: transparent !important;
-  font-size: 11px;
-  font-weight: 400;
-  padding: 0;
-}
-html body .word-tile-modern .word-tile-progress small {
-  color: var(--muted) !important;
-  font-size: 10px;
-  margin-top: 3px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.6;
 }
 html body .word-tile-modern .word-tags-row {
-  margin: 10px 0 12px;
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
 }
 html body .word-tile-modern .word-tags-row .word-tag-chip {
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
   max-width: calc(50% - 22px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: block;
-}
-/* 12.9: the # and the text share one centre line (the user: "not center aligned"). */
-html body .word-tile-modern .word-tags-row .word-tag-chip {
-  line-height: 16px;
-}
-html body .word-tile-modern .word-tags-row .word-tag-chip svg {
-  display: inline-block;
-  vertical-align: middle;
-  margin: -2px 4px 0 0;
 }
 html body .word-tile-modern .word-tile-tag-count {
-  align-self: center;
-  color: var(--muted);
-  font-size: 10px;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
   white-space: nowrap;
 }
+html body .word-tile-modern footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+html body .word-tile-modern .word-tile-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html body .word-tile-modern .word-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 550;
+}
+html body .word-tile-modern .word-tile-progress small {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
 html body :is(.word-tile-modern, .word-card-modern) .word-tag-chip {
-  color: var(--muted) !important;
+  color: var(--ink-muted) !important;
   background: color-mix(in srgb, var(--tone-sky) var(--tint-share), transparent) !important;
   border: 0 !important;
-  border-radius: 20px !important;
-  font-size: 10px;
-  font-weight: 400;
-  padding: 4px 8px;
+  border-radius: var(--r-pill) !important;
+  font-size: var(--type-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 2px var(--space-2);
   box-shadow: none;
-  gap: 4px;
+  gap: var(--space-1);
+  cursor: pointer;
 }
 html
   body
@@ -295,13 +276,15 @@ html
   .interactive-word:not(.interactive-expression) {
   color: inherit !important;
 }
+/* The word itself, wherever it appears on its tile or card: semantic emphasis, not a grey chip. */
 html body :is(.word-card-modern, .word-tile-modern) mark.word-highlight {
-  background: var(--surface-strong) !important;
+  background: transparent !important;
   color: var(--ink) !important;
   border: 0 !important;
-  border-radius: 5px !important;
-  padding: 1px 3px;
-  font-weight: 500 !important;
+  border-radius: 0 !important;
+  /* A legacy highlight rule pads the word; inside a sentence it must sit like any other word. */
+  padding: 0 !important;
+  font-weight: 700 !important;
   text-decoration: none !important;
   box-shadow: none !important;
 }
@@ -1301,7 +1284,7 @@ html[data-theme="dark"]
   .word-tile.word-tile-modern
   .word-tile-example
   mark.word-highlight {
-  background: var(--surface-strong) !important;
+  background: transparent !important;
   color: var(--ink) !important;
   border: 0 !important;
   box-shadow: none !important;

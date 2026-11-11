@@ -46,7 +46,18 @@ import {
   XCircle,
 } from "lucide-react";
 import { AddIcon, AiIcon, BackIcon, CloseIcon, CopyIcon, CorrectIcon, DeleteIcon, HintIcon, ListenIcon, LoadingIcon, MinimizeIcon, RestartIcon, iconSize } from "@/components/ui/icons";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
+import Badge from "@/components/ui/Badge";
+import IconMark from "@/components/ui/IconMark";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import { wordActionTone, wordStatusTone } from "@/lib/word-action-tones";
+import {
+  FavoriteIcon,
+  InSentenceIcon,
+  KeywordIcon,
+  MoreIcon,
+  learningStatusIcons,
+} from "@/components/ui/icons";
 import WordQuiz from "./WordQuiz";
 import ExerciseStudio from "./ExerciseStudio";
 import WordEnrichment from "./WordEnrichment";
@@ -1457,7 +1468,7 @@ export default function WordCard({
         >
           <div className="word-tile-top">
             <div className="word-tile-meta">
-              <span className="badge">{rootWord.cefrLevel}</span>
+              <Badge>{rootWord.cefrLevel}</Badge>
               <span className="word-kind">
                 {rootWord.partOfSpeech || "mot"}
               </span>
@@ -1468,10 +1479,11 @@ export default function WordCard({
                   </span>
                 )}
             </div>
-            <div className="word-tile-quick-actions">
-              <TooltipButton
-                type="button"
-                className="word-audio-btn"
+            <ControlGroup className="word-tile-quick-actions">
+              <ControlButton
+                variant="icon"
+                className="word-audio-btn word-tile-favorite"
+                aria-pressed={tileFavorite}
                 onClick={async (e) => {
                   e.stopPropagation();
                   try {
@@ -1505,23 +1517,22 @@ export default function WordCard({
                 aria-label={
                   tileFavorite ? "Retirer des favoris" : "Ajouter aux favoris"
                 }
-                style={{
-                  color: tileFavorite ? "var(--state-partial-ink)" : "var(--muted)",
-                  background: tileFavorite ? "var(--state-partial-soft)" : "transparent",
-                }}
               >
-                <Star size={12} fill={tileFavorite ? "currentColor" : "none"} />
-              </TooltipButton>
-              <TooltipButton
-                type="button"
-                className="word-audio-btn"
+                <FavoriteIcon
+                  size={iconSize.md}
+                  fill={tileFavorite ? "currentColor" : "none"}
+                />
+              </ControlButton>
+              <ControlButton
+                variant="icon"
+                className="word-audio-btn word-tile-listen"
                 onClick={(e) => void playAudio(e, rootWord.french)}
                 tooltip="Écouter la prononciation"
                 aria-label="Écouter la prononciation"
               >
-                <ListenIcon size={13} />
-              </TooltipButton>
-            </div>
+                <ListenIcon size={iconSize.md} />
+              </ControlButton>
+            </ControlGroup>
           </div>
 
           <div className="word-tile-frequency-row">
@@ -1554,8 +1565,13 @@ export default function WordCard({
           </p>
 
           {tileSentence && !compact && (
-            <div className="word-tile-example">
-              <span>EN CONTEXTE</span>
+            <section className="word-tile-example" aria-label="En contexte">
+              <span className="word-tile-example-label">
+                <IconMark tint={wordActionTone.context} size="bare">
+                  <InSentenceIcon size={iconSize.sm} />
+                </IconMark>
+                En contexte
+              </span>
               <blockquote lang="fr">
                 <InteractiveText
                   text={tileSentence}
@@ -1563,21 +1579,21 @@ export default function WordCard({
                   targetWordForms={targetWordForms}
                 />
               </blockquote>
-            </div>
+            </section>
           )}
 
           {tileTags.length > 0 && (
             <div className="word-tags-row">
               {tileTags.slice(0, 2).map((tag) => (
-                <span
+                <SurfaceButton
                   key={tag}
                   className="word-tag-chip"
                   onClick={(e) => handleTagClick(e, tag)}
                   title={`Catégorie : ${tag}`}
                 >
-                  <Hash size={10} />
+                  <KeywordIcon size={iconSize.xs} aria-hidden="true" />
                   {tag}
-                </span>
+                </SurfaceButton>
               ))}
               {tileTags.length > 2 && (
                 <span
@@ -1593,15 +1609,16 @@ export default function WordCard({
           <footer>
             <div className="word-tile-progress">
               <span className={`word-status-pill status-${tileStatus}`}>
-                {tileStatus === "mastered" ? (
-                  <CheckCircle2 size={12} />
-                ) : tileStatus === "review" ? (
-                  <AlertTriangle size={12} />
-                ) : tileStatus === "to_learn" ? (
-                  <Bookmark size={12} />
-                ) : (
-                  <Clock size={12} />
-                )}
+                {(() => {
+                  const StatusGlyph =
+                    learningStatusIcons[tileStatus] ||
+                    learningStatusIcons.learning;
+                  return (
+                    <IconMark tint={wordStatusTone[tileStatus]} size="bare">
+                      <StatusGlyph size={iconSize.sm} />
+                    </IconMark>
+                  );
+                })()}
                 {tileStatus === "mastered"
                   ? "Acquis"
                   : tileStatus === "review"
@@ -1616,14 +1633,14 @@ export default function WordCard({
                   : "Pas encore révisé"}
               </small>
             </div>
-            <TooltipButton
-              type="button"
+            <ControlButton
+              variant="icon"
               className="word-tile-explore"
               aria-label={`Ouvrir la fiche ${rootHeadword}`}
               tooltip="Ouvrir la fiche"
             >
-              <ChevronRight size={16} />
-            </TooltipButton>
+              <MoreIcon size={iconSize.md} />
+            </ControlButton>
           </footer>
         </article>
       )}
