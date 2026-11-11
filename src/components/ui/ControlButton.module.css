@@ -274,3 +274,141 @@
 :global(html[data-theme="dark"]) .control.icon.iconPrimary:hover:not(:disabled) {
   background: var(--action-hover) !important;
 }
+
+/* ---------------------------------------------------------------------------------------------------
+ * Icons pass (11 Nov), proposals on /design/icons: round icon buttons in the compact menu's style.
+ * A soft circle of a tint with the line icon in that tint; it fills on selection. The tint is the
+ * caller's --control-tint, else the screen's (--screen-tint: flag, or the competence's). Shown only
+ * under [data-icon-look] until the user approves one.
+ *   tinted: the circle is there at rest, as in the compact menu.
+ *   ring:   no fill at rest, a thin tinted ring; the circle comes on hover.
+ * Inside a ControlGroup capsule neither paints a tile at rest: the icon takes the tint only.
+ * ------------------------------------------------------------------------------------------------- */
+:global([data-icon-look]) .control.icon {
+  --icon-tint: var(--control-tint, var(--screen-tint));
+  /* Toward the ink, so a light tint still reads at 4.5 on its own circle. */
+  --icon-ink: color-mix(in srgb, var(--icon-tint) 78%, var(--ink));
+  color: var(--icon-ink);
+  transition:
+    background var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+:global([data-icon-look]) .control.icon > svg,
+:global([data-icon-look]) .control.icon > span {
+  transition: transform var(--motion-enter) var(--motion-ease-out);
+}
+:global([data-icon-look="tinted"]) .control.icon {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--icon-tint) 13%, var(--surface-card));
+}
+:global([data-icon-look="ring"]) .control.icon {
+  border-color: color-mix(in srgb, var(--icon-tint) 32%, transparent);
+  background: transparent;
+}
+:global([data-icon-look]) .control.icon:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--icon-tint) 21%, var(--surface-card));
+  color: var(--icon-ink);
+}
+/* Hover: the icon grows a little, as in the compact menu. Press: the circle gives. */
+:global([data-icon-look]) .control.icon:hover:not(:disabled) > svg,
+:global([data-icon-look]) .control.icon:hover:not(:disabled) > span {
+  transform: scale(1.12);
+}
+:global([data-icon-look]) .control.icon:active:not(:disabled) {
+  transform: scale(0.92);
+}
+:global([data-icon-look]) .control.icon:focus-visible {
+  outline-color: var(--icon-ink) !important;
+}
+/* Selected, open or the main action of a small area: the circle fills, the icon turns to the card. */
+:global([data-icon-look]) .control.icon[aria-pressed="true"],
+:global([data-icon-look]) .control.icon[aria-expanded="true"],
+:global([data-icon-look]) .control.icon.iconPrimary,
+:global([data-icon-look]) .control.icon.iconPrimary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--icon-tint);
+  color: var(--surface-card);
+}
+:global([data-icon-look]) .control.icon.iconDanger {
+  --icon-tint: var(--state-incorrect);
+}
+:global([data-icon-look]) .group .control.icon {
+  border-color: transparent;
+  background: transparent;
+}
+:global([data-icon-look]) .group .control.icon:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--icon-tint) 13%, transparent);
+}
+:global([data-icon-look]) .group .control.icon[aria-pressed="true"],
+:global([data-icon-look]) .group .control.icon[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--icon-tint) 18%, transparent);
+  color: var(--icon-ink);
+}
+:global([data-icon-look]) .control.icon:disabled {
+  opacity: 0.4;
+}
+/* Dark: said again, as the legacy rules above win otherwise. */
+:global(html[data-theme="dark"] [data-icon-look]) .control.icon {
+  color: var(--icon-ink) !important;
+}
+:global(html[data-theme="dark"] [data-icon-look="tinted"]) .control.icon {
+  border-color: transparent !important;
+  background: color-mix(in srgb, var(--icon-tint) 18%, var(--surface-card)) !important;
+}
+:global(html[data-theme="dark"] [data-icon-look="ring"]) .control.icon {
+  border-color: color-mix(in srgb, var(--icon-tint) 38%, transparent) !important;
+  background: transparent !important;
+}
+:global(html[data-theme="dark"] [data-icon-look]) .control.icon:hover:not(:disabled) {
+  border-color: transparent !important;
+  background: color-mix(in srgb, var(--icon-tint) 27%, var(--surface-card)) !important;
+}
+:global(html[data-theme="dark"] [data-icon-look]) .group .control.icon {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+:global(html[data-theme="dark"] [data-icon-look]) .group .control.icon:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--icon-tint) 18%, transparent) !important;
+}
+:global(html[data-theme="dark"] [data-icon-look]) .control.icon[aria-pressed="true"],
+:global(html[data-theme="dark"] [data-icon-look]) .control.icon[aria-expanded="true"],
+:global(html[data-theme="dark"] [data-icon-look]) .control.icon.iconPrimary {
+  background: var(--icon-tint) !important;
+  color: var(--surface-card) !important;
+}
+:global(html[data-theme="dark"] [data-icon-look]) .group .control.icon[aria-pressed="true"],
+:global(html[data-theme="dark"] [data-icon-look]) .group .control.icon[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--icon-tint) 24%, transparent) !important;
+  color: var(--icon-ink) !important;
+}
+/* The labelled main action, proposed in the screen's colour instead of charcoal. */
+:global([data-primary-look="tint"]) .primary {
+  background: var(--control-tint, var(--screen-tint));
+  color: var(--surface-card);
+}
+:global([data-primary-look="tint"]) .primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--control-tint, var(--screen-tint)) 86%, var(--ink));
+  color: var(--surface-card);
+}
+:global(html[data-theme="dark"] [data-primary-look="tint"]) .control.primary,
+:global(html[data-theme="dark"] [data-primary-look="tint"]) .control.primary:hover:not(:disabled) {
+  background: var(--control-tint, var(--screen-tint)) !important;
+  color: var(--surface-card) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global([data-icon-look]) .control.icon,
+  :global([data-icon-look]) .control.icon > svg,
+  :global([data-icon-look]) .control.icon > span {
+    transition: none;
+    transform: none !important;
+  }
+}
+:global(html[data-reduced-motion="true"] [data-icon-look]) .control.icon,
+:global(html[data-reduced-motion="true"] [data-icon-look]) .control.icon > svg,
+:global(html[data-reduced-motion="true"] [data-icon-look]) .control.icon > span {
+  transition: none;
+  transform: none !important;
+}

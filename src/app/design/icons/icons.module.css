@@ -1,0 +1,192 @@
+/* /design/icons: the icons pass's approval page. Tokens only. */
+.page {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+  color: var(--ink);
+}
+.head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.title {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+}
+.lede {
+  max-width: 62ch;
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.item {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--r-lg);
+}
+.itemHead {
+  display: grid;
+  gap: var(--space-1);
+}
+.itemTitle {
+  margin: 0;
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.where {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.columns {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.column {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.column[data-look-column="current"] {
+  background: var(--surface-soft);
+}
+.columnName {
+  color: var(--ink-muted);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.stage {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--control-row-h) + var(--space-4));
+  padding: var(--space-2) 0;
+}
+.note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.set {
+  display: grid;
+  gap: var(--space-3);
+}
+.setRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* The model: the compact menu's own marks, from Navbar.css. */
+.model {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.modelEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+}
+.modelMark {
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+}
+.modelName {
+  color: var(--ink-muted);
+}
+
+/* The bottom row, as on the shelf. */
+.shelfRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.round {
+  border-radius: var(--r-pill);
+}
+.round > button {
+  border-color: transparent;
+  background: transparent;
+}
+.capsule {
+  padding: var(--control-capsule-pad) var(--space-2);
+  border-radius: var(--r-pill);
+}
+.markItem {
+  position: relative;
+  display: inline-grid;
+}
+.lifted {
+  box-shadow: var(--shadow-control);
+}
+.glassCircle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+.face {
+  display: grid;
+  place-items: center;
+}
+/* Proposed count: the flag's red, white figures. */
+.badge {
+  position: absolute;
+  top: calc(var(--space-1) / -2);
+  right: calc(var(--space-1) / -2);
+  display: grid;
+  place-items: center;
+  min-width: var(--icon-md);
+  height: var(--icon-md);
+  padding: 0 var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--mark-badge);
+  box-shadow: 0 0 0 2px var(--surface-card);
+  color: var(--on-mark-badge);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  pointer-events: none;
+}
+.flagA {
+  --control-tint: var(--menu-flag-a);
+}
+.flagB {
+  --control-tint: var(--menu-flag-b);
+}

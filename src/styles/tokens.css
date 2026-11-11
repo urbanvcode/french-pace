@@ -73,6 +73,13 @@
   --voice-1: var(--skill-writing);
   --voice-2: var(--skill-speaking);
   --voice-3: var(--skill-reading);
+  /* Icons pass (11 Nov): the colour a round icon button and a shelf mark take when nothing closer
+   * names one. The logo's flag outside a competence; on a competence's screen (its PageWash), that
+   * competence's, set below. A caller still names its own through --control-tint. */
+  --screen-tint: var(--flag-1);
+  /* A count on a mark (unread notifications): the flag's red, deep enough for white figures. */
+  --mark-badge: color-mix(in srgb, var(--flag-3) 45%, var(--flag-3-deep));
+  --on-mark-badge: #fff;
   /* How much competence colour a tint carries over the card. Text on a tint stays at 4.5:1. */
   --tint-share: 10%;
   /* Text and icons on a solid competence fill. */
@@ -501,3 +508,11 @@ html[data-theme="dark"] {
   --flag-3-deep: #9c2330;
 }
 
+
+/* A competence's screen lends its colour to the round icon buttons on it (icons pass, 11 Nov). */
+:root:has(.page-wash[data-skill="listening"]) { --screen-tint: var(--skill-listening); }
+:root:has(.page-wash[data-skill="speaking"]) { --screen-tint: var(--skill-speaking); }
+:root:has(.page-wash[data-skill="reading"]) { --screen-tint: var(--skill-reading); }
+:root:has(.page-wash[data-skill="writing"]) { --screen-tint: var(--skill-writing); }
+:root:has(.page-wash[data-skill="grammar"]) { --screen-tint: var(--skill-grammar); }
+:root:has(.page-wash[data-skill="vocabulary"]) { --screen-tint: var(--skill-vocabulary); }
