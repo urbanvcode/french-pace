@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+7 — 2026-11-11 · Development
+
+- Traduire on a selected passage, clicked right after a page opens, now waits for your AI connection instead of saying none is set.
+
 ## 1.7.17+6 — 2026-11-11 · Development
 
 - The tutor is now a chat screen: a calm column, your messages on the right, and a new chat that opens in the middle on the flag colours, which drift away as you send your first message.
