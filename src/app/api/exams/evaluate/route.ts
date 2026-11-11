@@ -5,6 +5,7 @@ import path from "node:path";
 import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
 import { failure, jsonBody } from "@/lib/http";
+import { examFailure } from "@/lib/exams/service-failure";
 import { parseJson } from "@/lib/schemas";
 import { configSchema, type Unit } from "@/lib/competency-exam";
 import { estimateExpression, insufficientEstimate } from "@/lib/exam-scoring";
@@ -44,15 +45,39 @@ const taskSchema = z.object({
   summary: z.string(),
 });
 export const maxDuration = 300;
+const KEPT =
+  "Vos réponses et vos enregistrements sont conservés. Relancez l’évaluation : seules les tâches pas encore corrigées seront envoyées.";
+
+/** Saves the tasks marked so far, so a failure later loses none of them. Merged into the latest
+ * row, so a recording or a save that lands meanwhile stays. Returns the new metaJson. */
+async function saveProgress(id: string, tasks: ExpressionEvaluation["tasks"]) {
+  for (let retry = 0; retry < 4; retry++) {
+    const row = await db.practiceSession.findUniqueOrThrow({ where: { id } });
+    const latest: AttemptState = JSON.parse(row.metaJson!);
+    if (latest.evaluation) return row.metaJson!;
+    latest.evaluationProgress = { tasks };
+    const metaJson = JSON.stringify(latest);
+    const saved = await db.practiceSession.updateMany({ where: { id, metaJson: row.metaJson }, data: { metaJson } });
+    if (saved.count) return metaJson;
+  }
+  throw new Error("La correction n’a pas pu être enregistrée. Relancez l’évaluation.");
+}
+
 async function queuedPOST(req: Request) {
+  let b: { sessionId: string; provider: (typeof providers)[number]; response?: string };
   try {
-    const b = z
+    b = z
       .object({
         sessionId: z.string(),
         provider: z.enum(providers),
         response: z.string().max(200000).optional(),
       })
       .parse(await jsonBody(req));
+  } catch (e) {
+    return failure(e);
+  }
+  let evaluated: string[] = [];
+  try {
     const attempt = await db.practiceSession.findFirst({
       where: {
         id: b.sessionId,
@@ -113,10 +138,16 @@ async function queuedPOST(req: Request) {
         return Response.json({ prompt: examManualPrompt(c.exam, toJudge) });
       const judged = b.response
         ? examFromManualReply(c.exam, toJudge, parseJson(b.response))
-        : [];
+        : // Chunk 13.6: tasks marked on an earlier try that failed later are kept, and not sent again.
+          (state.evaluationProgress?.tasks ?? []).filter((task) =>
+            toJudge.some((item) => item.unit.id === task.id),
+          );
+      evaluated = judged.map((task) => task.id);
       if (!b.response)
-        // One after another: each is its own validated generation with its own repair rounds.
-        for (const item of toJudge)
+        // One after another: each is its own validated generation with its own repair rounds,
+        // saved the moment it's done.
+        for (const item of toJudge) {
+          if (judged.some((task) => task.id === item.unit.id)) continue;
           judged.push(
             await judgeExamTask(c.exam, item.unit, item.text, (p) =>
               generate(b.provider, p, {
@@ -125,6 +156,9 @@ async function queuedPOST(req: Request) {
               }),
             ),
           );
+          evaluated = judged.map((task) => task.id);
+          attempt.metaJson = await saveProgress(attempt.id, [...judged]);
+        }
       tasks = written.map(
         (item) =>
           judged.find((task) => task.id === item.unit.id) ??
@@ -215,6 +249,10 @@ async function queuedPOST(req: Request) {
             complete && !state.interrupted,
           );
     const evaluation = { tasks, audioAssessed };
+    // The row as it is now: its saved progress, and anything that landed meanwhile.
+    const latestState: AttemptState = JSON.parse(attempt.metaJson!);
+    Object.assign(state, latestState);
+    delete state.evaluationProgress;
     state.evaluation = evaluation;
     state.result = {
       score: 0,
@@ -238,7 +276,8 @@ async function queuedPOST(req: Request) {
       );
     return Response.json({ evaluation, result: state.result });
   } catch (e) {
-    return failure(e);
+    // Typed when the AI service failed: the learner's answers stay, and a retry marks only the rest.
+    return examFailure(e, KEPT, { evaluatedTasks: evaluated });
   }
 }
 

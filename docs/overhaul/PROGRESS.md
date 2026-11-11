@@ -8847,3 +8847,114 @@ A design session with the user on its own preview (`localhost:3111`, the worktre
 - The full word card has a white top, clearer controls, examples in soft rows, five new AI sentences in the same rows, and conjugation shown one tense at a time with arrows and a listen button per line.
 - The moving colours behind the full word card are gone, along with their switch in Réglages.
 - The full word card no longer opens off-place on the vocabulary page, and no longer turns see-through while it opens.
+## Comprehension generator: Chunk 13.5 (2026-11-11, branch `claude/overhaul-13-5-6-exam-generators-30433c`, cut from `5cd178e9` at `1.7.17+7`, version left alone, no screens)
+
+### 13.5 plan and targets, written before any code
+
+**What changes.**
+1. **Format-driven plan.** `makeBlueprint` (reading) reads its parts, question counts and per-unit question count from `src/lib/exams/formats/` instead of its own 39 / 25% / 55% splits and `[7,6,2,4,1,5,4]`. Full exams keep the app's even rising A1→C2 spread (`level-spread`, an app choice). A test pins that every plan comes out identical to today's, and that the full plans' per-question levels match the spread. `publicExam`'s 3600 comes from the data.
+2. **One recipe, `exam-comprehension`, on the engine** (5.7 item repair, 5.9 review), behind the existing `exam-comprehension` flag, which stays on `legacy`. Per batch of up to 3 units: `document` writes the documents, charts and graph conditions only; `questions` writes the questions from those final documents; `review` is 5.9's part, reading the batch's questions as QuizItems against the documents, with the exam's code rules (`validateUnit`) as checks before it. The two solver copies' rule (blind solve, key must match, no second answer) is the review's `wrong_key` / `second_answer` / `no_support`, so its strictness stays.
+3. **Routes.** `api/reading/exam/generate` calls the recipe for a batch when the flag is `v2` (a pasted manual reply keeps the old code). Draft saving, resume, duplicate-document and id checks, and the finished lesson stay exactly as they are. On `legacy` nothing changes.
+4. **Listening.** Asked the manager whether the recipe also covers `api/exams/generate` (listening) and `api/exams/from-source`, since the brief says listening generation stays on `legacy`. Until answered: reading only; listening exam code untouched.
+
+**Decision taken: question levels.** The old solver wrote a per-question `difficultyLevel` that scoring reads; the new path keeps the plan's level (the format's spread), which is what "level distribution matches the spec" asks. The live run checks with an eval-only level reader whether the documents really sit at their planned level. On `legacy` stored levels are untouched.
+
+**Targets** (fixed now; the "before" is measured on the same batches through the old route, as `BASELINE.md` has no exam numbers: `/api/exams/*` and `/api/reading/*` had no recorded use):
+- **Calls per batch at most 4, repairs at most 2** (Stage 6's bar), P50 and P90 seconds per batch reported against the old path.
+- **Zero critical defects shipped:** every shipped unit passes `validateUnit` and the review with no blocking finding; and the same review, run as a check on old-path output, gives the "faults found" comparison.
+- **Seeded test on exam formats:** faults planted by code into clean generated units of every reading type (wrong key, second answer, no support, wrong explanation, leaked answer, forbidden format): **catch at least 90%**; clean units wrongly blocked reported (5.9's target under 10%, with its caveat that a small clean set can't prove it).
+- **Level spread:** full plans match the spread exactly (unit test); live, the level reader puts **at least 80% of units within one level of plan**, signed mean within ±0.5 level.
+- Free Luna only (`gpt-6-luna`, no fallback, paid keys blank), under the Luna lock, own data in `fp-work\13.5-data`.
+
+### 13.5 results (11 Nov 2026)
+
+**In plain language.** Reading exams (TCF and TEF, every scope) can now be made on the engine: the documents first, then the questions from the final documents, then the required 5.9 review, which replaces the two old solvers. Every one of the 34 batches in the counted run shipped on its first try; the old path failed 3 of 13 tries. It costs about one call more per batch than a clean old batch, and about 13 s more. Nothing changes for the learner: `exam-comprehension` stays on `legacy`. **Listening exams are not on it** (the brief keeps listening generation on `legacy`; I asked the manager and had no answer before the end), so `api/exams/generate` for listening and `api/exams/from-source` are untouched.
+
+**What was built.** `src/lib/generation/recipes/exam-comprehension.ts` (parts `units` → `document` (code only: the batch as the review reads it) → `questions` → `review`), `src/lib/server/exam-engine.ts` (its worker and `readingBatchOnEngine`, like 6.8's `quiz-engine.ts`), and a switch in `api/reading/exam/generate` (on `v2` a batch comes from the engine and the old solver is skipped; drafts, resume, the duplicate and id checks and the finished lesson are unchanged). `makeBlueprint` reads the format data; all 60 plans are identical to the old code's (`tests/fixtures/reading-blueprint-golden.json`), and `reading-exam.ts` no longer holds 39, 3600 or the TEF counts.
+
+**Found by the live runs and fixed in code (each with a test), in order:** the graph question is written wholly by code from its data (key, stem, explanation, why each other chart fails), as the model left it empty or named the wrong chart; a graph whose stated condition fits no single chart takes its condition from a chart whose extremes no other shares; a document `kind` outside the list, table rows written as objects and a left-out `charts` are normalised; a cloze question's `blank` is its position; a key written as the answer's text becomes its letter; a French error the review quotes from a document goes to the documents part for that unit (a question repair can't fix it); a line break the model escaped twice (`\n` shown as two characters) becomes a real one, which also affects **4 of 23 documents on the old path** (30 of 96 on the engine before the fix). The graph stem in `validateUnit` now quotes its labels (« Mardi », not « en Mardi »), which **also changes the old path's graph stem** for new sets.
+
+**The counted run** (`bc270c22`, frozen before it ran; 7 series: TCF short A2, B2; TEF short B1, C1, A2; TEF graphs B1; TCF full; 34 batches, 102 units, 111 questions; free Luna `gpt-6-luna` under the Luna lock, every paid key blank, throwaway database in `fp-work\13.5-data`).
+
+| | Engine (counted) | Old path, same configs (TCF short A2, TEF short B1, TEF short C1) |
+|---|---:|---:|
+| Tries that failed (the route's retry then passed) | **0 of 34** | 3 of 13 (graph twice, a C1 batch once: « Certaines réponses restent ambiguës ») |
+| Calls per shipped batch | mean 3.35, max 7; **4 of 34 over 4** | 2 on a clean batch; about 3.2 counting failed tries |
+| Repairs per shipped batch | mean 0.21, max 2, **none over 2** | 0 to 2 (its rewrite and second solve) |
+| Seconds per batch | P50 51.0, P90 71.2, max 91.5 | P50 38.2 (A2, B1), 98.9 (C1) |
+| The 5.9 review run again as a check on what shipped | **1 of 111 questions blocked** | 2 of 36 blocked |
+
+Targets: **calls at most 4: missed on 4 of 34 batches** (each a real review catch repaired: a wrong explanation, a reply cut off, a key the reader didn't reach); **repairs at most 2: met**. **Zero critical defects shipped: missed by one.** The check blocked `tef-short-A2` u9q2 for « le gros caractères » in an explanation, a real French error the shipping review had found and its second look had dismissed. The old path's two blocks are both comparison questions called a leaked answer; I read both as acceptable (the stem has to describe the need that one text meets), so possibly false blocks of the reader.
+
+**Seeded test on exam formats** (42 faults planted by code into shipped engine units, one per batch, 6 per type; the review alone read each batch; `exam-comprehension-seeded-2026-11-11T08-11-41-486Z.json`): **35 of 42 caught (83%), target 90%: missed.** Wrong key 6/6, no support 6/6, wrong explanation 6/6, French error 6/6, forbidden format 6/6, second answer 4/6, **answer leak 1/6**. The leak misses come from how I planted them: the answer inside « », which 5.9's code reads as a quote of the document and lowers to a note (« Fuite non confirmée »); the reader itself flagged most. Planted again as a real leak reads, without the marks: **6 of 6** (5 with the leak code, 1 blocked as a French error my wording made). With those, 40 of 42 (95%). The two second-answer misses are real misses (« Autrement dit : … » beside the key). **Clean batches wrongly blocked: 0 of 34** by my reading (the one block above is real); 34 batches can't prove the 10% bound, as 5.9 said.
+
+**Level spread.** Full plans match the spread exactly (unit test: each level a sixth of the units, rising). Live, an eval-only reader rated each unit's level: **83.3% within one level of plan (target 80%: met), signed mean −0.68 (target ±0.5: missed).** It is near plan at A2 (+0.17, −0.11) and drops with the level: B1 about −0.6, B2 −1.0, C1 −1.9, and in the full TCF exam the C1 and C2 units read B1 to B2. **The old path reads the same at C1 (−1.56, 4 of 9 within one), so this is shared, not new.** A level guide in the documents prompt (`5e52dcff`, run after the counted run on TEF C1 and TCF C1) gave −1.56 and −0.92: not settled. This is for the user: generated C1 and C2 reading is easier than labelled on both paths. One reader on one read; the reader's own strictness isn't calibrated.
+
+**Decisions I took.** Reading only (listening asked, unanswered). A question's level is its unit's planned level, the format's spread; the old solver's per-question guess is not kept on the engine. Comparison and graph options and graph questions are the app's, as before; a batch that can't meet the exact plan fails rather than ships short, as the old path did.
+
+**Tests.** `tests/exam-comprehension-recipe.test.ts`, 22: plans pinned, the spread, flags, the review required, prompts, the documents' checks, a clean batch in three calls, the graph by code, each normalisation, unit and question repairs alone, the review's blind solve, a document fault rerouted, a block that won't clear failing the job, an unreadable review failing it, and the real route on the engine (4 batches, the finished lesson) and on `legacy` (no job). **Deliberate breaks:** 23 one-line breaks across both chunks, 20 caught. Missed: an item filter in the questions repair (the engine's merge does the same: an equal change), the engine's `reviewed` guard (a second lock: a recipe without its review can't compile), and a consigne naming only the minimum word count, a real gap, now tested and caught.
+
+**Not verified.** No screen was opened; the reading exam player wasn't run on an engine-made set (its browser specs use their own fixtures). The fixes after the counted run (key as text, escaped breaks, level guide) were not measured on a full run. Listening exams.
+
+## Expression generator and evaluation: Chunk 13.6 (2026-11-11, same branch, after 13.5, version left alone, no screens)
+
+### 13.6 plan and targets (written after the code was drafted, while 13.5 was being measured, and before any 13.6 live read)
+
+**What changes.**
+1. **`exam-expression` recipe** for the writing and speaking tasks of `/api/exams/generate`, behind the existing `exam-expression` flag, which stays on `legacy`. One part writes the exam's 2 or 3 tasks from the task catalogues 6.4 and 6.5 already use (`writingTaskCatalog`, `speakingTaskCatalog`), with the format's word limits, documents and times. Code checks each task: `validateUnit` (documents, two distinct views, the role-play's opening and facts), the word limits named in the consigne, document lengths, a short opening. A failing task is rewritten alone (5.7). No AI review: there are no questions, as in 6.4 and 6.5. Listening in the same route keeps its code untouched.
+2. **`/api/exams/evaluate`**: each written task's judgement (M.2's core) is saved in the attempt the moment it's made (`evaluationProgress`); a later failure keeps it, and the retry sends only the tasks not yet marked. Provider failures come back typed (`src/lib/exams/service-failure.ts`): a code, a fixed French sentence, `retryable`, what is kept, and the tasks already marked. Speaking marking keeps M.2's prompt and path, with typed errors.
+3. **`/api/exams/turn`**: typed errors; the conversation and recordings are never touched by a failure, and the turn can be asked again alone. **`/api/exams/record`** is kept as it is.
+
+**Targets.** Calls per exam at most 4 and repairs at most 2 on the engine, with seconds per exam against the old path on the same configs (the old path's "before" is measured here: `BASELINE.md` has no exam numbers). Faults found by the recipe's code checks run on both paths' output: none shipped on the engine, and the old path's count reported. A planted failure on live Luna: the learner's texts and recordings unchanged, the marked task kept, and the retry marking only what was left.
+
+### 13.6 results (11 Nov 2026)
+
+**In plain language.** Writing and speaking exam tasks can now be made on the engine from the same task catalogues the writing and speaking activities use, checked by code and repaired one task at a time; `exam-expression` stays on `legacy`, so nothing changes for the learner. Exam marking and the examiner's turns now fail in a typed way: a written task that has been marked is kept, a retry marks only what's left, and the learner's texts and recordings are never touched. That part is live for everyone (no flag): only failures look different, and the screen still shows the message as before.
+
+**What was built.** `src/lib/generation/recipes/exam-expression.ts` (one part, `tasks`, per-task repair) and `expressionBatchOnEngine` in `src/lib/server/exam-engine.ts`; in `api/exams/generate`, writing and speaking go to it on `v2`, listening keeps its code. `src/lib/exams/service-failure.ts`: a provider failure becomes `{ error, code, retryable, kept }` with a fixed French sentence and an HTTP status (busy 503, timeout 504, limit 429 not retryable, auth 401, empty 502, an unreadable reply after the repair rounds 502); anything else keeps `failure()`'s plain message. `api/exams/evaluate` saves each written task's judgement (M.2's core, unchanged) in `evaluationProgress` the moment it's made, merged into the latest row, sends a retry only the missing tasks, and returns `evaluatedTasks` with a failure; the progress goes once the evaluation is stored. Speaking marking keeps M.2's prompt and path, with typed errors. `api/exams/turn`: typed errors, nothing written on failure. `api/exams/record` unchanged.
+
+**Measured on free Luna** (`gpt-6-luna`, under the Luna lock, paid keys blank; `fp-work\13.5-data\reports\exam-expression-*`):
+
+| 8 exams each (TCF and TEF, writing and speaking, twice) | Engine | Old path |
+|---|---:|---:|
+| Shipped | **8 of 8** | 6 of 8 (TCF speaking failed both times after 3 calls: « faits du jeu de rôle manquants ») |
+| Calls per exam | 1 (one exam 2) | 1 to 3 |
+| Seconds per exam | 11.6 to 24.4 | 11.3 to 36.0 |
+| Faults the recipe's checks find on what shipped | 0 | 0 |
+
+Targets: calls at most 4 and repairs at most 2: met. No fault shipped by the checks: met on both paths (the old path's faults show up as failures instead).
+
+**A planted failure, live:** a TCF written attempt (an engine-made exam, three texts), the second marking call failing before it reached Luna. First try: HTTP 503 `busy`, task 1 saved, texts unchanged. Retry: 2 calls (tasks 2 and 3 only), HTTP 200, three tasks stored, texts unchanged. All three were marked A1: my fixed texts don't answer the generated consignes, so M.2's off-topic rule applies, as it should. A TEF speaking turn with a planted failure: HTTP 503, turns and recordings unchanged; asked again: a reply in 4.3 s, one more turn.
+
+**Decisions I took.** No AI review for expression tasks (no questions to review, as in 6.4 and 6.5). A failed marking keeps what's done instead of failing whole. `limit` is marked not retryable at once; the others retryable.
+
+**Tests.** `tests/exam-expression.test.ts`, 15: flags, prompts from the catalogue and limits, each task's checks (both word limits, document length, facts), a clean exam in one call for all four, a task repaired alone, a task that won't clear failing the job, the route on `v2` and on `legacy`, the typed codes, a marking failing on task 2 then retried for tasks 2 and 3 only, an unreadable reply, a usage limit, a request that isn't the service's fault, a turn failing then retried, escaped line breaks. The 7 M.2 route tests in `exam-evaluate-judgement.test.ts` pass unchanged.
+
+**Final checks on the branch with the tip `28a6c963` (1.7.17+14) merged (`83ad4e97`).** Typecheck clean, `check:design` 0, `check-green` 0, `npm test` 3,144 tests: 3,143 passed, 0 failed, 1 known TODO. `FRENCHPREP_BLOCK_AI=1 npx next build` passes (after a real `npm ci` and `prisma generate` here: Turbopack refuses a linked `node_modules`). Browser, retries off, one worker: `exam-session`, `exam-stored-scores`, `exam-timer`, `reading-creation` 23 passed; `answer-analysis`, `lesson-wizard` 20 passed, 1 skipped (a capture-only test).
+
+**For 13.7 to 13.9.** A failed marking now answers `{ error, code, retryable, kept, evaluatedTasks }`; `CompetencyExamPlayer` shows `error` as before, but should offer « Réessayer » when `retryable`, and can show the tasks already marked from `evaluationProgress` (it doesn't read it today). A turn's failure has the same shape. Exam documents can hold real paragraph breaks, and older sets can hold a literal `\n` (made by the old path); the players should render breaks and could clean old ones. Engine-made reading units carry no per-question `difficultyLevel`, so scoring uses the unit's level.
+
+**Not verified.** No screen opened; the players weren't run on an engine-made set. Gemini audio marking for speaking (paid, not run). Live marking of on-topic texts on this branch (M.2 measured the judgement itself).
+
+### 13.5, listening side (11 Nov 2026, after the manager's answer)
+
+**The manager's answer:** follow PLAN; the recipe may cover exam listening (competency listening and from-source) behind a flag left on `legacy`, the old listening exam code and practice listening generation untouched, nothing the learner gets for listening changed, numbers for the user's later decision.
+
+**Built.** `src/lib/generation/recipes/exam-listening.ts`: `units` (scripts only: turns, spoken question, images; an RFI extract's transcript is its script, with no call), `questions` (written from the final scripts; a picture dialogue's options are its four image labels, set by code), `document` (code: each script as the learner meets it; a spoken-propositions unit shows only the image shown), `review` (5.9). Its own flag, **`exam-listening`, on `legacy`**, so reading can move without it. `api/exams/generate` (listening) and `api/exams/from-source` call it on `v2`; on `legacy` both run their old code unchanged, and audio is still rendered afterwards by the route through `server/exam-audio.ts`. Practice listening generation isn't touched.
+
+**Measured on free Luna, text steps only (no audio made: the throwaway draft got a placeholder after each text batch so the route went on to the next).** `fp-work\13.5-data\reports\exam-listening-*`.
+
+| | Engine | Old path |
+|---|---:|---:|
+| TCF and TEF short series B1, 8 batches, 24 questions | 8 of 8 shipped first try | 8 of 8 |
+| Calls per batch | mean 3.6, max 7, 1 over 4 | mean 2.5, max 5 |
+| Repairs | at most 1 | (its solver rewrote one batch: 5 calls) |
+| Seconds per batch | P50 45, P90 73 | P50 41, P90 73 |
+| The 5.9 review run again on what shipped | 1 of 24 blocked (an explanation stating the wrong hour) | 2 of 24 blocked (no support in the script) |
+| TEF two-question reportages (full exam only), engine | 2 of 2 batches, 3 and 4 calls, 10 questions, 0 blocked | not run |
+
+From-source has no live run here (it needs the RFI page and the speech worker); its route is tested with the draft made directly. No flag moved; the user decides with these numbers.
+
+**Tests.** `tests/exam-listening-recipe.test.ts`, 11: the separate flag, the review required, the scripts' checks, a clean TCF batch in three calls with only the shown image in the review, a picture dialogue's options, a question repaired alone, an extract written without a script call, the review document, the competency route on `v2` (no audio rendered) and on `legacy` (no job), and from-source on both.
+
+**Final checks after this (`d6d61d5e`, tip `28a6c963` merged, unchanged since).** Typecheck clean, `check:design` 0, `check-green` 0, `npm test` 3,155 tests: 3,154 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npx next build` passes; browser, retries off: the six exam specs 43 passed, 1 skipped (capture only).
