@@ -246,7 +246,6 @@ export default function DictionaryLookup({
         dismissible={!saving}
         size="wide"
         closeButton
-        scrollBody
         className={styles.dialog}
         icon={<RowMark icon={busy ? SearchIcon : WordIcon} tone="vocabulary" size="lg" />}
         title={

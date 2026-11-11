@@ -67,10 +67,9 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page.locator("[data-flashcard-ratings]").getByRole("radio")).toHaveCount(4);
       }
       if (name === "essentials-colours") {
-        await page.locator(".essentials-category-filters").getByRole("button", { name: /^Couleurs/ }).click();
-        await page.getByRole("button", { name: /Les couleurs courantes et leurs nuances/ }).click();
-        await expect(page.locator(".essentials-color-grid")).toBeVisible();
-        await expect(page.locator(".essentials-color-grid .essentials-color-swatch").first()).toBeVisible();
+        // 12.9: the colours notion opens from the address on Essentials' side list; its chart is a list.
+        await expect(page.getByRole("heading", { name: "Les couleurs courantes et leurs nuances" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Nuancier et expressions" })).toBeVisible();
       }
       await page.evaluate(() => document.fonts.ready);
       await page.mouse.move(0, 0);
