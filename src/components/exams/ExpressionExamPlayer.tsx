@@ -19,12 +19,10 @@ import {
   DurationIcon,
   EditIcon,
   FinishIcon,
-  GuideIcon,
   LoadingIcon,
   PlayIcon,
   RecordIcon,
   RefreshIcon,
-  RestartIcon,
   RevealIcon,
   SaveIcon,
   StopIcon,
@@ -36,46 +34,77 @@ import {
 } from "@/components/ui/icons";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import WritingPaper from "@/components/writing/WritingPaper";
-import { holdWordAudio, playFrenchAudio, stopFrenchAudio } from "@/lib/audioSettings";
+import {
+  holdWordAudio,
+  playFrenchAudio,
+  stopFrenchAudio,
+} from "@/lib/audioSettings";
 import { duration, type Config, type PublicUnit } from "@/lib/competency-exam";
 import type { AttemptState, ExpressionEvaluation } from "@/lib/exams/session";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import AttemptHistory from "./AttemptHistory";
-import ExamResults from "./ExamResults";
+import ExamBilan from "./ExamBilan";
 import PracticeTimer, { legacyPracticeClock } from "./PracticeTimer";
 import { ExamAlert, ExamPage, ExamStart, type SessionMode } from "./ExamFrame";
 import { Words, paragraphs } from "./ExamDocuments";
 import { EXAM_SOUND } from "./ListeningExamPlayer";
 import s from "./ExamPlayer.module.css";
 
-type Reply = { sessionId: string; state: AttemptState; serverNow: number; review?: PublicUnit[] };
+type Reply = {
+  sessionId: string;
+  state: AttemptState;
+  serverNow: number;
+  review?: PublicUnit[];
+};
 type Skill = "writing" | "speaking";
 /** A marking or a turn that failed (13.6): what failed, whether a retry can help, what is kept. */
-type StepFailure = { error: string; code?: string; retryable: boolean; kept?: string; evaluatedTasks?: string[] };
+type StepFailure = {
+  error: string;
+  code?: string;
+  retryable: boolean;
+  kept?: string;
+  evaluatedTasks?: string[];
+};
 
 /** Posts one AI step, reading a typed failure instead of throwing it away. */
-async function aiStep<T>(url: string, body: unknown): Promise<{ ok: true; value: T } | { ok: false; failure: StepFailure }> {
+async function aiStep<T>(
+  url: string,
+  body: unknown,
+): Promise<{ ok: true; value: T } | { ok: false; failure: StepFailure }> {
   try {
-    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
     const value = await response.json().catch(() => ({}));
     if (!response.ok)
       return {
         ok: false,
         failure: {
-          error: typeof value.error === "string" ? value.error : "Le service n’a pas répondu.",
+          error:
+            typeof value.error === "string"
+              ? value.error
+              : "Le service n’a pas répondu.",
           code: value.code,
           retryable: value.retryable !== false,
           kept: value.kept,
-          evaluatedTasks: Array.isArray(value.evaluatedTasks) ? value.evaluatedTasks : undefined,
+          evaluatedTasks: Array.isArray(value.evaluatedTasks)
+            ? value.evaluatedTasks
+            : undefined,
         },
       };
     return { ok: true, value: value as T };
   } catch {
-    return { ok: false, failure: { error: "La connexion a été interrompue.", retryable: true } };
+    return {
+      ok: false,
+      failure: { error: "La connexion a été interrompue.", retryable: true },
+    };
   }
 }
 
-const clock = (n: number) => `${Math.floor(Math.max(0, n) / 60)}:${String(Math.floor(Math.max(0, n) % 60)).padStart(2, "0")}`;
+const clock = (n: number) =>
+  `${Math.floor(Math.max(0, n) / 60)}:${String(Math.floor(Math.max(0, n) % 60)).padStart(2, "0")}`;
 
 /**
  * The writing and speaking exams (13.8), on the 13.2 engine. Writing uses the activity's writing page
@@ -110,12 +139,17 @@ export default function ExpressionExamPlayer({
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [draft, setDraft] = useState("");
-  const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "failed">(
+    "idle",
+  );
   const [recording, setRecording] = useState(false);
   const [recordStart, setRecordStart] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [thinking, setThinking] = useState<"" | "turn" | "evaluate">("");
-  const [failure, setFailure] = useState<{ step: "turn" | "evaluate"; detail: StepFailure } | null>(null);
+  const [failure, setFailure] = useState<{
+    step: "turn" | "evaluate";
+    detail: StepFailure;
+  } | null>(null);
   const [reread, setReread] = useState(false);
   const [brief, setBrief] = useState(false);
   const [handIns, setHandIns] = useState(0);
@@ -159,7 +193,11 @@ export default function ExpressionExamPlayer({
   );
 
   const request = useCallback(
-    (action: string, extra: Record<string, unknown> = {}, keepalive = false) => {
+    (
+      action: string,
+      extra: Record<string, unknown> = {},
+      keepalive = false,
+    ) => {
       const work = queue.current
         .catch(() => {})
         .then(async () => {
@@ -200,7 +238,12 @@ export default function ExpressionExamPlayer({
       try {
         const id = localStorage.getItem(`exam-attempt:${setId}`);
         if (!id) return;
-        const next = await post<Reply>("/api/exams/session", { setId, sessionId: id, action: "start", legacyClock: legacyPracticeClock(id) });
+        const next = await post<Reply>("/api/exams/session", {
+          setId,
+          sessionId: id,
+          action: "start",
+          legacyClock: legacyPracticeClock(id),
+        });
         if (next.state.phase !== "finished") accept(next);
       } catch {}
     })();
@@ -208,7 +251,10 @@ export default function ExpressionExamPlayer({
   }, [setId, forceOverview]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now() + offset.current), 500);
+    const timer = window.setInterval(
+      () => setNow(Date.now() + offset.current),
+      500,
+    );
     return () => clearInterval(timer);
   }, []);
 
@@ -219,8 +265,13 @@ export default function ExpressionExamPlayer({
     const server = latest.current?.state.drafts[unitId] ?? "";
     let text = server;
     try {
-      const local = JSON.parse(localStorage.getItem(`frenchprep:exam-draft:${reply.sessionId}:${unitId}`) || "null");
-      if (local && local.baseText === server && typeof local.text === "string") text = local.text;
+      const local = JSON.parse(
+        localStorage.getItem(
+          `frenchprep:exam-draft:${reply.sessionId}:${unitId}`,
+        ) || "null",
+      );
+      if (local && local.baseText === server && typeof local.text === "string")
+        text = local.text;
     } catch {}
     setDraft(text);
     setReread(false);
@@ -233,7 +284,10 @@ export default function ExpressionExamPlayer({
     try {
       localStorage.setItem(
         `frenchprep:exam-draft:${reply.sessionId}:${unitId}`,
-        JSON.stringify({ text: value, baseText: latest.current?.state.drafts[unitId] ?? "" }),
+        JSON.stringify({
+          text: value,
+          baseText: latest.current?.state.drafts[unitId] ?? "",
+        }),
       );
     } catch {}
   }
@@ -258,7 +312,9 @@ export default function ExpressionExamPlayer({
   const second = Math.floor(now / 1000);
   useEffect(() => {
     if (!state || finished) return;
-    const due = (state.phaseDeadline && now >= state.phaseDeadline) || (state.deadlineAt && now >= state.deadlineAt);
+    const due =
+      (state.phaseDeadline && now >= state.phaseDeadline) ||
+      (state.deadlineAt && now >= state.deadlineAt);
     if (!due) return;
     if (recording) {
       recorder.current?.stop();
@@ -279,7 +335,10 @@ export default function ExpressionExamPlayer({
     setError("");
     setFailure(null);
     try {
-      await request("start", { fresh, sessionId: fresh ? undefined : latest.current?.sessionId });
+      await request("start", {
+        fresh,
+        sessionId: fresh ? undefined : latest.current?.sessionId,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -291,11 +350,15 @@ export default function ExpressionExamPlayer({
     try {
       setError("");
       stopFrenchAudio();
-      const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
       stream.current = media;
       if (!MediaRecorder.isTypeSupported("audio/webm")) {
         media.getTracks().forEach((track) => track.stop());
-        throw new Error("Votre navigateur doit prendre en charge l’enregistrement WebM.");
+        throw new Error(
+          "Votre navigateur doit prendre en charge l’enregistrement WebM.",
+        );
       }
       const capturedUnit = unit.id;
       const sessionId = reply!.sessionId;
@@ -316,16 +379,31 @@ export default function ExpressionExamPlayer({
         const form = new FormData();
         form.set("sessionId", sessionId);
         form.set("unitId", capturedUnit);
-        form.set("file", new File(chunks, "response.webm", { type: "audio/webm" }));
+        form.set(
+          "file",
+          new File(chunks, "response.webm", { type: "audio/webm" }),
+        );
         queue.current = queue.current
           .catch(() => {})
           .then(async () => {
             try {
-              const response = await fetch("/api/exams/record", { method: "POST", body: form });
+              const response = await fetch("/api/exams/record", {
+                method: "POST",
+                body: form,
+              });
               const out = await response.json();
               if (!response.ok) throw new Error(out.error);
-              if (out.error) setNotice(`Votre audio est gardé, sans transcription pour l’instant. ${out.error}`);
-              accept(await post<Reply>("/api/exams/session", { setId, sessionId, action: "sync" }));
+              if (out.error)
+                setNotice(
+                  `Votre audio est gardé, sans transcription pour l’instant. ${out.error}`,
+                );
+              accept(
+                await post<Reply>("/api/exams/session", {
+                  setId,
+                  sessionId,
+                  action: "sync",
+                }),
+              );
             } catch (e) {
               setError(e instanceof Error ? e.message : String(e));
             } finally {
@@ -346,16 +424,25 @@ export default function ExpressionExamPlayer({
     setError("");
     setFailure(null);
     await queue.current.catch(() => {});
-    const out = await aiStep<{ prompt?: string; reply?: string }>(`/api/exams/${step}`, { sessionId: latest.current!.sessionId, provider });
+    const out = await aiStep<{ prompt?: string; reply?: string }>(
+      `/api/exams/${step}`,
+      { sessionId: latest.current!.sessionId, provider },
+    );
     if (!mounted.current) return;
     if (!out.ok) {
       setFailure({ step, detail: out.failure });
       // Tasks marked before the failure are saved: show them.
       await request("sync").catch(() => {});
-    } else if (out.value.prompt) setError("Cette action demande une connexion IA automatique. Choisissez-en une dans les réglages.");
+    } else if (out.value.prompt)
+      setError(
+        "Cette action demande une connexion IA automatique. Choisissez-en une dans les réglages.",
+      );
     else {
       await request("sync").catch(() => {});
-      if (out.value.reply) void playFrenchAudio(out.value.reply, { source: EXAM_SOUND }).catch((e) => setError(String(e)));
+      if (out.value.reply)
+        void playFrenchAudio(out.value.reply, { source: EXAM_SOUND }).catch(
+          (e) => setError(String(e)),
+        );
     }
     setThinking("");
   }
@@ -363,11 +450,15 @@ export default function ExpressionExamPlayer({
   async function finishAttempt() {
     const yes = await confirm({
       title: "Terminer l’épreuve ?",
-      message: "Vos réponses sont gardées. Les tâches sans réponse restent vides.",
+      message:
+        "Vos réponses sont gardées. Les tâches sans réponse restent vides.",
       confirmLabel: "Terminer l’épreuve",
     });
     if (!yes) return;
-    const next = await run("finish", skill === "writing" ? { draft: draftRef.current } : {});
+    const next = await run(
+      "finish",
+      skill === "writing" ? { draft: draftRef.current } : {},
+    );
     if (next) setHandIns((n) => n + 1);
   }
 
@@ -380,7 +471,10 @@ export default function ExpressionExamPlayer({
     setDraft("");
   }
 
-  const recommended = config.scope === "source" ? units.reduce((sum, u) => sum + u.plan.prep + u.plan.seconds, 0) : duration(config);
+  const recommended =
+    config.scope === "source"
+      ? units.reduce((sum, u) => sum + u.plan.prep + u.plan.seconds, 0)
+      : duration(config);
   const minutes = Math.ceil(recommended / 60);
   const examName = `${config.exam.toUpperCase()} Canada`;
 
@@ -392,16 +486,58 @@ export default function ExpressionExamPlayer({
           facts={
             skill === "writing"
               ? [
-                  { icon: <TaskIcon size={iconSize.md} />, text: <><b>{units.length} tâches</b> à rédiger, avec le nombre de mots attendu</> },
-                  { icon: <DurationIcon size={iconSize.md} />, text: <><b>{minutes} minutes</b> au plus</> },
-                  { icon: <SaveIcon size={iconSize.md} />, text: "Votre texte est enregistré pendant que vous écrivez" },
-                  { icon: <AiIcon size={iconSize.md} />, text: "Une évaluation par critère après la remise, si vous la demandez" },
+                  {
+                    icon: <TaskIcon size={iconSize.md} />,
+                    text: (
+                      <>
+                        <b>{units.length} tâches</b> à rédiger, avec le nombre
+                        de mots attendu
+                      </>
+                    ),
+                  },
+                  {
+                    icon: <DurationIcon size={iconSize.md} />,
+                    text: (
+                      <>
+                        <b>{minutes} minutes</b> au plus
+                      </>
+                    ),
+                  },
+                  {
+                    icon: <SaveIcon size={iconSize.md} />,
+                    text: "Votre texte est enregistré pendant que vous écrivez",
+                  },
+                  {
+                    icon: <AiIcon size={iconSize.md} />,
+                    text: "Une évaluation par critère après la remise, si vous la demandez",
+                  },
                 ]
               : [
-                  { icon: <TaskIcon size={iconSize.md} />, text: <><b>{units.length} tâches</b> à l’oral, avec un examinateur qui vous répond</> },
-                  { icon: <DurationIcon size={iconSize.md} />, text: <><b>{minutes} minutes</b> au plus, préparation comprise</> },
-                  { icon: <RecordIcon size={iconSize.md} />, text: "Chaque réponse est enregistrée et gardée avec sa transcription" },
-                  { icon: <AiIcon size={iconSize.md} />, text: "Une évaluation par critère après la remise, si vous la demandez" },
+                  {
+                    icon: <TaskIcon size={iconSize.md} />,
+                    text: (
+                      <>
+                        <b>{units.length} tâches</b> à l’oral, avec un
+                        examinateur qui vous répond
+                      </>
+                    ),
+                  },
+                  {
+                    icon: <DurationIcon size={iconSize.md} />,
+                    text: (
+                      <>
+                        <b>{minutes} minutes</b> au plus, préparation comprise
+                      </>
+                    ),
+                  },
+                  {
+                    icon: <RecordIcon size={iconSize.md} />,
+                    text: "Chaque réponse est enregistrée et gardée avec sa transcription",
+                  },
+                  {
+                    icon: <AiIcon size={iconSize.md} />,
+                    text: "Une évaluation par critère après la remise, si vous la demandez",
+                  },
                 ]
           }
           mode={mode}
@@ -414,14 +550,20 @@ export default function ExpressionExamPlayer({
           onSoundCheck={
             skill === "speaking"
               ? () =>
-                  void playFrenchAudio("Bonjour. Le son fonctionne. Vous pouvez commencer votre entraînement.", { source: { title: "Vérification du son" } }).catch((e) =>
-                    setError(String(e)),
-                  )
+                  void playFrenchAudio(
+                    "Bonjour. Le son fonctionne. Vous pouvez commencer votre entraînement.",
+                    { source: { title: "Vérification du son" } },
+                  ).catch((e) => setError(String(e)))
               : undefined
           }
           note={`${examName} · un entraînement, pas une certification. Le survol des mots et leur menu restent disponibles ; les niveaux CECR et NCLC sont des estimations.`}
         />
-        <AttemptHistory reference={setId} family="competency" skill={skill} onCurrentDeleted={clearAttempt} />
+        <AttemptHistory
+          reference={setId}
+          family="competency"
+          skill={skill}
+          onCurrentDeleted={clearAttempt}
+        />
       </ExamPage>
     );
 
@@ -433,16 +575,32 @@ export default function ExpressionExamPlayer({
       timer={state!.timer}
       serverOffset={offset.current}
       recommendedSeconds={recommended}
-      onPause={(reason) => request("pause", { pauseReason: reason }, reason === "hidden").then(() => {})}
-      onResume={(reason) => request("resume", { pauseReason: reason }).then(() => {})}
+      onPause={(reason) =>
+        request("pause", { pauseReason: reason }, reason === "hidden").then(
+          () => {},
+        )
+      }
+      onResume={(reason) =>
+        request("resume", { pauseReason: reason }).then(() => {})
+      }
     />
   ) : (
     <PracticeTimer
       mode="simulation"
       deadlineAt={state!.phaseDeadline ?? state!.deadlineAt}
-      totalSeconds={state!.phaseDeadline === null && state!.deadlineAt ? Math.round((state!.deadlineAt - state!.startedAt) / 1000) : undefined}
+      totalSeconds={
+        state!.phaseDeadline === null && state!.deadlineAt
+          ? Math.round((state!.deadlineAt - state!.startedAt) / 1000)
+          : undefined
+      }
       serverOffset={offset.current}
-      label={state!.phase === "prep" ? "Préparation" : state!.phaseDeadline !== null ? "Temps de la tâche" : "Temps total"}
+      label={
+        state!.phase === "prep"
+          ? "Préparation"
+          : state!.phaseDeadline !== null
+            ? "Temps de la tâche"
+            : "Temps total"
+      }
     />
   );
 
@@ -452,16 +610,36 @@ export default function ExpressionExamPlayer({
     <ControlButton
       size="row"
       variant="primary"
-      icon={last ? <FinishIcon size={iconSize.md} /> : <ContinueIcon size={iconSize.md} />}
+      icon={
+        last ? (
+          <FinishIcon size={iconSize.md} />
+        ) : (
+          <ContinueIcon size={iconSize.md} />
+        )
+      }
       disabled={blocked}
-      onClick={() => (last ? void finishAttempt() : void run("advance", skill === "writing" ? { draft: draftRef.current } : {}))}
+      onClick={() =>
+        last
+          ? void finishAttempt()
+          : void run(
+              "advance",
+              skill === "writing" ? { draft: draftRef.current } : {},
+            )
+      }
       data-exam-next
     >
       {last ? "Terminer l’épreuve" : "Tâche suivante"}
     </ControlButton>
   );
   const finishTool = (
-    <ControlButton variant="icon" size="row" tooltip="Terminer l’épreuve" disabled={blocked} onClick={() => void finishAttempt()} data-exam-finish>
+    <ControlButton
+      variant="icon"
+      size="row"
+      tooltip="Terminer l’épreuve"
+      disabled={blocked}
+      onClick={() => void finishAttempt()}
+      data-exam-finish
+    >
       <FinishIcon size={iconSize.md} />
     </ControlButton>
   );
@@ -485,7 +663,11 @@ export default function ExpressionExamPlayer({
       {error && (
         <ExamAlert
           action={
-            <ControlButton size="row" icon={<RefreshIcon size={iconSize.md} />} onClick={() => window.location.reload()}>
+            <ControlButton
+              size="row"
+              icon={<RefreshIcon size={iconSize.md} />}
+              onClick={() => window.location.reload()}
+            >
               Recharger
             </ControlButton>
           }
@@ -498,7 +680,13 @@ export default function ExpressionExamPlayer({
         <ExamAlert
           action={
             failure.detail.retryable ? (
-              <ControlButton size="row" icon={<RefreshIcon size={iconSize.md} />} disabled={Boolean(thinking)} onClick={() => void aiAction(failure.step)} data-exam-retry>
+              <ControlButton
+                size="row"
+                icon={<RefreshIcon size={iconSize.md} />}
+                disabled={Boolean(thinking)}
+                onClick={() => void aiAction(failure.step)}
+                data-exam-retry
+              >
                 Réessayer
               </ControlButton>
             ) : undefined
@@ -512,134 +700,177 @@ export default function ExpressionExamPlayer({
 
   /* ---------- After the session ---------- */
   if (finished) {
-    const evaluation: ExpressionEvaluation["tasks"] = state!.evaluation?.tasks ?? state!.evaluationProgress?.tasks ?? [];
+    const evaluation: ExpressionEvaluation["tasks"] =
+      state!.evaluation?.tasks ?? state!.evaluationProgress?.tasks ?? [];
     const shown = reply.review ?? units;
     return (
-      <ExamPage skill={skill} title={title} attemptsHref={`/exams/${setId}?view=overview`} wide={skill === "writing"}>
+      <ExamPage
+        skill={skill}
+        title={title}
+        attemptsHref={`/exams/${setId}?view=overview`}
+        wide
+      >
         {alerts}
-        {state!.interrupted && <ExamAlert>Tentative interrompue. Vos réponses sont gardées ; aucun niveau complet n’est attribué.</ExamAlert>}
-        {state!.result && (
-          <ExamResults
-            moment={handIns}
-            elapsedSeconds={state!.completedDurationSeconds}
-            exam={config.exam}
-            skill={skill}
-            estimate={state!.result.estimate}
-            marks={`${units.length - state!.result.unanswered}/${units.length} tâches remises`}
-            unanswered={state!.result.unanswered}
-          />
-        )}
-        <Surface as="section" material="panel" padding="none" tint={skill} className={`${s.panel} ${s.sheet}`} aria-labelledby="exam-marking" data-exam-marking>
-          <div className={s.markingHead}>
-            <h2 id="exam-marking" className={t.panelTitle}>
-              {state!.evaluation ? "Évaluation de l’épreuve" : evaluation.length ? "Évaluation en partie faite" : "Vos réponses"}
-            </h2>
-            {!state!.evaluation && (
-              <ControlButton
-                size="row"
-                variant="primary"
-                icon={thinking === "evaluate" ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <AiIcon size={iconSize.md} />}
-                disabled={Boolean(thinking) || uploading}
-                aria-busy={thinking === "evaluate" || undefined}
-                onClick={() => void aiAction("evaluate")}
-                data-exam-evaluate
-              >
-                {thinking === "evaluate" ? "Évaluation…" : evaluation.length ? "Évaluer les tâches restantes" : "Évaluer l’épreuve"}
-              </ControlButton>
-            )}
-          </div>
-          {shown.map((u, i) => {
-            const marked = evaluation.find((task) => task.id === u.id);
-            const text = state!.drafts[u.id] ?? "";
-            return (
-              <section key={u.id} className={s.taskReview} aria-label={u.title} data-exam-task={u.id}>
-                <div className={s.taskHead}>
-                  <span className={t.panelTitle}>
-                    {/^t[âa]che/i.test(u.title.trim()) ? <Words text={u.title} /> : <>Tâche {i + 1} · <Words text={u.title} /></>}
-                  </span>
-                  {marked ? (
-                    <Badge tone="neutral" icon={<CorrectIcon />}>
-                      {marked.cefr} · évaluée
-                    </Badge>
-                  ) : thinking === "evaluate" ? (
-                    <Badge tone="neutral" icon={<LoadingIcon className="motion-turn" />}>
-                      En cours
-                    </Badge>
-                  ) : failure?.step === "evaluate" ? (
-                    <Badge tone="warn" icon={<WarningIcon />}>
-                      À réessayer
-                    </Badge>
-                  ) : null}
-                </div>
-                {skill === "writing" ? (
-                  <div className={s.answer} lang="fr">
-                    {text.trim() ? (
-                      paragraphs(text).map((para, p) => (
-                        <p key={p} className={t.body}>
-                          <Words text={para} />
-                        </p>
-                      ))
-                    ) : (
-                      <span className={t.meta}>Aucune réponse.</span>
-                    )}
-                  </div>
-                ) : (
-                  <Turns unit={u} turns={state!.turns[u.id] ?? []} review />
-                )}
-                {marked && (
-                  <div className={s.criteria}>
-                    {marked.summary && (
-                      <p className={t.body}>
-                        <Words text={marked.summary} />
-                      </p>
-                    )}
-                    {marked.criteria.map((criterion, c) => (
-                      <div key={c} className={s.criterion}>
-                        <span className={t.label}>
-                          {criterion.label} · {criterion.band}
-                        </span>
-                        <span className={t.body}>
-                          <Words text={criterion.feedback} />
-                        </span>
-                        {criterion.evidence && (
-                          <blockquote className={s.quote} lang="fr">
-                            <Words text={criterion.evidence} />
-                          </blockquote>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </Surface>
-        <div className={s.nextAttempt}>
-          <Tabs
-            label="Mode de la prochaine tentative"
-            value={mode}
-            onChange={setMode}
-            size="row"
-            items={[
-              { id: "practice", label: "Pratique", icon: <GuideIcon size={iconSize.sm} />, ariaLabel: "Pratique accompagnée" },
-              { id: "simulation", label: "Simulation", icon: <DurationIcon size={iconSize.sm} />, ariaLabel: "Simulation chronométrée" },
-            ]}
-          />
-          <ControlButton size="row" icon={<TrainTaskIcon size={iconSize.md} />} onClick={() => window.dispatchEvent(new CustomEvent("frenchprep:create-lesson", { detail: { skill, exam: config.exam, step: 2 } }))}>
-            Créer un entraînement ciblé
-          </ControlButton>
-          <ControlButton size="row" variant="primary" icon={<RestartIcon size={iconSize.md} />} disabled={busy} onClick={() => void begin(true)} data-exam-restart>
-            Refaire cette épreuve
-          </ControlButton>
-        </div>
-        <AttemptHistory
+        <ExamBilan
+          source="competency_exam"
+          attemptId={reply.sessionId}
           reference={setId}
           family="competency"
+          exam={config.exam}
           skill={skill}
-          currentId={reply.sessionId}
-          refreshKey={`${reply.sessionId}:${state!.evaluation ? "evaluated" : "completed"}`}
+          title={title}
+          showTitle={false}
+          mode={state!.mode}
+          interrupted={state!.interrupted}
+          estimate={state!.result?.estimate}
+          marks={`${units.length - (state!.result?.unanswered ?? 0)}/${units.length} tâches remises`}
+          unanswered={state!.result?.unanswered}
+          elapsedSeconds={state!.completedDurationSeconds}
+          moment={handIns}
+          nextMode={mode}
+          onNextModeChange={setMode}
+          onRetry={() => void begin(true)}
+          retrying={busy}
           onCurrentDeleted={clearAttempt}
-        />
+          refreshKey={`${reply.sessionId}:${state!.evaluation ? "evaluated" : "completed"}`}
+        >
+          <Surface
+            as="section"
+            material="panel"
+            padding="none"
+            tint={skill}
+            className={`${s.panel} ${s.sheet}`}
+            aria-labelledby="exam-marking"
+            data-exam-marking
+          >
+            <div className={s.markingHead}>
+              <h2 id="exam-marking" className={t.panelTitle}>
+                {state!.evaluation
+                  ? "Évaluation de l’épreuve"
+                  : evaluation.length
+                    ? "Évaluation en partie faite"
+                    : "Vos réponses"}
+              </h2>
+              {!state!.evaluation && (
+                <ControlButton
+                  size="row"
+                  variant="primary"
+                  icon={
+                    thinking === "evaluate" ? (
+                      <LoadingIcon size={iconSize.md} className="motion-turn" />
+                    ) : (
+                      <AiIcon size={iconSize.md} />
+                    )
+                  }
+                  disabled={Boolean(thinking) || uploading}
+                  aria-busy={thinking === "evaluate" || undefined}
+                  onClick={() => void aiAction("evaluate")}
+                  data-exam-evaluate
+                >
+                  {thinking === "evaluate"
+                    ? "Évaluation…"
+                    : evaluation.length
+                      ? "Évaluer les tâches restantes"
+                      : "Évaluer l’épreuve"}
+                </ControlButton>
+              )}
+            </div>
+            {shown.map((u, i) => {
+              const marked = evaluation.find((task) => task.id === u.id);
+              const text = state!.drafts[u.id] ?? "";
+              return (
+                <section
+                  key={u.id}
+                  className={s.taskReview}
+                  aria-label={u.title}
+                  data-exam-task={u.id}
+                >
+                  <div className={s.taskHead}>
+                    <span className={t.panelTitle}>
+                      {/^t[âa]che/i.test(u.title.trim()) ? (
+                        <Words text={u.title} />
+                      ) : (
+                        <>
+                          Tâche {i + 1} · <Words text={u.title} />
+                        </>
+                      )}
+                    </span>
+                    {marked ? (
+                      <Badge tone="neutral" icon={<CorrectIcon />}>
+                        {marked.cefr} · évaluée
+                      </Badge>
+                    ) : thinking === "evaluate" ? (
+                      <Badge
+                        tone="neutral"
+                        icon={<LoadingIcon className="motion-turn" />}
+                      >
+                        En cours
+                      </Badge>
+                    ) : failure?.step === "evaluate" ? (
+                      <Badge tone="warn" icon={<WarningIcon />}>
+                        À réessayer
+                      </Badge>
+                    ) : null}
+                  </div>
+                  {skill === "writing" ? (
+                    <div className={s.answer} lang="fr">
+                      {text.trim() ? (
+                        paragraphs(text).map((para, p) => (
+                          <p key={p} className={t.body}>
+                            <Words text={para} />
+                          </p>
+                        ))
+                      ) : (
+                        <span className={t.meta}>Aucune réponse.</span>
+                      )}
+                    </div>
+                  ) : (
+                    <Turns unit={u} turns={state!.turns[u.id] ?? []} review />
+                  )}
+                  {marked && (
+                    <div className={s.criteria}>
+                      {marked.summary && (
+                        <p className={t.body}>
+                          <Words text={marked.summary} />
+                        </p>
+                      )}
+                      {marked.criteria.map((criterion, c) => (
+                        <div key={c} className={s.criterion}>
+                          <span className={t.label}>
+                            {criterion.label} · {criterion.band}
+                          </span>
+                          <span className={t.body}>
+                            <Words text={criterion.feedback} />
+                          </span>
+                          {criterion.evidence && (
+                            <blockquote className={s.quote} lang="fr">
+                              <Words text={criterion.evidence} />
+                            </blockquote>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </Surface>
+          <div className={s.nextAttempt}>
+            <ControlButton
+              size="row"
+              icon={<TrainTaskIcon size={iconSize.md} />}
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("frenchprep:create-lesson", {
+                    detail: { skill, exam: config.exam, step: 2 },
+                  }),
+                )
+              }
+            >
+              Créer un entraînement ciblé
+            </ControlButton>
+          </div>
+        </ExamBilan>
         {confirmDialog}
       </ExamPage>
     );
@@ -649,20 +880,38 @@ export default function ExpressionExamPlayer({
   if (skill === "writing") {
     const navigable = config.exam === "tcf";
     return (
-      <ExamPage skill="writing" title={title} attemptsHref={`/exams/${setId}?view=overview`} wide>
+      <ExamPage
+        skill="writing"
+        title={title}
+        attemptsHref={`/exams/${setId}?view=overview`}
+        wide
+      >
         {alerts}
-        <Surface as="header" material="panel" padding="none" tint="writing" className={`${s.panel} ${s.deskBar}`}>
+        <Surface
+          as="header"
+          material="panel"
+          padding="none"
+          tint="writing"
+          className={`${s.panel} ${s.deskBar}`}
+        >
           <Tabs
             label="Tâches"
             value={unit.id}
-            onChange={(id) => void run("navigate", { target: units.findIndex((u) => u.id === id), draft: draftRef.current })}
+            onChange={(id) =>
+              void run("navigate", {
+                target: units.findIndex((u) => u.id === id),
+                draft: draftRef.current,
+              })
+            }
             size="row"
             items={units.map((u, i) => ({
               id: u.id,
               label: `Tâche ${i + 1}`,
               icon: <TaskIcon size={iconSize.sm} />,
               disabled: !navigable && u.id !== unit.id,
-              marked: Boolean((u.id === unit.id ? draft : state!.drafts[u.id])?.trim()),
+              marked: Boolean(
+                (u.id === unit.id ? draft : state!.drafts[u.id])?.trim(),
+              ),
             }))}
           />
           <div className={s.tools}>
@@ -671,7 +920,14 @@ export default function ExpressionExamPlayer({
           </div>
         </Surface>
         <div className={s.desk}>
-          <Surface as="section" material="panel" padding="none" tint="writing" className={`${s.panel} ${s.writePanel}`} aria-label="Rédiger votre réponse">
+          <Surface
+            as="section"
+            material="panel"
+            padding="none"
+            tint="writing"
+            className={`${s.panel} ${s.writePanel}`}
+            aria-label="Rédiger votre réponse"
+          >
             <header className={s.writeHead}>
               <h2 className={t.panelTitle}>Votre réponse</h2>
               <Tabs
@@ -680,8 +936,17 @@ export default function ExpressionExamPlayer({
                 onChange={(value) => setReread(value === "read")}
                 size="row"
                 items={[
-                  { id: "write", label: "Écrire", icon: <EditIcon size={iconSize.sm} /> },
-                  { id: "read", label: "Relire", icon: <RevealIcon size={iconSize.sm} />, ariaLabel: "Relire, avec le survol des mots" },
+                  {
+                    id: "write",
+                    label: "Écrire",
+                    icon: <EditIcon size={iconSize.sm} />,
+                  },
+                  {
+                    id: "read",
+                    label: "Relire",
+                    icon: <RevealIcon size={iconSize.sm} />,
+                    ariaLabel: "Relire, avec le survol des mots",
+                  },
                 ]}
               />
             </header>
@@ -706,14 +971,24 @@ export default function ExpressionExamPlayer({
                 connectors={state!.mode === "practice"}
                 spellCheck={state!.mode === "practice"}
                 placeholder="Lisez la consigne, organisez vos idées, puis écrivez votre réponse…"
-                status={saved === "saving" ? "Enregistrement…" : saved === "failed" ? "Non enregistré, gardé ici" : "Enregistré"}
+                status={
+                  saved === "saving"
+                    ? "Enregistrement…"
+                    : saved === "failed"
+                      ? "Non enregistré, gardé ici"
+                      : "Enregistré"
+                }
               />
             )}
-            <footer className={s.writeFoot}>
-              {next}
-            </footer>
+            <footer className={s.writeFoot}>{next}</footer>
           </Surface>
-          <Surface as="aside" material="panel" padding="none" className={`${s.panel} ${s.brief}`} aria-label="La consigne">
+          <Surface
+            as="aside"
+            material="panel"
+            padding="none"
+            className={`${s.panel} ${s.brief}`}
+            aria-label="La consigne"
+          >
             <div className={s.briefHead}>
               <h2 className={t.panelTitle}>La consigne</h2>
               <Badge tone="neutral" icon={<EditIcon />}>
@@ -737,12 +1012,28 @@ export default function ExpressionExamPlayer({
 
   /* ---------- Speaking ---------- */
   const prep = state!.phase === "prep";
-  const prepLeft = state!.phaseDeadline ? Math.max(0, (state!.phaseDeadline - now) / 1000) : null;
-  const candidateSpoke = Boolean(state!.turns[unit.id]?.some((turn) => turn.role === "candidate"));
+  const prepLeft = state!.phaseDeadline
+    ? Math.max(0, (state!.phaseDeadline - now) / 1000)
+    : null;
+  const candidateSpoke = Boolean(
+    state!.turns[unit.id]?.some((turn) => turn.role === "candidate"),
+  );
   return (
-    <ExamPage skill="speaking" title={title} attemptsHref={`/exams/${setId}?view=overview`}>
+    <ExamPage
+      skill="speaking"
+      title={title}
+      attemptsHref={`/exams/${setId}?view=overview`}
+    >
       {alerts}
-      <Surface as="section" material="panel" padding="none" tint="speaking" className={`${s.panel} ${s.sheet}`} aria-label={unit.title} data-exam-speaking={state!.phase}>
+      <Surface
+        as="section"
+        material="panel"
+        padding="none"
+        tint="speaking"
+        className={`${s.panel} ${s.sheet}`}
+        aria-label={unit.title}
+        data-exam-speaking={state!.phase}
+      >
         <header className={s.taskBar}>
           <SkillMark skill="speaking" />
           <span className={s.taskName}>
@@ -750,7 +1041,10 @@ export default function ExpressionExamPlayer({
               <Words text={unit.title} />
             </span>
             <span className={t.meta}>
-              Tâche {state!.index + 1} sur {units.length} · {state!.mode === "simulation" ? "simulation" : "pratique accompagnée"}
+              Tâche {state!.index + 1} sur {units.length} ·{" "}
+              {state!.mode === "simulation"
+                ? "simulation"
+                : "pratique accompagnée"}
             </span>
           </span>
           <div className={s.tools}>
@@ -760,8 +1054,18 @@ export default function ExpressionExamPlayer({
         </header>
         {prep ? (
           <div className={`${s.prepStage} motion-enter`} data-exam-prep>
-            <RingMeter share={prepLeft !== null && unit.plan.prep ? prepLeft / unit.plan.prep : 1} tone="speaking" size="lg">
-              <span className={s.ringFigure}>{prepLeft !== null ? clock(prepLeft) : clock(unit.plan.prep)}</span>
+            <RingMeter
+              share={
+                prepLeft !== null && unit.plan.prep
+                  ? prepLeft / unit.plan.prep
+                  : 1
+              }
+              tone="speaking"
+              size="lg"
+            >
+              <span className={s.ringFigure}>
+                {prepLeft !== null ? clock(prepLeft) : clock(unit.plan.prep)}
+              </span>
             </RingMeter>
             <div className={s.stageCopy}>
               <h2 className={t.panelTitle}>Préparez-vous</h2>
@@ -769,13 +1073,23 @@ export default function ExpressionExamPlayer({
                 <Words text={unit.instructions} />
               </p>
               <span className={t.meta}>
-                {clock(unit.plan.prep)} de préparation, puis {clock(unit.plan.seconds)} d’échange.
-                {state!.mode === "simulation" ? " L’échange commence seul à la fin du temps." : " Commencez quand vous êtes prêt."}
+                {clock(unit.plan.prep)} de préparation, puis{" "}
+                {clock(unit.plan.seconds)} d’échange.
+                {state!.mode === "simulation"
+                  ? " L’échange commence seul à la fin du temps."
+                  : " Commencez quand vous êtes prêt."}
               </span>
             </div>
             {documents(unit)}
             <div className={s.actions}>
-              <ControlButton size="row" variant="primary" icon={<PlayIcon size={iconSize.md} />} disabled={blocked} onClick={() => void run("advance")} data-exam-begin-talk>
+              <ControlButton
+                size="row"
+                variant="primary"
+                icon={<PlayIcon size={iconSize.md} />}
+                disabled={blocked}
+                onClick={() => void run("advance")}
+                data-exam-begin-talk
+              >
                 Commencer l’échange
               </ControlButton>
             </div>
@@ -786,7 +1100,13 @@ export default function ExpressionExamPlayer({
               <ControlButton
                 size="row"
                 variant="quiet"
-                icon={<DisclosureIcon size={iconSize.md} className={s.disclosure} data-open={brief || undefined} />}
+                icon={
+                  <DisclosureIcon
+                    size={iconSize.md}
+                    className={s.disclosure}
+                    data-open={brief || undefined}
+                  />
+                }
                 aria-expanded={brief}
                 onClick={() => setBrief(!brief)}
               >
@@ -801,23 +1121,40 @@ export default function ExpressionExamPlayer({
                 </div>
               )}
             </div>
-            <Turns unit={unit} turns={state!.turns[unit.id] ?? []} recording={recording} />
+            <Turns
+              unit={unit}
+              turns={state!.turns[unit.id] ?? []}
+              recording={recording}
+            />
             <div className={s.recorder} data-exam-recorder>
               <ControlButton
                 variant="icon"
                 size="hero"
-                tooltip={recording ? "Arrêter et garder l’audio" : "Enregistrer ma réponse"}
+                tooltip={
+                  recording
+                    ? "Arrêter et garder l’audio"
+                    : "Enregistrer ma réponse"
+                }
                 aria-pressed={recording}
                 disabled={uploading || Boolean(thinking) || busy}
-                onClick={() => (recording ? recorder.current?.stop() : void startRecording())}
+                onClick={() =>
+                  recording ? recorder.current?.stop() : void startRecording()
+                }
                 data-exam-record
               >
-                {recording ? <StopIcon size={iconSize.lg} /> : uploading ? <LoadingIcon size={iconSize.lg} className="motion-turn" /> : <RecordIcon size={iconSize.lg} />}
+                {recording ? (
+                  <StopIcon size={iconSize.lg} />
+                ) : uploading ? (
+                  <LoadingIcon size={iconSize.lg} className="motion-turn" />
+                ) : (
+                  <RecordIcon size={iconSize.lg} />
+                )}
               </ControlButton>
               <span className={s.recordState} role="status">
                 {recording ? (
                   <>
-                    <SoundBars /> Enregistrement · {clock((now - recordStart) / 1000)}
+                    <SoundBars /> Enregistrement ·{" "}
+                    {clock((now - recordStart) / 1000)}
                   </>
                 ) : uploading ? (
                   "Transcription de votre réponse…"
@@ -830,7 +1167,13 @@ export default function ExpressionExamPlayer({
               <div className={s.actions}>
                 <ControlButton
                   size="row"
-                  icon={thinking === "turn" ? <LoadingIcon size={iconSize.md} className="motion-turn" /> : <ConversationIcon size={iconSize.md} />}
+                  icon={
+                    thinking === "turn" ? (
+                      <LoadingIcon size={iconSize.md} className="motion-turn" />
+                    ) : (
+                      <ConversationIcon size={iconSize.md} />
+                    )
+                  }
                   disabled={blocked || !candidateSpoke}
                   onClick={() => void aiAction("turn")}
                   data-exam-turn
@@ -839,7 +1182,10 @@ export default function ExpressionExamPlayer({
                 </ControlButton>
                 {next}
               </div>
-              <span className={t.meta}>Votre audio et sa transcription sont gardés tels quels ; aucun texte suggéré ne remplace votre réponse.</span>
+              <span className={t.meta}>
+                Votre audio et sa transcription sont gardés tels quels ; aucun
+                texte suggéré ne remplace votre réponse.
+              </span>
             </div>
           </>
         )}
@@ -850,16 +1196,34 @@ export default function ExpressionExamPlayer({
 }
 
 /** The exchange as a conversation: the examiner's opening, then each turn. */
-function Turns({ unit, turns, review = false, recording = false }: { unit: PublicUnit; turns: AttemptState["turns"][string]; review?: boolean; recording?: boolean }) {
-  const lines: { role: "examiner" | "candidate"; text: string; audioUrl?: string }[] = [
-    ...(unit.opening ? [{ role: "examiner" as const, text: unit.opening }] : []),
+function Turns({
+  unit,
+  turns,
+  review = false,
+  recording = false,
+}: {
+  unit: PublicUnit;
+  turns: AttemptState["turns"][string];
+  review?: boolean;
+  recording?: boolean;
+}) {
+  const lines: {
+    role: "examiner" | "candidate";
+    text: string;
+    audioUrl?: string;
+  }[] = [
+    ...(unit.opening
+      ? [{ role: "examiner" as const, text: unit.opening }]
+      : []),
     ...turns,
   ];
   return (
     <ol className={s.turns} aria-label="Échange">
       {lines.map((turn, i) => (
         <li key={i} className={`${s.turn} motion-enter`} data-role={turn.role}>
-          <span className={t.label}>{turn.role === "candidate" ? "Vous" : "Examinateur"}</span>
+          <span className={t.label}>
+            {turn.role === "candidate" ? "Vous" : "Examinateur"}
+          </span>
           <span className={t.body} lang="fr">
             <Words text={turn.text} />
           </span>
@@ -869,12 +1233,23 @@ function Turns({ unit, turns, review = false, recording = false }: { unit: Publi
               size="inline"
               tooltip="Écouter"
               disabled={recording}
-              onClick={() => void playFrenchAudio(turn.text, { source: EXAM_SOUND }).catch(() => {})}
+              onClick={() =>
+                void playFrenchAudio(turn.text, { source: EXAM_SOUND }).catch(
+                  () => {},
+                )
+              }
             >
               <VoiceIcon size={iconSize.sm} />
             </ControlButton>
           )}
-          {review && turn.audioUrl && <audio className={s.turnAudio} src={turn.audioUrl} controls preload="none" />}
+          {review && turn.audioUrl && (
+            <audio
+              className={s.turnAudio}
+              src={turn.audioUrl}
+              controls
+              preload="none"
+            />
+          )}
         </li>
       ))}
       {!lines.length && <li className={t.meta}>L’échange apparaîtra ici.</li>}

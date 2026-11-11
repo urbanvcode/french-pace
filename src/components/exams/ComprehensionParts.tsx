@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   ChoiceFeedback,
   ChoiceQuestion,
-  QuizResults,
   type ChoiceGrade,
   type ChoiceQuestionData,
   type QuizQuestionContext,
@@ -14,12 +13,11 @@ import {
 import ControlButton from "@/components/ui/ControlButton";
 import SkillMark from "@/components/ui/SkillMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import Tabs from "@/components/ui/Tabs";
 import t from "@/components/ui/Type.module.css";
-import { ContinueIcon, CorrectIcon, DisclosureIcon, DurationIcon, EvidenceIcon, GuideIcon, RestartIcon, TrainTaskIcon, iconSize } from "@/components/ui/icons";
+import { ContinueIcon, CorrectIcon, DisclosureIcon, EvidenceIcon, TrainTaskIcon, iconSize } from "@/components/ui/icons";
 import type { SkillId } from "@/lib/skill-appearance";
 import type { ExamName, LevelEstimate } from "@/lib/exam-scoring";
-import ExamResults from "./ExamResults";
+import ExamBilan from "./ExamBilan";
 import { Words } from "./ExamDocuments";
 import type { SessionMode } from "./ExamFrame";
 import s from "./ExamPlayer.module.css";
@@ -161,9 +159,9 @@ export function ExamFeedback({ grade, answer, source }: { grade: ExamGrade; answ
 }
 
 /**
- * After the session: the level estimate, the shared review list (each question opens with its
- * document or audio, the evidence lit), training by task, and the next attempt. Chunk 13.9 replaces
- * the estimate and the attempts list with its `ExamBilan` here.
+ * After the session (13.7, mounted on 13.9's `ExamBilan`): the level estimate, the shared review list
+ * (each question opens in the shell's own review, with its document or audio and the evidence lit),
+ * the attempts and the next attempt, then training by task.
  */
 export function ComprehensionResults({
   context,
@@ -171,85 +169,89 @@ export function ComprehensionResults({
   skill,
   exam,
   moment,
+  title,
+  attempt,
   mode,
+  attemptMode,
+  interrupted,
   onMode,
   onRestart,
   busy,
   onTrain,
-  after,
+  onCurrentDeleted,
 }: {
   context: QuizResultsContext<ExamItem, number, ExamGrade, ExamOutcome>;
   outcome: ExamOutcome;
-  skill: SkillId;
+  skill: "reading" | "listening";
   exam: ExamName;
   moment: number;
+  title: string;
+  /** The stored attempt and its series. */
+  attempt: { source: "reading_exam" | "competency_exam"; id: string; reference: string; family: "reading" | "competency" };
+  /** The next attempt's mode. */
   mode: SessionMode;
+  /** The mode this attempt was taken in. */
+  attemptMode: SessionMode;
+  interrupted?: boolean;
   onMode: (mode: SessionMode) => void;
   onRestart: () => void;
   busy: boolean;
   /** A targeted training for one task type. */
   onTrain?: (type: string) => void;
-  after?: ReactNode;
+  onCurrentDeleted: () => void;
 }) {
   return (
     <div className={s.results} data-exam-outcome>
-      <ExamResults
-        moment={moment}
-        elapsedSeconds={outcome.elapsedSeconds}
+      <ExamBilan
+        source={attempt.source}
+        attemptId={attempt.id}
+        reference={attempt.reference}
+        family={attempt.family}
         exam={exam}
-        skill={skill as "reading" | "listening"}
+        skill={skill}
+        title={title}
+        showTitle={false}
+        mode={attemptMode}
+        interrupted={interrupted}
         estimate={outcome.estimate}
         marks={`${outcome.score}/${outcome.total}`}
         unanswered={outcome.unanswered}
-      />
-      <QuizResults
+        elapsedSeconds={outcome.elapsedSeconds}
+        moment={moment}
+        nextMode={mode}
+        onNextModeChange={onMode}
+        onRetry={onRestart}
+        retrying={busy}
+        onCurrentDeleted={onCurrentDeleted}
+        refreshKey={`${attempt.id}:completed`}
+        controls={context}
         items={outcome.review}
-        // The estimate above plays the one « results » moment, after a hand-in only; the list starts quiet.
-        controls={{ ...context, resultsView: context.resultsView ?? "exam" }}
-        skill={skill}
-        actions={
-          <>
-            <Tabs
-              label="Mode de la prochaine tentative"
-              value={mode}
-              onChange={onMode}
-              size="row"
-              items={[
-                { id: "practice", label: "Pratique", icon: <GuideIcon size={iconSize.sm} />, ariaLabel: "Pratique accompagnée" },
-                { id: "simulation", label: "Simulation", icon: <DurationIcon size={iconSize.sm} />, ariaLabel: "Simulation chronométrée" },
-              ]}
-            />
-            <ControlButton size="row" variant="primary" icon={<RestartIcon size={iconSize.md} />} disabled={busy} onClick={onRestart} data-exam-restart>
-              Refaire cette épreuve
-            </ControlButton>
-          </>
-        }
-      />
-      {onTrain && outcome.breakdown.length > 0 && (
-        <section className={s.training} aria-label="S’entraîner par tâche">
-          <h2 className={t.panelTitle}>S’entraîner par tâche</h2>
-          <div className={s.trainingList}>
-            {outcome.breakdown.map((row, i) => (
-              <SurfaceButton
-                key={row.type}
-                className={`${s.trainingRow} motion-enter`}
-                style={{ "--motion-order": i } as CSSProperties}
-                onClick={() => onTrain(row.type)}
-              >
-                <SkillMark skill={skill} size="md" icon={TrainTaskIcon} />
-                <span className={s.trainingCopy}>
-                  <span className={t.body}>{row.label}</span>
-                  <span className={t.meta}>
-                    {row.correct} sur {row.total} · créer un entraînement ciblé
+      >
+        {onTrain && outcome.breakdown.length > 0 && (
+          <section className={s.training} aria-label="S’entraîner par tâche">
+            <h2 className={t.panelTitle}>S’entraîner par tâche</h2>
+            <div className={s.trainingList}>
+              {outcome.breakdown.map((row, i) => (
+                <SurfaceButton
+                  key={row.type}
+                  className={`${s.trainingRow} motion-enter`}
+                  style={{ "--motion-order": i } as CSSProperties}
+                  onClick={() => onTrain(row.type)}
+                >
+                  <SkillMark skill={skill} size="md" icon={TrainTaskIcon} />
+                  <span className={s.trainingCopy}>
+                    <span className={t.body}>{row.label}</span>
+                    <span className={t.meta}>
+                      {row.correct} sur {row.total} · créer un entraînement ciblé
+                    </span>
                   </span>
-                </span>
-                <ContinueIcon size={iconSize.md} aria-hidden="true" />
-              </SurfaceButton>
-            ))}
-          </div>
-        </section>
-      )}
-      {after}
+                  <ContinueIcon size={iconSize.md} aria-hidden="true" />
+                </SurfaceButton>
+              ))}
+            </div>
+          </section>
+        )}
+      </ExamBilan>
     </div>
   );
 }

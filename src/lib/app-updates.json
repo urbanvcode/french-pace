@@ -1,4 +1,13 @@
 {
+  "1.7.17+21": [
+    "Tuteur : la réponse s’affiche au fur et à mesure qu’elle est écrite."
+  ],
+  "1.7.17+20": [
+    "Examens : nouvelle page avec vos résultats par compétence, vos séries et tentatives réunies, et un nouveau bilan après chaque épreuve."
+  ],
+  "1.7.17+19": [
+    "Notifications et générations se regroupent, se retirent d'un clic et s'ouvrent en fenêtre compacte ou en grand panneau."
+  ],
   "1.7.17+18": [
     "Nouveaux boutons : icônes au trait en couleur sur cercles blancs, rangée du bas redessinée, lecture/pause repensée. Réglage « Boutons ronds »."
   ],

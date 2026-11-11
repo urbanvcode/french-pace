@@ -78,6 +78,9 @@ export default function ReadingExamPlayer({
   const [error, setError] = useState("");
   const [generation, setGeneration] = useState(0);
   const [handIns, setHandIns] = useState(0);
+  // The bilan has a rail beside the answers: the page widens while it shows, not while reading a question.
+  const [phase, setPhase] = useState("");
+  const onView = useCallback((view: { phase: string }) => setPhase(view.phase), []);
   const [now, setNow] = useState(() => Date.now());
   const latest = useRef<Reply | null>(null);
   const lastSnapshot = useRef<{ answers: Record<string, number>; flags: string[]; index: number } | null>(null);
@@ -434,6 +437,7 @@ export default function ReadingExamPlayer({
         label={`${exam.title}, compréhension écrite`}
         skill="reading"
         keyAnswer={choiceKeyAnswer}
+        onViewChange={onView}
         tools={
           finished ? undefined : (
             <>
@@ -474,6 +478,10 @@ export default function ReadingExamPlayer({
             skill="reading"
             exam={exam.config.exam}
             moment={handIns}
+            title={exam.title}
+            attempt={{ source: "reading_exam", id: reply!.sessionId, reference: lessonId, family: "reading" }}
+            attemptMode={reply!.meta.mode}
+            onCurrentDeleted={clearAttempt}
             mode={mode}
             onMode={setMode}
             busy={busy}
@@ -485,7 +493,7 @@ export default function ReadingExamPlayer({
       );
 
   return (
-    <ExamPage skill="reading" title={exam.title} attemptsHref={`/study/${lessonId}?mode=reading&view=overview`}>
+    <ExamPage skill="reading" title={exam.title} attemptsHref={`/study/${lessonId}?mode=reading&view=overview`} wide={finished && phase === "finished"}>
       {error && (
         <ExamAlert
           action={
@@ -519,16 +527,6 @@ export default function ReadingExamPlayer({
       )}
       {shell}
       {confirmDialog}
-      {finished && (
-        <AttemptHistory
-          reference={lessonId}
-          family="reading"
-          skill="reading"
-          currentId={reply.sessionId}
-          refreshKey={`${reply.sessionId}:completed`}
-          onCurrentDeleted={clearAttempt}
-        />
-      )}
     </ExamPage>
   );
 }

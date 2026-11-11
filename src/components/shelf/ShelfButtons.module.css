@@ -83,11 +83,26 @@
   color: var(--ink);
   pointer-events: auto;
 }
+/* The compact popup (the user's pick, 11 Nov): the same panel, only as tall as a few rows; the
+ * expand button in its head makes it the long panel again, and the choice is remembered. */
+.panel[data-panel-size="compact"] {
+  max-height: min(var(--shelf-panel-compact-max), var(--shelf-panel-max));
+}
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+.headTools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
 }
 .title {
   margin: 0;

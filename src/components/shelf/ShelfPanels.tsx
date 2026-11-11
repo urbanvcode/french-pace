@@ -1,17 +1,21 @@
 "use client";
 
+import type { ReactNode } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import { CloseIcon, iconSize } from "@/components/ui/icons";
 import { ShelfMark } from "@/components/ui/GlassMarks";
 import s from "./ShelfButtons.module.css";
 
-export function PanelHead({ title, onClose }: { title: string; onClose: () => void }) {
+export function PanelHead({ title, onClose, tools }: { title: string; onClose: () => void; tools?: ReactNode }) {
   return (
     <header className={s.head}>
       <h2 className={s.title}>{title}</h2>
-      <ControlButton variant="icon" tooltip="Fermer" onClick={onClose}>
-        <CloseIcon size={iconSize.sm} />
-      </ControlButton>
+      <span className={s.headTools}>
+        {tools}
+        <ControlButton variant="icon" size={tools ? "row" : undefined} tooltip="Fermer" onClick={onClose}>
+          <CloseIcon size={iconSize.sm} />
+        </ControlButton>
+      </span>
     </header>
   );
 }

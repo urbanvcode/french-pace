@@ -15,6 +15,11 @@
   overflow: visible;
   overscroll-behavior: contain;
 }
+/* The holder stays see-through in dark too: the legacy dark rule paints any class containing
+ * « -popover » (globals.css), which showed a dark rectangle around the rounded capsule. */
+.popover.popover.popover {
+  background: transparent;
+}
 /* Frost solid enough that the text behind never reads through (.material-popover). Each surface
  * rises solid with motion-pop: a fading surface, or a fading parent, lets the text show through. */
 .capsule.capsule,

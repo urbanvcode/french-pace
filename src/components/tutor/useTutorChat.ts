@@ -8,6 +8,7 @@ import {
   fetchTurnStage,
   importLegacyHistoryOnce,
   sendTutorTurn,
+  type ReplyDraft,
   type TurnStage,
   type TutorFailure,
 } from "@/lib/tutor/client";
@@ -54,6 +55,10 @@ export function useTutorChat(settings: Settings) {
   const [pending, setPending] = useState("");
   const [phase, setPhase] = useState<TurnPhase>("idle");
   const [stage, setStage] = useState<TurnStage | null>(null);
+  /** The reply as it is written, where the connection streams. Never saved: the finished reply replaces it. */
+  const [replyDraft, setReplyDraft] = useState<ReplyDraft>(null);
+  /** A streamed reply's cards already on screen, which don't arrive a second time when it is finished. */
+  const [shownParts, setShownParts] = useState<{ id: string; count: number } | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [draft, setDraft] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -117,6 +122,7 @@ export function useTutorChat(settings: Settings) {
     setTitle("");
     setMessages([]);
     setPending("");
+    setReplyDraft(null);
     setPhase("idle");
     setFailure(null);
     setDraft("");
@@ -132,6 +138,8 @@ export function useTutorChat(settings: Settings) {
       setPhase("sending");
       setFailure(null);
       setStage(null);
+      setReplyDraft(null);
+      let drafted = 0;
       const asking = setInterval(() => {
         void fetchTurnStage(turnId).then((now) => {
           if (inFlight.current?.turnId === turnId) setStage(now);
@@ -152,17 +160,25 @@ export function useTutorChat(settings: Settings) {
           image: settings.image ?? undefined,
         },
         controller.signal,
+        (next) => {
+          if (inFlight.current?.turnId !== turnId) return;
+          // The text being written becomes the last part, which shouldn't arrive a second time either.
+          drafted = next ? next.parts.length + (next.writing ? 1 : 0) : 0;
+          setReplyDraft(next);
+        },
       ).finally(() => clearInterval(asking));
       setStage(null);
       // Cancelled here, or moved on to another conversation: this answer is no longer wanted.
       if (inFlight.current?.turnId !== turnId) return;
       inFlight.current = null;
       setPending("");
+      setReplyDraft(null);
       if (result.ok) {
         failedTurn.current = null;
         const { reply } = result;
         setConversationId(reply.conversationId);
         setTitle(reply.title);
+        setShownParts(drafted ? { id: reply.tutor.id, count: drafted } : null);
         setMessages((now) => [...now, reply.learner, reply.tutor]);
         setPhase("idle");
         remember(reply.conversationId);
@@ -211,6 +227,7 @@ export function useTutorChat(settings: Settings) {
     current.controller.abort();
     setDraft(pending);
     setPending("");
+    setReplyDraft(null);
     setPhase("cancelled");
     void cancelTutorTurn(current.turnId);
   }, [pending]);
@@ -236,6 +253,8 @@ export function useTutorChat(settings: Settings) {
     title,
     messages,
     pending,
+    replyDraft,
+    shownParts,
     phase,
     stage,
     failure,

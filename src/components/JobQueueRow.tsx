@@ -23,6 +23,7 @@ import {
   StopIcon,
 } from "@/components/ui/icons";
 import { ManualExchange } from "@/components/ui";
+import { DismissButton } from "@/components/ui/GroupedList";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import {
   elapsedLine,
@@ -76,6 +77,7 @@ export default function JobQueueRow({
   ended,
   open,
   onOpen,
+  onDismiss,
 }: {
   job: QueueItem;
   /** When the list was last read, for the time so far. */
@@ -88,6 +90,8 @@ export default function JobQueueRow({
   /** Held by the list: as a job moves on, its row moves to another group and starts afresh. */
   open: boolean;
   onOpen: (open: boolean) => void;
+  /** In the history: takes the row off the list. The job is hidden, never stopped or deleted. */
+  onDismiss?: () => void;
 }) {
   const [manual, setManual] = useState(false);
   // Finished while its row was in view: the mark blooms once. A row already done stays still.
@@ -233,6 +237,7 @@ export default function JobQueueRow({
               data-open={open || undefined}
             />
           </ControlButton>
+          {onDismiss && <DismissButton label={`Retirer ${job.title} de l’historique`} onClick={onDismiss} />}
         </span>
       </div>
       {open && (

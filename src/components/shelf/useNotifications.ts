@@ -7,6 +7,7 @@ import { jobListItems, type JobSnapshot } from "@/lib/job-list";
 import {
   addJobEvents,
   allNotices,
+  dismissNotices,
   knownJobs,
   markOneRead,
   markRead,
@@ -111,6 +112,11 @@ export function useNotifications() {
     readAll: useCallback(
       (seen: Notice[]) => change((now) => markRead(now, seen)),
       [change],
+    ),
+    /** Off the bell only: see dismissNotices. */
+    dismiss: useCallback(
+      (gone: Notice[]) => change((now) => dismissNotices(now, gone, server)),
+      [change, server],
     ),
     /** Throws if the queue refuses, so the row can say so. On success the row goes: the job's back. */
     retry: useCallback(

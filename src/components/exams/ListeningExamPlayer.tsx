@@ -104,6 +104,9 @@ export default function ListeningExamPlayer({
   const [heard, setHeard] = useState(0);
   const [generation, setGeneration] = useState(0);
   const [handIns, setHandIns] = useState(0);
+  // The bilan has a rail beside the answers: the page widens while it shows, not while reading a question.
+  const [shellPhase, setShellPhase] = useState("");
+  const onView = useCallback((view: { phase: string }) => setShellPhase(view.phase), []);
   const latest = useRef<ListeningReply | null>(initial ?? null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const offset = useRef(0);
@@ -500,6 +503,7 @@ export default function ListeningExamPlayer({
       label={`${title}, compréhension orale`}
       skill="listening"
       keyAnswer={choiceKeyAnswer}
+      onViewChange={onView}
       tools={timer}
       finishTool
       pace={{
@@ -551,6 +555,11 @@ export default function ListeningExamPlayer({
           skill="listening"
           exam={config.exam}
           moment={handIns}
+          title={title}
+          attempt={{ source: "competency_exam", id: reply.sessionId, reference: setId, family: "competency" }}
+          attemptMode={state!.mode}
+          interrupted={state!.interrupted}
+          onCurrentDeleted={clearAttempt}
           mode={mode}
           onMode={setMode}
           busy={busy}
@@ -564,7 +573,7 @@ export default function ListeningExamPlayer({
   );
 
   return (
-    <ExamPage skill="listening" title={title} attemptsHref={`/exams/${setId}?view=overview`}>
+    <ExamPage skill="listening" title={title} attemptsHref={`/exams/${setId}?view=overview`} wide={finished && shellPhase === "finished"}>
       <audio
         ref={audio}
         src={unit?.audio?.url}
@@ -593,7 +602,6 @@ export default function ListeningExamPlayer({
           {error}
         </ExamAlert>
       )}
-      {finished && state!.interrupted && <ExamAlert>Tentative interrompue. Les réponses sont gardées ; aucun niveau complet n’est attribué.</ExamAlert>}
       {!finished && state!.mode === "practice" && (
         <div className={s.sessionLine}>
           <span className={t.meta}>{examName} · Pratique accompagnée</span>
@@ -615,16 +623,6 @@ export default function ListeningExamPlayer({
         </div>
       )}
       {shell}
-      {finished && (
-        <AttemptHistory
-          reference={setId}
-          family="competency"
-          skill="listening"
-          currentId={reply.sessionId}
-          refreshKey={`${reply.sessionId}:completed`}
-          onCurrentDeleted={clearAttempt}
-        />
-      )}
     </ExamPage>
   );
 }

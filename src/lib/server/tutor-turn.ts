@@ -10,7 +10,9 @@ import { conversationTitle, readTitle, tutorTurnFields, type TutorTurnReply } fr
 import type { TutorPart } from "@/lib/tutor/parts";
 import { nextFor } from "@/lib/tutor/suggestions";
 import { readTutorSnapshot } from "./tutor-snapshot";
+import { previewReply } from "@/lib/tutor/stream-reader";
 import { conversationExists, findSavedTurn, recentTurns, saveTurn } from "./tutor-store";
+import { publishTurnPreview, turnHasListener } from "./tutor-stream";
 import { clearTurnStage, setTurnStage } from "./tutor-turn-stage";
 
 const turnSchema = z.object({ provider: z.enum(providers), ...tutorTurnFields });
@@ -34,12 +36,19 @@ export const QUIZ_CALLS = {
   rewrite: { feature: "tutor-quiz-rewrite", json: true, task: "assessment" },
 } as const;
 
-type ModelCall = (prompt: string, input: TutorTurnInput, purpose?: "reply" | QuizCallPurpose, limit?: AbortSignal) => Promise<string>;
+type ModelCall = (
+  prompt: string,
+  input: TutorTurnInput,
+  purpose?: "reply" | QuizCallPurpose,
+  limit?: AbortSignal,
+  /** The reply so far, where the connection can stream it. */
+  onText?: (soFar: string) => void,
+) => Promise<string>;
 
 /** Through the gateway, under the two names the tutor already has. */
 const gatewayCall =
   (signal?: AbortSignal): ModelCall =>
-  (prompt, input, purpose = "reply", limit) => {
+  (prompt, input, purpose = "reply", limit, onText) => {
     const both = signal && limit ? AbortSignal.any([signal, limit]) : (signal ?? limit);
     return purpose !== "reply"
       ? generate(input.provider, prompt, { ...QUIZ_CALLS[purpose], signal: both })
@@ -48,6 +57,7 @@ const gatewayCall =
           json: true,
           task: "tutor",
           signal: both,
+          onText,
           image: input.image ? { mimeType: input.image.mimeType, data: input.image.base64 } : undefined,
         });
   };
@@ -91,14 +101,18 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
     targets,
     hasImage: !!input.image,
   });
-  const { parts: asked, raw, stats } = await askForReply(prompt, (text) => {
-    const left = REPLY_LIMIT_MS - (Date.now() - started);
-    return withinLimit(left, stop, (limit) => call(text, input, "reply", limit));
-  }, {
+  const limits = {
     maxParts: replyLimits(input.form, input.depth).maxParts,
     learnerText: input.text,
     targets: Object.fromEntries(targets.map((target) => [target.ref, target.href])),
-  });
+  };
+  const preview = previewer(input.turnId, limits);
+  const { parts: asked, raw, stats } = await askForReply(prompt, (text) => {
+    const left = REPLY_LIMIT_MS - (Date.now() - started);
+    // A second ask starts its reply from nothing, and so does what the learner sees.
+    preview.reset();
+    return withinLimit(left, stop, (limit) => call(text, input, "reply", limit, turnHasListener(input.turnId) ? preview.onText : undefined));
+  }, limits);
   // Cancelled while the reply was arriving: the learner took the question back.
   if (stop?.aborted) throw new TutorError("stopped");
   const { parts, stats: quizCheck } = await checkReplyQuizzes(
@@ -144,6 +158,27 @@ async function answerTurn(input: TutorTurnInput, call: ModelCall, stop?: AbortSi
       },
     },
   };
+}
+
+/**
+ * Turns the reply so far into what the chat may show, for whoever listens to this turn. Only a preview:
+ * the saved message is read from the finished reply, whatever was shown.
+ */
+function previewer(turnId: string, limits: Parameters<typeof previewReply>[1]) {
+  let shown = false;
+  const reset = () => {
+    if (shown) publishTurnPreview(turnId, null);
+    shown = false;
+  };
+  const onText = (soFar: string) => {
+    if (!turnHasListener(turnId)) return;
+    if (!soFar) return reset();
+    const next = previewReply(soFar, limits);
+    if (!next.parts.length && !next.writing) return;
+    shown = true;
+    publishTurnPreview(turnId, next);
+  };
+  return { onText, reset };
 }
 
 function frenchTitle(parts: readonly TutorPart[]) {

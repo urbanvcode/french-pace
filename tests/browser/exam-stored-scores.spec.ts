@@ -137,11 +137,10 @@ test("an attempt whose labels agree with today's grid shows no note", async ({
 test("the exams page shows the stored label, not a new one", async ({
   page,
 }) => {
-  await seed(stored({ cefr: "A1", centralScore: 3 }));
-  await page.goto("/exams");
-  const panel = page
-    .locator(".panel", { hasText: "Expression écrite" })
-    .filter({ hasText: "NCLC estimé : <4" })
-    .first();
-  await expect(panel.getByRole("heading", { level: 3 })).toHaveText("A1");
+  const { attempt } = await seed(stored({ cefr: "A1", centralScore: 3 }));
+  await page.goto("/exams?view=attempts");
+  // 13.9: every attempt is a row of « Tentatives », with the level it was scored with.
+  const row = page.locator(`[data-exams-attempt="${attempt.id}"]`);
+  await expect(row).toContainText("A1 · NCLC <4");
+  await expect(row).not.toContainText("A2");
 });

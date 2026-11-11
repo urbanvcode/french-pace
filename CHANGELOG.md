@@ -2,6 +2,28 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.17+21 — 2026-11-11 · Development
+
+- The tutor's reply now appears as it is written, in the full page and the mini window, on the Codex connection: the first words show after about 3 seconds instead of the whole reply after 6 to 13.
+- Cards in a reply appear as each one is complete; a quiz still waits for its check. Cancel works while the reply is being written.
+- Other connections keep the existing wait state.
+
+## 1.7.17+20 — 2026-11-11 · Development
+
+- The Examens page is rebuilt: « Où vous en êtes » leads with a TCF / TEF switch and, for each competence, your last score as a ring with its CECR and NCLC levels and a way to open the bilan or start.
+- « À reprendre » lists the attempts you left open.
+- Series and attempts share one collection with tabs, one search field and filters by competence, exam, scope and level; series are cards in the Activités style, and several can be deleted at once.
+- A finished attempt opens on a new bilan: your result, « Analyser mes réponses », the questions to review with « Analyser » on each, your earlier attempts and what to do next.
+
+## 1.7.17+19 — 2026-11-11 · Development
+
+- Generations history and notifications group similar rows (by type, or by work session) with a count that opens.
+- Each notification, history row or group can be taken off its list with a round button; « Vider les notifications » clears the bell. Dismissing never stops a job or deletes what it made.
+- The bottom-row panels open as a compact popup or a long panel, with an expand button; the choice is remembered.
+- The speaking activity's side panel no longer cuts off its text at wide widths; long badges end in an ellipsis and show their full text on hover.
+- An activity already open no longer starts a new practice by itself, which closed the word menu.
+- In dark mode the text-selection toolbar no longer shows a dark rectangle around it.
+
 ## 1.7.17+18 — 2026-11-11 · Development
 
 - Round icon buttons follow the compact menu's style: a coloured line icon on a white circle (or a soft coloured circle, in Réglages › Apparence › « Boutons ronds »), in the competence's colour on its screens.
