@@ -1,0 +1,51 @@
+/* A score in stars (12.10b). One row at the round icon's inline size; marks in --rating-mark. */
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.star {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-inline-icon);
+  height: var(--control-inline-icon);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    background var(--motion-fast) var(--motion-ease);
+}
+.star[data-on] {
+  color: var(--rating-mark);
+}
+/* While a hover previews a score, the lit stars are a shade lighter than a chosen one. */
+.rating[data-previewing] .star[data-on] {
+  color: color-mix(in srgb, var(--rating-mark) 70%, var(--surface-card));
+}
+.star:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+/* Inset, so a scrolling parent can't clip the ring. */
+.star:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -2px;
+}
+.star:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.mark {
+  --motion-mark-from: 0.6;
+}
+/* A legacy dark rule paints every plain button with --paper. */
+:global(html[data-theme="dark"]) .star {
+  background: transparent;
+}
+:global(html[data-theme="dark"]) .star:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
