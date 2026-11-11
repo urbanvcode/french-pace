@@ -29,7 +29,7 @@ import {
   expressionGloss,
   isFrenchLookupToken,
 } from "@/lib/french-expression-text";
-import { savedExpressionCatalog } from "@/lib/expression-catalog-client";
+import { savedExpressionCatalog, knownExpressionCatalog } from "@/lib/expression-catalog-client";
 
 import ExplanationHighlight from "./ExplanationHighlight";
 import type { AnalysisLexeme } from "@/lib/text-analysis";
@@ -382,6 +382,11 @@ export default function InteractiveText({
     /** The host screen's competence: the card is neutral and takes its colour for its marks. */
     skill?: SkillId;
   } | null>(null);
+  // Speed pass (11 Nov): every text on a page hears every click (below); these say whether this
+  // one has anything open to close, so a closed one isn't asked to draw again. A list of 391
+  // activities has 782 texts, and each click redrew them all (about 0.5 s).
+  const menuOpen = useRef(false);
+  menuOpen.current = !!menu;
   /** The card's word is being spoken: its letters light in turn and sound bars show. */
   const [speaking, setSpeaking] = useState(false);
   const [checkedMeaning, setCheckedMeaning] = useState<
@@ -498,6 +503,8 @@ export default function InteractiveText({
   const hoverCloseRef = useRef<NodeJS.Timeout | null>(null);
   /** Whether a popup is up, read when the next word is hovered. */
   const hoverOpenRef = useRef(false);
+  const hoverShown = useRef(false);
+  hoverShown.current = !!hoverTooltip;
   /** The word the popup was last placed for, so only a new word makes it glide. */
   const glideAnchorRef = useRef<HTMLElement | null>(null);
   const hoverStyle = useWordHoverStyle();
@@ -899,16 +906,18 @@ export default function InteractiveText({
       if ((event as CustomEvent<string>).detail !== instanceId) {
         // Keep the source card mounted when its own text is selected.
         if (
-          (event as CustomEvent<string>).detail !== "selection" ||
-          !menuRef.current?.contains(window.getSelection()?.anchorNode || null)
+          menuOpen.current &&
+          ((event as CustomEvent<string>).detail !== "selection" ||
+            !menuRef.current?.contains(window.getSelection()?.anchorNode || null))
         )
           setMenu(null);
         hoverVersion.current++;
         if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-        setHoverTooltip(null);
+        if (hoverShown.current) setHoverTooltip(null);
       }
     };
     const outside = (event: PointerEvent) => {
+      if (!menuOpen.current) return;
       const target = event.target as Node;
       if (
         menuRef.current?.contains(target) ||
@@ -1010,7 +1019,7 @@ export default function InteractiveText({
       });
   };
 
-  const [savedExpressions, setSavedExpressions] = useState<string[]>([]);
+  const [savedExpressions, setSavedExpressions] = useState<string[]>(() => knownExpressionCatalog() ?? []);
   useEffect(() => {
     if (!menu) return;
     let active = true;
