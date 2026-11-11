@@ -43,6 +43,6 @@ const env = {
   ELEVENLABS_API_KEY: '',
 };
 // --expression runs 13.6's script instead, with the same isolation.
-const script = args.includes('--expression') ? 'scripts/live-eval-exam-expression.mts' : 'scripts/live-eval-exam-comprehension.mts';
-const child = spawnSync(process.execPath, ['--import', 'tsx', script, ...args.filter(x => x !== '--expression')], { env, stdio: 'inherit' });
+const script = args.includes('--expression') ? 'scripts/live-eval-exam-expression.mts' : args.includes('--listening') ? 'scripts/live-eval-exam-listening.mts' : 'scripts/live-eval-exam-comprehension.mts';
+const child = spawnSync(process.execPath, ['--import', 'tsx', script, ...args.filter(x => x !== '--expression' && x !== '--listening')], { env, stdio: 'inherit' });
 process.exitCode = child.status ?? 1;
