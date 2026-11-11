@@ -2,20 +2,52 @@
 
 import { useEffect, useRef, useState } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
-import { AddIcon, CloseIcon, ExpandIcon, HistoryIcon, iconSize } from "@/components/ui/icons";
+import PageWash from "@/components/ui/PageWash";
+import { AddIcon, CloseIcon, ContinueIcon, EditIcon, GoIcon as ActionsIcon, ExpandIcon, HistoryIcon, ReplyChoiceIcon as AnswerIcon, iconSize } from "@/components/ui/icons";
 import { runTutorAction, type TutorActionContext } from "@/lib/tutor/actions";
+import { motionMs } from "@/lib/motion";
+import { usePlaceGlide } from "@/lib/use-glide";
 import { replyToText } from "@/lib/tutor/parts";
 import type { TutorForm } from "@/lib/tutor/prompt";
 import { composeStarters } from "@/lib/tutor/starters";
 import AttachedControl from "./AttachedControl";
 import Composer from "./Composer";
-import { EmptyState } from "./EmptyState";
+import RenameField from "./RenameField";
+import DepthControl from "./DepthControl";
+import { Greeting, Starters } from "./EmptyState";
 import HistoryPanel from "./HistoryPanel";
 import LevelControl from "./LevelControl";
 import MessageList from "./MessageList";
+import { NextChoices, NextSteps } from "./NextOptions";
 import { TurnNotice } from "./TurnNotice";
 import { useTutor } from "./TutorProvider";
 import s from "./TutorPage.module.css";
+
+/**
+ * The full page is plain, except the start of a new chat, which sits on the flag colours. The first
+ * message sends them drifting apart (PageWash `dispersing`); they come back with a new conversation.
+ */
+function StartWash({ shown }: { shown: boolean }) {
+  const [present, setPresent] = useState(shown);
+  const [dispersing, setDispersing] = useState(false);
+  useEffect(() => {
+    if (shown) {
+      setPresent(true);
+      setDispersing(false);
+      return;
+    }
+    if (!present) return;
+    setDispersing(true);
+    const timer = setTimeout(() => {
+      setPresent(false);
+      setDispersing(false);
+    }, motionMs("--motion-disperse"));
+    return () => clearTimeout(timer);
+    // Only the change of `shown` starts or stops it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+  return present ? <PageWash dispersing={dispersing} /> : null;
+}
 
 /** The tutor itself, in either form. The form sets the width and how much sits in the header. */
 export default function TutorSurface({
@@ -30,18 +62,33 @@ export default function TutorSurface({
   const session = useTutor();
   const { chat, attached, activate, focusRequest } = session;
   const [showHistory, setShowHistory] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const dock = useRef<HTMLDivElement>(null);
   const mini = form === "mini";
 
   useEffect(activate, [activate]);
+  // Another conversation, or a new one: the name being edited was the old one's.
+  useEffect(() => setRenaming(false), [chat.conversationId]);
   useEffect(() => {
     if (focusRequest) composer.current?.focus();
   }, [focusRequest]);
 
   const empty = !chat.messages.length && !chat.pending;
+  usePlaceGlide([dock], empty);
   const sending = chat.phase === "sending";
   const noConnection = session.offline || chat.failure?.code === "no_connection";
+  const send = (text: string) => chat.send(text, form);
+  const onAction = (action: Parameters<typeof runTutorAction>[0]) =>
+    runTutorAction(action, {
+      conversationId: chat.conversationId ?? undefined,
+      level: session.level as TutorActionContext["level"],
+    });
+
+  // The latest reply's options, live until the learner sends something else.
+  const lastReply = chat.messages.at(-1)?.role === "tutor" ? chat.messages.at(-1) : undefined;
+  const liveNext = !sending && !noConnection ? (lastReply?.next ?? null) : null;
 
   // The list behind the history changes with every saved turn.
   const saved = chat.messages.length;
@@ -60,7 +107,54 @@ export default function TutorSurface({
       onDeleted={(id) => {
         if (id === chat.conversationId) chat.startNew();
       }}
+      onRenamed={chat.renamed}
     />
+  );
+
+  const attachedControl = (
+    <AttachedControl
+      image={session.image}
+      onRemoveImage={session.removeImage}
+      state={attached}
+      pack={session.pack}
+      onRemovePack={() => session.setPack(null)}
+      limit={mini ? 1 : undefined}
+    />
+  );
+
+  const composerBox = (
+    <Composer
+      ref={composer}
+      value={chat.draft}
+      onChange={chat.setDraft}
+      onSend={send}
+      sending={sending}
+      disabled={noConnection}
+      waitingForConnection={!session.ready || !chat.loaded}
+      onImage={attached.imagesAccepted ? session.attachImage : undefined}
+      placeholder={liveNext?.choices.length ? "Ou écrivez votre réponse…" : undefined}
+      attached={attachedControl}
+      tools={<DepthControl depth={session.depth} onDepth={session.setDepth} />}
+    />
+  );
+
+  const notices = (
+    <>
+      <TurnNotice
+        phase={chat.phase}
+        stage={chat.stage}
+        failure={chat.failure}
+        offline={noConnection}
+        openFailed={chat.openFailed}
+        onCancel={chat.cancel}
+        onRetry={chat.retry}
+      />
+      {session.imageError && (
+        <p className={s.quietNotice} role="alert" data-image-error>
+          {session.imageError}
+        </p>
+      )}
+    </>
   );
 
   return (
@@ -70,10 +164,39 @@ export default function TutorSurface({
       data-ready={(chat.loaded && (session.ready || session.offline)) || undefined}
       data-history-open={showHistory || undefined}
     >
-      {showHistory && !mini && <aside className={s.aside}>{history}</aside>}
+      {!mini && <StartWash shown={empty && chat.loaded} />}
+      {showHistory && !mini && (
+        <aside className={s.aside}>{history}</aside>
+      )}
       <section className={s.main} aria-label="Conversation avec le tuteur">
         <header className={s.head}>
-          <h1 className={s.title}>{chat.title || "Tuteur"}</h1>
+          {renaming && chat.conversationId ? (
+            <RenameField
+              title={chat.title}
+              onSave={async (next) => {
+                const done = await chat.rename(next);
+                if (done) setHistoryVersion((now) => now + 1);
+                return done;
+              }}
+              onClose={() => setRenaming(false)}
+            />
+          ) : (
+            <div className={s.titleRow}>
+              <h1 className={s.title}>{chat.title || "Tuteur"}</h1>
+              {chat.conversationId && (
+                <ControlButton
+                  variant="icon"
+                  size="inline"
+                  tooltip="Renommer la conversation"
+                  className={s.toolButton}
+                  data-rename-open
+                  onClick={() => setRenaming(true)}
+                >
+                  <EditIcon size={iconSize.sm} />
+                </ControlButton>
+              )}
+            </div>
+          )}
           <div className={s.headTools}>
             <LevelControl
               compact={mini}
@@ -117,71 +240,68 @@ export default function TutorSurface({
         {mini && showHistory ? (
           <div className={s.panelHistory}>{history}</div>
         ) : (
-          <>
-            {empty ? (
-              <div className={s.scroller} data-tutor-scroller>
-                {chat.loaded && (
-                  <EmptyState
-                    starters={composeStarters(
-                      session.pack,
-                      attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
-                      mini ? 3 : 4,
-                    )}
-                    disabled={noConnection}
-                    onStarter={(text) => chat.send(text, form)}
-                  />
-                )}
-              </div>
-            ) : (
-              <MessageList
-                messages={chat.messages}
-                pending={chat.pending}
-                onAction={(action) =>
-                  runTutorAction(action, {
-                    conversationId: chat.conversationId ?? undefined,
-                    level: session.level as TutorActionContext["level"],
-                  })
-                }
-                copyText={(message) => replyToText(message.parts)}
-              />
-            )}
-            <div className={s.dock}>
-              <TurnNotice
-                phase={chat.phase}
-                stage={chat.stage}
-                failure={chat.failure}
-                offline={noConnection}
-                openFailed={chat.openFailed}
-                onCancel={chat.cancel}
-                onRetry={chat.retry}
-              />
-              {session.imageError && (
-                <p className={s.quietNotice} role="alert" data-image-error>
-                  {session.imageError}
-                </p>
+          // Empty, the greeting and the writing box sit in the middle with ways to start beneath; the
+          // first message sends the box gliding down to the foot, as in any chat.
+          <div className={s.body} data-empty-chat={empty || undefined}>
+            <div className={s.stage} data-stage>
+              {empty ? (
+                chat.loaded && <Greeting />
+              ) : (
+                <MessageList
+                  messages={chat.messages}
+                  pending={chat.pending}
+                  onAction={onAction}
+                  onSend={send}
+                  copyText={(message) => replyToText(message.parts)}
+                />
               )}
-              <Composer
-                ref={composer}
-                value={chat.draft}
-                onChange={chat.setDraft}
-                onSend={(text) => chat.send(text, form)}
-                sending={sending}
-                disabled={noConnection}
-                waitingForConnection={!session.ready || !chat.loaded}
-                onImage={attached.imagesAccepted ? session.attachImage : undefined}
-                attached={
-                  <AttachedControl
-                    image={session.image}
-                    onRemoveImage={session.removeImage}
-                    state={attached}
-                    pack={session.pack}
-                    onRemovePack={() => session.setPack(null)}
-                    limit={mini ? 1 : undefined}
-                  />
-                }
-              />
             </div>
-          </>
+            {/* Beneath the conversation, as in any chat: the options just above the writing box. */}
+            <div className={s.dock} ref={dock}>
+              {notices}
+              {liveNext && (liveNext.choices.length > 0 || liveNext.steps.length > 0) && (
+                // Three kinds, kept apart: the tutor's question waits for an answer first; ideas to go on
+                // are quieter; actions sit on their own.
+                <div className={s.options} key={lastReply?.id} data-live-options>
+                  {liveNext.choices.length > 0 && (
+                    <section className={s.optionGroup} data-group="answer" aria-label="Votre réponse">
+                      <span className={s.optionLabel}>
+                        <AnswerIcon size={iconSize.sm} /> Votre réponse
+                      </span>
+                      <NextChoices choices={liveNext.choices} onSend={send} layout={mini ? "row" : "grid"} />
+                    </section>
+                  )}
+                  {liveNext.steps.some((step) => step.kind === "reply") && (
+                    <section className={s.optionGroup} data-group="ideas" aria-label="Pour continuer">
+                      <span className={s.optionLabel}>
+                        <ContinueIcon size={iconSize.sm} /> {liveNext.choices.length ? "Ou bien" : "Pour continuer"}
+                      </span>
+                      <NextSteps next={liveNext} only="reply" layout="chips" onSend={send} onAction={onAction} order={liveNext.choices.length} />
+                    </section>
+                  )}
+                  {liveNext.steps.some((step) => step.kind === "action") && (
+                    <section className={s.optionGroup} data-group="actions" aria-label="Actions">
+                      <span className={s.optionLabel}>
+                        <ActionsIcon size={iconSize.sm} /> Actions
+                      </span>
+                      <NextSteps next={liveNext} only="action" label="Actions" onSend={send} onAction={onAction} order={liveNext.choices.length + 3} />
+                    </section>
+                  )}
+                </div>
+              )}
+              {composerBox}
+              {empty && chat.loaded && !noConnection && (
+                <Starters
+                  starters={composeStarters(
+                    session.pack,
+                    attached.items.filter((item) => !attached.excluded.includes(item.key)).flatMap((item) => item.starter ?? []),
+                    mini ? 3 : 4,
+                  )}
+                  onStarter={send}
+                />
+              )}
+            </div>
+          </div>
         )}
       </section>
     </div>

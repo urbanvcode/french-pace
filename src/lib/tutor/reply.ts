@@ -27,7 +27,7 @@ export async function askForReply(
   prompt: string,
   call: (prompt: string) => Promise<string>,
   limits: ReplyLimits,
-): Promise<{ parts: TutorPart[]; stats: TutorReplyStats }> {
+): Promise<{ parts: TutorPart[]; raw: unknown; stats: TutorReplyStats }> {
   const started = Date.now();
   let calls = 0;
   let last = "";
@@ -36,9 +36,12 @@ export async function askForReply(
     last = await call(attempt === 0 ? prompt : repairPrompt(prompt, issue, last));
     calls++;
     try {
-      const { parts, dropped } = readReply(parseGeneratedJson(last), limits);
+      const raw = parseGeneratedJson(last);
+      const { parts, dropped } = readReply(raw, limits);
       return {
         parts,
+        // Read again for its next steps, which ride in the same object.
+        raw,
         stats: { promptChars: prompt.length, calls, dropped, plainFallback: false, ms: Date.now() - started },
       };
     } catch (error) {
@@ -49,6 +52,7 @@ export async function askForReply(
     const { parts } = readReply({ parts: [{ kind: "text", text: last }] }, limits);
     return {
       parts,
+      raw: null,
       stats: { promptChars: prompt.length, calls, dropped: [], plainFallback: true, ms: Date.now() - started },
     };
   }

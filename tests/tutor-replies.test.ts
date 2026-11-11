@@ -386,8 +386,11 @@ beforeEach(async () => {
   await db.studySchedule.deleteMany();
 });
 
+/** The reply's parts as saved, without the next steps saved after them in the same column. */
 const savedParts = async (conversationId: string) =>
-  JSON.parse((await db.tutorMessage.findFirstOrThrow({ where: { conversationId, role: "tutor" } })).partsJson) as TutorPart[];
+  (JSON.parse((await db.tutorMessage.findFirstOrThrow({ where: { conversationId, role: "tutor" } })).partsJson) as { kind: string }[]).filter(
+    (part) => part.kind !== "next",
+  ) as TutorPart[];
 
 test("a turn checks a quiz under its own name, with no picture, and saves what was decided", async () => {
   const seen: { purpose?: string; prompt: string }[] = [];

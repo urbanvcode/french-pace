@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import Chip from "@/components/ui/Chip";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import ControlButton from "@/components/ui/ControlButton";
-import { ArchiveIcon, DeleteIcon, NoteIcon, SearchIcon, TutorNavIcon, UnarchiveIcon, iconSize } from "@/components/ui/icons";
+import { ArchiveIcon, DeleteIcon, EditIcon, NoteIcon, SearchIcon, TutorNavIcon, UnarchiveIcon, iconSize } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/Progress";
 import QuotedText from "@/components/ui/QuotedText";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import {
   archiveConversation,
+  renameConversation,
   deleteConversation,
   deleteNote,
   fetchConversations,
@@ -19,6 +20,7 @@ import {
   type ConversationSummary,
   type TutorNoteRow,
 } from "@/lib/tutor/client";
+import RenameField from "./RenameField";
 import s from "./TutorPage.module.css";
 
 const noteDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
@@ -29,16 +31,20 @@ export default function HistoryPanel({
   version,
   onOpen,
   onDeleted,
+  onRenamed,
 }: {
   activeId: string | null;
   /** Changes when the list behind it has. */
   version: number;
   onOpen: (id: string) => void;
   onDeleted: (id: string) => void;
+  /** A row renamed here: the open conversation's header follows. */
+  onRenamed?: (id: string, title: string) => void;
 }) {
   const [tab, setTab] = useState<"talks" | "notes">("talks");
   const [query, setQuery] = useState("");
   const [archived, setArchived] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [rows, setRows] = useState<ConversationSummary[] | null>(null);
   const [notes, setNotes] = useState<TutorNoteRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -184,6 +190,21 @@ export default function HistoryPanel({
               <h2 className={s.historyHeading}>{group.label}</h2>
               {group.rows.map((row) => (
                 <div key={row.id} className={s.historyRow} data-active={row.id === activeId || undefined} data-history-row>
+                  {renamingId === row.id ? (
+                    <RenameField
+                      title={row.title}
+                      onSave={async (next) => {
+                        const done = await renameConversation(row.id, next);
+                        if (done) {
+                          setRows((now) => now?.map((item) => (item.id === row.id ? { ...item, title: next } : item)) ?? now);
+                          onRenamed?.(row.id, next);
+                        }
+                        return done;
+                      }}
+                      onClose={() => setRenamingId(null)}
+                    />
+                  ) : (
+                  <>
                   <SurfaceButton className={s.historyOpen} onClick={() => onOpen(row.id)}>
                     <span className={s.historyTitle}>
                       <QuotedText text={row.title} />
@@ -193,6 +214,16 @@ export default function HistoryPanel({
                     </span>
                   </SurfaceButton>
                   <span className={s.historyTools}>
+                    <ControlButton
+                      variant="icon"
+                      tooltip="Renommer la conversation"
+                      aria-label={`Renommer : ${row.title.replace(/[«»]/gu, "")}`}
+                      className={s.historyTool}
+                      data-history-rename
+                      onClick={() => setRenamingId(row.id)}
+                    >
+                      <EditIcon size={iconSize.sm} />
+                    </ControlButton>
                     <ControlButton
                       variant="icon"
                       tooltip={archived ? "Sortir des archives" : "Archiver la conversation"}
@@ -212,6 +243,8 @@ export default function HistoryPanel({
                       <DeleteIcon size={iconSize.sm} />
                     </ControlButton>
                   </span>
+                  </>
+                  )}
                 </div>
               ))}
             </section>
