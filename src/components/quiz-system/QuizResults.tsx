@@ -185,8 +185,14 @@ export default function QuizResults({
   itemActions,
   views,
   skill,
+  summary: ownSummary,
 }: {
   items: ReviewItem[];
+  /**
+   * A screen's own score panel in place of the shared one (13.9: an exam's bilan, with its CECR and
+   * NCLC). The breakdown by part and the list of answers stay shared.
+   */
+  summary?: ReactNode;
   /** The competence the quiz belongs to: the score's ring takes its colour. Flag colours otherwise. */
   skill?: SkillId;
   /** Hand over the shell's whole results context. */
@@ -229,6 +235,7 @@ export default function QuizResults({
 
   return (
     <section className={s.results} aria-labelledby="quiz-results-title">
+      {ownSummary ?? (
       <Surface material="panel" padding="roomy" className={s.summary} data-skill={skill}>
         <MomentMark name="results" trigger={moment} size="lg" />
         <h2 id="quiz-results-title" className={s.summaryTitle}>
@@ -309,6 +316,7 @@ export default function QuizResults({
           </p>
         )}
       </Surface>
+      )}
 
       {sections.length > 0 && (
         <Surface material="panel" padding="regular" className={s.sections} data-results-sections>

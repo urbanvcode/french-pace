@@ -1,0 +1,371 @@
+/* 13.9 direction samples. Tokens only, so light and dark come from one rule set. */
+.page {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.note {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.noteIcon {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+}
+.noteText {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.panelHead > :last-child:not(:first-child):not(h2) {
+  margin-left: auto;
+}
+.panelBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* A · the four competences of one exam, as tiles inside its panel (no card inside a card: a tile is
+ * a plain area with a line between). */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: 1px solid var(--line);
+}
+.tile:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.tileHead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.level {
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+/* B · where you stand: one panel leads the page. */
+.board {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.boardRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-5);
+}
+.boardCell {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-2);
+}
+.boardCell[data-empty] .level {
+  color: var(--ink-faint);
+}
+
+.resume {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+}
+.resumeItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+}
+
+/* The list's tools: one panel with the search and the filter pills. */
+.tools {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--r-xl);
+}
+.toolRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.search {
+  flex: 1 1 16rem;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.listHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* A set as a card, in the Activités card's manner. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+}
+.place {
+  display: grid;
+  min-width: 0;
+}
+.card.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  isolation: isolate;
+}
+.card[data-skill="listening"] { --card-skill: var(--skill-listening); }
+.card[data-skill="speaking"] { --card-skill: var(--skill-speaking); }
+.card[data-skill="reading"] { --card-skill: var(--skill-reading); }
+.card[data-skill="writing"] { --card-skill: var(--skill-writing); }
+.card[data-selected] {
+  box-shadow:
+    var(--shadow-2),
+    inset 0 0 0 var(--card-ring-width) color-mix(in srgb, var(--card-skill) 55%, transparent);
+}
+.motif {
+  position: absolute;
+  top: calc(var(--space-7) + var(--space-3));
+  right: calc(var(--space-6) * -1);
+  z-index: -1;
+  width: var(--card-motif-size);
+  height: var(--card-motif-size);
+  color: color-mix(in srgb, var(--card-skill) var(--card-motif-share), transparent);
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.cardTop > :last-child {
+  margin-left: auto;
+}
+.cardKind {
+  display: grid;
+  min-width: 0;
+}
+.cardKind > :first-child {
+  color: var(--ink);
+}
+.cardTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.cardTitle a:focus-visible {
+  border-radius: var(--r-xs);
+  outline: 2px solid var(--ink-muted);
+  outline-offset: 2px;
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.markItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+.lastTry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.go.go {
+  border-color: color-mix(in srgb, var(--card-skill, var(--ink-muted)) 30%, transparent);
+  background: color-mix(in srgb, var(--card-skill, var(--ink-muted)) 14%, var(--surface-card));
+  color: var(--card-skill, var(--ink));
+}
+.resumeItem[data-tint="listening"] { --card-skill: var(--skill-listening); }
+.resumeItem[data-tint="speaking"] { --card-skill: var(--skill-speaking); }
+.resumeItem[data-tint="reading"] { --card-skill: var(--skill-reading); }
+.resumeItem[data-tint="writing"] { --card-skill: var(--skill-writing); }
+
+/* Attempts as rows in one panel. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.rowText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+.rowTitle {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowResult {
+  display: inline-flex;
+}
+
+/* Bilans */
+.summaryStack {
+  display: grid;
+  gap: var(--space-3);
+}
+.summaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.summaryActions:empty {
+  display: none;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  align-items: start;
+  gap: var(--space-5);
+}
+.main {
+  min-width: 0;
+}
+.rail {
+  position: sticky;
+  top: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+.timeline {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timelineItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+}
+.timelineItem[data-current] {
+  background: var(--surface-soft);
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .rowResult,
+  .row > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .tile {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .tile:first-child {
+    border-top: 0;
+  }
+}

@@ -34,7 +34,7 @@ import {
 import { competencyLabels } from "@/lib/exam-scoring";
 import { duration, type Config, type PublicUnit } from "@/lib/competency-exam";
 import type { AttemptState } from "@/lib/exam-attempt";
-import ExamResults from "./ExamResults";
+import ExamBilan from "./ExamBilan";
 import AttemptHistory from "./AttemptHistory";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import s from "./ExamWorkspace.module.css";
@@ -631,6 +631,238 @@ export default function CompetencyExamPlayer({
         />
       </>
     );
+  // 13.9: a finished attempt opens on the shared bilan; the player's own review rides inside it.
+  if (finished && session)
+    return (
+      <>
+        {navigation}
+        <ExamBilan
+          source="competency_exam"
+          attemptId={session.sessionId}
+          reference={setId}
+          family="competency"
+          exam={config.exam}
+          skill={config.skill}
+          title={title}
+          showTitle={false}
+          mode={state!.mode}
+          interrupted={state!.interrupted}
+          estimate={state!.result?.estimate}
+          marks={
+            config.skill === "listening" && state!.result
+              ? `${state!.result.score}/${state!.result.total}`
+              : `${units.length - (state!.result?.unanswered ?? 0)}/${units.length} tâches remises`
+          }
+          unanswered={state!.result?.unanswered}
+          elapsedSeconds={state!.completedDurationSeconds}
+          nextMode={mode}
+          onNextModeChange={setMode}
+          onRetry={() => void begin(true)}
+          retrying={busy}
+          onCurrentDeleted={clearAttempt}
+          refreshKey={`${session.sessionId}:${state!.evaluation ? "evaluated" : "completed"}`}
+        >
+          <ErrorMessage message={error} />
+          {finished && config.skill === "listening" && (
+            <nav
+              className={`panel ${s.questionNavigation}`}
+              aria-label="Navigation des corrections"
+            >
+              <h3>
+                <LayoutGrid size={18} /> Parcourir les questions
+              </h3>
+              <ChoiceCards
+                compact
+                label="Filtrer les questions"
+                value={questionFilter}
+                onChange={setQuestionFilter}
+                options={[
+                  {
+                    value: "all",
+                    label: "Toutes",
+                    icon: <LayoutGrid size={14} />,
+                  },
+                  {
+                    value: "blank",
+                    label: "Sans réponse",
+                    icon: <CircleHelp size={14} />,
+                  },
+                  {
+                    value: "flagged",
+                    label: "Signalées",
+                    icon: <Flag size={14} />,
+                  },
+                  {
+                    value: "errors",
+                    label: "Erreurs",
+                    icon: <XCircle size={14} />,
+                  },
+                ]}
+              />
+              <div className={s.numberMap}>
+                {allQuestions.map(({ unitId, question }, index) => {
+                  const selected = state!.answers[question.id];
+                  const correction = state!.result?.corrections.find(
+                    (item) => item.id === question.id,
+                  );
+                  const correct =
+                    selected !== undefined && correction?.answer === selected;
+                  const wrong =
+                    selected !== undefined && !!correction && !correct;
+                  if (
+                    (questionFilter === "blank" && selected !== undefined) ||
+                    (questionFilter === "flagged" &&
+                      !state!.flags.includes(question.id)) ||
+                    (questionFilter === "errors" && !wrong)
+                  )
+                    return null;
+                  return (
+                    <a
+                      key={question.id}
+                      href={`#review-${unitId}`}
+                      onClick={() => setOpenReview(unitId)}
+                      className={
+                        correct
+                          ? s.correctNumber
+                          : wrong
+                            ? s.wrongNumber
+                            : s.unanswered
+                      }
+                      aria-label={`Question ${index + 1}, ${correct ? "correcte" : wrong ? "incorrecte" : "sans réponse"}`}
+                    >
+                      {index + 1}
+                      {correct ? (
+                        <Check size={10} />
+                      ) : wrong ? (
+                        <X size={10} />
+                      ) : state!.flags.includes(question.id) ? (
+                        <Flag size={10} />
+                      ) : null}
+                    </a>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+            {config.skill !== "listening" && !state!.evaluation && (
+              <button
+                className="button primary"
+                disabled={busy || uploading}
+                onClick={() => void aiAction("evaluate")}
+              >
+                {busy ? "Évaluation…" : "Évaluer l'épreuve complète"}
+              </button>
+            )}
+          <>
+              {review.map((unit) => (
+                <details
+                  key={unit.id}
+                  id={`review-${unit.id}`}
+                  className={s.support}
+                  open={openReview === unit.id ? true : undefined}
+                  onToggle={(event) => {
+                    if (!event.currentTarget.open && openReview === unit.id)
+                      setOpenReview(null);
+                  }}
+                >
+                  <summary>
+                    <b>{unit.title}</b> · Revoir la tâche
+                  </summary>
+                  <p>
+                    <Words text={unit.instructions} />
+                  </p>
+                  {unit.documents.map((d, i) => (
+                    <article key={i}>
+                      <b>
+                        <Words text={d.title} />
+                      </b>
+                      <p>
+                        <Words text={d.body} />
+                      </p>
+                    </article>
+                  ))}
+                  {config.skill === "writing" ? (
+                    <article>
+                      <Words text={state!.drafts[unit.id] || "Aucune réponse."} />
+                    </article>
+                  ) : config.skill === "speaking" ? (
+                    <>
+                      {(state!.turns[unit.id] ?? []).map((t, i) => (
+                        <div className={s.turn} key={i}>
+                          <small>
+                            {t.role === "candidate" ? "Vous" : "Interlocuteur"}
+                          </small>
+                          <p>
+                            <Words text={t.text} />
+                          </p>
+                          {t.audioUrl && <audio src={t.audioUrl} controls />}
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      {unit.audio && (
+                        <audio src={unit.audio.url} controls preload="none" />
+                      )}
+                      {unit.audio?.segments.map((seg, i) => (
+                        <div className={s.turn} key={i}>
+                          <button
+                            className="button small"
+                            onClick={(e) => {
+                              const parent = e.currentTarget.closest("details");
+                              const player = parent?.querySelector("audio");
+                              if (player) {
+                                player.currentTime = seg.start;
+                                void player.play();
+                              }
+                            }}
+                          >
+                            {clock(Math.floor(seg.start))}
+                          </button>
+                          <Words text={seg.text} />
+                        </div>
+                      ))}
+                      {unit.questions.map((q) => {
+                        const correction = state!.result?.corrections.find(
+                          (c) => c.id === q.id,
+                        );
+                        return (
+                          <div key={q.id}>
+                            <Words text={q.prompt} />
+                            {correction && (
+                              <CorrectionDetails
+                                correction={correction}
+                                selected={state!.answers[q.id]}
+                                options={q.options}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </>
+                  )}
+                  {state!.evaluation?.tasks
+                    .find((t) => t.id === unit.id)
+                    ?.criteria.map((criterion, i) => (
+                      <div className={s.correction} key={i}>
+                        <b>
+                          {criterion.label} · {criterion.band}
+                        </b>
+                        <p>
+                          <Words text={criterion.feedback} />
+                        </p>
+                        <blockquote>
+                          <Words text={criterion.evidence} />
+                        </blockquote>
+                      </div>
+                    ))}
+                </details>
+              ))}
+          </>
+        </ExamBilan>
+        {confirmDialog}
+      </>
+    );
   return (
     <>
       {navigation}
@@ -764,193 +996,7 @@ export default function CompetencyExamPlayer({
           )}
         </div>
         <ErrorMessage message={error} />
-        {finished ? (
-          <>
-            {state!.interrupted && (
-              <p className={s.notice}>
-                Tentative interrompue. Les réponses sont conservées; aucun
-                niveau complet n'est attribué.
-              </p>
-            )}
-            {state!.result && (
-              <ExamResults
-                elapsedSeconds={state!.completedDurationSeconds}
-                exam={config.exam}
-                skill={config.skill}
-                estimate={state!.result.estimate}
-                marks={
-                  config.skill === "listening"
-                    ? `${state!.result.score}/${state!.result.total}`
-                    : `${units.length - state!.result.unanswered}/${units.length} tâches remises`
-                }
-                unanswered={state!.result.unanswered}
-              />
-            )}
-            {config.skill !== "listening" && !state!.evaluation && (
-              <button
-                className="button primary"
-                disabled={busy || uploading}
-                onClick={() => void aiAction("evaluate")}
-              >
-                {busy ? "Évaluation…" : "Évaluer l'épreuve complète"}
-              </button>
-            )}
-            {state!.result &&
-              Object.entries(state!.result.breakdown).length > 0 && (
-                <div className={s.choiceGrid}>
-                  {Object.entries(state!.result.breakdown).map(
-                    ([type, row]) => (
-                      <div className="panel" key={type}>
-                        <b>{type.replaceAll("_", " ")}</b>
-                        <p>
-                          {row.correct}/{row.total}
-                        </p>
-                      </div>
-                    ),
-                  )}
-                </div>
-              )}
-            {review.map((unit) => (
-              <details
-                key={unit.id}
-                id={`review-${unit.id}`}
-                className={s.support}
-                open={openReview === unit.id ? true : undefined}
-                onToggle={(event) => {
-                  if (!event.currentTarget.open && openReview === unit.id)
-                    setOpenReview(null);
-                }}
-              >
-                <summary>
-                  <b>{unit.title}</b> · Revoir la tâche
-                </summary>
-                <p>
-                  <Words text={unit.instructions} />
-                </p>
-                {unit.documents.map((d, i) => (
-                  <article key={i}>
-                    <b>
-                      <Words text={d.title} />
-                    </b>
-                    <p>
-                      <Words text={d.body} />
-                    </p>
-                  </article>
-                ))}
-                {config.skill === "writing" ? (
-                  <article>
-                    <Words text={state!.drafts[unit.id] || "Aucune réponse."} />
-                  </article>
-                ) : config.skill === "speaking" ? (
-                  <>
-                    {(state!.turns[unit.id] ?? []).map((t, i) => (
-                      <div className={s.turn} key={i}>
-                        <small>
-                          {t.role === "candidate" ? "Vous" : "Interlocuteur"}
-                        </small>
-                        <p>
-                          <Words text={t.text} />
-                        </p>
-                        {t.audioUrl && <audio src={t.audioUrl} controls />}
-                      </div>
-                    ))}
-                  </>
-                ) : (
-                  <>
-                    {unit.audio && (
-                      <audio src={unit.audio.url} controls preload="none" />
-                    )}
-                    {unit.audio?.segments.map((seg, i) => (
-                      <div className={s.turn} key={i}>
-                        <button
-                          className="button small"
-                          onClick={(e) => {
-                            const parent = e.currentTarget.closest("details");
-                            const player = parent?.querySelector("audio");
-                            if (player) {
-                              player.currentTime = seg.start;
-                              void player.play();
-                            }
-                          }}
-                        >
-                          {clock(Math.floor(seg.start))}
-                        </button>
-                        <Words text={seg.text} />
-                      </div>
-                    ))}
-                    {unit.questions.map((q) => {
-                      const correction = state!.result?.corrections.find(
-                        (c) => c.id === q.id,
-                      );
-                      return (
-                        <div key={q.id}>
-                          <Words text={q.prompt} />
-                          {correction && (
-                            <CorrectionDetails
-                              correction={correction}
-                              selected={state!.answers[q.id]}
-                              options={q.options}
-                            />
-                          )}
-                        </div>
-                      );
-                    })}
-                  </>
-                )}
-                {state!.evaluation?.tasks
-                  .find((t) => t.id === unit.id)
-                  ?.criteria.map((criterion, i) => (
-                    <div className={s.correction} key={i}>
-                      <b>
-                        {criterion.label} · {criterion.band}
-                      </b>
-                      <p>
-                        <Words text={criterion.feedback} />
-                      </p>
-                      <blockquote>
-                        <Words text={criterion.evidence} />
-                      </blockquote>
-                    </div>
-                  ))}
-              </details>
-            ))}
-            <ChoiceCards
-              compact
-              label="Mode de la prochaine tentative"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "practice", label: "Pratique accompagnée" },
-                { value: "simulation", label: "Simulation chronométrée" },
-              ]}
-            />
-            <div className={s.examActions}>
-              <button
-                className="button primary"
-                onClick={() => void begin(true)}
-                disabled={busy}
-              >
-                <RotateCcw size={16} /> Refaire cette épreuve
-              </button>
-              <button
-                className="button"
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent("frenchprep:create-lesson", {
-                      detail: {
-                        skill: config.skill,
-                        exam: config.exam,
-                        step: 2,
-                      },
-                    }),
-                  )
-                }
-              >
-                <Target size={16} /> Créer un entraînement ciblé
-              </button>
-            </div>
-          </>
-        ) : (
+        {finished ? null : (
           <div className={s.layout}>
             <section className={s.support}>
               <span className="eyebrow">CONSIGNE ET SUPPORTS</span>
@@ -1310,96 +1356,6 @@ export default function CompetencyExamPlayer({
               Appliquer l'évaluation ou la réplique
             </button>
           </>
-        )}
-        {finished && config.skill === "listening" && (
-          <nav
-            className={`panel ${s.questionNavigation}`}
-            aria-label="Navigation des corrections"
-          >
-            <h3>
-              <LayoutGrid size={18} /> Parcourir les questions
-            </h3>
-            <ChoiceCards
-              compact
-              label="Filtrer les questions"
-              value={questionFilter}
-              onChange={setQuestionFilter}
-              options={[
-                {
-                  value: "all",
-                  label: "Toutes",
-                  icon: <LayoutGrid size={14} />,
-                },
-                {
-                  value: "blank",
-                  label: "Sans réponse",
-                  icon: <CircleHelp size={14} />,
-                },
-                {
-                  value: "flagged",
-                  label: "Signalées",
-                  icon: <Flag size={14} />,
-                },
-                {
-                  value: "errors",
-                  label: "Erreurs",
-                  icon: <XCircle size={14} />,
-                },
-              ]}
-            />
-            <div className={s.numberMap}>
-              {allQuestions.map(({ unitId, question }, index) => {
-                const selected = state!.answers[question.id];
-                const correction = state!.result?.corrections.find(
-                  (item) => item.id === question.id,
-                );
-                const correct =
-                  selected !== undefined && correction?.answer === selected;
-                const wrong =
-                  selected !== undefined && !!correction && !correct;
-                if (
-                  (questionFilter === "blank" && selected !== undefined) ||
-                  (questionFilter === "flagged" &&
-                    !state!.flags.includes(question.id)) ||
-                  (questionFilter === "errors" && !wrong)
-                )
-                  return null;
-                return (
-                  <a
-                    key={question.id}
-                    href={`#review-${unitId}`}
-                    onClick={() => setOpenReview(unitId)}
-                    className={
-                      correct
-                        ? s.correctNumber
-                        : wrong
-                          ? s.wrongNumber
-                          : s.unanswered
-                    }
-                    aria-label={`Question ${index + 1}, ${correct ? "correcte" : wrong ? "incorrecte" : "sans réponse"}`}
-                  >
-                    {index + 1}
-                    {correct ? (
-                      <Check size={10} />
-                    ) : wrong ? (
-                      <X size={10} />
-                    ) : state!.flags.includes(question.id) ? (
-                      <Flag size={10} />
-                    ) : null}
-                  </a>
-                );
-              })}
-            </div>
-          </nav>
-        )}
-        {finished && (
-          <AttemptHistory
-            reference={setId}
-            family="competency"
-            currentId={session.sessionId}
-            refreshKey={`${session.sessionId}:${state!.evaluation ? "evaluated" : "completed"}`}
-            onCurrentDeleted={clearAttempt}
-          />
         )}
         {confirmDialog}
       </section>

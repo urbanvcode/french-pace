@@ -6,6 +6,8 @@
   gap: var(--space-5);
   min-width: 0;
   --results-skill: var(--skill-reading);
+  /* Its own width decides the layout (13.9): the bilan sets it beside a column on wide screens. */
+  container-type: inline-size;
 }
 .results[data-skill="listening"] { --results-skill: var(--skill-listening); }
 .results[data-skill="writing"] { --results-skill: var(--skill-writing); }
@@ -176,7 +178,7 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 900px) {
+@container (max-width: 44rem) {
   .metrics {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -188,7 +190,7 @@
     border-left: 0;
   }
 }
-@media (max-width: 480px) {
+@container (max-width: 26rem) {
   .score {
     gap: var(--space-4);
   }

@@ -16,7 +16,7 @@ import type {
 } from "@/lib/reading-exam-session";
 import s from "./ReadingExamPlayer.module.css";
 import t from "@/components/ui/Type.module.css";
-import ExamResults from "@/components/exams/ExamResults";
+import ExamBilan from "@/components/exams/ExamBilan";
 import PracticeTimer, {
   legacyPracticeClock,
 } from "@/components/exams/PracticeTimer";
@@ -823,16 +823,36 @@ export default function ReadingExamPlayer({
         </Surface>
         <ErrorMessage message={error} />
         {result && (
-          <div className={`${s.resultSection} motion-enter`}>
-            <ExamResults
-              moment={handIns}
-              elapsedSeconds={session.meta.completedDurationSeconds}
-              exam={exam.config.exam}
-              skill="reading"
-              estimate={result.estimate}
-              marks={`${result.score}/${result.total}`}
-              unanswered={result.unanswered}
-            />
+          // 13.9: the shared bilan; the training by task type and the way to the errors ride inside it.
+          <ExamBilan
+            source="reading_exam"
+            attemptId={session.sessionId}
+            reference={lessonId}
+            family="reading"
+            exam={exam.config.exam}
+            skill="reading"
+            title={exam.title}
+            showTitle={false}
+            mode={session.meta.mode}
+            estimate={result.estimate}
+            marks={`${result.score}/${result.total}`}
+            unanswered={result.unanswered}
+            elapsedSeconds={session.meta.completedDurationSeconds}
+            moment={handIns}
+            nextMode={mode}
+            onNextModeChange={setMode}
+            onRetry={() => void start(true)}
+            retrying={busy}
+            onCurrentDeleted={clearAttempt}
+            refreshKey={`${session.sessionId}:completed`}
+            onOpenQuestion={(questionId) => {
+              const at = entries.findIndex((e) => e.question.id === questionId);
+              if (at < 0) return;
+              setFilter("all");
+              jump(at);
+              document.getElementById("reading-review")?.scrollIntoView({ block: "start" });
+            }}
+          >
             <div className={s.trainingGrid} data-reading-results>
               {Object.entries(result.breakdown).map(([type, value], i) => (
                 <SurfaceButton
@@ -870,48 +890,26 @@ export default function ReadingExamPlayer({
                 </SurfaceButton>
               ))}
             </div>
-            <Surface material="panel" padding="none" className={s.resultActions} data-reading-results>
-              <ChoiceCards
-                compact
-                label="Mode de la prochaine tentative"
-                value={mode}
-                onChange={setMode}
-                options={[
-                  { value: "practice", label: "Pratique accompagnée", icon: <GuideIcon size={iconSize.sm} /> },
-                  { value: "simulation", label: "Simulation chronométrée", icon: <DurationIcon size={iconSize.sm} /> },
-                ]}
-              />
-              <div className={s.resultButtons}>
-                <ControlButton
-                  size="row"
-                  icon={<WrongIcon size={iconSize.md} />}
-                  onClick={() => {
-                    setFilter("errors");
-                    const first = entries.findIndex(
-                      (e) =>
-                        result.corrections.find((c) => c.id === e.question.id)
-                          ?.correctOption !== answers[e.question.id],
-                    );
-                    if (first >= 0) setIndex(first);
-                  }}
-                >
-                  Revoir les erreurs
-                </ControlButton>
-                <ControlButton
-                  variant="primary"
-                  size="row"
-                  className={s.tinted}
-                  icon={<RestartIcon size={iconSize.md} />}
-                  disabled={busy}
-                  onClick={() => void start(true)}
-                >
-                  Refaire cette épreuve
-                </ControlButton>
-              </div>
-            </Surface>
-          </div>
+            <div className={s.resultButtons}>
+            <ControlButton
+              size="row"
+              icon={<WrongIcon size={iconSize.md} />}
+              onClick={() => {
+                setFilter("errors");
+                const first = entries.findIndex(
+                  (e) =>
+                    result.corrections.find((c) => c.id === e.question.id)
+                      ?.correctOption !== answers[e.question.id],
+                );
+                if (first >= 0) setIndex(first);
+              }}
+            >
+              Revoir les erreurs
+            </ControlButton>
+            </div>
+          </ExamBilan>
         )}
-        <div className={s.layout}>
+        <div className={s.layout} id="reading-review">
           <Surface
             as="section"
             material="panel"
@@ -1202,16 +1200,6 @@ export default function ReadingExamPlayer({
             <p className={t.meta}>Aucune question dans ce filtre.</p>
           )}
         </Surface>
-        {result && (
-          <AttemptHistory
-            reference={lessonId}
-            family="reading"
-          skill="reading"
-            currentId={session.sessionId}
-            refreshKey={`${session.sessionId}:completed`}
-            onCurrentDeleted={clearAttempt}
-          />
-        )}
       </section>
       {confirmDialog}
     </div>
