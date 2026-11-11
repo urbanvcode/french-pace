@@ -184,10 +184,15 @@ html[data-sidebar-hidden="true"] .compact-menu {
 .compact-menu .compact-glass {
   border-radius: var(--r-pill);
 }
-.compact-menu .compact-circle {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ink);
+/* The circle is the glass itself: no ring or tint of its own, the logo's initial in ink, a faint
+ * ink wash on hover. Stated strongly enough to win over the round buttons' looks and states. */
+.compact-menu .compact-glass .compact-circle.compact-circle.compact-circle {
+  --icon-fill: transparent;
+  --icon-edge: transparent;
+  --icon-ink: var(--ink);
+}
+.compact-menu .compact-glass .compact-circle.compact-circle.compact-circle:hover:not(:disabled) {
+  --icon-fill: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .compact-face {
   display: grid;

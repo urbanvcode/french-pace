@@ -4,6 +4,7 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  Square,
   Globe2,
   Mail,
   Phone,
@@ -283,8 +284,9 @@ export const OfflineIcon = Unplug;
 /* The premium voice (paid, with credits), and the account it draws from. */
 export const PremiumVoiceIcon = AudioLines;
 /* The sound player and the job list: seek, speed, karaoke, run a job next, a notice when done. */
-/* The sound card's play, pause and stop, drawn for the shelf (U.9), in glass or in ink as MarkLook says. */
-export { SoundPauseIcon, SoundPlayIcon, SoundStopIcon } from "./GlassMarks";
+/* Stopping a recording, as a labelled action. The sound card's own play, pause and stop are the
+ * soft filled marks of ui/PlayPauseMark (icons pass, 11 Nov). */
+export const SoundStopIcon = Square;
 export const SeekBackIcon = Rewind;
 export const SeekForwardIcon = FastForward;
 export const SpeedIcon = Gauge;

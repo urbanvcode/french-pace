@@ -93,6 +93,21 @@
 :global(html):has(:global(.sidebar-scrim)) .shelf[data-place="strip"] {
   display: none;
 }
+.capsule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Every mark on the shelf: its own soft circle (tinted by its piece), lifted a little off the page. */
+.shelf :global([data-shelf-mark]) {
+  box-shadow: var(--shadow-control);
+}
+/* One size for all six, the marks' size before: six in a row still fit the menu's foot. */
+.shelf :global([data-shelf-mark][data-shelf-mark]) {
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  min-height: var(--control-capsule-icon);
+}
 .capsule:not(:has(> .slot:not(:empty))) {
   display: none;
 }
