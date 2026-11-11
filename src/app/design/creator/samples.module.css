@@ -308,3 +308,14 @@
     transition: none;
   }
 }
+
+/* B holds one size while questions change, so the window never jumps or re-centres. */
+.steady {
+  height: min(660px, calc(100dvh - 40px));
+}
+.trail {
+  min-height: var(--control-row-h);
+}
+.steady [role="region"] {
+  flex: 1;
+}

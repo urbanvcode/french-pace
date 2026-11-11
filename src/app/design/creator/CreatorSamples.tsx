@@ -37,6 +37,7 @@ import FilePicker from "@/components/ui/FilePicker";
 import PageWash from "@/components/ui/PageWash";
 import SkillMark from "@/components/ui/SkillMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import StepStage from "@/components/ui/StepStage";
 import Tabs from "@/components/ui/Tabs";
 import TextArea from "@/components/ui/TextArea";
 import TextField from "@/components/ui/TextField";
@@ -330,7 +331,7 @@ function GuideB({ d, set, onCreate }: { d: Draft; set: (p: Partial<Draft>) => vo
     const after = questionsFor({ ...d, ...patch });
     const at = after.indexOf(current);
     setDir("forward");
-    setTimeout(() => setCurrent(after[Math.min(at + 1, after.length - 1)]), 260);
+    setTimeout(() => setCurrent(after[Math.min(at + 1, after.length - 1)]), 220);
   };
   const answers: Record<QuestionId, string> = {
     skill: skills[d.skill].shortLabel,
@@ -358,7 +359,7 @@ function GuideB({ d, set, onCreate }: { d: Draft; set: (p: Partial<Draft>) => vo
   const done = list.slice(0, index);
   const body = (
     <div className={s.guide}>
-      {done.length > 0 && (
+      {(
         <ol className={s.trail} aria-label="Vos réponses">
           {done.map((id) => {
             const Icon = icons[id];
@@ -372,11 +373,12 @@ function GuideB({ d, set, onCreate }: { d: Draft; set: (p: Partial<Draft>) => vo
           })}
         </ol>
       )}
-      <section key={current} className={`${s.question} ${dir === "forward" ? "motion-step-forward" : "motion-step-back"}`} aria-labelledby="sample-question">
+      <StepStage stepKey={current} direction={dir}>
+      <section className={s.question} aria-labelledby={`sample-question-${current}`}>
         <span className={t.meta}>
           Question {Math.min(index + 1, list.length - 1)} sur {list.length - 1}
         </span>
-        <h3 id="sample-question" className={s.questionTitle}>
+        <h3 id={`sample-question-${current}`} className={s.questionTitle}>
           {titles[current]}
         </h3>
         {current === "skill" && (
@@ -416,6 +418,7 @@ function GuideB({ d, set, onCreate }: { d: Draft; set: (p: Partial<Draft>) => vo
           </ul>
         )}
       </section>
+      </StepStage>
     </div>
   );
   const back =
@@ -474,7 +477,7 @@ export default function CreatorSamples({ start: initial }: { start: "a" | "b" })
         scrollBody
         onClose={() => setOpen(false)}
         actions={view.actions}
-        className={`${s.dialog} ${s[`tone_${d.skill}`]}`}
+        className={`${s.dialog} ${version === "b" ? s.steady : ""} ${s[`tone_${d.skill}`]}`}
       >
         <div className={s.toned}>
           {view.body}
