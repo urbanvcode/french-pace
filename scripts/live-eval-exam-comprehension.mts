@@ -88,7 +88,7 @@ async function reviewBatch(units: ExamUnit[], plan: UnitPlan[], examConfig: Exam
   const document = recipe.reviewDocument(supportsOf(units), plan);
   const found = (await part.run({
     input: null,
-    deps: { document, questions: { items: units.flatMap((unit) => unit.questions), found: [] } },
+    deps: { document, units: { units: supportsOf(units), found: [] }, questions: { items: units.flatMap((unit) => unit.questions), found: [] } },
     jobInput: { config: examConfig, plan, avoid: [] },
     signal: new AbortController().signal,
     repair: null,
@@ -208,6 +208,37 @@ if (phase === "run") {
     writeFileSync(file, JSON.stringify({ mode, at: new Date().toISOString(), results }, null, 2));
   }
   console.log(`report: ${file}`);
+  process.exit(0);
+}
+
+// ---------- phase: recheck ----------
+// The two checks again on batches a report already holds, with no generation.
+if (phase === "recheck") {
+  const from = arg("--from")!;
+  const report = JSON.parse(readFileSync(from, "utf8")) as { mode: string; results: { cell: string; config: ExamConfig; batches: Record<string, unknown>[] }[] };
+  for (const result of report.results)
+    for (const batch of result.batches) {
+      const shipped = batch.shipped as ExamUnit[] | undefined;
+      if (!shipped?.length) continue;
+      const batchPlan = reading.makeBlueprint(result.config).filter((unit) => (batch.units as string[]).includes(unit.id));
+      const at = checkCalls.length;
+      try {
+        batch.check = await reviewBatch(shipped, batchPlan, result.config);
+      } catch (error) {
+        batch.check = { error: String(error) };
+      }
+      if (!Array.isArray(batch.levels))
+        try {
+          batch.levels = (await readLevels(shipped)).map((read) => ({ ...read, planned: batchPlan.find((unit) => unit.id === read.id)?.level }));
+        } catch (error) {
+          batch.levels = { error: String(error) };
+        }
+      batch.checkMs = checkCalls.slice(at).map((call) => call.ms);
+      const blocks = Array.isArray(batch.check) ? (batch.check as { severity: string; path?: string; code: string }[]).filter((f) => f.severity === "critical") : [];
+      console.log(`${result.cell} ${batch.units} · check ${Array.isArray(batch.check) ? `${blocks.length} blocking${blocks.length ? `: ${blocks.map((f) => `${f.path}:${f.code}`).join(", ")}` : ""}` : JSON.stringify(batch.check)}`);
+      writeFileSync(from.replace(/\.json$/u, "-rechecked.json"), JSON.stringify(report, null, 2));
+    }
+  console.log(`report: ${from.replace(/\.json$/u, "-rechecked.json")}`);
   process.exit(0);
 }
 

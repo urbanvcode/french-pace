@@ -13,6 +13,7 @@ import {
   checkSupports,
   settleGraphCondition,
   routeDocumentFaults,
+  keyAsLetter,
   documentsPrompt,
   examComprehensionInputSchema,
   examComprehensionRecipe,
@@ -174,6 +175,13 @@ test("a French error the review quotes from a document goes back to that documen
   // A fault in the question's own wording stays the question's.
   const own = routeDocumentFaults([{ code: "french_error", severity: "critical", partKey: "questions", path: "u1q1", message: "Faute. (passage : « Question 1 de u1 »)" }], batch.flatMap(questions), faulty);
   assert.equal(own[0].partKey, "questions");
+});
+
+test("a key written as the answer's text becomes its letter, and an unclear one doesn't", () => {
+  const q = { correctOption: "car", options: { A: "car", B: "mais", C: "donc", D: "ou" } };
+  assert.equal((keyAsLetter(q) as { correctOption: string }).correctOption, "A");
+  assert.equal((keyAsLetter({ ...q, correctOption: "parce que" }) as { correctOption: string }).correctOption, "parce que");
+  assert.equal((keyAsLetter({ ...q, correctOption: "C" }) as { correctOption: string }).correctOption, "C");
 });
 
 const isUnits = (request: CompletionRequest) => request.prompt.includes("Écris SEULEMENT les supports");

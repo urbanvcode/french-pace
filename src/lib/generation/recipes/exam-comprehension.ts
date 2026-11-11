@@ -367,7 +367,7 @@ export function assembleUnits(supports: Supports[], questions: unknown[], plan: 
       continue;
     }
     const bad = mine.flatMap((raw, index) => {
-      const parsed = questionSchema.safeParse(raw);
+      const parsed = questionSchema.safeParse(keyAsLetter(raw));
       return parsed.success ? [] : [{ code: "exam_question", path: ids[index], message: `${ids[index]} : ${issueOf(parsed.error)}` }];
     });
     if (bad.length) {
@@ -376,7 +376,7 @@ export function assembleUnits(supports: Supports[], questions: unknown[], plan: 
     }
     // A cloze question's blank is its position, a fact code knows: a reply that leaves it out costs no repair.
     const cloze = unitPlan.type === "sentence_cloze" || unitPlan.type === "text_cloze";
-    const parsed = mine.map((raw, index) => ({ ...questionSchema.parse(raw), ...(cloze ? { blank: index + 1 } : {}) }));
+    const parsed = mine.map((raw, index) => ({ ...questionSchema.parse(keyAsLetter(raw)), ...(cloze ? { blank: index + 1 } : {}) }));
     try {
       const unit = validateUnit({ ...support, questions: parsed }, unitPlan);
       units.push(unit);
@@ -392,6 +392,15 @@ export function assembleUnits(supports: Supports[], questions: unknown[], plan: 
     }
   }
   return { units, items, found };
+}
+
+/** A key written as the answer's own text (« car ») becomes its letter, when exactly one option is that text. */
+export function keyAsLetter(raw: unknown) {
+  const question = raw as { correctOption?: unknown; options?: Record<string, unknown> } | null;
+  if (!question || typeof question !== "object" || !question.options || (letters as readonly unknown[]).includes(question.correctOption)) return raw;
+  const wanted = String(question.correctOption ?? "").trim().toLocaleLowerCase("fr");
+  const matching = letters.filter((letter) => String(question.options![letter] ?? "").trim().toLocaleLowerCase("fr") === wanted);
+  return matching.length === 1 ? { ...question, correctOption: matching[0] } : raw;
 }
 
 const number = (value: number) => value.toLocaleString("fr");
