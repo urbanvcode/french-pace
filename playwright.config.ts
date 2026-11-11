@@ -9,7 +9,17 @@ const baseURL = isolatedBrowserURL();
  */
 const BROWSERS: Record<string, Project> = {
   chromium: { name: "chromium", use: { browserName: "chromium", channel: "chrome" } },
-  firefox: { name: "firefox", use: { browserName: "firefox" } },
+  // Firefox has no microphone permission to grant: a fake device, allowed without asking, instead.
+  firefox: {
+    name: "firefox",
+    use: {
+      browserName: "firefox",
+      launchOptions: {
+        firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true },
+      },
+    },
+  },
+  // Playwright's WebKit for Windows has no microphone at all (no MediaRecorder, no mediaDevices).
   webkit: { name: "webkit", use: { browserName: "webkit" } },
 };
 const chosen = (process.env.FRENCHPREP_E2E_BROWSERS || "chromium")
