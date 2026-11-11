@@ -8892,3 +8892,26 @@ Targets: calls at most 4 and repairs at most 2: met. No fault shipped by the che
 **For 13.7 to 13.9.** A failed marking now answers `{ error, code, retryable, kept, evaluatedTasks }`; `CompetencyExamPlayer` shows `error` as before, but should offer « Réessayer » when `retryable`, and can show the tasks already marked from `evaluationProgress` (it doesn't read it today). A turn's failure has the same shape. Exam documents can hold real paragraph breaks, and older sets can hold a literal `\n` (made by the old path); the players should render breaks and could clean old ones. Engine-made reading units carry no per-question `difficultyLevel`, so scoring uses the unit's level.
 
 **Not verified.** No screen opened; the players weren't run on an engine-made set. Gemini audio marking for speaking (paid, not run). Live marking of on-topic texts on this branch (M.2 measured the judgement itself).
+
+### 13.5, listening side (11 Nov 2026, after the manager's answer)
+
+**The manager's answer:** follow PLAN; the recipe may cover exam listening (competency listening and from-source) behind a flag left on `legacy`, the old listening exam code and practice listening generation untouched, nothing the learner gets for listening changed, numbers for the user's later decision.
+
+**Built.** `src/lib/generation/recipes/exam-listening.ts`: `units` (scripts only: turns, spoken question, images; an RFI extract's transcript is its script, with no call), `questions` (written from the final scripts; a picture dialogue's options are its four image labels, set by code), `document` (code: each script as the learner meets it; a spoken-propositions unit shows only the image shown), `review` (5.9). Its own flag, **`exam-listening`, on `legacy`**, so reading can move without it. `api/exams/generate` (listening) and `api/exams/from-source` call it on `v2`; on `legacy` both run their old code unchanged, and audio is still rendered afterwards by the route through `server/exam-audio.ts`. Practice listening generation isn't touched.
+
+**Measured on free Luna, text steps only (no audio made: the throwaway draft got a placeholder after each text batch so the route went on to the next).** `fp-work\13.5-data\reports\exam-listening-*`.
+
+| | Engine | Old path |
+|---|---:|---:|
+| TCF and TEF short series B1, 8 batches, 24 questions | 8 of 8 shipped first try | 8 of 8 |
+| Calls per batch | mean 3.6, max 7, 1 over 4 | mean 2.5, max 5 |
+| Repairs | at most 1 | (its solver rewrote one batch: 5 calls) |
+| Seconds per batch | P50 45, P90 73 | P50 41, P90 73 |
+| The 5.9 review run again on what shipped | 1 of 24 blocked (an explanation stating the wrong hour) | 2 of 24 blocked (no support in the script) |
+| TEF two-question reportages (full exam only), engine | 2 of 2 batches, 3 and 4 calls, 10 questions, 0 blocked | not run |
+
+From-source has no live run here (it needs the RFI page and the speech worker); its route is tested with the draft made directly. No flag moved; the user decides with these numbers.
+
+**Tests.** `tests/exam-listening-recipe.test.ts`, 11: the separate flag, the review required, the scripts' checks, a clean TCF batch in three calls with only the shown image in the review, a picture dialogue's options, a question repaired alone, an extract written without a script call, the review document, the competency route on `v2` (no audio rendered) and on `legacy` (no job), and from-source on both.
+
+**Final checks after this (`d6d61d5e`, tip `28a6c963` merged, unchanged since).** Typecheck clean, `check:design` 0, `check-green` 0, `npm test` 3,155 tests: 3,154 passed, 0 failed, 1 known TODO; `FRENCHPREP_BLOCK_AI=1 npx next build` passes; browser, retries off: the six exam specs 43 passed, 1 skipped (capture only).
