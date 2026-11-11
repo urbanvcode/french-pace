@@ -1,0 +1,310 @@
+/* 12.1 samples: two directions for « Créer une séance ». Tokens only. */
+.page {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  min-height: 100vh;
+  padding: var(--space-7) var(--space-5);
+}
+.intro {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-width: 720px;
+}
+
+/* The chosen competence leads: its colour tints chosen options and the one action, never charcoal. */
+.tone_listening { --tone: var(--skill-listening); }
+.tone_reading { --tone: var(--skill-reading); }
+.tone_writing { --tone: var(--skill-writing); }
+.tone_speaking { --tone: var(--skill-speaking); }
+.dialog {
+  --control-tint: var(--tone);
+  --action: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+  --action-hover: color-mix(in srgb, var(--tone) 24%, var(--surface-card));
+  --on-action: var(--ink);
+}
+.dialog [role="region"] {
+  mask-image: linear-gradient(to bottom, var(--ink) calc(100% - var(--space-5)), transparent);
+}
+.toned {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.made {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+
+/* Shared parts */
+.stack {
+  display: grid;
+  gap: var(--space-3);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chips > [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.options {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--space-2);
+}
+.two,
+.origins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-2);
+}
+.option.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  text-align: left;
+}
+.option.option:hover {
+  border-color: var(--line-strong);
+}
+.option.option[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--line));
+  background: color-mix(in srgb, var(--tone) 7%, var(--surface-card));
+}
+.optionMark {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size-lg);
+  height: var(--row-mark-size-lg);
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+}
+.option[aria-pressed="true"] .optionMark {
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+  color: var(--tone);
+}
+.optionText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.optionName {
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.optionHint {
+  font-size: var(--type-sm);
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+.indicator {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  color: var(--tone);
+}
+.option[aria-pressed="true"] .indicator {
+  border-color: transparent;
+}
+
+.sourceBox {
+  display: grid;
+  gap: var(--space-2);
+}
+.sourceFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.sourceStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.themeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+/* Foot */
+.launch {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.summaryText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.summaryName {
+  font-size: var(--type-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+.summaryMarks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.summaryMarks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.launchActions {
+  display: inline-flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* A · one sheet */
+.sheet {
+  display: grid;
+  gap: var(--space-5);
+}
+.lead {
+  display: grid;
+  gap: var(--space-2);
+}
+.rows {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  border-bottom: 1px solid var(--line);
+}
+.rowHead.rowHead {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-mark-size-lg);
+  padding: var(--space-3) var(--space-1);
+  color: var(--ink);
+  text-align: left;
+}
+.rowIcon {
+  color: var(--ink-muted);
+}
+.row[data-open] .rowIcon {
+  color: var(--tone);
+}
+.rowName {
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.rowValue {
+  overflow: hidden;
+  font-size: var(--type-md);
+  color: var(--ink-muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowChevron {
+  color: var(--ink-faint);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.row[data-open] .rowChevron {
+  transform: rotate(90deg);
+}
+.rowBody {
+  padding: 0 var(--space-1) var(--space-4);
+}
+
+/* B · one question at a time */
+.guide {
+  display: grid;
+  gap: var(--space-5);
+  min-height: 360px;
+  align-content: start;
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.question {
+  display: grid;
+  gap: var(--space-3);
+}
+.questionTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.recap {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.recap > li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: var(--space-6) var(--space-4);
+  }
+  .two,
+  .origins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .themeRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rowChevron {
+    transition: none;
+  }
+}
