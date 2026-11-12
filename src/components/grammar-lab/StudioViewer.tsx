@@ -11,7 +11,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, CheckCheck, CircleHelp, Compass, GitBranch, Headphones, Layers3, MessageCircle, MoveRight, PenLine, Target } from "lucide-react";
-import { BackIcon, CloseIcon, CorrectIcon, DurationIcon, HintIcon, InfoIcon, LessonIcon, NextIcon, PreviousIcon, RestartIcon, TaskIcon, WarningIcon, iconSize } from "@/components/ui/icons";
+import { BackIcon, CloseIcon, CorrectIcon, DisclosureIcon, DurationIcon, HintIcon, InfoIcon, LessonIcon, NextIcon, PreviousIcon, RestartIcon, TaskIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import {
   STUDIO_LESSONS,
   STUDIO_PILLARS,
@@ -354,7 +354,8 @@ function ConjugationTables({
       </header>
       <div className={s.conjugationTables}>
         {conjugation.tables.map((table) => (
-          <table key={table.verb}>
+          <div className={s.conjugationCard} key={table.verb}>
+          <table>
             <caption>
               <strong>{table.verb}</strong>
               {table.auxiliary && <span>avec {table.auxiliary}</span>}
@@ -376,6 +377,7 @@ function ConjugationTables({
               ))}
             </tbody>
           </table>
+          </div>
         ))}
       </div>
       {conjugation.note && (
@@ -927,7 +929,8 @@ function LessonViewer({
                 <details className={s.details}>
                   <summary>
                     <Headphones size={17} />
-                    Voir les formes et les sons<span>+</span>
+                    Voir les formes et les sons
+                    <DisclosureIcon size={iconSize.sm} aria-hidden="true" className={s.detailsChevron} />
                   </summary>
                   <div className={s.paradigm}>
                     <h3>{lesson.construction.paradigm.title}</h3>
@@ -973,7 +976,9 @@ function LessonViewer({
                 <ConjugationTables conjugation={lesson.construction.conjugation} />
               )}
               <aside className={s.constructionNote}>
-                <CircleHelp size={17} aria-hidden="true" />
+                <span className={s.noteMark} aria-hidden="true">
+                  <CircleHelp size={16} />
+                </span>
                 <div>
                   <strong>À savoir aussi</strong>
                   <p>

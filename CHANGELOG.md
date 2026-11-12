@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+23 — 2026-11-12 · Development
+
+- A Studio lesson's « Construction » step is redrawn in the new family: each rule on a soft grammar card, side by side where there is room, its parts as pills with the result in grammar's colour; the conjugation tables as cards with their verb inside; « Voir les formes et les sons » as a clear row that opens; « À savoir aussi » as a tinted note.
+
 ## 1.7.18+22 — 2026-11-12 · Development
 
 - Beside a lesson's French sentences, « Voir la traduction » and « Écouter la phrase » are now the same small round buttons, and the English opens in the app's usual frosted popup instead of an old white box.

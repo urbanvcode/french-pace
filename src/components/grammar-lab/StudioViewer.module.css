@@ -3421,3 +3421,139 @@
   color: var(--ink);
   line-height: 1.65;
 }
+
+/* Construction polish (12 Nov), in the introduction's family: each rule on a soft grammar card, its
+ * parts as pills joined by small signs and the result in grammar's tint; the forms tables as cards
+ * with their verb inside; the sounds as a clear disclosure row; « À savoir aussi » as a tinted note. */
+.formulas.formulas {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.formulaCard.formulaCard {
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.formulaCard .cardNumber {
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  color: var(--grammar);
+}
+.formulaCard h3 {
+  margin: var(--space-1) 0 var(--space-3);
+}
+.formulaCard .formula {
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
+}
+.formulaCard .formula > span {
+  gap: var(--space-2);
+}
+.formulaCard .formula b {
+  border-radius: var(--r-pill);
+  border-color: color-mix(in srgb, var(--grammar) 18%, transparent);
+  background: var(--surface-card);
+}
+.formulaCard .formula > span:last-child:not(:first-child) b {
+  border-color: color-mix(in srgb, var(--grammar) 35%, transparent);
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  color: var(--grammar);
+  box-shadow: none;
+}
+.formulaCard .formula i {
+  width: 1.25em;
+  height: 1.25em;
+  background: transparent;
+  color: var(--ink-muted);
+}
+.details.details {
+  margin-top: var(--space-4);
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 3%, var(--surface-card));
+  overflow: hidden;
+}
+.details.details > summary {
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.details.details > summary:hover {
+  background: color-mix(in srgb, var(--grammar) 6%, transparent);
+}
+.detailsChevron {
+  margin-left: auto;
+  color: var(--ink-muted);
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+.details[open] .detailsChevron {
+  transform: rotate(180deg);
+}
+.details.details .paradigm {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+.details .paradigmGrid > div {
+  border-color: color-mix(in srgb, var(--grammar) 12%, transparent);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+}
+.conjugation.conjugation {
+  margin: var(--space-6) 0;
+}
+.conjugationTables.conjugationTables {
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.conjugationCard {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.conjugationTables .conjugationCard table {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.conjugationTables .conjugationCard caption {
+  padding: 0 0 var(--space-2);
+}
+.conjugationTables .conjugationCard caption span {
+  background: color-mix(in srgb, var(--grammar) 12%, var(--surface-card));
+  color: var(--grammar);
+}
+.conjugationTables .conjugationCard tr + tr {
+  border-top-color: color-mix(in srgb, var(--grammar) 10%, transparent);
+}
+.constructionNote.constructionNote {
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 5%, var(--surface-card));
+}
+.noteMark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  color: var(--grammar);
+}
+.noteMark > svg {
+  margin: 0;
+}
+.constructionNote.constructionNote p {
+  color: var(--ink);
+}
