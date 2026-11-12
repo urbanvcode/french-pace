@@ -776,14 +776,24 @@ export default function LabWorkspace({
                         ))}
                       </ul>
                     )}
-                    <ControlButton
-                      variant="quiet"
-                      size="row"
-                      icon={<AiIcon size={iconSize.md} aria-hidden="true" />}
-                      onClick={() => setCustomVersion(true)}
-                    >
-                      Créer une version personnalisée
-                    </ControlButton>
+                    {/* The lesson that is already there comes first; a new version is the second choice. */}
+                    <div className={s.existingActions}>
+                      <ControlLink
+                        href={availableHref(existingLesson!)}
+                        variant="primary"
+                        icon={<LessonIcon size={iconSize.md} aria-hidden="true" />}
+                      >
+                        Ouvrir la leçon
+                      </ControlLink>
+                      <ControlButton
+                        variant="secondary"
+                        size="row"
+                        icon={<AiIcon size={iconSize.md} aria-hidden="true" />}
+                        onClick={() => setCustomVersion(true)}
+                      >
+                        Créer une version personnalisée
+                      </ControlButton>
+                    </div>
                   </div>
                 )}
               </div>

@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+17 — 2026-11-12 · Development
+
+- Grammar Studio: when a lesson on the chosen notion already exists, its card now offers « Ouvrir la leçon » first, and « Créer une version personnalisée » looks like a real button.
+
 ## 1.7.18+16 — 2026-11-12 · Development
 
 - Removing a notification or a generation now slides it gently out instead of making it vanish, and the rows below glide up into its place (a short fade only under reduced motion).

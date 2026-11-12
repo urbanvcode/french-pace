@@ -1,4 +1,7 @@
 {
+  "1.7.18+17": [
+    "Studio de grammaire : si la leçon existe déjà, « Ouvrir la leçon » vient en premier, avant « Créer une version personnalisée »."
+  ],
   "1.7.18+16": [
     "Une notification ou une génération retirée glisse doucement hors de la liste, et les suivantes remontent à sa place."
   ],
