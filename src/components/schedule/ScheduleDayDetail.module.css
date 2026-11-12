@@ -129,29 +129,34 @@
   gap: var(--space-1);
   height: var(--space-2);
 }
-/* Each segment is a button that points at its card: a taller hit area round the thin bar. */
+/* Each segment is a button that points at its card: a taller, see-through hit area, with the thin
+ * track (::before) and its fill (::after) drawn in the middle. */
 .segment.segment {
   position: relative;
   flex-basis: 0;
   min-width: var(--space-2);
   height: calc(var(--space-2) * 3);
-  padding: var(--space-2) 0;
+  padding: 0;
   border: 0;
-  overflow: hidden;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--segment-colour) 22%, var(--surface-strong));
-  background-clip: content-box;
+  background: transparent;
   cursor: pointer;
-  transition: background-color var(--motion-base) var(--motion-ease);
 }
-.segment.segment:hover {
-  background-color: color-mix(in srgb, var(--segment-colour) 45%, var(--surface-strong));
-}
+.segment::before,
 .segment::after {
   content: "";
   position: absolute;
   inset: var(--space-2) 0;
-  border-radius: inherit;
+  border-radius: var(--r-pill);
+}
+.segment::before {
+  background: color-mix(in srgb, var(--segment-colour) 22%, var(--surface-strong));
+  transition: background-color var(--motion-base) var(--motion-ease);
+}
+.segment.segment:hover::before {
+  background: color-mix(in srgb, var(--segment-colour) 45%, var(--surface-strong));
+}
+.segment::after {
   background: var(--segment-colour);
   transform: scaleX(0);
   transform-origin: left center;

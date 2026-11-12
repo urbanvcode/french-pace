@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+9 — 2026-11-12 · Development
+
+- In the Planifier, the bar above the activity cards is thin and even again, rest days show a full-height pale column, and today's name sits on a soft pill instead of a tall lane.
+
 ## 1.7.18+8 — 2026-11-12 · Development
 
 - Every quiz now sits in one glass card (its count, question, answers and bottom row), and stays flat where it is already on a card such as an exam's panel.
