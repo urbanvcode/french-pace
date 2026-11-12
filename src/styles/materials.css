@@ -256,6 +256,15 @@ html[data-page-glass="off"] .material-panel {
   -webkit-backdrop-filter: blur(6px) saturate(0.8);
   backdrop-filter: blur(6px) saturate(0.8);
 }
+/* Two kept dialogs whose scrim blurs less (the Planifier's and the grammar quiz's), moved here from
+ * globals.css in 14.2a unchanged; their scrim colours stay with their screens. After the rule above,
+ * so the Planifier's wins over .material-dialog's as it did. */
+.pl-dialog::backdrop {
+  backdrop-filter: blur(4px);
+}
+.grammar-v3-quiz-dialog::backdrop {
+  backdrop-filter: blur(3px);
+}
 
 /* The same scrim for a popup that isn't a <dialog> (the word card's backdrop is a div). Only its
  * own layer fades: the popup inside it must never sit under a fading ancestor, or the page reads
@@ -579,3 +588,14 @@ button:active .shelf-mark {
   transform: var(--mark-seal-open);
 }
 
+/* Where the browser draws no blur, the shelf's panels and the generations queue sit on a nearly
+ * solid fill instead of see-through glass, so what's behind can't read through (the user, 12 Nov).
+ * Opt-in with .material-blur-fallback on the panel; a browser that blurs keeps the frost as it is. */
+:root {
+  --material-no-blur-fill: 96%;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .material-blur-fallback {
+    background: color-mix(in srgb, var(--surface-card) var(--material-no-blur-fill), transparent);
+  }
+}

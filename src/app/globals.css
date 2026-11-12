@@ -5750,7 +5750,6 @@ html[data-theme="dark"] .word-hover-box-focus {
 }
 .grammar-v3-quiz-dialog::backdrop {
   background: var(--kept-teal-10-a58);
-  backdrop-filter: blur(3px);
   animation: grammar-quiz-backdrop-in var(--motion-base) ease-out both;
 }
 .grammar-v3-quiz-dialog .grammar-v3-active-heading {
@@ -8528,7 +8527,6 @@ html:not([data-theme="dark"]) .adaptive-workspace .keyword-highlight {
 }
 .pl-dialog::backdrop {
   background: var(--kept-neutral-15-a40);
-  backdrop-filter: blur(4px);
 }
 .pl-dialog > header {
   display: flex;

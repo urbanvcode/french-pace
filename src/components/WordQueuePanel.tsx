@@ -285,7 +285,7 @@ export default function WordQueuePanel({
         </SurfaceButton>
       </header>
       <div
-        className={`${s.reveal} material-frost`}
+        className={`${s.reveal} material-frost material-blur-fallback`}
         data-open={expanded}
         data-panel-size={size}
         data-floating-piece={expanded || undefined}
