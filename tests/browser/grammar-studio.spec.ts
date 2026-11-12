@@ -116,7 +116,7 @@ test("worked examples keep their highlights, refresh atomically and preserve con
   );
   await region
     .getByRole("button", {
-      name: "Générer trois nouveaux exemples",
+      name: "Nouveaux exemples",
       exact: true,
     })
     .click();
@@ -126,7 +126,7 @@ test("worked examples keep their highlights, refresh atomically and preserve con
   );
   await region
     .getByRole("button", {
-      name: "Générer trois nouveaux exemples",
+      name: "Nouveaux exemples",
       exact: true,
     })
     .click();
