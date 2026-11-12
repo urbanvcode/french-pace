@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+29 — 2026-11-12 · Development
+
+- A Studio lesson's « Comparaison » step sits on one soft grammar card, a row per sentence with tinted dividers, and what each sentence expresses reads in full ink.
+
 ## 1.7.18+28 — 2026-11-12 · Development
 
 - The « Repères » step is rethought as one card to scan: each clue on a tinted pill with its kind, an arrow, then what it tells you and its example.

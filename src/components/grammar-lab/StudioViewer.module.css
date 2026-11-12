@@ -3642,3 +3642,28 @@
   color: var(--ink);
   line-height: 1.6;
 }
+
+/* Comparaison (12 Nov), in the lesson's family: one soft grammar card, a row per sentence (what it
+ * is, the sentence, what it expresses), divided by tinted lines; the meaning reads in full ink. */
+.compareRows.compareRows {
+  margin: var(--space-5) 0 var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.compareRows.compareRows > section {
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+.compareRows.compareRows > section + section {
+  border-top-color: color-mix(in srgb, var(--grammar) 12%, transparent);
+}
+.compareRows .compareMeaning {
+  color: var(--ink);
+}
+.validNote.validNote {
+  margin-top: var(--space-4);
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
