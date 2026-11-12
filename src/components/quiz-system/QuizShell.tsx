@@ -30,7 +30,6 @@ import {
 import Popover from "@/components/ui/Popover";
 import { Skeleton } from "@/components/ui/Progress";
 import SkillMark from "@/components/ui/SkillMark";
-import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { skills, type SkillId } from "@/lib/skill-appearance";
 import { quizKeyIntent } from "./quiz-keyboard";
@@ -137,6 +136,9 @@ const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "
  * grades: `renderQuestion`, `renderResults` and the adapter belong to the caller.
  * Give it a new `key` for a new attempt.
  */
+/** The materials that already make a card: a quiz on one of them is not framed again. */
+const CARD_MATERIALS = ".material-panel, .material-surface, .material-frost, .material-liquid, .material-dialog, .material-popover";
+
 export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizGradeBase, R>(
   props: QuizShellProps<Q, A, G, R>,
 ) {
@@ -154,6 +156,12 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
   }, [onViewChange, state.phase, state.index]);
 
   const root = useRef<HTMLElement>(null);
+  // The whole quiz is one glass card, unless it already sits on one (an exam's panel, a dialog, a
+  // word card): then it stays flat, so there is never a card in a card.
+  const [onCard, setOnCard] = useState(false);
+  useLayoutEffect(() => {
+    setOnCard(!!root.current?.parentElement?.closest(CARD_MATERIALS));
+  }, []);
   const questionBox = useRef<HTMLDivElement>(null);
   const feedbackBox = useRef<HTMLDivElement>(null);
   const resultsBox = useRef<HTMLDivElement>(null);
@@ -281,7 +289,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
 
   const rootProps = {
     ref: root,
-    className: s.shell,
+    className: onCard ? s.shell : `${s.shell} ${s.framed} material-panel`,
     "aria-label": props.label,
     "data-quiz-mode": mode,
     "data-quiz-phase": state.phase,
@@ -527,10 +535,9 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         )}
       </div>
 
-      {/* One glass card for the whole row: question arrows, the key hint and the main action. */}
-      <Surface as="footer" material="panel" padding="none" className={s.foot}>
+      <footer className={s.foot}>
         {!props.solo && (
-        <ControlGroup bare aria-label="Changer de question">
+        <ControlGroup aria-label="Changer de question">
           <ControlButton
             variant="icon"
             tooltip="Question précédente"
@@ -581,7 +588,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
             {primaryLabel}
           </ControlButton>
         )}
-      </Surface>
+      </footer>
 
       <Confirmation
         open={confirming}

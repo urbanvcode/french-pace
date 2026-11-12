@@ -97,15 +97,12 @@
   font-weight: 600;
   color: var(--ink);
 }
-/* Today: a soft glass lane behind its whole column, its name in full ink. */
-.day[aria-current="date"] {
-  background: var(--surface-soft);
-  box-shadow: inset 0 1px 0 var(--material-rim);
-}
-.day[aria-current="date"]:hover {
-  background: var(--surface-strong);
-}
+/* Today: its name on a soft chip, in full ink. */
 .day[aria-current="date"] .dayName {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--chip-edge);
+  border-radius: var(--r-pill);
+  background: var(--chip-fill);
   font-weight: 600;
   color: var(--ink);
 }
@@ -116,10 +113,10 @@
 .part:hover {
   background: color-mix(in srgb, var(--part-colour) 40%, var(--surface-strong));
 }
-/* A day without activities: a short, pale, outlined bar, so the column reads as rest. */
+/* A day without activities: a pale, outlined column at full height, so the week reads as one row. */
 .restBar {
   width: min(100%, calc(var(--space-6) + var(--space-1)));
-  height: var(--space-5);
+  height: 100%;
   border: 1px dashed var(--chip-edge);
   border-radius: var(--r-xs);
   background: var(--chip-fill);

@@ -2,6 +2,34 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+14 — 2026-11-12 · Development
+
+- In settings rows (the generations queue's Réglages and others), the explanation mark beside a setting's name is now the small « i » used elsewhere, set on the name's line, instead of a large round button.
+
+## 1.7.18+13 — 2026-11-12 · Development
+
+- In an activity's brief, « Leçon de référence », « Pistes pour vous aider » and the series row now share one look: rounder corners and a faint wash of the competence's colour; the programme's words sit on round pills.
+
+## 1.7.18+12 — 2026-11-12 · Development
+
+- The quiz sentence is easier to read: a size larger, more space around it, and the gap to fill is a small dashed slot in the competence's colour instead of a line.
+
+## 1.7.18+11 — 2026-11-12 · Development
+
+- The quiz sentence now has a faint wash of the competence's colour with rounder corners, instead of a grey box.
+
+## 1.7.18+10 — 2026-11-12 · Development
+
+- In a quiz, the sentence the question is about now sits on a soft background of its own, so it stands apart from the card.
+
+## 1.7.18+9 — 2026-11-12 · Development
+
+- In the Planifier, the bar above the activity cards is thin and even again, rest days show a full-height pale column, and today's name sits on a soft pill instead of a tall lane.
+
+## 1.7.18+8 — 2026-11-12 · Development
+
+- Every quiz now sits in one glass card (its count, question, answers and bottom row), and stays flat where it is already on a card such as an exam's panel.
+
 ## 1.7.18+7 — 2026-11-12 · Development
 
 ## 14.2 Remove old code (changelog bullets, 12 Nov)

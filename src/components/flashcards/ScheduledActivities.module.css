@@ -754,3 +754,42 @@
   flex: 1 1 18rem;
   gap: var(--space-1);
 }
+
+/* The brief's boxes (the reference lesson, a resource, the hints) share one look, as the quiz's
+ * sentence: a faint wash of the activity's colour with the cards' round corners. */
+.grammarReference,
+.resourceRow,
+.helpDetails.helpDetails {
+  border: 1px solid color-mix(in srgb, var(--skill) 20%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--skill) 7%, var(--surface-card));
+}
+.helpDetails.helpDetails {
+  overflow: hidden;
+}
+.grammarReference > summary,
+.helpDetails.helpDetails summary,
+.brief .resourceRow {
+  padding: var(--space-3) var(--space-4);
+}
+.grammarReference > summary:hover,
+.helpDetails.helpDetails summary:hover {
+  background: color-mix(in srgb, var(--skill) 6%, transparent);
+}
+.referenceLessons,
+.helpDetails.helpDetails li {
+  border-top-color: color-mix(in srgb, var(--skill) 16%, transparent);
+}
+.helpDetails.helpDetails ul {
+  padding: 0 var(--space-4) var(--space-2);
+}
+.hintNumber.hintNumber {
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill) 14%, var(--surface-card));
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.focusChips > span {
+  border-radius: var(--r-pill);
+  padding-inline: var(--space-3);
+}
