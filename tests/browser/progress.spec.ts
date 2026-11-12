@@ -3,7 +3,7 @@ import { db } from "../../src/lib/db";
 import { localDate } from "../../src/lib/schedule/planner";
 import { measureTextContrast as measure, type Reading } from "./text-contrast";
 import { expectConformance } from "./design-conformance";
-import { clearProgress, seedProgress } from "./progress-fixture";
+import { clearProgress, restoreSeededVocabulary, seedProgress } from "./progress-fixture";
 
 /**
  * « Mes progrès » (12.14, direction A): the competences lead, the totals and the latest sessions
@@ -60,6 +60,7 @@ test.beforeEach(async () => {
 test.afterAll(async () => {
   await db.studySchedule.deleteMany({ where: { title: PROGRAMME } });
   await clearProgress();
+  restoreSeededVocabulary();
 });
 
 test("the server renders /progress itself, not a redirect home", async ({ page }) => {
