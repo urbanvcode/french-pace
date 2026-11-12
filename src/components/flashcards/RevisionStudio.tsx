@@ -14,6 +14,7 @@ import SearchField from "@/components/ui/SearchField";
 import t from "@/components/ui/Type.module.css";
 import h from "./RevisionStudio.module.css";
 import ScheduledActivities from "./ScheduledActivities";
+import type { SkillId } from "@/lib/skill-appearance";
 import RevisionQuiz from "./RevisionQuiz";
 import { Skeleton } from "@/components/ui/Progress";
 import ControlButton from "@/components/ui/ControlButton";
@@ -236,6 +237,8 @@ export default function RevisionStudio({
           : "activities",
   );
   const [overview, setOverview] = useState<Overview | null>(null);
+  // An open activity washes the page in its competence's colour; the list keeps the flag wash.
+  const [activitySkill, setActivitySkill] = useState<SkillId | undefined>();
   const [session, setSession] = useState<RevisionSession | null>(null);
   const [history, setHistory] = useState<HistoryPage | null>(null);
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -665,7 +668,7 @@ export default function RevisionStudio({
 
   return formatQuotedNodes(
     <div className="revision-studio practice-workspace">
-      <PageWash />
+      <PageWash skill={view === "activities" ? activitySkill : undefined} />
       <header className={h.head} data-activites-head>
         <div className={h.headText}>
           <h1 className={t.pageTitle}>Activités & révision</h1>
@@ -726,6 +729,7 @@ export default function RevisionStudio({
           activityId={initialActivityId}
           initialAttemptId={initialAttemptId}
           initialReport={initialReport}
+          onSkill={setActivitySkill}
         />
       )}
 

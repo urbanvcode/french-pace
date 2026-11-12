@@ -4,6 +4,7 @@ import ControlButton from "@/components/ui/ControlButton";
 import Badge from "@/components/ui/Badge";
 import TickBloom from "@/components/ui/TickBloom";
 import Surface from "@/components/ui/Surface";
+import SurfaceButton from "@/components/ui/SurfaceButton";
 import TextArea from "@/components/ui/TextArea";
 import RingMeter from "@/components/ui/RingMeter";
 import {
@@ -35,6 +36,9 @@ import type { ScheduleDayData } from "./ScheduleView";
 import t from "@/components/ui/Type.module.css";
 import s from "./ScheduleDayDetail.module.css";
 
+/** How long a picked card keeps its ring. */
+const HIGHLIGHT_MS = 1800;
+
 export const longDate = (key: string) =>
   new Date(`${key}T12:00:00`).toLocaleDateString("fr-FR", {
     weekday: "long",
@@ -56,6 +60,8 @@ export default function ScheduleDayDetail({
   onActivity,
   onDay,
   onNotes,
+  highlight,
+  onHighlighted,
 }: {
   day: ScheduleDayData;
   nextDay?: ScheduleDayData;
@@ -63,6 +69,9 @@ export default function ScheduleDayDetail({
   onActivity: (activity: Activity) => void;
   onDay: () => void;
   onNotes: (text: string) => Promise<void>;
+  /** A competence picked in the week chart: its cards on this day are shown and ringed briefly. */
+  highlight?: { skill: string; n: number } | null;
+  onHighlighted?: () => void;
 }) {
   const [notes, setNotes] = useState(readJson<{ text?: string }>(day.notesJson, {}).text || "");
   const [noteState, setNoteState] = useState<"saved" | "unsaved" | "saving" | "error">("saved");
@@ -74,6 +83,34 @@ export default function ScheduleDayDetail({
   const left = minutes - done;
   const isToday = day.dateKey === localDate();
   const ring = goal.required ? Math.min(100, Math.round((goal.done / goal.required) * 100)) : 0;
+  // Bring cards into view and ring them for a moment (the week chart's blocks, the day bar's segments).
+  const flashTimer = useRef<number | undefined>(undefined);
+  const flash = (ids: string[]) => {
+    const places = ids
+      .map((id) => document.getElementById(`task-${id}`))
+      .filter((place): place is HTMLElement => !!place);
+    if (!places.length) return;
+    document.querySelectorAll<HTMLElement>("[data-highlight]").forEach((place) => delete place.dataset.highlight);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    places[0].scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
+    for (const place of places) place.dataset.highlight = "";
+    window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(
+      () => places.forEach((place) => delete place.dataset.highlight),
+      HIGHLIGHT_MS,
+    );
+  };
+  useEffect(() => () => window.clearTimeout(flashTimer.current), []);
+  useEffect(() => {
+    if (!highlight) return;
+    const frame = requestAnimationFrame(() => {
+      flash(activities.filter((a) => a.skill === highlight.skill).map((a) => a.id));
+      onHighlighted?.();
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only a new pick flashes; the list itself is read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlight?.n]);
   // A day just validated blooms once on the count and swells the wash, as home does.
   const [finishes, setFinishes] = useState(0);
   const wasCompleted = useRef(day.completed);
@@ -251,19 +288,17 @@ export default function ScheduleDayDetail({
                 <div
                   className={`${s.segments} motion-grow`}
                   data-part="day-segments"
-                  role="progressbar"
-                  aria-label="Activités validées"
-                  aria-valuemin={0}
-                  aria-valuemax={minutes}
-                  aria-valuenow={done}
-                  aria-valuetext={`${done} minutes validées sur ${minutes} minutes prévues`}
+                  role="group"
+                  aria-label={`Activités du jour : ${done} minutes validées sur ${minutes} minutes prévues`}
                 >
-                  {activities.map((activity) => {
+                  {activities.map((activity, index) => {
                     const id = skillIdOf(activity.skill);
                     return (
-                      <span
+                      <SurfaceButton
                         key={activity.id}
                         className={s.segment}
+                        aria-label={`${index + 1}. ${activity.title}, ${activity.checked ? "validée" : "à faire"}. Afficher l’activité.`}
+                        onClick={() => flash([activity.id])}
                         data-checked={activity.checked || undefined}
                         data-skill={id || undefined}
                         style={

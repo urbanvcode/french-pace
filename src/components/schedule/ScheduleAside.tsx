@@ -46,7 +46,8 @@ export default function ScheduleAside({
   skillMinutes: Record<string, { planned: number; completed: number }>;
   done: number;
   planned: number;
-  onOpenDay: (dateKey: string) => void;
+  /** With a competence when one of the day's coloured blocks was clicked. */
+  onOpenDay: (dateKey: string, skill?: string) => void;
 }) {
   const weeklyDone = weekDays.reduce((sum, d) => sum + validatedMinutes(d), 0);
   const weeklySkills = [...new Set(weekDays.flatMap((d) => activitiesFor(d).map((a) => a.skill)))];
@@ -97,9 +98,14 @@ export default function ScheduleAside({
                 aria-pressed={d.dateKey === selectedDate}
                 aria-current={d.dateKey === today ? "date" : undefined}
                 aria-label={`${name} ${Number(d.dateKey.slice(-2))} : ${total ? said : "repos"}. Afficher cette journée.`}
-                onClick={() => onOpenDay(d.dateKey)}
+                onClick={(event) => {
+                  // A coloured block opens the day on that competence's cards; elsewhere, the day.
+                  const block = (event.target as Element).closest<HTMLElement>("[data-part-skill]");
+                  onOpenDay(d.dateKey, block?.dataset.partSkill);
+                }}
               >
                 <span className={s.column}>
+                  {!total && <span className={s.restBar} aria-hidden="true" />}
                   {total > 0 && (
                     <span
                       className={`${s.stack} motion-rise`}
@@ -110,6 +116,7 @@ export default function ScheduleAside({
                           key={p.key}
                           className={s.part}
                           data-skill={p.id || undefined}
+                          data-part-skill={p.key}
                           style={
                             {
                               flexGrow: p.minutes,

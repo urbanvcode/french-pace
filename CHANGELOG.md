@@ -2,7 +2,7 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 1.7.18+2 — 2026-11-12 · Development
+## 1.7.18+7 — 2026-11-12 · Development
 
 ## 14.2 Remove old code (changelog bullets, 12 Nov)
 
@@ -12,6 +12,26 @@ Nothing a learner sees changes; these are for the development entry.
 - Link lessons and the three exam generators now always run on the new engine: their switches back to the old path are gone, along with the old all-or-nothing link-lesson analysis. Pasting a manual reply still works as before.
 - Removed about 2,800 lines of unused lesson-library and writing-page rules from the stylesheets.
 - Old saved lessons, activity attempts, exam attempts and practice sessions still open: checked on a copy of the study data before and after, with the same counts.
+
+## 1.7.18+6 — 2026-11-12 · Development
+
+- While something is generating, the generations button in the bottom row now shows a turning ring instead of a still one.
+
+## 1.7.18+5 — 2026-11-12 · Development
+
+- The bar under a quiz's question (previous and next arrows, the keyboard hint and « Suivant ») now sits together in one glass card.
+
+## 1.7.18+4 — 2026-11-12 · Development
+
+- An open activity now washes the page in its competence's colour (a grammar activity in grammar's), instead of the flag colours of the activities list.
+
+## 1.7.18+3 — 2026-11-12 · Development
+
+- In « La semaine en un regard », today stands on a soft glass lane instead of an underline, and days without activities show a pale empty bar instead of nothing.
+
+## 1.7.18+2 — 2026-11-12 · Development
+
+- In the Planifier, clicking a coloured block in « La semaine en un regard » opens that day and rings its activity cards of that competence; clicking a segment of the day's bar above the cards rings that activity.
 
 ## 1.7.18+1 — 2026-11-12 · Development
 

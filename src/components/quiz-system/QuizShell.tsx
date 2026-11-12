@@ -30,6 +30,7 @@ import {
 import Popover from "@/components/ui/Popover";
 import { Skeleton } from "@/components/ui/Progress";
 import SkillMark from "@/components/ui/SkillMark";
+import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { skills, type SkillId } from "@/lib/skill-appearance";
 import { quizKeyIntent } from "./quiz-keyboard";
@@ -526,9 +527,10 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         )}
       </div>
 
-      <footer className={s.foot}>
+      {/* One glass card for the whole row: question arrows, the key hint and the main action. */}
+      <Surface as="footer" material="panel" padding="none" className={s.foot}>
         {!props.solo && (
-        <ControlGroup aria-label="Changer de question">
+        <ControlGroup bare aria-label="Changer de question">
           <ControlButton
             variant="icon"
             tooltip="Question précédente"
@@ -579,7 +581,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
             {primaryLabel}
           </ControlButton>
         )}
-      </footer>
+      </Surface>
 
       <Confirmation
         open={confirming}

@@ -104,11 +104,14 @@ export default function ScheduledActivities({
   activityId = "",
   initialAttemptId = "",
   initialReport = false,
+  onSkill,
 }: {
   scheduleId?: string;
   activityId?: string;
   initialAttemptId?: string;
   initialReport?: boolean;
+  /** The open activity's competence (none on the list), so the page's wash takes its colour. */
+  onSkill?: (skill: SkillId | undefined) => void;
 }) {
   const { provider, ready } = useAIProvider();
   const { confirm, confirmDialog } = useConfirmDialog();
@@ -142,6 +145,11 @@ export default function ScheduledActivities({
     requestId = useRef("");
   const [expandedBriefId, setExpandedBriefId] = useState<string | null>(null);
   const currentActivity = detail?.task?.activity || attempt?.activity;
+  const openSkill = activityId && currentActivity?.skill && currentActivity.skill in skillAppearance ? (currentActivity.skill as SkillId) : undefined;
+  useEffect(() => {
+    onSkill?.(openSkill);
+  }, [openSkill, onSkill]);
+  useEffect(() => () => onSkill?.(undefined), [onSkill]);
   const quizFormat =
     attempt?.exercise?.format === "interactive" || attempt?.exercise?.format === "reading" || attempt?.exercise?.format === "listening";
   const resultsOpen = !!attempt?.feedback && quizFormat && quizView.phase === "finished";
