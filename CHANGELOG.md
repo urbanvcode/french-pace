@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+33 — 2026-11-12 · Development
+
+- A Studio lesson's exercises are rethought: the open series sits on one glass bar with the usual pill buttons, and « Nouvelle série » is three numbered steps in one card: every exercise type as a tile with its icon, what it asks and a preview (all shown, none hidden), the number of questions, then an optional situation from chips or your own words, and a recap beside the white « Générer la série ».
+
 ## 1.7.18+32 — 2026-11-12 · Development
 
 - A Studio lesson's « À vous » step: « Ouvrir les exercices » is now the white main button in a tinted note, the writing sits on a soft grammar card with its icon in a round mark, and the points to check are small white cards.

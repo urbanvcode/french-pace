@@ -1,0 +1,280 @@
+/* A lesson's exercises (12 Nov rethink): the open series on one glass bar with the shared pill
+ * buttons, and « Nouvelle série » as three numbered steps in one glass card: the types (each a tile
+ * with its icon, what it asks and a preview), the number of questions, an optional situation; then
+ * the recap and the white main button. The lesson's family: grammar tints, round marks, r-lg. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-5) 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
+}
+.summary {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.summary small {
+  color: var(--grammar);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+}
+.summary h3 {
+  margin: 0;
+  font-size: var(--type-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.summary > span {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.barActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.builder {
+  display: grid;
+  gap: var(--space-6);
+  margin-bottom: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--r-xl);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.head h3 {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+}
+.head p {
+  margin: var(--space-1) 0 0;
+  max-width: 62ch;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+}
+.headMark,
+.stepNumber {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  color: var(--grammar);
+}
+.stepNumber {
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.step {
+  display: grid;
+  gap: var(--space-3);
+}
+.stepHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.stepHead h4 {
+  margin: 0;
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.stepHead small {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+/* The types: tiles in each format's own tone, a check in the corner when chosen. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: var(--space-3);
+}
+.tile {
+  --tile-tone: var(--grammar);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+  transition:
+    background-color var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.tile[data-tone="blue"] {
+  --tile-tone: var(--skill-listening);
+}
+.tile[data-tone="amber"] {
+  --tile-tone: var(--tone-sand);
+}
+.tile[data-tone="cyan"] {
+  --tile-tone: var(--skill-reading);
+}
+.tile:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tile-tone) 35%, transparent);
+  transform: translateY(-1px);
+}
+.tile[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--tile-tone) 60%, transparent);
+  background: color-mix(in srgb, var(--tile-tone) 8%, var(--surface-card));
+}
+.tileMark {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tile-tone) 14%, var(--surface-card));
+  color: var(--tile-tone);
+}
+.tileCopy {
+  display: grid;
+  gap: var(--space-1);
+  padding-right: var(--space-5);
+}
+.tileCopy strong {
+  font-size: var(--type-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.tileCopy small {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+.tilePreview {
+  grid-column: 2;
+  justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tile-tone) 10%, var(--surface-card));
+  color: var(--tile-tone);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tileCheck {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--r-circle);
+  background: var(--tile-tone);
+  color: var(--surface-card);
+}
+.tileCheck:empty {
+  display: none;
+}
+
+/* The number of questions: four tiles with a small bar graph. */
+.paces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.pace {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  text-align: center;
+  transition:
+    background-color var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease);
+}
+.pace:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--grammar) 35%, transparent);
+}
+.pace[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--grammar) 60%, transparent);
+  background: color-mix(in srgb, var(--grammar) 8%, var(--surface-card));
+}
+.pace strong {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  color: var(--ink);
+}
+.pace small {
+  grid-column: 1 / -1;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.paceBars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: var(--space-4);
+}
+.paceBars i {
+  width: 3px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--grammar) 22%, transparent);
+}
+.paceBars i:nth-child(1) { height: 35%; }
+.paceBars i:nth-child(2) { height: 55%; }
+.paceBars i:nth-child(3) { height: 78%; }
+.paceBars i:nth-child(4) { height: 100%; }
+.paceBars i[data-filled="true"] {
+  background: var(--grammar);
+}
+
+.contexts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.recap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+@media (max-width: 700px) {
+  .builder {
+    padding: var(--space-4);
+  }
+  .paces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

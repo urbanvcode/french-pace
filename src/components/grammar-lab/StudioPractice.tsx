@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ListFilter, PenLine, ChevronDown, Search, Layers3, MousePointer2, TextCursorInput, Blocks, Link2, ArrowLeftRight, AudioLines, Languages, MessagesSquare, BriefcaseBusiness, Plane, MessageCircle, GraduationCap } from "lucide-react";
-import { AddIcon, AiIcon, CorrectIcon, DeleteIcon, DurationIcon, EditIcon, HistoryIcon, ListenIcon, LoadingIcon, RestartIcon } from "@/components/ui/icons";
+import { AddIcon, AiIcon, CorrectIcon, DeleteIcon, HistoryIcon, ListenIcon, LoadingIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import PracticeRunner, {
   type PracticeRunnerAdapter,
 } from "@/components/PracticeRunner";
@@ -19,6 +19,10 @@ import type { listStudioSets } from "@/lib/grammar-lab/studio-exercises";
 import s from "./StudioViewer.module.css";
 import e from "./StudioExercises.module.css";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import ControlButton from "@/components/ui/ControlButton";
+import Chip from "@/components/ui/Chip";
+import TextField from "@/components/ui/TextField";
+import b from "./StudioSeriesBuilder.module.css";
 type SetList = Awaited<ReturnType<typeof listStudioSets>>;
 type SetItem = SetList["sets"][number];
 
@@ -109,8 +113,6 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
     }>({ nonce: 0 });
   const [history, setHistory] = useState(false),
     [composer, setComposer] = useState(false),
-    [moreFormats, setMoreFormats] = useState(false),
-    [contextOpen, setContextOpen] = useState(false),
     [format, setFormat] = useState("mixed"),
     [count, setCount] = useState(6),
     [focus, setFocus] = useState("");
@@ -367,8 +369,9 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
           exercices ciblés.
         </p>
       </header>
-      <div className={`${e.workspace} material-panel`}>
-        <div className={e.seriesSummary}>
+      {/* The open series and what you can do with it (12 Nov): the shared pill buttons. */}
+      <div className={`${b.bar} material-panel`}>
+        <div className={b.summary}>
           <small>Série en cours</small>
           <h3>{selected?.title || "Vos exercices"}</h3>
           {selected && (
@@ -377,41 +380,39 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
             </span>
           )}
         </div>
-        <div
-          className={e.actions}
-          role="group"
-          aria-label="Gérer les séries et les essais"
-        >
-          <SurfaceButton
-            className={e.primary}
+        <div className={b.barActions} role="group" aria-label="Gérer les séries et les essais">
+          <ControlButton
+            variant={composer ? "secondary" : "primary"}
+            size="row"
+            icon={<AddIcon size={iconSize.md} aria-hidden="true" />}
+            aria-expanded={composer}
             onClick={() => {
               setComposer((v) => !v);
               setHistory(false);
             }}
-            aria-expanded={composer}
           >
-            <AddIcon size={17} />
             Nouvelle série
-          </SurfaceButton>
-          <SurfaceButton
+          </ControlButton>
+          <ControlButton
+            size="row"
+            icon={<HistoryIcon size={iconSize.md} aria-hidden="true" />}
+            aria-expanded={history}
             onClick={() => {
               setHistory((v) => !v);
               setComposer(false);
               changed();
             }}
-            aria-expanded={history}
           >
-            <HistoryIcon size={17} />
-            Mes séries <span>{sets.total}</span>
-          </SurfaceButton>
-          <SurfaceButton
+            Mes séries · {sets.total}
+          </ControlButton>
+          <ControlButton
+            size="row"
+            icon={<RestartIcon size={iconSize.md} aria-hidden="true" />}
             disabled={!selected || loading}
             onClick={() => selected && choose(selected, undefined, true)}
-            title="Recommencer les questions de cette série"
           >
-            <RestartIcon size={16} />
             Nouvel essai
-          </SurfaceButton>
+          </ControlButton>
         </div>
       </div>
       {error && (
@@ -424,92 +425,77 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
       )}
       {composer && (
         <form
-          className={`${e.composer} material-panel`}
+          className={`${b.builder} material-panel`}
           onSubmit={(ev) => {
             ev.preventDefault();
             void generate();
           }}
           aria-label="Créer une série d’exercices"
         >
-          <div className={e.sectionHeading}>
-            <span className={e.icon}>
-              <AiIcon size={19} />
+          <header className={b.head}>
+            <span className={b.headMark} aria-hidden="true">
+              <AiIcon size={iconSize.md} />
             </span>
             <div>
-              <h3>À votre façon.</h3>
+              <h3>Une série à votre façon</h3>
               <p>
-                Choisissez un rythme, une façon de jouer avec la langue. Nous
+                Choisissez les types d’exercices, leur nombre et, si vous voulez, une situation. Nous
                 préparons une série rien que pour cette leçon.
               </p>
             </div>
-          </div>
-          <p className={e.selectionHint}>
-            Composez votre mélange{" "}
-            <span>
-              Plusieurs types au choix ·{" "}
-              {format === "mixed"
-                ? "sélection variée"
-                : `${typeCount} sélectionné${typeCount > 1 ? "s" : ""}`}
-            </span>
-          </p>
-          <div
-            className={e.formatChoices}
-            role="group"
-            aria-label="Choisir un format"
-          >
-            {FORMAT_TILES.filter((_, i) => i < 7 || moreFormats).map((tile) => {
-              const Icon = tile.icon;
-              return (
-                <SurfaceButton
-                  key={tile.id}
-                  type="button"
-                  disabled={busy}
-                  aria-pressed={selectedTypes.includes(tile.id)}
-                  onClick={() => {
-                    toggleType(tile.id);
-                  }}
-                  className={`${e.formatTile} ${tile.id === "mixed" ? e.mixedTile : ""}`}
-                  data-tone={tile.tone}
-                >
-                  <span className={e.tileIcon}>
-                    <Icon size={20} />
-                  </span>
-                  <span className={e.tileCopy}>
-                    <strong>{tile.label}</strong>
-                    <small>{tile.hint}</small>
-                  </span>
-                  <span className={e.tilePreview} aria-hidden="true">
-                    {tile.preview}
-                  </span>
-                  <span className={e.tileCheck} aria-hidden="true">
-                    {selectedTypes.includes(tile.id) && <CorrectIcon size={12} />}
-                  </span>
-                </SurfaceButton>
-              );
-            })}
-          </div>
-          <SurfaceButton
-            type="button"
-            className={e.moreFormats}
-            aria-expanded={moreFormats}
-            onClick={() => setMoreFormats((v) => !v)}
-          >
-            <AddIcon size={14} />
-            {moreFormats
-              ? "Revenir aux essentiels"
-              : "Explorer les formats audio et conversation"}
-          </SurfaceButton>
-          <div className={e.rhythmSection}>
-            <div className={e.builderLabel}>
-              <DurationIcon size={15} />
-              <span>Votre rythme</span>
+          </header>
+
+          <section className={b.step} aria-labelledby="series-types">
+            <div className={b.stepHead}>
+              <span className={b.stepNumber}>1</span>
+              <h4 id="series-types">Les types d’exercices</h4>
+              <small>
+                Plusieurs au choix ·{" "}
+                {format === "mixed"
+                  ? "un peu de tout"
+                  : `${typeCount} choisi${typeCount > 1 ? "s" : ""}`}
+              </small>
+            </div>
+            <div className={b.tiles} role="group" aria-label="Choisir les types d’exercices">
+              {FORMAT_TILES.map((tile) => {
+                const Icon = tile.icon;
+                const on = selectedTypes.includes(tile.id);
+                return (
+                  <SurfaceButton
+                    key={tile.id}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={on}
+                    onClick={() => toggleType(tile.id)}
+                    className={b.tile}
+                    data-tone={tile.tone}
+                  >
+                    <span className={b.tileMark} aria-hidden="true">
+                      <Icon size={iconSize.md} />
+                    </span>
+                    <span className={b.tileCopy}>
+                      <strong>{tile.label}</strong>
+                      <small>{tile.hint}</small>
+                    </span>
+                    <span className={b.tilePreview} aria-hidden="true">
+                      {tile.preview}
+                    </span>
+                    <span className={b.tileCheck} aria-hidden="true">
+                      {on && <CorrectIcon size={iconSize.xs} />}
+                    </span>
+                  </SurfaceButton>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className={b.step} aria-labelledby="series-count">
+            <div className={b.stepHead}>
+              <span className={b.stepNumber}>2</span>
+              <h4 id="series-count">Le nombre de questions</h4>
               <small>{count} questions</small>
             </div>
-            <div
-              className={e.rhythms}
-              role="group"
-              aria-label="Nombre de questions"
-            >
+            <div className={b.paces} role="group" aria-label="Nombre de questions">
               {[
                 { n: 4, label: "L’essentiel" },
                 { n: 6, label: "Le bon équilibre" },
@@ -519,6 +505,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                 <SurfaceButton
                   type="button"
                   key={pace.n}
+                  className={b.pace}
                   disabled={busy || pace.n < typeCount}
                   aria-pressed={count === pace.n}
                   onClick={() => {
@@ -526,7 +513,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                     requestId.current = null;
                   }}
                 >
-                  <span className={e.paceGraphic} aria-hidden="true">
+                  <span className={b.paceBars} aria-hidden="true">
                     {[0, 1, 2, 3].map((bar) => (
                       <i key={bar} data-filled={bar <= i} />
                     ))}
@@ -536,99 +523,80 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
                 </SurfaceButton>
               ))}
             </div>
-          </div>
-          <div className={e.contextSection}>
-            <SurfaceButton
-              type="button"
-              className={e.contextToggle}
-              aria-expanded={contextOpen}
-              onClick={() => setContextOpen((v) => !v)}
-            >
-              <EditIcon size={17} />
-              <span>
-                Le rendre plus personnel
-                <small>Une situation, un objectif, une envie.</small>
-              </span>
-              <AddIcon size={16} />
-            </SurfaceButton>
-            {contextOpen && (
-              <div className={e.contextContent}>
-                <div
-                  className={e.contextPresets}
-                  role="group"
-                  aria-label="Idées de contexte"
-                >
-                  {[
-                    { label: "Au quotidien", icon: MessageCircle },
-                    { label: "Au travail", icon: BriefcaseBusiness },
-                    { label: "En voyage", icon: Plane },
-                    { label: "Préparer un examen", icon: GraduationCap },
-                  ].map((preset) => {
-                    const Icon = preset.icon;
-                    return (
-                      <SurfaceButton
-                        type="button"
-                        key={preset.label}
-                        aria-pressed={focus === preset.label}
-                        onClick={() => {
-                          setFocus(preset.label);
-                          requestId.current = null;
-                        }}
-                        disabled={busy}
-                      >
-                        <Icon size={14} />
-                        {preset.label}
-                      </SurfaceButton>
-                    );
-                  })}
-                </div>
-                <label className={e.personalContext}>
-                  <span className={s.srOnly}>Préciser mon besoin</span>
-                  <input
-                    aria-label="Préciser mon besoin"
-                    value={focus}
-                    maxLength={600}
+          </section>
+
+          <section className={b.step} aria-labelledby="series-context">
+            <div className={b.stepHead}>
+              <span className={b.stepNumber}>3</span>
+              <h4 id="series-context">Une situation</h4>
+              <small>Facultatif</small>
+            </div>
+            <div className={b.contexts} role="group" aria-label="Idées de situation">
+              {[
+                { label: "Au quotidien", icon: MessageCircle },
+                { label: "Au travail", icon: BriefcaseBusiness },
+                { label: "En voyage", icon: Plane },
+                { label: "Préparer un examen", icon: GraduationCap },
+              ].map((preset) => {
+                const Icon = preset.icon;
+                return (
+                  <Chip
+                    key={preset.label}
+                    selected={focus === preset.label}
                     disabled={busy}
-                    onChange={(ev) => {
-                      setFocus(ev.target.value);
+                    icon={<Icon size={iconSize.sm} aria-hidden="true" />}
+                    onClick={() => {
+                      setFocus(focus === preset.label ? "" : preset.label);
                       requestId.current = null;
                     }}
-                    placeholder="Ou racontez-nous ce que vous aimeriez pratiquer…"
-                  />
-                </label>
-              </div>
-            )}
-          </div>
-          <div className={e.formFooter}>
-            <span>
+                  >
+                    {preset.label}
+                  </Chip>
+                );
+              })}
+            </div>
+            <TextField
+              label="Ou dites-le avec vos mots"
+              value={focus}
+              maxLength={600}
+              disabled={busy}
+              onChange={(ev) => {
+                setFocus(ev.target.value);
+                requestId.current = null;
+              }}
+              placeholder="Par exemple : raconter un souvenir de voyage"
+            />
+          </section>
+
+          <footer className={b.foot}>
+            <span className={b.recap} aria-live="polite">
               {busy ? (
                 <>
-                  <LoadingIcon size={15} className={e.spin} />
+                  <LoadingIcon size={iconSize.sm} className="motion-turn" aria-hidden="true" />
                   Préparation et vérification… vous pouvez continuer le quiz.
                 </>
               ) : (
                 <>
-                  <AiIcon size={15} />
                   {count} questions ·{" "}
                   {format === "mixed"
                     ? "Un peu de tout"
                     : selectedTypes
-                        .map(
-                          (id) => FORMAT_TILES.find((t) => t.id === id)?.label,
-                        )
+                        .map((id) => FORMAT_TILES.find((t) => t.id === id)?.label)
                         .join(" + ")}
+                  {focus ? ` · ${focus}` : ""}
                 </>
               )}
             </span>
-            <SurfaceButton
+            <ControlButton
               type="submit"
-              className={e.primary}
+              variant="primary"
+              size="row"
+              icon={<AiIcon size={iconSize.md} aria-hidden="true" />}
               disabled={busy || !ready}
             >
-              <AiIcon size={16} />
               {busy ? "En cours…" : "Générer la série"}
-            </SurfaceButton>
-          </div>
+            </ControlButton>
+          </footer>
         </form>
       )}
       {deleteTarget && (

@@ -375,11 +375,11 @@ test("new-series failure preserves the quiz; saved series support replay, histor
       .click();
     await expect(page.getByRole("combobox")).toHaveCount(0);
     await page
-      .getByRole("group", { name: "Choisir un format", exact: true })
+      .getByRole("group", { name: "Choisir les types d’exercices", exact: true })
       .getByRole("button", { name: /Choisir Reconnaître/ })
       .click();
     const formats = page.getByRole("group", {
-      name: "Choisir un format",
+      name: "Choisir les types d’exercices",
       exact: true,
     });
     await formats.getByRole("button", { name: /Assembler/ }).click();
@@ -394,12 +394,9 @@ test("new-series failure preserves the quiz; saved series support replay, histor
       .getByRole("button")
       .first()
       .click();
-    await page
-      .getByRole("button", { name: /Le rendre plus personnel/ })
-      .click();
     await page.getByRole("button", { name: "Au travail", exact: true }).click();
     await expect(
-      page.getByRole("textbox", { name: "Préciser mon besoin", exact: true }),
+      page.getByRole("textbox", { name: "Ou dites-le avec vos mots", exact: true }),
     ).toHaveValue("Au travail");
     await page
       .getByRole("button", { name: "Générer la série", exact: true })
