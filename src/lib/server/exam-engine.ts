@@ -2,7 +2,6 @@ import { abortError, aiQueueRowHeld, aiQueueSignal, aiQueueStopAllCount, reportA
 import { db } from "@/lib/db";
 import { publicError } from "@/lib/generation/api/jobs";
 import { compileGenerationRecipe, readGenerationResult, type GenerationRecipe } from "@/lib/generation/engine";
-import { engineFor } from "@/lib/generation/flags";
 import {
   EXAM_COMPREHENSION_RECIPE,
   examComprehensionInputSchema,
@@ -28,9 +27,9 @@ import { engineStepOf } from "@/lib/job-steps";
 import { validateUnit, type ExamConfig, type ExamUnit, type UnitPlan } from "@/lib/reading-exam";
 
 /**
- * Exam generation on the engine (13.5, 13.6), behind `exam-comprehension` and `exam-expression`,
- * which stay on `legacy`. A route keeps its drafts, resume and saving, and asks here for one batch.
- * A pasted manual reply has no parts to run, so it keeps the old code.
+ * Exam generation on the engine (13.5, 13.6; the only path since 14.2). A route keeps its drafts,
+ * resume and saving, and asks here for one batch. A pasted manual reply has no parts to run, so it
+ * keeps the old code.
  */
 const OWNER = "exam-generators";
 const JOB_DEADLINE_MS = 10 * 60_000;
@@ -38,15 +37,11 @@ const WAIT_STEP_MS = 250;
 const GENERIC_MESSAGE = "La génération n’a pas abouti. Réessayez ce lot ; les lots précédents sont conservés.";
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const examComprehensionOn = (provider: string, response?: string) =>
-  engineFor("exam-comprehension") === "v2" && provider !== "manual" && response === undefined;
-
-export const examExpressionOn = (provider: string, response?: string) =>
-  engineFor("exam-expression") === "v2" && provider !== "manual" && response === undefined;
-
-/** Exam listening has its own switch, so either can go back to `legacy` alone (both on `v2` since 2026-11-11). */
-export const examListeningOn = (provider: string, response?: string) =>
-  engineFor("exam-listening") === "v2" && provider !== "manual" && response === undefined;
+/** Every exam batch runs on the engine, except a pasted manual reply. */
+const onEngine = (provider: string, response?: string) => provider !== "manual" && response === undefined;
+export const examComprehensionOn = onEngine;
+export const examExpressionOn = onEngine;
+export const examListeningOn = onEngine;
 
 const RECIPES: Record<string, GenerationRecipe> = {
   [EXAM_COMPREHENSION_RECIPE]: examComprehensionRecipe,

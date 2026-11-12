@@ -10,7 +10,6 @@ import { examServiceCode } from "../src/lib/exams/service-failure";
 import { InvalidGenerationError } from "../src/lib/ai/validated-json";
 import { compileGenerationRecipe, readGenerationResult, type GenerationRecipe } from "../src/lib/generation/engine";
 import { apiRecipes } from "../src/lib/generation/api/recipes";
-import { engineFlagName, engineFor } from "../src/lib/generation/flags";
 import { GENERATION_PROVIDERS, ProviderAuthError, ProviderRateLimitedError, ProviderTransientError } from "../src/lib/generation/providers";
 import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
@@ -22,9 +21,7 @@ import { POST as generateRoute } from "../src/app/api/exams/generate/route";
 import { POST as evaluateRoute } from "../src/app/api/exams/evaluate/route";
 import { POST as turnRoute } from "../src/app/api/exams/turn/route";
 
-const FLAG = engineFlagName("exam-expression");
 afterEach(() => {
-  delete process.env[FLAG];
   resetCallLimits();
 });
 after(async () => {
@@ -99,12 +96,8 @@ async function runJob(t: { after(fn: () => Promise<void>): void }, recipe: Gener
 
 // ---------- the recipe ----------
 
-test("exam expression is on the engine by default (user, 2026-11-11), the flag goes back, nothing in the API starts it, and manual keeps the old code", () => {
-  assert.equal(engineFor("exam-expression", {}), "v2");
+test("exam expression is always on the engine, nothing in the API starts it, and manual keeps the old code", () => {
   assert.equal(EXAM_EXPRESSION_RECIPE in apiRecipes({}), false);
-  process.env[FLAG] = "legacy";
-  assert.equal(examExpressionOn("codex-cli"), false);
-  process.env[FLAG] = "v2";
   assert.equal(examExpressionOn("codex-cli"), true);
   assert.equal(examExpressionOn("manual"), false);
   assert.equal(examExpressionOn("codex-cli", "{}"), false);
@@ -173,7 +166,6 @@ test("an exam that keeps failing its checks fails the job rather than ship a bro
 const post = (url: string, body: unknown) => new Request(`http://localhost${url}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 test("/api/exams/generate on the engine writes a writing exam in one batch and saves the set as before", async () => {
-  process.env[FLAG] = "v2";
   const fake = fakeProvider(() => JSON.stringify({ units: writingUnits("tef") }));
   useExamRecipe({ ...examExpressionRecipe, provider: fake.provider });
   const c = config("writing", "tef");
@@ -190,16 +182,6 @@ test("/api/exams/generate on the engine writes a writing exam in one batch and s
   const units = JSON.parse(set.questionsJson) as { plan: { type: string }; documents: unknown[] }[];
   assert.deepEqual(units.map((unit) => unit.plan.type), ["sectionA", "sectionB"]);
   assert.ok(units.every((unit) => unit.documents.length === 1));
-});
-
-test("/api/exams/generate on legacy makes no engine job for writing", async () => {
-  process.env[FLAG] = "legacy";
-  const c = config("writing");
-  const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
-  const start = (await (await generateRoute(post("/api/exams/generate", { config: c, provider: "codex-cli" }))).json()) as { draftId: string };
-  const legacy = await generateRoute(post("/api/exams/generate", { config: c, provider: "codex-cli", draftId: start.draftId, expectedUnits: 0 }));
-  assert.notEqual(legacy.status, 200, "the old generator needs a real provider, which tests don't have");
-  assert.equal(await db.generationJob.count({ where: { owner: "exam-generators" } }), before);
 });
 
 // ---------- marking and turns: typed errors, partial results ----------

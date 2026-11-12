@@ -2,7 +2,6 @@ import { db } from "@/lib/db";
 import Link from "next/link";
 import SpeakingScriptMode from "@/components/speaking/SpeakingScriptMode";
 import FreeFlowConversation from "@/components/speaking/FreeFlowConversation";
-import type { OralTaskItem } from "@/components/speaking/GuidedSpeakingLesson";
 import SpeakingLessonSession from "@/components/speaking/SpeakingLessonSession";
 import SpeakingAudioMenu from "@/components/speaking/SpeakingAudioMenu";
 import SpeakingLanding from "@/components/speaking/SpeakingLanding";
@@ -16,6 +15,27 @@ import t from "@/components/ui/Type.module.css";
 import { getSpeakingLibrary } from "@/lib/server/skill-landing";
 import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";
 import s from "./SpeakingPage.module.css";
+
+/** A speaking task read from a stored SpeakingPrompt row (moved here from GuidedSpeakingLesson in 14.2). */
+interface OralTaskItem {
+  id: string;
+  type: string;
+  level: string;
+  title: string;
+  scenario: string;
+  prepMinutes: number;
+  speakMinutes: number;
+  tips: string[];
+  continuationTopics?: string[];
+  coachActions?: Array<{ label: string; intent: string }>;
+  responseStructure?: Array<{ step: string; purpose: string }>;
+  openingLine?: string;
+  openingSuggestions?: Array<{
+    french: string;
+    english?: string;
+    tags: string[];
+  }>;
+}
 
 export const dynamic = "force-dynamic";
 

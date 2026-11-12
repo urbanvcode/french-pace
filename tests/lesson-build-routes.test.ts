@@ -1,4 +1,4 @@
-import test, { after, afterEach, beforeEach } from "node:test";
+import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import { POST as start } from "../src/app/api/lessons/start/route";
@@ -10,15 +10,10 @@ import { closeLessonEnrichmentWorker } from "../src/lib/lesson-enrichment";
 import { closeLessonQuestionsWorker } from "../src/lib/lesson-questions";
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-// Chunk 7.6: the routes behind the one field. Only on `v2`; on `legacy` they are not there.
+// Chunk 7.6: the routes behind the one field. 
 
 const created: string[] = [];
-const flag = "FRENCHPREP_ENGINE_LINK_LESSON";
-beforeEach(() => {
-  process.env[flag] = "v2";
-});
 afterEach(async () => {
-  delete process.env[flag];
   delete process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS;
   // Whatever a test left running ends here, so nothing outlives it.
   for (const id of created) {
@@ -50,20 +45,6 @@ const hold = () =>
         else signal?.addEventListener("abort", stop, { once: true });
       }),
   );
-
-test("on legacy none of the new routes does anything, even to a lesson that exists", async () => {
-  // A lesson that is filling in, made while the flag was on.
-  hold();
-  const { id } = await (await start(json({ value: "https://exemple.fr/article", ...base }))).json();
-  created.push(id);
-  process.env[flag] = "legacy";
-  const before = await db.lesson.count();
-  assert.equal((await start(json({ value: "https://www.rfi.fr/x", ...base }))).status, 404);
-  assert.equal((await command(json({ action: "stop" }), ctx(id))).status, 404);
-  assert.equal((await command(json({ action: "retry", provider: "codex-cli" }), ctx(id))).status, 404);
-  assert.equal(isBuilding(id), true, "a stop on legacy is refused, so nothing stopped");
-  assert.equal(await db.lesson.count(), before);
-});
 
 test("a retry names one part, and only that part is asked for", async () => {
   process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS = "60000";

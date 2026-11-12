@@ -10,9 +10,7 @@ import h from "./study-head.module.css";
 import { db } from "@/lib/db";
 import StudyDesk from "@/components/study/StudyDesk";
 import QuizPlayer from "@/components/quiz/QuizPlayer";
-import AnalysisPanel from "@/components/AnalysisPanel";
 import LessonBuildStatus from "@/components/study/LessonBuildStatus";
-import { engineFor } from "@/lib/generation/flags";
 import { readLessonBuild } from "@/lib/lesson-build";
 import { stagesToDo } from "@/lib/lesson-build-view";
 import ReadingExamPlayer from "@/components/reading/ReadingExamPlayer";
@@ -91,8 +89,8 @@ export default async function Study({
       </>
     );
   }
-  // With link-lesson on v2 a lesson that isn't ready fills in on this page, and its state is read live.
-  const filling = engineFor("link-lesson") === "v2" && lesson.analysisStatus !== "ready";
+  // A lesson that isn't ready fills in on this page, and its state is read live.
+  const filling = lesson.analysisStatus !== "ready";
   const build = filling ? await readLessonBuild(id) : null;
   const buildShown = !!build && (build.building || stagesToDo(build).length > 0);
   // Only a partial lesson has parts to read; ready and pending lessons load exactly as before.
@@ -176,13 +174,6 @@ export default async function Study({
           <Surface as="p" material="sunken" padding="compact" className="small">
             {QUESTIONS_TOO_SHORT_NOTE}
           </Surface>
-        )}
-        {!filling && lesson.analysisStatus !== "ready" && lesson.analysisStatus !== "partial" && (
-          <AnalysisPanel
-            id={id}
-            hasText={!!lesson.rawText}
-            audio={!!lesson.audioUrl}
-          />
         )}
         {(!filling || lesson.rawText.trim()) && (
         <StudyDesk

@@ -21,7 +21,6 @@ const ALLOWED_AREAS = [
   "src/components/AIProviderSettings.tsx",
   "src/components/AccountConnections.tsx",
   "src/components/speaking/SpeechHardwareStatus.tsx", // rendered only in Réglages > Diagnostic
-  "src/components/AnalysisPanel.tsx", // transcript tool tied to a Gemini key, no learning screen links to it
 ];
 
 /**
@@ -30,7 +29,6 @@ const ALLOWED_AREAS = [
  */
 export const SKIPPED: Record<string, string> = {
   "src/app/api/speaking/conversation/route.ts": "5.6 bug 3",
-  "src/components/speaking/PronunciationLab.tsx": "not rendered by any screen since before 12.8 (only GuidedSpeakingLesson's type is imported); for 14.0 to remove or rebuild",
   "src/app/listening/page.tsx": "wording: listening landing rebuilt in 12.2; shows the raw source code (e.g. RFI) as a label",
   "src/app/reading/page.tsx": "wording: reading landing rebuilt in 12.2; shows the raw source code in upper case",
   "src/components/writing/WritingAssistance.tsx": "wording: writing editor rebuilt in 12.5; says \"fournisseur IA\"",

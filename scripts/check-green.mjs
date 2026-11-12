@@ -54,13 +54,6 @@ const feedback = new Map([
   // Existing correct-answer tokens and icons, not a palette for new UI (Chunk 9.1).
   ['src/components/quiz/QuizPlayer.tsx|<CheckCircle2 size={24} color="#16a34a" />', ['#16a34a']],
   ['src/components/grammar-lab/StudioExercises.module.css|.writingChange > strong', ['#358b73']],
-  // Exam selected answers and correctness markers. Navigation and correction toggles are decoration.
-  ['src/components/exams/ExamWorkspace.module.css|.selected > b', ['#196b53']],
-  ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .correctNumber', ['#294b3c', '#b3e9cf', '#568e73']],
-  ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .selected', ['#294339']],
-  ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .selected > b', ['#196b53', '#6cb499']],
-  ['src/components/exams/ExamWorkspace.module.css|:global(html[data-theme="dark"] main .page) .correctOption', ['#233b31', '#568e73']],
-  ['src/components/reading/ReadingExamPlayer.module.css|:global(html[data-theme="dark"] main .page) .mapButton.mapCorrect', ['#294b3c', '#233b31', '#b3e9cf', '#568e73']],
   // Grammar answer status, answer diffs and attempted/correct question maps.
   ['src/app/globals.css|html[data-theme="dark"] .analysis-result.success', ['#20372c', '#375b48']],
   ['src/app/globals.css|html[data-theme="dark"] .analysis-result.success .analysis-result-text h4, html[data-theme="dark"] .analysis-result.success .analysis-result-info > svg', ['#91d8b2']],
@@ -73,14 +66,6 @@ const feedback = new Map([
   ['src/app/globals.css|.practice-inline-answer.corrected', ['#398575']],
   ['src/app/globals.css|.practice-grammar-correction', ['#dcefe5', '#176547']],
   ['src/app/globals.css|html[data-theme="dark"] .practice-grammar-correction', ['#214a39', '#b7efd0']],
-  // Pronunciation grades and per-word correctness, with the original score thresholds.
-  ['src/components/speaking/PronunciationLab.tsx|background: result.score >= 80 ? "#f0fdf4" : result.score >= 60 ? "#fffbeb" : "#fef2f2",', ['#f0fdf4']],
-  ['src/components/speaking/PronunciationLab.tsx|border: `1px solid ${result.score >= 80 ? "#16a34a" : result.score >= 60 ? "#eab308" : "#dc2626"}`,', ['#16a34a']],
-  ['src/components/speaking/PronunciationLab.tsx|color: result.score >= 80 ? "#16a34a" : result.score >= 60 ? "#ca8a04" : "#dc2626",', ['#16a34a']],
-  ['src/components/speaking/PronunciationLab.tsx|? "1px solid #86efac"', ['#86efac']],
-  ['src/components/speaking/PronunciationLab.tsx|? "#dcfce7"', ['#dcfce7']],
-  ['src/components/speaking/PronunciationLab.tsx|? "#15803d"', ['#15803d']],
-  ['src/components/speaking/PronunciationLab.tsx|<i style={{ width: 10, height: 10, borderRadius: 2, background: "#dcfce7", display: "inline-block" }} /> Correct ({result.wordsCorrect})', ['#dcfce7']],
 ]);
 
 export function allowed({ file, context, color }) {

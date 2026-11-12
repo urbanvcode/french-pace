@@ -642,7 +642,7 @@ test("results show the labels an attempt was scored with", () => {
 });
 
 test("what the graders store on a new attempt: version, data versions and breakdown", async () => {
-  const { gradeExam } = await import("../src/lib/reading-exam-session");
+  const { gradeExam } = await import("../src/lib/exams/session/marking");
   const { markListening } = await import("../src/lib/exam-attempt");
   const levelsOf = spread(39);
   const readingUnits = levelsOf.map((level, i) => ({

@@ -21,7 +21,7 @@ const questionRow = ({ evidence, distractorNotes, ...q }: Analysis["quizQuestion
 
 /**
  * The old path: all or nothing, and every sentence row is replaced, so its ID changes. Still used
- * by `/api/analyze` with `link-lesson` on `legacy`, reading generation, MCP and the seed.
+ * by reading generation, MCP and the seed.
  */
 export async function saveAnalysis(id: string, input: unknown) {
   return db.$transaction(async (tx) => {

@@ -2,10 +2,8 @@ import { mkdirSync } from "node:fs";
 import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 
-// Chunk 7.3: what changes on screen with link-lesson on v2. Run once with the flag as it is and
-// once with FRENCHPREP_ENGINE_LINK_LESSON=legacy. Screenshots only when FRENCHPREP_LINK_SHOTS names a folder.
+// Chunk 7.3: what changes on screen with link questions. Screenshots only when FRENCHPREP_LINK_SHOTS names a folder.
 
-const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON !== "legacy";
 const shots = process.env.FRENCHPREP_LINK_SHOTS;
 const NOTE = "Ce document est trop court pour des questions de compréhension.";
 
@@ -43,15 +41,15 @@ async function openOptions(page: import("@playwright/test").Page) {
   }).toPass({ timeout: 30000 });
   await page.getByRole("button", { name: /^TCF Canada/ }).click();
   await page.getByRole("button", { name: /^Votre document/ }).click();
-  await page.getByLabel(v2 ? "Lien, texte ou fichier" : "Lien ou texte").fill(TEXT);
+  await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(page.locator("[data-question] h3").last()).toHaveText("Combien de questions ?");
 }
 
-test("the questions choice is there on legacy, and gone on v2, with its depth setting kept", async ({ page }) => {
+test("the questions choice is gone, with its depth setting kept", async ({ page }) => {
   await openOptions(page);
-  await expect(page.getByLabel(/Analyse et quiz complets/)).toHaveCount(v2 ? 0 : 1);
+  await expect(page.getByLabel(/Analyse et quiz complets/)).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Profondeur du quiz" })).toBeVisible();
 });
 
@@ -64,8 +62,8 @@ test("the depth options: the whole surface, the keyboard, and an honest count", 
   const deep = option(/^Approfondie/);
   await expect(auto).toHaveAttribute("aria-pressed", "true");
   // A link lesson's count is a ceiling: a short source carries fewer questions.
-  await expect(quick).toContainText(v2 ? "jusqu’à 5 questions" : "5 questions");
-  await expect(deep).toContainText(v2 ? "jusqu’à 15 questions" : "15 questions");
+  await expect(quick).toContainText("jusqu’à 5 questions");
+  await expect(deep).toContainText("jusqu’à 15 questions");
   const [a, b] = [await auto.boundingBox(), await quick.boundingBox()];
   expect(a!.x + a!.width).toBeLessThan(b!.x);
   expect(await auto.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe("0px");
@@ -73,7 +71,7 @@ test("the depth options: the whole surface, the keyboard, and an honest count", 
   const box = (await quick.boundingBox())!;
   await page.mouse.click(box.x + 3, box.y + box.height / 2);
   const recap = page.getByRole("list", { name: "Résumé de vos choix" });
-  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText(v2 ? "Jusqu’à 5 questions" : "5 questions");
+  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText("Jusqu’à 5 questions");
   // Keyboard: back with the pencil, Tab reaches the next option, Enter chooses it.
   await page.getByRole("button", { name: "Modifier : Quiz", exact: true }).click();
   await expect(quick).toHaveAttribute("aria-pressed", "true");
@@ -81,10 +79,10 @@ test("the depth options: the whole surface, the keyboard, and an honest count", 
   await page.keyboard.press("Tab");
   await expect(deep).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText(v2 ? "Jusqu’à 15 questions" : "15 questions");
+  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText("Jusqu’à 15 questions");
 });
 
-test("a saved choice not to have questions can't skip them on v2", async ({ page }) => {
+test("a saved choice not to have questions can't skip them", async ({ page }) => {
   // The choice is saved with a planned lesson's draft, which is where it could skip them unseen.
   await page.addInitScript((TEXT) =>
     localStorage.setItem(
@@ -106,7 +104,7 @@ test("a saved choice not to have questions can't skip them on v2", async ({ page
     await page.getByRole("button", { name: "Continuer", exact: true }).click();
     await page.waitForTimeout(450);
   }
-  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText(v2 ? "Adaptées au document" : "Sans quiz");
+  await expect(recap.locator("li").filter({ hasText: "Quiz" })).toContainText("Adaptées au document");
 });
 
 test("a short source's lesson says why it has no questions", async ({ page }) => {
@@ -121,9 +119,8 @@ test("while the rest is missing, the note names only the rest and says why there
   const id = await shortLesson("partial", [{ part: "questions", status: "too_short" }, { part: "translations", status: "done" }, { part: "vocabulary", status: "done" }, { part: "connectors", status: "failed" }]);
   await page.goto(`/study/${id}?mode=reading`);
   await expect(page.getByText(NOTE)).toBeVisible();
-  // On v2 the card that offers a retry says what is missing instead.
-  if (v2) await expect(page.getByRole("button", { name: "Réessayer : Connecteurs" })).toBeVisible();
-  else await expect(page.getByText("Les connecteurs ne sont pas encore disponibles ; le reste peut déjà être étudié.")).toBeVisible();
+  // The card that offers a retry says what is missing.
+  await expect(page.getByRole("button", { name: "Réessayer : Connecteurs" })).toBeVisible();
 });
 
 test("a longer finished lesson shows no such note", async ({ page }) => {

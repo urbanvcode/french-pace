@@ -8,7 +8,6 @@ import { db } from "../src/lib/db";
 import { POST } from "../src/app/api/ingest/route";
 import { compileGenerationRecipe, readGenerationResult } from "../src/lib/generation/engine";
 import { LINK_SOURCE_RECIPE, createLinkSourceRecipe, linkSourceInputSchema } from "../src/lib/generation/recipes/link-source";
-import { engineFor } from "../src/lib/generation/flags";
 import { changeGenerationJob, enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { FETCH_FAILED_MESSAGE } from "../src/lib/http";
@@ -521,30 +520,9 @@ const ingest = (body: unknown) =>
   POST(new Request("http://localhost/api/ingest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
 const lessonOf = async (id: string) =>
   db.lesson.findUniqueOrThrow({ where: { id }, include: { sentences: { orderBy: { orderIndex: "asc" } } } });
-/** A lesson without what differs between two runs. */
-const shape = (lesson: Awaited<ReturnType<typeof lessonOf>>) => ({
-  ...Object.fromEntries(
-    Object.entries(lesson).filter(([key]) => !["id", "createdAt", "updatedAt", "sentences"].includes(key) && !(lesson[key as keyof typeof lesson] instanceof Date)),
-  ),
-  sentences: lesson.sentences.map(({ id: _id, lessonId: _lessonId, ...rest }) => rest),
-});
-const withEngine = async <T,>(value: "legacy" | "v2", run: () => Promise<T>) => {
-  const before = process.env.FRENCHPREP_ENGINE_LINK_LESSON;
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = value;
-  try {
-    return await run();
-  } finally {
-    if (before === undefined) delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
-    else process.env.FRENCHPREP_ENGINE_LINK_LESSON = before;
-  }
-};
 const jobCount = () => db.generationJob.count({ where: { recipe: LINK_SOURCE_RECIPE } });
 
-test("the link-lesson recipe fetches in a job by default", () => {
-  assert.equal(engineFor("link-lesson", {}), "v2");
-});
-
-test("pasted text and RFI make the same lesson on the old path and in a job; only the job path creates a job row", async (t) => {
+test("RFI and website links are fetched in one job each and make a lesson; pasted text never needs a job", async (t) => {
   t.mock.method(dnsPromises, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
   const body = (extra: object) => ({ level: "B2", skill: "listening", exam: "tef", ...extra });
   const cases = [
@@ -552,36 +530,28 @@ test("pasted text and RFI make the same lesson on the old path and in a job; onl
     body({ type: "website", url: ARTICLE_URL, skill: "reading", exam: "tcf" }),
   ];
   for (const request of cases) {
-    const legacyBefore = await jobCount();
-    const old = await withPages(pages(), () => withEngine("legacy", () => ingest(request)));
-    const oldBody = await old.json();
-    assert.equal(old.status, 200, JSON.stringify(oldBody));
-    assert.equal(await jobCount(), legacyBefore, "the old path creates no job");
-    const next = await withPages(pages(), () => withEngine("v2", () => ingest(request)));
+    const before = await jobCount();
+    const next = await withPages(pages(), () => ingest(request));
     const nextBody = await next.json();
     assert.equal(next.status, 200, JSON.stringify(nextBody));
-    assert.equal(await jobCount(), legacyBefore + 1, "the new path fetches in one job");
-    assert.deepEqual(shape(await lessonOf(nextBody.id)), shape(await lessonOf(oldBody.id)));
+    assert.equal(await jobCount(), before + 1, "a link is fetched in one job");
+    assert.ok((await lessonOf(nextBody.id)).sentences.length > 0);
   }
   // Text is never fetched, so it never needs a job.
   const before = await jobCount();
-  const text = await withEngine("v2", () => ingest({ type: "text", title: "Mon texte", rawText: "Un.\n\nDeux.", level: "A2", skill: "reading" }));
+  const text = await ingest({ type: "text", title: "Mon texte", rawText: "Un.\n\nDeux.", level: "A2", skill: "reading" });
   assert.equal(text.status, 200);
   assert.equal(await jobCount(), before);
   assert.deepEqual((await lessonOf((await text.json()).id)).sentences.map((s) => s.frenchText), ["Un.", "Deux."]);
 });
 
-test("a YouTube link becomes timed sentences in a job on the new path and inline on the old, with the same lesson", async () => {
+test("a YouTube link becomes timed sentences in a job", async () => {
   const fake = fakeYtDlp();
   useYtDlpRunner(fake.runner);
   try {
     const request = { type: "youtube", url: YOUTUBE_URL, level: "B1", skill: "listening" };
     const before = await jobCount();
-    const old = await withEngine("legacy", () => ingest(request));
-    const oldBody = await old.json();
-    assert.equal(old.status, 200, JSON.stringify(oldBody));
-    assert.equal(await jobCount(), before);
-    const next = await withEngine("v2", () => ingest(request));
+    const next = await ingest(request);
     const nextBody = await next.json();
     assert.equal(next.status, 200, JSON.stringify(nextBody));
     assert.equal(await jobCount(), before + 1);
@@ -590,28 +560,24 @@ test("a YouTube link becomes timed sentences in a job on the new path and inline
     assert.equal(lesson.timingSource, "captions");
     assert.equal(lesson.sentences[0].startTimeMs, 0);
     assert.equal(lesson.rawText, lesson.sentences.map((s) => s.frenchText).join(" "));
-    const old2 = await lessonOf(oldBody.id);
-    const strip = (l: typeof lesson) => ({ ...shape(l), audioUrl: undefined });
-    assert.deepEqual(strip(lesson), strip(old2));
   } finally {
     useYtDlpRunner(null);
   }
 });
 
-test("errors reach the learner in the same words from both paths", async () => {
+test("errors reach the learner in plain words", async () => {
   const cases = [
     [{ type: "text", title: "x", rawText: "  " }, "Paste a French text to continue."],
     [{ type: "rfi", url: "https://example.com/x" }, "Use an HTTPS RFI article or rfi.my link."],
     [{ type: "youtube", url: "https://example.com/x" }, "Enter a valid YouTube video link."],
     [{ type: "youtube", url: "http://www.youtube.com/watch?v=abcdefghijk" }, "Use an HTTPS YouTube link."],
   ] as const;
-  for (const engine of ["legacy", "v2"] as const)
-    for (const [request, message] of cases) {
-      const response = await withEngine(engine, () => ingest(request));
-      const body = await response.json();
-      assert.equal(response.status, 400);
-      assert.equal(body.error, message, engine);
-    }
+  for (const [request, message] of cases) {
+    const response = await ingest(request);
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.error, message);
+  }
 });
 
 after(async () => {

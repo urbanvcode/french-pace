@@ -145,7 +145,7 @@ function useThemes(open: boolean, draft: Draft, provider: string): ThemeState & 
   }
 }
 
-export default function LessonCreator({ questionsAlways = false }: { questionsAlways?: boolean }) {
+export default function LessonCreator() {
   const router = useRouter();
   const { provider, ready } = useAIProvider();
   const [open, setOpen] = useState(false);
@@ -169,8 +169,8 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
   const moved = useRef(false);
   const themes = useThemes(open, draft, provider);
 
-  // With link-lesson on v2 a document goes through the one field and the lesson opens at once.
-  const oneAction = questionsAlways && provider !== "manual" && (draft.skill === "listening" || draft.skill === "reading");
+  // A document goes through the one field and the lesson opens at once.
+  const oneAction = provider !== "manual" && (draft.skill === "listening" || draft.skill === "reading");
   const oneField = oneAction && draft.source !== "ai";
 
   const set = useCallback((patch: Partial<Draft>) => setDraft((previous) => ({ ...previous, ...patch })), []);
@@ -222,7 +222,6 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
     file,
     setFile,
     oneField,
-    questionsAlways,
     fromPlanner: !!plannerActivity,
     themes,
     busy: false,
@@ -324,8 +323,8 @@ export default function LessonCreator({ questionsAlways = false }: { questionsAl
           const old = JSON.parse(localStorage.getItem(plannerKey(identity.scheduleId, identity.activityId)) || "null");
           if (typeof old?.savedLessonId === "string") setSavedLessonId(old.savedLessonId);
         } catch {}
-      // With link-lesson on v2 a lesson always gets its questions, whatever an old draft saved.
-      if (questionsAlways) next = { ...next, quiz: true };
+      // A lesson always gets its questions, whatever an old draft saved.
+      next = { ...next, quiz: true };
       setPlannerIdentity(identity);
       setPlannerActivity(detail.origin === "planner" ? detail.activityTitle || detail.theme || "Activité de votre programme" : "");
       setDraft(next);

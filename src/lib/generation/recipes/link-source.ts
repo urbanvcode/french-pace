@@ -9,8 +9,7 @@ import type { GenerationRecipe } from "../engine/recipe";
  * yt-dlp and FFmpeg) runs in a job, where it can be stopped and retried, and not inside a
  * request. Later parts (questions, sentences, translations) read its result.
  *
- * Not on the API allowlist. `/api/ingest` starts it for a link and waits, unless `link-lesson` is
- * set back to `legacy` in `flags.ts` or by `FRENCHPREP_ENGINE_LINK_LESSON`.
+ * Not on the API allowlist. `/api/ingest` starts it for a link and waits.
  */
 export const LINK_SOURCE_RECIPE = "link-source";
 

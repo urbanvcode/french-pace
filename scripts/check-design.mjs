@@ -219,7 +219,6 @@ function selfTest() {
   check('colour-literal', 'src/app/globals.css', '.skill-reading { color: #398676; }', 0);
   check('colour-literal', 'src/components/Other.module.css', '.skill-reading { color: #398676; }', 1);
   check('inline-colour', 'src/components/quiz/PronunciationLab.tsx', 'const a = <i style={{ color: "#16a34a" }} />;', 1);
-  check('inline-colour', 'src/components/speaking/PronunciationLab.tsx', '<i style={{ width: 10, height: 10, borderRadius: 2, background: "#dcfce7", display: "inline-block" }} /> Correct ({result.wordsCorrect})', 0);
 
   // 2. Tailwind palette classes.
   // Assembled at run time: Tailwind scans this file, and a literal class name here would generate real CSS.

@@ -164,119 +164,12 @@
   flex-shrink: 0;
   color: var(--workshop-colour);
 }
-/* The page: the text and, docked at its foot, the accent keys as its toolbar (12.5 rethink). */
-.paper {
-  margin: 0 var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface-card);
-  transition:
-    border-color var(--motion-base),
-    box-shadow var(--motion-base);
-}
-.paper:hover {
-  border-color: var(--line-strong);
-}
-.paper:focus-within {
-  border-color: var(--workshop-colour);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--workshop-colour) 18%, transparent);
-}
-.editorLabel {
-  display: block;
-}
-.editor {
-  display: block;
-  width: 100%;
-  min-height: 420px;
-  padding: var(--space-5);
-  border: 0;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--type-lg);
-  line-height: 1.8;
-  resize: vertical;
-}
-.editor::placeholder {
-  color: var(--ink-muted);
-}
-.editor:focus-visible {
-  outline: none;
-}
-.editor:disabled {
-  color: var(--ink-muted);
-  cursor: progress;
-}
-.accents {
-  padding: var(--space-2);
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-  background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface-card));
-}
-
-/* Under the text: the connectors found so far, then one bar with the length ring and the draft's
-   tools. Each connector arrives with motion-mark as it's written (12.5 rethink). */
-.connectorLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5) 0;
-}
-.connectorLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.connectorLabel svg {
-  color: var(--workshop-colour);
-}
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: var(--space-4) var(--space-5) 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-.length {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.lengthWords {
-  font-size: var(--type-sm);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.lengthText {
-  display: grid;
-}
-.lengthText strong {
-  font-variant-numeric: tabular-nums;
-}
-.length[data-out] .lengthText > :last-child {
-  color: var(--state-warn-ink);
-}
-.barTools {
-  align-items: center;
-}
-.barTools > .saved {
-  padding: 0 var(--space-3);
-}
 .drafts {
   display: grid;
   gap: var(--space-2);
   min-width: 260px;
 }
 /* Folds: connectors, earlier drafts, a new evaluation. Each row says what it holds. */
-.folds {
-  display: grid;
-  margin: var(--space-3) var(--space-5) 0;
-}
 .fold {
   border-bottom: 1px solid var(--line);
 }
@@ -304,18 +197,6 @@
   outline: 2px solid var(--ink-muted);
   outline-offset: -2px;
 }
-.foldCount {
-  min-width: 22px;
-  padding: 0 var(--space-2);
-  border-radius: var(--r-pill);
-  background: var(--surface-soft);
-  color: var(--ink);
-  font-size: var(--type-xs);
-  font-weight: 600;
-  line-height: 22px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
 .foldArrow {
   margin-left: auto;
   flex-shrink: 0;
@@ -331,20 +212,6 @@
   justify-items: start;
   margin: 0;
   padding: 0 var(--space-1) var(--space-4);
-}
-.connectors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.connectors li {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--workshop-colour) 10%, var(--surface-card));
-  color: var(--ink);
 }
 .snapshots {
   display: grid;
@@ -592,15 +459,6 @@
   text-decoration-color: var(--state-incorrect);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @media (max-width: 1099px) {
   .workbench {
     grid-template-columns: minmax(0, 1fr);
@@ -610,9 +468,6 @@
   }
   .single {
     grid-template-areas: "write";
-  }
-  .editor {
-    min-height: 360px;
   }
 }
 @media (max-width: 600px) {
@@ -626,26 +481,8 @@
   .submit {
     padding-inline: var(--space-4);
   }
-  .previous,
-  .folds {
+  .previous {
     margin-inline: var(--space-4);
-  }
-  .connectorLine {
-    padding-inline: var(--space-4);
-  }
-  .paper {
-    margin-inline: var(--space-4);
-  }
-  .bar {
-    margin-inline: var(--space-4);
-  }
-  .savedText {
-    display: none;
-  }
-  .editor {
-    min-height: 300px;
-    padding: var(--space-4);
-    font-size: var(--type-base);
   }
   .history {
     padding: var(--space-4);
@@ -660,9 +497,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .foldArrow,
-  .attemptArrow,
-  .attempt,
-  .paper {
+.attemptArrow,
+.attempt {
     transition: none;
   }
 }

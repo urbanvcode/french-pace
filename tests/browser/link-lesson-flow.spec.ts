@@ -5,11 +5,10 @@ import { db } from "../../src/lib/db";
 import { saveAnalysis } from "../../src/lib/lessons";
 import { sampleAnalysis, sampleText } from "../../src/lib/sample";
 
-// Chunk 7.6: one field, a lesson that opens at once and fills in place. Run once with the flag as
-// it is (v2), with FRENCHPREP_LESSON_BUILD_HOLD_MS, and once with FRENCHPREP_ENGINE_LINK_LESSON=legacy
-// (the test hold keeps a lesson visibly filling in). Shots only when FRENCHPREP_BUILD_SHOTS names a folder.
+// Chunk 7.6: one field, a lesson that opens at once and fills in place. Run with
+// FRENCHPREP_LESSON_BUILD_HOLD_MS (the test hold keeps a lesson visibly filling in).
+// Shots only when FRENCHPREP_BUILD_SHOTS names a folder.
 
-const v2 = process.env.FRENCHPREP_ENGINE_LINK_LESSON !== "legacy";
 const shots = process.env.FRENCHPREP_BUILD_SHOTS;
 const ids: string[] = [];
 test.afterAll(async () => {
@@ -61,22 +60,7 @@ async function savedLesson(status: string, parts: { part: string; status: string
 const lessonIdFromUrl = (url: string) => url.match(/\/study\/([^?/]+)/)![1];
 const done = (...names: string[]) => names.map((part) => ({ part, status: "done" }));
 
-test("the older steps stay as they are while the flag is on legacy", async ({ page }) => {
-  test.skip(v2, "Legacy only.");
-  // On legacy a document's quiz stays optional: its switch is on the quiz question.
-  await toTheField(page);
-  await page.getByLabel("Lien ou texte").fill(TEXT);
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await page.getByRole("button", { name: "Continuer", exact: true }).click();
-  await expect(page.getByText("Analyse et quiz complets")).toBeVisible();
-  const id = await savedLesson("pending");
-  await page.goto(`/study/${id}?mode=reading`);
-  await expect(page.getByText("MAKE THIS LESSON YOURS")).toBeVisible();
-  await expect(page.getByTestId("lesson-build")).toHaveCount(0);
-});
-
 test("one field takes a link, a text or a file, and says what it understood", async ({ page }) => {
-  test.skip(!v2, "v2 only.");
   await toTheField(page);
   const field = page.getByLabel("Lien, texte ou fichier");
   await expect(page.getByText("Collez un lien ou un texte, ou joignez un fichier audio.")).toBeVisible();
@@ -96,7 +80,6 @@ test("one field takes a link, a text or a file, and says what it understood", as
 });
 
 test("a file turns the field into its transcript, and never promises one that can't be made", async ({ page }) => {
-  test.skip(!v2, "v2 only.");
   await toTheField(page, "listening");
   // A text typed first is kept: it becomes the file's transcript.
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
@@ -114,7 +97,6 @@ test("a file turns the field into its transcript, and never promises one that ca
 });
 
 test("one action opens the lesson at once, with its text and the rest filling in", async ({ page }) => {
-  test.skip(!v2, "v2 only.");
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
   const started = Date.now();
@@ -140,7 +122,6 @@ test("one action opens the lesson at once, with its text and the rest filling in
 });
 
 test("a link that can't be read opens an empty lesson with a French sentence, and pasting the text finishes it", async ({ page }) => {
-  test.skip(!v2, "v2 only.");
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill("https://exemple.invalid/article-protege");
   await createNow(page);
@@ -162,7 +143,6 @@ test("a link that can't be read opens an empty lesson with a French sentence, an
 });
 
 test("a part that can't be made leaves the others, offers its own retry, and a retry touches only that part", async ({ page }) => {
-  test.skip(!v2, "v2 only.");
   // No connection works in tests, so the parts fail on their own, which is the case to see.
   const id = await savedLesson("partial", done("translations", "vocabulary"));
   await db.lessonPart.createMany({ data: [{ lessonId: id, part: "questions", status: "failed" }, { lessonId: id, part: "connectors", status: "failed" }] });
@@ -184,7 +164,7 @@ test("a part that can't be made leaves the others, offers its own retry, and a r
 });
 
 test("stop works, and what is on screen after it is what is really left", async ({ page }) => {
-  test.skip(!v2 || !process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS, "v2 with the test hold only.");
+  test.skip(!process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS, "Needs the test hold.");
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
   await createNow(page);
@@ -197,7 +177,7 @@ test("stop works, and what is on screen after it is what is really left", async 
 });
 
 test("leaving the page and coming back shows the live state", async ({ page }) => {
-  test.skip(!v2 || !process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS, "v2 with the test hold only.");
+  test.skip(!process.env.FRENCHPREP_LESSON_BUILD_HOLD_MS, "Needs the test hold.");
   await toTheField(page);
   await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
   await createNow(page);
@@ -221,7 +201,6 @@ test("saved lessons open and read the same, with no card and no English panel", 
 });
 
 test("a lesson made the old way and waiting gets the new card instead of the English panel", async ({ page }) => {
-  test.skip(!v2, "v2 only.");
   const id = await savedLesson("pending");
   await page.goto(`/study/${id}?mode=reading`);
   await expect(page.getByText("MAKE THIS LESSON YOURS")).toHaveCount(0);
@@ -230,7 +209,6 @@ test("a lesson made the old way and waiting gets the new card instead of the Eng
 });
 
 test("what the learner reads has no technical word", async ({ page }) => {
-  test.skip(!v2, "v2 only.");
   const id = await savedLesson("partial", done("translations"));
   await page.goto(`/study/${id}?mode=reading`);
   await expect(page.locator("[data-partial-state]")).toBeVisible();
@@ -264,7 +242,7 @@ test("shots for review", async ({ page }) => {
       await toTheField(page);
       await settle();
       await page.screenshot({ path: name("creator-empty") });
-      await page.getByLabel(v2 ? "Lien, texte ou fichier" : "Lien ou texte").first().fill("https://www.rfi.fr/fr/france/20260101-un-titre");
+      await page.getByLabel("Lien, texte ou fichier").first().fill("https://www.rfi.fr/fr/france/20260101-un-titre");
       await settle();
       await page.screenshot({ path: name("creator-link") });
       // The lessons.
@@ -272,7 +250,7 @@ test("shots for review", async ({ page }) => {
         await page.goto(`/study/${id}?mode=reading`);
         await settle();
         await page.screenshot({ path: name(`lesson-${state}`) });
-        if (v2 && state === "partial") {
+        if (state === "partial") {
           // One part asked again: the progress comes back, and a stop returns to what was there.
           await page.getByRole("button", { name: "Réessayer : Connecteurs" }).click();
           await expect(page.getByTestId("lesson-build")).toBeVisible();
@@ -282,26 +260,24 @@ test("shots for review", async ({ page }) => {
           await expect(page.locator("[data-partial-state]")).toBeVisible({ timeout: 20000 });
         }
       }
-      if (v2) {
-        // Filling in place and an empty lesson, from a real start.
-        await toTheField(page);
-        await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
-        await createNow(page);
-        await page.waitForURL(/\/study\//, { timeout: 15000 });
-        ids.push(lessonIdFromUrl(page.url()));
-        await settle();
-        await page.screenshot({ path: name("lesson-filling") });
-        await toTheField(page);
-        await page.getByLabel("Lien, texte ou fichier").fill("https://exemple.invalid/article-protege");
-        await createNow(page);
-        await page.waitForURL(/\/study\//, { timeout: 15000 });
-        ids.push(lessonIdFromUrl(page.url()));
-        await settle();
-        await page.screenshot({ path: name("lesson-source-running") });
-        await expect(page.getByRole("heading", { name: "Cette leçon n’a pas encore de texte" })).toBeVisible({ timeout: 40000 });
-        await settle();
-        await page.screenshot({ path: name("lesson-empty") });
-      }
+      // Filling in place and an empty lesson, from a real start.
+      await toTheField(page);
+      await page.getByLabel("Lien, texte ou fichier").fill(TEXT);
+      await createNow(page);
+      await page.waitForURL(/\/study\//, { timeout: 15000 });
+      ids.push(lessonIdFromUrl(page.url()));
+      await settle();
+      await page.screenshot({ path: name("lesson-filling") });
+      await toTheField(page);
+      await page.getByLabel("Lien, texte ou fichier").fill("https://exemple.invalid/article-protege");
+      await createNow(page);
+      await page.waitForURL(/\/study\//, { timeout: 15000 });
+      ids.push(lessonIdFromUrl(page.url()));
+      await settle();
+      await page.screenshot({ path: name("lesson-source-running") });
+      await expect(page.getByRole("heading", { name: "Cette leçon n’a pas encore de texte" })).toBeVisible({ timeout: 40000 });
+      await settle();
+      await page.screenshot({ path: name("lesson-empty") });
     }
   }
 });

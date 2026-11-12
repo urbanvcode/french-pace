@@ -385,12 +385,6 @@ test("a review view exists for every format and the shell is untouched", () => {
     assert.match(index, new RegExp(`\\b${name}\\b`), `index exports ${name}`);
 });
 
-test("today's answer component keeps using the one tile restorer", () => {
-  const old = fs.readFileSync("src/components/InteractivePracticeAnswer.tsx", "utf8");
-  assert.doesNotMatch(old, /function restoreTiles/);
-  assert.match(old, /restoreTiles.*from "@\/components\/quiz-system\/formats"/);
-});
-
 test("a built sentence is read plainly: marks sit against the word before, the order is kept", () => {
   assert.equal(readableSentence("Le loyer se paie chaque mois ."), "Le loyer se paie chaque mois.");
   assert.equal(readableSentence("Bien qu'elle soit fatiguée , elle étudie ."), "Bien qu'elle soit fatiguée, elle étudie.");

@@ -228,7 +228,6 @@ test("new shared components and samples take type and corners from tokens", () =
     "src/components/quiz-system/QuizShell.module.css",
     "src/components/quiz-system/ChoiceQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
-    "src/components/reading/ReadingExamPlayer.module.css",
     "src/components/exams/ExamPlayer.module.css",
     "src/components/writing/WritingPaper.module.css",
     "src/app/design/exam-players/exam-players.module.css",
@@ -287,7 +286,6 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/exams/ExamPlayer.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
-    "src/components/reading/ReadingExamPlayer.module.css",
     // The tutor's word order and matching pairs, once right.
     "src/components/tutor/parts/parts.module.css",
     "src/components/ui/AnswerRow.module.css",
@@ -385,36 +383,38 @@ test("check-design ratchet on the real tree: over baseline fails, --update only 
     const { counts } = scanTree() as unknown as {
       counts: Record<string, Record<string, number>>;
     };
-    const fileWithButtons = Object.keys(counts["raw-button"])[0];
-    const count = counts["raw-button"][fileWithButtons];
+    // Any category that still counts a file (14.2 took raw-button to zero).
+    const rule = Object.keys(counts).find((name) => Object.values(counts[name]).some((n) => n > 0))!;
+    const fileWithButtons = Object.keys(counts[rule]).find((name) => counts[rule][name] > 0)!;
+    const count = counts[rule][fileWithButtons];
     fs.writeFileSync(file, JSON.stringify(counts));
     assert.equal(run().status, 0);
 
     // A count one below reality, and a file missing from the baseline, both fail.
     const lower = JSON.parse(JSON.stringify(counts));
-    lower["raw-button"][fileWithButtons] = count - 1;
+    lower[rule][fileWithButtons] = count - 1;
     fs.writeFileSync(file, JSON.stringify(lower));
     const failed = run();
     assert.equal(failed.status, 1);
     assert.ok(failed.stderr.includes(fileWithButtons));
     const missing = JSON.parse(JSON.stringify(counts));
-    delete missing["raw-button"][fileWithButtons];
+    delete missing[rule][fileWithButtons];
     fs.writeFileSync(file, JSON.stringify(missing));
     assert.equal(run().status, 1);
 
     // --update does not raise that count or admit the file.
     assert.equal(run("--update").status, 1);
     assert.equal(
-      JSON.parse(read(file))["raw-button"][fileWithButtons],
+      JSON.parse(read(file))[rule][fileWithButtons],
       undefined,
     );
 
     // --update lowers a count that is too generous.
     const generous = JSON.parse(JSON.stringify(counts));
-    generous["raw-button"][fileWithButtons] = count + 5;
+    generous[rule][fileWithButtons] = count + 5;
     fs.writeFileSync(file, JSON.stringify(generous));
     assert.equal(run("--update").status, 0);
-    assert.equal(JSON.parse(read(file))["raw-button"][fileWithButtons], count);
+    assert.equal(JSON.parse(read(file))[rule][fileWithButtons], count);
 
     assert.equal(run("--init").status, 1);
   } finally {

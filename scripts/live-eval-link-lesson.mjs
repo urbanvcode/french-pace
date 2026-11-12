@@ -45,7 +45,6 @@ const env = {
   FRENCHPREP_TEST_ROOT: root,
   FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll('\\', '/')}`,
   FRENCHPREP_EVAL_REPORT_DIR: path.join(work, 'reports'),
-  FRENCHPREP_ENGINE_LINK_LESSON: 'v2',
 };
 const child = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/live-eval-link-lesson.mts', ...args], { env, stdio: 'inherit' });
 process.exitCode = child.status ?? 1;

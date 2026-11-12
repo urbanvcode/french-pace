@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import { blueprint, validateUnit, type Config, type Plan } from "../src/lib/competency-exam";
 import { compileGenerationRecipe, readGenerationResult, validateRecipe, type GenerationRecipe } from "../src/lib/generation/engine";
-import { engineFlagName, engineFor } from "../src/lib/generation/flags";
 import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import {
@@ -24,10 +23,7 @@ import { createGenerationWorker } from "../src/lib/generation/runner/worker";
 import { closeExamEngine, examComprehensionOn, examListeningOn, useExamRecipe } from "../src/lib/server/exam-engine";
 import { POST as generateRoute } from "../src/app/api/exams/generate/route";
 
-const FLAG = engineFlagName("exam-listening");
 afterEach(() => {
-  delete process.env[FLAG];
-  delete process.env[engineFlagName("exam-comprehension")];
   resetCallLimits();
 });
 after(async () => {
@@ -121,15 +117,9 @@ async function runJob(t: { after(fn: () => Promise<void>): void }, recipe: Gener
   return (await readGenerationResult(id))!.value as ExamListeningResult;
 }
 
-test("exam listening has its own flag, on the engine by default (user, 2026-11-11), apart from reading's", () => {
-  assert.equal(engineFor("exam-listening", {}), "v2");
-  process.env[FLAG] = "legacy";
-  assert.equal(examListeningOn("codex-cli"), false);
-  process.env[engineFlagName("exam-comprehension")] = "v2";
-  assert.equal(examComprehensionOn("codex-cli"), true);
-  assert.equal(examListeningOn("codex-cli"), false, "moving reading leaves listening where it is");
-  process.env[FLAG] = "v2";
+test("exam listening is always on the engine, and manual or a pasted reply keeps the old code", () => {
   assert.equal(examListeningOn("codex-cli"), true);
+  assert.equal(examComprehensionOn("codex-cli"), true);
   assert.equal(examListeningOn("manual"), false);
   assert.equal(examListeningOn("codex-cli", "{}"), false);
 });
@@ -207,7 +197,6 @@ test("the review document shows each script with its questions", () => {
 const post = (body: unknown) => new Request("http://localhost/api/exams/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 test("/api/exams/generate for listening on the engine saves the units without audio, as the old path does before its audio step", async () => {
-  process.env[FLAG] = "v2";
   const c = config();
   const plan = blueprint(c);
   const fake = fakeProvider(plan, {
@@ -230,17 +219,7 @@ test("/api/exams/generate for listening on the engine saves the units without au
   assert.ok(units.every((unit) => !unit.audio && unit.questions.length === 1));
 });
 
-test("/api/exams/generate for listening on legacy makes no engine job", async () => {
-  process.env[FLAG] = "legacy";
-  const c = config();
-  const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
-  const start = (await (await generateRoute(post({ config: c, provider: "codex-cli" }))).json()) as { draftId: string };
-  const legacy = await generateRoute(post({ config: c, provider: "codex-cli", draftId: start.draftId, expectedUnits: 0 }));
-  assert.notEqual(legacy.status, 200);
-  assert.equal(await db.generationJob.count({ where: { owner: "exam-generators" } }), before);
-});
-
-test("/api/exams/from-source on the engine writes the extract's two questions and finishes the set; on legacy it makes no job", async () => {
+test("/api/exams/from-source on the engine writes the extract's two questions and finishes the set", async () => {
   const { POST: fromSource } = await import("../src/app/api/exams/from-source/route");
   const body = { url: "https://www.rfi.fr/fr/podcasts/x", start: 10, end: 70, exam: "tcf" as const, level: "B1" as const };
   const transcript = "Le maire annonce que la piscine rouvrira en mars. Les travaux ont coûté deux millions de dollars.";
@@ -259,12 +238,6 @@ test("/api/exams/from-source on the engine writes the extract's two questions an
     { ...questions(plan)[1], evidence: "deux millions de dollars" },
   ];
   const request = (draftId: string) => new Request("http://localhost/api/exams/from-source", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, provider: "codex-cli", draftId }) });
-  process.env[FLAG] = "legacy";
-  const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
-  const legacyDraft = await makeDraft();
-  assert.notEqual((await fromSource(request(legacyDraft.id))).status, 200);
-  assert.equal(await db.generationJob.count({ where: { owner: "exam-generators" } }), before);
-  process.env[FLAG] = "v2";
   const fake = fakeProvider([plan], { questions: () => JSON.stringify({ questions: two }) });
   useExamRecipe({ ...examListeningRecipe, provider: fake.provider });
   const draft = await makeDraft();
