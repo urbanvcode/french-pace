@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+2 — 2026-11-12 · Development
+
+## 14.2 Remove old code (changelog bullets, 12 Nov)
+
+Nothing a learner sees changes; these are for the development entry.
+
+- Removed 55 files that no screen, route or the server start reached any more (about 18,000 lines): the old answer components, the old exam library and history, the old lesson library, the old reading and writing generators, the pronunciation lab and its two routes, the guided speaking lesson, the old dashboard and vocabulary pieces and their unused style files.
+- Link lessons and the three exam generators now always run on the new engine: their switches back to the old path are gone, along with the old all-or-nothing link-lesson analysis. Pasting a manual reply still works as before.
+- Removed about 2,800 lines of unused lesson-library and writing-page rules from the stylesheets.
+- Old saved lessons, activity attempts, exam attempts and practice sessions still open: checked on a copy of the study data before and after, with the same counts.
+
 ## 1.7.18+1 — 2026-11-12 · Development
 
 - The selection toolbar now opens above or below the text you selected and no longer covers the selected line on a word card.
