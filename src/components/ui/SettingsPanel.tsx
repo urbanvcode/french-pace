@@ -1,8 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import ControlButton from "./ControlButton";
-import { InfoIcon, iconSize } from "./icons";
+import InfoTip from "./InfoTip";
 import Surface from "./Surface";
 import t from "./Type.module.css";
 import s from "./SettingsPanel.module.css";
@@ -100,9 +99,7 @@ export function SettingRow({
               )}
               {label}
               {info && (
-                <ControlButton variant="icon" tooltip={info} className={s.info}>
-                  <InfoIcon size={iconSize.sm} />
-                </ControlButton>
+                <InfoTip text={info} className={s.info} />
               )}
             </span>
           )}

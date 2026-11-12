@@ -92,8 +92,10 @@
 .rowIcon {
   color: var(--ink-muted);
 }
+/* The small info mark sits on the label's line, close to its last word, without growing the row. */
 .info {
-  margin-block: calc(var(--space-2) * -1);
+  margin-block: calc(var(--space-1) * -1);
+  margin-inline-start: calc(var(--space-1) * -1);
 }
 .control {
   display: flex;
