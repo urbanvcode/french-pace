@@ -152,5 +152,5 @@ test("the library says a partial lesson is ready in part", async ({ page }) => {
   await db.lesson.update({ where: { id }, data: { primarySkill: "reading", title: "Leçon en parties, bibliothèque" } });
   await saveAnalysisByParts(id, without("connectors"));
   await page.goto("/reading");
-  await expect(page.getByText("Prêt en partie").first()).toBeVisible();
+  await expect(page.getByText("Prête en partie").first()).toBeVisible();
 });
