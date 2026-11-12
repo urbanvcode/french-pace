@@ -96,7 +96,11 @@ export default function SelectionToolbar() {
           right - element.offsetWidth,
         ),
       );
-      const y = placement === "below" ? below : above;
+      // Always inside the visible screen: a side that fits is already inside, and a selection taller
+      // than the screen, or one that starts below it, leaves the bar over the selection, the only
+      // place left, instead of off screen.
+      const wanted = placement === "below" ? below : above;
+      const y = Math.max(top, Math.min(wanted, bottom - element.offsetHeight));
       element.style.left = `${x}px`;
       element.style.top = `${y}px`;
       element.style.setProperty(

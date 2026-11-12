@@ -541,6 +541,9 @@ test.describe("a format's rows", () => {
 test.describe("one height in a row", () => {
   for (const [name, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
     test.describe(name, () => {
+      // On a phone the capsule takes its own line inside the framed card, so a row may have no pill beside it
+      // to compare: any row that is there still has to match, which is the rule.
+      const rowsExpected = width < 500 ? 0 : 1;
       test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: "reduce" });
@@ -549,18 +552,18 @@ test.describe("one height in a row", () => {
       test("the shell's foot, in every state of its main action", async ({ page }) => {
         await open(page, "mode=practice-batch&n=2");
         await expect(page.locator('[data-quiz-primary="next"]')).toBeVisible();
-        await expectControlRowsMatch(page);
+        await expectControlRowsMatch(page, rowsExpected);
         await page.goto("/design/quiz?mode=practice-immediate&retry=1&n=2");
         // Not ready to check: the quiet form of the action.
         await expect(page.locator('[data-quiz-primary="check"]')).toBeVisible();
-        await expectControlRowsMatch(page);
+        await expectControlRowsMatch(page, rowsExpected);
         await page.getByRole("radio").nth(0).click();
-        await expectControlRowsMatch(page);
+        await expectControlRowsMatch(page, rowsExpected);
         await page.locator('[data-quiz-primary="check"]').click();
         const again = page.getByRole("button", { name: "Réessayer" });
         await expect(again).toBeVisible();
         // A phone wraps this foot, so the capsule may have its row to itself; the pills still match it.
-        await expectControlRowsMatch(page, width < 500 ? 0 : 1);
+        await expectControlRowsMatch(page, rowsExpected);
         expect((await again.boundingBox())!.height).toBeCloseTo(46, 0);
       });
 
@@ -576,7 +579,7 @@ test.describe("one height in a row", () => {
         for (const box of boxes) expect(box!.height).toBeCloseTo(46, 0);
         await page.locator("[data-results-open]").click();
         await expect(page.locator("[data-quiz-back-to-results]")).toBeVisible();
-        await expectControlRowsMatch(page);
+        await expectControlRowsMatch(page, rowsExpected);
       });
     });
   }

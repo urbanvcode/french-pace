@@ -520,7 +520,8 @@ test.describe("Essentials", () => {
     for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(size);
       await expect(shell(page)).toBeVisible();
-      await expectControlRowsMatch(page);
+      // On a phone the capsule takes its own line in the framed card: a row with no pill beside it may be absent.
+      await expectControlRowsMatch(page, size.width < 500 ? 0 : 1);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
   });

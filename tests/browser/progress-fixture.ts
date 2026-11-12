@@ -1,4 +1,26 @@
+import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { db } from "../../src/lib/db";
+import { isolatedTestEnvironment } from "../../scripts/test-environment.mjs";
+
+/**
+ * `clearProgress` empties every saved word, and the vocabulary and word-card specs that run after
+ * it read the seeded ones (être, aller…). A spec that clears gives them back when it is done.
+ */
+export function restoreSeededVocabulary() {
+  const seed = JSON.parse(fs.readFileSync("tests/fixtures/browser-seed.json", "utf8")) as Record<string, Record<string, unknown>[]>;
+  const server = new DatabaseSync(isolatedTestEnvironment().database, { enableForeignKeyConstraints: false });
+  try {
+    for (const row of seed.VocabularyItem ?? []) {
+      const columns = Object.keys(row);
+      server
+        .prepare(`INSERT OR IGNORE INTO "VocabularyItem" (${columns.map((c) => `"${c}"`).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`)
+        .run(...(Object.values(row) as never[]));
+    }
+  } finally {
+    server.close();
+  }
+}
 
 /**
  * « Mes progrès » data for browser checks (12.14): finished sessions spread over the last weeks in

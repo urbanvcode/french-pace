@@ -58,7 +58,7 @@ test("the frost slider drives --frost live, saves, and survives a reload", async
 test("changing the theme or accent keeps the frost value", async ({ page }) => {
   await openSettings(page, { theme: "light", accent: "green", frost: 0.25 });
   await expect.poll(() => frostOnRoot(page)).toBe("0.25");
-  await page.getByRole("button", { name: /Sombre/ }).click();
+  await page.getByRole("tab", { name: /Sombre/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await stored(page)).toMatchObject({ theme: "dark", frost: 0.25 });
   await expect.poll(() => frostOnRoot(page)).toBe("0.25");
@@ -159,7 +159,10 @@ test("shared controls work from the keyboard and from their whole surface", asyn
   // A click on the label text flips the switch.
   const toggle = page.getByRole("switch", { name: /Lecture automatique/ });
   await expect(toggle).not.toBeChecked();
-  await page.getByText("Lecture automatique").click();
+  // The switch's checkbox covers the whole label (12.10): a click on the text lands on it.
+  await page.getByText("Lecture automatique").scrollIntoViewIfNeeded();
+  const label = (await page.getByText("Lecture automatique").boundingBox())!;
+  await page.mouse.click(label.x + label.width / 2, label.y + label.height / 2);
   await expect(toggle).toBeChecked();
   await toggle.focus();
   await page.keyboard.press("Space");

@@ -506,6 +506,7 @@ export default function ListeningExamPlayer({
       onViewChange={onView}
       tools={timer}
       finishTool
+      frame={false}
       pace={{
         hold: phase === "ready" || phase === "audio",
         forwardOnly: true,

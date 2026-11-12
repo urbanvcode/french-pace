@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./fixtures";
-import { clearActivities, prepare, seedActivities, settle } from "./activites-fixture";
+import { clearActivities, manyCounts, prepare, seedActivities, settle } from "./activites-fixture";
 import { measureTextContrast } from "./text-contrast";
 import { expectConformance } from "./design-conformance";
 
@@ -229,7 +229,7 @@ test("the filters are shared controls in one glass panel, with no native input",
   await expect(list.getByRole("tab", { name: "Activités d’aujourd’hui" })).toHaveAttribute("aria-selected", "true");
   await list.getByRole("tab", { name: "À venir", exact: true }).click();
   await expect(list.getByRole("tab", { name: "À venir", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(list.getByRole("status")).toContainText("36 / 75 activités");
+  await expect(list.getByRole("status")).toContainText(`${manyCounts().upcoming} / ${manyCounts().total} activités`);
   await list.getByRole("button", { name: "Grammaire", exact: true }).click();
   await expect(list.getByText("À venir · Grammaire")).toBeVisible();
   await list.getByRole("button", { name: "Filtres détaillés" }).click();

@@ -28,6 +28,24 @@ function activity(index: number, n: number, checked: boolean) {
   return { ...item, id: `af-${index}-${n}`, cefrLevel: (index + n) % 4 === 0 ? "B2" : "B1", checked, ...(checked ? { checkedAt: new Date(Date.now() - 3600_000).toISOString() } : {}) };
 }
 
+/**
+ * How many activities the "many" programme holds: all of them, and the ones still to come. Sundays
+ * are rest days, so these depend on the day the suite runs; a spec asks here instead of hard-coding.
+ */
+export function manyCounts() {
+  const start = addDays(today, -10);
+  let total = 2; // the two on-demand ones
+  let upcoming = 0;
+  for (let index = 0; index < 21; index++) {
+    const dateKey = addDays(start, index);
+    if (weekday(dateKey) > 6) continue;
+    const count = dateKey === today ? 5 : 4;
+    total += count;
+    if (dateKey > today) upcoming += count;
+  }
+  return { total, upcoming };
+}
+
 export async function clearActivities() {
   await db.studySchedule.deleteMany({ where: { OR: [{ id: SCHEDULE }, { id: ON_DEMAND }] } });
 }

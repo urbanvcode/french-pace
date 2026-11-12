@@ -451,6 +451,7 @@ export default function ReadingExamPlayer({
           )
         }
         finishTool
+        frame={false}
         renderQuestion={(context) => {
           const unit = unitOf(context.question.id);
           const question = unit.questions.find((q) => q.id === context.question.id)!;

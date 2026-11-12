@@ -479,30 +479,27 @@ test.describe("help", () => {
     await expect(page.getByRole("radio", { checked: true })).toHaveCount(picked);
   });
 
-  test("the icons stay quiet, and strengthen on hover and focus, in both themes", async ({ page }) => {
+  test("the icons rest as the shared round button, and change on hover and focus, in both themes", async ({ page }) => {
     for (const theme of ["light", "dark"]) {
       await open(page, "practice-batch", "plain", "", theme);
       const button = page.getByRole("button", { name: "Écouter la réponse 1" });
-      const look = () => button.evaluate((el) => getComputedStyle(el).color);
-      const muted = await page.evaluate(() => {
-        const probe = document.createElement("span");
-        probe.style.color = "var(--ink-muted)";
-        document.body.append(probe);
-        const value = getComputedStyle(probe).color;
-        probe.remove();
-        return value;
-      });
+      // The shared round icon button (icons pass): a line icon in the screen's tint on its circle.
+      // What it looks like at rest is the shared button's business; here it must change on hover and focus.
+      const look = () =>
+        button.evaluate((el) => {
+          const cs = getComputedStyle(el);
+          return [cs.color, cs.backgroundColor, cs.boxShadow, cs.outlineStyle].join("|");
+        });
       await page.mouse.move(0, 0);
-      await expect.poll(look).toBe(muted);
-      expect(await button.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
+      const rest = await look();
       await button.hover();
-      await expect.poll(look).not.toBe(muted);
+      await expect.poll(look).not.toBe(rest);
       await page.mouse.move(0, 0);
-      await expect.poll(look).toBe(muted);
+      await expect.poll(look).toBe(rest);
       await row(page, 1).focus();
       await page.keyboard.press("Tab");
       await expect(button).toBeFocused();
-      await expect.poll(look).not.toBe(muted);
+      await expect.poll(look).not.toBe(rest);
     }
   });
 

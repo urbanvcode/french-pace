@@ -333,7 +333,7 @@ export default function LibraryList({
               size={iconSize.sm}
               aria-hidden="true"
               className={s.shelfIcon}
-              data-shelf={id}
+              data-library-shelf={id}
             />
             {shelfLabels[id].short}
           </span>
@@ -403,7 +403,7 @@ export default function LibraryList({
                   size={iconSize.md}
                   aria-hidden="true"
                   className={s.shelfIcon}
-                  data-shelf={id}
+                  data-library-shelf={id}
                 />
               ),
               count: counts.get(id) ?? 0,
@@ -608,7 +608,7 @@ export default function LibraryList({
             })
           }
           rowData={(item) => ({
-            "data-shelf": shelfOf(item),
+            "data-library-shelf": shelfOf(item),
             "data-chosen": selected.includes(libraryKeyOf(item))
               ? "true"
               : undefined,

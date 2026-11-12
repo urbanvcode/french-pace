@@ -114,6 +114,8 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   finishTool?: boolean;
   /** Something the screen draws above the question, inside the attempt, such as a listening stage. */
   stage?: ReactNode;
+  /** False when `renderQuestion` draws the card itself (an exam's sheet): the shell stays flat, never a card in a card. */
+  frame?: boolean;
 };
 
 const verdictBadge: Record<QuizVerdict, { tone: "correct" | "partial" | "incorrect"; icon: ReactNode; word: string }> = {
@@ -289,7 +291,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
 
   const rootProps = {
     ref: root,
-    className: onCard ? s.shell : `${s.shell} ${s.framed} material-panel`,
+    className: onCard || props.frame === false ? s.shell : `${s.shell} ${s.framed} material-panel`,
     "aria-label": props.label,
     "data-quiz-mode": mode,
     "data-quiz-phase": state.phase,
@@ -323,9 +325,11 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         <Message role="status">Ce quiz ne contient encore aucune question.</Message>
       </section>
     );
+  // The results bring their own panels (score, answers, next attempt): framing them as well would
+  // make a card in a card, so a finished quiz is flat like one already on a card.
   if (state.phase === "finished")
     return (
-      <section {...rootProps}>
+      <section {...rootProps} className={s.shell}>
         <div ref={resultsBox} tabIndex={-1} className={`${s.focusTarget} motion-enter`} data-quiz-results>
           {props.renderResults({
             result: state.result as R,

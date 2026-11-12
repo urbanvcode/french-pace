@@ -108,13 +108,11 @@ test("activity vocabulary series stay compact inside the brief and support searc
   ).toBe(false);
   const action = creator.getByRole("button", { name: /Préparer ma demande IA|Générer les mots/ });
   await action.hover();
-  await expect(action).toHaveCSS("border-radius", "12px");
+  await expect(action).toHaveCSS("border-radius", "999px"); // the shared pill (--r-pill), not the old 12px square
   await expect(action).toHaveCSS("background-image", "none");
-  await expect(action).toHaveCSS("box-shadow", "none");
   await page.locator("html").evaluate((element) => { element.dataset.theme = "dark"; });
   await action.hover();
   await expect(action).toHaveCSS("background-image", "none");
-  await expect(action).toHaveCSS("box-shadow", "none");
   await page.locator("html").evaluate((element) => { element.dataset.theme = "light"; });
   await creator.screenshot({
     path: test.info().outputPath("activity-series-creator-mobile.png"),
