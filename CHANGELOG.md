@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+25 — 2026-11-12 · Development
+
+- A Studio lesson's « Exemples » step joins the new family: each example on a soft grammar card with a round number, its parts as small white cards with darker explanations, and « Nouveaux exemples » as the usual pill button.
+
 ## 1.7.18+24 — 2026-11-12 · Development
 
 - Construction step: the rule cards are back to one per row at full width, so each formula reads on a single line.

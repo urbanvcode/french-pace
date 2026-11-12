@@ -14,38 +14,21 @@
   color: var(--muted);
   margin: 0;
 }
-.examples > header button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--paper);
-  color: var(--grammar);
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  min-height: 40px;
-  padding: 9px 12px;
-  font: inherit;
-  font-size: var(--type-xxs);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.examples > header button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 .cards {
   display: grid;
   gap: 15px;
 }
+/* Each example on a soft grammar card, as the lesson's other steps (12 Nov): the sentence on the
+ * left, its parts as small white cards on the right. */
 .card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 25px;
-  border: 1px solid var(--line);
+  gap: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
   border-radius: var(--r-lg);
-  padding: 24px;
-  background: var(--paper);
-  animation: appear var(--motion-enter) ease-out;
+  padding: var(--space-5) var(--space-6);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
 }
 .exampleMain {
   min-width: 0;
@@ -55,20 +38,21 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: var(--type-xxs);
+  font-size: var(--type-xs);
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 .context > i {
   display: grid;
   place-items: center;
   flex: none;
-  font-size: var(--type-micro);
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-sm);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
   color: var(--grammar);
-  background: color-mix(in srgb, var(--skill-grammar) 9%, var(--paper));
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
   font-style: normal;
 }
 .sentence {
@@ -88,16 +72,17 @@
 }
 .breakdown {
   display: grid;
-  gap: 12px;
+  gap: var(--space-2);
   align-content: center;
 }
 .part {
   display: grid;
   grid-template-columns: minmax(75px, 0.6fr) 14px minmax(0, 1.2fr);
   gap: 5px 12px;
-  padding: 11px 13px;
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--line) 6%, var(--paper));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--grammar) 10%, transparent);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
 }
 .role {
   grid-column: 1/-1;
@@ -109,8 +94,8 @@
   gap: 5px;
 }
 .role > i {
-  height: 5px;
-  width: 5px;
+  height: var(--space-2);
+  width: var(--space-2);
   flex: none;
   border-radius: var(--r-circle);
   background: var(--part-colour);
@@ -126,14 +111,14 @@
   color: var(--muted);
 }
 .part > p {
-  font-size: var(--type-xxs);
-  line-height: 1.7;
+  font-size: var(--type-xs);
+  line-height: 1.6;
   margin: 0;
-  color: var(--muted);
+  color: var(--ink);
 }
 .error {
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-lg);
   padding: 14px;
   font-size: var(--type-xs);
   line-height: 1.7;
@@ -148,14 +133,6 @@
   color: var(--muted);
   margin: 0;
 }
-.spin {
-  animation: spin var(--motion-spin) linear infinite;
-}
-:global(html[data-theme="dark"]) .examples > header > button.refreshButton {
-  background: var(--paper) !important;
-  color: var(--grammar) !important;
-  border-color: var(--line) !important;
-}
 @media (max-width: 800px) {
   .card {
     grid-template-columns: 1fr;
@@ -169,35 +146,7 @@
     align-items: flex-start;
     gap: 12px;
   }
-  .examples > header button > span {
-    display: none;
-  }
-  .examples > header button {
-    padding: 10px;
-    flex: none;
-  }
   .part {
     grid-template-columns: minmax(65px, 0.6fr) 13px minmax(0, 1.2fr);
-  }
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .card,
-  .spin {
-    animation: none;
   }
 }

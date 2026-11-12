@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
-import { LoadingIcon, RefreshIcon } from "@/components/ui/icons";
+import { LoadingIcon, RefreshIcon, iconSize } from "@/components/ui/icons";
 import Sentence, { conceptColour } from "./LabSentence";
 import GrammarUsageText from "@/components/grammar/GrammarUsageText";
 import type { StudioLesson } from "@/lib/grammar-lab/studio-fixtures";
@@ -12,7 +12,7 @@ import {
 import { useAIProvider } from "@/lib/use-ai-provider";
 import { post } from "@/components/ui";
 import s from "./StudioExamples.module.css";
-import SurfaceButton from "@/components/ui/SurfaceButton";
+import ControlButton from "@/components/ui/ControlButton";
 export default function StudioExamples({ lesson }: { lesson: StudioLesson }) {
   const { provider, ready } = useAIProvider(),
     [examples, setExamples] = useState(() => initialStudioExamples(lesson)),
@@ -70,21 +70,21 @@ export default function StudioExamples({ lesson }: { lesson: StudioLesson }) {
     <section className={s.examples} aria-label="Exemples expliqués">
       <header>
         <p>Trois situations pour voir comment la règle fonctionne.</p>
-        <SurfaceButton
-          className={s.refreshButton}
-          type="button"
-          aria-label="Générer trois nouveaux exemples"
-          title="Générer trois nouveaux exemples"
+        <ControlButton
+          size="row"
+          icon={
+            busy ? (
+              <LoadingIcon size={iconSize.md} className="motion-turn" aria-hidden="true" />
+            ) : (
+              <RefreshIcon size={iconSize.md} aria-hidden="true" />
+            )
+          }
+          tooltip="Générer trois nouveaux exemples"
           disabled={busy || !ready}
           onClick={() => void refresh()}
         >
-          {busy ? (
-            <LoadingIcon size={17} className={s.spin} />
-          ) : (
-            <RefreshIcon size={17} />
-          )}
-          <span>{busy ? "Préparation…" : "Nouveaux exemples"}</span>
-        </SurfaceButton>
+          {busy ? "Préparation…" : "Nouveaux exemples"}
+        </ControlButton>
       </header>
       {error && (
         <div className={s.error} role="alert">
@@ -94,7 +94,7 @@ export default function StudioExamples({ lesson }: { lesson: StudioLesson }) {
       )}
       <div className={s.cards} aria-busy={busy}>
         {examples.map((example, index) => (
-          <article className={s.card} key={`${example.sentence.text}-${index}`}>
+          <article className={`${s.card} motion-enter`} key={`${example.sentence.text}-${index}`}>
             <div className={s.exampleMain}>
               <span className={s.context}>
                 <i>{String(index + 1).padStart(2, "0")}</i>
