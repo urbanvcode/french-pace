@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight } from "lucide-react";
 import { LoadingIcon, RefreshIcon, iconSize } from "@/components/ui/icons";
 import Sentence, { conceptColour } from "./LabSentence";
 import GrammarUsageText from "@/components/grammar/GrammarUsageText";
@@ -130,7 +129,6 @@ export default function StudioExamples({ lesson }: { lesson: StudioLesson }) {
                   <strong>
                     <GrammarUsageText text={part.text} />
                   </strong>
-                  <ArrowRight size={13} />
                   <p>
                     <GrammarUsageText text={part.explanation} />
                   </p>

@@ -18,12 +18,12 @@
   display: grid;
   gap: 15px;
 }
-/* Each example on a soft grammar card, as the lesson's other steps (12 Nov): the sentence on the
- * left, its parts as small white cards on the right. */
+/* Each example on a soft grammar card that reads top to bottom (12 Nov, « annotated stack »): its
+ * situation, the sentence large, then a strip of its parts under a thin line. */
 .card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
   border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
   border-radius: var(--r-lg);
   padding: var(--space-5) var(--space-6);
@@ -56,7 +56,7 @@
   font-style: normal;
 }
 .sentence {
-  margin-top: 18px;
+  margin-top: var(--space-3);
   font-size: var(--type-xl);
   line-height: 1.8;
   letter-spacing: -0.2px;
@@ -72,23 +72,21 @@
 }
 .breakdown {
   display: grid;
-  gap: var(--space-2);
-  align-content: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-4) var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
 }
 .part {
   display: grid;
-  grid-template-columns: minmax(75px, 0.6fr) 14px minmax(0, 1.2fr);
-  gap: 5px 12px;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--grammar) 10%, transparent);
-  border-radius: var(--r-md);
-  background: var(--surface-card);
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
 }
 .role {
-  grid-column: 1/-1;
   font-size: var(--type-xs);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink-muted);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -101,14 +99,10 @@
   background: var(--part-colour);
 }
 .part > strong {
-  font-size: var(--type-sm);
-  font-weight: 550;
+  font-size: var(--type-md);
+  font-weight: 600;
   color: var(--part-colour);
-  line-height: 1.7;
-}
-.part > svg {
-  align-self: center;
-  color: var(--muted);
+  line-height: 1.5;
 }
 .part > p {
   font-size: var(--type-xs);
@@ -135,9 +129,7 @@
 }
 @media (max-width: 800px) {
   .card {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 19px;
+    padding: var(--space-4);
   }
   .sentence {
     font-size: var(--type-xl);
@@ -145,8 +137,5 @@
   .examples > header {
     align-items: flex-start;
     gap: 12px;
-  }
-  .part {
-    grid-template-columns: minmax(65px, 0.6fr) 13px minmax(0, 1.2fr);
   }
 }
