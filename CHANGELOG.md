@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+35 — 2026-11-13 · Development
+
+- A finished quiz, and the reading and listening exam players, no longer sit in a second glass card around their own panels (no card in a card).
+- The listening activity no longer draws its colour wash twice.
+- Selecting a long passage, or one that starts below the screen, keeps the Écouter / Expliquer / Traduire bar on screen.
+- « Mes leçons » rows no longer share the bottom row's marker, so the bottom row is found again by anything that looks for it.
+
 ## 1.7.18+34 — 2026-11-12 · Development
 
 ## 14.2a `globals.css` cleanup (changelog bullets, 12 Nov)
