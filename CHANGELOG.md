@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+18 — 2026-11-12 · Development
+
+- A Grammar Studio lesson's step bar is calmer: each step is a small number and its name on one line, without icons or dots; steps already seen read darker and the current one sits on a white pill.
+
 ## 1.7.18+17 — 2026-11-12 · Development
 
 - Grammar Studio: when a lesson on the chosen notion already exists, its card now offers « Ouvrir la leçon » first, and « Créer une version personnalisée » looks like a real button.

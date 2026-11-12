@@ -724,17 +724,10 @@ function LessonViewer({
           onClick={() => go(-1)}
           title="Découvrir la notion"
         >
-          <span className={s.navIcon}>
-            <BookOpen size={18} />
-          </span>
-          <span>
-            <small>Pour commencer</small>Introduction
-          </span>
-          <i />
+          <span>Introduction</span>
         </SurfaceButton>
         {TEACHING_ORDER.slice(1).map((index, navPosition) => {
           const p = STUDIO_PILLARS[index];
-          const NavIcon = icons[index];
           return (
             <SurfaceButton
               key={p.label}
@@ -743,14 +736,8 @@ function LessonViewer({
               onClick={() => go(index)}
               title={p.subtitle}
             >
-              <span className={s.navIcon}>
-                <NavIcon size={18} />
-              </span>
-              <span>
-                <small>0{navPosition + 1}</small>
-                {p.label}
-              </span>
-              <i />
+              <small>0{navPosition + 1}</small>
+              <span>{p.label}</span>
             </SurfaceButton>
           );
         })}

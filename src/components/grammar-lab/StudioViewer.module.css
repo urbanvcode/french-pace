@@ -224,18 +224,22 @@
   border-radius: var(--r-xl);
   margin-bottom: var(--space-4);
 }
+/* The lesson's steps, kept quiet (12 Nov, "too busy"): a small number and the name on one line,
+ * no icons or dots. Steps already seen read in full ink, the current one sits on a white pill. */
 .pillars button {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1);
   position: relative;
   background: transparent;
   color: var(--ink-muted);
   border: none;
-  border-radius: var(--r-lg);
-  text-align: left;
-  padding: var(--space-2);
+  border-radius: var(--r-pill);
+  text-align: center;
+  padding: var(--space-2) var(--space-3);
   min-width: 0;
+  white-space: nowrap;
   transition:
     background var(--motion-base) var(--motion-ease),
     color var(--motion-base) var(--motion-ease);
@@ -244,64 +248,27 @@
   background: var(--chrome-soft);
   color: var(--ink);
 }
+.pillars button[data-passed] {
+  color: var(--ink);
+}
 .pillars button[aria-current="step"] {
   color: var(--ink);
   background: var(--surface-card);
   box-shadow: var(--shadow-1);
 }
 .pillars button > span:last-of-type {
-  display: grid;
-  gap: 1px;
-  font-size: var(--type-xxs);
-  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.pillars button[aria-current="step"] > span:last-of-type {
+  font-weight: 600;
 }
 .pillars small {
   font-size: var(--type-xxs);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
-}
-.navIcon {
-  display: inline-grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: var(--row-mark-size);
-  height: var(--row-mark-size);
-  border-radius: var(--r-circle);
-  background: var(--chrome-soft);
-  color: var(--ink-muted);
-  transition:
-    background var(--motion-base) var(--motion-ease),
-    color var(--motion-base) var(--motion-ease);
-}
-.navIcon > svg {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
-}
-.pillars button[data-passed] .navIcon {
-  background: var(--chrome);
-  color: var(--ink);
-}
-.pillars button[aria-current="step"] .navIcon {
-  background: var(--chrome);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
-}
-.pillars button > i {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  background: var(--grammar);
-  border-radius: var(--r-circle);
-  bottom: 4px;
-  left: 50%;
-  opacity: 0;
-  transform: translateY(3px);
-  transition:
-    opacity var(--motion-slow),
-    transform var(--motion-slow) var(--ease);
-}
-.pillars button[aria-current="step"] > i {
-  opacity: 0.8;
-  transform: translateY(0);
 }
 .canvas {
   border-radius: var(--r-xl);
@@ -1645,13 +1612,6 @@
     justify-content: center;
     padding: 10px 3px;
     gap: 5px;
-  }
-  .pillars button > i {
-    display: none;
-  }
-  .navIcon svg {
-    width: 14px;
-    height: 14px;
   }
   .pillars button > span:last-of-type {
     font-size: var(--type-xs);
