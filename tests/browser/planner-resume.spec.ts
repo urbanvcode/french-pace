@@ -52,7 +52,8 @@ test("planner replaces Play with Resume and reopens a saved lesson after refresh
   const resume = page
     .getByRole("button", { name: /^Reprendre l’activité : / })
     .first();
-  await expect(resume).toContainText("Reprendre");
+  // An icon-only round button: its name says « Reprendre », nothing is drawn.
+  await expect(resume).toHaveAccessibleName(/^Reprendre l’activité : /);
   await page.reload();
   await expect(resume).toBeVisible();
   await page.screenshot({

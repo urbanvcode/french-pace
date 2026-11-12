@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { db } from "../../src/lib/db";
 import { lowContrast, settle } from "./capture-helpers";
 import { test, expect, type Page } from "./fixtures";
 
@@ -66,6 +67,8 @@ test("nothing acts until a click, and a click shows its result", async ({ page }
 });
 
 test("with no plan it refuses; a real note and a real activity, and a second click adds nothing", async ({ page }) => {
+  // « No plan » means no active programme: an earlier spec may have left one active.
+  await db.studySchedule.updateMany({ data: { active: false } });
   await open(page, "live=1");
   const noPlan = page.locator('[data-sample="actions"] [data-action="add-to-plan"]');
   await noPlan.click();
