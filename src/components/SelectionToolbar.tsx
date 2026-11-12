@@ -77,10 +77,16 @@ export default function SelectionToolbar() {
       }
       const below = last.bottom + 10;
       const above = first.top - element.offsetHeight - 10;
+      // Below when it fits, else above when that fits, else the side with more room. The bar is
+      // never clamped back across the selection, so it can't cover the selected row.
+      const roomBelow = bottom - below;
+      const roomAbove = first.top - 10 - top;
       const placement =
-        below + element.offsetHeight <= bottom || above < top
+        element.offsetHeight <= roomBelow
           ? "below"
-          : "above";
+          : element.offsetHeight <= roomAbove || roomAbove > roomBelow
+            ? "above"
+            : "below";
       const anchor = placement === "below" ? last : first;
       const anchorX = anchor.left + anchor.width / 2;
       const x = Math.max(
@@ -90,13 +96,7 @@ export default function SelectionToolbar() {
           right - element.offsetWidth,
         ),
       );
-      const y = Math.max(
-        top,
-        Math.min(
-          placement === "below" ? below : above,
-          bottom - element.offsetHeight,
-        ),
-      );
+      const y = placement === "below" ? below : above;
       element.style.left = `${x}px`;
       element.style.top = `${y}px`;
       element.style.setProperty(

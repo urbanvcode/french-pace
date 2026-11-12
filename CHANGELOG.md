@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+1 — 2026-11-12 · Development
+
+- The selection toolbar now opens above or below the text you selected and no longer covers the selected line on a word card.
+
 ## 1.7.17+34 — 2026-11-11 · Development
 
 - With the keyboard alone, the bell, messages and profile popups now take you inside them when they open, and leaving them with Tab or Escape brings you back to their button.
