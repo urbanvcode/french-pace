@@ -105,6 +105,7 @@ export default function ScheduleAside({
                 }}
               >
                 <span className={s.column}>
+                  {!total && <span className={s.restBar} aria-hidden="true" />}
                   {total > 0 && (
                     <span
                       className={`${s.stack} motion-rise`}

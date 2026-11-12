@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+3 — 2026-11-12 · Development
+
+- In « La semaine en un regard », today stands on a soft glass lane instead of an underline, and days without activities show a pale empty bar instead of nothing.
+
 ## 1.7.18+2 — 2026-11-12 · Development
 
 - In the Planifier, clicking a coloured block in « La semaine en un regard » opens that day and rings its activity cards of that competence; clicking a segment of the day's bar above the cards rings that activity.

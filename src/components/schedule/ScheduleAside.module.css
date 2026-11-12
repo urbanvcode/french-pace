@@ -97,10 +97,17 @@
   font-weight: 600;
   color: var(--ink);
 }
+/* Today: a soft glass lane behind its whole column, its name in full ink. */
+.day[aria-current="date"] {
+  background: var(--surface-soft);
+  box-shadow: inset 0 1px 0 var(--material-rim);
+}
+.day[aria-current="date"]:hover {
+  background: var(--surface-strong);
+}
 .day[aria-current="date"] .dayName {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: var(--space-1);
+  font-weight: 600;
+  color: var(--ink);
 }
 /* Each coloured block opens the day on that competence's cards. */
 .part {
@@ -108,6 +115,14 @@
 }
 .part:hover {
   background: color-mix(in srgb, var(--part-colour) 40%, var(--surface-strong));
+}
+/* A day without activities: a short, pale, outlined bar, so the column reads as rest. */
+.restBar {
+  width: min(100%, calc(var(--space-6) + var(--space-1)));
+  height: var(--space-5);
+  border: 1px dashed var(--chip-edge);
+  border-radius: var(--r-xs);
+  background: var(--chip-fill);
 }
 .legend {
   display: flex;
