@@ -86,9 +86,9 @@
   flex: none;
 }
 .shelfIcon:is(
-  [data-shelf="lessons"],
-  [data-shelf="grammar"],
-  [data-shelf="conversations"]
+  [data-library-shelf="lessons"],
+  [data-library-shelf="grammar"],
+  [data-library-shelf="conversations"]
 ) {
   color: var(--tint-flag-b);
 }
