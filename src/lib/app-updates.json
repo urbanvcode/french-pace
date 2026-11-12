@@ -1,4 +1,34 @@
 {
+  "1.7.18+14": [
+    "Les réglages montrent un petit « i » pour leurs explications."
+  ],
+  "1.7.18+13": [
+    "Consigne d’activité : la leçon de référence et les pistes ont des coins arrondis et la couleur de la compétence."
+  ],
+  "1.7.18+12": [
+    "La phrase du quiz est plus lisible, et le blanc à compléter est une case en pointillés."
+  ],
+  "1.7.18+9": [
+    "Planifier : la barre du jour est plus nette et aujourd’hui est marqué d’une pastille."
+  ],
+  "1.7.18+8": [
+    "Chaque quiz tient dans une seule carte de verre."
+  ],
+  "1.7.18+6": [
+    "Le bouton des générations tourne pendant qu’une génération est en cours."
+  ],
+  "1.7.18+4": [
+    "Une activité ouverte prend la couleur de sa compétence en fond."
+  ],
+  "1.7.18+3": [
+    "La semaine en un regard : aujourd’hui est mis en avant, les jours de repos ont une colonne pâle."
+  ],
+  "1.7.18+2": [
+    "Planifier : un bloc de couleur de la semaine ou un segment de la barre du jour montre l’activité correspondante."
+  ],
+  "1.7.18+1": [
+    "La barre d’outils de sélection s’ouvre au-dessus ou au-dessous du texte choisi, sans le cacher."
+  ],
   "1.7.17+34": [
     "Clavier et lecteurs d’écran : les fenêtres de la barre du bas et le menu d’un mot s’ouvrent au clavier ; une nouvelle notification est annoncée."
   ],
