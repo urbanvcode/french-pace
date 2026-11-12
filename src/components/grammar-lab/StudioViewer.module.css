@@ -3321,7 +3321,7 @@
  * ideas and the goals sit on soft cards in grammar's tint; « À revoir si besoin » closes the page.
  * The footer keeps a calm bar and the next step's name, with no counter. */
 .introduction .introPointers {
-  margin: 0 0 var(--space-6);
+  margin: var(--space-6) 0;
   padding: var(--space-4) var(--space-5);
   border: 1px solid color-mix(in srgb, var(--grammar) 16%, transparent);
   border-radius: var(--r-lg);
@@ -3333,6 +3333,7 @@
   margin-top: var(--space-3);
 }
 .introduction .introPointers li {
+  align-items: center;
   gap: var(--space-3);
   font-size: var(--type-sm);
   line-height: 1.55;

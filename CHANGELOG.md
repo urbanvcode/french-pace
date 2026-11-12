@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+20 — 2026-11-12 · Development
+
+- In a Studio lesson's introduction, « Ce que vous allez apprendre » has room above it, and its numbers line up with their text.
+
 ## 1.7.18+19 — 2026-11-12 · Development
 
 - A Grammar Studio lesson's introduction reads in a clearer order: « Ce que vous allez apprendre » comes right under the opening line, the key ideas and goals sit on soft cards in grammar's tint, and « À revoir si besoin » closes the page.
