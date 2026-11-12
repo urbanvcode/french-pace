@@ -214,7 +214,7 @@ export default function ShelfButtons() {
               event.preventDefault();
               close(true);
             }}
-            className={`${s.panel} material-frost material-blur-fallback motion-enter`}
+            className={`${s.panel} material-frost motion-enter`}
             data-floating-piece
             data-shelf-panel={open}
             data-panel-size={size}

@@ -587,15 +587,3 @@ button:active .shelf-mark {
 .shelf-mark[data-open] [data-part="mail-seal"] {
   transform: var(--mark-seal-open);
 }
-
-/* Where the browser draws no blur, the shelf's panels and the generations queue sit on a nearly
- * solid fill instead of see-through glass, so what's behind can't read through (the user, 12 Nov).
- * Opt-in with .material-blur-fallback on the panel; a browser that blurs keeps the frost as it is. */
-:root {
-  --material-no-blur-fill: 96%;
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .material-blur-fallback {
-    background: color-mix(in srgb, var(--surface-card) var(--material-no-blur-fill), transparent);
-  }
-}
