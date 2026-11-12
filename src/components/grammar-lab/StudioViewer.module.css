@@ -3559,53 +3559,75 @@
   color: var(--ink);
 }
 
-/* Repères polish (12 Nov), as Exemples: each signal on its own soft grammar card that reads top to
- * bottom (its kind, its name, why it helps, then its example under a thin line), side by side
- * where there is room; the caution as a tinted note. */
-.signalGrid.signalGrid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: var(--space-3);
+/* Repères (12 Nov, « clue → meaning »): one soft grammar card, one row per clue. The clue on a
+ * tinted pill with its kind above, an arrow, then what it tells you and its example. The caution
+ * closes as a tinted note. */
+.clueList {
+  display: grid;
   margin-top: var(--space-5);
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-}
-.signalGrid .signalCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-5);
+  padding: var(--space-2) var(--space-5);
   border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
   border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
   box-shadow: var(--shadow-1);
 }
-.signalGrid .signalCard + .signalCard {
-  border-top: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+.clueRow {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.4fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
 }
-.signalGrid .signalCard > .kind {
-  align-self: flex-start;
-  margin: 0;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--grammar) 12%, var(--surface-card));
+.clueRow + .clueRow {
+  border-top: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
+}
+.clue {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+.clueKind {
   font-size: var(--type-xxs);
   font-weight: 600;
+  color: var(--ink-muted);
 }
-.signalGrid .signalCard > h3 {
-  margin: var(--space-1) 0 0;
+.studio .cluePill {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  color: var(--grammar);
+  font-size: var(--type-sm);
+  line-height: 1.4;
 }
-.signalGrid .signalCard > p {
+.clueArrow {
+  color: var(--ink-muted);
+}
+.clueMeaning {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.clueMeaning > p {
   margin: 0;
   color: var(--ink);
-  line-height: 1.6;
+  font-size: var(--type-md);
+  line-height: 1.5;
 }
-.signalGrid .signalCard .example {
-  margin-top: auto;
-  padding: var(--space-4) 0 0;
-  border-top: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
-  border-radius: 0;
+.clueMeaning .example {
+  padding: 0;
+  border: 0;
   background: transparent;
+  color: var(--ink-muted);
+}
+@media (max-width: 700px) {
+  .clueRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .clueArrow {
+    display: none;
+  }
 }
 .insight.insight {
   align-items: center;

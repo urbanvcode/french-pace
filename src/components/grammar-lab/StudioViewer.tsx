@@ -11,7 +11,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, CheckCheck, CircleHelp, Compass, GitBranch, Headphones, Layers3, MessageCircle, MoveRight, PenLine, Target } from "lucide-react";
-import { BackIcon, CloseIcon, CorrectIcon, DisclosureIcon, DurationIcon, HintIcon, InfoIcon, LessonIcon, NextIcon, PreviousIcon, RestartIcon, TaskIcon, WarningIcon, iconSize } from "@/components/ui/icons";
+import { BackIcon, CloseIcon, ContinueIcon, CorrectIcon, DisclosureIcon, DurationIcon, HintIcon, InfoIcon, LessonIcon, NextIcon, PreviousIcon, RestartIcon, TaskIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import {
   STUDIO_LESSONS,
   STUDIO_PILLARS,
@@ -994,18 +994,21 @@ function LessonViewer({
               <p className={s.lead}>
                 <GrammarInteractiveText text={lesson.signals.lead} />
               </p>
-              <div className={s.signalGrid}>
+              {/* One card, one row per clue: the clue, an arrow, what it tells you and its example (12 Nov). */}
+              <div className={s.clueList}>
                 {lesson.signals.items.map((item) => (
-                  <section className={s.signalCard} key={item.label}>
-                    <span className={s.kind}>
-                      <Compass size={15} />
-                      {item.kind}
-                    </span>
-                    <h3>{item.label}</h3>
-                    <p>
-                      <GrammarInteractiveText text={item.explanation} />
-                    </p>
-                    <Example lesson={lesson} sentence={item.example} />
+                  <section className={s.clueRow} key={item.label}>
+                    <div className={s.clue}>
+                      <span className={s.clueKind}>{item.kind}</span>
+                      <h3 className={s.cluePill}>{item.label}</h3>
+                    </div>
+                    <ContinueIcon size={iconSize.md} aria-hidden="true" className={s.clueArrow} />
+                    <div className={s.clueMeaning}>
+                      <p>
+                        <GrammarInteractiveText text={item.explanation} />
+                      </p>
+                      <Example lesson={lesson} sentence={item.example} />
+                    </div>
                   </section>
                 ))}
               </div>

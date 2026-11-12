@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+28 — 2026-11-12 · Development
+
+- The « Repères » step is rethought as one card to scan: each clue on a tinted pill with its kind, an arrow, then what it tells you and its example.
+
 ## 1.7.18+27 — 2026-11-12 · Development
 
 - A Studio lesson's « Repères » step joins the new family: each signal on its own soft grammar card, reading from its kind and name to why it helps and then its example, side by side where there is room; the caution sits in a tinted note.
