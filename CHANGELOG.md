@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+21 — 2026-11-12 · Development
+
+- A Studio lesson's « Situation » step matches the new introduction: the dialogue sits on one soft card in grammar's tint with round speaker marks, and each point of « Ce que cette réponse nous dit » has a card of its own.
+
 ## 1.7.18+20 — 2026-11-12 · Development
 
 - In a Studio lesson's introduction, « Ce que vous allez apprendre » has room above it, and its numbers line up with their text.
