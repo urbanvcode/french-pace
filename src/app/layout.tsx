@@ -15,7 +15,6 @@ import TutorDock from "@/components/tutor/TutorDock";
 import { TutorProvider } from "@/components/tutor/TutorProvider";
 import GlobalAudioControl from "@/components/GlobalAudioControl";
 import LessonCreator from "@/components/lesson-creator/LessonCreator";
-import { engineFor } from "@/lib/generation/flags";
 import AppPreferences from "@/components/AppPreferences";
 import DevIndicatorToggle from "@/components/DevIndicatorToggle";
 import SpotlightSearch from "@/components/search/SpotlightSearch";
@@ -74,7 +73,7 @@ export default function RootLayout({
         <TutorDock />
         <SelectionToolbar />
         <GlobalAudioControl />
-        <LessonCreator questionsAlways={engineFor("link-lesson") === "v2"} />
+        <LessonCreator />
         <main className="main">
           <header className={`topbar ${chrome.topbar}`}>
             <div className={chrome.identity}>

@@ -1,5 +1,5 @@
 // Chunk 13.6 live run, started by `scripts/live-eval-exam-comprehension.mjs --expression`. Free Luna only.
-//   --phase generate --mode engine|legacy [--repeats 2]: writing and speaking exams (TCF, TEF) through
+//   --phase generate --mode engine [--repeats 2]: writing and speaking exams (TCF, TEF) through
 //     the real /api/exams/generate. Each shipped task is then read by the recipe's own code checks,
 //     on both paths, so the old path's faults are counted the same way.
 //   --phase evaluate: a written TCF attempt marked on live Luna with one failure planted before the
@@ -19,9 +19,12 @@ const args = process.argv.slice(2);
 const arg = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const phase = arg("--phase") ?? "generate";
 const mode = arg("--mode") === "legacy" ? "legacy" : "engine";
+if (mode === "legacy") {
+  console.error("--mode legacy is not available: the old path was removed in 14.2; there is only the engine now.");
+  process.exit(1);
+}
 const repeats = Number(arg("--repeats") ?? 2);
 const MODEL = "gpt-6-luna";
-process.env.FRENCHPREP_ENGINE_EXAM_EXPRESSION = mode === "engine" ? "v2" : "legacy";
 
 const [{ db }, { onGenerationCall }, generateRoute, evaluateRoute, turnRoute, recipe, competency, providers, config] = await Promise.all([
   import("../src/lib/db"),

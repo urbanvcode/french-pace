@@ -2,7 +2,6 @@ import { z } from "zod";
 import { providers } from "@/lib/ai/client";
 import { addLessonText, readLessonBuild, startBuild, stopBuild } from "@/lib/lesson-build";
 import { isPartStage, type BuildStage } from "@/lib/lesson-build-view";
-import { engineFor } from "@/lib/generation/flags";
 import { jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +32,6 @@ const body = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (engineFor("link-lesson") !== "v2") return reply("Cette action n’est pas disponible.", 404);
   const { id } = await params;
   try {
     const parsed = body.safeParse(await jsonBody(req));

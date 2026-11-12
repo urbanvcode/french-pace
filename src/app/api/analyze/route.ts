@@ -4,17 +4,10 @@ import { db } from "@/lib/db";
 import { generate, providers } from "@/lib/ai/client";
 import { analysisPrompt } from "@/lib/ai/prompts";
 import { parseJson } from "@/lib/schemas";
-import {
-  alignAnalysisToSource,
-  alignQuizEvidence,
-  analysisSchema,
-  legacyAnalysisSchema,
-  normalizeAnalysisInput,
-} from "@/lib/schemas";
-import { failLessonPart, saveAnalysis, saveAnalysisByParts } from "@/lib/lessons";
+import { analysisSchema, normalizeAnalysisInput } from "@/lib/schemas";
+import { failLessonPart, saveAnalysisByParts } from "@/lib/lessons";
 import { makeLessonQuestions } from "@/lib/lesson-questions";
 import { missingLessonParts, type LessonPartName } from "@/lib/lesson-parts";
-import { engineFor } from "@/lib/generation/flags";
 import { failure, jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
 
@@ -63,10 +56,9 @@ async function queuedPOST(req: Request) {
         );
     if (b.provider === "manual" && !b.response)
       return Response.json({ prompt });
-    // With link-lesson on v2 a bad part fails alone; on legacy the whole analysis does.
-    const byParts = engineFor("link-lesson") === "v2";
-    // A pasted analysis has its own questions, and there is no connection to ask for others.
-    const questionsFirst = byParts && !b.response && b.provider !== "manual";
+    // A bad part fails alone. A pasted analysis has its own questions, and there is no connection
+    // to ask for others.
+    const questionsFirst = !b.response && b.provider !== "manual";
     if (questionsFirst) {
       if (lesson.analysisStatus === "ready") return Response.json(await lessonOutcome(b.lessonId));
       await makeLessonQuestions({
@@ -79,11 +71,7 @@ async function queuedPOST(req: Request) {
       if (!outcome.missing.some((part) => ENRICHMENT_PARTS.includes(part)))
         return Response.json(outcome);
     }
-    const schema = questionsFirst
-      ? analysisSchema.omit({ quizQuestions: true })
-      : byParts
-        ? analysisSchema
-        : legacyAnalysisSchema;
+    const schema = questionsFirst ? analysisSchema.omit({ quizQuestions: true }) : analysisSchema;
     let response: string;
     try {
       response =
@@ -119,45 +107,22 @@ async function queuedPOST(req: Request) {
         );
         parsed = schema.safeParse(candidate);
       } catch {
-        if (!byParts || !candidate)
+        if (!candidate)
           throw new Error(
             "La réponse de l’IA n’était pas exploitable, même après une tentative de réparation. Relancez la création ; la source importée est conservée.",
           );
       }
     }
-    if (byParts) {
-      const saved = await saveAnalysisByParts(
-        b.lessonId,
-        parsed.success ? parsed.data : candidate,
-        questionsFirst ? ENRICHMENT_PARTS : undefined,
-      );
-      if (saved.status === "pending")
-        throw new Error(
-          "L’analyse générée était incomplète. Relancez la création ; la source importée est conservée.",
-        );
-      return Response.json(saved);
-    }
-    if (!parsed.success)
+    const saved = await saveAnalysisByParts(
+      b.lessonId,
+      parsed.success ? parsed.data : candidate,
+      questionsFirst ? ENRICHMENT_PARTS : undefined,
+    );
+    if (saved.status === "pending")
       throw new Error(
         "L’analyse générée était incomplète. Relancez la création ; la source importée est conservée.",
       );
-    const sourceSegments = lesson.sentences.length
-      ? lesson.sentences.map((sentence) => ({
-          frenchText: sentence.frenchText,
-          startTimeMs: sentence.startTimeMs,
-          endTimeMs: sentence.endTimeMs,
-        }))
-      : lesson.rawText
-          .split(/\n\s*\n+/)
-          .filter(Boolean)
-          .map((frenchText) => ({ frenchText }));
-    const aligned = legacyAnalysisSchema.parse(
-      alignQuizEvidence(
-        alignAnalysisToSource(parsed.data, sourceSegments),
-        lesson.rawText,
-      ),
-    );
-    return Response.json(await saveAnalysis(b.lessonId, aligned));
+    return Response.json(saved);
   } catch (e) {
     return failure(e);
   }

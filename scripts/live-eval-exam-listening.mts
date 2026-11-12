@@ -1,6 +1,6 @@
 // Chunk 13.5, listening side: numbers for the user's flag decision, started by
 // `scripts/live-eval-exam-comprehension.mjs --listening`. Free Luna only, and never any audio.
-//   --mode engine|legacy: listening series through the real /api/exams/generate, text steps only.
+//   --mode engine: listening series through the real /api/exams/generate, text steps only.
 //     After each text batch the throwaway draft gets a placeholder audio entry, so the route goes on
 //     to the next text batch instead of rendering sound. Each shipped batch is then read again by
 //     the 5.9 review as a check, on both paths.
@@ -19,8 +19,11 @@ const reportDirectory = process.env.FRENCHPREP_EVAL_REPORT_DIR!;
 const args = process.argv.slice(2);
 const arg = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const mode = arg("--mode") ?? "engine";
+if (mode === "legacy") {
+  console.error("--mode legacy is not available: the old path was removed in 14.2; there is only the engine now.");
+  process.exit(1);
+}
 const MODEL = "gpt-6-luna";
-process.env.FRENCHPREP_ENGINE_EXAM_LISTENING = mode === "legacy" ? "legacy" : "v2";
 
 const [{ db }, { onGenerationCall }, generateRoute, recipe, competency, providers, config, engine] = await Promise.all([
   import("../src/lib/db"),

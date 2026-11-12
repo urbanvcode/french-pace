@@ -28,7 +28,6 @@ import Chip from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import TextField from "@/components/ui/TextField";
-import Toggle from "@/components/ui/Toggle";
 import t from "@/components/ui/Type.module.css";
 import { ErrorMessage } from "@/components/ui";
 import { examLines, examNames, levelList, levelStage, type Exam } from "./catalog";
@@ -72,9 +71,8 @@ export type SetupContext = {
   pickDraft: (draft: Draft) => void;
   file: File | null;
   setFile: (file: File | null) => void;
-  /** Link-lesson v2: a document goes through the one field and opens at once. */
+  /** A document goes through the one field and opens at once. */
   oneField: boolean;
-  questionsAlways: boolean;
   fromPlanner: boolean;
   themes: ThemeState;
   busy: boolean;
@@ -321,15 +319,14 @@ export function themeQuestion(ctx: SetupContext, frequent: string[], title = "Un
   };
 }
 
-/** How many questions a document's quiz holds, and whether it has one (older flag only). */
+/** How many questions a document's quiz holds. */
 export function depthQuestion(ctx: SetupContext): Question {
   const { draft: d } = ctx;
   const f = facts(d);
   // A link lesson's count is a ceiling: a short source carries fewer questions than asked.
-  const ceiling = ctx.questionsAlways && !f.ai;
+  const ceiling = !f.ai;
   const upTo = ceiling ? "jusqu’à " : "";
   const names = { auto: "Adaptée à la durée", compact: "Rapide", full: "Approfondie" };
-  const canSkip = !ctx.questionsAlways && !f.ai;
   return {
     id: "depth",
     title: "Combien de questions ?",
@@ -339,15 +336,6 @@ export function depthQuestion(ctx: SetupContext): Question {
     mark: mark(QuestionsIcon),
     body: (
       <div className={s.stack}>
-        {canSkip && (
-          <Toggle
-            layout="row"
-            label="Analyse et quiz complets"
-            hint="Vocabulaire enrichi, connecteurs, QCM chronologiques et pièges expliqués"
-            checked={d.quiz}
-            onChange={(event) => ctx.set({ quiz: event.target.checked })}
-          />
-        )}
         {f.quizOn && (
           <Options label="Profondeur du quiz" columns={3}>
             <Option icon={QuestionsIcon} name={names.auto} hint="Selon la longueur du document" selected={d.quizDepth === "auto"} onClick={() => ctx.pick({ quizDepth: "auto" })} />

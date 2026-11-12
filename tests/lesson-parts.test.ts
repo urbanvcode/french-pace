@@ -257,31 +257,7 @@ test("status follows the parts: none, some, all", () => {
   ]);
 });
 
-test("on legacy the route stays all or nothing, and replaces sentence rows as before", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
-  const bad = await newLesson();
-  const refused = await analyze(post({ lessonId: bad, response: JSON.stringify(withBadConnector()) }));
-  assert.equal(refused.ok, false);
-  const untouched = await snapshot(bad);
-  assert.equal(untouched.analysisStatus, "pending");
-  assert.equal(untouched.quizQuestions.length, 0);
-  assert.equal(untouched.parts.length, 0);
-
-  const good = await newLesson();
-  const before = (await snapshot(good)).sentences.map((s) => s.id);
-  const saved = await analyze(post({ lessonId: good, response: JSON.stringify(sampleAnalysis) }));
-  assert.equal(saved.ok, true, await saved.clone().text());
-  assert.deepEqual(await saved.json(), { id: good });
-  const lesson = await snapshot(good);
-  assert.equal(lesson.analysisStatus, "ready");
-  assert.equal(lesson.parts.length, 0);
-  assert.notDeepEqual(lesson.sentences.map((s) => s.id), before);
-});
-
-test("on v2 the route saves by parts, and refuses only when no part could be saved", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("the route saves by parts, and refuses only when no part could be saved", async (t) => {
   const id = await newLesson();
   const ids = (await snapshot(id)).sentences.map((s) => s.id);
   const saved = await analyze(post({ lessonId: id, response: JSON.stringify(withBadConnector()) }));
@@ -363,9 +339,7 @@ test("two saves on a lesson with no sentence rows make one set of sentences", as
   }
 });
 
-test("two analyses through the route at the same moment, on v2", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("two analyses through the route at the same moment", async (t) => {
   const id = await newLesson();
   const sentenceIds = (await snapshot(id)).sentences.map((s) => s.id);
   const body = { lessonId: id, response: JSON.stringify(sampleAnalysis) };

@@ -5,7 +5,6 @@ import { db } from "../src/lib/db";
 import { currentFormat } from "../src/lib/exams/formats";
 import { apiRecipes } from "../src/lib/generation/api/recipes";
 import { compileGenerationRecipe, readGenerationResult, validateRecipe, type GenerationRecipe } from "../src/lib/generation/engine";
-import { engineFlagName, engineFor } from "../src/lib/generation/flags";
 import { resetCallLimits } from "../src/lib/generation/providers/call-limits";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import {
@@ -25,16 +24,14 @@ import {
 } from "../src/lib/generation/recipes/exam-comprehension";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
 import { createGenerationWorker } from "../src/lib/generation/runner/worker";
-import { levelSpread, makeBlueprint, publicExam, taskTypes, validateUnit, type ExamConfig, type UnitPlan } from "../src/lib/reading-exam";
+import { levelSpread, makeBlueprint, publicExam, validateUnit, type ExamConfig, type UnitPlan } from "../src/lib/reading-exam";
 import { closeExamEngine, examComprehensionOn, useExamRecipe } from "../src/lib/server/exam-engine";
 import { POST as readingExamRoute } from "../src/app/api/reading/exam/generate/route";
 
 // Chunk 13.5: the comprehension generator for reading exams. Fake provider only; the live run is
 // scripts/live-eval-exam-comprehension.mts.
 
-const FLAG = engineFlagName("exam-comprehension");
 afterEach(() => {
-  delete process.env[FLAG];
   resetCallLimits();
 });
 after(async () => {
@@ -277,12 +274,8 @@ test("a full exam follows the format's parts and the app's rising A1 to C2 sprea
 
 // ---------- flags and wiring ----------
 
-test("exam comprehension is on the engine by default (user, 2026-11-11), the flag goes back, nothing in the API starts it, and manual keeps the old code", () => {
-  assert.equal(engineFor("exam-comprehension", {}), "v2");
+test("exam comprehension is always on the engine, nothing in the API starts it, and manual keeps the old code", () => {
   assert.equal(EXAM_COMPREHENSION_RECIPE in apiRecipes({}), false);
-  process.env[FLAG] = "legacy";
-  assert.equal(examComprehensionOn("codex-cli"), false);
-  process.env[FLAG] = "v2";
   assert.equal(examComprehensionOn("codex-cli"), true);
   assert.equal(examComprehensionOn("manual"), false);
   assert.equal(examComprehensionOn("codex-cli", "{}"), false, "a pasted reply keeps the old code");
@@ -426,7 +419,6 @@ test("a review that can't be read fails the job, and nothing ships as reviewed",
 const post = (body: unknown) => new Request("http://localhost/api/reading/exam/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 test("the reading exam route on the engine fills its draft batch by batch, and the finished set opens as before", async () => {
-  process.env[FLAG] = "v2";
   const exam = config({ exam: "tcf", scope: "targeted", focus: "everyday" });
   const blueprint = makeBlueprint(exam);
   // TCF targeted is 12 everyday units: four batches of three.
@@ -476,17 +468,6 @@ test("the reading exam route on the engine fills its draft batch by batch, and t
   assert.deepEqual(saved.map((unit) => unit.documents[0].body), blueprint.map((unit) => bodies.get(unit.id)));
   // Levels come from the plan: no question carries a level the plan didn't set.
   assert.ok(saved.every((unit) => unit.difficultyLevel === "B1" && unit.questions.every((q) => q.difficultyLevel === undefined)));
-});
-
-test("the reading exam route on legacy makes no engine job", async () => {
-  process.env[FLAG] = "legacy";
-  const before = await db.generationJob.count({ where: { owner: "exam-generators" } });
-  const exam = config({ exam: "tcf", scope: "targeted", focus: "everyday" });
-  const start = (await (await readingExamRoute(post({ config: exam, provider: "codex-cli" }))).json()) as { draftId: string };
-  const legacy = await readingExamRoute(post({ config: exam, provider: "codex-cli", draftId: start.draftId, expectedUnits: 0 }));
-  assert.notEqual(legacy.status, 200, "the old generator needs a real provider, which tests don't have");
-  assert.equal(await db.generationJob.count({ where: { owner: "exam-generators" } }), before);
-  void taskTypes;
 });
 
 test("a line break escaped twice by the model becomes a real one before any question quotes it", async (t) => {

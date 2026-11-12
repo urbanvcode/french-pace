@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { db } from "../src/lib/db";
 import { apiRecipes } from "../src/lib/generation/api/recipes";
 import { compileGenerationRecipe, readGenerationResult, type GenerationRecipe } from "../src/lib/generation/engine";
-import { engineFor } from "../src/lib/generation/flags";
 import { isStrictSchema } from "../src/lib/generation/providers/codex-cli";
 import { ProviderTruncatedError } from "../src/lib/generation/providers/errors";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
@@ -119,8 +118,7 @@ async function runJob<T>(t: { after(fn: () => Promise<void>): void }, recipe: Ge
 
 // ---------- the setup: off, strict, separate ----------
 
-test("the parts are on v2 by default, off the API, with strict reply schemas, one recipe each", () => {
-  assert.equal(engineFor("link-lesson", {}), "v2");
+test("the parts are off the API, with strict reply schemas, one recipe each", () => {
   const api = apiRecipes({ FRENCHPREP_TEST_MODE: "1", FRENCHPREP_GENERATION_TEST_RECIPES: "1" });
   for (const recipe of linkEnrichmentRecipes) assert.equal(recipe.name in api, false);
   for (const schema of [translationsReplySchema, vocabularyReplySchema, connectorsReplySchema]) assert.equal(isStrictSchema(schema), true);

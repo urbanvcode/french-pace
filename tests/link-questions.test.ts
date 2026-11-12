@@ -578,9 +578,7 @@ test("stopping the job stops the part without calling it failed", async () => {
 const post = (body: unknown) =>
   new Request("http://x/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-test("on v2 the route makes the questions first, and a failed analysis call leaves them saved", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("the route makes the questions first, and a failed analysis call leaves them saved", async (t) => {
   const id = await newLesson();
   const { requests } = fake(() => set(5));
   // The tests block real AI, so the analysis call throws here.
@@ -598,13 +596,11 @@ test("on v2 the route makes the questions first, and a failed analysis call leav
   assert.deepEqual((await snapshot(id)).quizQuestions.map((row) => row.id), rows);
 });
 
-test("on v2 the analysis call's reply fills its parts and its questions are ignored", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
+test("the analysis call's reply fills its parts and its questions are ignored", async (t) => {
   const blocked = process.env.FRENCHPREP_BLOCK_AI;
   delete process.env.FRENCHPREP_BLOCK_AI;
   const real = GENERATION_PROVIDERS["codex-cli"];
   t.after(() => {
-    delete process.env.FRENCHPREP_ENGINE_LINK_LESSON;
     if (blocked !== undefined) process.env.FRENCHPREP_BLOCK_AI = blocked;
     GENERATION_PROVIDERS["codex-cli"] = real;
   });
@@ -655,9 +651,7 @@ function fakeConnection(t: { after(fn: () => void): void }, replies: unknown[]) 
 }
 const fullAnalysis = { ...sampleAnalysis, sentences: PARAGRAPHS.map((frenchText) => ({ frenchText, englishText: "In English.", startTimeMs: null, endTimeMs: null })) };
 
-test("on v2 failed questions aren't filled from the analysis call's own unreviewed ones", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("failed questions aren't filled from the analysis call's own unreviewed ones", async (t) => {
   fakeConnection(t, [fullAnalysis]);
   const id = await newLesson();
   fake(() => "pas du JSON");
@@ -670,9 +664,7 @@ test("on v2 failed questions aren't filled from the analysis call's own unreview
   assert.equal(lesson.connectors.length, sampleAnalysis.connectors.length);
 });
 
-test("on v2 that holds for a reply that fails its schema too, which is saved as it came", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("that holds for a reply that fails its schema too, which is saved as it came", async (t) => {
   const bad = structuredClone(fullAnalysis) as unknown as { connectors: { category: string }[] };
   bad.connectors[0].category = "not-a-category";
   fakeConnection(t, [bad]);
@@ -683,9 +675,7 @@ test("on v2 that holds for a reply that fails its schema too, which is saved as 
   assert.equal((await snapshot(id)).quizQuestions.length, 0);
 });
 
-test("on v2 retrying only the questions makes no analysis call", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("retrying only the questions makes no analysis call", async (t) => {
   const calls = fakeConnection(t, [fullAnalysis]);
   const id = await newLesson();
   fake(() => "pas du JSON");
@@ -698,21 +688,7 @@ test("on v2 retrying only the questions makes no analysis call", async (t) => {
   assert.equal((await snapshot(id)).quizQuestions.length, 5);
 });
 
-test("on legacy a reply with two questions still costs its repair, and passes only with three", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
-  const text = sampleAnalysis.sentences.map((s) => s.frenchText).join(" ");
-  const calls = fakeConnection(t, [{ ...sampleAnalysis, quizQuestions: sampleAnalysis.quizQuestions.slice(0, 2) }, sampleAnalysis]);
-  const id = await newLesson({ text });
-  const response = await analyze(post({ lessonId: id, provider: "codex-cli" }));
-  assert.equal(response.ok, true, await response.clone().text());
-  assert.equal(calls.length, 2, "two questions went to the repair");
-  assert.equal((await snapshot(id)).quizQuestions.length, sampleAnalysis.quizQuestions.length);
-});
-
-test("on v2 a finished lesson is left alone and nothing is asked", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "v2";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("a finished lesson is left alone and nothing is asked", async (t) => {
   const id = await newLesson({ status: "ready" });
   const { requests } = fake(() => set(5));
   const response = await analyze(post({ lessonId: id, provider: "codex-cli" }));
@@ -721,30 +697,12 @@ test("on v2 a finished lesson is left alone and nothing is asked", async (t) => 
   assert.equal((await snapshot(id)).parts.length, 0);
 });
 
-test("on legacy the route starts no questions job", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
-  const id = await newLesson();
-  const { requests } = fake(() => set(5));
-  const jobs = await db.generationJob.count({ where: { recipe: "link-questions" } });
-  // The tests block real AI: legacy fails on its one call, as it always did.
-  const response = await analyze(post({ lessonId: id, provider: "codex-cli" }));
-  assert.equal(response.ok, false);
-  assert.equal(requests.length, 0);
-  assert.equal(await db.generationJob.count({ where: { recipe: "link-questions" } }), jobs);
-  assert.equal((await snapshot(id)).parts.length, 0);
-});
-
-test("the old paths keep their rule: an analysis with two questions is refused, on the same wording", async (t) => {
-  process.env.FRENCHPREP_ENGINE_LINK_LESSON = "legacy";
-  t.after(() => delete process.env.FRENCHPREP_ENGINE_LINK_LESSON);
+test("the whole-analysis schema and saveAnalysis keep their rule: two questions are refused, and the prompt keeps its wording", async () => {
   const two = { ...sampleAnalysis, quizQuestions: sampleAnalysis.quizQuestions.slice(0, 2) };
   assert.equal(analysisSchema.safeParse(two).success, true);
   assert.equal(legacyAnalysisSchema.safeParse(two).success, false);
   const id = await newLesson({ text: sampleAnalysis.sentences.map((s) => s.frenchText).join(" ") });
   await assert.rejects(saveAnalysis(id, two));
-  const refused = await analyze(post({ lessonId: id, response: JSON.stringify(two) }));
-  assert.equal(refused.ok, false);
   const sent = analysisPrompt("Un texte.", "B1", "none", "listening", undefined, "tcf");
   assert.match(sent, /"minItems":3,"maxItems":30/u);
   assert.match(sent, /Génère exactement 4 QCM/u);

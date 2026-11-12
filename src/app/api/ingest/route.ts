@@ -4,7 +4,6 @@ import { saveAudio } from "@/lib/ingestion/audio-uploader";
 import { createLessonFromSource } from "@/lib/ingestion/lesson-from-source";
 import { resolveSource, type SourceInput } from "@/lib/ingestion/sources";
 import { resolveSourceInJob } from "@/lib/ingestion/source-job";
-import { engineFor } from "@/lib/generation/flags";
 import { failure, jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
 export async function POST(req: Request) {
@@ -61,9 +60,9 @@ export async function POST(req: Request) {
           ? { kind: "text", title: b.title, text: b.rawText }
           : { kind: b.type === "website" ? "article" : b.type, url: b.url || "" };
     }
-    // Links are fetched in a job (yt-dlp included) once the link-lesson recipe is on v2.
+    // Links are fetched in a job (yt-dlp included).
     const source =
-      engineFor("link-lesson") === "v2" && input.kind !== "text" && input.kind !== "upload"
+      input.kind !== "text" && input.kind !== "upload"
         ? await resolveSourceInJob(input)
         : await resolveSource(input);
     const lesson = await createLessonFromSource(source, { level, skill: primarySkill, exam });

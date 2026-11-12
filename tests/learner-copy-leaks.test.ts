@@ -21,7 +21,6 @@ const ALLOWED_AREAS = [
   "src/components/AIProviderSettings.tsx",
   "src/components/AccountConnections.tsx",
   "src/components/speaking/SpeechHardwareStatus.tsx", // rendered only in Réglages > Diagnostic
-  "src/components/AnalysisPanel.tsx", // transcript tool tied to a Gemini key, no learning screen links to it
 ];
 
 /**

@@ -1,5 +1,5 @@
 // Chunk 13.5 live run, started by scripts/live-eval-exam-comprehension.mjs. Free Luna only.
-//   --phase run --mode engine|legacy [--only id,id]: whole series through the real reading exam
+//   --phase run --mode engine [--only id,id]: whole series through the real reading exam
 //     route, batch by batch. Each shipped batch is then read twice more, as checks the learner never
 //     pays for: the 5.9 review as it ships (faults found) and a level reader (level spread).
 //   --phase seeded --from <report.json,...>: faults planted by code into shipped engine units, then
@@ -18,9 +18,12 @@ const args = process.argv.slice(2);
 const arg = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const phase = arg("--phase") ?? "run";
 const mode = arg("--mode") === "legacy" ? "legacy" : "engine";
+if (mode === "legacy") {
+  console.error("--mode legacy is not available: the old path was removed in 14.2; there is only the engine now.");
+  process.exit(1);
+}
 const only = arg("--only")?.split(",");
 const MODEL = "gpt-6-luna";
-process.env.FRENCHPREP_ENGINE_EXAM_COMPREHENSION = mode === "engine" ? "v2" : "legacy";
 
 const [{ db }, { onGenerationCall }, route, recipe, reading, providers, config] = await Promise.all([
   import("../src/lib/db"),

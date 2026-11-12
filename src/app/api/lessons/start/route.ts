@@ -5,7 +5,6 @@ import { saveAudio } from "@/lib/ingestion/audio-uploader";
 import { classifySourceInput } from "@/lib/ingestion/classify-source";
 import { startLessonBuild, type NewLessonInput } from "@/lib/lesson-build";
 import { learnerSourceMessage } from "@/lib/lesson-build-view";
-import { engineFor } from "@/lib/generation/flags";
 import { jsonBody } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,11 +22,9 @@ const reply = (error: string, status = 400) => Response.json({ error }, { status
 
 /**
  * One action for a link lesson (7.6): the lesson row is made and answered at once, and its
- * source, questions and other parts fill in from the server afterwards. Only with `link-lesson`
- * on `v2`; the older routes are untouched.
+ * source, questions and other parts fill in from the server afterwards.
  */
 export async function POST(req: Request) {
-  if (engineFor("link-lesson") !== "v2") return reply("Cette création n’est pas disponible.", 404);
   try {
     let input: NewLessonInput;
     let parsed: z.infer<typeof options>;
