@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+11 — 2026-11-12 · Development
+
+- The quiz sentence now has a faint wash of the competence's colour with rounder corners, instead of a grey box.
+
 ## 1.7.18+10 — 2026-11-12 · Development
 
 - In a quiz, the sentence the question is about now sits on a soft background of its own, so it stands apart from the card.

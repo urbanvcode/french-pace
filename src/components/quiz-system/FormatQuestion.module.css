@@ -86,11 +86,12 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  /* The sentence the question is about: a soft well of its own, set apart from the card around it. */
-  border: 1px solid var(--chip-edge);
-  border-radius: var(--r-md);
-  background: var(--chip-fill);
+  padding: var(--space-4) var(--space-5);
+  /* The sentence the question is about: a faint wash of the screen's colour (the competence's on its
+   * screen), set apart from the white answers and the glass around them. */
+  border: 1px solid color-mix(in srgb, var(--screen-tint) 22%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--screen-tint) 9%, var(--surface-card));
 }
 .speaker {
   color: var(--ink-muted);
