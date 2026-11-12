@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+6 — 2026-11-12 · Development
+
+- While something is generating, the generations button in the bottom row now shows a turning ring instead of a still one.
+
 ## 1.7.18+5 — 2026-11-12 · Development
 
 - The bar under a quiz's question (previous and next arrows, the keyboard hint and « Suivant ») now sits together in one glass card.

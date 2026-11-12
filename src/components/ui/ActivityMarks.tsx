@@ -17,6 +17,9 @@ export { MarkLook };
  * finished (`fresh`) TickBloom plays once, or Goutte in the colourful set. It only decorates: the
  * words beside it say the same thing.
  */
+/** The shortest arc a running ring shows, as a share of the circle. */
+const RUNNING_ARC = 0.25;
+
 export function JobMark({
   state,
   progress = 0,
@@ -48,18 +51,22 @@ export function JobMark({
       <path d="M20 6 9 17l-5-5" stroke={`url(#${tint})`} />
     </svg>
   );
-  const ring = (breathing: boolean) => (
-    <svg viewBox="0 0 20 20" className={s.ring}>
-      <circle cx="10" cy="10" r="8" className={s.track} pathLength={1} />
-      <circle
-        cx="10"
-        cy="10"
-        r="8"
-        className={`${s.arc} ${breathing ? "motion-breathe" : ""}`}
-        pathLength={1}
-        strokeDasharray={`${progress} 1`}
-      />
-    </svg>
+  // Running, the ring turns (still under reduced motion), with at least a short arc so it reads as
+  // working before the first step is done.
+  const ring = (turning: boolean) => (
+    <span className={`${s.spin} ${turning ? "motion-turn" : ""}`}>
+      <svg viewBox="0 0 20 20" className={s.ring}>
+        <circle cx="10" cy="10" r="8" className={s.track} pathLength={1} />
+        <circle
+          cx="10"
+          cy="10"
+          r="8"
+          className={s.arc}
+          pathLength={1}
+          strokeDasharray={`${turning ? Math.max(progress, RUNNING_ARC) : progress} 1`}
+        />
+      </svg>
+    </span>
   );
   const playsGoutte = lottie && fresh && state === "done";
   const playsPerles = lottie && state === "running";
