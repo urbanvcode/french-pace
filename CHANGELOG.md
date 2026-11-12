@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+2 — 2026-11-12 · Development
+
+- In the Planifier, clicking a coloured block in « La semaine en un regard » opens that day and rings its activity cards of that competence; clicking a segment of the day's bar above the cards rings that activity.
+
 ## 1.7.18+1 — 2026-11-12 · Development
 
 - The selection toolbar now opens above or below the text you selected and no longer covers the selected line on a word card.

@@ -156,6 +156,8 @@ export default function ScheduleView({
   const [view, setView] = useState<View>("today");
   const today = localDate();
   const [selectedDate, setSelectedDate] = useState(today);
+  // A competence block picked in the week chart: its day's cards are ringed once shown.
+  const [highlight, setHighlight] = useState<{ skill: string; n: number } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<(() => void) | null>(null);
@@ -791,6 +793,8 @@ export default function ScheduleView({
                     onNotes={(text) =>
                       saveDay({ notesJson: JSON.stringify({ text }) })
                     }
+                    highlight={highlight}
+                    onHighlighted={() => setHighlight(null)}
                   />
                 </div>
               ) : (
@@ -815,9 +819,10 @@ export default function ScheduleView({
             skillMinutes={skillMinutes}
             done={done}
             planned={planned}
-            onOpenDay={(dateKey) => {
+            onOpenDay={(dateKey, skill) => {
               selectDate(dateKey);
               setView("today");
+              setHighlight(skill ? { skill, n: Date.now() } : null);
             }}
           />
         </div>

@@ -102,6 +102,13 @@
   text-decoration-thickness: 2px;
   text-underline-offset: var(--space-1);
 }
+/* Each coloured block opens the day on that competence's cards. */
+.part {
+  cursor: pointer;
+}
+.part:hover {
+  background: color-mix(in srgb, var(--part-colour) 40%, var(--surface-strong));
+}
 .legend {
   display: flex;
   flex-wrap: wrap;
