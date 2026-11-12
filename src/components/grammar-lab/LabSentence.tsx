@@ -8,8 +8,8 @@ import {
 } from "react";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import TranslationPopover from "@/components/grammar/TranslationPopover";
-import TooltipButton from "@/components/ui/TooltipButton";
-import { ListenIcon } from "@/components/ui/icons";
+import ControlButton from "@/components/ui/ControlButton";
+import { ListenIcon, iconSize } from "@/components/ui/icons";
 import { useState } from "react";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import { type LabSentence, type LabPlan } from "@/lib/grammar-lab/schema";
@@ -248,7 +248,9 @@ export default function Sentence({
               <p lang="en">{sentence.english}</p>
             </TranslationPopover>
           )}
-          <TooltipButton
+          <ControlButton
+            variant="icon"
+            size="inline"
             tooltip="Écouter la phrase"
             aria-label="Écouter la phrase"
             disabled={busy}
@@ -266,8 +268,8 @@ export default function Sentence({
               }
             }}
           >
-            <ListenIcon size={15} />
-          </TooltipButton>
+            <ListenIcon size={iconSize.sm} />
+          </ControlButton>
         </div>
       )}
       {error && (

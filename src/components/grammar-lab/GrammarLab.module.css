@@ -105,7 +105,6 @@
   margin: 0;
 }
 .lab :global(.grammar-translation-trigger),
-.sentenceTools > button,
 .blockTools > button {
   display: inline-grid;
   place-items: center;
@@ -119,7 +118,6 @@
   box-shadow: none;
 }
 .lab :global(.grammar-translation-trigger):hover,
-.sentenceTools > button:hover,
 .blockTools > button:hover {
   color: var(--lab-blue);
   background: var(--lab-soft);
@@ -912,7 +910,7 @@
 .sentenceTools {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   padding-top: 2px;
   flex: 0 0 auto;
   align-self: flex-start;
@@ -925,29 +923,7 @@
   margin: 0 !important;
   padding: 0 !important;
 }
-.sentenceTools button,
-.sentenceTools :global(.grammar-translation-button) {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 27px;
-  height: 27px;
-  min-height: 27px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  line-height: 1 !important;
-  border: 0;
-  background: transparent;
-}
-.sentenceTools :global(.grammar-translation-button) {
-  border: 1px solid var(--line);
-  border-radius: var(--r-circle);
-  background: var(--paper);
-}
-.sentenceTools :global(.grammar-translation-button):hover {
-  background: var(--soft);
-  color: var(--ink);
-}
+/* Its two tools are the shared round inline icon buttons (ControlButton size="inline"). */
 .sentenceTools svg {
   display: block;
   flex: none;

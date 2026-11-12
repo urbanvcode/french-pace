@@ -1,0 +1,9 @@
+/* The English of a sentence, in the shared frost popup. */
+.text {
+  font-size: var(--type-sm);
+  line-height: 1.6;
+  color: var(--ink);
+}
+.text p {
+  margin: 0;
+}

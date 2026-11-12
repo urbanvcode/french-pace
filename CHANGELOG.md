@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+22 — 2026-11-12 · Development
+
+- Beside a lesson's French sentences, « Voir la traduction » and « Écouter la phrase » are now the same small round buttons, and the English opens in the app's usual frosted popup instead of an old white box.
+
 ## 1.7.18+21 — 2026-11-12 · Development
 
 - A Studio lesson's « Situation » step matches the new introduction: the dialogue sits on one soft card in grammar's tint with round speaker marks, and each point of « Ce que cette réponse nous dit » has a card of its own.
