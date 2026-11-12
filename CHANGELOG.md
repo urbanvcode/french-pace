@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+5 — 2026-11-12 · Development
+
+- The bar under a quiz's question (previous and next arrows, the keyboard hint and « Suivant ») now sits together in one glass card.
+
 ## 1.7.18+4 — 2026-11-12 · Development
 
 - An open activity now washes the page in its competence's colour (a grammar activity in grammar's), instead of the flag colours of the activities list.
