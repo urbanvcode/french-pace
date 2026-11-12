@@ -3425,8 +3425,9 @@
 /* Construction polish (12 Nov), in the introduction's family: each rule on a soft grammar card, its
  * parts as pills joined by small signs and the result in grammar's tint; the forms tables as cards
  * with their verb inside; the sounds as a clear disclosure row; « À savoir aussi » as a tinted note. */
+/* One rule per row, full width, so its formula reads on one line. */
 .formulas.formulas {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin-top: var(--space-5);
 }

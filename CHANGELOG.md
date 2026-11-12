@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+24 — 2026-11-12 · Development
+
+- Construction step: the rule cards are back to one per row at full width, so each formula reads on a single line.
+
 ## 1.7.18+23 — 2026-11-12 · Development
 
 - A Studio lesson's « Construction » step is redrawn in the new family: each rule on a soft grammar card, side by side where there is room, its parts as pills with the result in grammar's colour; the conjugation tables as cards with their verb inside; « Voir les formes et les sons » as a clear row that opens; « À savoir aussi » as a tinted note.
