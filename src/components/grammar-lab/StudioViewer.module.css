@@ -3558,3 +3558,65 @@
 .constructionNote.constructionNote p {
   color: var(--ink);
 }
+
+/* Repères polish (12 Nov), as Exemples: each signal on its own soft grammar card that reads top to
+ * bottom (its kind, its name, why it helps, then its example under a thin line), side by side
+ * where there is room; the caution as a tinted note. */
+.signalGrid.signalGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.signalGrid .signalCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.signalGrid .signalCard + .signalCard {
+  border-top: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+}
+.signalGrid .signalCard > .kind {
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--grammar) 12%, var(--surface-card));
+  font-size: var(--type-xxs);
+  font-weight: 600;
+}
+.signalGrid .signalCard > h3 {
+  margin: var(--space-1) 0 0;
+}
+.signalGrid .signalCard > p {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.6;
+}
+.signalGrid .signalCard .example {
+  margin-top: auto;
+  padding: var(--space-4) 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+.insight.insight {
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 5%, var(--surface-card));
+}
+.insight.insight p {
+  color: var(--ink);
+  line-height: 1.6;
+}

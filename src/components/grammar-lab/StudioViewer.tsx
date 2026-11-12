@@ -1010,7 +1010,9 @@ function LessonViewer({
                 ))}
               </div>
               <div className={s.insight}>
-                <HintIcon size={21} />
+                <span className={s.noteMark} aria-hidden="true">
+                  <HintIcon size={16} />
+                </span>
                 <p>
                   <GrammarInteractiveText text={lesson.signals.caution} />
                 </p>

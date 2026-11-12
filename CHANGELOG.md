@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+27 — 2026-11-12 · Development
+
+- A Studio lesson's « Repères » step joins the new family: each signal on its own soft grammar card, reading from its kind and name to why it helps and then its example, side by side where there is room; the caution sits in a tinted note.
+
 ## 1.7.18+26 — 2026-11-12 · Development
 
 - The « Exemples » step is rethought: each example now reads top to bottom, its situation, the sentence large, then a strip of its parts under a thin line, instead of two columns side by side.
