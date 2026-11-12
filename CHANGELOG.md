@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+34 — 2026-11-12 · Development
+
+## 14.2a `globals.css` cleanup (changelog bullets, 12 Nov)
+
+Nothing a learner sees changes; these are for the development entry.
+
+- The global stylesheet is about a quarter of its old size (37,918 to 9,250 lines): 5,732 rules for screens and pieces that no longer exist are gone.
+- Every colour the old screens still use now comes from the design system instead of being written into the stylesheet, with exactly the same values, so the app looks the same.
+- The Planifier's and the grammar quiz's dialogs take their softer background blur from the shared materials, as before.
+- The design check is now at zero in every category; the colours inside generated exam pictures are the one approved exception.
+
 ## 1.7.18+33 — 2026-11-12 · Development
 
 - A Studio lesson's exercises are rethought: the open series sits on one glass bar with the usual pill buttons, and « Nouvelle série » is three numbered steps in one card: every exercise type as a tile with its icon, what it asks and a preview (all shown, none hidden), the number of questions, then an optional situation from chips or your own words, and a recap beside the white « Générer la série ».
