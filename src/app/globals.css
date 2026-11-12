@@ -1715,8 +1715,6 @@ html[data-theme="dark"] .settings-language button.active {
   padding: 4px 2px;
 }
 
-/* Vocab search box without overlap */
-
 /* WordCard Tags & Holistic System Styles */
 .gap-xs {
   gap: 6px;
@@ -1801,8 +1799,6 @@ html[data-theme="dark"] .settings-language button.active {
   color: var(--green);
   transform: translateY(-1px);
 }
-
-/* In-Modal Dynamic Quiz & Practice Lab */
 
 /* Sentence Production Lab */
 
@@ -2462,10 +2458,6 @@ html[data-theme="dark"] .settings-language button.active {
   font-size: var(--type-xl);
 }
 
-/* ==========================================================================
-   Tutor Transformations, Syntax Formulas, Traps & Interactive Quizzes
-   ========================================================================== */
-
 /* Shared lesson creation and rebuilt skill landings */
 .skill-library {
   margin-top: 28px;
@@ -3060,8 +3052,6 @@ html[data-theme="dark"] .settings-language button.active {
   box-shadow: 0 4px 12px var(--kept-neutral-21-a8);
 }
 
-/* Category Filter Chips */
-
 /* Full Text Pedagogical Analysis View */
 
 .connector-role-text {
@@ -3115,10 +3105,6 @@ html[data-theme="dark"] .settings-language button.active {
   color: var(--kept-orange-26);
   user-select: none;
 }
-
-/* Standardized Blue AI Star Badge */
-
-/* Quiz Attempt History Styles */
 
 /* ============================================================
    Filter Chips & Badges
@@ -3454,8 +3440,6 @@ html[data-theme="dark"] .sentence-explanation {
   border-radius: var(--r-xs);
 }
 
-/* Rich writing correction views */
-
 /* Expression orale: shared FrenchPrep visual language */
 .speech-hardware-status {
   display: grid;
@@ -3479,8 +3463,6 @@ html[data-theme="dark"] .sentence-explanation {
   text-decoration: none;
 }
 
-/* Expanded one-to-one speaking workspace */
-
 /* Shared Expression orale audio options */
 @keyframes tooltipBubbleIn {
   from {
@@ -3499,14 +3481,6 @@ html[data-theme="dark"] .sentence-explanation {
   padding-left: 28px;
   padding-right: 28px;
 }
-
-/* Draggable Splitter Handles */
-
-/* Chatbox Suggestion Guide (Dotted Green Clean Card Layout) */
-
-/* Suggestion Rows / Cards */
-
-/* User Message Inline Correction Card (Polished UI/UX) */
 
 /* Word Hover Mechanism & Tooltip */
 .interactive-word {
@@ -3835,16 +3809,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   }
 }
 
-/* ============================================================
-   Circular Karaoke Toggle & Sync Button (Bottom Floating)
-   ============================================================ */
-
-/* Enabled & Idle State */
-
-/* Disabled State */
-
-/* Actively Playing / Following */
-
 /* Out of sync state: animated pulse ring calling user to sync back */
 
 @keyframes karaokeSyncPulse {
@@ -3973,8 +3937,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   font-size: var(--type-micro);
   font-weight: 850;
 }
-
-/* AI "Did you mean this?" Modal */
 
 /* Grammar History Categories (Bottom of page) */
 .grammar-history-categories {
@@ -6393,15 +6355,12 @@ html[data-theme="dark"] .word-hover-box-focus {
   }
 }
 
-/* Keep the vocabulary builder on the app's green palette; blue identifies AI actions. */
 /* Prevent wide theme content from forcing the builder past the viewport. */
 .series-controls {
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
-
-/* Dictionary search: the word owns its CEFR level, so keep the lookup focused on the query. */
 
 /* Dictionary library refresh */
 .dictionary-collection {
@@ -6466,8 +6425,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   height: 100%;
   overflow: hidden;
 }
-
-/* Keep a word's detail sheet calm and compact; its controls have one home. */
 
 /* The collection tile is a compact learning card: word, meaning, usage, then study state. */
 
@@ -6577,8 +6534,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   
 }
 
-/* Pronunciation stays clear and upright, with no duplicate label on each card. */
-
 /* Vocabulary detail is organized as a clear study workspace: identity, controls, sections, actions. */
 .relation-chips-list {
   gap: 8px !important;
@@ -6627,14 +6582,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   line-height: 1.5;
   padding: 8px;
 }
-
-/* â”€â”€â”€ Study Schedule & Planner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-
-/* Setup Wizard Redesign */
-
-/* Track Selection */
-
-/* Exam Badges */
 
 /* Level Progression Panel (No Overlap, No Protrusion) */
 .level-progression-panel {
@@ -6747,20 +6694,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   background: var(--line);
 }
 
-/* Planning Mode Strategy */
-
-/* Hours Chips */
-
-/* Deadline Selector */
-
-/* Roadmap Preview Card */
-
-/* Primary Submit Bar */
-
-/* Streak Bar */
-
-/* Calendar Studio Layout */
-
 /* Day Inspector Panel */
 
 .activity-card {
@@ -6866,8 +6799,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   text-decoration: underline;
 }
 
-/* Schedule Progress Stats */
-
 /* Milestones */
 .milestone {
   padding: 0.5rem 1rem;
@@ -6890,10 +6821,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   flex-shrink: 0;
 }
 
-/* Schedule summary panel */
-
-/* Schedule list (past schedules) */
-
 /* Responsive */
 @media (max-width: 700px) {
   .activity-card {
@@ -6901,12 +6828,6 @@ html[data-theme="dark"] .word-hover-box-focus {
     gap: 0.5rem;
   }
 }
-
-/* Schedule View Mode Selector (Semaine / Mois) */
-
-/* Weekly Schedule Grid */
-
-/* History Modal */
 
 /* Day Schedule Popover */
 @keyframes popoverFadeIn {
@@ -6919,16 +6840,6 @@ html[data-theme="dark"] .word-hover-box-focus {
     transform: translateY(0) scale(1);
   }
 }
-
-/* Day Inspector Enhancements */
-
-/* Sublevel Refinement Bar */
-
-/* Priority Grid & Wizard Fine Tuning */
-
-/* Dynamic AI Roadmap Preview Styles */
-
-/* A restrained, one-page study plan composer */
 
 /* Cohesive plan builder */
 .plan-builder {
@@ -6966,8 +6877,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   box-shadow: var(--shadow-sm);
 }
 
-/* Schedule header actions stay together; .main is reserved for the app shell. */
-
 /* Grammar builder redesign: browse on the left, review the chosen lesson on the right. */
 .grammar-ai-icon {
   color: var(--essential-colour-blanc);
@@ -6998,12 +6907,6 @@ html[data-theme="dark"] .word-hover-box-focus {
     position: static;
   }
 }
-
-/* Grammar discovery: browse a subject first, then focus on one lesson. */
-
-/* Compact grammar index: filters stay visible, topics read as a spaced list. */
-
-/* Keep each CEFR count attached to its group heading instead of floating in a side rail. */
 
 /* Match the lesson-history search to the main topic search: one icon, one field. */
 .grammar-history-toolbar {
@@ -7054,22 +6957,6 @@ html[data-theme="dark"] .word-hover-box-focus {
   font-size: var(--type-sm);
   line-height: 1.4;
 }
-
-/* Topic cards use responsive columns and clear gutters instead of a full-width row per item. */
-
-/* Tighten the cards vertically and make each CEFR/count label a single compact unit. */
-
-/* Keep topic tiles close to their content and separate them clearly from level dividers. */
-
-/* Level groups and topic cards: clear hierarchy, consistent compact sizing, and category icons. */
-
-/* Keep lesson setup attached to the selected topic inside the catalogue. */
-
-/* Two-pane grammar workspace: keep the smart subject composer still while the catalogue scrolls independently. */
-
-/* Make the catalogue feel like a focused browser, with readable controls and topic cards. */
-
-/* Keep the first theme and level chip on the same vertical guide. */
 
 /* Saved-topic cues and actions let learners reuse a lesson instead of duplicating it. */
 .grammar-library-row:target {
@@ -7192,10 +7079,6 @@ html[data-theme="dark"] .word-hover-box-focus {
     margin-left: 21px;
   }
 }
-
-/* Keep the catalogue browseable without a nested scrolling viewport. */
-
-/* Essentials reference pages use a layout that fits the subject. */
 
 /* Rebuilt learning home */
 .home-dashboard {
@@ -7479,10 +7362,6 @@ html[data-theme="dark"] .revision-choice-tabs button.active {
   border-color: var(--line);
 }
 
-/* Lookup dialogs are rendered above the page and need their own theme surface. */
-
-/* Speaking landing stats used inline light-mode fills, so theme them explicitly. */
-
 /* The home dashboard cards and empty states also had fixed light gradients. */
 html[data-theme="dark"] main .page > .empty {
   background: var(--paper) !important;
@@ -7718,10 +7597,6 @@ html[data-theme="dark"] .grammar-v3-delete-confirm button.confirm {
   }
 }
 
-/* Dark details for the controls inside the vocabulary word sheet. */
-
-/* The floating dictionary actions are outside main, so they need explicit component styling. */
-
 /* Chips and back controls on generated grammar lessons. */
 html[data-theme="dark"] .grammar-v3-back,
 html[data-theme="dark"] .grammar-v3-tag,
@@ -7754,8 +7629,6 @@ html[data-theme="dark"] .grammar-v3-ask-form button {
   border-color: var(--green-strong);
 }
 
-/* Library filters and taxonomy chips are compact controls, but must follow the selected theme too. */
-
 /* Word cards contain several small white buttons and badges independent of the card surface. */
 html[data-theme="dark"] .word-tag-chip.clickable:hover {
   background: var(--soft-strong) !important;
@@ -7786,8 +7659,6 @@ html[data-theme="dark"] .lesson-word-bank button:not(.primary) {
   color: var(--ink);
   border-color: var(--line);
 }
-
-/* Final dark-mode coverage for remaining light-only controls and activity cards. */
 
 /* Keep generated and saved learning content on the dark surface palette too. */
 html[data-theme="dark"] .daily-series-preview,
@@ -8155,17 +8026,11 @@ html[data-theme="dark"] .grammar-history-search input::placeholder {
   opacity: 1;
 }
 
-/* Writing prompts, generated examples and saved correction history. */
-
-/* Keep the floating word card on one intentional dark surface. */
-
 /* Dark-mode surfaces found in the cross-page theme audit. */
 html[data-theme="dark"] .keyword-mini-badge {
   background: var(--soft-strong) !important;
   color: var(--green) !important;
 }
-
-/* Icon tiles should read as soft surfaces, not heavy outlines. */
 
 /* Keep ordinary card outlines quiet and consistent in both color themes. */
 .skill-library,
@@ -8184,8 +8049,6 @@ html[data-theme="dark"] .skill-library-search:focus-within {
   border-color: var(--green) !important;
 }
 
-/* Keep the word-card relation rows and examples on the light card surface. */
-
 /* Guided oral lessons: calm, adaptive surfaces shared by light and dark themes. */
 
 @keyframes speaking-lesson-enter {
@@ -8198,8 +8061,6 @@ html[data-theme="dark"] .skill-library-search:focus-within {
     transform: translateY(0);
   }
 }
-
-/* Keep the exam role-play separate from casual conversation controls/history. */
 
 /* Dark mode: revision setup, review feedback, and lesson creation surfaces. */
 html[data-theme="dark"] .revision-vocabulary-catalog,
@@ -8416,8 +8277,6 @@ html:not([data-theme="dark"]) .adaptive-workspace .keyword-highlight {
 .global-word-menu {
   z-index: 1301;
 }
-
-/* Keep vocabulary and grammar catalogs soft in light mode. */
 
 /* Planifier: shared dashboard and guided setup, isolated from legacy schedule styles. */
 .pl-menu {
@@ -8670,10 +8529,6 @@ html[data-theme="dark"] .lesson-quiz .revision-answer-option.wrong > span {
   color: var(--aura-glow) !important;
 }
 
-/* Analyse overview and synthesis */
-
-/* Keep the analysis title, long summary, and section controls readable in the narrow tools panel. */
-
 /* Connector filters: clear scope controls with consistent, semantic category colors. */
 .connector-scope-filters {
   display: grid;
@@ -8848,8 +8703,6 @@ html[data-theme="dark"]
   color: var(--kept-neutral-88);
 }
 
-/* Structure tab: calm editorial cards without the old green timeline/quote stripe. */
-
 /* Keep compact grammar-history icon actions centered even under global button rules. */
 .grammar-v3-history-actions > button {
   box-sizing: border-box;
@@ -8872,10 +8725,6 @@ html[data-theme="dark"]
   margin: 0;
 }
 
-/* Connecteurs, grammaire et pièges share the compact Structure card language. */
-
-/* Word-detail modal controls use compact icons with the shared app tooltip. */
-
 /* Align the word-sheet controls and keep icon tooltips clear of the modal edge. */
 .app-tooltip-trigger::after {
   border-color: var(--kept-sky-32-3);
@@ -8883,16 +8732,6 @@ html[data-theme="dark"]
   background: var(--kept-sky-18);
   box-shadow: 0 5px 16px var(--kept-neutral-9-a21);
 }
-
-/* Keep the vocabulary card's header controls together, with close last. */
-
-/* Keep the example sentence's neutral border rounded on every edge. */
-
-/* Restore distinct semantic colors for the selected status and difficulty. */
-
-/* Expand a word card within the viewport while retaining its scrollable content. */
-
-/* Pin the utility controls to the header's right edge. */
 
 /* Translation disclosures keep their behavior, using compact app-tooltipped icons. */
 
@@ -9391,10 +9230,6 @@ html[data-theme="dark"] .practice-grammar-correction { background: #214a39; colo
 .word-card-overlay-host > .panel { margin: 15vh auto; width: min(90vw, 32rem); }
 .word-card-overlay-host::backdrop { background: var(--kept-neutral-14-a35); }
 
-/* Daily thread and goal: neutral surfaces, no coloured side borders. */
-
-/* Keep the hash icon and label centered inside vocabulary mini-card tag pills. */
-
 /* Word card, word hover and selection bar render outside page shells, so
  * they inherited the old green-tinted dark tokens. Give them the neutral
  * dark palette used by the refreshed pages. */
@@ -9412,7 +9247,4 @@ html[data-theme="dark"] :is(.global-word-menu, .interactive-word-hover-tooltip) 
   --glass-fill: color-mix(in srgb, var(--kept-neutral-16-3) 72%, transparent);
   --glass-border: color-mix(in srgb, var(--kept-neutral-100-a9) 70%, transparent);
 }
-/* Inside the frosted word card, sections share the card's glass instead of
- * showing as solid boxes, and the main action reads as a light primary
- * button like the app's other primary actions in dark mode. */
 
