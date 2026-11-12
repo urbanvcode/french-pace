@@ -4,6 +4,7 @@ import { z } from "zod";
 export const STUDIO_PARADIGMS = [
   "Présent",
   "Imparfait",
+  "Passé simple",
   "Futur simple",
   "Passé composé",
   "Plus-que-parfait",
@@ -54,6 +55,7 @@ const series = (...items: string[]) => items.map((item) => item.split(" "));
 const ENDINGS: Partial<Record<(typeof STUDIO_PARADIGMS)[number], string[][]>> = {
   Présent: series("e es e ons ez ent", "s s t ons ez ent", "ds ds d ons ez ent", "x x t ons ez ent"),
   Imparfait: series("ais ais ait ions iez aient"),
+  "Passé simple": series("ai as a âmes âtes èrent", "is is it îmes îtes irent", "us us ut ûmes ûtes urent"),
   "Futur simple": series("ai as a ons ez ont"),
   "Conditionnel présent": series("ais ais ait ions iez aient"),
   "Subjonctif présent": series("e es e ions iez ent"),
@@ -129,6 +131,11 @@ export function studioConjugationTable(
   return { verb, ...(compound ? { auxiliary } : {}), rows };
 }
 
+/** Where the lexicon names a paradigm differently from the lesson's label. */
+const LEXICON_LABEL: Partial<Record<(typeof STUDIO_PARADIGMS)[number], string>> = {
+  "Passé simple": "Passé simple · littéraire",
+};
+
 /** Lexicon-backed tables for a lesson; throws a repairable message for unusable verbs. */
 export async function buildStudioConjugation(
   request: z.infer<typeof studioConjugationRequestSchema>,
@@ -137,7 +144,7 @@ export async function buildStudioConjugation(
   const tables: StudioConjugationTable[] = [];
   const missing: string[] = [];
   for (const verb of [...new Set(request.verbs.map((v) => v.trim()))]) {
-    const table = await verifiedParadigm(verb, request.paradigm);
+    const table = await verifiedParadigm(verb, LEXICON_LABEL[request.paradigm] ?? request.paradigm);
     if (table) tables.push(studioConjugationTable(verb, request.paradigm, table.forms));
     else missing.push(verb);
   }

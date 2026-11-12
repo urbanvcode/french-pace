@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+15 — 2026-11-12 · Development
+
+- Grammar Studio can now build a lesson on the passé simple: its conjugation table was refused before, so the lesson failed its checks every time.
+
 ## 1.7.18+14 — 2026-11-12 · Development
 
 - In settings rows (the generations queue's Réglages and others), the explanation mark beside a setting's name is now the small « i » used elsewhere, set on the name's line, instead of a large round button.
