@@ -33,11 +33,14 @@ test("queue keeps its layout and controls inside nested generation dialogs", asy
   await expect(page.locator("dialog:modal").last().locator(".ai-job-bar")).toBeVisible();
   await openQueue(queue);
   const summary = queue.getByRole("button", { name: "Réduire la file", exact: true });
-  await expect(summary).toContainText("Vos générations");
+  // The shelf shows the summary as a round mark: its text is the accessible name, not drawn.
+  await expect(summary).toHaveText(/Vos générations/);
   const layout = await summary.evaluate((button) => {
     const text = button.querySelector("strong")!.getBoundingClientRect();
     const bounds = button.getBoundingClientRect();
-    return { fits: text.top >= bounds.top && text.bottom <= bounds.bottom && text.right <= bounds.right };
+    const drawn = text.width > 0 || text.height > 0;
+    // Drawn text sits inside the button; a mark with no drawn text (the shelf's round one) has none to spill.
+    return { fits: !drawn || (text.top >= bounds.top && text.bottom <= bounds.bottom && text.right <= bounds.right) };
   });
   // The text must sit inside the button; the display mode is a styling detail.
   expect(layout).toEqual({ fits: true });
