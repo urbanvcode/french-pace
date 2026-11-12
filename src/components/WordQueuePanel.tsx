@@ -29,7 +29,8 @@ import { changeQueue, type QueueChange } from "@/lib/job-queue-client";
 import { usePanelPrefs } from "@/lib/panel-prefs";
 import { groupRows, spanLabel } from "@/lib/row-groups";
 import { useLinkOpened } from "@/lib/use-link-opened";
-import JobQueueRow, { type QueueItem } from "./JobQueueRow";
+import JobQueueRow, { jobRowId, type QueueItem } from "./JobQueueRow";
+import { leaveThen, useGlide } from "@/lib/use-glide";
 import QueueSettings from "./QueueSettings";
 import s from "./WordQueuePanel.module.css";
 
@@ -74,6 +75,7 @@ export default function WordQueuePanel({
   onSnapshot: (value: JobSnapshot) => void;
 }) {
   const region = useRef<HTMLElement>(null);
+  const remember = useGlide(region, "li[id]", jobs.map((job) => job.id).join());
   const summary = useRef<HTMLButtonElement>(null);
   // Closed from inside (its « Fermer » or Escape): the keyboard goes back to the summary, not the page.
   const closeToSummary = () => {
@@ -91,8 +93,10 @@ export default function WordQueuePanel({
     setError("");
     try {
       onSnapshot(await changeQueue(update));
+      return true;
     } catch (cause) {
       setError((cause as Error).message);
+      return false;
     } finally {
       setBusy("");
     }
@@ -165,7 +169,13 @@ export default function WordQueuePanel({
     },
   });
   // Off the list only: the job is hidden as « Vider l’historique » does, what it made stays.
-  const hide = (ids: string[]) => void change({ action: "hide", ids }, "hide");
+  // Rows taken off the list leave (slide and fade) before they go, and the rows below glide up.
+  const rowsOf = (ids: string[]) => ids.map((id) => document.getElementById(jobRowId(id)));
+  const hide = (ids: string[]) =>
+    void leaveThen(rowsOf(ids), () => {
+      remember();
+      return change({ action: "hide", ids }, "hide");
+    });
   const current = jobs.filter(
     (job) => job.status !== "completed" || justFinished(job, now),
   );
@@ -186,7 +196,12 @@ export default function WordQueuePanel({
     now,
     busy: !!busy,
     onChange: (action: string, row: QueueItem) =>
-      void change({ action, id: row.id, target: row.target }, row.id),
+      void (action === "delete"
+        ? leaveThen(rowsOf([row.id]), () => {
+            remember();
+            return change({ action, id: row.id, target: row.target }, row.id);
+          })
+        : change({ action, id: row.id, target: row.target }, row.id)),
     onRespond: respond,
   });
   const groups = GROUPS.map((group) => ({

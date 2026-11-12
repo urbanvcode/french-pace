@@ -6,7 +6,9 @@ import { motionMs } from "@/lib/motion";
 /**
  * When a list re-orders, its items glide from where they were to where they are now, rather than
  * jumping. Give each item an id, and change `order` when the list changes. Runs only then, so
- * nothing moves while idle; under reduced motion items simply are in their new place.
+ * nothing moves while idle; under reduced motion items simply are in their new place. Returns a
+ * function that measures the items again, for a caller about to change the list after a scroll or
+ * a row opening (a removed row, before it goes).
  */
 export function useGlide(
   container: RefObject<HTMLElement | null>,
@@ -15,6 +17,13 @@ export function useGlide(
 ) {
   const places = useRef(new Map<string, number>());
   const measured = useRef(false);
+  const remember = () => {
+    const host = container.current;
+    if (!host) return;
+    places.current = new Map(
+      [...host.querySelectorAll<HTMLElement>(selector)].map((item) => [item.id, item.getBoundingClientRect().top]),
+    );
+  };
   useLayoutEffect(() => {
     const host = container.current;
     if (!host) return;
@@ -42,6 +51,7 @@ export function useGlide(
     // Only a change of order moves anything.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order]);
+  return remember;
 }
 
 /**
@@ -103,4 +113,41 @@ export function usePlaceGlide(elements: RefObject<HTMLElement | null>[], state: 
     // Only a change of state moves anything.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
+}
+
+/**
+ * Rows that are removed leave rather than vanish (a dismissed notification, a generation taken off
+ * the list): they slide a little to the side and fade, once, then `remove` takes them away; with
+ * useGlide on the list, the rows below glide up into the gap. Under reduced motion the shift is
+ * zero and the exit short, so only a brief fade is left. If `remove` fails (it returns false or
+ * throws), the rows come back.
+ */
+export async function leaveThen(
+  elements: (Element | null | undefined)[],
+  remove: () => unknown,
+) {
+  const items = elements.filter((item): item is HTMLElement => item instanceof HTMLElement);
+  const root = getComputedStyle(document.documentElement);
+  const shift = parseFloat(root.getPropertyValue("--motion-shift")) || 0;
+  const animations = items.map((item) =>
+    item.animate(
+      [
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: `translateX(${shift * 3}px)` },
+      ],
+      {
+        duration: motionMs("--motion-exit"),
+        easing: root.getPropertyValue("--motion-ease-in") || "ease-in",
+        fill: "forwards",
+      },
+    ),
+  );
+  await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+  let removed = true;
+  try {
+    removed = (await remove()) !== false;
+  } catch {
+    removed = false;
+  }
+  if (!removed) animations.forEach((animation) => animation.cancel());
 }

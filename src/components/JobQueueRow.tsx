@@ -68,6 +68,9 @@ const placeLine = (job: JobListItem) =>
       : `En attente · ${job.place}ᵉ`;
 
 /** A row's main action stands beside it. The rest of what's known opens under it. */
+/** Each row's element id, so a removed row can leave and the others glide (lib/use-glide). */
+export const jobRowId = (id: string) => `job-row-${id}`;
+
 export default function JobQueueRow({
   job,
   now,
@@ -115,7 +118,7 @@ export default function JobQueueRow({
   const retryable = ["failed", "stopped"].includes(job.status) && !job.archived;
   const canMove = job.status === "queued" && (job.place ?? 1) > 1;
   return (
-    <li className={s.row} data-job={job.id} data-status={job.status}>
+    <li id={jobRowId(job.id)} className={s.row} data-job={job.id} data-status={job.status}>
       <div className={s.rowHead}>
         <JobMark
           state={MARKS[job.status] ?? "queued"}

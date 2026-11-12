@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { JobMark } from "@/components/ui/ActivityMarks";
 import ControlButton from "@/components/ui/ControlButton";
 import GroupedList, { DismissButton, ListViewTools } from "@/components/ui/GroupedList";
@@ -19,8 +19,12 @@ import SurfaceButton from "@/components/ui/SurfaceButton";
 import type { Notice, NoticeKind } from "@/lib/notifications";
 import { usePanelPrefs } from "@/lib/panel-prefs";
 import { groupRows, spanLabel, type GroupMode } from "@/lib/row-groups";
+import { leaveThen, useGlide } from "@/lib/use-glide";
 import { PanelHead } from "./ShelfPanels";
 import s from "./ShelfButtons.module.css";
+
+/** Each row's element id, so a dismissed row can leave and the others glide (lib/use-glide). */
+const noticeRowId = (id: string) => `notice-row-${id}`;
 
 const icon = iconSize.sm;
 /** The app's event for opening a word's result where it opens: in the job bar's own dialog. */
@@ -66,7 +70,7 @@ function Row({
 }) {
   const [open, setOpen] = useState(false);
   const [refused, setRefused] = useState(false);
-  const attrs = { "data-notice": notice.kind };
+  const attrs = { id: noticeRowId(notice.id), "data-notice": notice.kind };
   const dismiss = <DismissButton label="Retirer la notification" onClick={onDismiss} />;
 
   if (notice.kind === "failed")
@@ -193,6 +197,17 @@ export default function NotificationsPanel({
       }),
     [notices, grouping],
   );
+  // A dismissed row leaves (slide and fade) before it goes, and the rows below glide up.
+  const list = useRef<HTMLDivElement>(null);
+  const remember = useGlide(list, "li[id]", notices.map((notice) => notice.id).join());
+  const leave = (gone: Notice[]) =>
+    void leaveThen(
+      gone.map((notice) => document.getElementById(noticeRowId(notice.id))),
+      () => {
+        remember();
+        dismiss(gone);
+      },
+    );
   const row = (notice: Notice): ReactNode => (
     <Row
       key={notice.id}
@@ -200,7 +215,7 @@ export default function NotificationsPanel({
       isNew={wasNew.includes(notice.id)}
       retry={retry}
       onOpened={onOpened}
-      onDismiss={() => dismiss([notice])}
+      onDismiss={() => leave([notice])}
     />
   );
   return (
@@ -208,17 +223,19 @@ export default function NotificationsPanel({
       <PanelHead title="Notifications" onClose={onClose} tools={<ListViewTools />} />
       {notices.length ? (
         <>
+          <div ref={list} className={s.glide}>
           <GroupedList
             className={s.notices}
             aria-label="Notifications"
             groups={groups}
             renderRow={row}
             head={(group) => groupHead(group.items, grouping, group)}
-            onDismissGroup={(group) => dismiss(group.items)}
+            onDismissGroup={(group) => leave(group.items)}
             dismissLabel={(group) => `Retirer ces ${group.items.length} notifications`}
           />
+          </div>
           <div className={s.foot}>
-            <ControlButton size="row" icon={<ClearListIcon size={icon} />} onClick={() => dismiss(notices)}>
+            <ControlButton size="row" icon={<ClearListIcon size={icon} />} onClick={() => leave(notices)}>
               Vider les notifications
             </ControlButton>
           </div>

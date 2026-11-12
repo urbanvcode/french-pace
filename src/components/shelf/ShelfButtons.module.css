@@ -338,3 +338,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Holds the notifications list for its glide (lib/use-glide) without adding a box to the layout. */
+.glide {
+  display: contents;
+}

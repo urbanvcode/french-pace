@@ -1,4 +1,7 @@
 {
+  "1.7.18+16": [
+    "Une notification ou une génération retirée glisse doucement hors de la liste, et les suivantes remontent à sa place."
+  ],
   "1.7.18+15": [
     "Le Studio de grammaire peut créer une leçon sur le passé simple, avec son tableau de conjugaison."
   ],

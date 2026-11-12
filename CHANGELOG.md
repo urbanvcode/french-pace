@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+16 — 2026-11-12 · Development
+
+- Removing a notification or a generation now slides it gently out instead of making it vanish, and the rows below glide up into its place (a short fade only under reduced motion).
+
 ## 1.7.18+15 — 2026-11-12 · Development
 
 - Grammar Studio can now build a lesson on the passé simple: its conjugation table was refused before, so the lesson failed its checks every time.
