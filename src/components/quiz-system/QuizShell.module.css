@@ -7,6 +7,15 @@
   overflow-x: clip;
   overflow-clip-margin: var(--space-3);
 }
+/* The whole quiz as one glass card (material-panel), with its bottom row set off by a line. */
+.framed {
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+.framed > .foot {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
 
 /* The one count and progress display */
 .head {
@@ -106,14 +115,11 @@
   min-width: 0;
 }
 
-.foot.foot {
+.foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2);
-  /* Round at one row's height, and still tidy when the row wraps on a phone. */
-  border-radius: var(--r-xl);
 }
 .note {
   flex: 1 1 120px;

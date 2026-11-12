@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+8 — 2026-11-12 · Development
+
+- Every quiz now sits in one glass card (its count, question, answers and bottom row), and stays flat where it is already on a card such as an exam's panel.
+
 ## 1.7.18+6 — 2026-11-12 · Development
 
 - While something is generating, the generations button in the bottom row now shows a turning ring instead of a still one.
