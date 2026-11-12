@@ -323,9 +323,11 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         <Message role="status">Ce quiz ne contient encore aucune question.</Message>
       </section>
     );
+  // The results bring their own panels (score, answers, next attempt): framing them as well would
+  // make a card in a card, so a finished quiz is flat like one already on a card.
   if (state.phase === "finished")
     return (
-      <section {...rootProps}>
+      <section {...rootProps} className={s.shell}>
         <div ref={resultsBox} tabIndex={-1} className={`${s.focusTarget} motion-enter`} data-quiz-results>
           {props.renderResults({
             result: state.result as R,

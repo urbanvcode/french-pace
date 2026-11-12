@@ -50,7 +50,7 @@ for (const theme of ["light", "dark"] as const) {
     const lessonId = await createReadingSet(db, config, readingUnits(config));
     await page.goto(`/study/${lessonId}?mode=reading`);
     await page.getByRole("button", { name: "Commencer ou reprendre" }).click();
-    const options = page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("radio");
+    const options = page.getByRole("radiogroup", { name: "Quelle réponse ?" }).getByRole("radio");
     await expect(options).toHaveCount(4);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
@@ -65,31 +65,46 @@ for (const theme of ["light", "dark"] as const) {
     await expect(options.nth(1)).toHaveAttribute("aria-checked", "true");
     await expect(options.nth(1)).toHaveAttribute("data-state", "picked");
 
-    // Corrected at once: the verdict, the expected answer and its proof.
+    // Corrected at once: turning it on restarts the question in the shared practice shell, so the
+    // learner picks again and checks; then the verdict, the expected answer and its proof.
     await page.getByRole("button", { name: "Correction immédiate" }).click();
-    await expect(page.getByText(/Bonne réponse|À revoir/).first()).toBeVisible();
+    await options.nth(1).click();
+    await page.getByRole("button", { name: "Vérifier", exact: true }).click();
+    await expect(page.getByText(/Bonne réponse|Votre réponse, juste|Votre réponse/).first()).toBeVisible();
     await expectConformance(page, [SCREEN], [{ name: "corrected" }]);
     await contrastIn(page, [SCREEN]);
 
     // Flag and the map.
-    await page.getByRole("button", { name: "À revoir" }).click();
-    await expect(page.getByRole("button", { name: "Signalée", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("tab", { name: /Signalées/ }).click();
-    await expect(page.getByRole("button", { name: /Question 1, signalée/ })).toBeVisible();
+    await page.getByRole("button", { name: "Marquer pour y revenir" }).click();
+    await expect(page.getByRole("button", { name: "Retirer le repère", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Toutes les questions" }).click();
+    // The map is one popover of numbered buttons; a flagged, corrected question says so in its name.
+    await expect(page.getByRole("button", { name: /Question 1, réponse juste, marquée/ })).toBeVisible();
+    await page.keyboard.press("Escape");
 
-    // The clock and the actions beside it share one height.
-    const heights = await page.locator("[data-exam-timer]").evaluate((timer) =>
-      [...timer.parentElement!.children].map((el) => Math.round(el.getBoundingClientRect().height)),
-    );
-    expect(new Set(heights).size, JSON.stringify(heights)).toBe(1);
+    // The quiz shell's tools sit in one capsule: its round buttons share one height, and the clock
+    // inside it (a capsule of its own) is the shared row height, not an odd size.
+    const tools = await page.locator("[data-exam-timer]").evaluate((timer) => {
+      const group = timer.parentElement!;
+      const rowH = parseFloat(getComputedStyle(timer).minHeight);
+      return {
+        buttons: [...group.querySelectorAll(":scope > button")].map((el) => Math.round(el.getBoundingClientRect().height)),
+        clock: Math.round(timer.getBoundingClientRect().height),
+        rowH,
+        group: Math.round(group.getBoundingClientRect().height),
+      };
+    });
+    expect(new Set(tools.buttons).size, JSON.stringify(tools)).toBe(1);
+    expect(tools.clock, JSON.stringify(tools)).toBe(tools.rowH);
+    expect(tools.group, JSON.stringify(tools)).toBeGreaterThanOrEqual(tools.clock);
 
     // Finished: the shared confirmation, then the training cards, actions and attempts.
     await page.getByRole("button", { name: "Terminer l’épreuve" }).click();
-    await page.getByRole("button", { name: "Valider mes réponses" }).click();
-    await expect(page.getByText("Votre épreuve est terminée")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Refaire cette épreuve" })).toBeVisible();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Terminer l’épreuve" }).click();
+    await expect(page.getByRole("heading", { name: "Votre bilan" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Refaire l’épreuve" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Mes tentatives" })).toBeVisible();
-    const resultScope = ["[data-reading-results]", "[aria-label='Navigation des questions']"];
+    const resultScope = ["[data-exam-bilan]"];
     await expectConformance(page, resultScope, [{ name: "result" }]);
     await contrastIn(page, resultScope);
     await page.setViewportSize({ width: 390, height: 900 });
@@ -102,7 +117,7 @@ test("reduced motion: the answers and the map still look finished, with nothing 
   const lessonId = await createReadingSet(db, config, readingUnits(config));
   await page.goto(`/study/${lessonId}?mode=reading`);
   await page.getByRole("button", { name: "Commencer ou reprendre" }).click();
-  const option = page.getByRole("radiogroup", { name: "Choisir une réponse" }).getByRole("radio").first();
+  const option = page.getByRole("radiogroup", { name: "Quelle réponse ?" }).getByRole("radio").first();
   await expect(option).toBeVisible();
   // The language's reduced motion keeps a short fade on arrival, then everything is in place.
   await expect.poll(() => option.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
