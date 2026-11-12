@@ -384,7 +384,20 @@ test("check-design ratchet on the real tree: over baseline fails, --update only 
       counts: Record<string, Record<string, number>>;
     };
     // Any category that still counts a file (14.2 took raw-button to zero).
-    const rule = Object.keys(counts).find((name) => Object.values(counts[name]).some((n) => n > 0))!;
+    const rule = Object.keys(counts).find((name) => Object.values(counts[name]).some((n) => n > 0));
+    if (!rule) {
+      // 14.2a: every category is at zero outside the system's own files. The baseline holds nothing,
+      // so the ratchet passes, --update drops a stale entry, and --init still refuses.
+      fs.writeFileSync(file, JSON.stringify(counts));
+      assert.equal(run().status, 0);
+      const stale = JSON.parse(JSON.stringify(counts));
+      stale["colour-literal"]["src/app/globals.css"] = 5;
+      fs.writeFileSync(file, JSON.stringify(stale));
+      assert.equal(run("--update").status, 0);
+      assert.equal(JSON.parse(read(file))["colour-literal"]["src/app/globals.css"], undefined);
+      assert.equal(run("--init").status, 1);
+      return;
+    }
     const fileWithButtons = Object.keys(counts[rule]).find((name) => counts[rule][name] > 0)!;
     const count = counts[rule][fileWithButtons];
     fs.writeFileSync(file, JSON.stringify(counts));

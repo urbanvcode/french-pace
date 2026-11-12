@@ -144,6 +144,8 @@ The colourful set and the plain ring and bars are one setting, « Animations de 
 ## Nothing hardcoded
 
 - Colours, sizes, radii, type and motion come from tokens. No hex, no px font sizes, no direct Lucide, no raw `<button>`, no inline colours.
+- `src/styles/kept-colours.css` (14.2a) holds the old screens' own colours, moved out of `globals.css` unchanged. It is not a palette: never add to it or build with it. Folding those colours onto the shared tokens changes how those screens look, so it waits for the user.
+- The one approved exception to `check:design`: the three colours drawn inside the generated SVG exam pictures in `src/lib/server/exam-audio.ts` (the user, 12 Nov).
 - Missing a piece? Add it to the shared system properly, not to one page.
 - New is welcome, as long as it's built this way.
 - Every file a chunk rewrites or creates ends at zero in `npm run check:design`. Files only touched lightly get listed for 14.0.

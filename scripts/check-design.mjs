@@ -28,7 +28,12 @@ export const RULES = {
 };
 
 // The design system's own files are where literals and icon imports belong.
-const COLOUR_SOURCES = new Set(['src/styles/tokens.css', 'src/styles/materials.css', 'src/lib/skill-appearance.ts']);
+// kept-colours.css: the old screens' colours moved out of globals.css unchanged (14.2a); never added to.
+const COLOUR_SOURCES = new Set(['src/styles/tokens.css', 'src/styles/materials.css', 'src/styles/kept-colours.css', 'src/lib/skill-appearance.ts']);
+// The one approved exception (the user, 2026-11-12, 14.2a): the three colours drawn inside the
+// generated SVG exam pictures in exam-audio.ts. They are picture content saved into the image
+// files, not page styling, so no token can reach them.
+const APPROVED_COLOUR_EXCEPTIONS = new Set(['src/lib/server/exam-audio.ts']);
 const SKILL_SOURCES = new Set(['src/styles/tokens.css', 'src/lib/skill-appearance.ts']);
 const ICON_SOURCES = new Set(['src/components/ui/icons.ts', 'src/components/ui/skill-icons.ts']);
 // Shared controls may hold a <button>; audit 7.6 names these as the alternatives to a raw one.
@@ -90,7 +95,7 @@ export function scanSource(file, source, { ownedIcons, skillHex }) {
   const colours = [...scan.matchAll(COLOUR)];
   for (const match of colours) {
     const value = match[0].toLowerCase();
-    if (!COLOUR_SOURCES.has(file) && !isAllowed(match.index, value)) hits['colour-literal'].push(lineAt(match.index));
+    if (!COLOUR_SOURCES.has(file) && !APPROVED_COLOUR_EXCEPTIONS.has(file) && !isAllowed(match.index, value)) hits['colour-literal'].push(lineAt(match.index));
     if (!SKILL_SOURCES.has(file) && skillHex.has(value)) hits['skill-hex'].push(lineAt(match.index));
   }
   for (const match of scan.matchAll(TAILWIND)) hits['tailwind-palette'].push(lineAt(match.index));
