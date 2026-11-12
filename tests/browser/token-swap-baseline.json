@@ -2,18 +2,7 @@
  "/grammar/legacy (light)": {
   "colour": 105
  },
- "/lessons (light)": {
-  "colour": 120
- },
- "/lessons": {
-  "radius": 213,
-  "type": 292,
-  "motion": 33
- },
  "/grammar/legacy (dark)": {
   "colour": 3
- },
- "/lessons (dark)": {
-  "colour": 82
  }
 }
