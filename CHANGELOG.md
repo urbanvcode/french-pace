@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+10 — 2026-11-12 · Development
+
+- In a quiz, the sentence the question is about now sits on a soft background of its own, so it stands apart from the card.
+
 ## 1.7.18+9 — 2026-11-12 · Development
 
 - In the Planifier, the bar above the activity cards is thin and even again, rest days show a full-height pale column, and today's name sits on a soft pill instead of a tall lane.

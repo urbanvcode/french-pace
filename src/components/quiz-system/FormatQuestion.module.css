@@ -87,8 +87,10 @@
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
+  /* The sentence the question is about: a soft well of its own, set apart from the card around it. */
+  border: 1px solid var(--chip-edge);
   border-radius: var(--r-md);
+  background: var(--chip-fill);
 }
 .speaker {
   color: var(--ink-muted);
