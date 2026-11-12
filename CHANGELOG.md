@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+30 — 2026-11-12 · Development
+
+- A Studio lesson's « Pièges » step puts each trap on a soft grammar card with a round number: the wrong form in a quiet clay well, the right one in a white well beside it, and why as a tinted note.
+
 ## 1.7.18+29 — 2026-11-12 · Development
 
 - A Studio lesson's « Comparaison » step sits on one soft grammar card, a row per sentence with tinted dividers, and what each sentence expresses reads in full ink.

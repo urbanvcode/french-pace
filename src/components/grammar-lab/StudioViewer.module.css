@@ -3667,3 +3667,72 @@
   font-size: var(--type-xs);
   color: var(--ink-muted);
 }
+
+/* Pièges (12 Nov): each trap on a soft grammar card with a round number; the wrong form in a quiet
+ * clay well, the right one in a white well, then why as a tinted note inside the card. */
+.traps.traps {
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.traps.traps > section {
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.traps .trapIndex {
+  display: inline-grid;
+  place-items: center;
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  margin-bottom: var(--space-3);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  color: var(--grammar);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+}
+.traps .correctionPair {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.traps .correctionPair > div {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  border: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
+}
+.traps .correctionPair > div:first-child {
+  background: color-mix(in srgb, var(--tone-clay) 6%, var(--surface-card));
+  border-color: color-mix(in srgb, var(--tone-clay) 18%, transparent);
+}
+.traps .correctionArrow {
+  align-self: center;
+  opacity: 1;
+  color: var(--ink-muted);
+}
+.traps .incorrectLabel,
+.traps .correctLabel {
+  font-size: var(--type-xxs);
+  font-weight: 600;
+}
+.traps .why {
+  align-items: center;
+  margin-top: var(--space-3) !important;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--grammar) 8%, var(--surface-card));
+  font-size: var(--type-sm);
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  .traps .correctionPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .traps .correctionArrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+}

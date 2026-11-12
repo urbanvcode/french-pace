@@ -1077,7 +1077,7 @@ function LessonViewer({
                       </span>
                       <p className={s.incorrect}>{item.before}</p>
                     </div>
-                    <ArrowRight className={s.correctionArrow} size={20} />
+                    <ContinueIcon className={s.correctionArrow} size={iconSize.md} aria-hidden="true" />
                     <div>
                       <span className={s.correctLabel}>
                         <CorrectIcon size={15} />
