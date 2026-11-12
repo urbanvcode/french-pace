@@ -1127,22 +1127,27 @@ function LessonViewer({
           )}
           {slide === 6 && (
             <div className={s.practice}>
-              <div className={s.insight}>
-                <PenLine size={20} />
-                <div>
-                  <p>
-                    Retrouvez les exercices dans le quiz de grammaire, avec les
-                    formats et interactions habituels.
-                  </p>
-                  <SurfaceButton className={s.textButton} onClick={onPractice}>
-                    Ouvrir les exercices <ArrowRight size={15} />
-                  </SurfaceButton>
-                </div>
+              <div className={`${s.insight} ${s.practiceLead}`}>
+                <span className={s.noteMark} aria-hidden="true">
+                  <PenLine size={16} />
+                </span>
+                <p>
+                  Retrouvez les exercices dans le quiz de grammaire, avec les
+                  formats et interactions habituels.
+                </p>
+                <ControlButton
+                  variant="primary"
+                  size="row"
+                  icon={<ContinueIcon size={iconSize.md} aria-hidden="true" />}
+                  onClick={onPractice}
+                >
+                  Ouvrir les exercices
+                </ControlButton>
               </div>
               <LessonChecks lesson={lesson} />
               <section className={s.practiceStage}>
                 <div className={s.stageTitle}>
-                  <span>
+                  <span className={s.noteMark} aria-hidden="true">
                     <PenLine size={16} />
                   </span>
                   <div>

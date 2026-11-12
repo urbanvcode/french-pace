@@ -3776,3 +3776,48 @@
   border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--grammar) 5%, var(--surface-card));
 }
+
+/* À vous (12 Nov): the way to the exercises as a tinted note with a white main button; the writing
+ * on a soft grammar card with its icon in a round mark; the checklist as small white cards on it. */
+.practiceLead.practiceLead {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.practiceLead > p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.practice .practiceStage.practiceStage {
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.practiceStage .stageTitle {
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.practiceStage .stageTitle small {
+  font-size: var(--type-xxs);
+  font-weight: 600;
+  margin-bottom: var(--space-1);
+}
+.practiceStage .stageTitle h3 {
+  margin: 0;
+}
+.practiceStage .reviewPointers li {
+  border-color: color-mix(in srgb, var(--grammar) 12%, transparent);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.55;
+}
+.stageTitle > .noteMark {
+  width: var(--row-mark-size);
+  height: var(--row-mark-size);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+}

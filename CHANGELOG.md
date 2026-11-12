@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+32 — 2026-11-12 · Development
+
+- A Studio lesson's « À vous » step: « Ouvrir les exercices » is now the white main button in a tinted note, the writing sits on a soft grammar card with its icon in a round mark, and the points to check are small white cards.
+
 ## 1.7.18+31 — 2026-11-12 · Development
 
 - A Studio lesson's « Usage réel » step shows each use on a soft grammar card, side by side where there is room, with its icon in a round mark; the takeaway sits in a tinted note.
