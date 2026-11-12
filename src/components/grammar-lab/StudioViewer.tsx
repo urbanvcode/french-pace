@@ -1103,7 +1103,9 @@ function LessonViewer({
                 {lesson.usage.items.map((item, i) => (
                   <section key={item.label}>
                     <div className={s.usageTitle}>
-                      {i ? <PenLine size={20} /> : <Headphones size={20} />}
+                      <span className={s.noteMark} aria-hidden="true">
+                        {i ? <PenLine size={16} /> : <Headphones size={16} />}
+                      </span>
                       <h3>{item.label}</h3>
                     </div>
                     <Example lesson={lesson} sentence={item.sentence} />
@@ -1114,7 +1116,9 @@ function LessonViewer({
                 ))}
               </div>
               <div className={s.takeaway}>
-                <HintIcon size={22} />
+                <span className={s.noteMark} aria-hidden="true">
+                  <HintIcon size={16} />
+                </span>
                 <p>
                   <GrammarInteractiveText text={lesson.usage.takeaway} />
                 </p>

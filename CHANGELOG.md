@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+31 — 2026-11-12 · Development
+
+- A Studio lesson's « Usage réel » step shows each use on a soft grammar card, side by side where there is room, with its icon in a round mark; the takeaway sits in a tinted note.
+
 ## 1.7.18+30 — 2026-11-12 · Development
 
 - A Studio lesson's « Pièges » step puts each trap on a soft grammar card with a round number: the wrong form in a quiet clay well, the right one in a white well beside it, and why as a tinted note.

@@ -3736,3 +3736,43 @@
     transform: rotate(90deg);
   }
 }
+
+/* Usage réel (12 Nov): each use on a soft grammar card, side by side where there is room, its icon
+ * in a round mark; the takeaway as a tinted note. */
+.usageCards.usageCards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.usageCards.usageCards > section {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.usageCards .usageTitle {
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.usageCards .usageTitle h3 {
+  margin: 0;
+}
+.usageCards.usageCards > section > p {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--grammar) 12%, transparent);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+}
+.takeaway.takeaway {
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 5%, var(--surface-card));
+}
