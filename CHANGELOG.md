@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.18+19 — 2026-11-12 · Development
+
+- A Grammar Studio lesson's introduction reads in a clearer order: « Ce que vous allez apprendre » comes right under the opening line, the key ideas and goals sit on soft cards in grammar's tint, and « À revoir si besoin » closes the page.
+- The lesson's bottom bar is calmer: no « 00 / 08 » counter, a clearer progress bar with the next step's name, and « Suivant » is the usual white button with its icon first.
+
 ## 1.7.18+18 — 2026-11-12 · Development
 
 - A Grammar Studio lesson's step bar is calmer: each step is a small number and its name on one line, without icons or dots; steps already seen read darker and the current one sits on a white pill.

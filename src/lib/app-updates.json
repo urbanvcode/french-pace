@@ -1,4 +1,8 @@
 {
+  "1.7.18+19": [
+    "Leçon du Studio : l’introduction commence par ce que vous allez apprendre, avec des cartes plus claires.",
+    "Leçon du Studio : la barre du bas est plus simple, avec la prochaine étape et un « Suivant » blanc."
+  ],
   "1.7.18+18": [
     "Leçon du Studio : la barre des étapes est plus sobre, un numéro et un nom par étape, l’étape en cours sur une pastille blanche."
   ],

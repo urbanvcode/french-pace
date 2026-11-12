@@ -771,6 +771,20 @@ function LessonViewer({
               <p className={s.introDefinition}>
                 <GrammarInteractiveText text={lesson.introduction.definition} />
               </p>
+              <div className={s.introPointers}>
+                <span className={s.sectionLabel}>
+                  <Target size={15} />
+                  Ce que vous allez apprendre
+                </span>
+                <ol>
+                  {lesson.introduction.pointers.map((point, i) => (
+                    <li key={point}>
+                      <span>0{i + 1}</span>
+                      <GrammarInteractiveText text={point} />
+                    </li>
+                  ))}
+                </ol>
+              </div>
               {(lesson.introduction.visual || lesson.situation.graphic) && (
                 <Graphic
                   graphic={
@@ -838,20 +852,6 @@ function LessonViewer({
                   ))}
                 </div>
               )}
-              <div className={s.introPointers}>
-                <span className={s.sectionLabel}>
-                  <Target size={15} />
-                  Ce que vous allez apprendre
-                </span>
-                <ol>
-                  {lesson.introduction.pointers.map((point, i) => (
-                    <li key={point}>
-                      <span>0{i + 1}</span>
-                      <GrammarInteractiveText text={point} />
-                    </li>
-                  ))}
-                </ol>
-              </div>
             </div>
           )}
           {slide === 0 && (
@@ -1192,7 +1192,7 @@ function LessonViewer({
       </div>
       <footer className={`${s.viewerFooter} material-panel`}>
         <ControlButton
-          size="comfortable"
+          size="row"
           className={s.previous}
           icon={<PreviousIcon size={iconSize.md} aria-hidden="true" />}
           onClick={() => go(TEACHING_ORDER[position - 1] ?? slide)}
@@ -1201,19 +1201,17 @@ function LessonViewer({
           Précédent
         </ControlButton>
         <div className={s.progress}>
-          <span aria-live="polite">
-            {String(position).padStart(2, "0")} <i>/ 08</i>
-          </span>
           <div
             role="progressbar"
             aria-label="Position dans la leçon"
             aria-valuemin={0}
             aria-valuemax={8}
             aria-valuenow={position}
+            aria-valuetext={`Étape ${position + 1} sur 9`}
           >
             <span style={{ width: `${(position / 8) * 100}%` }} />
           </div>
-          <small>
+          <small aria-live="polite">
             {slide === 6
               ? "Vous pouvez revenir à chaque section"
               : `Ensuite · ${STUDIO_PILLARS[TEACHING_ORDER[position + 1]].label}`}
@@ -1221,7 +1219,7 @@ function LessonViewer({
         </div>
         <ControlButton
           variant="primary"
-          size="comfortable"
+          size="row"
           className={s.next}
           icon={<NextIcon size={iconSize.md} aria-hidden="true" />}
           onClick={() => go(TEACHING_ORDER[position + 1] ?? slide)}

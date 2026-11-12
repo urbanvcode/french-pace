@@ -1372,13 +1372,7 @@
   min-width: 120px;
   justify-content: center;
 }
-/* « Suivant » leads as a quiet raised fill, never charcoal; its icon follows it. */
-.next.next {
-  --action: color-mix(in srgb, var(--ink) 9%, var(--surface-card));
-  --action-hover: color-mix(in srgb, var(--ink) 14%, var(--surface-card));
-  --on-action: var(--ink);
-  flex-direction: row-reverse;
-}
+/* « Suivant » is the shared white main action, its icon leading in the screen's colour. */
 .progress {
   min-width: 180px;
   max-width: 240px;
@@ -3321,4 +3315,60 @@
   .pillars {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* Introduction polish (12 Nov): what you will learn comes first, under the opening line; the key
+ * ideas and the goals sit on soft cards in grammar's tint; « À revoir si besoin » closes the page.
+ * The footer keeps a calm bar and the next step's name, with no counter. */
+.introduction .introPointers {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 16%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 6%, var(--surface-card));
+}
+.introduction .introPointers ol {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-3);
+}
+.introduction .introPointers li {
+  gap: var(--space-3);
+  font-size: var(--type-sm);
+  line-height: 1.55;
+  color: var(--ink);
+}
+.introduction .introPointers li > span:first-child {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  padding: 0;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--grammar) 14%, var(--surface-card));
+  color: var(--grammar);
+  font-size: var(--type-xxs);
+  font-weight: 600;
+}
+.introduction .keyIdeas li {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--grammar) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--grammar) 4%, var(--surface-card));
+  box-shadow: var(--shadow-1);
+}
+.introduction .prerequisites {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.viewerFooter .progress > div {
+  height: 6px;
+  max-width: 220px;
+  margin: 0 auto var(--space-2);
+}
+.viewerFooter .progress small {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
 }
