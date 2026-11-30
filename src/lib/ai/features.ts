@@ -85,6 +85,7 @@ export const AI_FEATURES = {
   // Course plan and news
   "course-plan": "Plan de cours",
   "course-plan-preview": "Aperçu du plan de cours",
+  "free-french-pick": "Suggestion du Français libre",
   "news-study-pack": "Étude d’une actualité",
   "news-simplification": "Simplification d’une actualité",
   "news-digest": "Résumé de l’actualité",

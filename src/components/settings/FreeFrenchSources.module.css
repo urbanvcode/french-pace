@@ -1,0 +1,10 @@
+/* The sources editor: a switch and a remove button per row, the add form stacked. Tokens only. */
+.controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.add {
+  display: grid;
+  gap: var(--space-3);
+}

@@ -1,0 +1,246 @@
+/* « Français libre »: a glass panel in the app's style, with the mascot and a 20-minute ring. Tokens only. */
+.panel.panel {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.titles {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+/* The 20-minute ring: fills toward the streak; the flame's red once secured. */
+.goal {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  align-content: center;
+  width: calc(var(--space-7) + var(--space-3));
+  height: calc(var(--space-7) + var(--space-3));
+  line-height: 1;
+}
+.goal svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.goalTrack,
+.goalFill {
+  fill: none;
+  stroke-width: 3;
+}
+.goalTrack {
+  stroke: var(--line);
+}
+.goalFill {
+  stroke: var(--streak-ember);
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.goal[data-secured] .goalFill {
+  stroke: var(--flag-3);
+}
+.goal strong {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.goal small {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+/* « +20 min » rises from the ring and fades. */
+.reward {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-pill);
+  color: var(--streak-ember-deep);
+  background: color-mix(in srgb, var(--streak-ember) calc(var(--tint-share) * 2), var(--surface-card));
+  font-size: var(--type-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: free-reward 1.4s var(--motion-ease-out) both;
+}
+:global(html[data-theme="dark"]) .reward {
+  color: var(--streak-ember);
+}
+@keyframes free-reward {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 40%) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -20%) scale(1.08);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -110%) scale(0.95);
+  }
+}
+/* Rows from the learner's sources, one panel with lines between them. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.row[data-pick] {
+  background: color-mix(in srgb, var(--flag-1) calc(var(--tint-share) / 2), transparent);
+}
+.rows > .row:first-child {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+/* The source's initials in a soft tinted circle. */
+.logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: calc(var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1));
+  border-radius: var(--r-circle);
+  color: var(--flag-1);
+  background: color-mix(in srgb, var(--flag-1) var(--tint-share), transparent);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+:global(html[data-theme="dark"]) .logo,
+:global(html[data-theme="dark"]) .pick {
+  color: var(--flag-1-bright);
+}
+.rowText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rowText strong {
+  font-weight: 600;
+}
+.rowText small,
+.doing small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+/* « Suggestion du jour » sits on its own line above the title, in the AI's colour. */
+.pick {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  color: var(--flag-1);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.reason {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.prompt {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+/* Logging. */
+.finish {
+  display: grid;
+  gap: var(--space-3);
+}
+.doing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.ask {
+  font-weight: 600;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .row > :last-child {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+/* Today's Français libre: small pills, each with its undo. */
+.logs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.log {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+  font-size: var(--type-sm);
+}
+.log > svg {
+  flex-shrink: 0;
+  color: var(--flag-3);
+}
+.logText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

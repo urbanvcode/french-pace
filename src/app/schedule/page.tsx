@@ -1,7 +1,31 @@
 import { db } from "@/lib/db";
-import { calculateStudyStreak } from "@/lib/schedule/streak";
+import { loadStreak } from "@/lib/server/streak-data";
+import { activitiesFor, readJson } from "@/lib/schedule/planner";
 import ScheduleView from "@/components/schedule/ScheduleView";
 export const dynamic = "force-dynamic";
+
+/**
+ * Practice from the programmes this one was recalculated from or follows, all the way back, by
+ * competence: a recalculation starts a new programme, but the work already done stays counted.
+ */
+function carriedSkillMinutes(schedules: { id: string; profileJson: string; days: Parameters<typeof activitiesFor>[0][] }[], activeId?: string) {
+  const byId = new Map(schedules.map((s) => [s.id, s]));
+  const carried: Record<string, number> = {};
+  const seen = new Set<string>();
+  let current = activeId ? byId.get(activeId) : undefined;
+  while (current && !seen.has(current.id)) {
+    seen.add(current.id);
+    const profile = readJson<{ recalculatedFrom?: { id?: string }; continuesFrom?: { id?: string } }>(current.profileJson, {});
+    const parentId = profile.recalculatedFrom?.id || profile.continuesFrom?.id;
+    const parent = parentId ? byId.get(parentId) : undefined;
+    if (parent && !seen.has(parent.id))
+      for (const day of parent.days)
+        for (const activity of activitiesFor(day))
+          if (activity.checked) carried[activity.skill] = (carried[activity.skill] || 0) + activity.minutes;
+    current = parent;
+  }
+  return carried;
+}
 
 /** « Recalculé depuis … » or « Suite de … »: where a programme came from, for « Vos programmes ». */
 function originOf(profileJson: string) {
@@ -20,13 +44,7 @@ export default async function SchedulePage() {
     orderBy: { createdAt: "desc" },
     include: { days: { orderBy: { dateKey: "asc" } } },
   });
-  const scheduleDays = schedules.flatMap((schedule) => schedule.days);
-  const studyDates = new Set(scheduleDays.filter((day) => !day.isRestDay).map((day) => day.dateKey));
-  const streak = calculateStudyStreak({
-    completedDateKeys: scheduleDays.filter((day) => day.completed && !day.isRestDay).map((day) => day.dateKey),
-    restDateKeys: [...new Set(scheduleDays.filter((day) => day.isRestDay && !studyDates.has(day.dateKey)).map((day) => day.dateKey))],
-    plannedDateKeys: scheduleDays.map((day) => day.dateKey),
-  });
+  const streak = await loadStreak();
   const active = schedules.find((s) => s.active) || null;
   return (
     <ScheduleView
@@ -62,6 +80,7 @@ export default async function SchedulePage() {
         origin: originOf(s.profileJson),
       }))}
       streak={streak}
+      carriedSkills={carriedSkillMinutes(schedules, active?.id)}
     />
   );
 }

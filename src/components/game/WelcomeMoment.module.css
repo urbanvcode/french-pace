@@ -1,0 +1,174 @@
+/* The day's first moment: a glass panel centred over a softly dimmed page. The app's own look; the
+ * mascot, the big number and the flames carry the play. Tokens only. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  animation: motion-fade-in var(--motion-enter) var(--motion-ease-out) both;
+}
+.card.card {
+  position: relative;
+  display: grid;
+  width: min(28rem, 100%);
+  max-height: calc(100dvh - var(--space-6));
+  /* Only a window too short for the card scrolls it, up and down, never sideways. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-xl);
+  color: var(--ink);
+}
+.close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 3;
+}
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) 0;
+}
+.meaning {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+.body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  text-align: center;
+}
+/* A soft tinted pill, as the app's chips. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  color: var(--streak-ember-deep);
+  background: color-mix(in srgb, var(--streak-ember) var(--tint-share), transparent);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.joker {
+  color: var(--flag-1);
+  background: color-mix(in srgb, var(--flag-1) var(--tint-share), transparent);
+}
+:global(html[data-theme="dark"]) .badge {
+  color: var(--streak-ember);
+}
+:global(html[data-theme="dark"]) .joker {
+  color: var(--flag-1-bright);
+}
+.greet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.number {
+  display: grid;
+  justify-items: center;
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--type-6xl);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--streak-ember-deep);
+}
+/* A playful touch: the number takes the flame's colour by tier. */
+.card[data-tier="flame"] .number {
+  color: var(--flag-3);
+}
+.card[data-tier="blue"] .number,
+.card[data-tier="violet"] .number {
+  color: var(--flag-3-deep);
+}
+:global(html[data-theme="dark"]) .card[data-tier="ember"] .number {
+  color: var(--streak-ember);
+}
+:global(html[data-theme="dark"]) .card[data-tier="blue"] .number,
+:global(html[data-theme="dark"]) .card[data-tier="violet"] .number {
+  color: var(--flag-3-bright);
+}
+.unit {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.headline {
+  margin: 0;
+  font-size: var(--type-3xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sub {
+  margin: calc(var(--space-2) * -1) 0 0;
+  color: var(--ink-muted);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+/* Sunday's week: seven bars, the best one in the flame's colour. */
+.chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  gap: var(--space-2);
+  width: 100%;
+  height: calc(var(--space-7) * 2);
+}
+.barCell {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: var(--space-1);
+  height: 100%;
+}
+.bar {
+  align-self: end;
+  width: 100%;
+  height: calc(max(0.06, var(--share)) * 100%);
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: color-mix(in srgb, var(--streak-ember) 25%, var(--surface-soft));
+  transform-origin: bottom;
+}
+.bar[data-best] {
+  background: var(--streak-ember);
+}
+.barLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}

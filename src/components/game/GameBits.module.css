@@ -1,0 +1,246 @@
+/* Pieces of the gamified layer: confetti, the week of flames, stat tiles, the bubble. */
+
+/* Confetti */
+/* Where the burst starts: the parent's box, measured when it plays. */
+.anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* The pieces fly on a fixed layer clipped to the window: no scroll bar, no size change anywhere. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+}
+.origin {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.piece {
+  position: absolute;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--flag-1);
+  animation: game-confetti 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: var(--delay);
+}
+.piece[data-shape="dot"] {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-circle);
+}
+.piece[data-tone="flag-3"] {
+  background: var(--flag-3);
+}
+.piece[data-tone="core"] {
+  background: var(--streak-core);
+}
+.piece[data-tone="ember"] {
+  background: var(--streak-ember);
+}
+.piece[data-tone="violet"] {
+  background: var(--streak-violet);
+}
+.piece[data-tone="flag-2"] {
+  background: var(--flag-2-bright);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+@keyframes game-confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) rotate(calc(var(--spin) / 2)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + var(--fall))) rotate(var(--spin)) scale(0.9);
+  }
+}
+
+/* The week of flames */
+.week {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  --day-tone: var(--streak-ember);
+  --day-deep: var(--streak-ember-deep);
+}
+.day[data-tier="flame"] {
+  --day-tone: var(--flag-3);
+  --day-deep: var(--flag-3-deep);
+}
+.day[data-tier="blue"] {
+  --day-tone: var(--flag-3);
+  --day-deep: var(--flag-3-deep);
+}
+.day[data-tier="violet"] {
+  --day-tone: var(--streak-violet);
+  --day-deep: var(--streak-violet-deep);
+}
+.dot {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-circle);
+  color: var(--day-tone);
+}
+.week[data-compact] .dot {
+  width: calc(var(--space-4) + var(--space-1));
+  height: calc(var(--space-4) + var(--space-1));
+  border-width: 1.5px;
+}
+/* A day that counted: a soft circle of the flame's colour with the flame in it. */
+.day[data-state="done"] .dot,
+.day[data-state="today-done"] .dot {
+  border: 1.5px solid color-mix(in srgb, var(--day-tone) 45%, transparent);
+  background: color-mix(in srgb, var(--day-tone) calc(var(--tint-share) * 2), transparent);
+}
+.day[data-state="today-done"] .dot svg,
+.day[data-state="done"] .dot svg {
+  fill: color-mix(in srgb, var(--day-tone) 30%, transparent);
+}
+.day[data-state="today"] .dot {
+  border: 1.5px solid var(--day-tone);
+}
+.day[data-state="joker"] .dot {
+  border: 1.5px solid color-mix(in srgb, var(--flag-1) 45%, transparent);
+  background: color-mix(in srgb, var(--flag-1) var(--tint-share), transparent);
+  color: var(--flag-1);
+}
+:global(html[data-theme="dark"]) .day[data-state="joker"] .dot {
+  color: var(--flag-1-bright);
+}
+.day[data-state="rest"] .dot {
+  border-style: solid;
+  border-color: var(--line);
+  background: var(--surface-soft);
+}
+.day[data-state="missed"] .dot {
+  border-style: solid;
+  border-color: var(--line);
+  opacity: 0.6;
+}
+.dayLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.day[data-state="today"] .dayLabel,
+.day[data-state="today-done"] .dayLabel {
+  color: var(--ink);
+}
+.pop {
+  animation: game-pop 0.7s var(--motion-ease-out) 0.5s both;
+}
+@keyframes game-pop {
+  0% {
+    transform: scale(0.3);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+}
+
+/* Stat tiles */
+.tile {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+  text-align: center;
+  --tile-tone: var(--flag-1);
+}
+.tile[data-tone="flag-3"] {
+  --tile-tone: var(--flag-3);
+}
+.tile[data-tone="ember"] {
+  --tile-tone: var(--streak-ember);
+}
+.tile[data-tone="violet"] {
+  --tile-tone: var(--streak-violet);
+}
+/* The icon in a soft circle of its tint (the compact menu's style). */
+.blob {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tile-tone) var(--tint-share), transparent);
+  color: var(--tile-tone);
+}
+:global(html[data-theme="dark"]) .tile[data-tone="flag-1"] {
+  --tile-tone: var(--flag-1-bright);
+}
+.tileValue {
+  font-size: var(--type-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.tileLabel {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+/* Speech bubble */
+.bubble {
+  position: relative;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.4;
+}
+.bubble::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--space-2) * -1 - 1px);
+  width: var(--space-3);
+  height: var(--space-3);
+  border-bottom: 1px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
+  background: var(--surface-card);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .pop {
+    animation: none;
+  }
+  .piece {
+    display: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .piece {
+  display: none;
+}
+:global(html[data-reduced-motion="true"]) .pop {
+  animation: none !important;
+}

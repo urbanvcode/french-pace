@@ -4,6 +4,7 @@ import { AccessibilityIcon, LearningIcon, iconSize } from "@/components/ui/icons
 
 import WritingSuggestionsSettings from "./WritingSuggestionsSettings";
 import LearnerAddressChoice from "./LearnerAddressChoice";
+import FreeFrenchSources from "./FreeFrenchSources";
 import SettingsPanel, { SettingRow } from "@/components/ui/SettingsPanel";
 import Tabs from "@/components/ui/Tabs";
 import Toggle from "@/components/ui/Toggle";
@@ -161,6 +162,7 @@ export default function LearningPreferences() {
           />
         ))}
       </SettingsPanel>
+      <FreeFrenchSources en={en} />
     </>
   );
 }

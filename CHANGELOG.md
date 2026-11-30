@@ -2,6 +2,20 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.19+3 — 2026-11-30 · Development
+
+- Streak: a day counts when « Objectif du jour » is met or 20 minutes of any French are done, Français libre included; rest days never break it, and a joker earned every 7 days (2 at most) saves a missed day.
+- Planifier: the streak is a badge with the flame mascot (asleep until today counts, then lit in the flag's reds, growing at 7, 30 and 100 days), the count and the week as small flames, and jokers held.
+- Planifier, « Aujourd'hui »: « Français libre », French you choose outside the programme: Écouter, Regarder, Lire or Parler, options from your sources with the day's AI pick and why it fits, and « J'ai terminé » with the minutes (they count for the streak, not the programme).
+- Réglages › Apprentissage: « Sources du Français libre » to switch off, remove or add a podcast feed, a YouTube channel or any page.
+- The day's first screen opens with a welcome: greeting, streak, today, yesterday and an expression; a joker, a milestone (confetti), Sunday's week, or after a break « Reprendre en douceur » (today at half, missed work moved forward).
+- Bell: the streak at risk in the evening, streak milestones, the week's recap on Sunday and Monday, and milestones such as 100 words saved, 10 h of listening or a first exam simulation.
+- Planifier, « Vos compétences »: after a recalculation, the practice validated in earlier programmes stays counted for each competence (and in the total ring), so nothing looks reset to 0.
+- « Série assurée ! »: the moment today starts to count, wherever it happened (an activity ticked in the Planifier, Activités or the home, or Français libre), the flame cheers in the middle of the screen over a big streak number that turns to today's, with confetti. Unticking below the rule takes the day back.
+- Français libre: only French items are suggested (a learners' channel can also post about other languages), « Actualiser les suggestions » reads your sources again, and each « J'ai terminé » of the day is listed with « Retirer ce moment » to undo it.
+- The flame's sleeping « z » are drawn, and it moves only on arrival, then rests; a streak number always settles on its new value, even when the page's animations are paused.
+- The Planifier's streak badge and Français libre follow the same answer as « Série assurée ! », so they never show 0 while the day is celebrated, including after coming back from another screen.
+
 ## 1.7.19+2 — 2026-11-30 · Development
 
 - Planifier: « Recalculer mon parcours » replaces Régénérer and « Adapter mon plan » in the header. It opens the programme wizard with your current answers filled in and starts a fresh programme from today with new activities; the old programme moves to « Vos programmes », where « Reprendre » switches back to it.

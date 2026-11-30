@@ -38,6 +38,7 @@ export default function ScheduleAside({
   skillMinutes,
   done,
   planned,
+  carried = 0,
   onOpenDay,
 }: {
   weekDays: ScheduleDayData[];
@@ -46,6 +47,8 @@ export default function ScheduleAside({
   skillMinutes: Record<string, { planned: number; completed: number }>;
   done: number;
   planned: number;
+  /** Of `done`, what came from earlier programmes (a recalculation keeps it). */
+  carried?: number;
   /** With a competence when one of the day's coloured blocks was clicked. */
   onOpenDay: (dateKey: string, skill?: string) => void;
 }) {
@@ -198,7 +201,11 @@ export default function ScheduleAside({
             .map(([key, value]) => `${skills[key]?.label || key} ${formatMinutes(value.completed)}`)
             .join(", ") || "rien encore"}`}
         />
-        <span className={t.meta}>Pratique cumulée · programme complet</span>
+        <span className={t.meta}>
+          {carried > 0
+            ? `Pratique cumulée · avec ${formatMinutes(carried)} de vos programmes précédents`
+            : "Pratique cumulée · programme complet"}
+        </span>
         <ul className={s.skills} data-part="skills">
           {Object.entries(skillMinutes).map(([key, value], index) => {
             const id = skillIdOf(key);

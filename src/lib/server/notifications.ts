@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { updateNotice, type ServerNotice } from "@/lib/notifications";
 import { localDate } from "@/lib/schedule/planner";
 import { loadPatterns } from "@/lib/server/answer-patterns";
+import { encouragementNotices } from "@/lib/server/encouragement";
 
 const MISSED_WITHIN_DAYS = 7;
 /** Enough attempts to know what's still being missed, kept small as this runs on every read. */
@@ -92,7 +93,7 @@ async function mistakeNotices(now: Date): Promise<ServerNotice[]> {
 
 /** One source failing leaves the others. Nothing here writes, and nothing calls an AI. */
 export async function loadServerNotices(now = new Date()): Promise<ServerNotice[]> {
-  const parts = await Promise.allSettled([planNotices(now), wordNotices(now), mistakeNotices(now)]);
+  const parts = await Promise.allSettled([planNotices(now), wordNotices(now), mistakeNotices(now), encouragementNotices(now)]);
   const update = updateNotice(appPackage.version, appUpdates);
   return [...parts.flatMap((part) => (part.status === "fulfilled" ? part.value : [])), ...(update ? [update] : [])];
 }

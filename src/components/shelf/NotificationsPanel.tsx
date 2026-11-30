@@ -12,6 +12,9 @@ import {
   NoticeIcon,
   PlanIcon,
   RecurringIcon,
+  StreakIcon,
+  ChartIcon,
+  MilestoneIcon,
   RestartIcon,
   ReviewNextIcon,
 } from "@/components/ui/icons";
@@ -33,7 +36,16 @@ export const OPEN_JOB_RESULT = "frenchprep:open-job-result";
 function KindMark({ kind }: { kind: NoticeKind }) {
   if (kind === "ready") return <JobMark state="done" />;
   if (kind === "failed") return <JobMark state="failed" />;
-  const Icon = { plan: PlanIcon, missed: LaterIcon, review: RecurringIcon, mistakes: ReviewNextIcon, update: NoticeIcon }[kind];
+  const Icon = {
+    plan: PlanIcon,
+    missed: LaterIcon,
+    review: RecurringIcon,
+    mistakes: ReviewNextIcon,
+    update: NoticeIcon,
+    streak: StreakIcon,
+    recap: ChartIcon,
+    milestone: MilestoneIcon,
+  }[kind];
   return (
     <span className={s.kindMark}>
       <Icon size={iconSize.md} />

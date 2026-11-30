@@ -530,6 +530,8 @@ export function rescheduleRemaining(
     holdFrom?: string;
     /** The catch-up slot's weekday: its session keeps part of its time free. */
     catchUpWeekday?: number | null;
+    /** A session's own length on a given date, in minutes (a gentle day back). */
+    budgets?: Record<string, number>;
   },
 ) {
   dateOrdinal(config.today);
@@ -538,7 +540,8 @@ export function rescheduleRemaining(
   if (budget < 30 || budget > 210)
     throw new Error("Choisissez entre 30 min et 3 h 30 par jour.");
   const budgetOn = (date: string) =>
-    weekday(date) === config.catchUpWeekday ? Math.round(budget * CATCH_UP_SHARE) : budget;
+    config.budgets?.[date] ??
+    (weekday(date) === config.catchUpWeekday ? Math.round(budget * CATCH_UP_SHARE) : budget);
   const held = (date: string) =>
     !!config.holdFrom && date >= config.holdFrom && date < config.today;
   const ordered = [...days].sort((a, b) => a.dateKey.localeCompare(b.dateKey));
@@ -705,4 +708,32 @@ export function slideMissed(
     slid: waiting.length,
     ...rescheduleRemaining(days, { ...config, hoursPerDay, planMode: "pace", holdFrom }),
   };
+}
+
+/** A gentle day back keeps this share of a session. */
+export const GENTLE_SHARE = 0.5;
+/**
+ * « Reprendre en douceur » (30 Nov 2026): after a break, today is half a session, and everything not
+ * done (today's and the days missed) moves forward from today in order; the end date moves with it.
+ */
+export function gentleDay(
+  days: PlannerDay[],
+  config: {
+    today: string;
+    startDate: string;
+    endDate: string;
+    hoursPerDay: number;
+    selectedWeekdays: number[];
+    catchUpWeekday?: number | null;
+  },
+) {
+  const hoursPerDay = Math.min(3.5, Math.max(0.5, config.hoursPerDay));
+  const today = Math.max(15, Math.round(hoursPerDay * 60 * GENTLE_SHARE));
+  return rescheduleRemaining(days, {
+    ...config,
+    hoursPerDay,
+    planMode: "pace",
+    holdFrom: config.today,
+    budgets: { [config.today]: today },
+  });
 }

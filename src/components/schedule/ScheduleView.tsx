@@ -3,7 +3,7 @@
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ScheduleRegenerate from "./ScheduleRegenerate";
 import ScheduleActivityList from "./ScheduleActivityList";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
   AddIcon,
@@ -65,6 +65,10 @@ import ScheduleWeekStrip from "./ScheduleWeekStrip";
 import ScheduleAside from "./ScheduleAside";
 import ScheduleContinue, { OPEN_EXTEND_WEEKS, extendProgramme } from "./ScheduleContinue";
 import type { SetupSource } from "./PlanRecalc";
+import StreakBadge from "@/components/game/StreakBadge";
+import FreeFrenchCard from "@/components/game/FreeFrenchCard";
+import { STREAK_EVENT, announceStreakCheck } from "@/lib/streak/announce";
+import type { StreakSummary } from "@/lib/streak/engine";
 import t from "@/components/ui/Type.module.css";
 import { PlanifierDialog, PlannerProblem, skills } from "./PlannerPrimitives";
 import s from "./ScheduleView.module.css";
@@ -117,16 +121,15 @@ type PastScheduleItem = {
   origin?: string | null;
 };
 
-type StreakData = {
-  currentStreak: number;
-  longestStreak: number;
-  totalDaysStudied: number;
-};
+type StreakData = Pick<StreakSummary, "currentStreak" | "longestStreak" | "totalDaysStudied"> &
+  Partial<Pick<StreakSummary, "todayCounted" | "week" | "jokers" | "streakBeforeToday">>;
 
 type Props = {
   activeSchedule: ActiveSchedule | null;
   pastSchedules: PastScheduleItem[];
   streak: StreakData;
+  /** Validated minutes by competence from the programmes this one was recalculated from or follows. */
+  carriedSkills?: Record<string, number>;
 };
 
 type View = "today" | "week" | "month" | "catchup" | "activities";
@@ -141,11 +144,20 @@ export default function ScheduleView({
   activeSchedule,
   pastSchedules,
   streak,
+  carriedSkills = {},
 }: Props) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const router = useRouter();
   const [schedule, setSchedule] = useState(activeSchedule);
   const [streakState, setStreak] = useState(streak);
+  // The badge follows the app-wide watcher's answers, so it can't lag behind « Série assurée ! »
+  // (a screen restored from the browser's cache carries the streak it had when it was left).
+  useEffect(() => {
+    const follow = (event: Event) => setStreak((event as CustomEvent<StreakSummary>).detail);
+    window.addEventListener(STREAK_EVENT, follow);
+    announceStreakCheck();
+    return () => window.removeEventListener(STREAK_EVENT, follow);
+  }, []);
   // The wizard: a new programme, a recalculation of this one, or the next level after it.
   const [setup, setSetup] = useState<false | "new" | "recalculate" | "next">(false);
   const [modal, setModal] = useState<"history" | null>(null);
@@ -320,6 +332,13 @@ export default function ScheduleView({
       if (activity.checked) entry.completed += activity.minutes;
     }),
   );
+  // Work done in earlier programmes stays counted: it joins both what is done and the whole.
+  const carriedTotal = Object.values(carriedSkills).reduce((n, m) => n + m, 0);
+  for (const [skill, minutes] of Object.entries(carriedSkills)) {
+    const entry = (skillMinutes[skill] ||= { planned: 0, completed: 0 });
+    entry.planned += minutes;
+    entry.completed += minutes;
+  }
   async function saveDay(
     changes: Record<string, unknown>,
     dateKey = day?.dateKey,
@@ -343,7 +362,11 @@ export default function ScheduleView({
           }
         : current,
     );
-    if (result.streak) setStreak(result.streak);
+    if (result.streak) {
+      setStreak(result.streak);
+      // « Série assurée ! » comes from the app-wide watcher.
+      announceStreakCheck();
+    }
   }
   async function complete(
     changes: Record<string, unknown>,
@@ -816,9 +839,13 @@ export default function ScheduleView({
             <span className={s.count}>{missed.length}</span>
           </ControlButton>
         </div>
-        <span className={`${t.meta} ${s.streak}`} data-part="streak">
-          <StreakIcon size={iconSize.sm} aria-hidden="true" />
-          {streakState.currentStreak} jour{streakState.currentStreak > 1 ? "s" : ""} de régularité
+        <span className={s.streak} data-part="streak">
+          <StreakBadge
+            days={streakState.currentStreak}
+            todayCounted={!!streakState.todayCounted}
+            week={streakState.week || []}
+            jokers={streakState.jokers || 0}
+          />
         </span>
       </div>
       {view === "activities" ? (
@@ -903,7 +930,10 @@ export default function ScheduleView({
                     onHighlighted={() => setHighlight(null)}
                   />
                 </div>
-              ) : (
+              ) : null)}
+            {view === "today" && <FreeFrenchCard streak={streakState} onStreak={(next) => setStreak(next)} />}
+            {view !== "catchup" &&
+              (day ? null : (
                 <Surface
                   as="section"
                   material="panel"
@@ -923,8 +953,9 @@ export default function ScheduleView({
             selectedDate={day?.dateKey}
             today={today}
             skillMinutes={skillMinutes}
-            done={done}
-            planned={planned}
+            done={done + carriedTotal}
+            planned={planned + carriedTotal}
+            carried={carriedTotal}
             onOpenDay={(dateKey, skill) => {
               selectDate(dateKey);
               setView("today");

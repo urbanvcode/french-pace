@@ -717,6 +717,135 @@ test("a programme being prepared can be stopped and picks up again after a reloa
   await page.unroute("**/api/schedule/generate");
 });
 
+test("Français libre logs minutes that secure the day's streak", async ({ page }) => {
+  try {
+    await page.goto("/schedule");
+    const free = page.locator("[data-part=free-french]");
+    await expect(free.getByRole("tab", { name: "Parler" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("[data-part=streak-badge]")).not.toHaveAttribute("data-counted");
+    await free.getByRole("tab", { name: "Parler" }).click();
+    await free.getByRole("button", { name: "C’est parti" }).first().click();
+    await free.getByRole("button", { name: "20 min", exact: true }).click();
+    await free.getByRole("button", { name: "J’ai terminé" }).click();
+    await expect(free).toContainText("Série assurée pour aujourd’hui");
+    await expect(page.locator("[data-part=streak-badge]")).toHaveAttribute("data-counted");
+    const logs = await db.practiceSession.findMany({ where: { kind: "free_french_log" } });
+    expect(logs.map((l) => l.durationSeconds)).toContain(1200);
+  } finally {
+    await db.practiceSession.deleteMany({ where: { kind: { in: ["free_french_log", "free_french_day"] } } });
+  }
+});
+
+test("ticking a 20-minute activity secures the day's streak, unticking takes it back", async ({ page }) => {
+  try {
+    await page.goto("/schedule");
+    const badge = page.locator("[data-part=streak-badge]");
+    await expect(badge).not.toHaveAttribute("data-counted");
+    await page.getByRole("button", { name: "Terminer : Écoute ciblée", exact: true }).click();
+    await expect(page.locator("[data-part=streak-secured]")).toContainText("Série assurée !");
+    await expect(badge).toHaveAttribute("data-counted");
+    await expect(page.locator("[data-part=free-french]")).toContainText("Série assurée pour aujourd’hui");
+    await page.getByRole("button", { name: "Décocher : Écoute ciblée", exact: true }).click();
+    await expect(badge).not.toHaveAttribute("data-counted");
+    await expect(page.locator("[data-part=free-french]")).toContainText("pour garder votre série");
+  } finally {
+    const day = await db.scheduleDay.findFirstOrThrow({ where: { scheduleId: fixtureId, dateKey: today } });
+    await db.scheduleDay.update({
+      where: { id: day.id },
+      data: {
+        completed: false,
+        activitiesJson: JSON.stringify(JSON.parse(day.activitiesJson).map((a: { checked?: boolean }) => ({ ...a, checked: false }))),
+      },
+    });
+  }
+});
+
+test("coming back to the Planifier after finishing an activity elsewhere shows the day counted", async ({ page }) => {
+  try {
+    await page.goto("/schedule");
+    const badge = page.locator("[data-part=streak-badge]");
+    await expect(badge).not.toHaveAttribute("data-counted");
+    await page.goto("/flashcards");
+    // Finished on another screen: the day is ticked through the same route Activités uses.
+    const saved = await page.request.patch(`/api/schedule/${fixtureId}/day`, {
+      data: { dateKey: today, activityId: "0-listen", checked: true, today },
+    });
+    expect(saved.ok()).toBeTruthy();
+    await page.goBack();
+    await expect(badge).toHaveAttribute("data-counted");
+  } finally {
+    const day = await db.scheduleDay.findFirstOrThrow({ where: { scheduleId: fixtureId, dateKey: today } });
+    await db.scheduleDay.update({
+      where: { id: day.id },
+      data: {
+        completed: false,
+        activitiesJson: JSON.stringify(JSON.parse(day.activitiesJson).map((a: { checked?: boolean }) => ({ ...a, checked: false }))),
+      },
+    });
+  }
+});
+
+test("a Français libre entry can be removed, and the day stops counting", async ({ page }) => {
+  try {
+    await page.goto("/schedule");
+    const free = page.locator("[data-part=free-french]");
+    await expect(free.getByRole("tab", { name: "Parler" })).toBeVisible({ timeout: 20_000 });
+    await free.getByRole("tab", { name: "Parler" }).click();
+    await free.getByRole("button", { name: "C’est parti" }).first().click();
+    await free.getByRole("button", { name: "30 min", exact: true }).click();
+    await free.getByRole("button", { name: "J’ai terminé" }).click();
+    await expect(page.locator("[data-part=streak-badge]")).toHaveAttribute("data-counted");
+    const logs = free.locator("[data-part=free-french-logs] li");
+    await expect(logs).toHaveCount(1);
+    await logs.first().getByRole("button", { name: /^Retirer / }).click();
+    await expect(logs).toHaveCount(0);
+    await expect(page.locator("[data-part=streak-badge]")).not.toHaveAttribute("data-counted");
+    expect(await db.practiceSession.count({ where: { kind: "free_french_log" } })).toBe(0);
+  } finally {
+    await db.practiceSession.deleteMany({ where: { kind: { in: ["free_french_log", "free_french_day"] } } });
+  }
+});
+
+test("the day's welcome shows once, on the first screen, and closes", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("frenchprep:welcome-test", "1"));
+  await page.goto("/schedule");
+  const welcome = page.locator("[data-part=welcome-moment]");
+  await expect(welcome).toBeVisible({ timeout: 15_000 });
+  await expect(welcome.getByRole("dialog")).toContainText(/jours d’affilée|premier jour|Vous revoilà|Votre semaine/);
+  // No scroll bar and no change of size while it plays (measured once its entrance has landed).
+  await page.waitForTimeout(700);
+  const box = await welcome.getByRole("dialog").boundingBox();
+  await page.waitForTimeout(1200);
+  expect(await welcome.getByRole("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const after = (await welcome.getByRole("dialog").boundingBox())!;
+  expect(after.width).toBeCloseTo(box!.width, 0);
+  expect(after.height).toBeCloseTo(box!.height, 0);
+  await welcome.getByRole("button", { name: /C’est parti|Plan normal|Voir le détail/ }).first().click();
+  await expect(welcome).toHaveCount(0);
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(welcome).toHaveCount(0);
+});
+
+test("Français libre sources can be added and the starting set restored", async ({ page }) => {
+  try {
+    await page.goto("/settings?tab=learning");
+    const panel = page.locator("[data-part=free-french-sources]");
+    await expect(panel).toContainText("RFI · Journal en français facile");
+    await panel.getByLabel("Nom", { exact: true }).fill("Coffee Break French");
+    await panel.getByLabel("Adresse", { exact: true }).fill("https://example.com/podcast/feed.rss");
+    await panel.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await expect(panel).toContainText("Coffee Break French");
+    await page.reload();
+    await expect(panel).toContainText("Coffee Break French");
+    await expect(panel).toContainText("Flux RSS");
+    await panel.getByRole("button", { name: "Rétablir les sources de départ" }).click();
+    await expect(panel).not.toContainText("Coffee Break French");
+  } finally {
+    await db.practiceSession.deleteMany({ where: { id: "free-french-sources" } });
+  }
+});
+
 test("automatic provider UI uses the same planning request and responsive review", async ({
   page,
 }) => {

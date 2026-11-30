@@ -1,0 +1,80 @@
+/* The encouragement sample: glass panels over the wash, in the app's style. Tokens only. */
+.page {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-7);
+  color: var(--ink);
+}
+.head {
+  display: grid;
+  gap: var(--space-1);
+}
+.section.section {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.block {
+  display: grid;
+  gap: var(--space-3);
+}
+.blockTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* A step number in a soft circle of the flag blue. */
+.step {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--r-circle);
+  color: var(--flag-1);
+  background: color-mix(in srgb, var(--flag-1) var(--tint-share), transparent);
+  font-size: var(--type-sm);
+  font-weight: 700;
+}
+:global(html[data-theme="dark"]) .step {
+  color: var(--flag-1-bright);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tiers li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+.tiers strong {
+  font-size: var(--type-lg);
+  font-weight: 700;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.free {
+  max-width: 40rem;
+}

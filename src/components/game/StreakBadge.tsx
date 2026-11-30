@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import StreakCount, { MILESTONES } from "./StreakCount";
+import { JokerIcon, iconSize } from "@/components/ui/icons";
+import FlameMascot from "./FlameMascot";
+import { Confetti, WeekFlames, type WeekDay } from "./GameBits";
+import s from "./StreakBadge.module.css";
+
+/**
+ * The streak where the learner works (the Planifier's row, the home): the mascot, the count and the
+ * week as small flames. When today becomes counted the mascot wakes and cheers, the count turns, and
+ * a milestone throws confetti.
+ */
+export default function StreakBadge({
+  days,
+  todayCounted,
+  week,
+  jokers = 0,
+}: {
+  days: number;
+  todayCounted: boolean;
+  week: WeekDay[];
+  /** Jokers held: shown as small shields when there are any. */
+  jokers?: number;
+}) {
+  const [play, setPlay] = useState(0);
+  const [party, setParty] = useState(0);
+  const was = useRef(todayCounted);
+  useEffect(() => {
+    if (todayCounted && !was.current) {
+      setPlay((n) => n + 1);
+      if (MILESTONES.includes(days)) setParty((n) => n + 1);
+    }
+    was.current = todayCounted;
+  }, [todayCounted, days]);
+  return (
+    <span className={s.badge} data-counted={todayCounted || undefined} data-part="streak-badge">
+      <Confetti trigger={party} reach={160} />
+      <FlameMascot days={Math.max(1, days)} mood={todayCounted ? (play ? "cheer" : "happy") : "asleep"} size={52} play={play} />
+      <span className={s.text}>
+        <strong className={s.count}>
+          <StreakCount value={days} />
+        </strong>
+        <span className={s.label}>{days > 1 ? "jours d’affilée" : "jour"}</span>
+      </span>
+      {week.length > 0 && <WeekFlames days={week} streak={Math.max(1, days)} compact />}
+      {jokers > 0 && (
+        <span className={s.jokers} title={`${jokers} joker${jokers > 1 ? "s" : ""}`}>
+          <JokerIcon size={iconSize.sm} aria-hidden="true" />
+          <span className={s.visuallyHidden}>{jokers} joker{jokers > 1 ? "s" : ""} : </span>
+          {jokers}
+        </span>
+      )}
+    </span>
+  );
+}

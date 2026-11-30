@@ -18,6 +18,8 @@ import LessonCreator from "@/components/lesson-creator/LessonCreator";
 import AppPreferences from "@/components/AppPreferences";
 import DevIndicatorToggle from "@/components/DevIndicatorToggle";
 import SpotlightSearch from "@/components/search/SpotlightSearch";
+import DailyWelcome from "@/components/game/DailyWelcome";
+import StreakWatcher from "@/components/game/StreakWatcher";
 import appPackage from "../../package.json";
 import Link from "next/link";
 import chrome from "@/components/ShellChrome.module.css";
@@ -89,6 +91,8 @@ export default function RootLayout({
             </span>
           </header>
           <div className="page">{children}</div>
+          <DailyWelcome />
+          <StreakWatcher />
           <footer className={`footer ${chrome.footer}`} data-footer>
             <div className={chrome.signature}>
               <Brand variant="logo" size="sm" />

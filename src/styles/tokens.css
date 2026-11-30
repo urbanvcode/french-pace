@@ -487,6 +487,19 @@ html[data-reduced-motion="true"] {
   --motion-grow-from: 1;
 }
 
+/* The streak's flame mascot (30 Nov 2026), in the flag's reds: light red (étincelle), then red
+ * (flamme, brasier, grand feu, which gain a glow); the flag's white for its core and the deep blue
+ * for its face. Aliases only, so they follow the flag set and the theme. */
+:root {
+  --streak-ember: var(--flag-3-bright);
+  --streak-ember-deep: var(--flag-3);
+  --streak-violet: var(--flag-3);
+  --streak-violet-deep: var(--flag-3-deep);
+  --streak-core: var(--flag-2-bright);
+  --streak-face: var(--flag-1-deep);
+  --streak-cheek: var(--flag-3-bright);
+}
+
 /* The logo's flags (docs/brand/build-logos.py), in light and dark, with a brighter and a deeper step
  * of each colour for glass. French is the app's own; the others follow the logo sets, for later.
  * On a light page a flag's white is a deeper pearl than the logo's, or white glass would vanish.

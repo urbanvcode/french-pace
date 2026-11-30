@@ -1,0 +1,184 @@
+/* The flame mascot. Colours by tier from tokens; moods move it once, and a lit flame flickers gently. */
+.mascot {
+  isolation: isolate;
+  --mascot-tone: var(--ink-faint);
+  --mascot-deep: var(--line-strong);
+  --mascot-core: var(--surface-soft);
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: calc(var(--mascot-size) * 0.84);
+  height: var(--mascot-size);
+}
+.mascot[data-tier="ember"] {
+  --mascot-tone: var(--streak-ember);
+  --mascot-deep: var(--streak-ember-deep);
+  --mascot-core: var(--streak-core);
+}
+.mascot[data-tier="flame"] {
+  --mascot-tone: var(--flag-3);
+  --mascot-deep: var(--flag-3-deep);
+  --mascot-core: var(--streak-core);
+}
+/* Brasier and grand feu: the red flame with a soft glow behind it, one ring then two. */
+.mascot[data-tier="blue"],
+.mascot[data-tier="violet"] {
+  --mascot-tone: var(--flag-3);
+  --mascot-deep: var(--flag-3-deep);
+  --mascot-core: var(--streak-core);
+}
+.glow {
+  position: absolute;
+  inset: 8% -6% -2%;
+  z-index: -1;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--flag-3) calc(var(--tint-share) * 1.6), transparent);
+}
+.wide {
+  inset: -4% -20% -10%;
+  background: color-mix(in srgb, var(--flag-3-bright) var(--tint-share), transparent);
+}
+.body {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+.outer {
+  fill: var(--mascot-tone);
+  stroke: var(--mascot-deep);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.inner {
+  fill: var(--mascot-core);
+  opacity: 0.9;
+}
+.mascot[data-tier="none"] .inner {
+  opacity: 0.6;
+}
+.face path {
+  fill: none;
+  stroke: var(--streak-face);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.face .mouthOpen {
+  fill: var(--streak-face);
+}
+.eye {
+  fill: var(--streak-face);
+}
+.glint {
+  fill: var(--flag-2-bright);
+}
+.cheek {
+  fill: var(--streak-cheek);
+  opacity: 0.55;
+}
+/* Asleep: two drawn « z » that rise once on arrival, then rest. */
+.zzz path {
+  fill: none;
+  stroke: var(--ink-muted);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: mascot-zzz 2.4s var(--motion-ease) 1 both;
+}
+.zzz path + path {
+  animation-delay: 0.6s;
+}
+
+/* A lit flame flickers once on arrival, then rests (nothing moves while idle). */
+.mascot:not([data-mood="asleep"]) .body {
+  animation: mascot-flicker 2.2s ease-in-out 1;
+}
+.mascot:not([data-mood="asleep"]) .inner {
+  transform-origin: 50% 100%;
+  animation: mascot-core 1.6s ease-in-out 1;
+}
+/* Entrances, once per play: lighting, a hop with a squash for cheer, a shake for worried. */
+.mascot[data-played][data-mood="happy"] {
+  animation: mascot-light var(--motion-slow-reveal) var(--motion-ease-out) both;
+}
+.mascot[data-played][data-mood="cheer"] {
+  animation: mascot-hop 0.9s var(--motion-ease-out) 2 both;
+}
+.mascot[data-played][data-mood="worried"] {
+  animation: mascot-shake 0.6s var(--motion-ease) 2 both;
+}
+@keyframes mascot-flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  35% {
+    transform: scale(0.98, 1.03) skewX(-1.5deg);
+  }
+  70% {
+    transform: scale(1.02, 0.98) skewX(1.5deg);
+  }
+}
+@keyframes mascot-core {
+  50% {
+    transform: scale(0.94, 1.06);
+  }
+}
+@keyframes mascot-light {
+  from {
+    opacity: 0.4;
+    transform: scale(0.55) translateY(10%);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.1) translateY(0);
+  }
+}
+@keyframes mascot-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.1, 0.88);
+  }
+  45% {
+    transform: translateY(-22%) scale(0.94, 1.08);
+  }
+  75% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+}
+@keyframes mascot-shake {
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes mascot-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(-4px, 8px);
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot,
+  .mascot .body,
+  .mascot .inner,
+  .zzz path {
+    animation: none !important;
+  }
+}
+:global(html[data-reduced-motion="true"]) .mascot,
+:global(html[data-reduced-motion="true"]) .mascot .body,
+:global(html[data-reduced-motion="true"]) .mascot .inner,
+:global(html[data-reduced-motion="true"]) .zzz path {
+  animation: none !important;
+}

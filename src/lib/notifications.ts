@@ -7,7 +7,7 @@ import type { WordContextResult } from "@/lib/word-context-result";
  * plan, reviews and updates are worked out on the server each time (lib/server/notifications.ts),
  * so what's no longer true just stops being there. In-app only: no system notifications, no AI.
  */
-export type NoticeKind = "ready" | "failed" | "plan" | "missed" | "review" | "mistakes" | "update";
+export type NoticeKind = "ready" | "failed" | "plan" | "missed" | "review" | "mistakes" | "update" | "streak" | "recap" | "milestone";
 export type Notice = {
   /** Also what read state is kept by, so a new day or a new version is new again. */
   id: string;

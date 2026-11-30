@@ -4,6 +4,8 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  ShieldCheck,
+  MonitorPlay,
   CalendarSync,
   CalendarPlus2,
   Infinity as InfinityMark,
@@ -720,3 +722,12 @@ export const ExtendIcon = CalendarPlus2;
 export const OpenEndedIcon = InfinityMark;
 /** « ? »: hover or focus for an explanation in English (HelpTip). */
 export const HelpIcon = CircleHelp;
+
+/* Encouragement (30 Nov 2026): a joker that saves a streak, and « Français libre », French the
+ * learner chooses outside the plan, with its four ways in. */
+export const JokerIcon = ShieldCheck;
+export const FreeFrenchIcon = Coffee;
+export const FreeListenIcon = Headphones;
+export const FreeWatchIcon = MonitorPlay;
+export const FreeReadIcon = BookOpenText;
+export const FreeSpeakIcon = MessagesSquare;

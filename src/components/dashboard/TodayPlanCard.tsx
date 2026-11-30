@@ -1,5 +1,6 @@
 "use client";
 
+import { announceStreakCheck } from "@/lib/streak/announce";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { PlanIcon, TodayIcon, WarningIcon, iconSize } from "@/components/ui/icons";
@@ -68,6 +69,7 @@ export default function TodayPlanCard({
         },
       );
       if (!response.ok) throw new Error("update failed");
+      announceStreakCheck();
       setPlan((current) => ({
         ...current,
         state: completed ? "complete" : "next",

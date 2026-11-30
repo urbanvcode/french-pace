@@ -1,0 +1,11 @@
+/* A turning number. */
+.count {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  vertical-align: bottom;
+}
+.digit {
+  grid-area: 1 / 1;
+}

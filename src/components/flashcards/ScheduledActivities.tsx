@@ -1,5 +1,6 @@
 "use client";
 
+import { announceStreakCheck } from "@/lib/streak/announce";
 import ControlButton from "@/components/ui/ControlButton";
 import {
   useCallback,
@@ -448,6 +449,7 @@ export default function ScheduledActivities({
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error);
+      announceStreakCheck();
       await refreshHistory();
       router.refresh();
     } catch (cause) {
@@ -581,6 +583,7 @@ export default function ScheduledActivities({
               throw new Error(
                 result.error || "Impossible de mettre à jour l’activité.",
               );
+            announceStreakCheck();
             setTasks((await get<{ tasks: Task[] }>(endpoint)).tasks);
             router.refresh();
           }}

@@ -113,48 +113,23 @@ export function calculateStudyStreak({
   };
 }
 
-/** Persist the same derived values for other app surfaces that read the streak record. */
+/**
+ * Persist the streak for the app's other surfaces (30 Nov 2026: the new rule with jokers and
+ * Français libre, from src/lib/streak/engine.ts). Returns the full summary.
+ */
 export async function refreshStudyStreak(todayKey = localDate()) {
-  const scheduleDays = await db.scheduleDay.findMany({
-    select: { dateKey: true, isRestDay: true, completed: true },
-    orderBy: { dateKey: "asc" },
-  });
-  const studyDates = new Set(
-    scheduleDays.filter((day) => !day.isRestDay).map((day) => day.dateKey),
-  );
-  const restDates = [
-    ...new Set(
-      scheduleDays
-        .filter((day) => day.isRestDay && !studyDates.has(day.dateKey))
-        .map((day) => day.dateKey),
-    ),
-  ];
-  const completedDateKeys = scheduleDays
-    .filter((day) => day.completed && !day.isRestDay)
-    .map((day) => day.dateKey);
-  const summary = calculateStudyStreak({
-    completedDateKeys,
-    todayKey,
-    restDateKeys: restDates,
-    plannedDateKeys: scheduleDays.map((day) => day.dateKey),
-  });
+  const { loadStreak } = await import("@/lib/server/streak-data");
+  const summary = await loadStreak(todayKey);
   const existing = await db.studyStreak.findFirst();
-  const streakHistory = JSON.stringify(
-    [...new Set(completedDateKeys)]
-      .filter((dateKey) => dateOrdinal(dateKey) !== null && dateKey <= todayKey)
-      .slice(-90)
-      .map((date) => ({ date, completed: true })),
-  );
   const data = {
     currentStreak: summary.currentStreak,
     longestStreak: summary.longestStreak,
     totalDaysStudied: summary.totalDaysStudied,
     lastActiveDate: summary.lastActiveDate,
-    graceDaysUsed: 0,
-    streakHistory,
+    graceDaysUsed: summary.jokersUsed,
+    streakHistory: JSON.stringify(summary.jokerDates.slice(-30).map((date) => ({ date, joker: true }))),
   };
-  if (existing)
-    await db.studyStreak.update({ where: { id: existing.id }, data });
+  if (existing) await db.studyStreak.update({ where: { id: existing.id }, data });
   else await db.studyStreak.create({ data });
   return summary;
 }

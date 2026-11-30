@@ -481,6 +481,78 @@ html[data-reduced-motion="true"] .motion-lift:focus-within {
   animation: motion-wash-swell calc(var(--motion-slow-reveal) * 3) var(--motion-ease) both;
 }
 
+/* Encouragement (30 Nov 2026). A streak's flame lights: it rises from small and quiet to full, once. */
+@keyframes motion-ignite {
+  0% {
+    opacity: 0.35;
+    transform: translateY(calc(var(--motion-shift) / 2)) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+}
+.motion-ignite {
+  animation: motion-ignite var(--motion-slow-reveal) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger));
+}
+/* A milestone's sparks: each flies out along --spark-x/--spark-y from the centre and fades, once. */
+@keyframes motion-spark {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--spark-x, 0), var(--spark-y, 0)) scale(0.4);
+  }
+}
+.motion-spark {
+  animation: motion-spark calc(var(--motion-slow-reveal) * 1.6) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-order, 0) * var(--motion-stagger) / 2);
+}
+/* A number turns over to the next: the old one leaves upward as the new one arrives from below. */
+@keyframes motion-count-out {
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+@keyframes motion-count-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+.motion-count-out {
+  animation: motion-count-out var(--motion-enter) var(--motion-ease-in) both;
+}
+.motion-count-in {
+  animation: motion-count-in var(--motion-enter) var(--motion-ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-ignite,
+  .motion-spark,
+  .motion-count-out,
+  .motion-count-in {
+    animation: none;
+  }
+  .motion-spark,
+  .motion-count-out {
+    opacity: 0;
+  }
+}
+html[data-reduced-motion="true"] .motion-ignite,
+html[data-reduced-motion="true"] .motion-spark,
+html[data-reduced-motion="true"] .motion-count-out,
+html[data-reduced-motion="true"] .motion-count-in {
+  animation: none;
+}
+html[data-reduced-motion="true"] .motion-spark,
+html[data-reduced-motion="true"] .motion-count-out {
+  opacity: 0;
+}
+
 /* Nothing keeps moving under reduced motion. The words beside a spinner say what is happening. */
 @media (prefers-reduced-motion: reduce) {
   .motion-turn,
