@@ -1,6 +1,6 @@
 {
   "name": "frenchprep",
-  "version": "1.7.18+35",
+  "version": "1.7.19+1",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",

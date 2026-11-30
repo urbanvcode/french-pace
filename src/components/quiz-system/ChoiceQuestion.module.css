@@ -136,32 +136,14 @@
 .stemRow .stem {
   flex: 1;
 }
-/*
- * Quiet until wanted: the same round icon buttons, in a muted ink that strengthens on hover or focus.
- * The repeated class outranks the shared bare group, which paints its icons in full ink.
- */
-.tools.tools.tools :global(button) {
-  color: var(--ink-muted);
-}
-.tools.tools.tools :global(button):hover:not(:disabled),
-.tools.tools.tools :global(button):focus-visible,
-.tools.tools.tools :global(button)[aria-pressed="true"] {
-  color: var(--ink);
-}
-/* The same in dark mode, where the bare group's full ink is marked important. */
-:global(html[data-theme="dark"]) .tools.tools.tools :global(button) {
-  color: var(--ink-muted) !important;
-}
-:global(html[data-theme="dark"]) .tools.tools.tools :global(button):focus-visible,
-:global(html[data-theme="dark"]) .tools.tools.tools :global(button)[aria-pressed="true"] {
-  color: var(--ink) !important;
-}
 :global(html[data-theme="dark"]) .tools.tools.tools :global(button):focus-visible,
 :global(html[data-theme="dark"]) .tools.tools.tools :global(button)[aria-pressed="true"] {
   background: var(--soft) !important;
 }
 .rowTools {
   grid-column: 1;
+  position: relative;
+  z-index: 1;
   align-self: center;
   justify-self: end;
   margin-right: var(--space-2);

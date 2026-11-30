@@ -1,12 +1,13 @@
 "use client";
 
 import GenerationProgress from "./GenerationProgress";
+import PlanSummary from "./PlanSummary";
+import { RoadmapOverview, SessionBar } from "./PlanReview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import Chip from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
 import DateRangePicker from "@/components/ui/DateRangePicker";
-import { ProgressBar } from "@/components/ui/Progress";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
 import Tabs from "@/components/ui/Tabs";
@@ -17,7 +18,6 @@ import {
   CorrectIcon,
   DurationIcon,
   PlanIcon,
-  PlannerIcon,
   TodayIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -33,7 +33,6 @@ import {
 import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import {
   addDays,
-  formatDate,
   formatMinutes,
   localDate,
   plannerPreview,
@@ -383,34 +382,18 @@ export default function ScheduleSetup({
           )}
           {step === 2 && preview && (
             <>
-              <div className={s.section}>
-                <span className={`${t.label} ${s.withIcon}`}>
-                  <AiIcon size={iconSize.sm} aria-hidden="true" /> Votre feuille de route
-                </span>
-                <h3 className={t.panelTitle}>{route.title}</h3>
-                <p className={t.body}>{route.diagnostic}</p>
-                <p className={t.meta} aria-live="polite">
-                  {previewLoading
+              <RoadmapOverview
+                route={route}
+                status={
+                  previewLoading
                     ? "Personnalisation des conseils…"
                     : roadmap
-                      ? "Conseils personnalisés · les durées sont calculées par le programme"
-                      : "Feuille de route disponible"}
-                </p>
-              </div>
-              <ol className={s.phases}>
-                {route.phases.map((phase, i) => (
-                  <li key={i}>
-                    <span className={t.label}>Phase {i + 1}</span>
-                    <span className={`${t.body} ${s.phaseName}`}>{phase.name}</span>
-                    <span className={t.meta}>{phase.focus}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className={s.section}>
-                <h3 className={t.panelTitle}>Un aperçu de votre séance</h3>
-                <p className={t.meta}>
-                  {formatMinutes(preview.dailyMinutes)} de pratique · pauses à ajouter librement, hors temps d’étude.
-                </p>
+                      ? "Conseils personnalisés"
+                      : "Feuille de route disponible"
+                }
+              />
+              <div className={s.sessionBlock}>
+                <SessionBar activities={sample} minutes={preview.dailyMinutes} />
                 <ActivityCards activities={sample} preview compact dashboard showOverview={false} expandNext={false} />
               </div>
               {manualPrompt && (
@@ -422,48 +405,15 @@ export default function ScheduleSetup({
             </>
           )}
         </Surface>
-        <Surface as="aside" material="panel" padding="none" className={s.summary} aria-live="polite" aria-label="Votre parcours en direct">
-          <SectionHeading as="span" icon={PlannerIcon} tone="flag-3">
-            Votre parcours en direct
-          </SectionHeading>
-          <p className={s.route}>
-            {currentLevel} <span aria-hidden="true">→</span> {targetLevel}
-          </p>
-          <p className={t.meta}>{track === "exam" ? `Préparation ${examLabel}` : "Français au quotidien"}</p>
-          {preview ? (
-            <>
-              <ul className={s.facts}>
-                <li className={t.body}>
-                  {selectedWeekdays.length} jours par semaine · {formatMinutes(preview.requiredHoursPerDay * 60)}{" "}
-                  {planMode === "goal" ? "requis par jour" : "par jour"}
-                </li>
-                <li className={t.body}>
-                  {formatMinutes(preview.dailyMinutes)} d’activités planifiées par jour
-                </li>
-                <li className={t.body}>
-                  {planMode === "goal" ? "Date cible" : "Fin estimée"} : {formatDate(preview.endDate)}
-                  {preview.actualEndDate && preview.actualEndDate !== preview.endDate
-                    ? ` · dernière séance le ${formatDate(preview.actualEndDate)}`
-                    : ""}
-                </li>
-              </ul>
-              <div className={s.coverage}>
-                <span className={t.meta}>
-                  Programme planifié : {formatMinutes(preview.scheduledMinutes)} sur {preview.totalHours} h
-                </span>
-                <ProgressBar value={preview.scheduledMinutes} max={preview.totalHours * 60} label="Programme planifié" />
-              </div>
-              {preview.uncoveredMinutes > 0 && (
-                <p className={t.meta}>
-                  {formatMinutes(preview.uncoveredMinutes)} du parcours restent à programmer après la date cible.
-                </p>
-              )}
-            </>
-          ) : (
-            <p className={t.meta}>Complétez votre routine pour calculer le calendrier.</p>
-          )}
-          <p className={t.meta}>Une estimation de pratique, pas une garantie de niveau CECR.</p>
-        </Surface>
+        <PlanSummary
+          levels={levels}
+          currentLevel={currentLevel}
+          targetLevel={targetLevel}
+          trackLabel={track === "exam" ? `Préparation ${examLabel}` : "Français au quotidien"}
+          selectedWeekdays={selectedWeekdays}
+          planMode={planMode}
+          preview={preview}
+        />
         {preview?.warning && (
           <div className={s.wide}>
             <PlannerProblem>

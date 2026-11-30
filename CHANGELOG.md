@@ -2,6 +2,29 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.19+1 — 2026-11-30 · Development
+
+- New programme, side panel « Votre parcours en direct »: the levels are a ladder with your stretch lit, the study week is seven dots, time per day and the share planned are two rings, and the end date has its own tile. Each part glides or re-marks itself when a choice changes.
+- New programme, step 3 « Vérifier mon programme »: the roadmap summary folds to two lines with « Lire la suite », the phases are a numbered stepper with their weeks and a line that draws itself, and the sample session opens with one bar split by competence and a small legend above the activity list.
+
+## 1.7.18+38 — 2026-11-23 · Development
+
+- Choice quiz sound controls stay above answer rows so they receive clicks, and keep their tinted icon visible on hover in light and dark themes.
+
+## 1.7.18+37 — 2026-11-13 · Development
+
+- The large-type word card sample (`/design/word-card/v3`) now does what the current card does, through the same routes: status, difficulty and the star are saved, a clicked word opens in the card with « Retour à … », and the footer has « Actualiser la fiche » and « Réviser ».
+- Sample card, lists: a round button beside the star opens « Mes listes », to tick a list, create one, rename or delete it.
+- Sample card, Exemples: « Nouvelles phrases » asks the AI for five more sentences, each with what to remember.
+- Sample card, Relations: words open their card, the family's cards and « Compléter la famille » sit under Famille, and the themes are listed.
+- Sample card, Conjugaison: a row of moods, then every tense of the chosen mood, with previous and next, listening to a tense or a single form, and the lexicon's other forms. Grammaire shows a noun's, adjective's, adverb's or connector's forms.
+- Sample card, Pratiquer: the word's quiz and « Générer un nouveau quiz IA », the sentence workshop with its correction, and the interactive formats.
+
+## 1.7.18+36 — 2026-11-13 · Development
+
+- A sample of the word card in a large-type style, at `/design/word-card/v3` (development only): the word leads in very large type, its level, status, difficulty and favourite sit on one quiet row, and the five tabs are set big with the part that matters in the vocabulary colour. It opens any saved word, read only: nothing is saved or changed.
+- In the sample's conjugation, a tense whose « tu » form the lexicon stores together with « je » now shows all six persons.
+
 ## 1.7.18+35 — 2026-11-13 · Development
 
 - A finished quiz, and the reading and listening exam players, no longer sit in a second glass card around their own panels (no card in a card).

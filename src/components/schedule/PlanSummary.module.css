@@ -1,0 +1,228 @@
+/* The new programme's live summary: ladder, week, rings, end date. Tokens only; flag tones. */
+.summary.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+}
+.block {
+  display: grid;
+  gap: var(--space-2);
+}
+.route {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-3xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.arrow {
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+
+/* The CEFR ladder: a quiet rail, the chosen stretch lit and gliding when a level changes. */
+.ladder {
+  position: relative;
+  height: calc(var(--space-6) + var(--space-2));
+  margin: var(--space-2) var(--space-3) 0;
+  --ladder-line: var(--space-1);
+}
+.rail,
+.reach {
+  position: absolute;
+  top: calc(var(--space-2) - var(--ladder-line) / 2);
+  height: var(--ladder-line);
+  border-radius: var(--r-pill);
+}
+.rail {
+  inset-inline: 0;
+  background: var(--line);
+}
+.reach {
+  left: var(--ladder-from);
+  width: var(--ladder-span);
+  background: var(--flag-1);
+  transition:
+    left var(--motion-slow-reveal) var(--motion-ease-out),
+    width var(--motion-slow-reveal) var(--motion-ease-out);
+}
+.rung {
+  position: absolute;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  transform: translateX(-50%);
+}
+.dot {
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  transition:
+    background-color var(--motion-emphasis) var(--motion-ease-out),
+    border-color var(--motion-emphasis) var(--motion-ease-out),
+    transform var(--motion-emphasis) var(--motion-ease-out);
+}
+.rungLabel {
+  font-size: var(--type-xs);
+  font-weight: 500;
+  color: var(--ink-faint);
+  transition: color var(--motion-emphasis) var(--motion-ease-out);
+}
+.rung[data-state="between"] .dot {
+  border-color: var(--flag-1);
+  background: var(--flag-1);
+  transform: scale(0.7);
+}
+.rung[data-state="from"] .dot {
+  border-color: var(--flag-1);
+  background: var(--surface-card);
+  transform: scale(1.1);
+}
+.rung[data-state="to"] .dot {
+  border-color: var(--flag-3);
+  background: var(--flag-3);
+  transform: scale(1.25);
+  box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--flag-3) 22%, transparent);
+}
+.rung[data-state="from"] .rungLabel,
+.rung[data-state="to"] .rungLabel,
+.rung[data-state="between"] .rungLabel {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The week: seven dots, study days filled, rest days left open. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.dayDot {
+  width: calc(var(--space-5) + var(--space-1));
+  height: calc(var(--space-5) + var(--space-1));
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
+  transition:
+    background-color var(--motion-emphasis) var(--motion-ease-out),
+    border-color var(--motion-emphasis) var(--motion-ease-out),
+    transform var(--motion-emphasis) var(--motion-ease-out);
+}
+.day[data-on] .dayDot {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--flag-1) 45%, transparent);
+  background: color-mix(in srgb, var(--flag-1) 18%, var(--surface-card));
+  transform: scale(1.05);
+}
+.dayLabel {
+  font-size: var(--type-xs);
+  font-weight: 500;
+  color: var(--ink-faint);
+}
+.day[data-on] .dayLabel {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Two rings side by side: time per day, share of the programme planned. */
+.rings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.ringCell {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  text-align: center;
+}
+.ringCell > :first-child {
+  margin-bottom: var(--space-1);
+}
+.ringValue {
+  display: inline-block;
+  font-size: var(--type-xl);
+  white-space: nowrap;
+}
+
+/* The end date as its own tile: a tinted mark, the date leading. */
+.finish {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 70%, transparent);
+}
+.finishMark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: calc(var(--space-6) + var(--space-2));
+  height: calc(var(--space-6) + var(--space-2));
+  border-radius: var(--r-pill);
+  color: var(--tint-flag-b);
+  background: color-mix(in srgb, var(--tint-flag-b) 14%, var(--surface-card));
+}
+.finishText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.finishDate {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+:global(html[data-theme="dark"]) .reach,
+:global(html[data-theme="dark"]) .rung[data-state="between"] .dot {
+  background: var(--flag-1-bright);
+}
+:global(html[data-theme="dark"]) .rung[data-state="between"] .dot,
+:global(html[data-theme="dark"]) .rung[data-state="from"] .dot {
+  border-color: var(--flag-1-bright);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reach,
+  .dot,
+  .dayDot {
+    transition: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .reach,
+:global(html[data-reduced-motion="true"]) .dot,
+:global(html[data-reduced-motion="true"]) .dayDot {
+  transition: none;
+}
+:global(html[data-theme="dark"]) .day[data-on] .dayDot {
+  border-color: color-mix(in srgb, var(--flag-1-bright) 60%, transparent);
+  background: color-mix(in srgb, var(--flag-1-bright) 32%, var(--surface-card));
+}

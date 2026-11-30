@@ -197,7 +197,7 @@ const conjugationPersons = [
   { pronoun: "ils/elles", person: "3e personne", number: "pluriel" },
 ] as const;
 
-function buildVisibleConjugations(
+export function buildVisibleConjugations(
   details: WordDetails | null,
 ): ConjugationReference[] {
   if (details?.conjugationReference?.length)
@@ -329,7 +329,7 @@ function buildVisibleConjugations(
   return result;
 }
 
-interface SentenceError {
+export interface SentenceError {
   original: string;
   corrected: string;
   type:
@@ -346,7 +346,7 @@ interface SentenceError {
   example?: string;
 }
 
-interface SentenceEvalState {
+export interface SentenceEvalState {
   score: number;
   cefrEstimated?: string;
   valid: boolean;
@@ -366,7 +366,7 @@ interface SentenceEvalState {
   grammarRuleTip?: string;
 }
 
-function getErrorTypeMeta(type: string) {
+export function getErrorTypeMeta(type: string) {
   switch (type.toLowerCase()) {
     case "conjugaison":
       return { label: "Conjugaison", colorClass: "purple" };
@@ -389,7 +389,7 @@ function getErrorTypeMeta(type: string) {
   }
 }
 
-function renderAnnotatedSentence(
+export function renderAnnotatedSentence(
   sentence: string,
   targetWord: string,
   errors: SentenceError[],
