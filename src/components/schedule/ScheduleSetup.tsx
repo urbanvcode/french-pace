@@ -3,6 +3,7 @@
 import GenerationProgress from "./GenerationProgress";
 import PlanSummary from "./PlanSummary";
 import { RoadmapOverview, SessionBar } from "./PlanReview";
+import { PlanCompare, PlanOption, PlanOptions, RecalcStatus, RhythmNote, dayName, DAILY_CHOICES, type SetupSource } from "./PlanRecalc";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ChoiceCards from "@/components/ui/ChoiceCards";
 import Chip from "@/components/ui/Chip";
@@ -17,7 +18,11 @@ import {
   ContinueIcon,
   CorrectIcon,
   DurationIcon,
+  LevelIcon,
+  OpenEndedIcon,
   PlanIcon,
+  RecalculateIcon,
+  StopIcon,
   TodayIcon,
   iconSize,
 } from "@/components/ui/icons";
@@ -35,8 +40,11 @@ import {
   addDays,
   formatMinutes,
   localDate,
+  catchUpWeekday,
   plannerPreview,
   type Activity,
+  type PlanMode,
+  type realRhythm,
 } from "@/lib/schedule/planner";
 import { ActivityCards, PlannerProblem, WeekdayPicker } from "./PlannerPrimitives";
 import { skillIdOf } from "@/lib/schedule/week-blocks";
@@ -59,25 +67,65 @@ const focusOptions = focuses.map((f) => {
     icon: id ? <SkillMark skill={id} size="sm" /> : undefined,
   };
 });
+/** The next stretch after a level: B1 → B2 is followed by B2 → C1. */
+const nextLevel = (level: string) => levels[Math.min(levels.length - 1, levels.indexOf(level) + 1)];
+
+/**
+ * The programme wizard. Without a source it makes a new programme; with one it recalculates that
+ * programme from today (its answers prefilled, its validated hours counted) or starts the next
+ * level after it. Either way the old programme is archived, never changed.
+ */
+/** Where an unfinished preparation is remembered, so a refresh or a stop can pick it up again. */
+const DRAFT_KEY = "frenchprep:programme-draft";
+type SavedDraft = { draftId: string; key: string; completed: number; total: number };
+
 export default function ScheduleSetup({
   onComplete,
+  source: initialSource,
+  rhythm,
 }: {
   onComplete: () => void;
+  source?: SetupSource;
+  /** The learner's real rhythm over the last four weeks, from the active programme. */
+  rhythm?: ReturnType<typeof realRhythm>;
 }) {
   const { provider, ready } = useAIProvider();
+  // The programme it starts from is read once: the Planifier re-renders while batches run, and a new
+  // copy of it each time must not count as a changed answer (that reset the progress to 0).
+  const [source] = useState(initialSource);
+  const recalculating = source?.mode === "recalculate";
+  const following = source?.mode === "next";
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [track, setTrack] = useState<"learning" | "exam">("learning");
-  const [examType, setExamType] = useState("tcf");
-  const [currentLevel, setCurrentLevel] = useState("A2");
-  const [targetLevel, setTargetLevel] = useState("B1");
-  const [priorityFocus, setPriorityFocus] =
-    useState<(typeof focuses)[number]["value"]>("balanced");
-  const [selectedWeekdays, setSelectedWeekdays] = useState([1, 2, 3, 4, 5]);
-  const [planMode, setPlanMode] = useState<"pace" | "goal">("pace");
-  const [hoursPerDay, setHoursPerDay] = useState(1);
+  const [track, setTrack] = useState<"learning" | "exam">(source?.track || "learning");
+  const [examType, setExamType] = useState(source?.examType || "tcf");
+  const [currentLevel, setCurrentLevel] = useState(
+    following ? source.targetLevel : source?.currentLevel || "A2",
+  );
+  const [targetLevel, setTargetLevel] = useState(
+    following ? nextLevel(source.targetLevel) : source?.targetLevel || "B1",
+  );
+  const [priorityFocus, setPriorityFocus] = useState<(typeof focuses)[number]["value"]>(
+    (focuses.find((f) => f.value === source?.priorityFocus)?.value) || "balanced",
+  );
+  const [selectedWeekdays, setSelectedWeekdays] = useState(source?.selectedWeekdays || [1, 2, 3, 4, 5]);
+  const [planMode, setPlanMode] = useState<PlanMode>(
+    source?.planMode === "goal" && source.endDate <= localDate() ? "pace" : source?.planMode || "pace",
+  );
+  const [hoursPerDay, setHoursPerDay] = useState(
+    DAILY_CHOICES.find((h) => h >= (source?.hoursPerDay || 1)) ?? 1,
+  );
   const today = localDate();
-  const [deadline, setDeadline] = useState(() => addDays(localDate(), 90));
+  const [deadline, setDeadline] = useState(() =>
+    source?.planMode === "goal" && source.endDate > addDays(localDate(), 7)
+      ? source.endDate
+      : addDays(localDate(), 90),
+  );
+  const sameStretch = !!source && source.targetLevel === targetLevel && source.currentLevel === currentLevel;
+  const carried = source ? source.validatedMinutes + source.creditedMinutes : 0;
+  const [credit, setCredit] = useState(true);
+  const [catchUp, setCatchUp] = useState(source ? source.catchUp || recalculating : true);
+  const [slide, setSlide] = useState(source ? source.slideMissed || recalculating : true);
   const [roadmap, setRoadmap] = useState<GeneratedRoadmapPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -89,6 +137,11 @@ export default function ScheduleSetup({
     total: number;
   } | null>(null);
   const [manualResponse, setManualResponse] = useState("");
+  // Batch timing, so the progress keeps moving while the AI writes a batch.
+  const [batchStartedAt, setBatchStartedAt] = useState<number | undefined>();
+  const [batchStats, setBatchStats] = useState<{ ms: number; days: number }[]>([]);
+  const stopper = useRef<AbortController | null>(null);
+  const [stopped, setStopped] = useState(false);
   const config = useMemo(
     () => ({
       track,
@@ -103,6 +156,12 @@ export default function ScheduleSetup({
       endDate: planMode === "goal" ? deadline : undefined,
       examType: track === "exam" ? examType : undefined,
       provider,
+      creditedMinutes: credit && sameStretch ? carried : 0,
+      catchUp,
+      slideMissed: slide,
+      ...(source ? { fromScheduleId: source.id, creditValidated: credit && sameStretch } : {}),
+      // A recalculation keeps the programme's name; « Vos programmes » tells the two apart.
+      ...(recalculating ? { title: source.title } : {}),
     }),
     [
       track,
@@ -116,6 +175,13 @@ export default function ScheduleSetup({
       deadline,
       examType,
       provider,
+      credit,
+      sameStretch,
+      carried,
+      catchUp,
+      slide,
+      source,
+      recalculating,
     ],
   );
   const calculation = useMemo(() => {
@@ -133,6 +199,7 @@ export default function ScheduleSetup({
     () =>
       generateRoadmapHeuristic({
         ...config,
+        planMode: config.planMode === "goal" ? "goal" : "pace",
         hoursPerDay: preview?.requiredHoursPerDay || 1,
       }),
     [config, preview],
@@ -151,13 +218,32 @@ export default function ScheduleSetup({
       days.find((d) => !d.isRestDay)?.activitiesJson || "[]",
     ) as Activity[];
   }, [config, preview]);
+  // The answers as text: effects follow real changes, not a new object with the same answers.
+  const configKey = useMemo(() => JSON.stringify({ ...config, provider: undefined }), [config]);
   useEffect(() => {
     setManualPrompt("");
     setManualResponse("");
     setDraftId("");
     setGenerationProgress(null);
+    setBatchStats([]);
+    setStopped(false);
     setRoadmap(null);
-  }, [config]);
+  }, [configKey]);
+  // A preparation stopped or cut off by a refresh, for these same answers, picks up where it was.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null") as SavedDraft | null;
+      if (!saved?.draftId || saved.key !== configKey) return;
+      setDraftId(saved.draftId);
+      setGenerationProgress({ completed: saved.completed, total: saved.total });
+      setStopped(true);
+      setStep(2);
+    } catch {
+      /* Nothing to resume. */
+    }
+    // Only when the wizard opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (step !== 2 || !preview) return;
     const controller = new AbortController();
@@ -183,7 +269,9 @@ export default function ScheduleSetup({
         if (!controller.signal.aborted) setPreviewLoading(false);
       });
     return () => controller.abort();
-  }, [step, config, preview]);
+    // configKey, not config: the same answers never ask the AI for the roadmap twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, configKey, !!preview]);
   function go(next: number) {
     setStep(next);
     setError("");
@@ -192,10 +280,16 @@ export default function ScheduleSetup({
   async function create() {
     setBusy(true);
     setError("");
+    setStopped(false);
+    const controller = new AbortController();
+    stopper.current = controller;
     try {
       let currentDraft = draftId;
       let response = manualResponse;
+      let before = generationProgress?.completed || 0;
       while (true) {
+        const started = Date.now();
+        setBatchStartedAt(started);
         const result = await post<{
           id?: string;
           prompt?: string;
@@ -204,21 +298,36 @@ export default function ScheduleSetup({
           totalWeeks?: number;
           completedDays?: number;
           totalDays?: number;
-        }>("/api/schedule/generate", {
-          ...config,
-          ...(currentDraft ? { draftId: currentDraft } : {}),
-          ...(response ? { response } : {}),
-        });
+        }>(
+          "/api/schedule/generate",
+          {
+            ...config,
+            ...(currentDraft ? { draftId: currentDraft } : {}),
+            ...(response ? { response } : {}),
+          },
+          { signal: controller.signal },
+        );
         if (result.id) {
+          localStorage.removeItem(DRAFT_KEY);
           onComplete();
           break;
         }
         currentDraft = result.draftId || currentDraft;
         setDraftId(currentDraft);
-        setGenerationProgress({
+        const progress = {
           completed: result.completedDays ?? (result.completedWeeks || 0) * 7,
           total: result.totalDays ?? (result.totalWeeks || 0) * 7,
-        });
+        };
+        setGenerationProgress(progress);
+        if (progress.completed > before) {
+          const batch = { ms: Date.now() - started, days: progress.completed - before };
+          setBatchStats((stats) => [...stats, batch]);
+        }
+        before = progress.completed;
+        if (currentDraft) {
+          const saved: SavedDraft = { draftId: currentDraft, key: configKey, ...progress };
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(saved));
+        }
         response = "";
         if (provider === "manual") {
           setManualPrompt(result.prompt || "");
@@ -227,25 +336,43 @@ export default function ScheduleSetup({
         }
       }
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "Impossible de créer le programme. Réessayez.",
-      );
+      if (controller.signal.aborted) setStopped(true);
+      else
+        setError(
+          e instanceof Error
+            ? e.message
+            : "Impossible de créer le programme. Réessayez.",
+        );
     } finally {
+      stopper.current = null;
+      setBatchStartedAt(undefined);
       setBusy(false);
     }
   }
+  const averageBatchMs = batchStats.length
+    ? batchStats.reduce((n, b) => n + b.ms, 0) / batchStats.length
+    : undefined;
+  const averageBatchDays = batchStats.length
+    ? batchStats.reduce((n, b) => n + b.days, 0) / batchStats.length
+    : undefined;
   const route = roadmap || fallback;
   const examLabel = examType.toUpperCase().replace("_", " ").replace("TCF", "TCF Canada").replace("TEF", "TEF Canada");
   return (
     <div className={s.wizard} data-part="setup">
       <header className={s.head}>
-        <SectionHeading as="span" icon={PlanIcon} tone="flag-1">
-          Votre prochain chapitre
+        <SectionHeading as="span" icon={recalculating ? RecalculateIcon : following ? LevelIcon : PlanIcon} tone="flag-1">
+          {recalculating ? "Recalculer mon parcours" : following ? "Niveau suivant" : "Votre prochain chapitre"}
         </SectionHeading>
-        <h1 className={t.pageTitle}>Un objectif. Votre rythme.</h1>
-        <p className={t.meta}>Construisez un parcours de français qui trouve sa place dans votre quotidien.</p>
+        <h1 className={t.pageTitle}>
+          {recalculating ? "Repartir d’aujourd’hui." : following ? `${currentLevel} → ${targetLevel} : la suite.` : "Un objectif. Votre rythme."}
+        </h1>
+        <p className={t.meta}>
+          {recalculating
+            ? "Vos choix actuels sont repris : changez ce qui ne vous convient plus, puis comparez avant de valider."
+            : following
+              ? `« ${source.title} » est terminé. Le nouveau programme reprend vos réglages au niveau suivant.`
+              : "Construisez un parcours de français qui trouve sa place dans votre quotidien."}
+        </p>
       </header>
       <Tabs
         label="Étapes du programme"
@@ -277,6 +404,7 @@ export default function ScheduleSetup({
           </div>
           {step === 0 && (
             <>
+              {recalculating && rhythm && <RecalcStatus source={source} rhythm={rhythm} />}
               <ChoiceCards
                 label="Votre objectif"
                 value={track}
@@ -347,9 +475,10 @@ export default function ScheduleSetup({
                 options={[
                   { value: "pace", label: "Je choisis mon temps par jour", detail: "Le programme estime ma date de fin.", icon: <DurationIcon size={iconSize.md} /> },
                   { value: "goal", label: "Je choisis ma date de fin", detail: "Le programme calcule le temps requis.", icon: <TodayIcon size={iconSize.md} /> },
+                  { value: "open", label: "Sans date de fin", detail: "4 semaines prévues, puis le parcours en ajoute tant que vous pratiquez.", icon: <OpenEndedIcon size={iconSize.md} /> },
                 ]}
               />
-              {planMode === "pace" ? (
+              {planMode !== "goal" ? (
                 <div className={s.field}>
                   <span className={t.label}>Temps par jour d’étude</span>
                   <div className={s.chips} role="group" aria-label="Temps par jour d’étude">
@@ -359,6 +488,7 @@ export default function ScheduleSetup({
                       </Chip>
                     ))}
                   </div>
+                  {rhythm && <RhythmNote rhythm={rhythm} minutes={hoursPerDay * 60} onAdopt={setHoursPerDay} />}
                 </div>
               ) : (
                 <div className={s.field}>
@@ -371,8 +501,43 @@ export default function ScheduleSetup({
                     to=""
                     onChange={(date) => date && setDeadline(date)}
                   />
+                  {rhythm && preview && <RhythmNote rhythm={rhythm} minutes={preview.requiredHoursPerDay * 60} />}
                 </div>
               )}
+              <PlanOptions>
+                {source && sameStretch && carried > 0 && planMode !== "open" && (
+                  <PlanOption
+                    checked={credit}
+                    onChange={(e) => setCredit(e.target.checked)}
+                    label={`Compter mes ${formatMinutes(carried)} validées`}
+                    hint={preview ? `Volume : ${credit ? `${preview.benchmarkHours} h → ${preview.totalHours} h` : `${preview.benchmarkHours} h`}` : undefined}
+                    help={`The ${formatMinutes(carried)} you already ticked as done count toward the new programme, so it only plans the hours you still need. Turn it off to plan the full reference volume again.`}
+                  />
+                )}
+                <PlanOption
+                  checked={catchUp && selectedWeekdays.length >= 2}
+                  disabled={selectedWeekdays.length < 2}
+                  onChange={(e) => setCatchUp(e.target.checked)}
+                  label="Séance de rattrapage"
+                  hint={
+                    selectedWeekdays.length < 2
+                      ? "Avec au moins deux jours d’étude."
+                      : `Chaque ${dayName(catchUpWeekday(selectedWeekdays)!)}, une séance plus courte.`
+                  }
+                  help="Once a week, your last study day is half as long. Anything you missed earlier that week is shown there, so you can catch up without overloading the other days."
+                />
+                <PlanOption
+                  checked={slide}
+                  onChange={(e) => setSlide(e.target.checked)}
+                  label="Décaler au lieu d’empiler"
+                  hint="Le retard repart d’aujourd’hui ; la fin recule."
+                  help={
+                    catchUp
+                      ? "If something is still undone after the week's catch-up session, it moves forward to today instead of piling up in « À rattraper ». The end date moves later to make room."
+                      : "If you skip days, the unfinished activities move forward to today instead of piling up in « À rattraper ». The end date moves later to make room."
+                  }
+                />
+              </PlanOptions>
               {calculation.error && (
                 <PlannerProblem>
                   <span>{calculation.error}</span>
@@ -382,6 +547,9 @@ export default function ScheduleSetup({
           )}
           {step === 2 && preview && (
             <>
+              {recalculating && (
+                <PlanCompare source={source} preview={preview} planMode={planMode} hoursPerDay={hoursPerDay} />
+              )}
               <RoadmapOverview
                 route={route}
                 status={
@@ -439,10 +607,19 @@ export default function ScheduleSetup({
           <div className={s.wide}>
             <GenerationProgress
               busy={busy}
-              paused={!!error}
+              paused={!!error || stopped}
               completed={generationProgress?.completed || 0}
               total={generationProgress?.total || preview?.calendarDays}
+              batchStartedAt={batchStartedAt}
+              averageBatchMs={averageBatchMs}
+              batchDays={averageBatchDays}
             />
+            {stopped && !busy && (
+              <p className={t.meta} role="status" data-part="generation-stopped">
+                Préparation arrêtée. Les jours déjà préparés sont gardés : « Reprendre la préparation » continue où elle
+                s’est arrêtée. Votre programme actuel n’a pas changé.
+              </p>
+            )}
           </div>
         )}
         {error && (
@@ -453,6 +630,17 @@ export default function ScheduleSetup({
         <footer className={`${s.wide} ${s.foot}`}>
           <span className={t.meta}>Vos réponses restent modifiables à chaque étape.</span>
           <div className={s.footActions}>
+            {busy && (
+              <ControlButton
+                variant="secondary"
+                size="row"
+                icon={<StopIcon size={iconSize.md} />}
+                data-part="generation-stop"
+                onClick={() => stopper.current?.abort()}
+              >
+                Arrêter
+              </ControlButton>
+            )}
             {step > 0 && (
               <ControlButton
                 variant="secondary"
@@ -483,11 +671,15 @@ export default function ScheduleSetup({
                 onClick={create}
               >
                 {busy
-                  ? "Création…"
-                  : manualPrompt
-                    ? "Créer mon programme"
-                    : provider === "manual"
-                      ? "Préparer le programme avec l’IA"
+                  ? recalculating
+                    ? "Recalcul…"
+                    : "Création…"
+                  : draftId && !manualPrompt && (stopped || !!error)
+                    ? "Reprendre la préparation"
+                    : provider === "manual" && !manualPrompt
+                    ? "Préparer le programme avec l’IA"
+                    : recalculating
+                      ? "Recalculer mon parcours"
                       : "Créer mon programme"}
               </ControlButton>
             )}

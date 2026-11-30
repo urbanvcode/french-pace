@@ -271,15 +271,73 @@ export function inferWeekdays(
     ? [...new Set(firstWeek)].sort((a, b) => a - b)
     : DEFAULT_WEEKDAYS;
 }
+export type PlanMode = "pace" | "goal" | "open";
+/** An open-ended programme plans this many weeks ahead, then adds more as they are used. */
+export const OPEN_WEEKS = 4;
+/** The catch-up slot keeps this share of a session for new work; the rest holds the week's misses. */
+export const CATCH_UP_SHARE = 0.5;
+/** A credited programme still plans at least this share of its benchmark. */
+const MIN_PLANNED_SHARE = 0.1;
+
+/**
+ * The weekly catch-up slot: the last study day of the week, when the week has at least two.
+ * Returns null when there is no slot.
+ */
+export function catchUpWeekday(weekdays: number[], enabled = true) {
+  return enabled && weekdays.length >= 2 ? Math.max(...weekdays) : null;
+}
+/** Whether a day is its programme's catch-up slot (the profile keeps the slot's weekday). */
+export function isCatchUpDay(day: Pick<PlannerDay, "dateKey" | "isRestDay">, slot?: number | null) {
+  return !!slot && !day.isRestDay && weekday(day.dateKey) === slot;
+}
+/** The Monday of a date's week. */
+export function weekStart(key: string) {
+  return addDays(key, 1 - weekday(key));
+}
+
+/**
+ * What the learner really practised lately: validated minutes over the four weeks before today,
+ * per week and per planned study day, so a new rhythm can be compared with it.
+ */
+export function realRhythm(days: PlannerDay[], today: string, studyDaysPerWeek: number) {
+  const from = addDays(today, -28);
+  const recent = days.filter((d) => d.dateKey >= from && d.dateKey < today);
+  const minutes = recent.reduce((n, d) => n + validatedMinutes(d), 0);
+  const activeWeeks = new Set(
+    recent.filter((d) => validatedMinutes(d) > 0).map((d) => weekStart(d.dateKey)),
+  ).size;
+  return {
+    minutes,
+    perWeek: Math.round(minutes / 4),
+    perStudyDay: Math.round(minutes / (4 * Math.max(1, studyDaysPerWeek))),
+    activeWeeks,
+  };
+}
+/** Weeks from the start up to last week in which no planned activity was validated. */
+export function missedWeeks(days: PlannerDay[], today: string) {
+  const current = weekStart(today);
+  const weeks = new Map<string, number>();
+  for (const d of days) {
+    if (d.isRestDay || d.dateKey >= current) continue;
+    const key = weekStart(d.dateKey);
+    weeks.set(key, (weeks.get(key) || 0) + validatedMinutes(d));
+  }
+  return [...weeks.values()].filter((m) => m === 0).length;
+}
+
 export function plannerPreview(config: {
   currentLevel: string;
   targetLevel: string;
-  planMode: "pace" | "goal";
+  planMode: PlanMode;
   hoursPerDay: number;
   startDate: string;
   endDate?: string;
   selectedWeekdays?: number[];
   weeklyRhythm?: number;
+  /** Validated minutes from earlier programmes that count toward this one's volume. */
+  creditedMinutes?: number;
+  /** One lighter study day a week that holds the week's missed work. */
+  catchUp?: boolean;
 }) {
   dateOrdinal(config.startDate);
   if (config.endDate && config.planMode === "goal") dateOrdinal(config.endDate);
@@ -287,16 +345,32 @@ export function plannerPreview(config: {
     config.selectedWeekdays,
     config.weeklyRhythm ?? 5,
   );
-  const totalHours = estimateHours(config.currentLevel, config.targetLevel);
+  const slot = catchUpWeekday(weekdays, !!config.catchUp);
+  const benchmarkHours = estimateHours(config.currentLevel, config.targetLevel);
+  const creditedMinutes = Math.max(0, Math.round(config.creditedMinutes || 0));
+  const openSessions = OPEN_WEEKS * weekdays.length - (slot ? OPEN_WEEKS * CATCH_UP_SHARE : 0);
+  const totalHours =
+    config.planMode === "open"
+      ? Math.max(1, Math.round(openSessions * Math.min(3.5, config.hoursPerDay)))
+      : Math.max(
+          Math.ceil(benchmarkHours * MIN_PLANNED_SHARE),
+          Math.round(benchmarkHours - creditedMinutes / 60),
+        );
   const timeline = calculateTimeline({
     ...config,
+    planMode: config.planMode === "goal" ? "goal" : "pace",
     totalHours,
     weeklyRhythm: weekdays.length,
   });
   if (config.planMode === "goal") {
-    const available = Array.from({ length: timeline.totalDays }, (_, i) =>
+    const studyDates = Array.from({ length: timeline.totalDays }, (_, i) =>
       addDays(config.startDate, i),
-    ).filter((date) => weekdays.includes(weekday(date))).length;
+    ).filter((date) => weekdays.includes(weekday(date)));
+    // A catch-up slot counts for part of a session: the rest is kept free.
+    const available = studyDates.reduce(
+      (n, date) => n + (weekday(date) === slot ? CATCH_UP_SHARE : 1),
+      0,
+    );
     if (!available)
       throw new Error(
         "Aucun jour d’étude n’est disponible avant cette échéance.",
@@ -310,16 +384,18 @@ export function plannerPreview(config: {
     Math.min(210, Math.round(timeline.scheduledHoursPerDay * 60)),
   );
   let remaining = totalHours * 60;
-  const sessions: { dateKey: string; minutes: number }[] = [];
+  const sessions: { dateKey: string; minutes: number; catchUp?: boolean }[] = [];
   let cursor = config.startDate;
-  // Pace plans cover the pool. Goal plans never silently extend the deadline.
+  // Pace and open plans cover the pool. Goal plans never silently extend the deadline.
   while (
     remaining > 0 &&
-    (config.planMode === "pace" || cursor < timeline.endDate)
+    (config.planMode !== "goal" || cursor < timeline.endDate)
   ) {
     if (weekdays.includes(weekday(cursor))) {
-      const minutes = Math.min(remaining, dailyMinutes);
-      sessions.push({ dateKey: cursor, minutes });
+      const catchUp = weekday(cursor) === slot;
+      const budget = catchUp ? Math.round(dailyMinutes * CATCH_UP_SHARE) : dailyMinutes;
+      const minutes = Math.min(remaining, Math.max(1, budget));
+      sessions.push({ dateKey: cursor, minutes, ...(catchUp ? { catchUp } : {}) });
       remaining -= minutes;
     }
     cursor = addDays(cursor, 1);
@@ -330,6 +406,9 @@ export function plannerPreview(config: {
     ...timeline,
     selectedWeekdays: weekdays,
     totalHours,
+    benchmarkHours,
+    creditedMinutes: config.planMode === "open" ? 0 : creditedMinutes,
+    catchUpWeekday: slot,
     dailyMinutes,
     sessions,
     actualEndDate: sessions.at(-1)?.dateKey ?? null,
@@ -445,8 +524,12 @@ export function rescheduleRemaining(
     endDate: string;
     hoursPerDay: number;
     selectedWeekdays: number[];
-    planMode?: "pace" | "goal";
+    planMode?: PlanMode;
     backlog?: Activity[];
+    /** Past days from this date to yesterday keep their missed work (it waits for the catch-up slot). */
+    holdFrom?: string;
+    /** The catch-up slot's weekday: its session keeps part of its time free. */
+    catchUpWeekday?: number | null;
   },
 ) {
   dateOrdinal(config.today);
@@ -454,8 +537,12 @@ export function rescheduleRemaining(
   const budget = Math.round(config.hoursPerDay * 60);
   if (budget < 30 || budget > 210)
     throw new Error("Choisissez entre 30 min et 3 h 30 par jour.");
+  const budgetOn = (date: string) =>
+    weekday(date) === config.catchUpWeekday ? Math.round(budget * CATCH_UP_SHARE) : budget;
+  const held = (date: string) =>
+    !!config.holdFrom && date >= config.holdFrom && date < config.today;
   const ordered = [...days].sort((a, b) => a.dateKey.localeCompare(b.dateKey));
-  const queue = ordered.flatMap((day) =>
+  const queue = ordered.filter((day) => !held(day.dateKey)).flatMap((day) =>
     activitiesFor(day)
       .filter((a) => !a.checked)
       .flatMap((activity) => boundedActivityParts(activity, budget))
@@ -479,7 +566,7 @@ export function rescheduleRemaining(
       {
         ...day,
         activitiesJson: JSON.stringify(
-          activitiesFor(day).filter((a) => a.checked),
+          activitiesFor(day).filter((a) => a.checked || held(day.dateKey)),
         ),
       },
     ]),
@@ -524,7 +611,8 @@ export function rescheduleRemaining(
     if (!day.completed && weekdays.includes(weekday(cursor))) {
       while (
         index < queue.length &&
-        used + queue[index].activity.minutes <= budget
+        used + queue[index].activity.minutes <=
+          Math.max(budgetOn(cursor), used ? 0 : queue[index].activity.minutes)
       ) {
         const candidate = queue[index].activity;
         if (candidate.reviewSourceId) {
@@ -556,7 +644,7 @@ export function rescheduleRemaining(
     .map((day) => {
       // Preserve completed days byte-for-byte, and retain notes on their original dates.
       const original = ordered.find((d) => d.dateKey === day.dateKey);
-      if (original?.completed) return original;
+      if (original?.completed || (original && held(day.dateKey))) return original;
       const activities = activitiesFor({ ...day, completed: false });
       return {
         ...day,
@@ -590,5 +678,31 @@ export function rescheduleRemaining(
     movedMinutes,
     affectedSessions: affected.size,
     remainingMinutes: queue.reduce((n, item) => n + item.activity.minutes, 0),
+  };
+}
+
+/**
+ * Missed days slide, they don't pile up: unfinished work from before the hold date moves forward
+ * from today in its order, and the end date moves with it. With a catch-up slot the current week's
+ * misses stay where they are, for the slot; without one, everything missed slides at once.
+ */
+export function slideMissed(
+  days: PlannerDay[],
+  config: {
+    today: string;
+    startDate: string;
+    endDate: string;
+    hoursPerDay: number;
+    selectedWeekdays: number[];
+    catchUpWeekday?: number | null;
+  },
+) {
+  const holdFrom = config.catchUpWeekday ? weekStart(config.today) : config.today;
+  const waiting = missedActivities(days, holdFrom);
+  if (!waiting.length) return null;
+  const hoursPerDay = Math.min(3.5, Math.max(0.5, config.hoursPerDay));
+  return {
+    slid: waiting.length,
+    ...rescheduleRemaining(days, { ...config, hoursPerDay, planMode: "pace", holdFrom }),
   };
 }

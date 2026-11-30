@@ -4,6 +4,9 @@
  * is a ratchet violation. Existing screens move over in 9.1c and their rebuilds.
  */
 import {
+  CalendarSync,
+  CalendarPlus2,
+  Infinity as InfinityMark,
   Square,
   PanelLeft,
   PanelLeftClose,
@@ -709,3 +712,11 @@ export const PerformanceIcon = Drama;
 export const ClearListIcon = ListX;
 export const GroupByKindIcon = Boxes;
 export const GroupBySessionIcon = Clock3;
+
+/* The Planifier's recalculation: rebuild the programme from today, add weeks after the goal, and
+ * open-ended practice that keeps adding them. */
+export const RecalculateIcon = CalendarSync;
+export const ExtendIcon = CalendarPlus2;
+export const OpenEndedIcon = InfinityMark;
+/** « ? »: hover or focus for an explanation in English (HelpTip). */
+export const HelpIcon = CircleHelp;

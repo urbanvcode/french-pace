@@ -645,59 +645,76 @@ test("wizard keeps choices, previews only in review, handles overload and manual
     .getByRole("button", { name: "Créer mon programme", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Adapter mon plan", exact: true }),
+    page.getByRole("button", { name: "Recalculer mon parcours", exact: true }),
   ).toBeVisible();
 });
 
-test("rescheduling previews before applying and rejects stale state", async ({
+test("recalculating prefills the wizard, compares before and after, and archives the old programme", async ({
   page,
-  request,
 }) => {
   await page.goto("/schedule");
-  await page
-    .getByRole("button", { name: "Adapter mon plan", exact: true })
-    .click();
-  await page
-    .getByLabel("Temps par jour d’étude", { exact: true })
-    .locator('[data-choice-value="0.5"]')
-    .click();
-  await page
-    .getByRole("button", { name: "Prévisualiser les changements", exact: true })
-    .click();
-  await expect(page.locator("[data-part=reschedule-preview]")).toBeVisible();
-  const update = await request.patch(`/api/schedule/${fixtureId}/day`, {
-    data: {
-      dateKey: today,
-      notesJson: JSON.stringify({
-        text: "Conserver cette note après ajustement",
-      }),
-    },
+  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Repartir d’aujourd’hui." })).toBeVisible();
+  await expect(page.locator("[data-part=recalc-status]")).toContainText("Où vous en êtes");
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await expect(page.locator("[data-part=rhythm]")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Séance de rattrapage" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Décaler au lieu d’empiler" })).toBeChecked();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  const compare = page.locator("[data-part=plan-compare]");
+  await expect(compare).toContainText("Avant");
+  await expect(compare).toContainText("Après");
+  await page.screenshot({ path: "test-results/planner-recalculate-review.png", fullPage: true });
+  await answerScheduleBatches(page, "**/api/schedule/generate");
+  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await expect(page.locator("[data-part=notice]")).toContainText("Parcours recalculé", { timeout: 60_000 });
+  const created = await db.studySchedule.findFirstOrThrow({ where: { active: true }, orderBy: { createdAt: "desc" } });
+  try {
+    expect(created.id).not.toBe(fixtureId);
+    expect(created.title).toBe(prefix);
+    const profile = JSON.parse(created.profileJson);
+    expect(profile.recalculatedFrom.id).toBe(fixtureId);
+    expect(profile.slideMissed).toBe(true);
+    expect(profile.catchUpWeekday).toBe(7);
+    expect((await db.studySchedule.findUniqueOrThrow({ where: { id: fixtureId } })).active).toBe(false);
+    await page.getByRole("button", { name: "Historique", exact: true }).click();
+    await expect(page.locator("[data-part=history-item][data-active]")).toContainText("Recalculé depuis");
+    await expect(page.getByRole("button", { name: "Reprendre", exact: true }).first()).toBeVisible();
+  } finally {
+    // Later tests use the fixture as the active programme.
+    await db.studySchedule.delete({ where: { id: created.id } });
+    await db.studySchedule.update({ where: { id: fixtureId }, data: { active: true } });
+  }
+});
+
+test("a programme being prepared can be stopped and picks up again after a reload", async ({ page }) => {
+  let calls = 0;
+  let release: () => void = () => {};
+  await page.route("**/api/schedule/generate", async (route) => {
+    calls++;
+    if (calls === 1)
+      return route.fulfill({ json: { draftId: "stop-draft", completedDays: 7, totalDays: 21 } });
+    // The second batch hangs until the learner stops it.
+    await new Promise<void>((resolve) => (release = resolve));
+    return route.fulfill({ json: { draftId: "stop-draft", completedDays: 14, totalDays: 21 } }).catch(() => {});
   });
-  expect(update.ok()).toBeTruthy();
-  await page
-    .getByRole("button", { name: "Appliquer ces changements", exact: true })
-    .click();
-  await expect(page.locator("[data-part=problem]")).toContainText(
-    "Le programme a changé",
-  );
-  await page
-    .getByRole("button", { name: "Prévisualiser les changements", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Appliquer ces changements", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  const plan = await db.studySchedule.findUniqueOrThrow({
-    where: { id: fixtureId },
-    include: { days: true },
-  });
-  expect(plan.endDate > addDays(today, 13)).toBeTruthy();
-  expect(
-    plan.days.filter((d) => !d.completed).every((d) => d.totalMinutes <= 30),
-  ).toBeTruthy();
-  expect(plan.days.find((d) => d.dateKey === today)?.notesJson).toContain(
-    "Conserver cette note",
-  );
+  await page.goto("/schedule");
+  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: "Continuer", exact: true }).click();
+  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await expect(page.locator("[data-part=batch-clock]")).toContainText("Lot en cours depuis");
+  await page.locator("[data-part=generation-stop]").click();
+  await expect(page.locator("[data-part=generation-stopped]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reprendre la préparation", exact: true })).toBeVisible();
+  release();
+  // A reload remembers the stopped preparation for the same answers.
+  await page.reload();
+  await page.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reprendre la préparation", exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Progression de la préparation" })).toHaveAttribute("value", "7");
+  await page.evaluate(() => localStorage.removeItem("frenchprep:programme-draft"));
+  await page.unroute("**/api/schedule/generate");
 });
 
 test("automatic provider UI uses the same planning request and responsive review", async ({

@@ -2,6 +2,26 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.19+2 — 2026-11-30 · Development
+
+- Planifier: « Recalculer mon parcours » replaces Régénérer and « Adapter mon plan » in the header. It opens the programme wizard with your current answers filled in and starts a fresh programme from today with new activities; the old programme moves to « Vos programmes », where « Reprendre » switches back to it.
+- Recalculer, step 1: « Où vous en êtes » shows the practice validated, the weeks with nothing validated, and your real rhythm over the last four weeks.
+- Recalculer: the hours you already validated count toward the new volume by default (for example 240 h − 53 h 50 → 186 h), with a switch to plan the full volume instead. Credit carries over if you recalculate again.
+- Recalculer, step 3: a before/after table compares the end date, time per study day, study days per week and the volume left, with each changed value marked.
+- Programme wizard, routine step: your real time per study day over the last four weeks sits under the time choices, with a warning and « Commencer à … » when the chosen time is far above it.
+- Programme wizard: « Une séance de rattrapage par semaine ». The week's last study day is half as long and shows « Rattrapage de la semaine » with that week's missed activities.
+- Programme wizard: « Les jours manqués font glisser le parcours ». When you open the Planifier, work missed before this week moves forward from today in order (before today, without a catch-up slot), and the end date moves with it instead of piling up in « À rattraper ».
+- Programme wizard: a third mode, « Sans date de fin », plans four weeks and adds two more whenever less than a week of sessions is left. « Arrêter la pratique continue » turns it off.
+- Planifier: once a programme reaches its goal (its volume validated or its last session past), « Et maintenant ? » offers « Prolonger » (2, 4 or 8 more weeks in the same programme), « Niveau suivant » (the next level with your settings) and « Pratique continue ».
+- Planifier: the path card shows the minutes validated across all your programmes, and « Vos programmes » marks a programme « Recalculé depuis … » or « Suite de … ».
+- Choice cards everywhere: an option's icon sits in a soft circle of the screen's colour on the left, the round tick on the right, both centred on the title.
+- Programme wizard, routine step: « Options du parcours » puts each option on its own row of one panel, with a short French line and a « ? » that explains it in English.
+- Planifier: a « ? » beside « Pratique validée », « Parcours restant », « Semaine sélectionnée », « Dernière séance prévue », « À rattraper », « Où vous en êtes », the real rhythm, the before/after table and « Et maintenant ? » explains each in English on hover or focus.
+- Dialogs share one scroll lock, so the page scrolls again when two dialogs close together (for example « Vos programmes » with « Régénérer » inside it).
+- Programme wizard: the preparation bar no longer jumps back to 0 while a programme is being written, and step 3 asks the AI for its roadmap once per set of answers instead of after every batch.
+- Programme wizard, preparation: a line shows how long the current batch has been running and about how many minutes are left, and a soft stretch on the bar grows while the AI writes, so a slow batch never looks stuck.
+- Programme wizard, preparation: « Arrêter » stops at once and leaves your current programme unchanged; « Reprendre la préparation » continues from the days already prepared, even after a page reload, as long as the answers are the same.
+
 ## 1.7.19+1 — 2026-11-30 · Development
 
 - New programme, side panel « Votre parcours en direct »: the levels are a ladder with your stretch lit, the study week is seven dots, time per day and the share planned are two rings, and the end date has its own tile. Each part glides or re-marks itself when a choice changes.

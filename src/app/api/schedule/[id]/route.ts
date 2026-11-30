@@ -45,6 +45,8 @@ export async function PATCH(
         title: z.string().trim().max(200).optional(),
         active: z.boolean().optional(),
         hoursPerDay: z.number().positive().max(12).optional(),
+        /** Open-ended practice: the programme keeps adding weeks until it is switched off. */
+        openEnded: z.boolean().optional(),
       })
       .parse(await jsonBody(req));
 
@@ -52,6 +54,17 @@ export async function PATCH(
     if (b.title !== undefined) updateData.title = b.title;
     if (b.active !== undefined) updateData.active = b.active;
     if (b.hoursPerDay !== undefined) updateData.hoursPerDay = b.hoursPerDay;
+    if (b.openEnded !== undefined) {
+      const current = await db.studySchedule.findUnique({ where: { id }, select: { profileJson: true } });
+      if (!current) return Response.json({ error: "Programme introuvable." }, { status: 404 });
+      let profile: Record<string, unknown> = {};
+      try {
+        profile = JSON.parse(current.profileJson || "{}") ?? {};
+      } catch {
+        /* An unreadable profile starts again from its answers. */
+      }
+      updateData.profileJson = JSON.stringify({ ...profile, openEnded: b.openEnded });
+    }
 
     if (b.active === true) {
       await db.studySchedule.updateMany({

@@ -1,0 +1,157 @@
+/* Recalculer mon parcours: where you are, the real rhythm, before and after. Tokens only; flag tones. */
+.status {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.figure {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--space-6) + var(--space-2));
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  color: var(--flag-1);
+  background: color-mix(in srgb, var(--flag-1) var(--tint-share), transparent);
+}
+.figureText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.value {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The real rhythm beside the routine: a ring of what was done against what is chosen. */
+.rhythm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.rhythmText > :nth-child(3) {
+  grid-column: 1 / -1;
+}
+.rhythm[data-stretched] {
+  border-color: color-mix(in srgb, var(--flag-3) 40%, var(--line));
+}
+.rhythmText {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-2);
+  flex: 1 1 16rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Before and after: three columns, the new value leading and marked where it changed. */
+.compare {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.compareHead,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.rows {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.row {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.before {
+  color: var(--ink-muted);
+}
+.after {
+  font-weight: 600;
+}
+.row[data-changed] .after {
+  color: var(--flag-1);
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* « Options du parcours »: one quiet panel, one option per row, a line between rows. */
+.options {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.optionList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+}
+.option + .option {
+  border-top: 1px solid var(--line);
+}
+.optionToggle.optionToggle {
+  flex: 1;
+  gap: var(--space-6);
+}
+.optionToggle.optionToggle:hover {
+  background: none;
+}
+/* A label with its « ? » beside it. */
+.withTip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (max-width: 680px) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

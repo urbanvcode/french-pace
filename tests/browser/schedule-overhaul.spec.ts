@@ -295,9 +295,9 @@ test("daily tiles share compact details on planner and dashboard with neutral bo
   await page.screenshot({ path: "test-results/activity-detail-desktop.png" });
   await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
   await page
-    .getByRole("button", { name: "Adapter mon plan", exact: true })
+    .getByRole("button", { name: "Recalculer mon parcours", exact: true })
     .hover();
-  await expect(page.getByRole("tooltip")).toHaveText("Adapter mon plan");
+  await expect(page.getByRole("tooltip")).toHaveText("Recalculer mon parcours");
   await page.screenshot({ path: "test-results/activity-board-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(board.locator("article").last()).toBeVisible();
@@ -394,6 +394,8 @@ test("regeneration shows batch progress and keeps AI controls above the modal", 
     });
   });
   await page.goto("/schedule");
+  // Régénérer lives in « Vos programmes »; the header's tool is now « Recalculer mon parcours ».
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
   await page
     .getByRole("button", {
       name: `Régénérer ${prefix} avec les paramètres actuels`,
@@ -457,6 +459,8 @@ test("manual regeneration previews all batches and preserves checked work and no
     await route.fulfill({ status: response.status(), json: result });
   });
   await page.goto("/schedule");
+  // Régénérer lives in « Vos programmes »; the header's tool is now « Recalculer mon parcours ».
+  await page.getByRole("button", { name: "Historique", exact: true }).click();
   await page
     .getByRole("button", {
       name: `Régénérer ${prefix} avec les paramètres actuels`,
@@ -648,7 +652,7 @@ test("automatic creation advances batches and preserves request settings", async
     .getByRole("button", { name: "Créer mon programme", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Adapter mon plan", exact: true }),
+    page.getByRole("button", { name: "Recalculer mon parcours", exact: true }),
   ).toBeVisible();
   expect(calls).toHaveLength(3);
   expect(calls[1].draftId).toBe("batch-test");

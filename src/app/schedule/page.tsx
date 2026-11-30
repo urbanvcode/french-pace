@@ -2,6 +2,18 @@ import { db } from "@/lib/db";
 import { calculateStudyStreak } from "@/lib/schedule/streak";
 import ScheduleView from "@/components/schedule/ScheduleView";
 export const dynamic = "force-dynamic";
+
+/** « Recalculé depuis … » or « Suite de … »: where a programme came from, for « Vos programmes ». */
+function originOf(profileJson: string) {
+  try {
+    const profile = JSON.parse(profileJson || "{}");
+    if (profile?.recalculatedFrom?.title) return `Recalculé depuis « ${profile.recalculatedFrom.title} »`;
+    if (profile?.continuesFrom?.title) return `Suite de « ${profile.continuesFrom.title} »`;
+  } catch {
+    /* No origin to show. */
+  }
+  return null;
+}
 export default async function SchedulePage() {
   const schedules = await db.studySchedule.findMany({
     where: { track: { not: "on_demand" } },
@@ -47,6 +59,7 @@ export default async function SchedulePage() {
         totalDays: s.days.length,
         studyDays: s.days.filter((d) => !d.isRestDay).length,
         completedDays: s.days.filter((d) => d.completed && !d.isRestDay).length,
+        origin: originOf(s.profileJson),
       }))}
       streak={streak}
     />

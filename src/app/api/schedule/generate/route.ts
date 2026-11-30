@@ -3,7 +3,12 @@ import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
 import { z } from "zod";
 import { providers } from "@/lib/ai/client";
-import { plannerPreview, localDate } from "@/lib/schedule/planner";
+import {
+  localDate,
+  plannerPreview,
+  readJson,
+  validatedMinutes,
+} from "@/lib/schedule/planner";
 import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import {
   advanceGeneration,
@@ -19,7 +24,7 @@ const input = z.object({
   targetLevel: z.enum(["A2", "B1", "B2", "C1"]),
   currentSubLevel: z.enum(["start", "mid", "full"]).default("mid"),
   targetSubLevel: z.enum(["start", "mid", "full"]).default("full"),
-  planMode: z.enum(["pace", "goal"]),
+  planMode: z.enum(["pace", "goal", "open"]),
   hoursPerDay: z.number().min(0.5).optional(),
   startDate: z.string(),
   endDate: z.string().optional(),
@@ -34,7 +39,35 @@ const input = z.object({
     .max(7)
     .optional(),
   thematicFocus: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
+  /** The programme this one replaces (recalculate) or follows (next level). */
+  fromScheduleId: z.string().optional(),
+  /** Count the earlier programme's validated hours toward this one's volume. */
+  creditValidated: z.boolean().default(false),
+  catchUp: z.boolean().default(false),
+  slideMissed: z.boolean().default(false),
 });
+
+/**
+ * What an earlier programme hands on: its validated minutes, the credit it already carried
+ * (so recalculating twice never loses hours) and the minutes validated across its whole line.
+ */
+async function lineageOf(id: string) {
+  const from = await db.studySchedule.findUnique({
+    where: { id },
+    include: { days: true },
+  });
+  if (!from) throw new Error("Le programme d’origine est introuvable.");
+  const profile = readJson<Record<string, unknown>>(from.profileJson, {});
+  const validated = from.days.reduce((n, d) => n + validatedMinutes(d), 0);
+  return {
+    id: from.id,
+    title: from.title,
+    targetLevel: from.targetLevel,
+    validated,
+    credited: Number(profile.creditedMinutes) || 0,
+    lineage: (Number(profile.lineageMinutes) || 0) + validated,
+  };
+}
 async function queuedPOST(req: Request) {
   try {
     const raw = await jsonBody(req);
@@ -48,9 +81,15 @@ async function queuedPOST(req: Request) {
     let draftId = exchange.draftId;
     if (!draftId) {
       const b = input.parse(raw);
+      const from = b.fromScheduleId ? await lineageOf(b.fromScheduleId) : null;
+      // Only a recalculation of the same stretch counts earlier hours toward the volume.
+      const sameStretch = !!from && from.targetLevel === b.targetLevel;
+      const creditedMinutes =
+        from && b.creditValidated && sameStretch ? from.credited + from.validated : 0;
       const timeline = plannerPreview({
         ...b,
         hoursPerDay: b.hoursPerDay ?? 2,
+        creditedMinutes,
       });
       const endDate =
         b.planMode === "goal" ? timeline.endDate : timeline.actualEndDate!;
@@ -64,6 +103,19 @@ async function queuedPOST(req: Request) {
           timeline.sessions.map((s) => [s.dateKey, s.minutes]),
         ),
       };
+      const lineage = {
+        creditedMinutes: timeline.creditedMinutes,
+        catchUpWeekday: timeline.catchUpWeekday,
+        slideMissed: b.slideMissed,
+        openEnded: b.planMode === "open",
+        ...(from
+          ? {
+              recalculatedFrom: sameStretch ? { id: from.id, title: from.title } : undefined,
+              continuesFrom: sameStretch ? undefined : { id: from.id, title: from.title },
+              lineageMinutes: from.lineage,
+            }
+          : {}),
+      };
       const meta: GenerationMeta = {
         version: 4,
         config,
@@ -72,7 +124,8 @@ async function queuedPOST(req: Request) {
           `${b.track === "exam" ? "Objectif " + (b.examType || "tcf").toUpperCase() : "Programme de français"} ${b.currentLevel} → ${b.targetLevel}`,
         summary: {
           totalHours: timeline.totalHours,
-          benchmarkHours: timeline.totalHours,
+          benchmarkHours: timeline.benchmarkHours,
+          creditedMinutes: timeline.creditedMinutes,
           requiredHoursPerDay: timeline.requiredHoursPerDay,
           scheduledHoursPerDay: timeline.scheduledHoursPerDay,
           warning: timeline.warning,
@@ -88,8 +141,9 @@ async function queuedPOST(req: Request) {
           weeklyRhythm: timeline.selectedWeekdays.length,
           requiredHoursPerDay: timeline.requiredHoursPerDay,
           scheduledHoursPerDay: timeline.scheduledHoursPerDay,
-          benchmarkHours: timeline.totalHours,
+          benchmarkHours: timeline.benchmarkHours,
           endDate,
+          ...lineage,
         },
         cursor: 0,
         today: localDate(),

@@ -13,14 +13,15 @@ import { useEffect, useState } from "react";
 export async function post<T = any>(
   url: string,
   body: unknown,
-  /** `keepalive` lets a request sent as the page is hidden or closed still arrive. */
-  init: { keepalive?: boolean } = {},
+  /** `keepalive` lets a request sent as the page is hidden or closed still arrive; `signal` stops waiting for it. */
+  init: { keepalive?: boolean; signal?: AbortSignal } = {},
 ): Promise<T> {
   const r = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     keepalive: init.keepalive,
+    signal: init.signal,
   });
   const raw = await r.text();
   let result: any = {};

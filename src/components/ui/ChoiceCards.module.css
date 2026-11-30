@@ -22,10 +22,14 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* A card is a grid: [mark] text [tick]. The mark and the tick sit on the title's row, centred on
+ * it; the detail line runs under the title. */
 .choice {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: [text] minmax(0, 1fr) [tick] auto;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  align-items: center;
   padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -55,7 +59,12 @@
   background: var(--choice-accent-fill, var(--surface-raised));
   box-shadow: inset 0 0 0 1px var(--choice-accent, var(--ink));
 }
+.withMark {
+  grid-template-columns: [mark] auto [text] minmax(0, 1fr) [tick] auto;
+}
 .indicator {
+  grid-column: tick;
+  grid-row: 1;
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -69,38 +78,76 @@
   border-color: var(--choice-accent, var(--action));
   color: var(--choice-on-accent, var(--on-action));
 }
+/* In a card the title and its line join the card's grid. */
 .copy {
-  display: grid;
-  gap: var(--space-1);
-}
-.optionIcon {
-  display: grid;
-  place-items: center;
-  align-self: center;
-  color: var(--ink-muted);
+  display: contents;
 }
 .copy b {
+  grid-column: text;
+  grid-row: 1;
   font-size: var(--type-base);
   font-weight: 600;
 }
 .copy small {
+  grid-column: text;
+  grid-row: 2;
   font-size: var(--type-sm);
   line-height: 1.5;
   color: var(--ink-muted);
 }
-/* Compact: pills at the shared row height, like Chip. */
+/* The mark: a line icon in a soft circle of the screen's colour (the compact menu's style). */
+.optionIcon {
+  grid-column: mark;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: calc(var(--icon-lg) + var(--space-3));
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  color: var(--choice-accent, var(--screen-tint, var(--ink-muted)));
+  background: color-mix(in srgb, currentColor var(--tint-share), transparent);
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.selected .optionIcon {
+  background: color-mix(in srgb, currentColor calc(var(--tint-share) * 2), transparent);
+}
+/* Compact: pills at the shared row height, like Chip; the mark is the option's own (a SkillMark). */
 .chips .choice {
+  display: flex;
+  gap: var(--space-3);
   align-items: center;
   min-height: var(--control-row-h);
   padding: 0 var(--space-4);
   border-radius: var(--r-pill);
+}
+.chips .copy {
+  display: grid;
+  gap: var(--space-1);
+}
+/* A pill's words sit in its own small grid, not in the card's named columns, and centre in the pill. */
+.chips .copy b,
+.chips .copy small {
+  grid-column: auto;
+  grid-row: auto;
+}
+.chips .choice {
+  justify-content: center;
+  text-align: center;
+}
+.chips .optionIcon {
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  color: var(--ink-muted);
+  background: none;
 }
 .chips .copy b {
   font-size: var(--type-sm);
   font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
-  .choice {
+  .choice,
+  .optionIcon {
     transition: none;
   }
 }

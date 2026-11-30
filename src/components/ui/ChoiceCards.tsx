@@ -4,6 +4,10 @@ import SurfaceButton from "./SurfaceButton";
 import s from "./ChoiceCards.module.css";
 import type { ReactNode } from "react";
 
+/**
+ * Choices as cards (an optional mark on the left in a soft tint of the screen's colour, the title and
+ * its line, and the round tick at the right, the mark and tick centred on the title), or as compact pills.
+ */
 export default function ChoiceCards<T extends string>({
   label,
   value,
@@ -29,7 +33,7 @@ export default function ChoiceCards<T extends string>({
             type="button"
             aria-pressed={value === option.value}
             aria-label={option.name}
-            className={`${s.choice} ${value === option.value ? s.selected : ""}`}
+            className={`${s.choice} ${option.icon && !compact ? s.withMark : ""} ${value === option.value ? s.selected : ""}`}
             onClick={() => onChange(option.value)}
           >
             {option.icon && (
@@ -37,15 +41,15 @@ export default function ChoiceCards<T extends string>({
                 {option.icon}
               </span>
             )}
+            <span className={s.copy}>
+              <b>{option.label}</b>
+              {option.detail && <small>{option.detail}</small>}
+            </span>
             {!compact && (
               <span className={s.indicator} aria-hidden="true">
                 {value === option.value && <CorrectIcon size={iconSize.xs} />}
               </span>
             )}
-            <span className={s.copy}>
-              <b>{option.label}</b>
-              {option.detail && <small>{option.detail}</small>}
-            </span>
           </SurfaceButton>
         ))}
       </div>

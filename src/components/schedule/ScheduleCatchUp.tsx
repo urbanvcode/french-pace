@@ -4,7 +4,7 @@ import Chip from "@/components/ui/Chip";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
 import { CorrectIcon, DurationIcon, LaterIcon, iconSize } from "@/components/ui/icons";
-import InfoTip from "@/components/ui/InfoTip";
+import InfoTip, { HelpTip } from "@/components/ui/InfoTip";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { formatMinutes, type Activity } from "@/lib/schedule/planner";
 import { skillIdOf } from "@/lib/schedule/week-blocks";
@@ -23,10 +23,13 @@ export default function ScheduleCatchUp({
   entries,
   pending,
   onComplete,
+  slot = false,
 }: {
   entries: { day: ScheduleDayData; activity: Activity }[];
   pending: boolean;
   onComplete: (dateKey: string, activity: Activity) => void;
+  /** The weekly catch-up slot: the week's misses, shown on its lighter day. */
+  slot?: boolean;
 }) {
   const [skillFilter, setSkillFilter] = useState("all");
   const [shortOnly, setShortOnly] = useState(false);
@@ -51,17 +54,26 @@ export default function ScheduleCatchUp({
       padding="none"
       className={s.panel}
       data-part="catch-up"
-      aria-label="À rattraper"
+      aria-label={slot ? "Rattrapage de la semaine" : "À rattraper"}
       aria-busy={pending}
     >
       <header className={s.head}>
         <SectionHeading as="span" icon={LaterIcon} tone="flag-1">
           À votre rythme
         </SectionHeading>
-        <h2 className={t.panelTitle}>À rattraper</h2>
+        <h2 className={`${t.panelTitle} ${s.titleTip}`}>
+          {slot ? "Rattrapage de la semaine" : "À rattraper"}
+          <HelpTip
+            text={
+              slot
+                ? "Activities you missed earlier this week. This shorter day leaves room to do them; tick one and it counts on its original day."
+                : "Past activities you haven't ticked yet. Do them when you have a moment; ticking one here marks it done on its original day."
+            }
+          />
+        </h2>
         <p className={`${t.meta} ${s.metaLine}`}>
           {entries.length
-            ? `${entries.length} activité${entries.length > 1 ? "s" : ""} des jours passés · ${formatMinutes(total)}`
+            ? `${entries.length} activité${entries.length > 1 ? "s" : ""} ${slot ? "manquée" + (entries.length > 1 ? "s" : "") + " cette semaine" : "des jours passés"} · ${formatMinutes(total)}`
             : "Rien à rattraper."}
           {entries.length > 0 && (
             <InfoTip text="À reprendre quand vous avez un moment. Validez après votre pratique : l’activité quitte cette liste et sa séance d’origine est mise à jour." />

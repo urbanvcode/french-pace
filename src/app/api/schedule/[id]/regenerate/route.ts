@@ -6,11 +6,14 @@ import { failure, jsonBody } from "@/lib/http";
 import { z } from "zod";
 import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import {
+  CATCH_UP_SHARE,
   activitiesFor,
+  addDays,
   dateOrdinal,
   inferWeekdays,
   localDate,
   readJson,
+  weekday,
 } from "@/lib/schedule/planner";
 import {
   advanceGeneration,
@@ -30,6 +33,8 @@ async function queuedPOST(
         mode: z.enum(["preview", "apply"]).default("preview"),
         provider: z.enum(providers).default("manual"),
         fromWeek: z.number().int().positive().default(1),
+        /** « Prolonger » and open-ended practice: add this many weeks after the last day. */
+        extendWeeks: z.number().int().min(1).max(12).optional(),
         draftId: z.string().optional(),
         token: z.string().optional(),
         response: z.string().max(500000).optional(),
@@ -74,26 +79,37 @@ async function queuedPOST(
         let changed = 0;
         for (const day of days) {
           if (meta.preservedDates.includes(day.dateKey)) continue;
-          await tx.scheduleDay.update({
+          const data = {
+            activitiesJson: day.activitiesJson,
+            totalMinutes: day.totalMinutes,
+            themeLabel: day.themeLabel,
+            isRestDay: day.isRestDay,
+            completed: false,
+            completedAt: null,
+          };
+          // Regenerated days exist already; an extension's days are new.
+          await tx.scheduleDay.upsert({
             where: {
               scheduleId_dateKey: { scheduleId: id, dateKey: day.dateKey },
             },
-            data: {
-              activitiesJson: day.activitiesJson,
-              totalMinutes: day.totalMinutes,
-              themeLabel: day.themeLabel,
-              isRestDay: day.isRestDay,
-              completed: false,
-              completedAt: null,
+            create: {
+              ...data,
+              scheduleId: id,
+              dateKey: day.dateKey,
+              weekNumber: day.weekNumber,
+              dayLabel: day.dayLabel,
             },
+            update: data,
           });
           changed++;
         }
+        const lastDay = days.at(-1)?.dateKey;
         await tx.studySchedule.update({
           where: { id },
           data: {
             profileJson: JSON.stringify(meta.profile),
             summaryJson: JSON.stringify(meta.summary),
+            ...(lastDay && lastDay > schedule.endDate ? { endDate: lastDay } : {}),
           },
         });
         await tx.practiceSession.delete({ where: { id: draft.id } });
@@ -104,16 +120,34 @@ async function queuedPOST(
     let draftId = b.draftId;
     if (!draftId) {
       const profile = readJson<Record<string, any>>(schedule.profileJson, {});
+      // An extension keeps every existing day and plans only the new weeks.
       const preservedDates = schedule.days
         .filter(
           (d) =>
+            !!b.extendWeeks ||
             d.dateKey < today ||
             d.completed ||
             d.weekNumber < b.fromWeek ||
             d.isRestDay,
         )
         .map((d) => d.dateKey);
-      if (preservedDates.length === schedule.days.length)
+      const weekdays = inferWeekdays(schedule.profileJson, schedule.days);
+      const lastDate = schedule.days.at(-1)?.dateKey || schedule.endDate;
+      // New weeks start the day after the last planned day, or today if that is already past.
+      const extendFrom = addDays(lastDate > today ? lastDate : addDays(today, -1), 1);
+      const dailyMinutes = Math.min(210, Math.round(schedule.hoursPerDay * 60));
+      const extension = b.extendWeeks
+        ? Array.from({ length: b.extendWeeks * 7 }, (_, i) => addDays(extendFrom, i))
+            .filter((date) => weekdays.includes(weekday(date)))
+            .map((date) => [
+              date,
+              weekday(date) === Number(profile.catchUpWeekday)
+                ? Math.round(dailyMinutes * CATCH_UP_SHARE)
+                : dailyMinutes,
+            ] as const)
+        : [];
+      const extendedMinutes = extension.reduce((n, [, m]) => n + m, 0);
+      if (!b.extendWeeks && preservedDates.length === schedule.days.length)
         return Response.json({
           ready: true,
           updatedDays: 0,
@@ -129,21 +163,24 @@ async function queuedPOST(
         hoursPerDay: schedule.hoursPerDay,
         startDate: schedule.startDate,
         totalDays:
-          dateOrdinal(schedule.days.at(-1)!.dateKey) -
+          dateOrdinal(
+            b.extendWeeks ? addDays(extendFrom, b.extendWeeks * 7 - 1) : lastDate,
+          ) -
           dateOrdinal(schedule.startDate) +
           1,
-        selectedWeekdays: inferWeekdays(schedule.profileJson, schedule.days),
+        selectedWeekdays: weekdays,
         examType: schedule.examType || undefined,
         priorityFocus: profile.priorityFocus,
         thematicFocus: profile.thematicFocus,
         preservedDays: schedule.days,
         lockedDates: preservedDates,
         idPrefix: `v4-${randomUUID()}`,
-        sessionMinutes: Object.fromEntries(
-          schedule.days
+        sessionMinutes: Object.fromEntries([
+          ...schedule.days
             .filter((d) => !d.isRestDay)
-            .map((d) => [d.dateKey, d.totalMinutes]),
-        ),
+            .map((d) => [d.dateKey, d.totalMinutes] as const),
+          ...extension,
+        ]),
       };
       const days = generateFullCurriculum(config).map((d) =>
         preservedDates.includes(d.dateKey)
@@ -160,7 +197,23 @@ async function queuedPOST(
         version: 4,
         config,
         title: schedule.title,
-        summary: { ...readJson(schedule.summaryJson, {}), generatorVersion: 4 },
+        summary: (() => {
+          const summary = readJson<Record<string, unknown>>(schedule.summaryJson, {});
+          return {
+            ...summary,
+            generatorVersion: 4,
+            ...(b.extendWeeks
+              ? {
+                  totalHours:
+                    Math.round(
+                      ((Number(summary.totalHours) || 0) + extendedMinutes / 60) * 10,
+                    ) / 10,
+                  extendedMinutes:
+                    (Number(summary.extendedMinutes) || 0) + extendedMinutes,
+                }
+              : {}),
+          };
+        })(),
         profile: {
           ...savedProfile,
           version: 4,

@@ -407,3 +407,10 @@
 :global(html[data-reduced-motion="true"]) .trackFill {
   transition: none;
 }
+
+/* A metric's label with its « ? » (English explanation) beside it. */
+.labelTip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

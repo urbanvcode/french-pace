@@ -6,7 +6,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import { PlannerIcon, TodayIcon, iconSize } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
-import { WEEKDAYS, formatDate, formatMinutes, type plannerPreview } from "@/lib/schedule/planner";
+import { WEEKDAYS, formatDate, formatMinutes, type PlanMode, type plannerPreview } from "@/lib/schedule/planner";
 import s from "./PlanSummary.module.css";
 
 /** The most a pace allows per day (the wizard's largest chip), so the daily ring reads as a share of it. */
@@ -31,7 +31,7 @@ export default function PlanSummary({
   targetLevel: string;
   trackLabel: string;
   selectedWeekdays: number[];
-  planMode: "pace" | "goal";
+  planMode: PlanMode;
   preview: ReturnType<typeof plannerPreview> | null;
 }) {
   const from = levels.indexOf(currentLevel);
@@ -125,13 +125,19 @@ export default function PlanSummary({
               <TodayIcon size={iconSize.lg} />
             </span>
             <span className={s.finishText}>
-              <span className={t.label}>{planMode === "goal" ? "Date cible" : "Fin estimée"}</span>
+              <span className={t.label}>
+                {planMode === "goal" ? "Date cible" : planMode === "open" ? "Prévu jusqu’au" : "Fin estimée"}
+              </span>
               <span key={preview.endDate} className={`motion-unfold ${s.finishDate}`}>
                 {formatDate(preview.endDate)}
               </span>
               <span className={t.meta}>
                 ≈ {weeks} {weeks > 1 ? "semaines" : "semaine"}
-                {lastSession ? ` · dernière séance le ${formatDate(lastSession)}` : ""}
+                {planMode === "open"
+                  ? " · puis de nouvelles semaines au fil de l’eau"
+                  : lastSession
+                    ? ` · dernière séance le ${formatDate(lastSession)}`
+                    : ""}
               </span>
             </span>
           </div>

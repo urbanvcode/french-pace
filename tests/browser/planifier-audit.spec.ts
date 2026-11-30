@@ -129,8 +129,6 @@ for (const width of [1440, 390])
     await page.getByRole("tab", { name: "Aujourd’hui", exact: true }).click();
     // Dialogs from the path card.
     for (const [label, name] of [
-      [/^Régénérer .* avec les paramètres actuels$/, "07-regenerer"],
-      ["Adapter mon plan", "08-adapter"],
       ["Historique", "09-historique"],
       ["Supprimer le programme", "10-supprimer"],
     ] as const) {

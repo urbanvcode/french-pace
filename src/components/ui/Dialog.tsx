@@ -16,6 +16,24 @@ import { CloseIcon, CorrectIcon, iconSize } from "./icons";
 import s from "./Dialog.module.css";
 
 /**
+ * The page stays still while any dialog is open. One shared count, not a value saved per dialog: two
+ * dialogs closing together (« Vos programmes » with « Régénérer » inside it) could otherwise put back
+ * each other's "hidden" and leave the page unable to scroll.
+ */
+let openDialogs = 0;
+let pageOverflow = "";
+function lockPageScroll() {
+  if (openDialogs++ === 0) {
+    pageOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+}
+function unlockPageScroll() {
+  openDialogs = Math.max(0, openDialogs - 1);
+  if (openDialogs === 0) document.body.style.overflow = pageOverflow === "hidden" ? "" : pageOverflow;
+}
+
+/**
  * The one modal: a real <dialog>, so focus stays inside, Escape closes it and the page behind is
  * inert. It stays mounted long enough to play its exit, then returns focus to what opened it.
  */
@@ -81,13 +99,12 @@ export default function Dialog({
     const dialog = element.current;
     if (!mounted || !dialog) return;
     const opener = document.activeElement;
-    const scroll = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockPageScroll();
     if (!dialog.open) dialog.showModal();
     initialFocus?.current?.focus({ preventScroll: true });
     return () => {
       dialog.close();
-      document.body.style.overflow = scroll;
+      unlockPageScroll();
       // Back to what opened it, unless the learner has moved on (typing in a field meanwhile).
       const now = document.activeElement;
       const stillHere = !now || now === document.body || dialog.contains(now);

@@ -378,9 +378,7 @@ for (const theme of ["light", "dark"])
         await p.getByRole("tab", { name: "Semaine", exact: true }).click();
         await p.locator("[data-part=week-day][data-state=rest]").first().click();
       } },
-      { name: "Adapter mon plan", ...modal(async (p) => p.getByRole("button", { name: "Adapter mon plan", exact: true }).click()) },
       { name: "Historique", ...modal(async (p) => p.getByRole("button", { name: "Historique", exact: true }).click()) },
-      { name: "Régénérer", ...modal(async (p) => p.getByRole("button", { name: /^Régénérer .* avec les paramètres actuels$/ }).first().click()) },
       { name: "Supprimer le programme", ...modal(async (p) => p.getByRole("button", { name: "Supprimer le programme", exact: true }).click()) },
       {
         name: "An activity’s popup",
@@ -390,6 +388,13 @@ for (const theme of ["light", "dark"])
         }),
       },
       { name: "path card's tip", open: async (p) => p.locator("[data-part=journey] [data-info-tip]").first().focus() },
+      { name: "Recalculer, step 1", open: async (p) => p.getByRole("button", { name: "Recalculer mon parcours", exact: true }).click() },
+      { name: "Recalculer, step 2", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
+      {
+        name: "Recalculer, step 3",
+        open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click(),
+        close: async (p) => p.getByRole("button", { name: "Retour à mon programme", exact: true }).click(),
+      },
       { name: "Nouveau programme, step 1", open: async (p) => p.getByRole("button", { name: "Nouveau programme", exact: true }).click() },
       { name: "Nouveau programme, step 2", open: async (p) => p.getByRole("button", { name: "Continuer", exact: true }).click() },
       {
@@ -494,8 +499,14 @@ test.describe("identity and readability", () => {
     await open(page, "light", 1440);
     const journey = page.getByRole("region", { name: "Mon parcours" });
     await expect(journey.getByText("pas à une mesure chronométrée", { exact: false })).toHaveCount(0);
-    await journey.locator("[data-info-tip]").first().focus();
+    await journey.locator("[data-info-tip]:not([data-help-tip])").first().focus();
     await expect(page.getByRole("tooltip")).toContainText("certification CECR");
+    // Each metric has a « ? » that explains it in English.
+    const help = journey.locator("[data-help-tip]");
+    await expect(help).toHaveCount(4);
+    await expect(help.first()).toHaveAttribute("lang", "en");
+    await help.first().focus();
+    await expect(page.getByRole("tooltip")).toContainText("ticked as done");
   });
 
   for (const theme of ["light", "dark"])
@@ -652,7 +663,7 @@ test("every width and theme: no sideways scroll, every feature reachable", async
           await page.screenshot({ path: path.join(shots, `schedule-${view.slice(0, 4)}-${theme}-${width}.png`), fullPage: true, animations: "disabled" });
         }
       }
-      for (const name of ["Adapter mon plan", "Historique", "Nouveau programme", "Supprimer le programme", "Toutes les activités"])
+      for (const name of ["Recalculer mon parcours", "Historique", "Nouveau programme", "Supprimer le programme", "Toutes les activités"])
         await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: /^À rattraper · \d+$/ })).toBeVisible();
       await expect(page.locator("[data-part=streak]")).toBeVisible();
