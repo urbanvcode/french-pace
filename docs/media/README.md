@@ -1,56 +1,40 @@
-# FrenchPrep cinematic tour
+# FrenchPrep 2.0 film
 
-[Watch the 70-second MP4](frenchprep-feature-tour.mp4)
+[Watch the 2 min 39 s MP4](frenchprep-feature-tour.mp4)
 
-Real app interactions, moving close-ups and perspective animation connect the learning features. Kling 4.0 supplies the opening, listening detail, paper transition and closing. Real interface captures are composited onto the laptop screens; app text is never synthesized by the video model. The FrenchPrep logo is the only added on-screen wording: no presentation titles, captions, chapter labels, counters, progress bars or versions.
+A tour of the 2.0 app, one space after another. Screens are cards and close-ups built for the film in the app's own design (its colours, font, icons and glass over a colour wash), not raw window recordings, so each shot shows one idea clearly. There is no narrator: short French words on screen, music, light sound effects and a few spoken French lines.
 
-The existing original ElevenLabs score, transition effect and chime are reused. Music lowers during an eight-second French dialogue excerpt, adjusted to the player’s 0.95× playback speed. See [soundtrack provenance](audio/README.md) and [generated-footage provenance](footage/provenance.json).
+**Music:** an original electro-swing track with gypsy-jazz guitar, made with ElevenLabs for this film, mixed with effects and short lines in the app's two French voices.
 
-## Internal scene guide
+## Scenes
 
-These names are production notes and do not appear as video overlays.
+These names are production notes; a short chapter card announces each space in the film.
 
-| Time | Action |
+| Time | Scene |
 | :--- | :--- |
-| 0:00 | Moving study-desk opening; real dashboard appears on the laptop |
-| 0:04 | Move into the dashboard and its word of the day |
-| 0:08 | Planner and daily programme |
-| 0:11.5 | Headphone detail |
-| 0:13 | Listening playback, animated speakers, waveform and transcript |
-| 0:22.2 | Choose listening goals in the activity generator |
-| 0:25 | Paper transition |
-| 0:26 | Dictionary mini-card collection |
-| 0:29.5 | Hover permettre, open contextual actions and select a phrase |
-| 0:35.5 | Explore word-card examples and conjugation |
-| 0:39 | Grammar in context |
-| 0:42 | Reading activity |
-| 0:45 | Assessment and review |
-| 0:47.5 | Quiz feedback |
-| 0:50.5 | Writing with Formules, Idées, Plan and Exemple |
-| 0:57 | Saved writing feedback and corrections |
-| 1:01 | News browsing |
-| 1:05 | Moving study-desk closing and logo |
+| 0:00 | Opening: French words drift, the six skill marks fall into the centre, the FrenchPrep wordmark and « Le français, à votre rythme. », 2.0 |
+| 0:04 | Home: the word of the day read aloud, today's programme ticked off, « Créer »; universal search with Ctrl+K |
+| 0:14 | Planifier: a new programme from B1 to B2, the plan drawing itself, Mes progrès |
+| 0:25 | Vocabulaire: hover anywhere, the word menu, selecting several words, adding a word, the word card and its tenses, the series creator, the dictionary growing |
+| 1:00 | Grammaire: asking for a lesson, its steps, the rule rebuilding itself with its trap, a made-to-order exercise series |
+| 1:14 | Activités et leçons: today's activities, creating one (TCF, TEF or general French and a level), listening with its characters, writing with its AI help and suggestions, reading, Mes leçons |
+| 1:42 | Tuteur IA: requests typed into one box and answered as cards, then « Demander au tuteur » from a reading, a wrong answer and a word |
+| 2:02 | Actualités faciles and Daily French: a story switching to easy French with its study tools, then a scene with Malik |
+| 2:15 | Examens: TCF or TEF, a timed exam, the report |
+| 2:28 | Ending: twelve features pulled into the name, French rolling through other languages, « Aujourd’hui, le français. Demain, toutes les langues. » |
 
-## Rebuilding the film
+## Encoding
 
-The tools in `scripts/media-tour/` use the existing Node/Playwright dependencies plus Python with OpenCV, NumPy, Pillow and imageio-ffmpeg. Segoe UI or DejaVu Sans supplies the wordmark font. Run from the repository root with the local app available at `http://127.0.0.1:3000` (override with `TOUR_BASE_URL`):
+H.264 at 1920 × 1080, 30 fps, about 4.3 Mbit/s two-pass, AAC 192 kbit/s, about 90 MB (under GitHub's 100 MB file limit). The video is tagged as limited-range BT.709: full-range files made pale pinks and light outlines clip to white in many players.
 
-```powershell
-node scripts/media-tour/capture.mjs
-python scripts/media-tour/render.py --prepare
-python scripts/media-tour/render.py
-python scripts/media-tour/render.py --mix
-python scripts/media-tour/verify.py tmp/cinematic-tour/final.mp4
-```
+The working files (film pages, render and mix scripts, music versions and drafts) stay outside Git in the local film workspace.
 
-Capture depends on the original local demonstration records, including saved listening, writing and assessment data. Those records are intentionally not bundled. A single scene can be recaptured with, for example, `node scripts/media-tour/capture.mjs listen`. Adjust the capture selectors/records and the timeline when using a different demo database.
+## Screenshots
 
-Each raw capture contains a small magenta start marker in the sidebar. Preparation locates that marker in decoded frames, removes loading/pre-roll frames, and derives actual source lengths. Every final crop excludes the sidebar marker. Rendering reads a fixed frame timeline, uses reviewed laptop-screen tracks, and never plays/restarts browser videos. `timeline.json` holds durations and camera settings; `screen-tracks.json` holds corners for the selected generated shots. Changed source shots require reviewed tracks.
+The README screenshots were taken from the 2.0 app at 1600 × 1000 in the light theme, with the compact menu, from a separate copy of the app and its study data so the everyday app was not touched. The learner's name is shown as Alex, and development indicators and the footer version are hidden during capture.
 
-The renderer writes to ignored `tmp/cinematic-tour/`. Review the preview and transitions before replacing the published MP4 and poster. `tmp/tour-dialogue.wav` is the intentional eight-second excerpt from the existing saved listening audio; it must be prepared from that same recording when rebuilding on a clean checkout.
+## Earlier media
 
-## Media and privacy
+[`footage/`](footage/README.md) and [`audio/`](audio/README.md) hold the generated footage and the soundtrack of the previous 70-second 1.7 tour, kept with their provenance. `scripts/media-tour/` rebuilds that earlier film; it is not used for the 2.0 film.
 
-The screenshot gallery remains available for home, planning, listening, activities, word tools, grammar, comprehension, news, speaking and writing. The earlier gallery was captured from a production build; the revised film uses clean local captures with development indicators, footer versions and the personal queue hidden only during capture.
-
-The quiz uses original seeded questions with an intercepted correction response, avoiding a saved promotional attempt. Other assessment and assistance panels show saved results. Curated screenshots, the poster, finished MP4, selected generated footage and the three original soundtrack assets are intentional repository media. Raw app recordings, alternate takes, source databases, private audio and credentials remain outside Git.
+Curated screenshots, the poster and the finished MP4 are intentional repository media. Raw recordings, alternate takes, source databases, private audio and credentials remain outside Git.

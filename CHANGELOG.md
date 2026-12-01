@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.20+4 — 2026-12-01 · Development
+
+- README: every screenshot retaken from the 2.0 app (glass over the colour wash, compact menu), with alt text and wording describing what each screen now shows.
+- README: new screenshots of the daily welcome, « Français libre » and the streak, the AI tutor, a Daily French scene, the TCF exam player and an exam report.
+- README: the feature tour is now the full 2.0 film (2 min 39 s, electro swing with gypsy-jazz guitar), re-encoded under GitHub's 100 MB limit, with a new poster; the tour paragraph and `docs/media/README.md` describe its scenes and music.
+
 ## 1.7.20+2 — 2026-12-01 · Development
 
 - Word hover no longer freezes for several seconds while a word card added with « Ajouter » is being prepared: reading your words no longer waits for the card to be saved (the study database now uses SQLite’s WAL mode).

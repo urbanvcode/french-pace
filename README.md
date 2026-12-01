@@ -10,17 +10,17 @@ A personal French-learning workspace for **A1–C2**. Listen, read, write, speak
 
 </div>
 
-![The redesigned FrenchPrep home screen: daily discoveries, word of the day, news and study progress](docs/media/screenshots/dashboard.png)
+![The FrenchPrep home screen: « Bonjour. », the word of the day with its example, today's five activities, the news and the words to review, on frosted glass over a colour wash](docs/media/screenshots/dashboard.png)
 
 FrenchPrep brings authentic material, guided practice, a personal dictionary and a study planner into one local app. Build a routine around your level and interests, practise independently for **TCF Canada or TEF Canada**, and return to your saved work whenever you want.
 
-**New in 1.7:** a complete listening activity workspace, animated conversations, retained audio interpretations, Audio Lab, contextual word cards and a home screen built around discovery. AI connections now work automatically, with saved manual selections migrated to an available connection. [Latest update](CHANGELOG.md#172--2026-10-24).
+**The 2.0 redesign:** every screen now sits on frosted glass over a moving colour wash, with each space in its own colour and the compact round menu in the corner. New since 1.7: the AI tutor, TCF and TEF exam players with their reports, Daily French scenes, a daily welcome, a study streak with jokers and « Français libre ». [Release notes](CHANGELOG.md).
 
 ## Watch the tour
 
-[![Watch the new FrenchPrep feature tour](docs/media/tour-poster.png)](docs/media/frenchprep-feature-tour.mp4)
+[![Watch the FrenchPrep 2.0 film: the FrenchPrep wordmark, « Le français, à votre rythme. » and 2.0 on a colour wash](docs/media/tour-poster.png)](docs/media/frenchprep-feature-tour.mp4)
 
-A 70-second cinematic tour combines real app interactions, moving close-ups, perspective transitions and selected Kling 4.0 footage with the original ElevenLabs soundtrack. Explore the home screen, planning, listening, activity creation, dictionary, word tools, grammar, reading, assessments, news and writing. The film keeps presentation titles, counters and version numbers off screen. [Open the MP4](docs/media/frenchprep-feature-tour.mp4) · [Scenes and production guide](docs/media/README.md). Screens show saved example study content; they are not bundled learner data.
+A 2 min 39 s film of the 2.0 app. It opens on the wordmark, then visits each space in turn, each announced by a short chapter card: the home screen, Planifier, Vocabulaire (hover, the word menu, selecting several words, the word card, the series creator and the dictionary growing), Grammaire, Activités et leçons (creating an activity, listening with its characters, writing with its AI help, reading), Tuteur IA, Actualités faciles and Daily French, and Examens. It ends with the name rolling through other languages: « Aujourd’hui, le français. Demain, toutes les langues. » Screens are cards and close-ups built for the film in the app's own design rather than raw window recordings. The music is an original electro-swing track with gypsy-jazz guitar, made with ElevenLabs, with light sound effects and a few spoken French lines. [Open the MP4](docs/media/frenchprep-feature-tour.mp4) · [Scenes and production notes](docs/media/README.md).
 
 ## Get started
 
@@ -65,7 +65,7 @@ Choose an automatic account or API connection in **IA et réglages**. Local CLI 
 
 ### Listening that feels like a scene
 
-![A listening activity with character portraits, playback controls and comprehension questions](docs/media/screenshots/listening-activity.png)
+![A listening activity playing: Inès and Malik in the player, the waveform and the first question, putting four moving-day steps back in order](docs/media/screenshots/listening-activity.png)
 
 Create a conversation or a single-speaker document, including news briefings, factual explanations and argued viewpoints. Combine listening goals: **key details, chronology, comparing options, intentions, announcements and instructions, or short dictation**. Responses use interactive formats suited to the goals, including choices, ordering and classification.
 
@@ -78,7 +78,7 @@ Factual solo activities retain retrieved source links and dates. Generation chec
 <details>
 <summary><strong>See the listening activity generator</strong></summary>
 
-![Listening activity creation with combined objectives and document formats](docs/media/screenshots/activity-generator.png)
+![« Une activité pour aujourd'hui » with Écoute chosen: a conversation as the document and two listening goals ticked, Repérer les informations and Reconstruire la chronologie](docs/media/screenshots/activity-generator.png)
 
 
 </details>
@@ -87,12 +87,18 @@ Factual solo activities retain retrieved source links and dates. Generation chec
 
 Your programme links missions to their learning material and activity history. Activities carry their own objectives and level; saved answers, hints and corrections make the next visit useful. You can also create a focused activity without building a full programme.
 
+The day's first visit opens with a short welcome: your streak, today's time and yesterday's words. A day counts toward the streak when « Objectif du jour » is met or 20 minutes of French are done, including « Français libre », French you choose outside the programme (listen, watch, read or speak).
+
 <details>
-<summary><strong>See the planner and activity collection</strong></summary>
+<summary><strong>See the planner, the streak and the activity collection</strong></summary>
 
-![Study planner with daily missions and programme navigation](docs/media/screenshots/planner.png)
+![Planifier: the B1 → B2 path with today on it, validated practice, the path left and the last planned session, then today's thread and the week at a glance](docs/media/screenshots/planner.png)
 
-![Activity collection with skill, status and date filters](docs/media/screenshots/activities.png)
+![The daily welcome over the home screen: the flame mascot, the streak's first day, the week's dots, today's planned time and yesterday's reviewed words](docs/media/screenshots/daily-welcome.png)
+
+![« Français libre » in the Planifier: 20 minutes to keep the streak, with Écouter, Regarder, Lire and Parler and suggested French episodes to open](docs/media/screenshots/streak.png)
+
+![Activités & révision: today's activities as cards in each skill's colour, with day, status and skill filters and « Créer une activité »](docs/media/screenshots/activities.png)
 
 </details>
 
@@ -107,15 +113,15 @@ Review uses an **SM-2 schedule**: “Again” offers a ten-minute retry; success
 <details>
 <summary><strong>See the mini-card dictionary, word hover, highlights and word actions</strong></summary>
 
-![The dictionary collection with saved vocabulary mini-cards](docs/media/screenshots/dictionary.png)
+![Vocabulaire: your saved words as mini-cards with level, word class, frequency, meaning, a sentence in context and review status](docs/media/screenshots/dictionary.png)
 
-![Hovering permettre, an existing saved dictionary entry, reveals its meaning in context](docs/media/screenshots/word-hover.png)
+![Hovering conseil, a word already in the dictionary, in a reading text shows its meaning and grammar labels](docs/media/screenshots/word-hover.png)
 
-![Contextual word actions for the saved dictionary entry permettre](docs/media/screenshots/word-options.png)
+![The word menu for conseil: pronunciation, meaning in English and French, labels, « Dans votre dictionnaire », and the actions Exemples, Ouvrir la fiche, Consulter la fiche and Demander au tuteur](docs/media/screenshots/word-options.png)
 
-![Highlighted learning terms and a selected phrase with contextual actions](docs/media/screenshots/word-highlight.png)
+![A phrase selected across several words, « ressources déposées par leurs professeurs », with the selection bar: Écouter, Expliquer and Traduire](docs/media/screenshots/word-highlight.png)
 
-![An open word card with meaning, examples, relations, conjugation and practice tabs](docs/media/screenshots/word-card.png)
+![The word card for un conseil: status, difficulty, word family and themes, with the Sens, Exemples, Relations, Grammaire and Pratiquer tabs, a definition, an example in context and the trap to avoid](docs/media/screenshots/word-card.png)
 
 </details>
 
@@ -129,36 +135,58 @@ Review uses an **SM-2 schedule**: “Again” offers a ten-minute retry; success
 
 **Speaking.** Choose guided scenarios, exam tasks or open conversation, with transcripts and useful expressions for later study. Audio input, recognition and pronunciation tools depend on your configured speech setup.
 
+**Tuteur IA.** Ask the tutor anything from one box. It starts from what you are working on, such as today's plan, your recent quiz mistakes or your newest words, and « Demander au tuteur » sends it a word, a selected passage or a wrong answer from anywhere in the app.
+
+**Daily French.** Pick an everyday situation and your level, then play the scene: the other person answers, you choose your line, and a challenge and a hint keep you moving.
+
+<details>
+<summary><strong>See the tutor and a Daily French scene</strong></summary>
+
+![Tuteur IA: « Bonjour ! On travaille sur quoi ? », the box with today's plan, three quiz mistakes and twelve saved words as context, and four suggested requests](docs/media/screenshots/tutor.png)
+
+![A Daily French scene, « Chercher un appartement sans mauvaise surprise »: the exchange with Malik, the agent, your replies, and beside it his portrait, « Votre défi » and « Un coup de pouce »](docs/media/screenshots/daily-french-conversation.png)
+
+</details>
+
 <details>
 <summary><strong>See grammar, quiz, news, writing and speaking screens</strong></summary>
 
-![A current structured grammar lesson](docs/media/screenshots/grammar-lesson.png)
+![A grammar lesson on the present subjunctive: Apprendre and Exercices, eight steps from Situation to À vous, and the introduction with what you will learn](docs/media/screenshots/grammar-lesson.png)
 
-![A reading activity with a passage and interactive comprehension questions](docs/media/screenshots/reading-activity.png)
+![A reading activity with two short texts side by side and the first comprehension question below](docs/media/screenshots/reading-activity.png)
 
-![A corrected reading-comprehension answer with the correct choice and explanation](docs/media/screenshots/quiz-correction.png)
+![« Vos réponses » after a reading activity: the wrong answer, the right answer and the explanation drawn from both texts](docs/media/screenshots/quiz-correction.png)
 
-![The assessment of a completed reading-comprehension activity](docs/media/screenshots/reading-assessment.png)
+![The results of a finished reading activity: 5 out of 6, the question to review, « Revoir les questions », « Mes tendances », « Analyser mes réponses » and the next step](docs/media/screenshots/reading-assessment.png)
 
-![A vocabulary activity uses comprehension questions rather than a writing editor](docs/media/screenshots/vocabulary-activity.png)
+![A vocabulary activity: a short story with the day's words, then a question matching each expression to its explanation](docs/media/screenshots/vocabulary-activity.png)
 
-![Easy News with dated editions and study stories](docs/media/screenshots/easy-news.png)
+![Actualités faciles: the day's edition with « Le résumé du jour », search, topic filters and the lead story](docs/media/screenshots/easy-news.png)
 
-![The writing editor with the AI assistance panel and Formules tab open on the right](docs/media/screenshots/writing-formulas.png)
+![The writing editor with the help panel open on Formules: one formula with blanks to fill, when to use it, and structures to remember](docs/media/screenshots/writing-formulas.png)
 
-![Writing assistance with a saved plan beside the editor](docs/media/screenshots/writing-assistance.png)
+![The writing editor with a saved Plan beside it: four steps, the first being Ouverture with its aim and a phrase to adapt](docs/media/screenshots/writing-assistance.png)
 
-![A saved writing assessment with scores and learning priorities](docs/media/screenshots/writing-assessment.png)
+![« Mon évaluation » for a saved letter: estimated level B1, 88 out of 100, five criteria scored out of 20, the task requirements checked and the next priority](docs/media/screenshots/writing-assessment.png)
 
-![Detailed writing corrections and feedback](docs/media/screenshots/writing-corrections.png)
+![The corrections of a writing mission: each mistake struck out beside its correction and a short explanation, and the mission's objectives reached](docs/media/screenshots/writing-corrections.png)
 
-![The one-to-one speaking workspace](docs/media/screenshots/one-to-one-voice.png)
+![« Conversation libre » in Expression orale: a one-to-one conversation with a partner, playback and transcript tools, and « Un peu d'inspiration » with ready replies](docs/media/screenshots/one-to-one-voice.png)
 
 </details>
 
 ### Independent exam preparation
 
 TCF Canada and TEF Canada practice is organised by track, skill and level, with saved attempts, answer review and session timers where supported. Listening and writing offer short or full sessions; TCF writing covers three tasks and TEF writing covers sections A and B. Speaking includes TCF tasks and TEF sections. Available reading formats include focused passages and exam practice.
+
+<details>
+<summary><strong>See the exam player and an exam report</strong></summary>
+
+![The TCF Canada listening exam player: question 1 of 39, the timer, « Correction après l'audio », and a picture question asking which image matches the sentence heard](docs/media/screenshots/exam-player.png)
+
+![The report of a full TCF Canada reading exam: 23 out of 39, estimated CEFR B1 and NCLC below 4, the score by part, past attempts and the next attempt's options](docs/media/screenshots/exam-results.png)
+
+</details>
 
 FrenchPrep is **not affiliated with either exam administrator**. Scores and CEFR/NCLC estimates are formative practice feedback, not certified results or immigration eligibility assessments.
 
