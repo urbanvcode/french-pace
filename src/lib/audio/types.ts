@@ -25,6 +25,8 @@ export type AudioQuoteRequest = {
   scenario: LabScenario;
   /** The learner's chosen voice per speaker, if any. */
   voices: Record<string, string>;
+  /** Premium voices heard lately, newest first: the automatic cast takes them last. */
+  recentVoices?: string[];
   maxCredits: number;
 };
 

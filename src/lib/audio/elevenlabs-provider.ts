@@ -63,6 +63,7 @@ export function elevenLabsProvider(injected?: ElevenLabsClient) {
       {},
       request.speakerGoals,
       request.castSeed,
+      { recent: request.recentVoices },
     );
     const cast: Record<string, string> = {},
       voiceNames: Record<string, string> = {};

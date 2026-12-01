@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/icons";
 import ElevenVoiceBrowser from "@/components/settings/ElevenVoiceBrowser";
 import ElevenVoicePreview from "@/components/settings/ElevenVoicePreview";
-import { activityVoiceCast } from "@/lib/activity-voice-cast";
+import { activityVoiceCast, type VoiceCastMemory } from "@/lib/activity-voice-cast";
 import {
   creditsWord,
   premiumRetryRequest,
@@ -111,6 +111,10 @@ export default function ActivityAudioStudio({
     }),
     [voices, setVoices] = useState<Record<string, string>>({}),
     inheritedApplied = useRef(false),
+    // Voices kept for the same people and voices heard lately, read once per activity.
+    [memory, setMemory] = useState<VoiceCastMemory>({}),
+    // The learner's own picks: they win over every automatic choice.
+    picked = useRef<Record<string, string>>({}),
     [maxCredits] = useState(20000);
   const [quote, setQuote] = useState<ActivityAudioVersion | null>(null),
     [busy, setBusy] = useState(false),
@@ -257,11 +261,14 @@ export default function ActivityAudioStudio({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setVersions(data.versions);
-      // A character returning from an earlier version keeps their voice.
-      const inherited: Record<string, string> = data.inherited || {};
-      if (Object.keys(inherited).length && !inheritedApplied.current) {
+      // The same person keeps their voice (a new version, a « Nouvelle pratique », the rest of
+      // the day); voices heard lately wait their turn in the automatic pick.
+      if (!inheritedApplied.current) {
         inheritedApplied.current = true;
-        setVoices((current) => ({ ...current, ...inherited }));
+        setMemory({
+          kept: data.inherited || {},
+          recent: Array.isArray(data.recentVoices) ? data.recentVoices : [],
+        });
       }
       const current = data.versions.find(
         (version: ActivityAudioVersion) => version.id === selectedRef.current,
@@ -297,6 +304,8 @@ export default function ActivityAudioStudio({
     setVersions([]);
     setQuote(null);
     setVoices({});
+    setMemory({});
+    picked.current = {};
     inheritedApplied.current = false;
     setLoaded((state) => ({ ...state, versions: false }));
     onSelect(null);
@@ -334,15 +343,16 @@ export default function ActivityAudioStudio({
         const next = activityVoiceCast(
           exercise.speakers,
           account.voices || [],
-          current,
+          picked.current,
           exercise.dialoguePlan?.speakerGoals,
           attemptId,
+          memory,
         );
         return JSON.stringify(current) === JSON.stringify(next)
           ? current
           : next;
       }),
-    [account, exercise.speakers, exercise.dialoguePlan, attemptId],
+    [account, exercise.speakers, exercise.dialoguePlan, attemptId, memory],
   );
 
   useEffect(() => {
@@ -783,6 +793,7 @@ export default function ActivityAudioStudio({
                     onClose={() => setBrowsing(null)}
                     onChoose={(voice) => {
                       setQuote(null);
+                      picked.current = { ...picked.current, [browsing]: voice.id };
                       setAccount((current) => ({
                         ...current,
                         voices: [

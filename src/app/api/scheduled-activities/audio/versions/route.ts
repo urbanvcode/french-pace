@@ -12,7 +12,6 @@ import {
   activityAudioResumeState,
   activityAudioView,
   deleteActivityAudio,
-  inheritedActivityVoices,
   listActivityAudio,
   recordActivityAudioLines,
   quoteActivityAudio,
@@ -24,6 +23,7 @@ import {
   validateListeningExercise,
 } from "@/lib/schedule/listening-content";
 import { assertLocalSettingsOrigin } from "@/lib/server/local-request-origin";
+import { activityVoiceMemory } from "@/lib/server/activity-voice-memory";
 export const runtime = "nodejs";
 async function context(id: unknown) {
   const attemptId = z.string().min(1).max(100).parse(id);
@@ -40,24 +40,14 @@ export async function GET(request: Request) {
     const { attemptId, exercise, attempt } = await context(
       new URL(request.url).searchParams.get("attemptId"),
     );
-    // Earlier versions of the same activity: returning people keep their voice.
-    const earlier = await db.scheduledActivityAttempt.findMany({
-      where: {
-        scheduleId: attempt.scheduleId,
-        activityId: attempt.activityId,
-        id: { not: attemptId },
-      },
-      orderBy: { createdAt: "desc" },
-      select: { id: true },
-      take: 8,
-    });
+    // The same person keeps one voice: in a new version, a « Nouvelle pratique » and the rest
+    // of the day. Every other voice heard lately waits its turn.
+    const memory = await activityVoiceMemory(attempt, exercise);
     return Response.json(
       {
         versions: await listActivityAudio(attemptId, exercise),
-        inherited: await inheritedActivityVoices(
-          earlier.map((row) => row.id),
-          exercise,
-        ),
+        inherited: memory.kept,
+        recentVoices: memory.recent,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

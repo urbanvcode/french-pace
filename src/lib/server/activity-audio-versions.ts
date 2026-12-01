@@ -41,7 +41,7 @@ import type {
   PremiumPurpose,
 } from "../audio/types";
 import { elevenLabsProvider } from "../audio/elevenlabs-provider";
-import { APP_VOICE_DEFAULT_PAUSE_MS } from "../audio/config";
+import { APP_VOICE_DEFAULT_PAUSE_MS, PAID_AUDIO_PROVIDER_IDS } from "../audio/config";
 export { dialogueBlocks } from "../audio/blocks";
 import { elevenAccount, elevenClient } from "./elevenlabs-lab";
 import { ElevenAudioError, elevenMessage } from "./elevenlabs-errors";
@@ -213,6 +213,47 @@ export async function inheritedActivityVoices(
   );
 }
 
+/** Premium voices of recent finished recordings (activities and lessons), newest first, each
+ * once. The automatic cast takes voices outside this list first, so the ear keeps meeting new
+ * ones instead of training on a few. */
+export async function recentPremiumVoices(days = 30): Promise<string[]> {
+  const root = path.join(listeningAudioDir, "versions");
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const folders = await readdir(root).catch(() => [] as string[]);
+  const found: { createdAt: string; voices: string[] }[] = [];
+  for (const folder of folders) {
+    const names = await readdir(path.join(root, folder)).catch(() => [] as string[]);
+    for (const name of names.filter((item) => /^[a-f0-9-]{36}\.json$/.test(item))) {
+      try {
+        const version = JSON.parse(
+          await readFile(path.join(root, folder, name), "utf8"),
+        ) as Partial<Stored>;
+        if (
+          version.status !== "ready" ||
+          !(PAID_AUDIO_PROVIDER_IDS as readonly string[]).includes(String(version.provider)) ||
+          !version.createdAt ||
+          version.createdAt < since
+        )
+          continue;
+        found.push({
+          createdAt: version.createdAt,
+          voices: Object.values(version.choice?.voices || {}),
+        });
+      } catch {
+        /* An unreadable file says nothing about recent voices. */
+      }
+    }
+  }
+  return [
+    ...new Set(
+      found
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .flatMap((item) => item.voices)
+        .filter(Boolean),
+    ),
+  ];
+}
+
 const activitySource = (
   attemptId: string,
   inputExercise: AudioExercise,
@@ -322,6 +363,8 @@ export async function quoteAudioVersion(
     speakerGoals: exercise.dialoguePlan?.speakerGoals,
     scenario,
     voices: choice.voices,
+    // Only the paid voice casts from the account's voices; free voices skip this read.
+    recentVoices: engine.paid ? await recentPremiumVoices() : [],
     maxCredits: choice.maxCredits,
   });
   const { cast, voiceNames, cues, estimatedCredits, remaining } = quote;

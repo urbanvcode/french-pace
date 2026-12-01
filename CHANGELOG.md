@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.1+1 — 2026-12-01 · Development
+
+- Premium voices: the automatic pick takes a voice you haven’t heard lately first, then the one heard longest ago, so your ear keeps meeting new voices instead of a few familiar ones.
+- The same character keeps one voice: in a new recording of the same activity, in its « Nouvelle pratique », and in the day’s other activities. A voice you pick yourself always wins.
+- Lessons given a premium voice also skip the voices heard lately.
+
 ## 2.0.0 — 2026-12-01
 
 FrenchPrep 2.0 rebuilds the whole app in one design language: glass panels over a soft wash of the flag's colours, a new menu, and shared controls, quizzes and dialogs on every screen. Around that it adds a daily habit layer (streak, welcome, « Français libre »), a programme you can recalculate and extend, a new tutor, new exam players and bilans, and a more reliable AI and audio engine underneath.
