@@ -122,9 +122,9 @@ for (const width of [1440, 390])
       await page.getByRole("tab", { name: view, exact: true }).click();
       await shot(page, `${theme}-${name}`);
     }
-    await page.getByRole("button", { name: /^À rattraper/ }).click();
+    await page.getByRole("tab", { name: /^À rattraper/ }).click();
     await shot(page, `${theme}-05-rattraper`);
-    await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+    await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
     await shot(page, `${theme}-06-toutes`);
     await page.getByRole("tab", { name: "Aujourd’hui", exact: true }).click();
     // Dialogs from the path card.

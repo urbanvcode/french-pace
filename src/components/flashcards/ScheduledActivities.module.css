@@ -783,6 +783,11 @@
 .helpDetails.helpDetails ul {
   padding: 0 var(--space-4) var(--space-2);
 }
+/* A hint's text centres on its number when it is one line, and starts level with it when longer. */
+.helpDetails.helpDetails li > span:last-child {
+  min-width: 0;
+  padding-top: max(0px, calc((28px - 1lh) / 2));
+}
 .hintNumber.hintNumber {
   border-radius: var(--r-circle);
   background: color-mix(in srgb, var(--skill) 14%, var(--surface-card));

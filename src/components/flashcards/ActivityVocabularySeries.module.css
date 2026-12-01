@@ -1,149 +1,180 @@
+/* The activity's vocabulary series (1.7.20+3): a soft panel that reads at rest in both themes, no
+ * hairline borders. Its head carries a tinted mark and the round utilities in one capsule; each series
+ * is a tile on the paper, the one in use ringed in the vocabulary colour. Tokens only. */
 .series {
+  --tone: var(--skill-vocabulary);
+  display: grid;
+  gap: var(--space-3);
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone) var(--panel-tint-share), transparent);
 }
 .header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--space-3);
+  min-width: 0;
 }
 .heading {
   display: grid;
-  gap: 4px;
   flex: 1;
+  gap: var(--space-1);
   min-width: 0;
 }
 .heading strong {
-  font-size: var(--type-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--type-base);
+  font-weight: 600;
 }
-.heading strong small {
-  margin-left: 5px;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  font-weight: 500;
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--space-5) - var(--space-1));
+  height: calc(var(--space-5) - var(--space-1));
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .heading > span {
   overflow: hidden;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--muted);
-  font-size: var(--type-xxs);
-}
-.mark {
-  flex-shrink: 0;
-  color: var(--skill);
-}
-.icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--skill);
-  cursor: pointer;
-}
-.icon:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 .body {
-  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-2);
 }
 .list {
-  list-style: none;
-  padding: 0;
+  display: grid;
+  gap: var(--space-2);
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.list li + li {
-  border-top: 1px solid var(--line);
-}
+/* A series: a tile on the paper, lifted a little, that lifts more on hover. */
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--space-3);
   width: 100%;
   min-width: 0;
-  border: 0;
-  background: transparent;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  box-shadow: var(--shadow-control);
   color: var(--ink);
   text-align: left;
-  cursor: pointer;
+  transition:
+    transform var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease);
 }
-.row:hover,
-.icon:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
+/* Dark: the tile a step above the panel, with a faint edge, so it reads at rest. */
+:global(html[data-theme="dark"]) .row {
+  border-color: color-mix(in srgb, var(--ink) 9%, transparent);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface-raised));
 }
-.row:focus-visible,
-.icon:focus-visible {
-  outline: 2px solid var(--skill);
-  outline-offset: -2px;
+.row:hover:not(:disabled) {
+  transform: translateY(calc(-1 * var(--motion-lift)));
+  box-shadow: var(--shadow-1);
+  border-color: color-mix(in srgb, var(--tone) 30%, var(--line));
+}
+.row[data-chosen] {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+}
+.row:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.row:disabled {
+  opacity: 0.5;
 }
 .copy {
   display: grid;
-  gap: 3px;
-  min-width: 0;
   flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
 }
 .copy strong {
-  font-size: var(--type-xs);
-  font-weight: 550;
   overflow: hidden;
+  font-size: var(--type-sm);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.series .copy small,
-.series .footer small {
-  color: var(--muted);
-  font-size: var(--type-xxs);
-  line-height: 1.45;
-}
-:global(html:is([data-text-size="large"], [data-text-size="largest"])) .copy small,
-:global(html:is([data-text-size="large"], [data-text-size="largest"])) .footer small,
-:global(html:is([data-text-size="large"], [data-text-size="largest"])) .heading strong small {
+.copy small,
+.footer small {
+  color: var(--ink-muted);
   font-size: var(--type-xs);
+  line-height: 1.4;
 }
-:global(html:is([data-text-size="large"], [data-text-size="largest"])) .copy strong {
-  font-size: var(--type-sm);
-}
-.search {
-  display: flex;
+/* The series in use: a small badge in the vocabulary colour, toward the ink so it reads. */
+.chosen {
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-}
-.search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) calc(var(--panel-tint-share) * 2), transparent);
+  color: color-mix(in srgb, var(--tone) 70%, var(--ink));
   font-size: var(--type-xs);
+  font-weight: 600;
+}
+/* The way in: the compact menu's round mark, the arrow in the tint. */
+.go {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+  transition: transform var(--motion-enter) var(--motion-ease-out);
+}
+.row:hover:not(:disabled) .go {
+  transform: translate(2px, -2px);
 }
 .footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  padding: 6px 12px;
-  border-top: 1px solid var(--line);
+  gap: var(--space-2);
 }
 .footer small {
   margin-right: auto;
 }
 .empty {
-  padding: 10px 12px;
   margin: 0;
-  color: var(--muted);
-  font-size: var(--type-xs);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .copy small,
+:global(html:is([data-text-size="large"], [data-text-size="largest"])) .footer small {
+  font-size: var(--type-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .go {
+    transition: none;
+  }
+  .row:hover:not(:disabled),
+  .row:hover:not(:disabled) .go {
+    transform: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .row:hover:not(:disabled),
+:global(html[data-reduced-motion="true"]) .row:hover:not(:disabled) .go {
+  transform: none;
 }

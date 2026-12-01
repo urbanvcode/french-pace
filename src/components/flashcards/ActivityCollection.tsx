@@ -405,9 +405,6 @@ export default function ActivityCollection({
           }))}
         />
         <div className={s.barActions}>
-          <ControlButton variant="icon" size="row" tooltip="Voir le programme" aria-label="Voir le programme" onClick={() => router.push("/schedule")}>
-            <PlannerIcon size={iconSize.md} />
-          </ControlButton>
           <ControlButton
             variant="primary"
             size="row"

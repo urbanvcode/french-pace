@@ -156,7 +156,7 @@ test("planner word actions work on tile titles and inside modals; filter icons a
   ).toBeLessThan(1);
   await modal.getByRole("button", { name: "Fermer", exact: true }).click();
   await page
-    .getByRole("button", { name: "Toutes les activités", exact: true })
+    .getByRole("tab", { name: "Toutes les activités", exact: true })
     .click();
   await page.getByRole("button", { name: "Filtrer : Compétence" }).click();
   const skill = page.getByRole("radio", { name: "Lecture", exact: true });
@@ -175,7 +175,7 @@ test("whole programme list sorts, searches, opens details and saves the correct 
 }) => {
   await page.goto("/schedule");
   await page
-    .getByRole("button", { name: "Toutes les activités", exact: true })
+    .getByRole("tab", { name: "Toutes les activités", exact: true })
     .click();
   const list = page.getByRole("region", {
     name: "Toutes les activités",

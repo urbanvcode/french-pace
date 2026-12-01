@@ -157,8 +157,8 @@ test("the layout keeps the study app's order (the user, 10 Nov)", async ({ page 
     const views = document.querySelector("[data-part=views]")!;
     return {
       tabs: at(views.querySelector("[role=tablist]")),
-      list: at(views.querySelector('[aria-label="Toutes les activités"]')),
-      catchup: at(views.querySelector("[data-part=catchup-button]")),
+      list: at(views.querySelector("[data-tab=activities]")),
+      catchup: at(views.querySelector("[data-tab=catchup]")),
       streak: at(views.querySelector("[data-part=streak]")),
       right: views.getBoundingClientRect().right,
       streakRight: views.querySelector("[data-part=streak]")!.getBoundingClientRect().right,
@@ -169,7 +169,8 @@ test("the layout keeps the study app's order (the user, 10 Nov)", async ({ page 
   expect(row.catchup).toBeLessThan(row.streak);
   expect(Math.abs(row.right - row.streakRight)).toBeLessThan(2);
   const tabs = await page.locator("[data-part=views] [role=tab]").allTextContents();
-  expect(tabs).toEqual(["Aujourd’hui", "Semaine", "Mois"]);
+  expect(tabs.slice(0, 4)).toEqual(["Aujourd’hui", "Semaine", "Mois", "Liste"]);
+  expect(tabs[4]).toMatch(/^À rattraper\d+$/);
   // 3. The main column on the left, the right column beside it, its three panels in order.
   const sides = await page.evaluate(() => {
     const main = document.querySelector("[data-part=main]")!.getBoundingClientRect();
@@ -199,9 +200,9 @@ test("the layout keeps the study app's order (the user, 10 Nov)", async ({ page 
   expect(calendar).toBeLessThan(monthSession);
   await expect(page.locator("[data-part=month-day]")).toHaveCount(42);
   // 6. The whole list takes the full width; « À rattraper » sits in the main column.
-  await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+  await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
   await expect(page.locator("[data-part=columns]")).toHaveCount(0);
-  await page.getByRole("button", { name: /^À rattraper · \d+$/ }).click();
+  await page.getByRole("tab", { name: /^À rattraper · \d+$/ }).click();
   await expect(page.locator("[data-part=main]")).toBeVisible();
   await expect(page.locator("[data-part=glance]")).toBeVisible();
 });
@@ -372,8 +373,8 @@ for (const theme of ["light", "dark"])
       { name: "Semaine, a study day", open: studyDay },
       { name: "a card hovered", open: async (p) => p.getByLabel("Activités de la séance").locator("article").first().hover() },
       { name: "Mois", open: async (p) => p.getByRole("tab", { name: "Mois", exact: true }).click() },
-      { name: "À rattraper", open: async (p) => p.getByRole("button", { name: /^À rattraper · \d+$/ }).click() },
-      { name: "Toutes les activités", open: async (p) => p.getByRole("button", { name: "Toutes les activités", exact: true }).click() },
+      { name: "À rattraper", open: async (p) => p.getByRole("tab", { name: /^À rattraper · \d+$/ }).click() },
+      { name: "Toutes les activités", open: async (p) => p.getByRole("tab", { name: "Toutes les activités", exact: true }).click() },
       { name: "a rest day", open: async (p) => {
         await p.getByRole("tab", { name: "Semaine", exact: true }).click();
         await p.locator("[data-part=week-day][data-state=rest]").first().click();
@@ -408,7 +409,7 @@ for (const theme of ["light", "dark"])
 for (const theme of ["light", "dark"])
   test(`the full list paints no box inside its search field or cells: ${theme}`, async ({ page }) => {
     await open(page, theme, 1440);
-    await page.getByRole("button", { name: "Toutes les activités", exact: true }).click();
+    await page.getByRole("tab", { name: "Toutes les activités", exact: true }).click();
     await expect(page.locator("[data-part=planifier] input[type=search]")).toBeVisible();
     expect(await readPaintedBoxes(page, ["label[class*=search]", "td[class*=activity]"])).toEqual([]);
   });
@@ -663,9 +664,66 @@ test("every width and theme: no sideways scroll, every feature reachable", async
           await page.screenshot({ path: path.join(shots, `schedule-${view.slice(0, 4)}-${theme}-${width}.png`), fullPage: true, animations: "disabled" });
         }
       }
-      for (const name of ["Recalculer mon parcours", "Historique", "Nouveau programme", "Supprimer le programme", "Toutes les activités"])
+      for (const name of ["Recalculer mon parcours", "Historique", "Nouveau programme", "Supprimer le programme", "Ouvrir les activités"])
         await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: /^À rattraper · \d+$/ })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Toutes les activités", exact: true })).toBeVisible();
+      await expect(page.getByRole("tab", { name: /^À rattraper · \d+$/ })).toBeVisible();
       await expect(page.locator("[data-part=streak]")).toBeVisible();
     }
 });
+
+/* 1.7.20+3: the top row is two capsules of one material at one height: the toolbar (views, the
+ * whole list, « À rattraper » as tabs, then a divider and the door to Activités) and the streak. */
+const rowShots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
+for (const theme of ["light", "dark"])
+  for (const width of [1440, 768, 390])
+    test(`the top row: one toolbar and the streak, one height and material, the door to Activités: ${theme} ${width}`, async ({ page }) => {
+      await open(page, theme, width);
+      const row = page.locator("[data-part=views]");
+      const toolbar = row.locator("[data-part=tabs-capsule]");
+      const door = toolbar.getByRole("button", { name: "Ouvrir les activités", exact: true });
+      const streak = row.locator("[data-part=streak-badge]");
+      // One set of choices: the five views are tabs of one tablist; the door is outside it.
+      const tabs = toolbar.getByRole("tablist", { name: "Vue du programme" }).getByRole("tab");
+      await expect(tabs).toHaveCount(5);
+      await expect(toolbar.locator("[role=tablist] [data-part=capsule-door]")).toHaveCount(0);
+      const looks = await Promise.all(
+        [toolbar, streak].map((part) =>
+          part.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return { h: el.getBoundingClientRect().height, bg: style.backgroundColor, shadow: style.boxShadow, edge: style.borderTopColor };
+          }),
+        ),
+      );
+      const rowH = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.style.height = "var(--control-row-h)";
+        document.body.append(probe);
+        const h = probe.getBoundingClientRect().height;
+        probe.remove();
+        return h;
+      });
+      for (const look of looks) expect(Math.abs(look.h - rowH)).toBeLessThan(1);
+      expect(looks[0]).toEqual({ ...looks[1], h: looks[0].h });
+      expect(looks[0].shadow).not.toBe("none");
+      // The door sits inside the toolbar, centred on it, and the toolbar never runs off the page.
+      const [bar, doorBox] = await Promise.all([toolbar.boundingBox(), door.boundingBox()]);
+      expect(doorBox!.x + doorBox!.width).toBeLessThanOrEqual(bar!.x + bar!.width);
+      expect(Math.abs(doorBox!.y + doorBox!.height / 2 - (bar!.y + bar!.height / 2))).toBeLessThan(1);
+      expect(bar!.x + bar!.width).toBeLessThanOrEqual(width);
+      const badge = await streak.boundingBox();
+      expect(badge!.x + badge!.width, "the streak keeps to the page").toBeLessThanOrEqual(width);
+      if (rowShots) {
+        fs.mkdirSync(rowShots, { recursive: true });
+        await row.screenshot({ path: path.join(rowShots, `planner-row-${theme}-${width}.png`), animations: "disabled" });
+      }
+      // « À rattraper » and the whole list are tabs of the same bar now.
+      await tabs.nth(4).click();
+      await expect(tabs.nth(4)).toHaveAttribute("aria-selected", "true");
+      await door.hover();
+      await expect(page.getByRole("tooltip")).toContainText("Ouvrir les activités");
+      if (rowShots && width === 1440)
+        await row.screenshot({ path: path.join(rowShots, `planner-row-${theme}-catchup-hover.png`), animations: "disabled" });
+      await door.click();
+      await expect(page).toHaveURL(/\/flashcards$/);
+    });

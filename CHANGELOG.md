@@ -2,6 +2,17 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.20+5 — 2026-12-01 · Development
+
+- Activités & révision: the « Activités du jour / Révision » switch ends with a door to the Planner, a divider then a round calendar mark inside the same glass capsule; the second Planner button in the activity list's bar is gone.
+- Planifier: the top row is one toolbar capsule: « Aujourd'hui », « Semaine » and « Mois » with their icons, a divider, « Liste » and « À rattraper » with its count in a round badge, then a door to Activités with the menu's icon.
+- Planifier: the chosen view stands out from the toolbar in light and dark; on a phone the views show as icons only, so all of them fit without scrolling.
+- Planifier: the streak is rebuilt to fit the row: the same height, surface, edge and shadow as the toolbar, the flame centred in a round mark, the count and « jours d'affilée » on one line, a divider, then the week's circles (smaller on a phone).
+- Activité, « Série de vocabulaire »: redesigned so it reads without hovering: a soft panel in the vocabulary colour, the add and fold buttons in one capsule, each series as a tile with an arrow to open it, and the one in use marked « En cours ».
+- Activité, « Pistes pour vous aider »: each hint's text is now centred on its number.
+- Associations (« Les indices » / « Les mots »): a matched word glides onto its clue's row, so each pair reads across one line; the two columns share row heights, and a word taken apart goes back among the free ones.
+- Le récit: every word of the day is marked in the story, a reflexive verb whole (« se former ») and a verb in its regular forms (« postuler » as « postulé »), not only the nouns.
+
 ## 1.7.20+4 — 2026-12-01 · Development
 
 - README: every screenshot retaken from the 2.0 app (glass over the colour wash, compact menu), with alt text and wording describing what each screen now shows.

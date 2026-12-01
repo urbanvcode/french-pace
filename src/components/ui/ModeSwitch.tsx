@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type Keyb
 import type { LucideIcon } from "lucide-react";
 import type { SkillId } from "@/lib/skill-appearance";
 import SurfaceButton from "./SurfaceButton";
+import CapsuleDoor, { type Door } from "./CapsuleDoor";
 import { iconSize } from "./icons";
 import s from "./ModeSwitch.module.css";
 
@@ -34,6 +35,7 @@ export default function ModeSwitch<T extends string>({
   label,
   detail = false,
   className = "",
+  door,
 }: {
   items: ModeItem<T>[];
   value: T;
@@ -42,6 +44,8 @@ export default function ModeSwitch<T extends string>({
   /** Larger segments with each item's line of meaning. Off: name, mark and count (the user's pick). */
   detail?: boolean;
   className?: string;
+  /** A way to a sister screen at the capsule's end, after a divider, outside the tablist. */
+  door?: Door;
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -68,13 +72,13 @@ export default function ModeSwitch<T extends string>({
     onChange(items[next].id);
     bar.current?.querySelectorAll<HTMLElement>("[role=tab]")[next]?.focus();
   }
-  return (
+  const tablist = (
     <div
       ref={bar}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`${s.switch} ${compact ? s.compact : ""} material-frost ${className}`}
+      className={door ? s.modes : `${s.switch} ${compact ? s.compact : ""} material-frost ${className}`}
       style={{ "--modes": items.length } as CSSProperties}
     >
       {thumb && (
@@ -126,6 +130,14 @@ export default function ModeSwitch<T extends string>({
           </SurfaceButton>
         );
       })}
+    </div>
+  );
+  if (!door) return tablist;
+  // With a door: the capsule's material holds the tablist, a divider and the door, in one piece.
+  return (
+    <div className={`${s.switch} ${s.withDoor} ${compact ? s.compact : ""} material-frost ${className}`} data-part="mode-switch">
+      {tablist}
+      <CapsuleDoor {...door} />
     </div>
   );
 }

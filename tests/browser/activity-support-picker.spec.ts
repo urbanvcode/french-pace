@@ -69,6 +69,18 @@ test("activity vocabulary series stay compact inside the brief and support searc
   await picker.screenshot({
     path: test.info().outputPath("support-picker-search.png"),
   });
+  // 1.7.20+3: the panel and its tiles read at rest in both themes, the series in use marked.
+  const rowShots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
+  if (rowShots) {
+    await picker.getByRole("searchbox").fill("");
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((theme) => { document.documentElement.dataset.theme = theme; }, theme);
+      await page.mouse.move(0, 0);
+      await picker.screenshot({ path: `${rowShots}/series-${theme}.png`, animations: "disabled" });
+    }
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+    await picker.getByRole("searchbox").fill("emprunter");
+  }
   await picker.getByRole("searchbox").fill("");
   await page.setViewportSize({ width: 390, height: 844 });
   expect(

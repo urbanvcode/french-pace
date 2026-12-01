@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type CSSProperties } from "react";
+import { useGlide } from "@/lib/use-glide";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { UnlinkIcon } from "@/components/ui/icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -53,6 +54,13 @@ export default function MatchQuestion({ question, answer, setAnswer, locked, rev
     setChosen(left);
   };
   const clue = (left: string) => (question.leftLanguage === "fr" ? matchingPromptLabel(left) : left);
+  // Each matched word sits on its clue's row, so a pair reads across one line (the user, 1 Dec);
+  // the words still free fill the other rows in their own order. Letters keep the original order.
+  const free = rights.filter((right) => leftOf(right) === undefined);
+  const placed = lefts.map((left) => pairs[left] ?? free.shift());
+  const shown = [...placed.filter((right): right is string => right !== undefined), ...free];
+  const words = useRef<HTMLDivElement>(null);
+  useGlide(words, "[data-word]", shown.join("|"));
 
   return (
     <div className={s.question} data-format="match">
@@ -60,7 +68,7 @@ export default function MatchQuestion({ question, answer, setAnswer, locked, rev
       <div className={s.progressNote} aria-live="polite">
         {locked ? "Vos associations" : "Choisissez un indice, puis son mot."} · {paired} sur {lefts.length}
       </div>
-      <div className={s.matchColumns}>
+      <div className={s.matchColumns} style={{ "--match-rows": Math.max(lefts.length, rights.length) } as CSSProperties}>
         <div role="group" aria-label="Les indices" className={s.matchColumn}>
           <div className={s.columnHeading}>Les indices</div>
           {lefts.map((left, index) => {
@@ -109,13 +117,14 @@ export default function MatchQuestion({ question, answer, setAnswer, locked, rev
             );
           })}
         </div>
-        <div role="group" aria-label="Les mots" className={s.matchColumn}>
+        <div role="group" aria-label="Les mots" className={s.matchColumn} ref={words}>
           <div className={s.columnHeading}>Les mots</div>
-          {rights.map((right, index) => {
+          {shown.map((right) => {
+            const index = rights.indexOf(right);
             const left = leftOf(right);
             const french = question.rightLanguage === "fr";
             return (
-              <div key={right} className={s.cardRow} data-word={letter(index)}>
+              <div key={right} id={`${headingId}-word-${index}`} className={s.cardRow} data-word={letter(index)}>
                 <SurfaceButton
                   className={s.matchCard}
                   data-state={left !== undefined && !locked ? "picked" : "idle"}

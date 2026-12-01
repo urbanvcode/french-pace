@@ -37,14 +37,22 @@ export default function StreakBadge({
   return (
     <span className={s.badge} data-counted={todayCounted || undefined} data-part="streak-badge">
       <Confetti trigger={party} reach={160} />
-      <FlameMascot days={Math.max(1, days)} mood={todayCounted ? (play ? "cheer" : "happy") : "asleep"} size={52} play={play} />
+      {/* The flame sits centred in a round mark, as the row's other marks do. */}
+      <span className={s.mark}>
+        <FlameMascot days={Math.max(1, days)} mood={todayCounted ? (play ? "cheer" : "happy") : "asleep"} size={24} play={play} />
+      </span>
       <span className={s.text}>
         <strong className={s.count}>
           <StreakCount value={days} />
         </strong>
         <span className={s.label}>{days > 1 ? "jours d’affilée" : "jour"}</span>
       </span>
-      {week.length > 0 && <WeekFlames days={week} streak={Math.max(1, days)} compact />}
+      {week.length > 0 && (
+        <>
+          <span className={s.divider} aria-hidden="true" />
+          <WeekFlames days={week} streak={Math.max(1, days)} compact />
+        </>
+      )}
       {jokers > 0 && (
         <span className={s.jokers} title={`${jokers} joker${jokers > 1 ? "s" : ""}`}>
           <JokerIcon size={iconSize.sm} aria-hidden="true" />

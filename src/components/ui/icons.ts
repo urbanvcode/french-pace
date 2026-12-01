@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   MonitorPlay,
   CalendarSync,
+  Calendar1,
   CalendarPlus2,
   Infinity as InfinityMark,
   Square,
@@ -326,6 +327,8 @@ export const MilestoneIcon = Target;
 /** 12.13c: a week of days (« Votre organisation ») and a month grid. */
 export const WeekIcon = CalendarRange;
 export const MonthIcon = CalendarDays;
+/** The Planifier's views bar: one day (« Aujourd’hui »), beside the week and the month. */
+export const DayViewIcon = Calendar1;
 /** The day's thread: its mission, words and structure. */
 export const ThreadIcon = Compass;
 /** Opens or closes a row's details in place. */

@@ -1,30 +1,67 @@
-/* The streak as a quiet pill in the app's style: mascot, count, the week's small flames. */
+/* The streak as one capsule of its row (the Planifier's top row), in the ControlGroup's material:
+ * the row's height, paper, a thin edge and the capsule's shadow. Inside, left to right and all on one
+ * centre line: the flame in a round mark (as the row's other marks), the count and its word on one
+ * baseline, a divider, then the week's small flames. */
 .badge {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
-  border: 1px solid var(--line);
+  gap: var(--space-2);
+  height: var(--control-row-h);
+  padding: 0 var(--space-4) 0 var(--control-capsule-pad);
+  border: var(--control-capsule-border) solid var(--line);
   border-radius: var(--r-pill);
-  background: var(--surface-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-capsule);
+}
+.mark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: var(--control-capsule-icon);
+  height: var(--control-capsule-icon);
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+}
+.badge[data-counted] .mark {
+  background: color-mix(in srgb, var(--flag-3) 14%, var(--surface-card));
 }
 .text {
-  display: grid;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
   line-height: 1;
+  white-space: nowrap;
 }
 .count {
-  font-size: var(--type-2xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: var(--type-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 .badge[data-counted] .count {
   color: var(--streak-ember-deep);
 }
 .label {
   color: var(--ink-muted);
-  font-size: var(--type-xs);
-  font-weight: 600;
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: calc(var(--control-capsule-icon) * 0.6);
+  margin-inline: var(--space-1);
+  background: var(--line);
+}
+/* On a phone the badge keeps to the page's width: the week's circles a little smaller and closer. */
+@media (max-width: 560px) {
+  .badge {
+    --week-dot: var(--space-4);
+    --week-gap: var(--space-1);
+    gap: var(--space-1);
+    max-width: 100%;
+  }
 }
 /* Jokers held: a small shield and the number, in the flag blue. */
 .jokers {

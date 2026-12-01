@@ -367,6 +367,18 @@
   gap: var(--space-2);
   min-width: 0;
 }
+/* Side by side, the two columns share their rows, so a clue and its matched word stand level
+ * whatever their lengths. */
+@media (min-width: 561px) {
+  .matchColumns {
+    grid-template-rows: auto repeat(var(--match-rows), auto);
+    row-gap: var(--space-2);
+  }
+  .matchColumns > .matchColumn {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+}
 .columnHeading {
   color: var(--ink-muted);
   font-size: var(--type-xs);

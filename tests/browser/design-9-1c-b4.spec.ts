@@ -158,7 +158,7 @@ test.describe("design 9.1c batch 4", () => {
         await page.getByRole("tab", { name: "Mois", exact: true }).click();
         await settle(page, theme);
         await shot(page, "b4-planifier-month");
-        await page.getByRole("button", { name: "Toutes les activités" }).click();
+        await page.getByRole("tab", { name: "Toutes les activités" }).click();
         await settle(page, theme);
         await shot(page, "b4-planifier-all");
         measures["low contrast: planifier all"] = await lowContrast(page);

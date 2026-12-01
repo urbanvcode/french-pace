@@ -678,3 +678,35 @@ for (const theme of ["light", "dark"] as const)
     await expect.poll(() => done.evaluate(share)).not.toBe("0%");
     await expect.poll(() => done.evaluate(ink)).not.toBe(quiet);
   });
+
+/* 1.7.20+3: the mode switch's capsule ends with a door to the Planner (a divider, then a round
+ * mark), outside its tablist; the list's bar no longer has a second way there. */
+for (const theme of ["light", "dark"] as const)
+  for (const width of [1440, 390])
+    test(`the mode switch ends with the door to the Planner: ${theme} ${width}`, async ({ page }) => {
+      await open(page, theme, width);
+      const capsule = page.locator("[data-part=mode-switch]");
+      const tablist = capsule.getByRole("tablist", { name: "Activités et révision" });
+      const door = capsule.getByRole("button", { name: "Ouvrir le Planificateur", exact: true });
+      await expect(door).toBeVisible();
+      await expect(tablist.getByRole("tab")).toHaveCount(2);
+      await expect(tablist.locator("[data-part=capsule-door]")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Voir le programme", exact: true })).toHaveCount(0);
+      const [box, tabsBox, doorBox, segment] = await Promise.all([
+        capsule.boundingBox(),
+        tablist.boundingBox(),
+        door.boundingBox(),
+        tablist.getByRole("tab").first().boundingBox(),
+      ]);
+      expect(doorBox!.x).toBeGreaterThan(tabsBox!.x + tabsBox!.width);
+      expect(doorBox!.x + doorBox!.width).toBeLessThanOrEqual(box!.x + box!.width);
+      expect(Math.abs(doorBox!.y + doorBox!.height / 2 - (segment!.y + segment!.height / 2))).toBeLessThan(1);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      const shots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
+      if (shots) await capsule.screenshot({ path: `${shots}/activites-switch-${theme}-${width}.png` });
+      await door.hover();
+      await expect(page.getByRole("tooltip")).toContainText("Ouvrir le Planificateur");
+      if (shots && width === 1440) await capsule.screenshot({ path: `${shots}/activites-switch-${theme}-hover.png` });
+      await door.click();
+      await expect(page).toHaveURL(/\/schedule$/);
+    });

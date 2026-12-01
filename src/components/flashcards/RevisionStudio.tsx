@@ -32,6 +32,7 @@ import {
   HistoryIcon,
   ActivityListIcon,
   RevisionIcon,
+  PlannerIcon,
   LoadingIcon,
   PlayIcon,
   RestartIcon,
@@ -71,7 +72,7 @@ import VisualOptions from "@/components/ui/VisualOptions";
 import PracticeFormatIcon from "@/components/PracticeFormatIcon";
 import PracticeTargetControls from "@/components/PracticeTargetControls";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorMessage, ManualExchange, post } from "@/components/ui";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -217,6 +218,7 @@ export default function RevisionStudio({
   const { provider, ready } = useAIProvider();
   // Coming back from another page, the router reuses the props from before this page changed its
   // address, so only the address itself knows which session was open.
+  const router = useRouter();
   const address = useSearchParams();
   const [openedSessionId] = useState(() => address.get("session"));
   const [openedTab] = useState(() => address.get("tab") ?? initialTab);
@@ -679,6 +681,7 @@ export default function RevisionStudio({
       <ModeSwitch<"activities" | "revision">
         label="Activités et révision"
         className={h.switch}
+        door={{ label: "Ouvrir le Planificateur", icon: PlannerIcon, tone: "flag-3", onOpen: () => router.push("/schedule") }}
         value={view === "activities" ? "activities" : "revision"}
         onChange={(next) => {
           setError("");

@@ -13,6 +13,31 @@
 .compact {
   width: min(100%, 26rem);
 }
+/* With a door to a sister screen (CapsuleDoor): the capsule holds the tablist, then the door, and
+ * hugs them; the tablist inside paints nothing and lays out the segments as the switch does. */
+.withDoor {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  --door-size: calc(2rem + 2 * var(--space-2));
+}
+.withDoor:not(.compact) {
+  --door-size: calc(2.5rem + 2 * var(--space-3));
+}
+.modes {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(var(--modes), minmax(0, 1fr));
+  gap: var(--space-1);
+  min-width: 0;
+  isolation: isolate;
+}
+.modes .thumb {
+  top: 0;
+  bottom: 0;
+}
 /* The thumb: a raised surface under the chosen segment, gliding between them. */
 .thumb {
   position: absolute;

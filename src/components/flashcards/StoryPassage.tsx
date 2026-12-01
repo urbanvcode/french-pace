@@ -6,11 +6,9 @@ import TooltipButton from "@/components/ui/TooltipButton";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { readingParagraphs } from "@/lib/reading-paragraphs";
+import { storyHighlightForms } from "@/lib/story-highlights";
 import s from "./StoryPassage.module.css";
 
-/** "un bail" is highlighted wherever the story says "bail". */
-const bareWord = (word: string) =>
-  word.replace(/^(?:un|une|des|le|la|les|l’|l'|se|s’|s')\s*/iu, "").trim();
 
 /** The short story a vocabulary practice is built on, read before answering. */
 export default function StoryPassage({
@@ -23,7 +21,8 @@ export default function StoryPassage({
   const [hidden, setHidden] = useState(false);
   const paragraphs = useMemo(() => readingParagraphs(story.text), [story.text]);
   const documents = useMemo(() => storyDocuments(story), [story]);
-  const highlights = useMemo(() => words.map(bareWord).filter((word) => word.length > 2), [words]);
+  // « un bail » wherever the story says « bail », « se former » whole, « postuler » as « postulé ».
+  const highlights = useMemo(() => [...new Set(words.flatMap(storyHighlightForms))], [words]);
   const minutes = Math.max(1, Math.round(story.text.split(/\s+/u).length / 160));
   return (
     <section className={s.story} aria-label="Le récit">

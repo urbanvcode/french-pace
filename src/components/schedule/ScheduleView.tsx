@@ -13,6 +13,8 @@ import {
   DurationIcon,
   FlagIcon,
   WeekIcon,
+  MonthIcon,
+  DayViewIcon,
   CorrectIcon,
   DeleteIcon,
   HistoryIcon,
@@ -26,6 +28,7 @@ import {
   WarningIcon,
   TodayIcon,
   PlannerIcon,
+  RevisionIcon,
   iconSize,
 } from "@/components/ui/icons";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -807,37 +810,32 @@ export default function ScheduleView({
         <div className={s.viewControls}>
           <Tabs<View>
             size="row"
+            className={s.viewTabs}
             label="Vue du programme"
-            value={view === "activities" || view === "catchup" ? ("" as View) : view}
+            value={view}
             onChange={selectView}
             items={[
-              { id: "today", label: "Aujourd’hui" },
-              { id: "week", label: "Semaine" },
-              { id: "month", label: "Mois" },
+              { id: "today", label: "Aujourd’hui", icon: <DayViewIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "week", label: "Semaine", icon: <WeekIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "month", label: "Mois", icon: <MonthIcon size={iconSize.md} aria-hidden="true" /> },
+              {
+                id: "activities",
+                label: "Liste",
+                ariaLabel: "Toutes les activités",
+                icon: <AllActivitiesIcon size={iconSize.md} aria-hidden="true" />,
+                dividerBefore: true,
+              },
+              {
+                id: "catchup",
+                label: "À rattraper",
+                ariaLabel: `À rattraper · ${missed.length}`,
+                icon: <CatchUpIcon size={iconSize.md} aria-hidden="true" />,
+                count: missed.length,
+                countBadge: true,
+              },
             ]}
+            door={{ label: "Ouvrir les activités", icon: RevisionIcon, tone: "flag-1", onOpen: () => router.push("/flashcards") }}
           />
-          <ControlButton
-            variant="icon"
-            size="row"
-            tooltip="Toutes les activités"
-            aria-label="Toutes les activités"
-            aria-pressed={view === "activities"}
-            onClick={() => selectView("activities")}
-          >
-            <AllActivitiesIcon size={iconSize.md} />
-          </ControlButton>
-          <ControlButton
-            variant={view === "catchup" ? "primary" : "secondary"}
-            size="row"
-            icon={<CatchUpIcon size={iconSize.md} />}
-            aria-pressed={view === "catchup"}
-            aria-label={`À rattraper · ${missed.length}`}
-            data-part="catchup-button"
-            onClick={() => selectView("catchup")}
-          >
-            À rattraper
-            <span className={s.count}>{missed.length}</span>
-          </ControlButton>
         </div>
         <span className={s.streak} data-part="streak">
           <StreakBadge

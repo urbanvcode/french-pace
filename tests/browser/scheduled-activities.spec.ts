@@ -1361,9 +1361,9 @@ for (const skill of ["grammar", "vocabulary", "writing"]) {
       const seriesPanel = page.getByRole("region", { name: "Série de vocabulaire", exact: true });
       const metadata = seriesPanel.locator("li small").first();
       await expect(metadata).toHaveText("10 mots · A1 · B1 · B2");
-      await expect(metadata).toHaveCSS("font-size", "11px");
-      await page.evaluate(() => { document.documentElement.dataset.textSize = "large"; });
       await expect(metadata).toHaveCSS("font-size", "12px");
+      await page.evaluate(() => { document.documentElement.dataset.textSize = "large"; });
+      await expect(metadata).toHaveCSS("font-size", "14px");
       // The title is on the type scale (14.0), so it grows with the text size too: --type-sm is 14px at « large ».
       await expect(seriesPanel.locator("li strong").first()).toHaveCSS("font-size", "14px");
       await seriesPanel.screenshot({ path: "test-results/writing-series-metadata-size.png" });
@@ -1795,4 +1795,57 @@ test("an écrit activity opens in Activités with its documents and the full wri
     await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Évaluer mon texte" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("ecrit-activity.png"), fullPage: true });
+});
+
+/* 1.7.20+3: in « Pistes pour vous aider » a one-line hint is centred on its number. */
+for (const theme of ["light", "dark"])
+  test(`a hint's text sits centred on its number: ${theme}`, async ({ page }) => {
+    await setup(page);
+    await page.addInitScript((theme) => {
+      localStorage.setItem("frenchprep:appearance", JSON.stringify({ theme, accent: "green" }));
+    }, theme);
+    const hints = ["Observez ce que chaque personne reçoit pour obtenir un poste.", "Vérifiez la place du pronom se avec le verbe former."];
+    await page.route("**/api/scheduled-activities**", (route) =>
+      route.fulfill({ json: { task, resources: null, history: [], attempt: { ...attempt(), helpUsed: true, exercise: { ...exercise, hints } } } }),
+    );
+    await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
+    const brief = page.getByRole("button", { name: "Consigne et objectifs" });
+    if ((await brief.count()) && (await brief.getAttribute("aria-expanded")) !== "true") await brief.click();
+    const help = page.locator("summary", { hasText: "Pistes pour vous aider" });
+    await help.click();
+    const rows = help.locator("xpath=..").locator("li");
+    await expect(rows).toHaveCount(2);
+    for (const row of await rows.all()) {
+      const [number, text] = await Promise.all([row.locator("span").first().boundingBox(), row.locator(":scope > span").last().evaluate((el) => {
+        const line = el.getClientRects()[0];
+        const style = getComputedStyle(el);
+        const top = line.top + parseFloat(style.paddingTop);
+        return { centre: top + parseFloat(style.lineHeight) / 2 };
+      })]);
+      expect(Math.abs(number!.y + number!.height / 2 - text.centre), "the text's first line centres on its number").toBeLessThan(1.5);
+    }
+    const shots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
+    if (shots) await help.locator("xpath=..").screenshot({ path: `${shots}/hints-${theme}.png`, animations: "disabled" });
+  });
+
+/* 1.7.20+3: every word of the day is marked in the story, a reflexive verb whole and a verb in its
+ * conjugated form (the user: only « salaire » was marked). */
+test("the story marks each word of the day, « se former » whole and « postuler » as « postulé »", async ({ page }) => {
+  await setup(page);
+  const vocabulary = { ...activity, skill: "vocabulary", id: "story-forms", grammarTopicId: undefined, focusItems: ["un salaire", "postuler", "se former"] };
+  const storyExercise = {
+    ...exercise,
+    story: { title: "L’arrivée de Lina", text: "Lina rejoint l’équipe lundi. Nadia demande à Karim de lui présenter son poste et son salaire. Lina veut aussi se former à un nouvel outil. La semaine suivante, Lina raconte qu’elle a postulé à ce poste après avoir lu l’annonce." },
+    questions: [0, 1].map((i) => ({ id: `f${i}`, question: `Question (${i + 1}) ?`, practiceFormat: "choice", responseType: "choice", options: ["un salaire", "postuler", "se former", "un poste"] })),
+  };
+  await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null, history: [], attempt: { ...attempt(), activityId: vocabulary.id, activity: vocabulary, exercise: storyExercise } } }));
+  await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=story-forms");
+  const story = page.getByRole("region", { name: "Le récit" });
+  await expect(story).toBeVisible();
+  for (const form of [/^salaire$/, /^se former$/, /^postulé$/])
+    await expect(story.locator(".word-highlight", { hasText: form }).first()).toBeVisible();
+  // « poste » is a different word and stays plain.
+  await expect(story.locator(".word-highlight", { hasText: /^poste$/ })).toHaveCount(0);
+  const shots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
+  if (shots) await story.screenshot({ path: `${shots}/story-highlights.png`, animations: "disabled" });
 });

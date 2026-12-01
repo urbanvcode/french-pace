@@ -235,13 +235,31 @@ test.describe("match", () => {
     await open(page, "practice-batch", "match-3");
     await page.locator("[data-word] button").nth(0).click();
     await page.locator('[data-clue="2"] button').first().click();
-    await page.locator("[data-word] button").nth(0).click();
+    await page.locator('[data-word="A"] button').first().click();
     await expect(page.getByText("1 sur 3")).toBeVisible();
-    await expect(page.locator("[data-word] button").nth(0).locator('[aria-hidden="true"]').last()).toHaveText("2");
+    await expect(page.locator('[data-word="A"] button').first().locator('[aria-hidden="true"]').last()).toHaveText("2");
     await page.getByRole("button", { name: "Dissocier l’indice 2" }).click();
     await expect(page.getByText("0 sur 3")).toBeVisible();
     await expect(page.getByRole("button", { name: "Dissocier l’indice 2" })).toHaveCount(0);
     await expect(page.locator('[data-clue="2"] button').first()).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("a matched word moves level with its clue, so a pair reads across one line (1.7.20+3)", async ({ page }) => {
+    await open(page, "practice-batch", "match-3");
+    const top = async (selector: string) => (await page.locator(selector).first().boundingBox())!.y;
+    await page.locator('[data-word="C"] button').first().click();
+    await expect(page.getByText("1 sur 3")).toBeVisible();
+    await expect.poll(async () => Math.abs((await top('[data-word="C"]')) - (await top('[data-clue="1"]')))).toBeLessThan(1);
+    await page.locator('[data-word="A"] button').first().click();
+    await expect.poll(async () => Math.abs((await top('[data-word="A"]')) - (await top('[data-clue="2"]')))).toBeLessThan(1);
+    // The letters keep their own order; the free word fills the row left.
+    await expect.poll(async () => Math.abs((await top('[data-word="B"]')) - (await top('[data-clue="3"]')))).toBeLessThan(1);
+    const shots = process.env.FRENCHPREP_ROW_SHOTS_DIR;
+    if (shots) await page.locator("[data-format=match]").screenshot({ path: `${shots}/match-pairs.png`, animations: "disabled" });
+    // Taken apart, the word goes back among the free ones.
+    await page.getByRole("button", { name: "Dissocier l’indice 1" }).click();
+    await expect(page.getByText("1 sur 3")).toBeVisible();
+    await expect.poll(async () => Math.abs((await top('[data-word="A"]')) - (await top('[data-clue="2"]')))).toBeLessThan(1);
   });
 
   test("by keyboard: Enter or Space chooses a card", async ({ page }) => {
@@ -257,9 +275,9 @@ test.describe("match", () => {
 
   test("a card is named with its number, text and pair, for a screen reader", async ({ page }) => {
     await open(page, "practice-batch", "match-3");
-    await page.locator("[data-word] button").nth(0).click();
+    await page.locator('[data-word="A"] button').first().click();
     expect(await page.locator('[data-clue="1"] button').first().getAttribute("aria-label")).toMatch(/^Indice 1 : .+, avec .+$/);
-    await expect(page.locator("[data-word] button").nth(0)).toHaveAccessibleName(/^Mot A : .+, avec l’indice 1$/);
+    await expect(page.locator('[data-word="A"] button').first()).toHaveAccessibleName(/^Mot A : .+, avec l’indice 1$/);
   });
 
   test("wrong: each wrong clue says the right word; cards lock", async ({ page }) => {

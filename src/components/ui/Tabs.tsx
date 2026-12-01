@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import ControlButton from "./ControlButton";
+import CapsuleDoor, { type Door } from "./CapsuleDoor";
 import { NextIcon, PreviousIcon, iconSize } from "./icons";
 import { useTooltip } from "./Tooltip";
 import s from "./Tabs.module.css";
@@ -22,6 +23,10 @@ export type TabItem<T extends string> = {
   tooltip?: string;
   /** A small dot by the icon: something is kept here, such as a saved version (12.5). */
   marked?: boolean;
+  /** A thin divider before this tab, between two kinds of choice in one bar (times, then lists). */
+  dividerBefore?: boolean;
+  /** Draw the count as a small round badge, for a count that asks for attention (« À rattraper 3 »). */
+  countBadge?: boolean;
 };
 
 /**
@@ -40,6 +45,7 @@ export default function Tabs<T extends string>({
   className = "",
   scrollLabels = ["Défiler vers la gauche", "Défiler vers la droite"],
   size = "default",
+  door,
 }: {
   items: TabItem<T>[];
   value: T;
@@ -57,6 +63,11 @@ export default function Tabs<T extends string>({
    * the pills, round buttons and capsules beside it share one height (12.13c). "default" is as before.
    */
   size?: "default" | "comfortable" | "row";
+  /**
+   * A way to a sister screen at the capsule's end (segmented only): the bar becomes a capsule that
+   * holds the tablist, a divider and the door, so the door sits in the same material, outside the tabs.
+   */
+  door?: Door;
 }) {
   const bar = useRef<HTMLDivElement | null>(null);
   // The bar moves into a scroller when it overflows, so the effects follow the element itself.
@@ -128,7 +139,7 @@ export default function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`${s.bar} ${s[variant]} ${size !== "default" ? s[size] : ""} ${fill ? s.fill : ""} ${overflowing ? "" : className}`}
+      className={`${s.bar} ${s[variant]} ${size !== "default" ? s[size] : ""} ${fill ? s.fill : ""} ${door ? s.inDoor : overflowing ? "" : className}`}
       data-cut-start={cut.start || undefined}
       data-cut-end={cut.end || undefined}
     >
@@ -143,10 +154,16 @@ export default function Tabs<T extends string>({
       ))}
     </div>
   );
+  const capsule = (inner: ReactNode) => (
+    <div className={`${s.doorBar} ${s[variant]} ${size !== "default" ? s[size] : ""} ${className}`} data-part="tabs-capsule">
+      {inner}
+      <CapsuleDoor {...door!} />
+    </div>
+  );
   // Fits: the bar alone, exactly as before. Cut: the bar between two scroll buttons.
-  if (!overflowing) return tablist;
-  return (
-    <div className={`${s.scroller} ${className}`} data-tabs-scroller>
+  if (!overflowing) return door ? capsule(tablist) : tablist;
+  const scroller = (
+    <div className={`${s.scroller} ${door ? "" : className}`} data-tabs-scroller>
       <ControlButton variant="icon" size={size} tooltip={scrollLabels[0]} disabled={!cut.start} tabIndex={-1} onClick={() => scrollBy(-1)}>
         <PreviousIcon size={iconSize.md} />
       </ControlButton>
@@ -156,6 +173,7 @@ export default function Tabs<T extends string>({
       </ControlButton>
     </div>
   );
+  return door ? capsule(scroller) : scroller;
 }
 
 
@@ -174,6 +192,7 @@ function TabButton<T extends string>({
   const tip = Boolean(item.tooltip);
   return (
     <>
+      {item.dividerBefore && <span className={s.divider} aria-hidden="true" />}
       <button
         ref={(element) => {
           trigger.current = element;
@@ -197,7 +216,7 @@ function TabButton<T extends string>({
       >
         {item.icon}
         <span className={tip ? s.hiddenLabel : undefined}>{item.label}</span>
-        {item.count !== undefined && <span className={s.count}>{item.count}</span>}
+        {item.count !== undefined && <span className={`${s.count} ${item.countBadge ? s.countBadge : ""}`}>{item.count}</span>}
         {item.marked && <span className={s.mark} aria-hidden="true" />}
       </button>
       {tip && node}

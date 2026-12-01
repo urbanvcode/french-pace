@@ -56,7 +56,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
   try {
     await page.goto("/schedule");
     await page
-      .getByRole("button", { name: "À rattraper · 2", exact: true })
+      .getByRole("tab", { name: "À rattraper · 2", exact: true })
       .click();
     await expect(
       page.getByText("Lecture déjà validée", { exact: true }),
@@ -106,7 +106,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
       .getByRole("button", { name: /^Terminer : Grammaire structurée/ })
       .click();
     await expect(
-      page.getByRole("button", { name: "À rattraper · 1", exact: true }),
+      page.getByRole("tab", { name: "À rattraper · 1", exact: true }),
     ).toBeVisible({ timeout: 15000 });
     const saved = await db.scheduleDay.findUniqueOrThrow({
       where: { id: past.id },

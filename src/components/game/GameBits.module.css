@@ -69,7 +69,7 @@
 .week {
   display: flex;
   justify-content: center;
-  gap: var(--space-2);
+  gap: var(--week-gap, var(--space-2));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -103,8 +103,8 @@
   color: var(--day-tone);
 }
 .week[data-compact] .dot {
-  width: calc(var(--space-4) + var(--space-1));
-  height: calc(var(--space-4) + var(--space-1));
+  width: var(--week-dot, calc(var(--space-4) + var(--space-1)));
+  height: var(--week-dot, calc(var(--space-4) + var(--space-1)));
   border-width: 1.5px;
 }
 /* A day that counted: a soft circle of the flame's colour with the flame in it. */

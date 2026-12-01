@@ -255,6 +255,41 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+/* One row, two capsules of one material: the toolbar (views, the whole list, « À rattraper », the
+ * door to Activités) and the streak stand as the ControlGroup capsule does (paper, a thin edge, the
+ * capsule's shadow), at one height. */
+.viewTabs.viewTabs {
+  padding: calc(3px - var(--control-capsule-border));
+  border: var(--control-capsule-border) solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow-capsule);
+}
+/* On the paper capsule the chosen view needs a step of its own in both themes (the shared bar's
+ * raised tab is near the paper in dark): a breath of the ink, and a soft shadow in light. */
+.viewTabs [role="tab"][aria-selected="true"] {
+  background-color: color-mix(in srgb, var(--ink) 8%, var(--paper)) !important;
+}
+:global(html[data-theme="dark"]) .viewTabs [role="tab"][aria-selected="true"] {
+  background-color: color-mix(in srgb, var(--ink) 16%, var(--paper)) !important;
+  box-shadow: none;
+}
+/* On a phone the toolbar keeps every view in reach without scrolling: icons only, the names kept for
+ * assistive tech, the « À rattraper » badge still shown. */
+@media (max-width: 560px) {
+  .viewTabs [role="tab"] {
+    padding-inline: var(--space-3) !important;
+  }
+  .viewTabs [role="tab"] > svg + span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .count {
   display: inline-grid;

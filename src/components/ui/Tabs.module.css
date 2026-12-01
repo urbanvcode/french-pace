@@ -76,6 +76,29 @@
   min-height: calc(var(--control-row-h) - 6px);
   padding-inline: 18px;
 }
+/* With a door to a sister screen (CapsuleDoor): the capsule paints the segmented bar's surface and
+ * holds the tablist, a divider and the door; the tablist inside paints nothing of its own. */
+.doorBar {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.doorBar.row {
+  --door-size: calc(var(--control-row-h) - 6px);
+}
+.doorBar.comfortable {
+  --door-size: calc(40px - 6px);
+}
+.bar.inDoor {
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+.doorBar > .scroller {
+  min-width: 0;
+}
 /* Full ink in a segmented bar: it often sits on a page's colour wash (12.13, measured at 4.23). */
 .segmented .tab {
   color: var(--ink);
@@ -122,6 +145,28 @@
 .count {
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+}
+/* A count that asks for attention: a small round badge of the ink, readable selected or not. */
+.countBadge {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--space-5) - var(--space-1));
+  height: calc(var(--space-5) - var(--space-1));
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+/* Between two kinds of choice in one bar. */
+.divider {
+  flex-shrink: 0;
+  align-self: center;
+  width: 1px;
+  height: 1.25em;
+  margin-inline: var(--space-1);
+  background: var(--line);
 }
 /* A row too long for its place (12.10): scroll buttons either side, a fade at each cut edge. */
 .scroller {
