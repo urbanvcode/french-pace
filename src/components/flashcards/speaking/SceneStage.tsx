@@ -78,6 +78,7 @@ export default function SceneStage({
   attemptId,
   partnerName,
   partnerGender,
+  learnerSide = "you",
   onDone,
 }: {
   script: SpeakingScriptLine[];
@@ -88,16 +89,22 @@ export default function SceneStage({
   attemptId: string;
   partnerName: string;
   partnerGender: "female" | "male";
+  /** The side the learner plays; « partner » when roles are swapped. Lines keep their recorded voices. */
+  learnerSide?: SpeakingScriptLine["speakerId"];
   onDone: () => void;
 }) {
   const [moment, setMoment] = useState(0);
   const [phase, setPhase] = useState<Phase>("ready");
+  const otherSide = learnerSide === "you" ? "partner" : "you";
+  const voiceOf = (line: SpeakingScriptLine) => (line.speakerId === "you" ? "Vous" : partnerName);
   const partnerLine = script.findIndex(
-    (line) => line.turn === moment && line.speakerId === "partner",
+    (line) => line.turn === moment && line.speakerId === otherSide,
   );
   const youLine = script.findIndex(
-    (line) => line.turn === moment && line.speakerId === "you",
+    (line) => line.turn === moment && line.speakerId === learnerSide,
   );
+  // Swapped, the other person has the last word, after the final moment.
+  const closingLine = script.findIndex((line) => line.turn === turns);
   const mine = script[youLine];
   const total = answerSeconds(mine?.text || "");
   const [left, setLeft] = useState(total);
@@ -107,10 +114,10 @@ export default function SceneStage({
     const request = ++run.current;
     setMoment(index);
     const partner = script.findIndex(
-      (line) => line.turn === index && line.speakerId === "partner",
+      (line) => line.turn === index && line.speakerId === otherSide,
     );
     const own = script.find(
-      (line) => line.turn === index && line.speakerId === "you",
+      (line) => line.turn === index && line.speakerId === learnerSide,
     );
     setLeft(answerSeconds(own?.text || ""));
     if (partner >= 0) {
@@ -136,9 +143,13 @@ export default function SceneStage({
   }, []);
 
   function compare() {
-    run.current++;
+    const request = ++run.current;
     setPhase("compare");
-    if (youLine >= 0) void audio.playOne(youLine).catch(() => {});
+    void (async () => {
+      if (youLine >= 0) await audio.playOne(youLine).catch(() => {});
+      if (moment === turns - 1 && !followUps[moment] && closingLine >= 0 && request === run.current)
+        await audio.playOne(closingLine).catch(() => {});
+    })();
   }
   const followUp = followUps[moment];
   async function askFollowUp() {
@@ -146,7 +157,7 @@ export default function SceneStage({
     const request = ++run.current;
     setLeft(answerSeconds(followUp.answerFrench));
     setPhase("follow");
-    await audio.sayFree(followUp.french, "partner").catch(() => {});
+    await audio.sayFree(followUp.french, otherSide).catch(() => {});
     if (request !== run.current) return;
   }
   function go(index: number) {
@@ -173,7 +184,9 @@ export default function SceneStage({
             <span className={s.eyebrow}>Sans le texte</span>
             <h3>Jouez la scène de mémoire</h3>
             <p>
-              {partnerLine >= 0 || script.some((line) => line.speakerId === "partner")
+              {learnerSide === "partner"
+                ? `Vous jouez ${partnerName}. À chaque tour, vous voyez seulement ce que vous voulez dire : dites la réplique à voix haute, puis comparez.`
+                : partnerLine >= 0 || script.some((line) => line.speakerId === "partner")
                 ? `${partnerName} vous parle. À chaque tour, vous voyez seulement votre intention : répondez à voix haute, puis comparez avec votre réplique.`
                 : "Vous voyez seulement l’intention de chaque partie : dites-la à voix haute, puis comparez avec votre script."}
             </p>
@@ -198,7 +211,7 @@ export default function SceneStage({
                   <ConversationText
                     text={script[partnerLine].text}
                     english={script[partnerLine].english}
-                    speaker={partnerName}
+                    speaker={voiceOf(script[partnerLine])}
                     label={`${partnerName}, moment ${moment + 1}`}
                   />
                 </div>
@@ -215,7 +228,7 @@ export default function SceneStage({
                   <RecordIcon size={12} aria-hidden="true" /> À vous
                 </span>
                 <h3>
-                  <QuotedText text={mine.intent} />
+                  <QuotedText text={mine.intent || "Dites la réplique en français"} />
                 </h3>
                 <p lang="en">{mine.cue}</p>
                 <Ring
@@ -243,11 +256,13 @@ export default function SceneStage({
             {(phase === "compare" || phase === "follow" || phase === "followDone") && mine && (
               <div className={s.youRow} key={`mine-${moment}`}>
                 <div className={`${s.bubble} ${s.youBubble}`}>
-                  <span className={s.sender}>Votre réplique · {mine.intent}</span>
+                  <span className={s.sender}>
+                    {mine.intent ? `Votre réplique · ${mine.intent}` : "Votre réplique"}
+                  </span>
                   <ConversationText
                     text={mine.text}
                     english={mine.english}
-                    speaker="Vous"
+                    speaker={voiceOf(mine)}
                     label={`votre réplique, moment ${moment + 1}`}
                   />
                 </div>
@@ -267,7 +282,7 @@ export default function SceneStage({
                   <ConversationText
                     text={followUp.french}
                     english={followUp.english}
-                    speaker={partnerName}
+                    speaker={otherSide === "you" ? "Vous" : partnerName}
                     label={`relance, moment ${moment + 1}`}
                   />
                 </div>
@@ -298,8 +313,24 @@ export default function SceneStage({
                   <ConversationText
                     text={followUp.answerFrench}
                     english={followUp.answerEnglish}
-                    speaker="Vous"
+                    speaker={learnerSide === "you" ? "Vous" : partnerName}
                     label={`réponse possible, moment ${moment + 1}`}
+                  />
+                </div>
+              </div>
+            )}
+            {last && closingLine >= 0 && ((phase === "compare" && !followUp) || phase === "followDone") && (
+              <div className={s.partnerRow} key="closing">
+                <span className={s.portrait}>
+                  <ListeningAvatar small seed={`${attemptId}:partner`} gender={partnerGender} />
+                </span>
+                <div className={`${s.bubble} ${s.partnerBubble}`}>
+                  <span className={s.sender}>{partnerName} · pour finir</span>
+                  <ConversationText
+                    text={script[closingLine].text}
+                    english={script[closingLine].english}
+                    speaker={voiceOf(script[closingLine])}
+                    label={`${partnerName}, fin de la scène`}
                   />
                 </div>
               </div>

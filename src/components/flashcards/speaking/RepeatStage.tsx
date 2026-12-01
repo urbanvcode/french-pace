@@ -218,8 +218,8 @@ export default function RepeatStage({
             const isYou = item.speakerId === learnerSide;
             // Each line keeps its recorded voice, whoever plays it now.
             const voice = item.speakerId === "you" ? "Vous" : partnerName;
-            // A partner's line names no moment of its own: the English stands for the intent.
-            const intent = swapped ? "" : item.intent;
+            // Swapped without the AI adaptation, a line names no moment: the English stands for it.
+            const intent = item.intent;
             const hide = isYou && fade > 0 && !shown.includes(index);
             const waiting = audio.waiting?.line === index;
             const active = audio.active === index || line === index;
@@ -265,7 +265,7 @@ export default function RepeatStage({
                         >
                           <KeyWordsOnly
                             text={item.text}
-                            keep={swapped ? undefined : turn.keyPhrase?.french}
+                            keep={turn?.keyPhrase?.french}
                           />
                         </ConversationText>
                       ) : (

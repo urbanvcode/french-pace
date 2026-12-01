@@ -2,6 +2,13 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.1+3 — 2026-12-01 · Development
+
+- Expression orale: « Changer de rôle » now works in Apprendre and Jouer la scène too. You open the scene with the other person's first line, their replies are your usual lines, and your usual last line closes the scene. Simuler keeps the exam's role.
+- With roles swapped, you first say the other person's lines as written, with listen and translate; « Adapter avec l'IA » writes, once, three ways to say each line with a trap, the key phrase to rebuild, a delivery tip, follow-up questions, useful expressions, and « Votre rôle » and « Votre objectif » from that side. Until then the panel notes that it still shows your original role.
+- The swapped role keeps its own progress, so practising it never changes your original role's answers or stages.
+- With the premium voice chosen, lines the swap leaves without it (the AI's new ways, a variant you chose) are listed with their cost and recorded only after you confirm; everything else plays the existing recordings or the app voice.
+
 ## 2.0.1+2 — 2026-12-01 · Development
 
 - Expression orale, Répéter: « Changer de rôle » lets you play the other person. Their lines move to your side as « Vous » and yours go to them; muting your lines, the pause for your turn and the text levels follow your new side. The recordings stay as they are. Press it again to swap back; each activity remembers your choice.

@@ -12,6 +12,7 @@ export const AI_FEATURES = {
   "listening-factual-source": "Recherche d’une source pour l’écoute",
   "listening-factual-audit": "Vérification des faits de l’écoute",
   "speaking-notes": "Vérification des notes d’expression orale",
+  "speaking-swap": "Adaptation d’une activité orale à l’autre rôle",
   "voice-director": "Préparation de la voix",
   "news-voice-director": "Préparation de la voix de l’actualité",
   // Lessons

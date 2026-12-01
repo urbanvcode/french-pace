@@ -185,6 +185,32 @@ export function validateSpeakingExercise(
   }
   for (const [index, turn] of exercise.turns.entries()) {
     const where = `Moment ${index + 1}`;
+    validateSpeakingMoment(turn, where);
+    if (
+      spec.mode === "monologue" &&
+      (turn.partnerFrench || turn.partnerEnglish)
+    )
+      throw new Error(
+        "Un monologue suit un plan sans répliques du partenaire.",
+      );
+    if (
+      spec.mode === "interaction" &&
+      (!exercise.partner || !turn.partnerFrench || !turn.partnerEnglish)
+    )
+      throw new Error(
+        "Chaque échange nécessite un partenaire et sa réplique traduite.",
+      );
+  }
+  return exercise;
+}
+
+/** One moment's ways to say it and its key phrase: two natural ways and a trap, tiles that rebuild
+ * the key phrase, which is an extract of the model way. Shared with the swapped role's adaptation. */
+export function validateSpeakingMoment(
+  turn: Pick<SpeakingTurn, "options" | "keyPhrase">,
+  where: string,
+) {
+  {
     if (
       new Set(
         turn.options.map((option) => normalizeSpeakingPhrase(option.french)),
@@ -219,22 +245,7 @@ export function validateSpeakingExercise(
       throw new Error(
         `${where} : keyPhrase.french doit être un extrait de la première façon naturelle de le dire.`,
       );
-    if (
-      spec.mode === "monologue" &&
-      (turn.partnerFrench || turn.partnerEnglish)
-    )
-      throw new Error(
-        "Un monologue suit un plan sans répliques du partenaire.",
-      );
-    if (
-      spec.mode === "interaction" &&
-      (!exercise.partner || !turn.partnerFrench || !turn.partnerEnglish)
-    )
-      throw new Error(
-        "Chaque échange nécessite un partenaire et sa réplique traduite.",
-      );
   }
-  return exercise;
 }
 
 export function speakingGenerationPrompt(

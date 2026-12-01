@@ -1525,3 +1525,7 @@
   align-items: center;
   gap: 9px;
 }
+/* With roles swapped and no adaptation yet, the rail says the panel still holds the original role. */
+.swapNote {
+  margin: var(--space-2) 0 0;
+}

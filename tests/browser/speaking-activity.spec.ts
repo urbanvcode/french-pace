@@ -234,16 +234,23 @@ async function mockSpeaking(
     if (route.request().method() === "POST") {
       const body = route.request().postDataJSON();
       if (body.action === "record-lines") {
-        recordedLines = body.lines.map((line: { text: string }) => line.text);
+        // Requests add up, as the server's extras do (ten lines at most per request).
+        const lines = body.lines as { speakerId: string; text: string }[];
+        expect(lines.length).toBeLessThanOrEqual(10);
+        recordedLines = [...recordedLines, ...lines.map((line) => line.text)];
         recordedConfirmed = body.confirmedCredits;
+        const extras = (ready.audio as { extras?: unknown[] }).extras || [];
         ready.audio = {
           ...ready.audio,
-          extras: recordedLines.map((text) => ({
-            speakerId: "you",
-            text,
-            url: "/mock-speaking.wav",
-            duration: 1,
-          })),
+          extras: [
+            ...extras,
+            ...lines.map((line) => ({
+              speakerId: line.speakerId,
+              text: line.text,
+              url: "/mock-speaking.wav",
+              duration: 1,
+            })),
+          ],
         } as typeof ready.audio;
         return route.fulfill({ json: { version: ready } });
       }
@@ -1158,10 +1165,10 @@ test.describe("Répéter with roles swapped", () => {
       await page.goto(PLAYER);
       const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
       await expect(oral).toBeVisible();
-      // Only Répéter offers it for now.
+      // Simuler keeps the exam's role: no swap there.
       await page
         .getByRole("list", { name: "Étapes de l’atelier" })
-        .getByRole("button", { name: /Apprendre/ })
+        .getByRole("button", { name: /Simuler/ })
         .click();
       await expect(oral.getByRole("button", { name: "Changer de rôle" })).toHaveCount(0);
       await page
@@ -1235,4 +1242,149 @@ test("Répéter: the playback bar stays in view and the page follows the line be
   await expect(oral.getByRole("button", { name: "Pause", exact: true })).toBeInViewport();
   await page.screenshot({ path: `${shots}/repeat-follow.png` });
   await oral.getByRole("button", { name: "Pause", exact: true }).click();
+});
+
+/* The full « Changer de rôle »: Apprendre, Répéter and Jouer la scène follow the partner's side, with its
+ * own progress; lines only without AI, then « Adapter avec l'IA » writes the extras once; the lines it
+ * leaves without the premium voice are offered for recording at their cost, asked first. Simuler keeps
+ * the exam's role. */
+test.describe("the full role swap", () => {
+  const PLAYER = "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2";
+  const turns = tcfSpeakingExercise.turns;
+  const partnerLines = turns.map((turn) => turn.partnerFrench!);
+  const modelLine = (index: number) => turns[index].options[modelOptionIndex(turns[index])].french;
+  const adaptation = {
+    role: "Vous êtes Camille, à l’accueil de l’association.",
+    goal: "Renseigner la personne qui appelle sur l’atelier.",
+    activityMission: "Répondre aux questions sur l’atelier de cuisine.",
+    turns: partnerLines.map((line, index) => {
+      const key = line.split(" ").slice(0, 3);
+      return {
+        intent: `Répondre ${index + 1}`,
+        cueEnglish: "Answer the caller politely.",
+        options: [
+          { french: line, english: "As written.", fits: true, note: "Simple et direct." },
+          { french: `Alors, ${line.charAt(0).toLocaleLowerCase("fr")}${line.slice(1)}`, english: "So…", fits: true, note: "Plus familier." },
+          { french: "Je ne travaille pas ici.", english: "I don’t work here.", fits: false, note: "Vous refusez d’aider." },
+        ],
+        keyPhrase: { french: key.join(" "), english: "Key", tiles: key, distractors: ["xylophone", "zèbre"] },
+        sayIt: "Souriez en le disant.",
+        ...(index === 0
+          ? { followUp: { french: "Et c’est loin ?", english: "Is it far?", answerFrench: "Non, c’est tout près.", answerEnglish: "No, it’s close." } }
+          : {}),
+      };
+    }),
+    phraseBank: Array.from({ length: 6 }, (_, index) => ({ french: `Bienvenue ${index + 1}`, english: `Welcome ${index + 1}`, use: "Pour accueillir." })),
+  };
+
+  for (const mode of ["light", "dark"] as const)
+    test(`Apprendre, Répéter and Jouer la scène from the partner's side in ${mode}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      const mock = await mockSpeaking(page, { built: true, readyAudio: true });
+      let swapSaves: { turns: { tried: number[]; spoken: boolean }[]; stagesDone: string[] }[] = [];
+      let adaptCalls = 0;
+      await page.route("**/api/scheduled-activities/speaking-swap**", (route) => {
+        if (route.request().method() === "GET")
+          return route.fulfill({ json: { adaptation: null, progress: null } });
+        const body = route.request().postDataJSON();
+        if (body.action === "adapt") {
+          adaptCalls++;
+          return route.fulfill({ json: { adaptation } });
+        }
+        swapSaves = [...swapSaves, body.progress];
+        return route.fulfill({ json: { progress: body.progress } });
+      });
+      await theme(page, mode);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto(PLAYER);
+      const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+      const stage = (name: string) =>
+        page.getByRole("list", { name: "Étapes de l’atelier" }).getByRole("button", { name: new RegExp(name) });
+      await stage("Apprendre").click();
+      const savesBefore = mock.state().saves;
+      await oral.getByRole("button", { name: "Changer de rôle" }).click();
+
+      // Apprendre, lines only: the learner opens with Camille's first line, as written, nothing to choose.
+      await expect(oral.getByText(/vous dites ses répliques telles qu’écrites/)).toBeVisible();
+      await expect(page.getByRole("complementary", { name: "Repères de la scène" }).getByText("Vous jouez", { exact: true })).toBeVisible();
+      await expect(oral.getByRole("heading", { name: "Dites la réplique de Camille" })).toBeVisible();
+      await expect(oral.getByText(partnerLines[0], { exact: true })).toBeVisible();
+      await expect(oral.getByRole("group", { name: "Comment le dire ?" })).toHaveCount(0);
+      await oral.getByRole("button", { name: "Je l’ai dit à voix haute" }).click();
+      await expect.poll(() => swapSaves.at(-1)?.turns[0].spoken).toBe(true);
+      await oral.getByRole("button", { name: "Moment suivant", exact: true }).click();
+      // Moment 2 is led by the learner's usual first line, now Camille's.
+      await expect(oral.getByText(modelLine(0), { exact: true }).last()).toBeVisible();
+      await expect(oral.getByText(partnerLines[1], { exact: true })).toBeVisible();
+      await page.mouse.move(1300, 200);
+      await page.screenshot({ fullPage: true, path: `${shots}/swap-learn-lines-${mode}.png` });
+
+      // Jouer la scène: the learner speaks first, sees only what to say, then compares.
+      await stage("Jouer la scène").click();
+      await oral.getByRole("button", { name: "Commencer la scène" }).click();
+      await expect(oral.getByRole("heading", { name: "Dites la réplique en français" })).toBeVisible();
+      await expect(oral.getByText(turns[0].partnerEnglish!, { exact: true })).toBeVisible();
+      for (let index = 0; index < turns.length; index++) {
+        await oral.getByRole("button", { name: "Comparer maintenant" }).click();
+        await expect(oral.getByText(partnerLines[index], { exact: true })).toBeVisible();
+        if (index < turns.length - 1) {
+          await oral.getByRole("button", { name: "Moment suivant", exact: true }).click();
+          // The other side's line leads each later moment.
+          await expect(oral.getByText(modelLine(index), { exact: true })).toBeVisible();
+        }
+      }
+      // The learner's usual last line closes the scene: no moment lost or invented.
+      await expect(oral.getByText("Camille · pour finir")).toBeVisible();
+      await expect(oral.getByText(modelLine(turns.length - 1), { exact: true })).toBeVisible();
+      await oral.getByRole("button", { name: "Passer à la simulation" }).click();
+      // Simuler keeps the exam's role.
+      await expect(oral.getByRole("button", { name: "Changer de rôle" })).toHaveCount(0);
+      await expect(oral.getByText(/vous dites ses répliques/)).toHaveCount(0);
+      await expect.poll(() => swapSaves.at(-1)?.stagesDone).toContain("roleplay");
+
+      // « Adapter avec l'IA »: one call; the ways, the key phrase and the panel from Camille's side.
+      await stage("Apprendre").click();
+      await oral.getByRole("button", { name: "Adapter avec l’IA" }).click();
+      await expect(oral.getByRole("group", { name: "Comment le dire ?" })).toBeVisible();
+      await expect(oral.getByText(/vous dites ses répliques telles qu’écrites/)).toHaveCount(0);
+      expect(adaptCalls).toBe(1);
+      await expect(page.getByRole("complementary", { name: "Repères de la scène" }).getByText(adaptation.role)).toBeVisible();
+      await oral.getByRole("button", { name: "Moment précédent" }).click();
+      await oral.getByRole("button", { name: "Dire de cette façon (3)", exact: true }).click();
+      await expect(oral.getByText("Piège")).toBeVisible();
+      await oral.getByRole("button", { name: "Dire de cette façon (2)", exact: true }).click();
+      await expect(oral.getByRole("region", { name: "Retenir l’expression" })).toBeVisible();
+      await expect.poll(() => swapSaves.at(-1)?.turns[0].tried).toEqual([2, 1]);
+      // None of this touched the original role's saved progress.
+      expect(mock.state().saves).toBe(savesBefore);
+
+      // The premium voice: the swap's new lines have none yet. Asked first, at their cost.
+      await oral.getByRole("button", { name: "Voix premium pour la conversation et les choix", exact: true }).click();
+      await expect(oral.getByText(/Cette adaptation demande de nouvelles voix/)).toBeVisible();
+      const offer = oral.getByRole("button", { name: /^Les enregistrer/ });
+      const missing = [
+        ...new Set(adaptation.turns.flatMap((turn) => turn.options.slice(1).map((option) => option.french))),
+      ];
+      const credits = missing.reduce((sum, text) => sum + text.length, 0);
+      await expect(offer).toContainText(`${credits} crédits`);
+      await page.mouse.move(1300, 200);
+      await page.screenshot({ fullPage: true, path: `${shots}/swap-learn-adapted-${mode}.png` });
+      await offer.click();
+      const ask = page.getByRole("alertdialog");
+      await expect(ask).toContainText(`environ ${credits} crédits`);
+      await ask.getByRole("button", { name: "Pas maintenant" }).click();
+      expect(mock.state().recordedLines).toEqual([]);
+      await offer.click();
+      await ask.getByRole("button", { name: "Utiliser les crédits" }).click();
+      await expect(offer).toHaveCount(0);
+      expect([...mock.state().recordedLines].sort()).toEqual([...missing].sort());
+
+      // Swapping back returns to the original role and its progress.
+      await oral.getByRole("button", { name: "Changer de rôle" }).click();
+      await expect(oral.getByText(partnerLines[0], { exact: true })).toBeVisible();
+      await expect(oral.getByRole("heading", { name: turns[0].intent })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
 });

@@ -24,6 +24,7 @@ import {
 } from "@/lib/schedule/listening-content";
 import { assertLocalSettingsOrigin } from "@/lib/server/local-request-origin";
 import { activityVoiceMemory } from "@/lib/server/activity-voice-memory";
+import { savedSpeakingSwap } from "@/lib/server/speaking-swap";
 export const runtime = "nodejs";
 async function context(id: unknown) {
   const attemptId = z.string().min(1).max(100).parse(id);
@@ -190,22 +191,32 @@ export async function POST(request: Request) {
         ),
       );
     if (body.action === "record-lines") {
-      // Only the learner's own chosen lines of an oral activity.
+      // Only the learner's own chosen lines of an oral activity, or, with roles swapped, the ways
+      // the AI adaptation wrote for the partner's side, in the partner's voice.
       if (exercise.format !== "speaking")
         throw new Error("Cet enregistrement concerne les activités orales.");
       const { audioId, lines } = z
         .object({
           audioId: z.string().regex(/^[a-f0-9]{64}$/),
           lines: z
-            .array(z.object({ speakerId: z.literal("you"), text: z.string().min(1).max(600) }))
+            .array(z.object({ speakerId: z.enum(["you", "partner"]), text: z.string().min(1).max(600) }))
             .min(1)
             .max(10),
         })
         .parse(body);
-      const allowed = new Set(
-        exercise.turns.flatMap((turn) => turn.options.filter((option) => option.fits).map((option) => option.french)),
-      );
-      if (lines.some((line) => !allowed.has(line.text)))
+      const allowed = {
+        you: new Set(
+          exercise.turns.flatMap((turn) => turn.options.filter((option) => option.fits).map((option) => option.french)),
+        ),
+        partner: new Set(
+          lines.some((line) => line.speakerId === "partner")
+            ? ((await savedSpeakingSwap(attemptId)).adaptation?.turns.flatMap((turn) =>
+                turn.options.map((option) => option.french),
+              ) ?? [])
+            : [],
+        ),
+      };
+      if (lines.some((line) => !allowed[line.speakerId].has(line.text)))
         throw new Error("Seules vos façons de dire de cette activité peuvent être enregistrées.");
       // These lines are paid for: the amount shown and confirmed has to be the amount charged.
       requireChosenLinesConfirmation(lines, body.confirmedCredits);

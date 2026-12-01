@@ -28,6 +28,7 @@ import {
   type PublicSpeakingExercise,
   type SpeakingAnswer,
 } from "@/lib/schedule/speaking-content";
+import { momentReady } from "@/lib/schedule/speaking-swap";
 import ListeningAvatar from "../ListeningAvatar";
 import { practiceSpeaker } from "./useSpeakingAudio";
 import s from "./Speaking.module.css";
@@ -54,6 +55,8 @@ export default function LearnStage({
   speaking,
   locked,
   pending,
+  swapped = false,
+  closing = null,
 }: {
   exercise: PublicSpeakingExercise;
   answers: SpeakingAnswer[];
@@ -67,11 +70,26 @@ export default function LearnStage({
   speaking: boolean;
   locked: boolean;
   pending: boolean;
+  /** The learner plays the partner: lines keep their recorded voices, and a moment may hold one line
+   * as written (no ways to choose, nothing to rebuild). */
+  swapped?: boolean;
+  /** The other person's last line, after the final moment. */
+  closing?: { french: string; english: string } | null;
 }) {
+  const isReady = (item: Turn, value: SpeakingAnswer) =>
+    swapped ? momentReady(item, value) : settled(item, value);
+  // Voices follow the recording: the partner's lines in the partner's voice, whoever says them now.
+  const otherVoice = swapped ? "Vous" : partnerName;
+  const ownVoice = swapped ? partnerName : "Vous";
   const turn = exercise.turns[index];
   const answer = answers[index];
   const chosen = chosenOption(turn, answer);
-  const ready = settled(turn, answer);
+  const ready = isReady(turn, answer);
+  const linesOnly = turn.options.length === 1 && !turn.keyPhrase;
+  const ownLine = (item: Turn, value: SpeakingAnswer) =>
+    item.options.length === 1 && !item.keyPhrase
+      ? item.options[0]
+      : item.options[chosenOption(item, value) ?? -1];
   // While the key expression is rebuilt from memory, the replies stay hidden:
   // copying from them would empty the exercise.
   const keyWords = turn.keyPhrase
@@ -99,7 +117,7 @@ export default function LearnStage({
     .slice(0, index)
     .map((item, position) => ({
       item,
-      option: item.options[chosenOption(item, answers[position]) ?? -1],
+      option: ownLine(item, answers[position]),
       position,
     }));
   const visibleEarlier = showEarlier ? earlier : earlier.slice(-1);
@@ -117,7 +135,7 @@ export default function LearnStage({
         <div className={s.progressTrack}>
           <span
             style={{
-              width: `${(answers.filter((value, position) => settled(exercise.turns[position], value)).length / exercise.turns.length) * 100}%`,
+              width: `${(answers.filter((value, position) => isReady(exercise.turns[position], value)).length / exercise.turns.length) * 100}%`,
             }}
           />
         </div>
@@ -163,7 +181,7 @@ export default function LearnStage({
                       <ConversationText
                         text={item.partnerFrench}
                         english={item.partnerEnglish}
-                        speaker={partnerName}
+                        speaker={otherVoice}
                         label={`${partnerName}, moment ${position + 1}`}
                       />
                     </div>
@@ -178,7 +196,7 @@ export default function LearnStage({
                       <ConversationText
                         text={option.french}
                         english={option.english}
-                        speaker="Vous"
+                        speaker={ownVoice}
                         label={`votre réplique, moment ${position + 1}`}
                       />
                     </div>
@@ -204,7 +222,7 @@ export default function LearnStage({
               <ConversationText
                 text={turn.partnerFrench}
                 english={turn.partnerEnglish}
-                speaker={partnerName}
+                speaker={otherVoice}
                 label={`${partnerName}, moment ${index + 1}`}
               />
             </div>
@@ -217,12 +235,24 @@ export default function LearnStage({
               <RecordIcon size={12} aria-hidden="true" /> À vous · Moment {index + 1}
             </span>
             <h3>
-              <QuotedText text={turn.intent} />
+              <QuotedText text={turn.intent || `Dites la réplique de ${partnerName}`} />
             </h3>
-            <p lang="en">{turn.cueEnglish}</p>
+            {!linesOnly && <p lang="en">{turn.cueEnglish}</p>}
           </div>
 
-          {recalling ? (
+          {linesOnly ? (
+            <div className={s.youRow}>
+              <div className={`${s.bubble} ${s.youBubble}`}>
+                <span className={s.sender}>Vous</span>
+                <ConversationText
+                  text={turn.options[0].french}
+                  english={turn.options[0].english}
+                  speaker={ownVoice}
+                  label={`votre réplique, moment ${index + 1}`}
+                />
+              </div>
+            </div>
+          ) : recalling ? (
             <p className={s.waysHidden} role="status">
               <EyeOff size={14} aria-hidden="true" />
               Votre façon de le dire est masquée le temps de reconstruire
@@ -328,7 +358,7 @@ export default function LearnStage({
             />
           )}
 
-          {ready && turn.keyPhrase && (
+          {ready && (turn.keyPhrase || linesOnly) && (
             <section className={s.section} aria-label="Dites-le à voix haute">
               <div className={s.sectionHead}>
                 <div>
@@ -360,6 +390,22 @@ export default function LearnStage({
             </section>
           )}
         </div>
+        {last && ready && closing && (
+          <div className={s.partnerRow}>
+            <span className={s.portrait}>
+              <ListeningAvatar small seed={`${attemptId}:partner`} gender={partnerGender} />
+            </span>
+            <div className={`${s.bubble} ${s.partnerBubble}`}>
+              <span className={s.sender}>{partnerName} · pour finir</span>
+              <ConversationText
+                text={closing.french}
+                english={closing.english}
+                speaker={otherVoice}
+                label={`${partnerName}, fin de la scène`}
+              />
+            </div>
+          </div>
+        )}
       </div>
       <div className={s.foot}>
         <ControlButton

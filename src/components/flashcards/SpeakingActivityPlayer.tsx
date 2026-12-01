@@ -46,6 +46,13 @@ import {
   type SpeakingStage,
 } from "@/lib/schedule/speaking-content";
 import { speakingTaskSpec } from "@/lib/schedule/speaking-task";
+import {
+  canSwapRoles,
+  emptySwapProgress,
+  swappedExercise,
+  swappedScript,
+  type SpeakingSwap,
+} from "@/lib/schedule/speaking-swap";
 import type { activityAttemptView } from "@/lib/server/scheduled-activities";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import ListeningAvatar from "./ListeningAvatar";
@@ -174,8 +181,7 @@ export default function SpeakingActivityPlayer({
   const translations = useRef(new Map<string, string>());
   // « Changer de rôle »: the learner plays the partner. Remembered per activity, on this device.
   const roleKey = `frenchprep:oral-role:${attempt.id}`;
-  const canSwap =
-    !!exercise.partner && exercise.turns.every((turn) => !!turn.partnerFrench);
+  const canSwap = canSwapRoles(exercise);
   const [swapped, setSwapped] = useState(() => {
     try {
       return localStorage.getItem(roleKey) === "partner";
@@ -183,6 +189,68 @@ export default function SpeakingActivityPlayer({
       return false;
     }
   });
+  // The swapped role's own record: the AI adaptation, once made, and its progress.
+  const [adaptation, setAdaptation] = useState<SpeakingSwap | null>(null);
+  const [swapProgress, setSwapProgress] = useState<SpeakingProgress>(() =>
+    emptySwapProgress(exercise.turns.length),
+  );
+  const swapProgressRef = useRef(swapProgress);
+  const swapQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const [adapting, setAdapting] = useState(false);
+  const swapLoaded = useRef(false);
+  useEffect(() => {
+    if (!canSwap || !swapped || swapLoaded.current) return;
+    swapLoaded.current = true;
+    fetch(
+      `/api/scheduled-activities/speaking-swap?attemptId=${encodeURIComponent(attempt.id)}`,
+      { cache: "no-store" },
+    )
+      .then((response) => response.json())
+      .then((data: { adaptation?: SpeakingSwap | null; progress?: SpeakingProgress | null }) => {
+        if (data.adaptation) setAdaptation(data.adaptation);
+        if (data.progress?.turns.length === exercise.turns.length) {
+          swapProgressRef.current = data.progress;
+          setSwapProgress(data.progress);
+        }
+      })
+      .catch(() => {
+        swapLoaded.current = false;
+      });
+  }, [attempt.id, canSwap, swapped, exercise.turns.length]);
+  function saveSwap(next: SpeakingProgress) {
+    swapProgressRef.current = next;
+    setSwapProgress(next);
+    const job = swapQueue.current
+      .catch(() => {})
+      .then(() =>
+        post("/api/scheduled-activities/speaking-swap", {
+          action: "save",
+          attemptId: attempt.id,
+          progress: swapProgressRef.current,
+        }),
+      );
+    swapQueue.current = job;
+    job
+      .then(() => setError(""))
+      .catch((cause) =>
+        setError(cause instanceof Error ? cause.message : "Sauvegarde impossible."),
+      );
+  }
+  async function adapt() {
+    setAdapting(true);
+    setError("");
+    try {
+      const data = await post<{ adaptation: SpeakingSwap }>(
+        "/api/scheduled-activities/speaking-swap",
+        { action: "adapt", attemptId: attempt.id, provider },
+      );
+      setAdaptation(data.adaptation);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Adaptation impossible.");
+    } finally {
+      setAdapting(false);
+    }
+  }
   function swapRoles() {
     const next = !swapped;
     audio.stop();
@@ -220,7 +288,21 @@ export default function SpeakingActivityPlayer({
     () => speakingScript(exercise, progress),
     [exercise, progress],
   );
-  const audio = useSpeakingAudio({ title: exercise.title, script, partnerGender, learnerGender });
+  // Swapped, Apprendre, Répéter and Jouer la scène follow the partner's side; Simuler keeps the exam's role.
+  const swapStage = view === "build" || view === "repeat" || view === "roleplay";
+  const swapActive = canSwap && swapped && swapStage;
+  const swapView = useMemo(
+    () => swappedExercise(exercise, script, adaptation),
+    [exercise, script, adaptation],
+  );
+  const activeExercise = swapActive ? swapView.exercise : exercise;
+  const activeScript = useMemo(
+    () => (swapActive ? swappedScript(script, swapView.exercise, swapProgress) : script),
+    [swapActive, script, swapView, swapProgress],
+  );
+  /** The side the learner plays, and the voice their lines were recorded in. */
+  const ownSide = swapActive ? "partner" : "you";
+  const audio = useSpeakingAudio({ title: exercise.title, script: activeScript, partnerGender, learnerGender });
   const missingLearnOptions = useMemo(() => {
     const options = Array.from(
       new Set(
@@ -243,7 +325,7 @@ export default function SpeakingActivityPlayer({
   }, [voice, studioAudio, useCached]);
   const highlightPhrases = useMemo(
     () =>
-      exercise.phraseBank
+      activeExercise.phraseBank
         .map((phrase) =>
           phrase.french
             .replace(/(?:\.\.\.|…)\s*$/u, "")
@@ -251,7 +333,7 @@ export default function SpeakingActivityPlayer({
             .trim(),
         )
         .filter((phrase) => phrase.length > 2),
-    [exercise.phraseBank],
+    [activeExercise.phraseBank],
   );
   // How many places each kind marks across the whole scene, for the status
   // shown in its tab (the current moment may hold none of them).
@@ -296,13 +378,14 @@ export default function SpeakingActivityPlayer({
         seed: `${attempt.id}:you`,
       },
       {
+        // Ways of saying a moment, in the voice of the side the learner plays.
         name: practiceSpeaker,
-        gender: learnerGender,
+        gender: swapActive ? partnerGender : learnerGender,
         roleFrench: "Vous",
         seed: `${attempt.id}:you`,
       },
     ],
-    [partnerName, partnerGender, learnerGender, exercise.partner?.role, attempt.id],
+    [partnerName, partnerGender, learnerGender, exercise.partner?.role, attempt.id, swapActive],
   ) as unknown as Parameters<typeof useConversationAudio>[0];
   const live = useConversationAudio(people);
   const [clip, setClip] = useState<{
@@ -314,14 +397,30 @@ export default function SpeakingActivityPlayer({
   // choices from Apprendre. Key phrases, expressions and instructions use
   // the app voice; a newly chosen free-form reply can be recorded on request.
   // Chosen variants the generated version does not hold yet.
-  const missingVoices = audio.cached
-    ? script.filter(
-        (line) =>
-          line.speakerId === "you" &&
-          line.text !== line.modelText &&
-          !audio.cached!.extras?.some((extra) => extra.text === line.text),
-      )
-    : [];
+  // Swapped, the AI adaptation's other ways need recording too (its model way is the partner's
+  // recorded line).
+  const missingVoices = useMemo(() => {
+    if (!audio.cached) return [];
+    const has = (text: string) => !!audio.cached!.extras?.some((extra) => extra.text === text);
+    const lines = [
+      ...activeScript
+        .filter((line) => line.text !== line.modelText && !has(line.text))
+        .map((line) => ({ speakerId: line.speakerId, text: line.text })),
+      ...(swapActive && adaptation
+        ? activeExercise.turns.flatMap((turn, index) =>
+            turn.options
+              .filter(
+                (option) =>
+                  option.french !== exercise.turns[index].partnerFrench && !has(option.french),
+              )
+              .map((option) => ({ speakerId: "partner" as const, text: option.french })),
+          )
+        : []),
+    ];
+    return lines.filter(
+      (line, index) => lines.findIndex((other) => other.text === line.text) === index,
+    );
+  }, [audio.cached, activeScript, swapActive, adaptation, activeExercise, exercise.turns]);
   const missingCharacters = missingVoices.reduce(
     (sum, line) => sum + line.text.length,
     0,
@@ -341,17 +440,21 @@ export default function SpeakingActivityPlayer({
     if ("request" in spend && !(await confirm(spend.request))) return;
     setRecording(true);
     try {
-      const data = await post<{ version: { audio?: ListeningAudio } }>(
-        "/api/scheduled-activities/audio/versions",
-        {
-          action: "record-lines",
-          attemptId: attempt.id,
-          audioId: audio.cached.id,
-          lines: missingVoices.map((line) => ({ speakerId: "you", text: line.text })),
-          confirmedCredits: missingCharacters,
-        },
-      );
-      if (data.version.audio) setStudioAudio(data.version.audio);
+      // Ten lines per request; each request carries its own share of the confirmed amount.
+      for (let start = 0; start < missingVoices.length; start += 10) {
+        const lines = missingVoices.slice(start, start + 10);
+        const data = await post<{ version: { audio?: ListeningAudio } }>(
+          "/api/scheduled-activities/audio/versions",
+          {
+            action: "record-lines",
+            attemptId: attempt.id,
+            audioId: audio.cached.id,
+            lines,
+            confirmedCredits: lines.reduce((sum, line) => sum + line.text.length, 0),
+          },
+        );
+        if (data.version.audio) setStudioAudio(data.version.audio);
+      }
     } catch (cause) {
       setVoiceError(
         cause instanceof Error ? cause.message : "Enregistrement impossible.",
@@ -368,7 +471,7 @@ export default function SpeakingActivityPlayer({
       const preparedOption =
         speaker === practiceSpeaker
           ? audio.cached?.extras?.find(
-              (extra) => extra.speakerId === "you" && extra.text === text,
+              (extra) => extra.speakerId === ownSide && extra.text === text,
             )
           : undefined;
       if (preparedOption) {
@@ -380,7 +483,7 @@ export default function SpeakingActivityPlayer({
         }
         return;
       }
-      const index = script.findIndex(
+      const index = activeScript.findIndex(
         (line) =>
           line.text === text &&
           (line.text === line.modelText ||
@@ -467,7 +570,21 @@ export default function SpeakingActivityPlayer({
       ),
     }).catch(() => {});
   }
+  function answerSwap(index: number, patch: Partial<SpeakingAnswer>) {
+    saveSwap({
+      ...swapProgressRef.current,
+      turns: swapProgressRef.current.turns.map((value, position) =>
+        position === index ? { ...value, ...patch } : value,
+      ),
+    });
+  }
   function markDone(stage: SpeakingStage) {
+    if (swapActive && stage !== "simulate") {
+      const current = swapProgressRef.current;
+      if (!current.stagesDone.includes(stage))
+        saveSwap({ ...current, stagesDone: [...current.stagesDone, stage] });
+      return;
+    }
     const current = progressRef.current;
     if (!completed && !current.stagesDone.includes(stage))
       void save({
@@ -531,9 +648,11 @@ export default function SpeakingActivityPlayer({
       ? "Bilan"
       : steps.find((step) => step.id === view)?.label;
 
+  // Whoever the learner plays, the partner's avatar shows the other side speaking, in its recorded voice.
+  const otherVoice = swapActive ? "Vous" : partnerName;
   const partnerSpeaking =
-    live.audio?.speaker === partnerName ||
-    (audio.active !== null && script[audio.active]?.speakerId === "partner");
+    live.audio?.speaker === otherVoice ||
+    (audio.active !== null && activeScript[audio.active]?.speakerId !== ownSide);
   // The person in the scene, as the first row of the rail's one panel.
   const personaRow = (
     <div className={s.personaRow}>
@@ -545,7 +664,9 @@ export default function SpeakingActivityPlayer({
         )}
       </span>
       <span className={s.personaRowText}>
-        <span className={t.label}>{exercise.partner ? "Dans la scène" : "Prise de parole seule"}</span>
+        <span className={t.label}>
+          {swapActive ? "Vous jouez" : exercise.partner ? "Dans la scène" : "Prise de parole seule"}
+        </span>
         <strong className={s.personaName}>
           {exercise.partner ? partnerName : "Vous"}
           {exercise.partner && partnerSpeaking && <SoundBars />}
@@ -602,7 +723,9 @@ export default function SpeakingActivityPlayer({
             aria-describedby={!built && !completed ? "oral-steps-hint" : undefined}
           >
             {steps.map((step, index) => {
-              const done = progress.stagesDone.includes(step.id);
+              const done = (
+                swapActive && step.id !== "simulate" ? swapProgress : progress
+              ).stagesDone.includes(step.id);
               return (
                 <li key={step.id}>
                   <SurfaceButton
@@ -668,7 +791,7 @@ export default function SpeakingActivityPlayer({
                 <span>
                   <RecordIcon size={iconSize.md} aria-hidden="true" /> {stageTitle}
                 </span>
-                {canSwap && view === "repeat" && (
+                {canSwap && swapStage && (
                   <ControlButton
                     size="row"
                     className={s.swapRole}
@@ -750,7 +873,28 @@ export default function SpeakingActivityPlayer({
                 </ControlGroup>
               </div>
             </div>
-            {voice === "eleven" && missingLearnOptions.length > 0 && (
+            {swapActive && !adaptation && (
+              <div className={s.voiceGap} role="status">
+                <span>
+                  Vous jouez {partnerName} : vous dites ses répliques telles
+                  qu’écrites, sans façons de dire ni expression à reconstruire.
+                </span>
+                <ControlButton
+                  disabled={adapting}
+                  icon={
+                    adapting ? (
+                      <LoadingIcon size={iconSize.sm} className="motion-turn" />
+                    ) : (
+                      <AiIcon size={iconSize.sm} />
+                    )
+                  }
+                  onClick={() => void adapt()}
+                >
+                  {adapting ? "Adaptation…" : "Adapter avec l’IA"}
+                </ControlButton>
+              </div>
+            )}
+            {voice === "eleven" && !swapActive && missingLearnOptions.length > 0 && (
               <div className={s.voiceGap} role="status">
                 Cette version ne contient pas encore {missingLearnOptions.length} choix
                 d’« Apprendre ». Générez-en une nouvelle dans Studio audio pour
@@ -759,13 +903,23 @@ export default function SpeakingActivityPlayer({
             )}
             {voice === "eleven" && audio.cached && missingVoices.length > 0 && (
               <div className={s.voiceGap} role="status">
-                <span>
-                  {missingVoices.length === 1
-                    ? "Une de vos répliques n’a pas encore la voix premium"
-                    : `${missingVoices.length} de vos répliques n’ont pas encore la voix premium`}{" "}
-                  : vous avez choisi une autre façon de dire que le modèle
-                  enregistré.
-                </span>
+                {swapActive ? (
+                  <span>
+                    Cette adaptation demande de nouvelles voix :{" "}
+                    {missingVoices.length === 1
+                      ? "une réplique n’a pas encore la voix premium et passe"
+                      : `${missingVoices.length} répliques n’ont pas encore la voix premium et passent`}{" "}
+                    avec la voix de l’application.
+                  </span>
+                ) : (
+                  <span>
+                    {missingVoices.length === 1
+                      ? "Une de vos répliques n’a pas encore la voix premium"
+                      : `${missingVoices.length} de vos répliques n’ont pas encore la voix premium`}{" "}
+                    : vous avez choisi une autre façon de dire que le modèle
+                    enregistré.
+                  </span>
+                )}
                 <ControlButton
                   disabled={recording}
                   onClick={() => void recordMissing()}
@@ -789,7 +943,7 @@ export default function SpeakingActivityPlayer({
                 className={s.inlinePhrases}
                 aria-label="Expressions utiles"
               >
-                {exercise.phraseBank.map((phrase, index) => (
+                {activeExercise.phraseBank.map((phrase, index) => (
                   <div className={s.phrase} key={index}>
                     <ConversationText
                       className={s.phraseText}
@@ -808,15 +962,15 @@ export default function SpeakingActivityPlayer({
             )}
             {view === "build" && (
               <LearnStage
-                exercise={exercise}
-                answers={progress.turns}
+                exercise={activeExercise}
+                answers={swapActive ? swapProgress.turns : progress.turns}
                 index={moment}
                 onIndex={(index) => {
                   audio.stop();
                   live.stop();
                   setMoment(index);
                 }}
-                onAnswer={answer}
+                onAnswer={swapActive ? answerSwap : answer}
                 onDone={() => {
                   markDone("build");
                   open("repeat");
@@ -824,20 +978,22 @@ export default function SpeakingActivityPlayer({
                 attemptId={attempt.id}
                 partnerName={partnerName}
                 partnerGender={partnerGender}
-                speaking={live.audio?.speaker === partnerName}
-                locked={completed}
-                pending={saving}
+                speaking={live.audio?.speaker === otherVoice}
+                locked={swapActive ? false : completed}
+                pending={swapActive ? false : saving}
+                swapped={swapActive}
+                closing={swapActive ? swapView.closing : null}
               />
             )}
             {view === "repeat" && (
               <RepeatStage
-                exercise={exercise}
-                script={script}
+                exercise={activeExercise}
+                script={activeScript}
                 audio={audio}
                 attemptId={attempt.id}
                 partnerName={partnerName}
                 partnerGender={partnerGender}
-                swapped={canSwap && swapped}
+                swapped={swapActive}
                 onDone={() => {
                   markDone("repeat");
                   open("roleplay");
@@ -846,9 +1002,11 @@ export default function SpeakingActivityPlayer({
             )}
             {view === "roleplay" && (
               <SceneStage
-                script={script}
+                key={ownSide}
+                script={activeScript}
                 turns={exercise.turns.length}
-                followUps={exercise.turns.map((turn) => turn.followUp)}
+                followUps={activeExercise.turns.map((turn) => turn.followUp)}
+                learnerSide={ownSide}
                 audio={audio}
                 attemptId={attempt.id}
                 partnerName={partnerName}
@@ -1017,8 +1175,18 @@ export default function SpeakingActivityPlayer({
           <aside className={s.rail} aria-label="Repères de la scène">
             <SideCard
               persona={personaRow}
-              intro={<SpeakingHeadDetail exercise={exercise} level={attempt.activity.cefrLevel || "B1"} />}
-              exercise={exercise}
+              intro={
+                <>
+                  <SpeakingHeadDetail exercise={activeExercise} level={attempt.activity.cefrLevel || "B1"} />
+                  {swapActive && !adaptation && (
+                    <p className={`${t.meta} ${s.swapNote}`}>
+                      Vous jouez {partnerName}. Le rôle et l’objectif ci-dessous restent ceux
+                      d’origine tant que l’activité n’est pas adaptée avec l’IA.
+                    </p>
+                  )}
+                </>
+              }
+              exercise={activeExercise}
               tab={railTab}
               onTab={setRailTab}
               marks={marks}
