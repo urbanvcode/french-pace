@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.20+6 — 2026-12-01 · Development
+
+- README: the Planifier, streak, Activités, activity-creation and vocabulary-activity screenshots retaken after the new Planner toolbar, streak badge, Activités/Planifier shortcuts and matching rows; the Planifier image description names the new toolbar.
+
 ## 1.7.20+5 — 2026-12-01 · Development
 
 - Activités & révision: the « Activités du jour / Révision » switch ends with a door to the Planner, a divider then a round calendar mark inside the same glass capsule; the second Planner button in the activity list's bar is gone.

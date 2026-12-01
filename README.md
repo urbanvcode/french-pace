@@ -92,7 +92,7 @@ The day's first visit opens with a short welcome: your streak, today's time and 
 <details>
 <summary><strong>See the planner, the streak and the activity collection</strong></summary>
 
-![Planifier: the B1 → B2 path with today on it, validated practice, the path left and the last planned session, then today's thread and the week at a glance](docs/media/screenshots/planner.png)
+![Planifier: the B1 → B2 path with today on it, validated practice, the path left and the last planned session; one toolbar with Aujourd'hui, Semaine, Mois, Liste, À rattraper, a shortcut to Activités and the streak; then today's thread and the week at a glance](docs/media/screenshots/planner.png)
 
 ![The daily welcome over the home screen: the flame mascot, the streak's first day, the week's dots, today's planned time and yesterday's reviewed words](docs/media/screenshots/daily-welcome.png)
 
