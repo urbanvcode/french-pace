@@ -13,4 +13,11 @@ export const db =
   new PrismaClient(
     testUrl ? { datasources: { db: { url: testUrl } } } : undefined,
   );
+// The learner database runs in WAL mode, so reading (a word's hover) never waits behind a save
+// (a word card starting or finishing locked it for 7 to 9 s, 1 Dec). The mode is kept in the file;
+// this sets it again if a restored copy comes back without it. Test databases are left as they are:
+// their runner copies database files, which WAL would split in two. Server only: this file also
+// reaches client bundles, where any query throws and breaks the page.
+if (typeof window === "undefined" && !testUrl && !globalDb.prismaV4)
+  void db.$queryRawUnsafe("PRAGMA journal_mode = WAL").catch(() => {});
 if (process.env.NODE_ENV !== "production") globalDb.prismaV4 = db;

@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.20+2 — 2026-12-01 · Development
+
+- Word hover no longer freezes for several seconds while a word card added with « Ajouter » is being prepared: reading your words no longer waits for the card to be saved (the study database now uses SQLite’s WAL mode).
+
 ## 1.7.20+1 — 2026-12-01 · Development
 
 - Security: Next.js updated from 16.4.3 to 16.4.6, which ends the vulnerability warning shown when FrenchPrep starts.
