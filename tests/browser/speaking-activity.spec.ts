@@ -1142,3 +1142,97 @@ test.describe("Expression orale on the design language (12.6)", () => {
     }
   });
 });
+
+/* « Changer de rôle » in Répéter: the learner plays the partner. Sides swap, the pause and muting
+ * follow the new side, the audio stays as recorded, and the choice is remembered per activity. */
+test.describe("Répéter with roles swapped", () => {
+  const PLAYER = "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2";
+  for (const mode of ["light", "dark"] as const)
+    test(`the learner says the partner's lines in ${mode}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await mockSpeaking(page, { built: true });
+      await theme(page, mode);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto(PLAYER);
+      const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+      await expect(oral).toBeVisible();
+      // Only Répéter offers it for now.
+      await page
+        .getByRole("list", { name: "Étapes de l’atelier" })
+        .getByRole("button", { name: /Apprendre/ })
+        .click();
+      await expect(oral.getByRole("button", { name: "Changer de rôle" })).toHaveCount(0);
+      await page
+        .getByRole("list", { name: "Étapes de l’atelier" })
+        .getByRole("button", { name: /Répéter/ })
+        .click();
+      const swap = oral.getByRole("button", { name: "Changer de rôle" });
+      await expect(swap).toHaveAttribute("aria-pressed", "false");
+      const script = oral.getByLabel("Votre script");
+      const first = tcfSpeakingExercise.turns[0];
+      const firstLine = script.locator(":scope > div").nth(0);
+      const secondLine = script.locator(":scope > div").nth(1);
+      await expect(firstLine.getByText("Camille", { exact: true })).toBeVisible();
+      await swap.click();
+      await expect(swap).toHaveAttribute("aria-pressed", "true");
+      // Camille's opening line is now the learner's, on the right; the learner's usual line is Camille's.
+      await expect(firstLine.getByText("Vous", { exact: true })).toBeVisible();
+      await expect(firstLine.getByText(first.partnerFrench!, { exact: true })).toBeVisible();
+      await expect(secondLine.getByText("Camille", { exact: true })).toBeVisible();
+      await expect(oral.getByText(/vous jouez Camille/)).toBeVisible();
+      // The pause for « your » turn comes after the partner's old line, the first of the script.
+      await oral.getByRole("button", { name: "Écouter et répéter", exact: true }).click();
+      await expect(firstLine.getByText("À vous : répétez à voix haute", { exact: true })).toBeVisible({ timeout: 15_000 });
+      await oral.getByRole("button", { name: "Pause", exact: true }).click();
+      // Muting « my » lines mutes the new side: the first line waits without being spoken.
+      await oral.getByRole("button", { name: "Couper mes répliques : je les dis seul", exact: true }).click();
+      await oral.getByRole("button", { name: "Écouter et répéter", exact: true }).click();
+      await expect(firstLine.getByText("À vous : dites votre réplique", { exact: true })).toBeVisible({ timeout: 15_000 });
+      await oral.getByRole("button", { name: "Pause", exact: true }).click();
+      await oral.getByRole("button", { name: "Entendre mes répliques", exact: true }).click();
+      // Text levels hide the new side only.
+      await oral.getByRole("button", { name: "Sans texte", exact: true }).click();
+      await expect(firstLine.getByText("À vous", { exact: true })).toBeVisible();
+      await expect(secondLine.getByText(first.options[modelOptionIndex(first)].french, { exact: true })).toBeVisible();
+      await page.mouse.move(1300, 200);
+      await page.screenshot({ fullPage: true, path: `${shots}/repeat-swapped-${mode}.png` });
+      await oral.getByRole("button", { name: "Intention seule", exact: true }).click();
+      await expect(firstLine.getByText(first.partnerEnglish!, { exact: true })).toBeVisible();
+      // Remembered for this activity.
+      await page.reload();
+      await page
+        .getByRole("list", { name: "Étapes de l’atelier" })
+        .getByRole("button", { name: /Répéter/ })
+        .click();
+      await expect(oral.getByRole("button", { name: "Changer de rôle" })).toHaveAttribute("aria-pressed", "true");
+      // Pressing again swaps back.
+      await oral.getByRole("button", { name: "Changer de rôle" }).click();
+      await expect(firstLine.getByText("Camille", { exact: true })).toBeVisible();
+      await expect(oral.getByText(/vous jouez Camille/)).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+});
+
+test("Répéter: the playback bar stays in view and the page follows the line being played", async ({ page }) => {
+  test.setTimeout(90_000);
+  await mockSpeaking(page, { built: true });
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.goto("/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2");
+  const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+  const play = oral.getByRole("button", { name: "Écouter et répéter", exact: true });
+  await expect(play).toBeVisible();
+  const lines = oral.getByLabel("Votre script").locator(":scope > div");
+  // Muted, so each of « my » lines is a timed wait the test can see move down the script.
+  await oral.getByRole("button", { name: "Couper mes répliques : je les dis seul", exact: true }).click();
+  await play.click();
+  const last = (await lines.count()) - 1;
+  await expect(lines.nth(last).getByText("À vous : dites votre réplique", { exact: true })).toBeVisible({ timeout: 60_000 });
+  // The page scrolled down with it: the line is on screen, and the bar is still at hand.
+  await expect(lines.nth(last)).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY || document.scrollingElement!.scrollTop)).toBeGreaterThan(0);
+  await expect(oral.getByRole("button", { name: "Pause", exact: true })).toBeInViewport();
+  await page.screenshot({ path: `${shots}/repeat-follow.png` });
+  await oral.getByRole("button", { name: "Pause", exact: true }).click();
+});

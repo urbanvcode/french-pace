@@ -15,6 +15,7 @@ import {
   DurationIcon,
   CopyIcon,
   RecordIcon,
+  SwapRoleIcon,
 } from "@/components/ui/icons";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -171,6 +172,27 @@ export default function SpeakingActivityPlayer({
     } catch {}
   }
   const translations = useRef(new Map<string, string>());
+  // « Changer de rôle »: the learner plays the partner. Remembered per activity, on this device.
+  const roleKey = `frenchprep:oral-role:${attempt.id}`;
+  const canSwap =
+    !!exercise.partner && exercise.turns.every((turn) => !!turn.partnerFrench);
+  const [swapped, setSwapped] = useState(() => {
+    try {
+      return localStorage.getItem(roleKey) === "partner";
+    } catch {
+      return false;
+    }
+  });
+  function swapRoles() {
+    const next = !swapped;
+    audio.stop();
+    live.stop();
+    setSwapped(next);
+    try {
+      if (next) localStorage.setItem(roleKey, "partner");
+      else localStorage.removeItem(roleKey);
+    } catch {}
+  }
 
   const settledAt = (index: number, value = progress) => {
     const turn = exercise.turns[index];
@@ -642,8 +664,26 @@ export default function SpeakingActivityPlayer({
         <div className={s.workspace}>
           <Surface material="panel" padding="none" className={s.card}>
             <div className={s.cardHead}>
-              <span>
-                <RecordIcon size={iconSize.md} aria-hidden="true" /> {stageTitle}
+              <span className={s.headTitle}>
+                <span>
+                  <RecordIcon size={iconSize.md} aria-hidden="true" /> {stageTitle}
+                </span>
+                {canSwap && view === "repeat" && (
+                  <ControlButton
+                    size="row"
+                    className={s.swapRole}
+                    icon={<SwapRoleIcon size={iconSize.sm} />}
+                    aria-pressed={swapped}
+                    tooltip={
+                      swapped
+                        ? "Reprendre votre rôle"
+                        : `Jouer ${partnerName} : vous dites ses répliques`
+                    }
+                    onClick={swapRoles}
+                  >
+                    Changer de rôle
+                  </ControlButton>
+                )}
               </span>
               <div className={s.headTools}>
                 <small role="status">
@@ -797,6 +837,7 @@ export default function SpeakingActivityPlayer({
                 attemptId={attempt.id}
                 partnerName={partnerName}
                 partnerGender={partnerGender}
+                swapped={canSwap && swapped}
                 onDone={() => {
                   markDone("repeat");
                   open("roleplay");

@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.1+2 — 2026-12-01 · Development
+
+- Expression orale, Répéter: « Changer de rôle » lets you play the other person. Their lines move to your side as « Vous » and yours go to them; muting your lines, the pause for your turn and the text levels follow your new side. The recordings stay as they are. Press it again to swap back; each activity remembers your choice.
+- Répéter: while the dialogue plays, the page scrolls with the line being said or waiting for you, and the playback bar stays at the top of the screen as you scroll.
+
 ## 2.0.1+1 — 2026-12-01 · Development
 
 - Premium voices: the automatic pick takes a voice you haven’t heard lately first, then the one heard longest ago, so your ear keeps meeting new voices instead of a few familiar ones.

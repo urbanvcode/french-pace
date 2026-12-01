@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   AlignLeft,
   Highlighter,
@@ -68,6 +68,7 @@ export default function RepeatStage({
   attemptId,
   partnerName,
   partnerGender,
+  swapped = false,
   onDone,
 }: {
   exercise: PublicSpeakingExercise;
@@ -76,8 +77,11 @@ export default function RepeatStage({
   attemptId: string;
   partnerName: string;
   partnerGender: "female" | "male";
+  /** The learner plays the partner: their lines move to the right as « Vous ». The audio stays as recorded. */
+  swapped?: boolean;
   onDone: () => void;
 }) {
+  const learnerSide = swapped ? "partner" : "you";
   const [line, setLine] = useState(0);
   const [fade, setFade] = useState(0);
   const [gap, setGap] = useState(1.4);
@@ -85,12 +89,28 @@ export default function RepeatStage({
   const [shown, setShown] = useState<number[]>([]);
   const [finished, setFinished] = useState(false);
   const running = audio.playing;
+  // While it plays, the page follows the line being said or waited for.
+  const scriptRef = useRef<HTMLDivElement>(null);
+  const following = running ? (audio.waiting?.line ?? audio.active) : null;
+  useEffect(() => {
+    if (following === null) return;
+    const row = scriptRef.current?.children[following];
+    if (!(row instanceof HTMLElement)) return;
+    const box = row.getBoundingClientRect();
+    // Lines already comfortably in view stay put, so the page doesn't twitch.
+    if (box.top >= window.innerHeight * 0.2 && box.bottom <= window.innerHeight * 0.8) return;
+    row.scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [following]);
 
   async function start(from = line) {
     const reached = await audio.run(from, script.length - 1, {
       gap,
       onLine: setLine,
       muteMine,
+      learnerSide,
     });
     if (reached) {
       setLine(0);
@@ -187,14 +207,19 @@ export default function RepeatStage({
         <small className={s.status}>
           {fadeLevels[fade].label} · {audio.speed < 1 ? "0,75×" : "1×"} · pause{" "}
           {gap > 1.4 ? "longue" : "courte"}
-          {muteMine ? " · vos répliques à dire seul" : ""}. Touchez une
+          {muteMine ? " · vos répliques à dire seul" : ""}
+          {swapped ? ` · vous jouez ${partnerName}` : ""}. Touchez une
           réplique pour reprendre à partir d’elle.
         </small>
 
-        <div className={s.script} aria-label="Votre script">
+        <div ref={scriptRef} className={s.script} aria-label="Votre script">
           {script.map((item, index) => {
             const turn = exercise.turns[item.turn];
-            const isYou = item.speakerId === "you";
+            const isYou = item.speakerId === learnerSide;
+            // Each line keeps its recorded voice, whoever plays it now.
+            const voice = item.speakerId === "you" ? "Vous" : partnerName;
+            // A partner's line names no moment of its own: the English stands for the intent.
+            const intent = swapped ? "" : item.intent;
             const hide = isYou && fade > 0 && !shown.includes(index);
             const waiting = audio.waiting?.line === index;
             const active = audio.active === index || line === index;
@@ -219,7 +244,7 @@ export default function RepeatStage({
                   <div className={s.youRow}>
                     <div className={`${s.bubble} ${s.youBubble}`}>
                       <span className={s.sender}>
-                        {hide && fade === 3 ? "Vous" : `Vous · ${item.intent}`}
+                        {(hide && fade === 3) || !intent ? "Vous" : `Vous · ${intent}`}
                       </span>
                       {hide && fade === 3 ? (
                         <div className={s.cueOnly}>
@@ -228,26 +253,26 @@ export default function RepeatStage({
                         </div>
                       ) : hide && fade === 2 ? (
                         <div className={s.cueOnly}>
-                          <strong>{item.intent}</strong>
+                          <strong>{intent || "À vous"}</strong>
                           <span lang="en">{item.cue}</span>
                         </div>
                       ) : hide ? (
                         <ConversationText
                           text={item.text}
                           english={item.english}
-                          speaker="Vous"
+                          speaker={voice}
                           label={`votre ligne ${index + 1}`}
                         >
                           <KeyWordsOnly
                             text={item.text}
-                            keep={turn.keyPhrase?.french}
+                            keep={swapped ? undefined : turn.keyPhrase?.french}
                           />
                         </ConversationText>
                       ) : (
                         <ConversationText
                           text={item.text}
                           english={item.english}
-                          speaker="Vous"
+                          speaker={voice}
                           label={`votre ligne ${index + 1}`}
                         />
                       )}
@@ -298,7 +323,7 @@ export default function RepeatStage({
                       <ConversationText
                         text={item.text}
                         english={item.english}
-                        speaker={partnerName}
+                        speaker={voice}
                         label={`${partnerName}, ligne ${index + 1}`}
                       />
                     </div>

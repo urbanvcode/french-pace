@@ -337,6 +337,9 @@ export function useSpeakingAudio({
       onLine?: (index: number) => void;
       /** Only the partner speaks; the learner says their own lines unprompted. */
       muteMine?: boolean;
+      /** The side the learner plays: « you » as written, « partner » when roles are swapped.
+       * The voices stay as recorded; only the pauses and muting follow the learner. */
+      learnerSide?: SpeakingScriptLine["speakerId"];
     },
   ) {
     stop();
@@ -344,7 +347,7 @@ export function useSpeakingAudio({
     for (let index = from; index <= to; index++) {
       if (request !== sequence.current) return false;
       options.onLine?.(index);
-      const mine = script[index].speakerId === "you";
+      const mine = script[index].speakerId === (options.learnerSide ?? "you");
       if (mine && options.muteMine) {
         // No model to measure: time it from the length of the line.
         const words = script[index].text.split(/\s+/u).filter(Boolean).length;

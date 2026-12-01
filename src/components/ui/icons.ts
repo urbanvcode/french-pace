@@ -190,6 +190,7 @@ import {
   IdCard,
   Equal,
   ArrowLeftRight,
+  ArrowRightLeft,
   Star,
   ThumbsUp,
   ThumbsDown,
@@ -675,6 +676,8 @@ export const WordCardIcon = IdCard;
 /** A word's relations on its card: words of close meaning, of opposite meaning. */
 export const SynonymIcon = Equal;
 export const AntonymIcon = ArrowLeftRight;
+/** Swap sides in a dialogue: the learner plays the other person. */
+export const SwapRoleIcon = ArrowRightLeft;
 /* The lesson creator (12.1): what each choice is. */
 /** Français général, the course with no exam format. */
 export const GeneralCourseIcon = Globe2;

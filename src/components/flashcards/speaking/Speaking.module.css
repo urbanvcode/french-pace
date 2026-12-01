@@ -120,7 +120,8 @@
 .card.card {
   min-width: 0;
   border-radius: var(--r-xl);
-  overflow: hidden;
+  /* Clip, not hidden: hidden would make the card a scroll box and stop Répéter's bar from sticking. */
+  overflow: clip;
 }
 .cardHead {
   display: flex;
@@ -586,11 +587,19 @@
 }
 
 /* Selected pills stay charcoal in both themes, over legacy pressed rules. */
-.oral button[aria-pressed="true"]:not([aria-label]):not(.check),
-.oral button[aria-pressed="true"]:not([aria-label]):not(.check):hover {
+.oral button[aria-pressed="true"]:not([aria-label]):not(.check):not(.swapRole),
+.oral button[aria-pressed="true"]:not([aria-label]):not(.check):not(.swapRole):hover {
   background: var(--ink) !important;
   border-color: transparent !important;
   color: var(--paper) !important;
+}
+/* « Changer de rôle » on: still a white pill, with an edge and icon in the speaking colour (no charcoal). */
+.oral.oral .swapRole[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--skill-speaking) 45%, var(--line));
+  box-shadow: var(--shadow-control);
+}
+.oral.oral .swapRole svg {
+  color: var(--skill-speaking);
 }
 
 /* Repeat: one bar of icon controls; only play is dark. */
@@ -599,6 +608,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  /* The playback capsules stay at hand while the script scrolls under them. */
+  position: sticky;
+  top: var(--space-3);
+  z-index: 2;
 }
 /* The play button keeps the capsule's icon size, so the bar's capsules share one height (12.6). */
 .oral.oral .repeatBar .playButton.playButton {
@@ -1502,4 +1515,13 @@
   .sectionChevron {
     transition: none;
   }
+}
+/* The stage's name, and beside it « Changer de rôle » where the stage offers it. */
+.cardHead > .headTitle {
+  gap: 16px;
+}
+.headTitle > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
 }
