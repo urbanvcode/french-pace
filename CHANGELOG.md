@@ -2,23 +2,33 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.1+3 — 2026-12-01 · Development
+## 2.0.1 — 2026-12-01
 
-- Expression orale: « Changer de rôle » now works in Apprendre and Jouer la scène too. You open the scene with the other person's first line, their replies are your usual lines, and your usual last line closes the scene. Simuler keeps the exam's role.
-- With roles swapped, you first say the other person's lines as written, with listen and translate; « Adapter avec l'IA » writes, once, three ways to say each line with a trap, the key phrase to rebuild, a delivery tip, follow-up questions, useful expressions, and « Votre rôle » and « Votre objectif » from that side. Until then the panel notes that it still shows your original role.
-- The swapped role keeps its own progress, so practising it never changes your original role's answers or stages.
-- With the premium voice chosen, lines the swap leaves without it (the AI's new ways, a variant you chose) are listed with their cost and recorded only after you confirm; everything else plays the existing recordings or the app voice.
+Speaking activities can now be played from the other side, and premium voices vary more from day to day.
 
-## 2.0.1+2 — 2026-12-01 · Development
+### Expression orale: « Changer de rôle »
 
-- Expression orale, Répéter: « Changer de rôle » lets you play the other person. Their lines move to your side as « Vous » and yours go to them; muting your lines, the pause for your turn and the text levels follow your new side. The recordings stay as they are. Press it again to swap back; each activity remembers your choice.
-- Répéter: while the dialogue plays, the page scrolls with the line being said or waiting for you, and the playback bar stays at the top of the screen as you scroll.
+- In Apprendre, Répéter and Jouer la scène, « Changer de rôle » lets you play the other person, which is what TCF Tâche 2 and TEF Section A test when you ask the questions. You open the scene with their first line, their replies are your usual lines, and your usual last line closes the scene. Simuler keeps the exam's role. Press it again to swap back; each activity remembers your choice.
+- In Répéter, the lines change sides: muting your lines, the pause for your turn and the text levels follow your new side, and the recordings stay as they are.
+- With roles swapped, you first say the other person's lines as written, with listen and translate. « Adapter avec l'IA » writes, once, three ways to say each line with a trap, the key phrase to rebuild, a delivery tip, follow-up questions, useful expressions, and « Votre rôle » and « Votre objectif » from that side.
+- The swapped role keeps its own progress, so practising it never changes your original answers or stages.
+- With the premium voice chosen, lines the swap leaves without it are listed with their cost and recorded only after you confirm.
 
-## 2.0.1+1 — 2026-12-01 · Development
+### Répéter
 
-- Premium voices: the automatic pick takes a voice you haven’t heard lately first, then the one heard longest ago, so your ear keeps meeting new voices instead of a few familiar ones.
-- The same character keeps one voice: in a new recording of the same activity, in its « Nouvelle pratique », and in the day’s other activities. A voice you pick yourself always wins.
-- Lessons given a premium voice also skip the voices heard lately.
+- While the dialogue plays, the page scrolls with the line being said or waiting for you, and the playback bar stays at the top of the screen as you scroll.
+
+### Premium voices
+
+- The automatic pick takes a voice you haven't heard lately first, then the one heard longest ago, so your ear keeps meeting new voices; lessons given a premium voice do the same.
+- The same character keeps one voice: in a new recording of the same activity, in its « Nouvelle pratique », and in the day's other activities. A voice you pick yourself always wins.
+
+<details>
+<summary>Detailed development notes</summary>
+
+The dated notes of the 2.0.1 development builds (2.0.1+1 to 2.0.1+3) are in the [2.0 development history](docs/development-history/2.0.md).
+
+</details>
 
 ## 2.0.0 — 2026-12-01
 
