@@ -2,6 +2,10 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 1.7.20+1 — 2026-12-01 · Development
+
+- Security: Next.js updated from 16.4.3 to 16.4.6, which ends the vulnerability warning shown when FrenchPrep starts.
+
 ## 1.7.19+3 — 2026-11-30 · Development
 
 - Streak: a day counts when « Objectif du jour » is met or 20 minutes of any French are done, Français libre included; rest days never break it, and a joker earned every 7 days (2 at most) saves a missed day.

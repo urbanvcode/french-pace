@@ -1,6 +1,6 @@
 {
   "name": "frenchprep",
-  "version": "1.7.19+3",
+  "version": "1.7.20+1",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -29,7 +29,7 @@
     "cheerio": "^1.1.2",
     "lottie-web": "^5.13.0",
     "lucide-react": "1.47.0",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "node-lefff": "^0.3.1",
     "openai": "latest",
     "react": "^19.2.0",
