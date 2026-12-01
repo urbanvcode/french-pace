@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useGlide } from "@/lib/use-glide";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import { UnlinkIcon } from "@/components/ui/icons";
@@ -61,6 +61,13 @@ export default function MatchQuestion({ question, answer, setAnswer, locked, rev
   const shown = [...placed.filter((right): right is string => right !== undefined), ...free];
   const words = useRef<HTMLDivElement>(null);
   useGlide(words, "[data-word]", shown.join("|"));
+  // How many rows the two columns share (the stylesheet lays them out); set here, not inline,
+  // since renderers carry no inline style.
+  const columns = useRef<HTMLDivElement>(null);
+  const rows = Math.max(lefts.length, rights.length);
+  useLayoutEffect(() => {
+    columns.current?.style.setProperty("--match-rows", String(rows));
+  }, [rows]);
 
   return (
     <div className={s.question} data-format="match">
@@ -68,7 +75,7 @@ export default function MatchQuestion({ question, answer, setAnswer, locked, rev
       <div className={s.progressNote} aria-live="polite">
         {locked ? "Vos associations" : "Choisissez un indice, puis son mot."} · {paired} sur {lefts.length}
       </div>
-      <div className={s.matchColumns} style={{ "--match-rows": Math.max(lefts.length, rights.length) } as CSSProperties}>
+      <div className={s.matchColumns} ref={columns}>
         <div role="group" aria-label="Les indices" className={s.matchColumn}>
           <div className={s.columnHeading}>Les indices</div>
           {lefts.map((left, index) => {
