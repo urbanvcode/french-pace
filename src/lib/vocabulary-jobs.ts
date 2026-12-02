@@ -440,7 +440,7 @@ export async function advanceCardJob(
       if (entry.state === "pending" && entry.word && !prompt) {
         let valid = false;
         try {
-          validateCore(entry.word);
+          entry.word = validateCore(entry.word);
           valid = true;
         } catch {}
         if (!valid) {
@@ -624,6 +624,7 @@ export async function advanceCardJob(
                 entry.revision!,
               );
             entry.state = "done";
+            delete entry.error;
             meta.cursor++;
           }
         }

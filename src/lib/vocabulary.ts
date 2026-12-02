@@ -142,8 +142,22 @@ export function sanitizeWordInput(raw: any): any {
     };
     const canonical = aliases[label] || label;
     const allowed = ["nominalisation", "adjectif_derive", "adverbe_derive", "forme_feminine", "forme_masculine", "related"];
+    // A family card takes one headword. Generated relations sometimes group
+    // two fully spelled gender forms, such as « qualitatif, qualitative ».
+    const pair =
+      (entry.partOfSpeech === "nom" || entry.partOfSpeech === "adjectif") &&
+      typeof entry.form === "string"
+        ? entry.form.trim().match(/^([\p{L}\p{M}’'-]+)\s*[/,]\s*([\p{L}\p{M}’'-]+)$/u)
+        : null;
+    const note = typeof entry.note === "string" ? entry.note.trim() : "";
+    const noteWithVariant = pair && [note, `Variante : ${pair[2]}.`].filter(Boolean).join(" ");
     // Unknown derivation labels must not block an otherwise valid whole entry.
-    return { ...entry, relationType: allowed.includes(canonical) ? canonical : "related" };
+    return {
+      ...entry,
+      form: pair?.[1] ?? entry.form,
+      ...(noteWithVariant && noteWithVariant.length <= 200 ? { note: noteWithVariant } : {}),
+      relationType: allowed.includes(canonical) ? canonical : "related",
+    };
   });
   if (!Array.isArray(w.inflections)) w.inflections = [];
 

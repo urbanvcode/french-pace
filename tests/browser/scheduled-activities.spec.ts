@@ -1724,11 +1724,11 @@ test("all five vocabulary formats open by clicking, and their answers reach the 
 });
 test("a vocabulary story sits beside its questions in its own Le récit block, without opening the brief", async ({ page }) => {
   await setup(page);
-  const vocabulary = { ...activity, skill: "vocabulary", id: "story-vocabulary", grammarTopicId: undefined, focusItems: ["un bail", "un loyer"] };
+  const vocabulary = { ...activity, skill: "vocabulary", id: "story-vocabulary", grammarTopicId: undefined, focusItems: ["un bail", "un loyer", "les horaires"] };
   const storyExercise = {
     ...exercise,
     instructions: "Lisez le récit, puis répondez aux questions.",
-    story: { title: "Un jour de déménagement compliqué", text: "Quand j’ai quitté mon T2 de Dijon pour Besançon, j’avais signé le bail du nouvel appartement en mars et donné mon préavis. Le loyer était de 690 euros, et 75 euros de charges couvraient l’eau et l’entretien des parties communes. La semaine précédente, j’avais préparé les cartons et réservé le camion pour samedi, de 8 h à 15 h. Mais la rue était fermée pour le marché : le camion s’est arrêté à 200 mètres et, à 15 h, il restait deux meubles. J’ai appelé pour décaler l’état des lieux de trente minutes ; si je recommençais, je vérifierais le calendrier du quartier avant de choisir le jour." },
+    story: { title: "Un jour de déménagement compliqué", text: "Quand j’ai quitté mon T2 de Dijon pour Besançon, j’avais signé le bail du nouvel appartement en mars et donné mon préavis. Le loyer était de 690 euros, et 75 euros de charges couvraient l’eau et l’entretien des parties communes. La semaine précédente, j’avais préparé les cartons et réservé le camion pour samedi, de 8 h à 15 h. Mais le marché imposait des horaires fixes : le camion s’est arrêté à 200 mètres et, à 15 h, il restait deux meubles. J’ai appelé pour décaler l’état des lieux de trente minutes ; si je recommençais, je vérifierais le calendrier du quartier avant de choisir le jour." },
     questions: [0, 1, 2].map((i) => ({ id: `s${i}`, question: `Question sur le récit (${i + 1}) ?`, practiceFormat: "choice", responseType: "choice", options: ["le bail", "le loyer", "les charges", "la caution"] })),
   };
   await page.route("**/api/scheduled-activities**", (route) => route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: null, history: [], attempt: { ...attempt(), activityId: vocabulary.id, activity: vocabulary, exercise: storyExercise } } }));
@@ -1742,6 +1742,7 @@ test("a vocabulary story sits beside its questions in its own Le récit block, w
   await expect(story.locator("p")).toHaveCount(3);
   // The word is marked in the story and listed under « Mots du jour ».
   await expect(story.locator(".word-highlight", { hasText: /^bail$/ }).first()).toBeVisible();
+  await expect(story.locator("p .word-highlight", { hasText: /^horaires$/ })).toBeVisible();
   // Icon-only actions, named for assistive technology.
   await expect(story.getByRole("button", { name: "Écouter le récit" })).toHaveText("");
   await expect(story.getByRole("button", { name: "Masquer le récit" })).toHaveText("");

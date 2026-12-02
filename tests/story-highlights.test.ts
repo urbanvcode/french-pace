@@ -4,6 +4,8 @@ import { storyHighlightForms } from "../src/lib/story-highlights";
 
 test("a noun is found with or without its article, never as a verb", () => {
   assert.deepEqual(storyHighlightForms("un salaire"), ["un salaire", "salaire"]);
+  assert.deepEqual(storyHighlightForms("les horaires"), ["les horaires", "horaires"]);
+  assert.deepEqual(storyHighlightForms("une expérience"), ["une expérience", "expérience"]);
   assert.ok(!storyHighlightForms("le dîner").includes("dîné"));
 });
 

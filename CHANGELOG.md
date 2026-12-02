@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.2+2 — 2026-12-02 · Development
+
+- Vocabulary stories highlight words such as *horaires* when the story uses a different article from the “Mots du jour” list.
+
+## 2.0.2+1 — 2026-12-02 · Development
+
+- Vocabulary series can resume when a family entry groups forms such as « recruteur / recruteuse » or « qualitatif, qualitative ». The generator requests a single headword and reuses the cards already prepared.
+
 ## 2.0.1 — 2026-12-01
 
 Speaking activities can now be played from the other side, and premium voices vary more from day to day.

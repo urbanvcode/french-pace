@@ -1,3 +1,5 @@
+import { lexicalKey, withoutArticle } from "./lexical-match";
+
 /**
  * The phrases a story highlights for the day's words (1.7.20+3). The word as given (« se former »),
  * the word without its article or reflexive pronoun (« un salaire » → « salaire »), and for a verb
@@ -5,8 +7,7 @@
  * and « forme » are found too. Nouns keep their article-free form only, so « le dîner » never
  * looks like a verb. Irregular verbs keep the forms above; a wrong guess only adds a quiet highlight.
  */
-const ARTICLE = /^(?:un|une|des|le|la|les|l’|l')\s*/iu;
-const REFLEXIVE = /^(?:se|s’|s')\s*/iu;
+const REFLEXIVE = /^(?:se\s+|s')/u;
 
 const ER_ENDINGS = [
   "e", "es", "ent", "ons", "ez", "é", "ée", "és", "ées", "ais", "ait", "aient", "ions", "iez",
@@ -19,10 +20,11 @@ const IR_ENDINGS = [
 ];
 
 export function storyHighlightForms(word: string): string[] {
-  const phrase = word.normalize("NFC").trim().toLocaleLowerCase("fr");
+  const phrase = lexicalKey(word);
   if (!phrase) return [];
-  const noun = ARTICLE.test(phrase);
-  const bare = phrase.replace(ARTICLE, "").replace(REFLEXIVE, "").trim();
+  const articleFree = withoutArticle(phrase);
+  const noun = articleFree !== phrase;
+  const bare = articleFree.replace(REFLEXIVE, "");
   const forms = new Set([phrase, bare]);
   if (!noun && !/\s/.test(bare) && bare.length > 4) {
     if (bare.endsWith("er")) for (const ending of ER_ENDINGS) forms.add(bare.slice(0, -2) + ending);

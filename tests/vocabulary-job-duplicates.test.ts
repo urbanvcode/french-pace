@@ -6,6 +6,37 @@ import { card } from "./fixtures/vocabulary-card";
 
 const isolated = !!process.env.FRENCHPREP_TEST_DATABASE_URL;
 
+test("a paused series resumes with one headword per family card", { skip: !isolated }, async () => {
+  const job = await createCardJob("series", "gemini", [card("horaire"), {
+    ...card("recruter", "verbe"),
+    wordFamilyRelations: [
+      { form: "recruteur / recruteuse", partOfSpeech: "nom", relationType: "related", note: "" },
+      { form: "qualitatif, qualitative", partOfSpeech: "adjectif", relationType: "related", note: "" },
+    ],
+  }]);
+  try {
+    const first = await advanceCardJob(job.id, "gemini", undefined, async () => {
+      throw new Error("The first card is already complete");
+    });
+    assert.equal(first.completed, 1);
+
+    const resumed = await advanceCardJob(job.id, "gemini", undefined, async (_provider, prompt) => {
+      assert.ok(prompt.includes('"form":"recruteur"'));
+      assert.ok(prompt.includes('"form":"qualitatif"'));
+      assert.ok(!prompt.includes("recruteur / recruteuse"));
+      assert.ok(!prompt.includes("qualitatif, qualitative"));
+      return JSON.stringify({ words: [card("un recruteur"), card("qualitatif", "adjectif")] });
+    });
+    assert.equal(resumed.ready, true);
+    assert.equal(resumed.completed, 2);
+    assert.deepEqual(resumed.words?.[0], first.words?.[0]);
+    assert.deepEqual(resumed.words?.[1]?.familyPreviews.map((preview) => preview.french), ["recruteur", "qualitatif"]);
+    assert.match(resumed.words?.[1]?.wordFamilyRelations[0].note ?? "", /recruteuse/);
+  } finally {
+    await db.practiceSession.delete({ where: { id: job.id } });
+  }
+});
+
 test(
   "duplicate roots are replaced without discarding the valid words",
   { skip: !isolated },
