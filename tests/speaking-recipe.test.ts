@@ -9,6 +9,7 @@ import type { CompletionRequest, GenerationProvider } from "../src/lib/generatio
 import {
   lengthRules,
   lineLengthDefects,
+  pressuresFor,
   longestSharedRun,
   speakingInputOf,
   speakingPlanOf,
@@ -560,4 +561,31 @@ test("a developed moment ships its labelled steps and a second expression; a bad
   assert.equal(exercise.turns[0].keyPhrase2, undefined, "a second expression overlapping the first is left out");
   const script = speakingScript(exercise);
   assert.deepEqual(script[1].chunks, steps(2).map((part) => part.french));
+});
+
+test("a long task ships an interruption with its way back, push-backs and a request to explain", async (t) => {
+  const pressures = [
+    { turnId: "t2", kind: "interrupt", french: "Pardon, vous parliez du calme : c’est-à-dire ?", english: "Sorry, you mentioned quiet: meaning?", answerFrench: "Je veux dire moins de bruit.", answerEnglish: "I mean less noise.", recoveryFrench: "Pour revenir à ce que je disais, le télétravail aide.", recoveryEnglish: "To get back to my point, remote work helps." },
+    { turnId: "t3", kind: "pushback", french: "Mais le télétravail isole les gens, non ?", english: "But remote work isolates people, doesn’t it?", answerFrench: "C’est vrai qu’on se voit moins, mais un jour commun suffit.", answerEnglish: "True, we see each other less, but one shared day is enough.", recoveryFrench: "", recoveryEnglish: "" },
+    { turnId: "t4", kind: "clarify", french: "Qu’entendez-vous par « dossiers calmes » ?", english: "What do you mean by quiet files?", answerFrench: "Autrement dit, des tâches qui demandent de la concentration.", answerEnglish: "In other words, tasks that need focus.", recoveryFrench: "", recoveryEnglish: "" },
+    { turnId: "t7", kind: "interrupt", french: "Une seconde : et vous ?", english: "One second: and you?", answerFrench: "Moi, je préfère deux jours.", answerEnglish: "I prefer two days.", recoveryFrench: "Je reviens à ma conclusion.", recoveryEnglish: "Back to my conclusion." },
+  ];
+  const { provider } = fakeProvider(monologue, 7, { turns: () => ({ turns: turns(monologue, 7), followUps: pressures }) });
+  const { exercise } = await shipped(await runJob(t, provider, monologue));
+  const kinds = exercise.turns.map((turn) => turn.followUp?.kind ?? null);
+  assert.deepEqual(kinds, [null, "interrupt", "pushback", "clarify", null, null, "question"], "an interruption on the last moment becomes a question");
+  assert.equal(exercise.turns[1].followUp?.recoveryFrench, "Pour revenir à ce que je disais, le télétravail aide.");
+  assert.equal(exercise.turns[2].followUp?.recoveryFrench, undefined, "an empty recovery line is left out");
+  assert.equal(exercise.turns[6].followUp?.recoveryFrench, undefined);
+});
+
+test("a short task never interrupts and keeps three pressures; a long one interrupts once, one pressure per moment", () => {
+  const turnsOf = (count: number) => Array.from({ length: count }, (_, at) => ({ id: `t${at + 1}` }));
+  const line = (turnId: string, kind: "question" | "interrupt" | "pushback" | "clarify", recoveryFrench?: string) => ({
+    turnId, kind, french: "Et alors ?", english: "So?", answerFrench: "Eh bien…", answerEnglish: "Well…", recoveryFrench, recoveryEnglish: recoveryFrench,
+  });
+  const short = pressuresFor([line("t1", "interrupt", "Je reviens à mon idée."), line("t2", "pushback"), line("t3", "clarify"), line("t4", "question")], turnsOf(6), false);
+  assert.deepEqual(short.map((item) => item.kind), ["question", "pushback", "clarify"]);
+  const twice = pressuresFor([line("t1", "interrupt", "A"), line("t2", "interrupt", "B"), line("t2", "pushback")], turnsOf(6), true);
+  assert.deepEqual(twice.map((item) => [item.turnId, item.kind]), [["t1", "interrupt"], ["t2", "question"]], "one interruption, one pressure per moment");
 });

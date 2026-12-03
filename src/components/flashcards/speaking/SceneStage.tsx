@@ -16,24 +16,66 @@ import {
 import ControlButton from "@/components/ui/ControlButton";
 import ConversationText from "@/components/daily-french/ConversationText";
 import QuotedText from "@/components/ui/QuotedText";
-import type { SpeakingScriptLine } from "@/lib/schedule/speaking-content";
+import type { SpeakingPressureKind, SpeakingScriptLine } from "@/lib/schedule/speaking-content";
 import ListeningAvatar from "../ListeningAvatar";
 import type { useSpeakingAudio } from "./useSpeakingAudio";
 import s from "./Speaking.module.css";
 
-type Phase = "ready" | "listen" | "speak" | "compare" | "follow" | "followDone";
+/** « cut »: the other person interrupts in the middle of the learner's line, and the learner
+ * answers; « resume »: back to the point, on what was left of the clock. */
+type Phase = "ready" | "listen" | "speak" | "cut" | "resume" | "compare" | "follow" | "followDone";
 type FollowUp = {
+  kind?: SpeakingPressureKind;
   french: string;
   english: string;
   answerFrench: string;
   answerEnglish: string;
+  recoveryFrench?: string;
+  recoveryEnglish?: string;
 };
 
-/** Time to answer: enough to say the model line calmly, plus thinking time. */
-function answerSeconds(text: string) {
+/** Time to answer: enough to say the model line calmly, plus thinking time. A long, developed
+ * line gets the time it takes to say it. */
+export function answerSeconds(text: string) {
   const words = text.split(/\s+/u).filter(Boolean).length;
-  return Math.min(25, Math.max(6, Math.round(words * 0.7 + 4)));
+  if (words <= 30) return Math.min(25, Math.max(6, Math.round(words * 0.7 + 4)));
+  return Math.min(90, Math.round(words * 0.6 + 6));
 }
+
+/** How each kind of pressure is named on the screen. */
+export const pressureWords: Record<
+  SpeakingPressureKind,
+  { sender: string; eyebrow: string; title: string; hint: string; action: string }
+> = {
+  question: {
+    sender: "relance",
+    eyebrow: "Relance imprévue",
+    title: "Répondez librement",
+    hint: "Comme à l’examen, la question n’était pas prévue : répondez avec vos mots.",
+    action: "relance",
+  },
+  interrupt: {
+    sender: "vous coupe",
+    eyebrow: "Interruption",
+    title: "Répondez, puis reprenez votre fil",
+    hint: "Répondez brièvement : vous reprendrez ensuite votre idée là où vous l’avez laissée.",
+    action: "vous coupe",
+  },
+  pushback: {
+    sender: "objection",
+    eyebrow: "Objection",
+    title: "Défendez votre point de vue",
+    hint: "Reconnaissez une partie, puis défendez votre idée : « C’est vrai que…, mais… ».",
+    action: "objecte",
+  },
+  clarify: {
+    sender: "demande de précision",
+    eyebrow: "Demande de précision",
+    title: "Dites-le autrement",
+    hint: "Expliquez avec d’autres mots : « Autrement dit, je veux dire que… ».",
+    action: "demande une précision",
+  },
+};
 
 export function Ring({
   value,
@@ -109,6 +151,14 @@ export default function SceneStage({
   const total = answerSeconds(mine?.text || "");
   const [left, setLeft] = useState(total);
   const run = useRef(0);
+  const followUp = followUps[moment];
+  const kind = followUp?.kind ?? "question";
+  const words = pressureWords[kind];
+  // An interruption cuts in halfway through the line; the rest of the clock waits for the answer.
+  const interrupts = kind === "interrupt" && !!followUp?.recoveryFrench;
+  const [cutSpeaking, setCutSpeaking] = useState(false);
+  const [interrupted, setInterrupted] = useState(false);
+  const remaining = useRef(0);
 
   async function begin(index = moment) {
     const request = ++run.current;
@@ -120,6 +170,8 @@ export default function SceneStage({
       (line) => line.turn === index && line.speakerId === learnerSide,
     );
     setLeft(answerSeconds(own?.text || ""));
+    setInterrupted(false);
+    setCutSpeaking(false);
     if (partner >= 0) {
       setPhase("listen");
       await audio.playOne(partner).catch(() => {});
@@ -129,14 +181,42 @@ export default function SceneStage({
   }
 
   useEffect(() => {
-    if (phase !== "speak" && phase !== "follow") return;
+    const counting =
+      phase === "speak" || phase === "follow" || phase === "resume" || (phase === "cut" && !cutSpeaking);
+    if (!counting) return;
+    if (phase === "speak" && interrupts && !interrupted && left <= Math.round(total / 2)) {
+      void cutIn();
+      return;
+    }
     if (left <= 0) {
-      setPhase(phase === "speak" ? "compare" : "followDone");
+      setPhase(phase === "follow" ? "followDone" : phase === "cut" ? "resume" : "compare");
+      if (phase === "cut") setLeft(remaining.current);
       return;
     }
     const timer = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(timer);
-  }, [phase, left]);
+    // cutIn is redefined each render; the phase and clock decide when it runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, left, cutSpeaking]);
+
+  async function cutIn() {
+    if (!followUp) return;
+    const request = ++run.current;
+    remaining.current = left;
+    setInterrupted(true);
+    setCutSpeaking(true);
+    setLeft(answerSeconds(followUp.answerFrench));
+    setPhase("cut");
+    await audio.sayFree(followUp.french, otherSide).catch(() => {});
+    if (request === run.current) setCutSpeaking(false);
+  }
+  function resume() {
+    run.current++;
+    audio.stop();
+    setCutSpeaking(false);
+    setLeft(remaining.current);
+    setPhase("resume");
+  }
 
   useEffect(() => () => {
     run.current++;
@@ -147,11 +227,12 @@ export default function SceneStage({
     setPhase("compare");
     void (async () => {
       if (youLine >= 0) await audio.playOne(youLine).catch(() => {});
-      if (moment === turns - 1 && !followUps[moment] && closingLine >= 0 && request === run.current)
+      if (moment === turns - 1 && !after && closingLine >= 0 && request === run.current)
         await audio.playOne(closingLine).catch(() => {});
     })();
   }
-  const followUp = followUps[moment];
+  /** A pressure that comes once the moment is said; an interruption has already happened. */
+  const after = followUp && !interrupts ? followUp : undefined;
   async function askFollowUp() {
     if (!followUp) return;
     const request = ++run.current;
@@ -222,6 +303,72 @@ export default function SceneStage({
                 {partnerName} parle…
               </span>
             )}
+            {(phase === "cut" || phase === "resume") && followUp && (
+              <div className={s.partnerRow} key={`cut-${moment}`}>
+                <span className={s.portrait}>
+                  <ListeningAvatar
+                    small
+                    seed={`${attemptId}:partner`}
+                    gender={partnerGender}
+                    speaking={cutSpeaking}
+                  />
+                </span>
+                <div className={`${s.bubble} ${s.partnerBubble}`}>
+                  <span className={s.sender}>
+                    {partnerName} · {words.sender}
+                  </span>
+                  <ConversationText
+                    text={followUp.french}
+                    english={followUp.english}
+                    speaker={otherSide === "you" ? "Vous" : partnerName}
+                    label={`interruption, moment ${moment + 1}`}
+                  />
+                </div>
+              </div>
+            )}
+            {phase === "cut" && followUp && (
+              <div className={s.yourTurn} key={`cut-turn-${moment}`}>
+                <span className={s.eyebrow}>
+                  <RecordIcon size={12} aria-hidden="true" /> {words.eyebrow}
+                </span>
+                <h3>{words.title}</h3>
+                <p>{words.hint}</p>
+                <Ring
+                  className={s.pulse}
+                  value={left}
+                  total={answerSeconds(followUp.answerFrench)}
+                  label={`${left} secondes pour répondre`}
+                />
+                <ControlButton onClick={resume}>
+                  <ContinueIcon size={15} /> J’ai répondu, je reprends
+                </ControlButton>
+              </div>
+            )}
+            {phase === "resume" && followUp?.recoveryFrench && mine && (
+              <div className={s.yourTurn} key={`resume-${moment}`}>
+                <span className={s.eyebrow}>
+                  <RecordIcon size={12} aria-hidden="true" /> Reprenez votre fil
+                </span>
+                <div className={s.recovery}>
+                  <ConversationText
+                    text={followUp.recoveryFrench}
+                    english={followUp.recoveryEnglish}
+                    speaker={voiceOf(mine)}
+                    label="phrase pour reprendre"
+                  />
+                </div>
+                <p lang="en">{mine.cue}</p>
+                <Ring
+                  className={s.pulse}
+                  value={left}
+                  total={total}
+                  label={`${left} secondes pour finir votre réplique`}
+                />
+                <ControlButton onClick={compare}>
+                  <Eye size={15} /> Comparer maintenant
+                </ControlButton>
+              </div>
+            )}
             {phase === "speak" && mine && (
               <div className={s.yourTurn} key={`speak-${moment}`}>
                 <span className={s.eyebrow}>
@@ -253,6 +400,19 @@ export default function SceneStage({
                 </div>
               </div>
             )}
+            {(phase === "compare" || phase === "follow" || phase === "followDone") && interrupted && followUp && (
+              <div className={s.youRow} key={`cut-answer-${moment}`}>
+                <div className={`${s.bubble} ${s.youBubble}`}>
+                  <span className={s.sender}>Réponse possible à l’interruption</span>
+                  <ConversationText
+                    text={followUp.answerFrench}
+                    english={followUp.answerEnglish}
+                    speaker={learnerSide === "you" ? "Vous" : partnerName}
+                    label={`réponse possible à l’interruption, moment ${moment + 1}`}
+                  />
+                </div>
+              </div>
+            )}
             {(phase === "compare" || phase === "follow" || phase === "followDone") && mine && (
               <div className={s.youRow} key={`mine-${moment}`}>
                 <div className={`${s.bubble} ${s.youBubble}`}>
@@ -278,7 +438,9 @@ export default function SceneStage({
                   />
                 </span>
                 <div className={`${s.bubble} ${s.partnerBubble}`}>
-                  <span className={s.sender}>{partnerName} · relance</span>
+                  <span className={s.sender}>
+                    {partnerName} · {words.sender}
+                  </span>
                   <ConversationText
                     text={followUp.french}
                     english={followUp.english}
@@ -291,10 +453,10 @@ export default function SceneStage({
             {phase === "follow" && followUp && (
               <div className={s.yourTurn} key={`follow-turn-${moment}`}>
                 <span className={s.eyebrow}>
-                  <RecordIcon size={12} aria-hidden="true" /> Relance imprévue
+                  <RecordIcon size={12} aria-hidden="true" /> {words.eyebrow}
                 </span>
-                <h3>Répondez librement</h3>
-                <p>Comme à l’examen, la question n’était pas prévue : répondez avec vos mots.</p>
+                <h3>{words.title}</h3>
+                <p>{words.hint}</p>
                 <Ring
                   className={s.pulse}
                   value={left}
@@ -319,7 +481,7 @@ export default function SceneStage({
                 </div>
               </div>
             )}
-            {last && closingLine >= 0 && ((phase === "compare" && !followUp) || phase === "followDone") && (
+            {last && closingLine >= 0 && ((phase === "compare" && !after) || phase === "followDone") && (
               <div className={s.partnerRow} key="closing">
                 <span className={s.portrait}>
                   <ListeningAvatar small seed={`${attemptId}:partner`} gender={partnerGender} />
@@ -358,9 +520,9 @@ export default function SceneStage({
           <RestartIcon size={15} />
         </ControlButton>
         <span>Dites votre réplique avant de la voir.</span>
-        {phase === "compare" && followUp ? (
+        {phase === "compare" && after ? (
           <ControlButton variant="primary" size="row" icon={<ContinueIcon size={iconSize.md} />} onClick={() => void askFollowUp()}>
-            {partnerName} relance
+            {partnerName} {words.action}
           </ControlButton>
         ) : (phase === "compare" || phase === "followDone") && last ? (
           <ControlButton variant="primary" size="row" icon={<ContinueIcon size={iconSize.md} />} onClick={onDone}>

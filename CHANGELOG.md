@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.3+4 — 2026-12-03 · Development
+
+- In Jouer la scène, the examiner or partner can now cut in halfway through a long moment. Your timer pauses while you answer, then a line such as « Pour revenir à ce que je disais… » shows you how to get back to your point, and the rest of your time resumes.
+- Pressures after a moment now come in three kinds besides the plain question: an objection that challenges your view (you concede part of it, then defend it), a request to explain a word you used, or a question. Each has its own label and a model answer.
+- Long tasks get four pressures: one interruption, two objections and one request to explain. Short tasks get three, without interruptions.
+- In Simuler, the examiner's voice cuts in at set points while the clock keeps running, as in the exam. A button next to the timer turns this off for a clean run.
+- A new « Si vous bloquez » section beside the activity holds eight lines for getting unstuck: asking for the question again, buying time, talking around a missing word, explaining in other words, answering an objection and getting back on track.
+
 ## 2.0.3+3 — 2026-12-03 · Development
 
 - Répéter takes a long reply one sentence at a time. You hear a sentence, repeat it in the pause, move on to the next, and finish by saying the whole reply once. The sentence being repeated stands out in the script, and the premium voice is cut at the real pauses between sentences.

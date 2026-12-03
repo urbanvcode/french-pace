@@ -13,6 +13,7 @@ import {
   AddIcon,
   RefreshIcon,
   AiIcon,
+  RescueIcon,
 } from "@/components/ui/icons";
 import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
@@ -24,12 +25,13 @@ import ConversationText, {
   FrenchWords,
 } from "@/components/daily-french/ConversationText";
 import type { PublicSpeakingExercise } from "@/lib/schedule/speaking-content";
+import { speakingRescueLines } from "@/lib/schedule/speaking-rescue";
 import type { SpeakingNotes } from "@/lib/speaking-notes";
 import type { ReactNode } from "react";
 import s from "./Speaking.module.css";
 
 export type MarkKind = "phrases" | "grammar" | "vocabulary";
-export type SideTab = "mission" | MarkKind;
+export type SideTab = "mission" | MarkKind | "rescue";
 
 const tabs: {
   id: SideTab;
@@ -51,6 +53,7 @@ const tabs: {
     title: "Vocabulaire",
     Icon: skillIcons.vocabulary,
   },
+  { id: "rescue", label: "Si vous bloquez", title: "Si vous bloquez", Icon: RescueIcon },
 ];
 
 /** A sample of how each kind is marked in the activity. */
@@ -148,7 +151,7 @@ export default function SideCard({
   };
   const current = tabs.find((item) => item.id === tab)!;
   const phrases = more ? exercise.phraseBank : exercise.phraseBank.slice(0, 5);
-  const kind = tab === "mission" ? null : tab;
+  const kind = tab === "mission" || tab === "rescue" ? null : tab;
   const markable = kind && (kind === "phrases" || notes);
   const lines = [
     ...exercise.turns.flatMap((turn) => [
@@ -256,6 +259,30 @@ export default function SideCard({
                 </dd>
               </div>
             </dl>
+          )}
+
+          {tab === "rescue" && (
+            <>
+              <p className={s.status}>
+                Pour ne pas rester bloqué : une question mal comprise, un mot qui manque, une
+                interruption ou une objection. Les mêmes dans chaque activité.
+              </p>
+              <div className={s.phrases}>
+                {speakingRescueLines.map((line, index) => (
+                  <div className={s.phrase} key={index}>
+                    <ConversationText
+                      className={s.phraseText}
+                      text={line.french}
+                      english={line.english}
+                      label={`phrase de secours ${index + 1}`}
+                    >
+                      <FrenchWords text={line.french} highlight={false} />
+                    </ConversationText>
+                    <small>{line.use}</small>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
 
           {tab === "phrases" && (

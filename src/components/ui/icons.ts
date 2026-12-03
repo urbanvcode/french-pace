@@ -157,6 +157,7 @@ import {
   Monitor,
   HardDrive,
   LifeBuoy,
+  MessageSquareWarning,
   Terminal,
   Accessibility,
   TextCursorInput,
@@ -391,6 +392,9 @@ export const DarkThemeIcon = Moon;
 export const SystemThemeIcon = Monitor;
 export const StorageIcon = HardDrive;
 export const GuideIcon = LifeBuoy;
+/* Speaking under pressure: the examiner cuts in, and the lines that get a learner out of trouble. */
+export const InterruptIcon = MessageSquareWarning;
+export const RescueIcon = LifeBuoy;
 export const CommandIcon = Terminal;
 export const AccessibilityIcon = Accessibility;
 export const WritingAidIcon = TextCursorInput;

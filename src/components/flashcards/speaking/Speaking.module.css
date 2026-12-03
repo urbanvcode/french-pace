@@ -984,6 +984,9 @@
 .tab_phrases {
   --tab: var(--oral-accent);
 }
+.tab_rescue {
+  --tab: var(--oral-accent);
+}
 .tab_grammar {
   --tab: var(--grammar-mark);
 }
@@ -1550,7 +1553,7 @@
 
 /* Répéter takes a long line a sentence at a time: the one being said stands out. */
 .piece {
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   transition: background-color var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease);
 }
 /* The bubble is already the speaking tint: the other sentences step back, the current one takes a
@@ -1567,4 +1570,27 @@
   .piece {
     transition: none;
   }
+}
+
+/* Under pressure: the line that takes the learner back to their point after an interruption,
+   and the examiner's intervention during the timed run. */
+.recovery {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--oral-accent) 12%, transparent);
+  border: 1px solid var(--oral-line);
+  text-align: left;
+}
+.pressure {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--oral-line);
+  background: var(--oral-soft);
+  text-align: left;
+}
+.pressure small {
+  color: var(--muted);
 }

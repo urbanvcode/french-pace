@@ -1049,6 +1049,9 @@ export default function SpeakingActivityPlayer({
                 onFinish={() => void finish()}
                 busy={busy}
                 locked={completed}
+                examiner={exercise.partner?.name || "L’examinateur"}
+                say={(text) => audio.sayFree(text, "partner")}
+                stopVoice={audio.stop}
               />
             )}
             {view === "summary" && feedback && (

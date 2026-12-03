@@ -39,6 +39,10 @@ const speakingOptionSchema = z.object({
     .optional(),
 });
 
+/** How an examiner or partner presses: see `followUp`. Absent means « question ». */
+export const speakingPressureKinds = ["question", "interrupt", "pushback", "clarify"] as const;
+export type SpeakingPressureKind = (typeof speakingPressureKinds)[number];
+
 const keyPhraseSchema = z.object({
   french: text.max(160),
   english: text.max(200).optional(),
@@ -93,14 +97,20 @@ const speakingTurnSchema = z.preprocess(
     keyPhrase2: keyPhraseSchema.optional(),
     /** One short delivery tip: liaison, intonation, rhythm or stress. */
     sayIt: text.max(300).optional(),
-    /** An unscripted question the partner may add when the scene is played,
-     * with one possible answer; the learner answers freely first. */
+    /** An unscripted line the examiner or partner adds when the scene is played, with one
+     * possible answer; the learner answers freely first. Its kind says how it presses:
+     * a question after the moment, an interruption in the middle of it, a challenge to the
+     * learner's view, or a request to explain a word they used. */
     followUp: z
       .object({
+        kind: z.enum(speakingPressureKinds).optional(),
         french: text.max(300),
         english: text.max(300),
-        answerFrench: text.max(400),
-        answerEnglish: text.max(400),
+        answerFrench: text.max(500),
+        answerEnglish: text.max(500),
+        /** After an interruption: the line that takes the learner back to their point. */
+        recoveryFrench: text.max(200).optional(),
+        recoveryEnglish: text.max(200).optional(),
       })
       .optional(),
   }),
@@ -346,7 +356,7 @@ ${speakingLengthLine({ exam: spec.exam, task: spec.id }, activity.cefrLevel || "
 Chaque tour est un MOMENT de l’échange : intent nomme le moment en 2 à 6 mots français (« Demander les horaires »), cueEnglish dit précisément ce que l’élève veut exprimer, avec tous les détails nécessaires.
 options : exactement trois façons de le dire {french, english, fits, note}. DEUX sont naturelles et correctes (fits:true), dans deux styles différents (par exemple simple et direct / plus soutenu ou plus développé) ; la première des deux sert de modèle. UNE est un piège (fits:false) : plausible, grammaticalement correcte, mais elle change le sens, répond à côté ou choque par son registre. note : pour une bonne façon, ce qui la caractérise (registre, nuance, quand l’utiliser) ; pour le piège, pourquoi elle ne convient pas ici. Place le piège à des positions variées d’un tour à l’autre.
 keyPhrase : l’expression réutilisable du moment (3 à 8 mots), extraite telle quelle de la première façon naturelle, avec sa traduction english. tiles contient ses mots DANS L’ORDRE, ponctuation collée au mot, qui la reconstruisent exactement une fois joints par des espaces ; l’interface les mélange. Ajoute deux distractors plausibles absents des tiles.
-followUp (sur 2 ou 3 moments seulement) : une relance inattendue mais naturelle de ${spec.mode === "monologue" ? "l’examinateur" : "l’interlocuteur"} après la réplique de l’élève (french, english), et une réponse possible courte au niveau demandé (answerFrench, answerEnglish), cohérente avec la scène.
+followUp (sur 3 moments seulement) : une intervention inattendue mais naturelle de ${spec.mode === "monologue" ? "l’examinateur" : "l’interlocuteur"} (french, english), et une réponse possible au niveau demandé (answerFrench, answerEnglish), cohérente avec la scène. kind : "question" (une question après la réplique), "pushback" (conteste son point de vue ; la réponse concède une partie puis défend sa position) ou "clarify" (demande ce qu’il entend par un mot qu’il vient de dire ; la réponse le redit autrement). Au moins un pushback.
 sayIt : un conseil bref et concret pour la dire à voix haute (liaison, enchaînement, intonation montante d’une question, mot à accentuer, rythme), en français.
 phraseBank : 6 à 12 connecteurs ou expressions propres à cette tâche, avec traduction et use (quand l’employer) en français. checklist : 4 à 6 critères concrets d’auto-vérification à l’oral propres à la tâche (formulés « J’ai… »).
 Retourne uniquement un objet JSON complet, sans Markdown. Le champ task est un objet de métadonnées, jamais une consigne ni une chaîne. Recopie exactement "task":${JSON.stringify({ exam: spec.exam, task: spec.id })}. Les consignes rédigées appartiennent uniquement à instructions.

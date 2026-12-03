@@ -8,6 +8,7 @@ import {
   phrasesOverlap,
   speakingExerciseSchema,
   speakingPartRoles,
+  speakingPressureKinds,
   validateSpeakingExercise,
   type SpeakingExercise,
   type SpeakingTurn,
@@ -90,6 +91,8 @@ export type SpeakingPlanSpec = {
   mode: "interaction" | "monologue";
   moments: { min: number; max: number };
   words: string[];
+  /** Long moments, developed in several sentences: see `speakingLineLength`. */
+  developed?: boolean;
 };
 
 /** TCF task 1: the partner is an examiner who only asks, whatever the topic. */
@@ -108,6 +111,7 @@ export function speakingPlanOf(input: SpeakingInput): SpeakingPlanSpec {
     // TEF A asks for about ten questions. The others keep six or seven (above seven, the turns
     // reply alone takes over a minute), unless the clock needs more: see `speakingLineLength`.
     moments: speakingLineLength({ exam: spec.exam, task: spec.id }, input.level).moments,
+    developed: speakingLineLength({ exam: spec.exam, task: spec.id }, input.level).developed,
     words: input.words ?? [],
   };
 }
@@ -350,10 +354,14 @@ export type TurnDraft = z.infer<typeof turnReplySchema> & { id: string };
 
 const followUpSchema = z.object({
   turnId: z.string(),
+  kind: z.enum(speakingPressureKinds).default("question"),
   french: z.string().trim().min(1).max(300),
   english: z.string().trim().min(1).max(300),
-  answerFrench: z.string().trim().min(1).max(400),
-  answerEnglish: z.string().trim().min(1).max(400),
+  answerFrench: z.string().trim().min(1).max(500),
+  answerEnglish: z.string().trim().min(1).max(500),
+  // The strict schema asks for every field, so a line that has none sends "".
+  recoveryFrench: z.string().trim().max(200).optional().transform((value) => value || undefined),
+  recoveryEnglish: z.string().trim().max(200).optional().transform((value) => value || undefined),
 });
 export type SpeakingFollowUp = z.infer<typeof followUpSchema>;
 
@@ -365,7 +373,10 @@ const readFollowUps = (parsed: unknown) => {
   const list = (parsed as { followUps?: unknown } | null)?.followUps;
   return (Array.isArray(list) ? list : []).flatMap((item) => {
     const followUp = followUpSchema.safeParse(item);
-    return followUp.success ? [followUp.data] : [];
+    if (!followUp.success) return [];
+    // An interruption is only useful with the line that takes the learner back to their point.
+    if (followUp.data.kind === "interrupt" && !followUp.data.recoveryFrench) return [];
+    return [followUp.data];
   });
 };
 
@@ -397,13 +408,38 @@ function turnStrictSchema(spec: SpeakingPlanSpec, input: SpeakingInput) {
 const turnsStrictSchema = (spec: SpeakingPlanSpec, input: SpeakingInput) =>
   object({
     turns: listOf(turnStrictSchema(spec, input)),
-    followUps: listOf(object({ turnId: string, french: string, english: string, answerFrench: string, answerEnglish: string })),
+    followUps: listOf(
+      object({
+        turnId: string,
+        kind: { type: "string", enum: [...speakingPressureKinds] },
+        french: string,
+        english: string,
+        answerFrench: string,
+        answerEnglish: string,
+        recoveryFrench: string,
+        recoveryEnglish: string,
+      }),
+    ),
   });
 const turnRepairStrictSchema = (spec: SpeakingPlanSpec, input: SpeakingInput) => object({ turns: listOf(turnStrictSchema(spec, input)) });
 
-const followUpRules = (spec: SpeakingPlanSpec) => {
+/** How many pressures an activity gets, and of which kinds. Long moments can be interrupted. */
+export const pressurePlan = (developed: boolean) =>
+  developed
+    ? { count: 4, kinds: "exactement 1 interrupt, 2 pushback et 1 clarify" }
+    : { count: 3, kinds: "un mélange de question, pushback et clarify (au moins un pushback), jamais interrupt" };
+
+const followUpRules = (spec: SpeakingPlanSpec, input: SpeakingInput) => {
   const speaker = spec.mode === "monologue" ? "l’examinateur" : "le partenaire";
-  return `followUps : exactement 3 relances inattendues mais naturelles de ${speaker}, chacune après la réplique de l’élève à un moment différent. {turnId (l’id du moment), french, english, answerFrench (une réponse possible courte au niveau demandé), answerEnglish}. Chaque relance est dite par ${speaker}, dans son rôle, et s’adresse à l’élève : une vraie question à laquelle l’élève, dans son propre rôle, peut répondre, liée à ce qu’il vient de dire. Elle ne contredit aucun moment et ne révèle rien de la suite. Jamais une question que l’élève poserait lui-même.`;
+  const plan = pressurePlan(lineLengthOf(spec, input).developed);
+  return lines(
+    `followUps : exactement ${plan.count} interventions inattendues mais naturelles de ${speaker}, chacune à un moment différent, pour préparer l’élève à être déstabilisé comme à l’examen : ${plan.kinds}. {turnId (l’id du moment), kind, french, english, answerFrench (une réponse possible au niveau demandé, 1 à 3 phrases), answerEnglish, recoveryFrench, recoveryEnglish}.`,
+    "- question : une vraie question liée à ce que l’élève vient de dire, posée après sa réplique.",
+    "- interrupt : la coupe AU MILIEU de sa réplique, sur un point qu’il vient d’aborder, pour le détourner de son fil (« Excusez-moi, mais vous parliez de … : c’est-à-dire ? »). Jamais sur le dernier moment. recoveryFrench : la phrase qui le ramène à son idée après avoir répondu, commençant par « Pour revenir à … », « Je reviens à … » ou « Comme je le disais, … », et recoveryEnglish sa traduction.",
+    "- pushback : conteste son point de vue ou son argument, poliment mais fermement (« Mais vous ne pensez pas que … ? »). answerFrench concède une partie (« C’est vrai que … ») puis défend sa position (« mais … »).",
+    "- clarify : demande ce qu’il entend par un mot ou une idée qu’il vient VRAIMENT de dire dans ce moment (« Qu’est-ce que vous entendez par « … » ? »). answerFrench le redit avec d’autres mots (« Je veux dire que … »).",
+    `Pour question, pushback et clarify, recoveryFrench et recoveryEnglish sont "". Chaque intervention est dite par ${speaker}, dans son rôle, et s’adresse à l’élève ; elle ne contredit aucun fait de la scène et ne révèle rien de la suite. Jamais une question que l’élève poserait lui-même.`,
+  );
 };
 
 /** Only said when the learner chose: left out, the prompts stay as they were. */
@@ -485,7 +521,7 @@ export function turnsPrompt(input: SpeakingInput, spec: SpeakingPlanSpec, situat
     workshopRule,
     speakingQuality,
     turnRules(spec, input),
-    followUpRules(spec),
+    followUpRules(spec, input),
     repair &&
       lines(
         `PREMIÈRE VERSION REFUSÉE : ${JSON.stringify((repair.previous as TurnsTry | null)?.items ?? null)}`,
@@ -889,6 +925,29 @@ function remarksOf(spec: SpeakingPlanSpec, turns: TurnDraft[], notes: SpeakingNo
   return remarks;
 }
 
+/**
+ * The pressures that ship: one per moment, on moments that exist; an interruption only on a long
+ * moment that isn't the last, and only one of them. At most four, or three for short tasks.
+ */
+export function pressuresFor(asked: SpeakingFollowUp[], turns: { id: string }[], developed: boolean) {
+  const last = turns.at(-1)?.id;
+  const used = new Set<string>();
+  let interrupts = 0;
+  const kept: SpeakingFollowUp[] = [];
+  for (const item of asked) {
+    if (!turns.some((turn) => turn.id === item.turnId) || used.has(item.turnId)) continue;
+    let pressure = item;
+    if (item.kind === "interrupt" && (!developed || item.turnId === last || interrupts > 0)) {
+      // Asked where it can't cut in: still a fair question once the moment is said.
+      pressure = { ...item, kind: "question", recoveryFrench: undefined, recoveryEnglish: undefined };
+    }
+    if (pressure.kind === "interrupt") interrupts++;
+    used.add(item.turnId);
+    kept.push(pressure);
+  }
+  return kept.slice(0, pressurePlan(developed).count);
+}
+
 export type SpeakingResult = {
   exercise: SpeakingExercise;
   /** No AI review: see the header. */
@@ -912,8 +971,8 @@ export function speakingRecipeOf(options: RecipeOptions = {}): GenerationRecipe 
         const turns = items as TurnDraft[];
         const { notes } = outputs.notes as NotesTry;
         const positions = trapPositions(turns.length, `${situation.title}\n${situation.situation}`);
-        const followUps = new Map(asked.map(({ turnId, ...followUp }) => [turnId, followUp]));
-        const chosen = [...followUps.keys()].filter((id) => turns.some((turn) => turn.id === id)).slice(0, 3);
+        const followUps = new Map(pressuresFor(asked, turns, !!spec.developed).map(({ turnId, ...followUp }) => [turnId, followUp]));
+        const chosen = [...followUps.keys()];
         const exercise = speakingExerciseSchema.parse({
           format: "speaking",
           ...situation,

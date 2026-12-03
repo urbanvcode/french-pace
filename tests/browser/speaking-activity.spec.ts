@@ -1405,6 +1405,15 @@ test.describe("a developed moment", () => {
   ];
   const line = parts.map((part) => part.french).join(" ");
   const second = "connaître le prix de l’atelier";
+  const interruption = {
+    kind: "interrupt" as const,
+    french: "Excusez-moi, vous travaillez le matin : tous les jours ?",
+    english: "Sorry, you work mornings: every day?",
+    answerFrench: "Oui, du lundi au vendredi.",
+    answerEnglish: "Yes, Monday to Friday.",
+    recoveryFrench: "Pour revenir à ma question, je voulais connaître le prix.",
+    recoveryEnglish: "To get back to my question, I wanted to know the price.",
+  };
   const developed: SpeakingExercise = {
     ...tcfSpeakingExercise,
     turns: tcfSpeakingExercise.turns.map((turn, index) =>
@@ -1413,6 +1422,7 @@ test.describe("a developed moment", () => {
             ...turn,
             options: turn.options.map((option, position) => (position === at ? { ...option, french: line, parts } : option)),
             keyPhrase2: { french: second, english: "find out the price of the workshop", tiles: second.split(" "), distractors: ["horaire", "coût"] },
+            followUp: interruption,
           }
         : turn,
     ),
@@ -1460,5 +1470,52 @@ test.describe("a developed moment", () => {
     await expect(mine.getByText("Phrase 2 sur 3 : dites-la à voix haute", { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(mine.getByText("À vous : dites toute la réplique", { exact: true })).toBeVisible({ timeout: 60_000 });
     await oral.getByRole("button", { name: "Pause", exact: true }).click();
+  });
+
+  test("Jouer la scène: the partner cuts in halfway, then the learner takes back their point", async ({ page }) => {
+    test.setTimeout(120_000);
+    await mockSpeaking(page, { start: developed, built: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PLAYER);
+    const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+    await oral.getByRole("button", { name: "3 Jouer la scène", exact: true }).click();
+    await oral.getByRole("button", { name: "Commencer la scène", exact: true }).click();
+    // Half of the 34 s this long line gets, then the interruption.
+    await expect(oral.getByText("Répondez, puis reprenez votre fil", { exact: true })).toBeVisible({ timeout: 40_000 });
+    await expect(oral.getByText(interruption.french)).toBeVisible();
+    await page.screenshot({ path: `${shots}/pressure-cut.png` });
+    await oral.getByRole("button", { name: "J’ai répondu, je reprends", exact: true }).click();
+    await expect(oral.getByText("Reprenez votre fil")).toBeVisible();
+    await expect(oral.getByText(interruption.recoveryFrench)).toBeVisible();
+    await page.waitForTimeout(800);
+    await oral.screenshot({ path: `${shots}/pressure-resume.png` });
+    await oral.getByRole("button", { name: "Comparer maintenant", exact: true }).click();
+    await expect(oral.getByText("Réponse possible à l’interruption", { exact: true })).toBeVisible();
+    // It already happened: no second pressure after the moment.
+    await expect(oral.getByRole("button", { name: "Moment suivant", exact: true })).toBeEnabled();
+  });
+
+  test("Simuler: the examiner cuts in while the clock keeps running; « Si vous bloquez » holds the rescue lines", async ({ page }) => {
+    test.setTimeout(120_000);
+    await mockSpeaking(page, { start: developed, built: true });
+    // The task's two minutes of preparation and the speaking clock run on a test clock.
+    await page.clock.install();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PLAYER);
+    const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+    await oral.getByRole("button", { name: "Si vous bloquez", exact: true }).click();
+    await expect(oral.getByText("Pour revenir à ce que je disais, …", { exact: true })).toBeVisible();
+    await oral.getByRole("button", { name: "4 Simuler", exact: true }).click();
+    const toggle = oral.getByRole("button", { name: /vous interrompt pendant le temps de parole/ });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await oral.getByRole("button", { name: /Démarrer/ }).click();
+    await page.clock.runFor(121_000);
+    await expect(oral.getByText("Temps de parole, comme à l’examen.").or(oral.getByText("Parlez sans regarder le script."))).toBeVisible();
+    // The first moment's interruption falls about 19 s into the 3:30.
+    await page.clock.runFor(22_000);
+    await expect(oral.getByText(/vous coupe/)).toBeVisible();
+    await expect(oral.getByText(interruption.french)).toBeVisible();
+    await page.clock.runFor(1_000);
+    await oral.getByRole("status").filter({ hasText: /vous coupe/ }).screenshot({ path: `${shots}/pressure-simulate.png` });
   });
 });
