@@ -7,14 +7,18 @@ import { engineFor } from "../src/lib/generation/flags";
 import { isStrictSchema } from "../src/lib/generation/providers/codex-cli";
 import type { CompletionRequest, GenerationProvider } from "../src/lib/generation/providers/types";
 import {
+  lengthRules,
+  lineLengthDefects,
   longestSharedRun,
   speakingInputOf,
+  speakingPlanOf,
   speakingRecipe,
   tilesOf,
   tipFits,
   trapPositions,
   type SpeakingInput,
   type SpeakingResult,
+  type TurnDraft,
 } from "../src/lib/generation/recipes/speaking";
 import { learnerQuestions } from "../src/lib/generation/eval/speaking-cells";
 import { enqueueGenerationJob } from "../src/lib/generation/runner/jobs";
@@ -63,7 +67,15 @@ const turn = (at: number, input: SpeakingInput) => ({
   id: `t${at}`,
   ...(input.task === "task3" ? {} : { partnerFrench: `Bonjour, voici la réplique ${at}.`, partnerEnglish: `Hello, here is line ${at}.` }),
   cueEnglish: `Ask about point ${at}.`,
-  natural: way(`Pourriez-vous préciser le point ${at} ?`, `Could you clarify point ${at}?`, "Direct et poli."),
+  // A 4:30 monologue develops each moment (see `speakingLineLength`); an exchange keeps one reply.
+  natural:
+    input.task === "task3"
+      ? way(
+          `Je voudrais d’abord préciser le point ${at}, parce qu’il compte beaucoup pour notre équipe. Par exemple, quand nous travaillons chez nous deux jours par semaine, nous avançons plus vite sur les dossiers calmes. Cela dit, il faut garder un jour commun au bureau pour que tout le monde reste bien informé des projets.`,
+          `First I would like to clarify point ${at}, because it matters a lot to our team. For example, when we work from home two days a week, we move faster on quiet files. That said, we need to keep one shared day at the office so that everyone stays informed about the projects.`,
+          "Développé et clair.",
+        )
+      : way(`Pourriez-vous préciser le point ${at} ?`, `Could you clarify point ${at}?`, "Direct et poli."),
   variant: way(`Excusez-moi, j’aimerais connaître le point ${at}.`, `Excuse me, I would like to know point ${at}.`, "Plus développé."),
   trap: way(`Je vous propose un autre atelier ${at}.`, `I suggest another workshop ${at}.`, "Vous changez de sujet."),
   keyPhrase: { french: `préciser le point ${at}`, english: `clarify point ${at}`, distractors: ["expliquer", "chose"] },
@@ -504,4 +516,48 @@ test("it stays behind its flag: legacy by default and not startable from the API
   assert.equal(engineFor("speaking", {}), "legacy");
   assert.equal(engineFor("speaking", { FRENCHPREP_ENGINE_SPEAKING: "v2" }), "v2");
   assert.equal(Object.keys(apiRecipes({})).includes("speaking"), false);
+});
+
+test("a long task's lines are sized to its clock; a short one keeps one reply", () => {
+  const long = speakingPlanOf(monologue);
+  assert.match(lengthRules(long, monologue).join(" "), /environ \d+ mots par moment/u);
+  const short = speakingPlanOf(dialogue);
+  assert.doesNotMatch(lengthRules(short, dialogue).join(" "), /par moment/u);
+  const oneLine = { ...turn(1, dialogue), id: "t1" } as TurnDraft;
+  assert.deepEqual(lineLengthDefects(oneLine, long, monologue).map((defect) => defect.code), ["turn_short"]);
+  assert.deepEqual(lineLengthDefects(oneLine, short, dialogue), []);
+  assert.deepEqual(lineLengthDefects({ ...turn(1, monologue), id: "t1" } as TurnDraft, long, monologue), []);
+});
+
+test("a developed moment ships its labelled steps and a second expression; a bad second one is dropped, not repaired", async (t) => {
+  const steps = (at: number) => [
+    { role: "Idée", french: `Je voudrais d’abord préciser le point ${at}, parce qu’il compte beaucoup pour notre équipe.` },
+    { role: "Exemple", french: "Par exemple, quand nous travaillons chez nous deux jours par semaine, nous avançons plus vite sur les dossiers calmes." },
+    { role: "Nuance", french: "Cela dit, il faut garder un jour commun au bureau pour que tout le monde reste bien informé des projets." },
+  ];
+  const developed = (at: number) => {
+    const base = turn(at, monologue);
+    const { french, ...rest } = base.natural;
+    void french;
+    return {
+      ...base,
+      natural: { ...rest, parts: steps(at) },
+      keyPhrase2:
+        at === 1
+          ? { french: `préciser le point ${at}`, english: "overlaps", distractors: ["chose"] }
+          : { french: "garder un jour commun au bureau", english: "keep one shared day at the office", distractors: ["semaine", "chez"] },
+    };
+  };
+  const { provider, seen } = fakeProvider(monologue, 7, {
+    turns: () => ({ turns: Array.from({ length: 7 }, (_, at) => developed(at + 1)), followUps: followUps() }),
+  });
+  const { exercise } = await shipped(await runJob(t, provider, monologue));
+  assert.equal(seen.turns, 1, "nothing was sent back for repair");
+  const model = (item: (typeof exercise.turns)[number]) => item.options[modelOptionIndex(item)];
+  assert.deepEqual(model(exercise.turns[1]).parts?.map((part) => part.role), ["Idée", "Exemple", "Nuance"]);
+  assert.equal(model(exercise.turns[1]).french, steps(2).map((part) => part.french).join(" "));
+  assert.deepEqual(exercise.turns[1].keyPhrase2?.tiles, ["garder", "un", "jour", "commun", "au", "bureau"]);
+  assert.equal(exercise.turns[0].keyPhrase2, undefined, "a second expression overlapping the first is left out");
+  const script = speakingScript(exercise);
+  assert.deepEqual(script[1].chunks, steps(2).map((part) => part.french));
 });

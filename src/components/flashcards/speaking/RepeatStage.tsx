@@ -37,26 +37,51 @@ const fadeLevels = [
   { id: 3, label: "Sans texte", Icon: EyeOff },
 ] as const;
 
-/** At « Mots clés » only the moment's key expression stays readable. */
-function KeyWordsOnly({ text, keep }: { text: string; keep?: string }) {
-  const at = keep
-    ? text.toLocaleLowerCase("fr").indexOf(keep.toLocaleLowerCase("fr"))
-    : -1;
-  if (!keep || at < 0)
-    return (
-      <span className={s.hidden} aria-hidden="true">
-        {text}
-      </span>
-    );
+/** At « Mots clés » only the moment's key expressions stay readable. */
+function KeyWordsOnly({ text, keep }: { text: string; keep: (string | undefined)[] }) {
+  const lower = text.toLocaleLowerCase("fr");
+  const spans = keep
+    .flatMap((phrase) => {
+      const at = phrase ? lower.indexOf(phrase.toLocaleLowerCase("fr")) : -1;
+      return phrase && at >= 0 ? [{ at, end: at + phrase.length }] : [];
+    })
+    .sort((a, b) => a.at - b.at)
+    .filter((span, position, list) => position === 0 || span.at >= list[position - 1].end);
+  const pieces: { text: string; shown: boolean }[] = [];
+  let from = 0;
+  for (const span of spans) {
+    pieces.push({ text: text.slice(from, span.at), shown: false }, { text: text.slice(span.at, span.end), shown: true });
+    from = span.end;
+  }
+  pieces.push({ text: text.slice(from), shown: false });
   return (
     <>
-      <span className={s.hidden} aria-hidden="true">
-        {text.slice(0, at)}
-      </span>
-      <FrenchWords text={text.slice(at, at + keep.length)} />
-      <span className={s.hidden} aria-hidden="true">
-        {text.slice(at + keep.length)}
-      </span>
+      {pieces.map((piece, at) =>
+        piece.shown ? (
+          <FrenchWords key={at} text={piece.text} />
+        ) : (
+          <span key={at} className={s.hidden} aria-hidden="true">
+            {piece.text}
+          </span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** A long line shown in its pieces, the one being repeated standing out. */
+function Pieces({ chunks, current, line }: { chunks: string[]; current: number | null; line: string }) {
+  return (
+    <>
+      {chunks.map((chunk, at) => (
+        <span
+          key={at}
+          className={`${s.piece} ${current === null ? "" : current === at ? s.pieceActive : s.pieceQuiet}`}
+        >
+          <FrenchWords text={chunk} context={line} />
+          {at < chunks.length - 1 ? " " : ""}
+        </span>
+      ))}
     </>
   );
 }
@@ -111,6 +136,7 @@ export default function RepeatStage({
       onLine: setLine,
       muteMine,
       learnerSide,
+      byPiece: true,
     });
     if (reached) {
       setLine(0);
@@ -265,7 +291,24 @@ export default function RepeatStage({
                         >
                           <KeyWordsOnly
                             text={item.text}
-                            keep={turn?.keyPhrase?.french}
+                            keep={[turn?.keyPhrase?.french, turn?.keyPhrase2?.french]}
+                          />
+                        </ConversationText>
+                      ) : item.chunks.length > 1 ? (
+                        <ConversationText
+                          text={item.text}
+                          english={item.english}
+                          speaker={voice}
+                          label={`votre ligne ${index + 1}`}
+                        >
+                          <Pieces
+                            chunks={item.chunks}
+                            line={item.text}
+                            current={
+                              audio.active === index || audio.waiting?.line === index
+                                ? audio.chunk
+                                : null
+                            }
                           />
                         </ConversationText>
                       ) : (
@@ -295,9 +338,15 @@ export default function RepeatStage({
                       )}
                       {waiting && (
                         <div className={s.wait} role="status">
-                          {muteMine
-                            ? "À vous : dites votre réplique"
-                            : "À vous : répétez à voix haute"}
+                          {item.chunks.length > 1 && audio.chunk !== null
+                            ? `Phrase ${audio.chunk + 1} sur ${item.chunks.length} : ${muteMine ? "dites-la" : "répétez-la"} à voix haute`
+                            : item.chunks.length > 1
+                              ? muteMine
+                                ? "À vous : dites toute la réplique"
+                                : "À vous : toute la réplique, d’un trait"
+                              : muteMine
+                                ? "À vous : dites votre réplique"
+                                : "À vous : répétez à voix haute"}
                           <span
                             className={s.waitTrack}
                             style={{ "--wait": `${audio.waiting!.ms}ms` } as CSSProperties}
@@ -338,7 +387,7 @@ export default function RepeatStage({
         <span>
           {finished
             ? "Script parcouru. Recommencez avec moins d’aide."
-            : "Écoutez une ligne, puis redites-la pendant la pause."}
+            : "Écoutez une ligne, puis redites-la pendant la pause. Une longue réplique se répète phrase par phrase, puis en entier."}
         </span>
         <ControlButton variant="primary" onClick={onDone}>
           Jouer la scène <ContinueIcon size={16} />

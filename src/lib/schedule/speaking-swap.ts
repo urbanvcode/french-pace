@@ -4,6 +4,7 @@ import {
   modelOptionIndex,
   normalizeSpeakingPhrase,
   speakingExerciseSchema,
+  spokenChunks,
   validateSpeakingMoment,
   type PublicSpeakingExercise,
   type SpeakingExercise,
@@ -139,6 +140,7 @@ export function swappedScript(
         english: option.english,
         cue: turn.cueEnglish,
         intent: turn.intent,
+        chunks: spokenChunks(option.french),
       };
     }
     return { ...line, intent: "", cue: line.english, turn: line.turn + 1 };

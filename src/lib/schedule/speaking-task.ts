@@ -124,6 +124,53 @@ export function speakingTaskSpec(value: SpeakingTask) {
   };
 }
 
+/**
+ * How much the learner's model lines must hold so the prepared speech fills the task's time.
+ * Seven 30-word lines last about a minute and a half, a third of a 4:30 monologue: the learner
+ * then has nothing to say for the rest. The learner's share is their part of the clock (an
+ * examiner or partner speaks the rest), at a learner's pace for the level, pauses included.
+ */
+export function speakingLineLength(value: SpeakingTask, level = "B1") {
+  const spec = speakingTaskSpec(value);
+  const share =
+    spec.mode === "monologue"
+      ? 1
+      : spec.exam === "tcf" && spec.id === "task1"
+        ? 0.75
+        : spec.exam === "tef" && spec.id === "sectionA"
+          ? 0.45
+          : 0.55;
+  const perMinute = /^A/iu.test(level) ? 90 : /^C/iu.test(level) ? 125 : 110;
+  const total = Math.round((spec.timeSec / 60) * perMinute * share);
+  // TEF A keeps its ten questions. Past 80 words a line stops being a turn one can learn, so a
+  // long task gets more moments instead (the saved exercise allows ten).
+  const moments =
+    spec.exam === "tef" && spec.id === "sectionA"
+      ? { min: 10, max: 10 }
+      : total / 7 <= 80
+        ? { min: 6, max: 7 }
+        : { min: Math.min(10, Math.ceil(total / 80)), max: Math.min(10, Math.ceil(total / 80)) };
+  const target = Math.round(total / moments.max);
+  /** Long lines are developed: idea, reason, example, nuance. Short ones stay one reply. */
+  const developed = target >= 40;
+  return {
+    total,
+    moments,
+    target,
+    developed,
+    max: Math.max(30, Math.round(target * 1.25)),
+    min: developed ? Math.round(target * 0.6) : 0,
+  };
+}
+
+/** The same sizing as one prompt line, for the single-call generator. */
+export function speakingLengthLine(value: SpeakingTask, level = "B1") {
+  const size = speakingLineLength(value, level);
+  return size.developed
+    ? `LONGUEUR : l’épreuve dure ${Math.round((speakingTaskSpec(value).timeSec / 60) * 10) / 10} min. ${size.moments.min === size.moments.max ? size.moments.min : `${size.moments.min} à ${size.moments.max}`} tours ; la première façon naturelle de chaque tour fait ${size.min} à ${size.max} mots en 3 à 5 phrases (idée, raison, exemple concret, nuance), pour un discours d’environ ${size.total} mots. Les deux autres façons sont aussi développées, pour que le piège ne se repère pas à sa longueur.`
+    : `LONGUEUR : des répliques qu’on dit à voix haute, ${size.max} mots au plus.`;
+}
+
 export function activitySpeakingTask(activity: Activity): SpeakingTask {
   if (activity.speakingTask) return activity.speakingTask;
   const draft = activity.lessonDraft;

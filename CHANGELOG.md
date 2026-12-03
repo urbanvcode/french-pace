@@ -2,6 +2,16 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.3+3 — 2026-12-03 · Development
+
+- Répéter takes a long reply one sentence at a time. You hear a sentence, repeat it in the pause, move on to the next, and finish by saying the whole reply once. The sentence being repeated stands out in the script, and the premium voice is cut at the real pauses between sentences.
+- In Apprendre, once you've chosen a developed reply, it shows its steps with small labels such as Idée, Raison, Exemple or Nuance, so you can see how it's built.
+- Long moments add a second expression to rebuild from tiles, taken from another part of the reply. It counts in the score, and both expressions appear in « À revoir » if you missed them.
+
+## 2.0.3+2 — 2026-12-03 · Development
+
+- Speaking activities size the model lines to the task's time. A 4:30 TCF Task 3 now prepares a speech of about 500 words: each moment is 3 to 5 sentences (idea, reason, example, nuance) instead of one line. TEF Section B gets 8 developed moments, and « Raconter et donner son avis » is lengthened too. Short tasks keep one reply per moment. The trap is developed like the right answers, so it can't be spotted by its length.
+
 ## 2.0.2+2 — 2026-12-02 · Development
 
 - Vocabulary stories highlight words such as *horaires* when the story uses a different article from the “Mots du jour” list.

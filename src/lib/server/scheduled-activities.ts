@@ -546,8 +546,9 @@ function publicSpeakingExercise(
       const answer = progress.turns[index];
       if (completed || chosenOption(turn, answer) !== null) return turn;
       // Tried options show why they do or do not fit; the rest stay open.
-      const { keyPhrase, sayIt, ...publicTurn } = turn;
+      const { keyPhrase, keyPhrase2, sayIt, ...publicTurn } = turn;
       void keyPhrase;
+      void keyPhrase2;
       void sayIt;
       return {
         ...publicTurn,
@@ -1400,7 +1401,7 @@ export async function evaluateActivityAttempt(
       )
     )
       throw new Error(
-        "Choisissez une façon de dire et reconstruisez l’expression de chaque moment avant de terminer.",
+        "Choisissez une façon de dire et reconstruisez les expressions de chaque moment avant de terminer.",
       );
     const feedback = scoreSpeakingExercise(exercise, progress);
     const token = await claimAttempt(id, "evaluating");

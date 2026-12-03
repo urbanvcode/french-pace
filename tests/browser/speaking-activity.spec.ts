@@ -14,6 +14,7 @@ import {
   mergeSpeakingProgress,
   modelOptionIndex,
   scoreSpeakingExercise,
+  type SpeakingExercise,
   type SpeakingProgress,
 } from "../../src/lib/schedule/speaking-content";
 
@@ -26,7 +27,8 @@ async function mockSpeaking(
     optionClips = false,
     built = false,
     finished = false,
-  }: { readyAudio?: boolean; optionClips?: boolean; built?: boolean; finished?: boolean } = {},
+    start = tcfSpeakingExercise,
+  }: { readyAudio?: boolean; optionClips?: boolean; built?: boolean; finished?: boolean; start?: SpeakingExercise } = {},
 ) {
   const wave = Buffer.alloc(3244);
   wave.write("RIFF", 0);
@@ -41,7 +43,7 @@ async function mockSpeaking(
   wave.writeUInt16LE(16, 34);
   wave.write("data", 36);
   wave.writeUInt32LE(3200, 40);
-  let exercise = tcfSpeakingExercise;
+  let exercise = start;
   let progress = emptySpeakingProgress(exercise),
     revision = 0,
     completed = false;
@@ -54,6 +56,7 @@ async function mockSpeaking(
         tried: [modelOptionIndex(turn)],
         revealed: true,
         spoken: true,
+        ...(turn.keyPhrase2 ? { second: { tiles: [], tilesCorrect: false, tilesChecked: false, revealed: true } } : {}),
       })),
     };
   if (finished) completed = true;
@@ -79,8 +82,9 @@ async function mockSpeaking(
         turns: exercise.turns.map((turn, index) => {
           const answer = progress.turns[index];
           if (completed || chosenOption(turn, answer) !== null) return turn;
-          const { keyPhrase, sayIt, ...rest } = turn;
+          const { keyPhrase, keyPhrase2, sayIt, ...rest } = turn;
           void keyPhrase;
+          void keyPhrase2;
           void sayIt;
           return {
             ...rest,
@@ -1387,4 +1391,74 @@ test.describe("the full role swap", () => {
       await expect(oral.getByRole("heading", { name: turns[0].intent })).toBeVisible();
       expect(errors).toEqual([]);
     });
+});
+
+/* A long task develops each moment: Apprendre shows its labelled steps once chosen and asks for a
+ * second expression; Répéter takes it a sentence at a time, then whole. */
+test.describe("a developed moment", () => {
+  const first = tcfSpeakingExercise.turns[0];
+  const at = modelOptionIndex(first);
+  const parts = [
+    { role: "Réponse" as const, french: "Bonjour, merci pour ces informations sur l’atelier de cuisine du samedi." },
+    { role: "Idée" as const, french: `${first.keyPhrase.french} Je travaille le matin et je voudrais savoir si je peux venir l’après-midi.` },
+    { role: "Proposition" as const, french: "Si c’est possible, je voudrais aussi connaître le prix de l’atelier pour deux personnes." },
+  ];
+  const line = parts.map((part) => part.french).join(" ");
+  const second = "connaître le prix de l’atelier";
+  const developed: SpeakingExercise = {
+    ...tcfSpeakingExercise,
+    turns: tcfSpeakingExercise.turns.map((turn, index) =>
+      index === 0
+        ? {
+            ...turn,
+            options: turn.options.map((option, position) => (position === at ? { ...option, french: line, parts } : option)),
+            keyPhrase2: { french: second, english: "find out the price of the workshop", tiles: second.split(" "), distractors: ["horaire", "coût"] },
+          }
+        : turn,
+    ),
+  };
+  const PLAYER = "/flashcards?tab=activities&schedule=oral-plan&activity=speaking-task2";
+
+  for (const mode of ["light", "dark"] as const)
+    test(`Apprendre asks for both expressions, then shows the steps, in ${mode}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const mock = await mockSpeaking(page, { start: developed });
+      await theme(page, mode);
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.goto(PLAYER);
+      const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+      await oral.getByRole("button", { name: `Dire de cette façon (${at + 1})`, exact: true }).click();
+      await expect(oral.getByText("Retenir la première expression", { exact: true })).toBeVisible();
+      await oral.getByRole("button", { name: "Voir l’expression", exact: true }).click();
+      const secondPart = oral.getByRole("region", { name: "Retenir la deuxième expression" });
+      await expect(secondPart).toBeVisible();
+      // The ways stay hidden until the second expression is rebuilt too.
+      await expect(oral.getByText(/Votre façon de le dire est masquée/)).toBeVisible();
+      for (const word of second.split(" ")) await secondPart.getByRole("button", { name: word, exact: true }).click();
+      await secondPart.getByRole("button", { name: "Vérifier", exact: true }).click();
+      const ways = oral.getByRole("group", { name: "Comment le dire ?" });
+      await expect(ways.getByText("Proposition", { exact: true })).toBeVisible();
+      await expect(ways.getByText("Réponse", { exact: true })).toBeVisible();
+      await expect(oral.getByRole("button", { name: "Moment suivant", exact: true })).toBeEnabled();
+      await expect.poll(() => mock.state().progress.turns[0].second?.tilesCorrect).toBe(true);
+      await oral.screenshot({ path: `${shots}/developed-learn-${mode}.png` });
+    });
+
+  test("Répéter takes the long line a sentence at a time, then whole", async ({ page }) => {
+    test.setTimeout(90_000);
+    await mockSpeaking(page, { start: developed, built: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PLAYER);
+    const oral = page.getByRole("region", { name: "Atelier d’expression orale" });
+    const play = oral.getByRole("button", { name: "Écouter et répéter", exact: true });
+    await expect(play).toBeVisible();
+    await oral.getByRole("button", { name: "Couper mes répliques : je les dis seul", exact: true }).click();
+    const mine = oral.getByLabel("Votre script").locator(":scope > div").nth(1);
+    await mine.click();
+    await expect(mine.getByText("Phrase 1 sur 3 : dites-la à voix haute", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: `${shots}/developed-repeat.png` });
+    await expect(mine.getByText("Phrase 2 sur 3 : dites-la à voix haute", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(mine.getByText("À vous : dites toute la réplique", { exact: true })).toBeVisible({ timeout: 60_000 });
+    await oral.getByRole("button", { name: "Pause", exact: true }).click();
+  });
 });

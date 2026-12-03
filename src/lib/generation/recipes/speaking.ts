@@ -4,12 +4,15 @@ import { missionForPrompt } from "@/lib/schedule/format-contract";
 import type { Activity } from "@/lib/schedule/planner";
 import {
   normalizeSpeakingPhrase,
+  partsMatch,
+  phrasesOverlap,
   speakingExerciseSchema,
+  speakingPartRoles,
   validateSpeakingExercise,
   type SpeakingExercise,
   type SpeakingTurn,
 } from "@/lib/schedule/speaking-content";
-import { activitySpeakingTask, speakingTaskCatalog, speakingTaskSpec, type SpeakingExam } from "@/lib/schedule/speaking-task";
+import { activitySpeakingTask, speakingLineLength, speakingTaskCatalog, speakingTaskSpec, type SpeakingExam } from "@/lib/schedule/speaking-task";
 import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import { alignItems } from "../engine/items";
@@ -102,10 +105,9 @@ export function speakingPlanOf(input: SpeakingInput): SpeakingPlanSpec {
     label: spec.label,
     genre: spec.genre,
     mode: spec.mode,
-    // TEF A asks for about ten questions. The schema's limits are 6 to 10.
-    // TEF A's genre asks for about ten questions, so it keeps its ten moments. The others state
-    // no count: above seven, the turns reply alone takes over a minute.
-    moments: asksTenQuestions(spec) ? { min: 10, max: 10 } : { min: 6, max: 7 },
+    // TEF A asks for about ten questions. The others keep six or seven (above seven, the turns
+    // reply alone takes over a minute), unless the clock needs more: see `speakingLineLength`.
+    moments: speakingLineLength({ exam: spec.exam, task: spec.id }, input.level).moments,
     words: input.words ?? [],
   };
 }
@@ -311,7 +313,14 @@ const situationPart = (reasoning?: CodexReasoning): RecipePart => ({
 
 // ---------- turns ----------
 
-const wayReplySchema = z.object({ french: z.string().trim().min(1), english: z.string().trim().min(1), note: z.string().trim().min(1) });
+const partReplySchema = z.object({ role: z.enum(speakingPartRoles), french: z.string().trim().min(1) });
+const wayReplySchema = z.object({
+  french: z.string().trim().min(1),
+  english: z.string().trim().min(1),
+  note: z.string().trim().min(1),
+  parts: z.array(partReplySchema).optional(),
+});
+const keyPhraseReplySchema = z.object({ french: z.string().trim().min(1), english: z.string().trim().min(1).optional(), distractors: z.array(z.string()) });
 const turnReplySchema = z.object({
   id: z.string().optional(),
   partnerFrench: z.string().trim().optional(),
@@ -321,9 +330,22 @@ const turnReplySchema = z.object({
   natural: wayReplySchema,
   variant: wayReplySchema,
   trap: wayReplySchema,
-  keyPhrase: z.object({ french: z.string().trim().min(1), english: z.string().trim().min(1).optional(), distractors: z.array(z.string()) }),
+  keyPhrase: keyPhraseReplySchema,
+  keyPhrase2: keyPhraseReplySchema.optional(),
   sayIt: z.string().trim().min(1).optional(),
 });
+
+/** A developed way comes as steps: its line is them joined, so the two can never differ. */
+function withFrench(raw: unknown) {
+  if (!raw || typeof raw !== "object") return raw;
+  const turn = { ...(raw as Record<string, unknown>) };
+  for (const key of ["natural", "variant"]) {
+    const way = turn[key] as { french?: unknown; parts?: { french?: unknown }[] } | undefined;
+    if (way && !way.french && Array.isArray(way.parts))
+      turn[key] = { ...way, french: way.parts.map((part) => (typeof part?.french === "string" ? part.french.trim() : "")).filter(Boolean).join(" ") };
+  }
+  return turn;
+}
 export type TurnDraft = z.infer<typeof turnReplySchema> & { id: string };
 
 const followUpSchema = z.object({
@@ -347,8 +369,16 @@ const readFollowUps = (parsed: unknown) => {
   });
 };
 
-function turnStrictSchema(spec: SpeakingPlanSpec) {
+function turnStrictSchema(spec: SpeakingPlanSpec, input: SpeakingInput) {
   const way = object({ french: string, english: string, note: string });
+  const developed = lineLengthOf(spec, input).developed;
+  // A developed line is written in its labelled steps, which Apprendre shows and Répéter follows.
+  const stepped = object({
+    parts: listOf(object({ role: { type: "string", enum: [...speakingPartRoles] }, french: string })),
+    english: string,
+    note: string,
+  });
+  const phrase = object({ french: string, english: string, distractors: listOf(string) });
   return object({
     id: string,
     ...(spec.mode === "interaction" ? { partnerFrench: string, partnerEnglish: string } : {}),
@@ -356,19 +386,20 @@ function turnStrictSchema(spec: SpeakingPlanSpec) {
     cueEnglish: string,
     // In this order on purpose: written right after the line, the phrase and the tip come from
     // it. With them last, the model often took the phrase from the variant.
-    natural: way,
-    keyPhrase: object({ french: string, english: string, distractors: listOf(string) }),
+    natural: developed ? stepped : way,
+    keyPhrase: phrase,
+    ...(developed ? { keyPhrase2: phrase } : {}),
     sayIt: string,
-    variant: way,
+    variant: developed ? stepped : way,
     trap: way,
   });
 }
-const turnsStrictSchema = (spec: SpeakingPlanSpec) =>
+const turnsStrictSchema = (spec: SpeakingPlanSpec, input: SpeakingInput) =>
   object({
-    turns: listOf(turnStrictSchema(spec)),
+    turns: listOf(turnStrictSchema(spec, input)),
     followUps: listOf(object({ turnId: string, french: string, english: string, answerFrench: string, answerEnglish: string })),
   });
-const turnRepairStrictSchema = (spec: SpeakingPlanSpec) => object({ turns: listOf(turnStrictSchema(spec)) });
+const turnRepairStrictSchema = (spec: SpeakingPlanSpec, input: SpeakingInput) => object({ turns: listOf(turnStrictSchema(spec, input)) });
 
 const followUpRules = (spec: SpeakingPlanSpec) => {
   const speaker = spec.mode === "monologue" ? "l’examinateur" : "le partenaire";
@@ -385,6 +416,44 @@ const addressLine = ({ learnerAddress }: SpeakingInput) =>
 const addressRule = (input: SpeakingInput) =>
   addressLine(input) || "Le genre de l’élève n’est pas connu : ses répliques évitent les formes qui le marquent (« ravi », « sûr », « chargé »), sans écriture inclusive.";
 
+const lineLengthOf = (spec: SpeakingPlanSpec, input: SpeakingInput) => speakingLineLength({ exam: spec.exam, task: spec.id }, input.level);
+const wordCount = (line: string) => line.split(/\s+/u).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+
+/** Lines sized to the task's clock: short tasks keep one reply per moment, long ones develop it. */
+export function lengthRules(spec: SpeakingPlanSpec, input: SpeakingInput) {
+  const size = lineLengthOf(spec, input);
+  const minutes = Math.round((speakingTaskSpec({ exam: spec.exam, task: spec.id }).timeSec / 60) * 10) / 10;
+  if (!size.developed)
+    return [
+      "cueEnglish : en anglais, en 25 mots au plus, ce que l’élève veut exprimer à ce moment, avec les détails nécessaires, sans donner la phrase française.",
+      `LONGUEUR : ce sont des répliques qu’on dit à voix haute. partnerFrench : 30 mots au plus. natural : ${size.max} mots au plus. variant : ${Math.max(25, size.max - 5)} mots au plus. trap : 15 mots au plus. Même au niveau C1, la finesse vient de la tournure, pas de la longueur.`,
+    ];
+  const develop =
+    spec.mode === "monologue"
+      ? "l’idée du moment, une raison ou une explication, un exemple concret tiré de la scène ou de la vie de l’élève, et si possible une nuance ou une transition vers le moment suivant"
+      : "la réponse directe à ce que vient de dire le partenaire, puis un argument, un exemple concret et une relance ou une proposition";
+  return [
+    "cueEnglish : en anglais, en 45 mots au plus, les points que l’élève développe à ce moment (idée, raison, exemple), avec les détails nécessaires, sans donner les phrases françaises.",
+    `LONGUEUR : l’épreuve dure ${minutes} min et l’élève doit la remplir. Ses répliques modèles forment ensemble un discours d’environ ${size.total} mots, soit environ ${size.target} mots par moment. Une réplique d’une seule phrase laisserait l’élève sans rien à dire.`,
+    `natural : ${size.min} à ${size.max} mots, en 3 à 5 phrases qu’on dit à voix haute, reliées par des connecteurs naturels : ${develop}. Des phrases courtes et claires, au niveau demandé : la longueur vient du développement, pas de phrases compliquées.`,
+    `variant : ${Math.round(size.target * 0.5)} à ${size.max} mots, le même développement dans un autre style. trap : ${Math.round(size.target * 0.4)} à ${size.max} mots, aussi développé que les autres pour qu’il ne se repère pas à sa longueur.${spec.mode === "interaction" ? " partnerFrench : 30 mots au plus." : ""}`,
+    `natural et variant s’écrivent en parts : 2 à 5 étapes dans l’ordre, chacune {role, french}, une ou deux phrases complètes par étape. role dit ce que fait l’étape : ${speakingPartRoles.join(", ")}. Mises bout à bout, les étapes forment la réplique : l’élève les répète une à une.`,
+    "keyPhrase2 : une deuxième expression réutilisable, mêmes règles que keyPhrase (3 à 8 mots COPIÉS dans natural, avec english et deux distractors), prise dans une AUTRE étape que keyPhrase, sans aucun mot en commun avec elle à cet endroit.",
+  ];
+}
+
+/** A developed moment shorter than the clock needs, or far past it. Short tasks keep no floor. */
+export function lineLengthDefects(turn: TurnDraft, spec: SpeakingPlanSpec, input: SpeakingInput): DefectDraft[] {
+  const size = lineLengthOf(spec, input);
+  if (!size.developed) return [];
+  const words = wordCount(turn.natural.french);
+  if (words < size.min)
+    return [critical("turn_short", `natural fait ${words} mots : il en faut ${size.min} à ${size.max} pour remplir le temps de l’épreuve. Développe l’idée avec une raison et un exemple.`, turn.id)];
+  if (words > Math.round(size.max * 1.3))
+    return [critical("turn_long", `natural fait ${words} mots : reste entre ${size.min} et ${size.max}.`, turn.id)];
+  return [];
+}
+
 const turnRules = (spec: SpeakingPlanSpec, input: SpeakingInput) =>
   lines(
     spec.mode === "interaction"
@@ -392,8 +461,7 @@ const turnRules = (spec: SpeakingPlanSpec, input: SpeakingInput) =>
       : partnerRules(spec),
     asksTenQuestions(spec) && "L’épreuve demande environ dix questions : la réplique natural de chaque moment, sauf le dernier, pose au moins une vraie question, avec son point d’interrogation, y compris le premier moment après le salut.",
     "intent : ce que dit l’élève à ce moment, en 2 à 6 mots français (« Demander les tarifs »). Il décrit la réplique de l’élève, pas celle du partenaire : reprends le nom du plan s’il convient, change-le sinon.",
-    "cueEnglish : en anglais, en 25 mots au plus, ce que l’élève veut exprimer à ce moment, avec les détails nécessaires, sans donner la phrase française.",
-    "LONGUEUR : ce sont des répliques qu’on dit à voix haute. partnerFrench et natural : 30 mots au plus. variant : 25 mots au plus. trap : 15 mots au plus. Même au niveau C1, la finesse vient de la tournure, pas de la longueur.",
+    ...lengthRules(spec, input),
     "Trois façons de dire le moment, chacune {french, english, note} :",
     "- natural : la façon la plus naturelle, le modèle. Elle dit tout ce que demande cueEnglish. note : ce qui la caractérise et quand l’employer.",
     "- variant : une autre façon naturelle et correcte, dans un autre style (plus simple, plus poli ou plus développé), qui exprime la même intention. note : en quoi elle diffère.",
@@ -515,16 +583,41 @@ export function tidyTurn(turn: TurnDraft, spec: SpeakingPlanSpec): TurnDraft {
   const rewritten = !exact && !!run;
   const french = withoutDangling(rewritten ? run : asked);
   const words = new Set(tilesOf(french).map(normalizeSpeakingPhrase));
-  const { partnerFrench, partnerEnglish, sayIt, ...rest } = turn;
+  const { partnerFrench, partnerEnglish, sayIt, keyPhrase2: askedSecond, ...rest } = turn;
   const { english, ...keyPhrase } = turn.keyPhrase;
   const model = swap ? turn.variant : turn.natural;
+  // Steps that don't give the line back are left out: the line itself stays right.
+  const steps = (way: TurnDraft["natural"]) => {
+    const { parts, ...line } = way;
+    return parts && parts.length > 1 && partsMatch(parts, line.french) ? { ...line, parts } : line;
+  };
+  // The second expression is a bonus: one that isn't a true, separate extract is dropped, never repaired.
+  const second = askedSecond && withoutDangling(cleanPhrase(askedSecond.french));
+  const secondWords = new Set(second ? tilesOf(second).map(normalizeSpeakingPhrase) : []);
+  const keepSecond =
+    !!second &&
+    second.split(/\s+/u).length >= 3 &&
+    inPhrase(second, model.french) &&
+    !phrasesOverlap(french, second, model.french);
   return {
     ...rest,
     ...(spec.mode === "interaction" ? { partnerFrench, partnerEnglish } : {}),
     // A delivery tip quoting words the model line doesn't have would be read beside that line.
     ...(tipFits(sayIt ?? "", model.french) ? { sayIt } : {}),
-    natural: model,
-    variant: swap ? turn.natural : turn.variant,
+    natural: steps(model),
+    variant: steps(swap ? turn.natural : turn.variant),
+    ...(keepSecond
+      ? {
+          keyPhrase2: {
+            french: second,
+            ...(askedSecond.english ? { english: askedSecond.english } : {}),
+            distractors: askedSecond.distractors
+              .map((tile) => tile.trim())
+              .filter((tile) => tile && !secondWords.has(normalizeSpeakingPhrase(tile)))
+              .slice(0, 4),
+          },
+        }
+      : {}),
     keyPhrase: {
       ...keyPhrase,
       ...(rewritten ? {} : { english }),
@@ -550,6 +643,7 @@ function savedTurn(turn: TurnDraft, intent: string, trapAt: number): SpeakingTur
     cueEnglish: turn.cueEnglish,
     options: ways,
     keyPhrase: { ...turn.keyPhrase, tiles: tilesOf(turn.keyPhrase.french) },
+    ...(turn.keyPhrase2 ? { keyPhrase2: { ...turn.keyPhrase2, tiles: tilesOf(turn.keyPhrase2.french) } } : {}),
     ...(turn.sayIt ? { sayIt: turn.sayIt } : {}),
   };
 }
@@ -610,12 +704,12 @@ export function repeatedTurnDefects(turns: TurnDraft[], changed?: string[]): Def
 }
 
 /** Reads a reply's moments, tidied. One with the wrong shape stays raw, with a defect naming it. */
-function readTurns(replies: unknown[], ids: (index: number) => string, spec: SpeakingPlanSpec, situation: SpeakingSituation) {
+function readTurns(replies: unknown[], ids: (index: number) => string, spec: SpeakingPlanSpec, situation: SpeakingSituation, input: SpeakingInput) {
   const items: unknown[] = [];
   const found: DefectDraft[] = [];
   for (const [at, raw] of replies.entries()) {
     const id = ids(at);
-    const parsed = turnReplySchema.safeParse(raw);
+    const parsed = turnReplySchema.safeParse(withFrench(raw));
     if (!parsed.success) {
       items.push({ ...(raw && typeof raw === "object" ? raw : {}), id });
       found.push(critical("turn_shape", `Ce moment n’a pas la forme attendue : ${parsed.error.issues.slice(0, 3).map((issue) => issue.path.join(".")).join(", ")}.`, id));
@@ -623,7 +717,7 @@ function readTurns(replies: unknown[], ids: (index: number) => string, spec: Spe
     }
     const turn = tidyTurn({ ...parsed.data, id }, spec);
     items.push(turn);
-    found.push(...turnDefects(turn, spec, situation));
+    found.push(...turnDefects(turn, spec, situation), ...lineLengthDefects(turn, spec, input));
   }
   return { items, found };
 }
@@ -649,23 +743,23 @@ export const turnsPart = (reasoning?: CodexReasoning): RecipePart => ({
       // follow-ups stay as they were.
       const { text } = await complete({
         prompt: turnRepairPrompt(input, spec, situation, repair, previous.items),
-        responseFormat: { type: "json-schema", name: "speaking_turns", schema: turnRepairStrictSchema(spec) },
+        responseFormat: { type: "json-schema", name: "speaking_turns", schema: turnRepairStrictSchema(spec, input) },
       });
       const kept = previous.items.map((item) => (item as { id: string }).id).filter((id) => !repair.targets!.includes(id));
       const aligned = alignItems(repliesOf(parseReply(text)), repair.targets, kept) as { id: string }[];
-      return { ...readTurns(aligned, (at) => aligned[at].id, spec, situation), followUps: previous.followUps } satisfies TurnsTry;
+      return { ...readTurns(aligned, (at) => aligned[at].id, spec, situation, input), followUps: previous.followUps } satisfies TurnsTry;
     }
 
     const { text } = await complete({
       prompt: turnsPrompt(input, spec, situation, repair),
-      responseFormat: { type: "json-schema", name: "speaking_turns", schema: turnsStrictSchema(spec) },
+      responseFormat: { type: "json-schema", name: "speaking_turns", schema: turnsStrictSchema(spec, input) },
       ...(reasoning && !repair ? { reasoning } : {}),
     });
     const parsed = parseReply(text);
     const replies = repliesOf(parsed);
     const followUps = readFollowUps(parsed);
     // Ids follow the plan's order, whatever the reply called them.
-    const { items, found } = readTurns(replies, (at) => situation.plan[at]?.id ?? `t${at + 1}`, spec, situation);
+    const { items, found } = readTurns(replies, (at) => situation.plan[at]?.id ?? `t${at + 1}`, spec, situation, input);
     if (replies.length !== situation.plan.length)
       return { items, followUps, found: [critical("turn_count", `Il faut exactement ${situation.plan.length} moments, un par entrée du plan ; il y en a ${replies.length}.`), ...found] } satisfies TurnsTry;
     const whole = items.filter((item) => turnReplySchema.safeParse(item).success) as TurnDraft[];

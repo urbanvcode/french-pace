@@ -9,7 +9,7 @@ import {
 } from "@/lib/audioSettings";
 import { trackAudioElement, type TrackedAudio } from "@/lib/now-playing";
 import type { ListeningAudio } from "@/lib/listening-audio";
-import { refineSegments } from "@/lib/audio-segments";
+import { refineSegments, splitSegment } from "@/lib/audio-segments";
 import type { SpeakingScriptLine } from "@/lib/schedule/speaking-content";
 
 export type Gender = "female" | "male";
@@ -37,6 +37,8 @@ export function useSpeakingAudio({
   const [speed, setSpeed] = useState(1);
   const [cached, setCached] = useState<ListeningAudio | null>(null);
   const [active, setActive] = useState<number | null>(null);
+  /** The piece of a long line being said or waited for; null for the whole line. */
+  const [chunk, setChunk] = useState<number | null>(null);
   const [waiting, setWaiting] = useState<{ line: number; ms: number } | null>(
     null,
   );
@@ -55,14 +57,18 @@ export function useSpeakingAudio({
     settle.current?.();
     settle.current = null;
     setActive(null);
+    setChunk(null);
     setWaiting(null);
   }
   // Decode the chosen version once and find the real pause between voices.
   const refined = useRef<Map<number, { start: number; end: number }> | null>(
     null,
   );
+  /** The decoded version, kept to find the pauses between a long line's sentences. */
+  const decoded = useRef<{ samples: Float32Array; rate: number } | null>(null);
   useEffect(() => {
     refined.current = null;
+    decoded.current = null;
     if (!cached) return;
     let live = true;
     void (async () => {
@@ -70,6 +76,7 @@ export function useSpeakingAudio({
         const data = await (await fetch(cached.url)).arrayBuffer();
         const context = new OfflineAudioContext(1, 1, 24000);
         const buffer = await context.decodeAudioData(data);
+        if (live) decoded.current = { samples: buffer.getChannelData(0), rate: buffer.sampleRate };
         if (live)
           refined.current = refineSegments(
             buffer.getChannelData(0),
@@ -170,15 +177,25 @@ export function useSpeakingAudio({
     return elapsed;
   }
 
-  async function playClip(index: number, request: number) {
+  async function playClip(index: number, request: number, piece?: number) {
     const place = script[index]?.audioIndex;
     const segment = cached?.segments.find((item) => item.turnIndex === place);
     if (!cached || !segment) return null;
     // Boundaries measured on the audio itself when available.
-    const bounds = refined.current?.get(segment.turnIndex) ?? {
+    const whole = refined.current?.get(segment.turnIndex) ?? {
       start: segment.start,
       end: segment.end - 0.05,
     };
+    const chunks = script[index].chunks;
+    const bounds =
+      piece === undefined || chunks.length < 2
+        ? whole
+        : splitSegment(
+            decoded.current?.samples ?? null,
+            decoded.current?.rate ?? 24000,
+            whole,
+            chunks.map((text) => text.length),
+          )[piece] ?? whole;
     const audio = new Audio(cached.url);
     clip.current = audio;
     // A browser resets the rate to its default at `load()`, below, so the default holds it too.
@@ -240,20 +257,23 @@ export function useSpeakingAudio({
     return ((bounds.end - bounds.start) / audio.playbackRate) * 1000;
   }
 
-  /** Plays one line and resolves with how long it took to say. */
-  async function speak(index: number, request = sequence.current) {
+  /** Plays one line, or one piece of a long line, and resolves with how long it took to say. */
+  async function speak(index: number, request = sequence.current, piece?: number) {
     const line = script[index];
     if (!line) return 0;
     setActive(index);
+    setChunk(piece ?? null);
+    const words = piece === undefined ? line.text : (line.chunks[piece] ?? line.text);
     try {
       const extra = cached?.extras?.find(
         (item) => item.text === line.text && item.speakerId === line.speakerId,
       );
-      if (extra) {
+      // A line recorded on its own plays whole; its pieces are said by the app voice.
+      if (extra && piece === undefined) {
         const elapsed = await playFile(extra.url, request);
         if (elapsed !== null) return elapsed;
-      } else if (line.text === line.modelText) {
-        const elapsed = await playClip(index, request);
+      } else if (!extra && line.text === line.modelText) {
+        const elapsed = await playClip(index, request, piece);
         if (elapsed !== null) return elapsed;
       }
       const voice = voiceFor(
@@ -263,7 +283,7 @@ export function useSpeakingAudio({
       let elapsed = 0;
       await new Promise<void>((resolve, reject) => {
         settle.current = resolve;
-        playFrenchAudio(line.text, {
+        playFrenchAudio(words, {
           source,
           onSpeedChange: setSpeed,
           customSettings: { speed, ...(voice ? { voice } : {}) },
@@ -282,6 +302,29 @@ export function useSpeakingAudio({
       return elapsed;
     } finally {
       if (request === sequence.current) setActive(null);
+    }
+  }
+
+  /** The learner's turn on a long line: each piece heard and repeated, then the whole line. */
+  async function runPieces(
+    index: number,
+    request: number,
+    options: { gap: number; muteMine?: boolean },
+  ) {
+    const chunks = script[index].chunks;
+    const wordsIn = (text: string) => text.split(/\s+/u).filter(Boolean).length;
+    for (let piece = 0; piece <= chunks.length; piece++) {
+      if (request !== sequence.current) return;
+      const at = piece < chunks.length ? piece : undefined;
+      if (options.muteMine) {
+        setChunk(at ?? null);
+        await pause(index, Math.max(2500, wordsIn(at === undefined ? script[index].text : chunks[at]) * 450 * options.gap), request);
+        continue;
+      }
+      const elapsed = await speak(index, request, at);
+      if (request !== sequence.current) return;
+      setChunk(at ?? null);
+      await pause(index, Math.max(1200, elapsed * options.gap), request);
     }
   }
 
@@ -340,6 +383,8 @@ export function useSpeakingAudio({
       /** The side the learner plays: « you » as written, « partner » when roles are swapped.
        * The voices stay as recorded; only the pauses and muting follow the learner. */
       learnerSide?: SpeakingScriptLine["speakerId"];
+      /** A long line of the learner's is taken a sentence at a time, then whole. */
+      byPiece?: boolean;
     },
   ) {
     stop();
@@ -348,6 +393,12 @@ export function useSpeakingAudio({
       if (request !== sequence.current) return false;
       options.onLine?.(index);
       const mine = script[index].speakerId === (options.learnerSide ?? "you");
+      if (mine && options.byPiece && script[index].chunks.length > 1) {
+        await runPieces(index, request, options);
+        if (request !== sequence.current) return false;
+        setChunk(null);
+        continue;
+      }
       if (mine && options.muteMine) {
         // No model to measure: time it from the length of the line.
         const words = script[index].text.split(/\s+/u).filter(Boolean).length;
@@ -368,6 +419,7 @@ export function useSpeakingAudio({
     cached,
     useCached,
     active,
+    chunk,
     waiting,
     playOne,
     playExtra,

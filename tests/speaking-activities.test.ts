@@ -20,7 +20,9 @@ import {
   normalizeSpeakingTaskMetadata,
   scoreSpeakingExercise,
   speakingExerciseSchema,
+  speakingMomentReady,
   speakingScript,
+  spokenChunks,
   validateSpeakingExercise,
 } from "../src/lib/schedule/speaking-content";
 import {
@@ -822,4 +824,49 @@ test("speaking notes are prepared once per activity version and reused", async (
 after(async () => {
   const { db } = await import("../src/lib/db");
   await db.$disconnect();
+});
+
+test("a second expression is rebuilt like the first, counts in the score and keeps the moment open until done", () => {
+  const original = tcfSpeakingExercise.turns[0];
+  const at = modelOptionIndex(original);
+  const phrase = "connaître le prix de l’atelier";
+  const first = {
+    ...original,
+    options: original.options.map((option, position) =>
+      position === at ? { ...option, french: `${option.french} Je voudrais aussi ${phrase}.` } : option,
+    ),
+    keyPhrase2: { french: phrase, tiles: phrase.split(" "), distractors: ["zèbre"] },
+  };
+  const exercise = { ...tcfSpeakingExercise, turns: tcfSpeakingExercise.turns.map((turn, index) => (index === 0 ? first : turn)) };
+  validateSpeakingExercise(exercise);
+  assert.throws(
+    () => validateSpeakingExercise({ ...exercise, turns: [{ ...first, keyPhrase2: { ...first.keyPhrase, distractors: [] } }, ...exercise.turns.slice(1)] }),
+    /deux endroits différents/u,
+  );
+  const progress = emptySpeakingProgress(exercise);
+  progress.turns[0] = { ...progress.turns[0], tried: [modelOptionIndex(first)], tiles: first.keyPhrase.tiles.map((_, id) => id), tilesChecked: true };
+  assert.equal(speakingMomentReady(exercise.turns[0], progress.turns[0]), false, "the second expression is still open");
+  progress.turns[0].second = { tiles: [0, 1, 2, 3, 4], tilesCorrect: false, tilesChecked: true, revealed: false };
+  assert.equal(speakingMomentReady(exercise.turns[0], progress.turns[0]), true);
+  const score = scoreSpeakingExercise(exercise, progress);
+  assert.equal(score.total, exercise.turns.length * 2 + 1);
+  assert.equal(score.rebuilt, 2);
+  const merged = mergeSpeakingProgress(exercise, { ...progress, turns: progress.turns.map((answer, index) => (index === 0 ? { ...answer, second: { ...answer.second!, revealed: true } } : answer)) }, progress);
+  assert.equal(merged.turns[0].second?.revealed, true, "a reveal is never taken back");
+});
+
+test("Répéter takes a long line by its steps or sentences; a short one stays whole", () => {
+  assert.deepEqual(spokenChunks("Bonjour, je voudrais un renseignement."), ["Bonjour, je voudrais un renseignement."]);
+  const long =
+    "Je pense que le télétravail aide beaucoup les équipes calmes. Par exemple, mon collègue avance plus vite quand il reste chez lui le mardi. Bref. Cela dit, il faut garder un jour commun au bureau pour parler des projets ensemble et rester informé.";
+  assert.deepEqual(spokenChunks(long), [
+    "Je pense que le télétravail aide beaucoup les équipes calmes.",
+    "Par exemple, mon collègue avance plus vite quand il reste chez lui le mardi.",
+    "Bref. Cela dit, il faut garder un jour commun au bureau pour parler des projets ensemble et rester informé.",
+  ]);
+  const parts = [
+    { french: "Je pense que le télétravail aide beaucoup les équipes calmes. Par exemple, mon collègue avance plus vite quand il reste chez lui le mardi." },
+    { french: "Bref. Cela dit, il faut garder un jour commun au bureau pour parler des projets ensemble et rester informé." },
+  ];
+  assert.deepEqual(spokenChunks(long, parts), parts.map((part) => part.french));
 });

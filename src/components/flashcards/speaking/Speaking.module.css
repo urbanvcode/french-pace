@@ -1529,3 +1529,42 @@
 .swapNote {
   margin: var(--space-2) 0 0;
 }
+
+/* A developed line in its steps: a small label names what each step does. */
+.parts {
+  display: grid;
+  gap: 8px;
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+.partRole {
+  color: var(--oral-accent);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Répéter takes a long line a sentence at a time: the one being said stands out. */
+.piece {
+  border-radius: 6px;
+  transition: background-color var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease);
+}
+/* The bubble is already the speaking tint: the other sentences step back, the current one takes a
+   stronger tint of the same colour. */
+.pieceQuiet {
+  opacity: 0.5;
+}
+.pieceActive {
+  background: color-mix(in srgb, var(--oral-accent) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--oral-accent) 22%, transparent);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece {
+    transition: none;
+  }
+}

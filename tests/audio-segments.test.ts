@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { refineSegments } from "../src/lib/audio-segments";
+import { refineSegments, splitSegment } from "../src/lib/audio-segments";
 
 const rate = 8000;
 function recording(parts: { from: number; to: number; loud: boolean }[]) {
@@ -37,4 +37,25 @@ test("without a clear pause the recorded boundaries are kept", () => {
   ]);
   assert.deepEqual(refined.get(0), { start: 0, end: 2 });
   assert.deepEqual(refined.get(1), { start: 2, end: 4 });
+});
+
+test("a long line is cut at the pauses between its sentences, near where the text puts them", () => {
+  // Three sentences: 0–3 s, pause, 3.4–5 s, pause, 5.5–9 s.
+  const samples = recording([
+    { from: 0, to: 3, loud: true },
+    { from: 3, to: 3.4, loud: false },
+    { from: 3.4, to: 5, loud: true },
+    { from: 5, to: 5.5, loud: false },
+    { from: 5.5, to: 9, loud: true },
+  ]);
+  const pieces = splitSegment(samples, rate, { start: 0, end: 9 }, [30, 18, 36]);
+  assert.equal(pieces.length, 3);
+  assert.ok(Math.abs(pieces[0].end - 3.2) < 0.1, `first cut at ${pieces[0].end}`);
+  assert.ok(Math.abs(pieces[1].end - 5.25) < 0.1, `second cut at ${pieces[1].end}`);
+  assert.equal(pieces[2].end, 9);
+});
+
+test("without audio to read, a line is cut by the text's shares", () => {
+  const pieces = splitSegment(null, rate, { start: 2, end: 12 }, [1, 1]);
+  assert.deepEqual(pieces, [{ start: 2, end: 7 }, { start: 7, end: 12 }]);
 });

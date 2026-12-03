@@ -37,6 +37,8 @@ import { AVAILABLE_VOICES, getAudioSettings } from "@/lib/audioSettings";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import {
   chosenOption,
+  secondOf,
+  secondPhraseDone,
   emptySpeakingProgress,
   normalizeSpeakingPhrase,
   speakingScript,
@@ -267,7 +269,8 @@ export default function SpeakingActivityPlayer({
     const answer = value.turns[index];
     return (
       chosenOption(turn, answer) !== null &&
-      (answer.tilesChecked || answer.revealed)
+      (answer.tilesChecked || answer.revealed) &&
+      secondPhraseDone(turn, answer)
     );
   };
   const settledCount = exercise.turns.filter((_, index) => settledAt(index)).length;
@@ -633,15 +636,26 @@ export default function SpeakingActivityPlayer({
     nextStep?: string;
   } | null;
   // Expressions not rebuilt from memory, offered for spaced review.
-  const review = exercise.turns.filter((turn, index) => {
+  const review = exercise.turns.flatMap((turn, index) => {
     const answer = progress.turns[index];
-    if (!turn.keyPhrase) return false;
-    const words = [...turn.keyPhrase.tiles, ...turn.keyPhrase.distractors];
-    const rebuilt =
-      answer.tilesChecked &&
-      normalizeSpeakingPhrase(answer.tiles.map((id) => words[id]).join(" ")) ===
-        normalizeSpeakingPhrase(turn.keyPhrase.french);
-    return answer.revealed || !rebuilt;
+    const missed = (
+      phrase: typeof turn.keyPhrase,
+      slot: { tiles: number[]; tilesChecked: boolean; revealed: boolean },
+    ) => {
+      if (!phrase) return false;
+      const words = [...phrase.tiles, ...phrase.distractors];
+      const rebuilt =
+        slot.tilesChecked &&
+        normalizeSpeakingPhrase(slot.tiles.map((id) => words[id]).join(" ")) ===
+          normalizeSpeakingPhrase(phrase.french);
+      return slot.revealed || !rebuilt;
+    };
+    const sentence =
+      turn.options[chosenOption(turn, answer) ?? 0]?.french;
+    return [
+      ...(turn.keyPhrase && missed(turn.keyPhrase, answer) ? [{ phrase: turn.keyPhrase, sentence }] : []),
+      ...(turn.keyPhrase2 && missed(turn.keyPhrase2, secondOf(answer)) ? [{ phrase: turn.keyPhrase2, sentence }] : []),
+    ];
   });
   const stageTitle =
     view === "summary"
@@ -1080,21 +1094,18 @@ export default function SpeakingActivityPlayer({
                         Révision.
                       </p>
                       <div className={s.phrases}>
-                        {review.map((turn, index) => (
+                        {review.map(({ phrase, sentence }, index) => (
                           <div className={`${s.phrase} ${s.wordRow}`} key={index}>
                             <ConversationText
                               className={s.phraseText}
-                              text={turn.keyPhrase!.french}
-                              english={turn.keyPhrase!.english}
+                              text={phrase.french}
+                              english={phrase.english}
                               label={`expression à revoir ${index + 1}`}
                             />
                             <AddWord
-                              word={turn.keyPhrase!.french}
-                              english={turn.keyPhrase!.english || ""}
-                              sentence={
-                                turn.options[chosenOption(turn, progress.turns[exercise.turns.indexOf(turn)]) ?? 0]
-                                  ?.french || turn.keyPhrase!.french
-                              }
+                              word={phrase.french}
+                              english={phrase.english || ""}
+                              sentence={sentence || phrase.french}
                             />
                           </div>
                         ))}

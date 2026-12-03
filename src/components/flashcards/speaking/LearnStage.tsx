@@ -24,9 +24,12 @@ import QuotedText from "@/components/ui/QuotedText";
 import {
   chosenOption,
   normalizeSpeakingPhrase,
+  secondOf,
+  secondPhraseDone,
   speakingTiles,
   type PublicSpeakingExercise,
   type SpeakingAnswer,
+  type SpeakingKeyPhrase,
 } from "@/lib/schedule/speaking-content";
 import { momentReady } from "@/lib/schedule/speaking-swap";
 import ListeningAvatar from "../ListeningAvatar";
@@ -38,7 +41,22 @@ type Turn = PublicSpeakingExercise["turns"][number];
 function settled(turn: Turn, answer: SpeakingAnswer) {
   return (
     chosenOption(turn, answer) !== null &&
-    (answer.tilesChecked || answer.revealed)
+    (answer.tilesChecked || answer.revealed) &&
+    secondPhraseDone(turn, answer)
+  );
+}
+
+type PhraseSlot = { tiles: number[]; tilesChecked: boolean; revealed: boolean };
+
+/** Rebuilt right, or shown: the expression is learnt for this moment. */
+function phraseDone(phrase: SpeakingKeyPhrase | undefined, slot: PhraseSlot) {
+  if (!phrase) return true;
+  if (slot.revealed) return true;
+  const words = [...phrase.tiles, ...phrase.distractors];
+  return (
+    slot.tilesChecked &&
+    normalizeSpeakingPhrase(slot.tiles.map((id) => words[id]).join(" ")) ===
+      normalizeSpeakingPhrase(phrase.french)
   );
 }
 
@@ -90,22 +108,15 @@ export default function LearnStage({
     item.options.length === 1 && !item.keyPhrase
       ? item.options[0]
       : item.options[chosenOption(item, value) ?? -1];
-  // While the key expression is rebuilt from memory, the replies stay hidden:
+  // While a key expression is rebuilt from memory, the replies stay hidden:
   // copying from them would empty the exercise.
-  const keyWords = turn.keyPhrase
-    ? [...turn.keyPhrase.tiles, ...turn.keyPhrase.distractors]
-    : [];
-  const rebuiltRight =
-    !!turn.keyPhrase &&
-    answer.tilesChecked &&
-    normalizeSpeakingPhrase(answer.tiles.map((id) => keyWords[id]).join(" ")) ===
-      normalizeSpeakingPhrase(turn.keyPhrase.french);
+  const firstDone = phraseDone(turn.keyPhrase, answer);
+  const secondDone = phraseDone(turn.keyPhrase2, secondOf(answer));
   const recalling =
     !locked &&
     chosen !== null &&
     !!turn.keyPhrase &&
-    !answer.revealed &&
-    !rebuiltRight;
+    (!firstDone || !secondDone);
   const last = index === exercise.turns.length - 1;
   const [showEarlier, setShowEarlier] = useState(false);
   const momentRef = useRef<HTMLDivElement>(null);
@@ -312,12 +323,26 @@ export default function LearnStage({
                     speaker={practiceSpeaker}
                     label={`façon ${position + 1}`}
                   >
-                    {/* Highlighting before the choice would point at the answer. */}
-                    <FrenchWords
-                      text={option.french}
-                      english={option.english}
-                      highlight={chosen !== null}
-                    />
+                    {/* Highlighting before the choice would point at the answer, and so would
+                        the steps: they show once the way is chosen. */}
+                    {chosen !== null && option.parts && option.parts.length > 1 ? (
+                      <span className={s.parts}>
+                        {option.parts.map((part, at) => (
+                          <span className={s.part} key={at}>
+                            <span className={s.partRole}>{part.role}</span>
+                            <span>
+                              <FrenchWords text={part.french} context={option.french} />
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <FrenchWords
+                        text={option.french}
+                        english={option.english}
+                        highlight={chosen !== null}
+                      />
+                    )}
                   </ConversationText>
                   {option.note && (tried || chosen !== null) && (
                     <p className={s.wayNote} role={tried ? "status" : undefined}>
@@ -350,11 +375,23 @@ export default function LearnStage({
           {chosen !== null && turn.keyPhrase && (
             <KeyPhrase
               key={`tiles-${index}`}
-              turn={turn}
-              index={index}
-              answer={answer}
+              phrase={turn.keyPhrase}
+              seed={index}
+              slot={answer}
+              title={turn.keyPhrase2 ? "Retenir la première expression" : "Retenir l’expression"}
               locked={locked}
               onAnswer={(patch) => onAnswer(index, patch)}
+            />
+          )}
+          {chosen !== null && turn.keyPhrase2 && firstDone && (
+            <KeyPhrase
+              key={`tiles2-${index}`}
+              phrase={turn.keyPhrase2}
+              seed={index + 100}
+              slot={secondOf(answer)}
+              title="Retenir la deuxième expression"
+              locked={locked}
+              onAnswer={(patch) => onAnswer(index, { second: { ...secondOf(answer), ...patch } })}
             />
           )}
 
@@ -433,20 +470,21 @@ export default function LearnStage({
 }
 
 function KeyPhrase({
-  turn,
-  index,
-  answer,
+  phrase,
+  seed,
+  slot: answer,
+  title,
   locked,
   onAnswer,
 }: {
-  turn: Turn;
-  index: number;
-  answer: SpeakingAnswer;
+  phrase: SpeakingKeyPhrase;
+  seed: number;
+  slot: PhraseSlot;
+  title: string;
   locked: boolean;
-  onAnswer: (patch: Partial<SpeakingAnswer>) => void;
+  onAnswer: (patch: Partial<PhraseSlot>) => void;
 }) {
-  const phrase = turn.keyPhrase!;
-  const bank = speakingTiles(phrase, index);
+  const bank = speakingTiles(phrase, seed);
   const words = [...phrase.tiles, ...phrase.distractors];
   const built = answer.tiles.map((id) => words[id]).join(" ");
   const right =
@@ -454,10 +492,10 @@ function KeyPhrase({
   const done = answer.revealed || (answer.tilesChecked && right);
   const frozen = locked || done;
   return (
-    <section className={s.section} aria-label="Retenir l’expression">
+    <section className={s.section} aria-label={title}>
       <div className={s.sectionHead}>
         <div>
-          <span className={s.eyebrow}>Retenir l’expression</span>
+          <span className={s.eyebrow}>{title}</span>
           <p>
             {done
               ? phrase.english || "L’expression à réutiliser."
