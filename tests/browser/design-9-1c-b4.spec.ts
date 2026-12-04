@@ -137,7 +137,7 @@ test.describe("design 9.1c batch 4", () => {
         measures["low contrast: revision"] = await lowContrast(page);
         for (const [name, selector] of [
           ["revision tabs", ".revision-tabs"],
-          ["revision setup", ".revision-setup-grid"],
+          ["revision setup", "[data-revision-composer]"],
         ] as const) {
           if (await page.locator(selector).count()) measures[name] = await pixelContrast(page.locator(selector));
         }

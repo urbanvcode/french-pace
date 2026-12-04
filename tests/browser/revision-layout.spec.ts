@@ -25,7 +25,7 @@ test("revision panels do not overlap in any mode and counters stay transparent i
     ]) {
       await modes.getByRole("button", { name }).click();
       const overlaps = await page
-        .locator(".revision-setup-grid > section")
+        .locator("[data-revision-part]")
         .evaluateAll((nodes) => {
           const rects = nodes
             .map((el) => el.getBoundingClientRect())

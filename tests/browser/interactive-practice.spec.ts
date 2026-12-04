@@ -221,7 +221,7 @@ test("revision sends the selected format and precise focus to its generator", as
     });
   });
   await page.goto("/flashcards?tab=revision");
-  await page.locator(".revision-extra-settings > summary").click();
+  await page.locator("[data-revision-extra] > summary").click();
   const formats = page.getByRole("group", {
     name: "Type de réponse",
     exact: true,

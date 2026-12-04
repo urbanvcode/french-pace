@@ -17,6 +17,7 @@ import { schedule, type Grade } from "@/lib/ai/srs";
 import { generate, type Provider } from "@/lib/ai/client";
 import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
 import { parseJson } from "@/lib/schemas";
+import { generateValidatedJson } from "@/lib/ai/validated-json";
 import { vocabularyThemeMatches } from "@/lib/vocabulary-themes";
 import { revisionQuestionFrom } from "@/lib/quiz/generator-adapters";
 import { practiceOnEngine, quizEngineHandlesFormat, quizEngineOn, wordReferenceText } from "@/lib/server/quiz-engine";
@@ -62,7 +63,7 @@ const generatedQuestionSchema = z.object({
   question: z.string().trim().min(5).max(2000),
   questionEnglish: z.string().trim().min(1).max(2000),
   options: z.array(z.string().trim().min(1).max(500)).max(4),
-  optionsEnglish: z.array(z.string().trim().min(1).max(500)).max(4),
+  optionsEnglish: z.array(z.string().trim().min(1).max(500)).max(4).default([]),
   correctIndex: z.number().int().min(0).max(3),
   explanation: z.string().trim().min(1).max(2000),
 });
@@ -401,80 +402,85 @@ async function generateQuizQuestions(input: {
     interactivePrompt(clickPracticeFormats(input.practiceFormat), input.focus);
   if (input.provider === "manual" && !input.response)
     return { prompt } as const;
-  const generated = generatedQuestionsSchema.parse(
-    normalizeGeneratedQuizForSelection(
-      parseJson(input.response ?? (await generate(input.provider, prompt, { feature: "revision-practice" }))),
-      input.practiceFormat || "mixed",
-    ),
-  );
-  if (
-    generated.questions.some(
-      (q) => !matchesRequestedFormat(q, input.practiceFormat),
+  const validate = (value: unknown) => {
+    const generated = generatedQuestionsSchema.parse(
+      normalizeGeneratedQuizForSelection(value, input.practiceFormat || "mixed"),
+    );
+    if (
+      generated.questions.some(
+        (q) => !matchesRequestedFormat(q, input.practiceFormat),
+      )
     )
-  )
-    throw new Error(
-      "Le format généré ne correspond pas à votre sélection. Relancez la génération.",
-    );
-  const unbalancedFormats = unbalancedRequestedFormats(
-    generated.questions,
-    input.practiceFormat || "mixed",
-  );
-  if (unbalancedFormats.length)
-    throw new Error(
-      `La série ne répartit pas équitablement les formats sélectionnés : ${unbalancedFormats.join(", ")}.`,
-    );
-  if (generated.questions.length !== input.vocabCount + input.grammarCount)
-    throw new Error(
-      `La réponse doit contenir exactement ${input.vocabCount + input.grammarCount} questions. Réessayez.`,
-    );
-  const uniqueTypes = new Set(
-    generated.questions.map((question) => question.questionType),
-  ).size;
-  const requiredTypes =
-    generated.questions.length >= 10
-      ? 6
-      : generated.questions.length >= 5
-        ? 4
-        : 2;
-  if (
-    (!input.practiceFormat || input.practiceFormat === "mixed") &&
-    uniqueTypes < requiredTypes
-  )
-    throw new Error(
-      "Les questions se ressemblent trop. Relancez la génération pour obtenir des formats plus variés.",
-    );
-  const targetMap = new Map(
-    targets.map((target) => [String(target.id), target]),
-  );
-  const byKind: Record<string, number> = { vocabulary: 0, grammar: 0 };
-  const questions = generated.questions.map((generatedQuestion) => {
-    const target = targetMap.get(generatedQuestion.sourceId);
-    if (!target || target.kind !== generatedQuestion.kind)
       throw new Error(
-        "Une question générée ne correspond pas au contenu sélectionné. Relancez la génération.",
+        "Le format généré ne correspond pas à votre sélection. Relancez la génération.",
       );
-    byKind[target.kind]++;
-    return {
-      ...generatedQuestion,
-      id: `${target.kind}-${randomUUID()}`,
-      kind: target.kind,
-      responseType: generatedQuestion.responseType || ("choice" as const),
-      title: String(target.title),
-      topicTitle: target.kind === "grammar" ? String(target.title) : undefined,
-      topicId: target.kind === "grammar" ? String(target.id) : undefined,
-      wordId: target.kind === "vocabulary" ? String(target.id) : undefined,
-      cefrLevel: target.level ? String(target.level) : undefined,
-      expectedAnswer: interactiveExpectedAnswer(generatedQuestion),
-    };
-  });
-  if (
-    byKind.vocabulary !== input.vocabCount ||
-    byKind.grammar !== input.grammarCount
-  )
-    throw new Error(
-      "La répartition des questions générées ne correspond pas au contenu choisi. Réessayez.",
+    const unbalancedFormats = unbalancedRequestedFormats(
+      generated.questions,
+      input.practiceFormat || "mixed",
     );
-  return { questions } as const;
+    if (unbalancedFormats.length)
+      throw new Error(
+        `La série ne répartit pas équitablement les formats sélectionnés : ${unbalancedFormats.join(", ")}.`,
+      );
+    if (generated.questions.length !== input.vocabCount + input.grammarCount)
+      throw new Error(
+        `La réponse doit contenir exactement ${input.vocabCount + input.grammarCount} questions. Réessayez.`,
+      );
+    const uniqueTypes = new Set(
+      generated.questions.map((question) => question.questionType),
+    ).size;
+    const requiredTypes =
+      generated.questions.length >= 10
+        ? 6
+        : generated.questions.length >= 5
+          ? 4
+          : 2;
+    if (
+      (!input.practiceFormat || input.practiceFormat === "mixed") &&
+      uniqueTypes < requiredTypes
+    )
+      throw new Error(
+        "Les questions se ressemblent trop. Relancez la génération pour obtenir des formats plus variés.",
+      );
+    const targetMap = new Map(
+      targets.map((target) => [String(target.id), target]),
+    );
+    const byKind: Record<string, number> = { vocabulary: 0, grammar: 0 };
+    const questions = generated.questions.map((generatedQuestion) => {
+      const target = targetMap.get(generatedQuestion.sourceId);
+      if (!target || target.kind !== generatedQuestion.kind)
+        throw new Error(
+          "Une question générée ne correspond pas au contenu sélectionné. Relancez la génération.",
+        );
+      byKind[target.kind]++;
+      return {
+        ...generatedQuestion,
+        id: `${target.kind}-${randomUUID()}`,
+        kind: target.kind,
+        responseType: generatedQuestion.responseType || ("choice" as const),
+        title: String(target.title),
+        topicTitle: target.kind === "grammar" ? String(target.title) : undefined,
+        topicId: target.kind === "grammar" ? String(target.id) : undefined,
+        wordId: target.kind === "vocabulary" ? String(target.id) : undefined,
+        cefrLevel: target.level ? String(target.level) : undefined,
+        expectedAnswer: interactiveExpectedAnswer(generatedQuestion),
+      };
+    });
+    if (
+      byKind.vocabulary !== input.vocabCount ||
+      byKind.grammar !== input.grammarCount
+    )
+      throw new Error(
+        "La répartition des questions générées ne correspond pas au contenu choisi. Réessayez.",
+      );
+    return { questions } as const;
+  };
+  if (input.response !== undefined) return validate(parseJson(input.response));
+  return generateValidatedJson(
+    prompt,
+    (request) => generate(input.provider, request, { feature: "revision-practice" }),
+    validate,
+  );
 }
 async function createFlashcards(
   count: number,

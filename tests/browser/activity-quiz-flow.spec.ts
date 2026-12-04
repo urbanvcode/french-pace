@@ -174,6 +174,29 @@ async function optionIndex(page: Page, text: string) {
   return at;
 }
 
+test("an activity quiz grades built sentences with unused tiles", async ({ page }) => {
+  const fixture = fixtures.interactive;
+  const questions = fixture.exercise.questions;
+  const build = questions.at(-1)!;
+  const responses = Object.fromEntries(questions.slice(0, -1).map((question) => [
+    question.id,
+    question.pairs ? JSON.stringify(question.pairs) : question.options[question.correctIndex],
+  ]));
+  const { id, url } = await seed(fixture, { responses });
+  await realRoutes(page, id);
+  await page.goto(url);
+  for (let index = 1; index < questions.length; index++) await nextQuestion(page);
+  await primary(page, "finish").click();
+  await expect(page.locator("[data-quiz-note]")).toHaveText("Il reste 1 question à faire.");
+  await page.getByRole("group", { name: "Mots disponibles" })
+    .getByRole("button", { name: "Le", exact: true }).click();
+  await primary(page, "finish").click();
+  const results = page.locator("[data-quiz-results]");
+  await expect(results).toBeVisible();
+  await expect(results.locator(`[data-quiz-result-question="${build.id}"] [data-review-verdict]`)).toHaveAttribute("data-review-verdict", "incorrect");
+  expect((await stored(id))[build.id]).toBe("Le");
+});
+
 test("a reading activity: its texts, saving, a reload, the correction and reopening", async ({ page }) => {
   const fixture = fixtures.reading;
   const { id, url } = await seed(fixture);

@@ -637,6 +637,44 @@ test("Révision with the flag on and a manual provider still hands back the prom
   assert.equal(await generationJobCount(), before);
 });
 
+test("revision accepts tile questions without multiple-choice translations", async () => {
+  const topic = (await import("../src/lib/grammar-topics")).GRAMMAR_TOPICS[0];
+  const sentences = ["Je pars demain.", "Tu rentres tôt.", "Elle arrive lundi.", "Nous sortons ensemble.", "Vous travaillez ici."];
+  const result = await startRevision({
+    mode: "grammar",
+    targetMode: "count",
+    targetValue: 5,
+    includeOtherSaved: false,
+    topicIds: [topic.id],
+    provider: "manual",
+    practiceFormat: "sentence_builder",
+    response: JSON.stringify({
+      questions: sentences.map((sentence, index) => ({
+        id: `build-${index}`,
+        kind: "grammar",
+        sourceId: topic.id,
+        questionType: "sentence_order",
+        practiceFormat: "sentence_builder",
+        responseType: "tiles",
+        question: "Remettez les mots dans l’ordre.",
+        questionEnglish: "Put the words in order.",
+        options: [],
+        optionsEnglish: [],
+        correctIndex: 0,
+        explanation: "Le verbe précède le complément.",
+        tokens: sentence.split(" ").reverse(),
+        expectedAnswer: sentence,
+      })),
+    }),
+  });
+  assert.ok("session" in result);
+  try {
+    assert.equal(result.session.questionCount, 5);
+  } finally {
+    await db.practiceSession.delete({ where: { id: result.session.id } });
+  }
+});
+
 test("an engine request that the job can't finish says so in French and keeps nothing", async () => {
   flagOn();
   const fake = fakeProvider({ questions: () => "ceci n’est pas du JSON" });

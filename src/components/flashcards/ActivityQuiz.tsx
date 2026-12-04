@@ -226,7 +226,11 @@ export default function ActivityQuiz({
       label="Votre pratique"
       skill={skill}
       finishLabel="Corriger mon quiz"
-      isAnswered={activityIsAnswered}
+      isAnswered={(question, answer) =>
+        question.kind === "build"
+          ? Array.isArray(answer) && answer.length > 0
+          : activityIsAnswered(question, answer)
+      }
       keyAnswer={activityKeyAnswer}
       numbersApply={(question) => question.kind === "choice"}
       onViewChange={onView}

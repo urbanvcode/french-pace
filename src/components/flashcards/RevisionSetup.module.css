@@ -1,0 +1,351 @@
+/*
+ * Révision setup (4 Dec 2026 rethink): a composer of choices on the left and a sticky summary rail
+ * on the right that holds the goal, the start button and why it may be off. One type scale (title,
+ * option title, note), one spacing rhythm and one option look for every choice. Tokens only.
+ */
+.setup {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* Panels: one glass, one corner, one padding. */
+.panel.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+}
+
+.stepHead {
+  display: grid;
+  gap: var(--space-1);
+}
+.stepTitle {
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.note {
+  font-size: var(--type-sm);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.fieldLabel {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* The open session leads. */
+.lead.lead {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+}
+.leadCopy {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.leadTitle {
+  font-size: var(--type-xl);
+  font-weight: 600;
+  color: var(--ink);
+}
+.leadMeta {
+  font-size: var(--type-base);
+  color: var(--ink);
+}
+.leadProgress {
+  max-width: 22rem;
+}
+.leadActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Folded composer and the « Personnaliser » panel share one disclosure look. */
+.fold,
+.extra {
+  display: grid;
+  gap: var(--space-4);
+}
+.extra {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface-soft);
+}
+.extra[open] {
+  padding-bottom: var(--space-5);
+}
+.foldSummary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r-lg);
+}
+.foldSummary::-webkit-details-marker {
+  display: none;
+}
+.foldSummary:focus-visible {
+  outline: 2px solid var(--screen-tint);
+  outline-offset: -2px;
+}
+.fold > .foldSummary {
+  padding: var(--space-4) var(--space-5);
+  border: 1px dashed var(--line-strong);
+}
+.foldCopy {
+  display: grid;
+  gap: var(--space-1);
+}
+.foldChevron {
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+details[open] > .foldSummary .foldChevron {
+  transform: rotate(90deg);
+}
+
+/* Composer: choices and the rail. */
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  align-items: start;
+  gap: var(--space-5);
+}
+.main {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.rail.rail {
+  position: sticky;
+  top: var(--space-5);
+}
+
+.toolbar {
+  display: grid;
+  gap: var(--space-3);
+}
+.search {
+  margin: 0;
+}
+
+/* One option look: content, themes, notions and goals. */
+.modeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  grid-auto-rows: max-content;
+  gap: var(--space-2);
+  max-height: 28rem;
+  overflow-y: auto;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+}
+.option.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    border-color var(--motion-base) var(--motion-ease),
+    background-color var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease);
+}
+.modeGrid .option.option {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.option.option:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-control);
+}
+.option.option[aria-pressed="true"] {
+  border-color: var(--screen-tint);
+  background: color-mix(in srgb, var(--screen-tint) 9%, var(--surface-card));
+  box-shadow: inset 0 0 0 1px var(--screen-tint);
+}
+.option.option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.optionCopy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.optionTitle {
+  font-size: var(--type-md);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.topic.topic {
+  align-items: start;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.check {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-circle);
+  color: var(--ink-muted);
+}
+.option[aria-pressed="true"] .check {
+  border-color: var(--screen-tint);
+  color: var(--screen-tint);
+  background: var(--surface-card);
+}
+.empty {
+  grid-column: 1 / -1;
+  padding: var(--space-5);
+  text-align: center;
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.panelFoot {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.seriesPicker {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The rail. */
+.summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.summary dt {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.summary dd {
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+  text-align: right;
+  color: var(--ink);
+}
+.goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.goal.goal {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0;
+  padding: var(--space-3) var(--space-2);
+  text-align: center;
+}
+.goalValue {
+  font-size: var(--type-2xl);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.railFoot {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.start.start {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Why the start button is off: a readable line under it, never small print. */
+.blocked {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tone-sand) 35%, var(--line));
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--tone-sand) 10%, var(--surface-card));
+}
+.blocked > :last-child:not(.blockedText) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.blockedText {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+@media (max-width: 1024px) {
+  .composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rail.rail {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .lead.lead {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .leadActions {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+  .leadActions > * {
+    flex: 1;
+    justify-content: center;
+  }
+  .panel.panel {
+    padding: var(--space-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .option.option,
+  .foldChevron {
+    transition: none;
+  }
+}

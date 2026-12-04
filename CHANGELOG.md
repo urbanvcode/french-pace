@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.4+1 — 2026-12-04 · Development
+
+- In Réviser, when « Générer ma révision avec l’IA » or « Commencer les cartes » is unavailable, the line beside the button now says why: a session still open, no grammar notion chosen, the AI unavailable, or not enough words for the chosen goal.
+- That reason now sits in its own tinted line with an icon, in larger text, and an open session adds a « Voir la séance » button that scrolls up to it.
+- Réviser's setup is redesigned: your choices on the left, and a summary on the right that stays in view with your picks, the goal, the start button and why it may be off. Every choice uses one card style, one text scale and one corner size, and selected cards stand out in both themes.
+- When a session is still open, it leads the page with its progress bar, and preparing a new session is folded underneath until you finish or close it.
+- Long grammar notion descriptions no longer get cut off in their rows.
+
 ## 2.0.3+4 — 2026-12-03 · Development
 
 - In Jouer la scène, the examiner or partner can now cut in halfway through a long moment. Your timer pauses while you answer, then a line such as « Pour revenir à ce que je disais… » shows you how to get back to your point, and the rest of your time resumes.
@@ -19,6 +27,14 @@ Published changes, grouped around what they make possible. Expand the developmen
 ## 2.0.3+2 — 2026-12-03 · Development
 
 - Speaking activities size the model lines to the task's time. A 4:30 TCF Task 3 now prepares a speech of about 500 words: each moment is 3 to 5 sentences (idea, reason, example, nuance) instead of one line. TEF Section B gets 8 developed moments, and « Raconter et donner son avis » is lengthened too. Short tasks keep one reply per moment. The trap is developed like the right answers, so it can't be spotted by its length.
+
+## 2.0.3+1 — 2026-12-03 · Development
+
+- Mixed-format revision accepts exercises without multiple-choice translations and automatically repairs invalid questions before stopping. Retrying a rejected revision can request a fresh draft.
+
+## 2.0.2+3 — 2026-12-02 · Development
+
+- In activity quizzes, you can submit a sentence you’ve built even when some tiles are unused. Correction grades the words you chose.
 
 ## 2.0.2+2 — 2026-12-02 · Development
 

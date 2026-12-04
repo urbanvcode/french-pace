@@ -333,6 +333,13 @@ export function retryNeedsFreshBlock(seed: { path?: string; body?: string }, sta
       return false;
     }
   }
+  if (path === "/api/practice" && /après (?:trois|\d+) essais/u.test(error || "")) {
+    try {
+      return JSON.parse(seed.body ?? "{}").action === "startRevision";
+    } catch {
+      return false;
+    }
+  }
   return path.startsWith("/api/grammar-lab/studio/") && /après (?:trois|\d+) essais|Relecture Studio/u.test(error || "");
 }
 

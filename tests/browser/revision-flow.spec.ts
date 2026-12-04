@@ -456,7 +456,7 @@ test("leaving and resuming keeps checked answers, unchecked work and flags", asy
   await expect(page.locator("[data-quiz-feedback]")).toContainText("Juste");
 
   await page.getByRole("button", { name: "Quitter la séance" }).click();
-  await expect(page.getByText("Une séance est en cours")).toBeVisible();
+  await expect(page.getByText("Une séance est en cours", { exact: true })).toBeVisible();
   await expect(page.getByText(/3 questions · 1 déjà traitée ·/)).toBeVisible();
 
   await page.getByRole("button", { name: "Reprendre", exact: true }).click();
@@ -875,7 +875,7 @@ test("screenshots", async ({ page }) => {
       await resumeActive(page);
       await snap("typed-read-only");
       await page.goto("/flashcards?tab=revision");
-      await expect(page.getByText("Une séance est en cours")).toBeVisible();
+      await expect(page.getByText("Une séance est en cours", { exact: true })).toBeVisible();
       await snap("setup-resume");
       await db.practiceSession.update({ where: { id: typedSession.id }, data: { status: "abandoned" } });
       await page.goto("/flashcards?tab=revision");
