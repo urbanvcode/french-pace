@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import TickBloom from "@/components/ui/TickBloom";
-import { CorrectIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import { AddToTodayIcon, CorrectIcon, PlayIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import SkillMark from "@/components/ui/SkillMark";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
@@ -29,6 +29,7 @@ export default function DayRow({
   onDetails,
   onLaunch,
   onToggle,
+  onAddToday,
 }: {
   activity: Activity;
   heading: string;
@@ -39,6 +40,8 @@ export default function DayRow({
   onDetails: () => void;
   onLaunch: () => void;
   onToggle?: () => void;
+  /** « À rattraper »: moves this missed activity into today's session. */
+  onAddToday?: () => void;
 }) {
   const skill = (activity.skill in skills ? activity.skill : "reading") as SkillId;
   const minutes = formatMinutes(activity.minutes);
@@ -104,6 +107,18 @@ export default function DayRow({
       </div>
       {!next && (
         <div className={s.side}>
+          {onAddToday && (
+            <ControlButton
+              variant="icon"
+              className={s.start}
+              tooltip="Ajouter à aujourd’hui"
+              aria-label={`Ajouter à aujourd’hui : ${activity.title}`}
+              disabled={pending}
+              onClick={onAddToday}
+            >
+              <AddToTodayIcon size={iconSize.md} />
+            </ControlButton>
+          )}
           <ControlButton
             variant="icon"
             className={s.start}

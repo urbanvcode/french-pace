@@ -292,6 +292,8 @@ export const ActivityIcon = Dumbbell;
 export const LessonIcon = BookOpenText;
 export const ScreenIcon = AppWindow;
 export const TodayIcon = CalendarDays;
+/** « Ajouter à aujourd’hui »: a missed activity joins today's session. */
+export const AddToTodayIcon = CalendarPlus;
 export const ReadingSheetIcon = PanelRight;
 export const OfflineIcon = Unplug;
 /* The premium voice (paid, with credits), and the account it draws from. */

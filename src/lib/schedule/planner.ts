@@ -276,6 +276,8 @@ export type PlanMode = "pace" | "goal" | "open";
 export const OPEN_WEEKS = 4;
 /** The catch-up slot keeps this share of a session for new work; the rest holds the week's misses. */
 export const CATCH_UP_SHARE = 0.5;
+/** How many later activities a day looks through to fill a gap the next one can't (7 Dec 2026). */
+export const GAP_LOOKAHEAD = 6;
 /** A credited programme still plans at least this share of its benchmark. */
 const MIN_PLANNED_SHARE = 0.1;
 
@@ -563,6 +565,7 @@ export function rescheduleRemaining(
     throw new Error(
       "Une activité dépasse ce rythme. Choisissez un temps quotidien plus long avant de déplacer les séances.",
     );
+  const queuedMinutes = queue.reduce((n, item) => n + item.activity.minutes, 0);
   const revised = new Map(
     ordered.map((day) => [
       day.dateKey,
@@ -576,7 +579,6 @@ export function rescheduleRemaining(
   );
   let cursor =
     config.today > config.startDate ? config.today : config.startDate;
-  let index = 0;
   let movedActivities = 0;
   let movedMinutes = 0;
   const affected = new Set<string>();
@@ -587,8 +589,22 @@ export function rescheduleRemaining(
         .map((a) => [a.id, day.dateKey] as const),
     ),
   );
+  // A review waits for its interval without holding up the work behind it (7 Dec 2026: a 7-day
+  // review at the head of the queue used to leave the rest of the week empty).
+  const dueOn = (activity: Activity) => {
+    if (!activity.reviewSourceId) return "";
+    const sourceDate = sourceDates.get(activity.reviewSourceId);
+    // Its discovery is still waiting in the queue: the review can't come first.
+    if (!sourceDate && queue.some((item) => item.activity.id === activity.reviewSourceId))
+      return "￿";
+    if (!sourceDate)
+      throw new Error(
+        "La découverte liée à ce rappel est introuvable. Régénérez le programme.",
+      );
+    return addDays(sourceDate, activity.reviewInterval || 1);
+  };
   while (
-    index < queue.length &&
+    queue.length &&
     (config.planMode !== "goal" || cursor < config.endDate)
   ) {
     let day = revised.get(cursor);
@@ -612,22 +628,20 @@ export function rescheduleRemaining(
     const kept = activitiesFor({ ...day, completed: false });
     let used = kept.reduce((n, a) => n + a.minutes, 0);
     if (!day.completed && weekdays.includes(weekday(cursor))) {
-      while (
-        index < queue.length &&
-        used + queue[index].activity.minutes <=
-          Math.max(budgetOn(cursor), used ? 0 : queue[index].activity.minutes)
-      ) {
-        const candidate = queue[index].activity;
-        if (candidate.reviewSourceId) {
-          const sourceDate = sourceDates.get(candidate.reviewSourceId);
-          if (!sourceDate)
-            throw new Error(
-              "La découverte liée à ce rappel est introuvable. Régénérez le programme.",
-            );
-          if (cursor < addDays(sourceDate, candidate.reviewInterval || 1))
-            break;
+      let skipped = 0;
+      for (let i = 0; i < queue.length; ) {
+        const candidate = queue[i].activity;
+        if (cursor < dueOn(candidate)) {
+          i++;
+          continue;
         }
-        const item = queue[index++];
+        if (used + candidate.minutes > Math.max(budgetOn(cursor), used ? 0 : candidate.minutes)) {
+          // A gap the next activity can't fill takes a later one that fits, a few places ahead.
+          if (++skipped > GAP_LOOKAHEAD) break;
+          i++;
+          continue;
+        }
+        const [item] = queue.splice(i, 1);
         sourceDates.set(item.activity.id, cursor);
         kept.push(item.activity);
         used += item.activity.minutes;
@@ -642,6 +656,11 @@ export function rescheduleRemaining(
     }
     cursor = addDays(cursor, 1);
   }
+  const lastFilled = [...revised.values()]
+    .filter((d) => activitiesFor({ ...d, completed: false }).length)
+    .map((d) => d.dateKey)
+    .sort()
+    .at(-1) || "";
   const result = [...revised.values()]
     .sort((a, b) => a.dateKey.localeCompare(b.dateKey))
     .map((day) => {
@@ -659,7 +678,8 @@ export function rescheduleRemaining(
         isRestDay:
           day.dateKey < config.today
             ? !!original?.isRestDay
-            : !activities.length,
+            : !activities.length &&
+              (!weekdays.includes(weekday(day.dateKey)) || day.dateKey > lastFilled),
         activitiesJson: JSON.stringify(activities),
       };
     });
@@ -673,21 +693,21 @@ export function rescheduleRemaining(
         : last > config.endDate
           ? last
           : config.endDate,
-    unallocatedActivities: queue.slice(index).map((item) => item.activity),
-    uncoveredMinutes: queue
-      .slice(index)
-      .reduce((n, item) => n + item.activity.minutes, 0),
+    unallocatedActivities: queue.map((item) => item.activity),
+    uncoveredMinutes: queue.reduce((n, item) => n + item.activity.minutes, 0),
     movedActivities,
     movedMinutes,
     affectedSessions: affected.size,
-    remainingMinutes: queue.reduce((n, item) => n + item.activity.minutes, 0),
+    remainingMinutes: queuedMinutes,
   };
 }
 
 /**
- * Missed days slide, they don't pile up: unfinished work from before the hold date moves forward
- * from today in its order, and the end date moves with it. With a catch-up slot the current week's
- * misses stay where they are, for the slot; without one, everything missed slides at once.
+ * The catch-up pool (7 Dec 2026): planned days never move. Missed work waits in « À rattraper » for
+ * the rest of its week, where the learner can do it or add it to today. Once its week is over,
+ * whatever is still undone leaves its past day and joins new sessions after the programme's last
+ * one, so the end date moves and nothing already planned is re-packed.
+ * Returns only the days that change, or null when nothing waits from earlier weeks.
  */
 export function slideMissed(
   days: PlannerDay[],
@@ -700,13 +720,112 @@ export function slideMissed(
     catchUpWeekday?: number | null;
   },
 ) {
-  const holdFrom = config.catchUpWeekday ? weekStart(config.today) : config.today;
-  const waiting = missedActivities(days, holdFrom);
+  const waiting = missedActivities(days, weekStart(config.today));
   if (!waiting.length) return null;
-  const hoursPerDay = Math.min(3.5, Math.max(0.5, config.hoursPerDay));
+  const weekdays = selectedWeekdays(config.selectedWeekdays);
+  const budget = Math.round(Math.min(3.5, Math.max(0.5, config.hoursPerDay)) * 60);
+  const budgetOn = (date: string) =>
+    weekday(date) === config.catchUpWeekday ? Math.round(budget * CATCH_UP_SHARE) : budget;
+  const moving = new Set(waiting.map(({ activity }) => activity.id));
+  const changed = new Map<string, PlannerDay>();
+  // The past days lose what leaves them; they keep their notes, ticks and completion.
+  for (const { day } of waiting) {
+    if (changed.has(day.dateKey)) continue;
+    const kept = activitiesFor(day).filter((a) => !moving.has(a.id));
+    changed.set(day.dateKey, {
+      ...day,
+      activitiesJson: JSON.stringify(kept),
+      totalMinutes: kept.reduce((n, a) => n + a.minutes, 0),
+    });
+  }
+  // Where each activity sits now, so a review keeps its interval after its discovery.
+  const placedOn = new Map<string, string>();
+  for (const day of days) for (const a of activitiesFor(day)) placedOn.set(a.id, day.dateKey);
+  const queue = waiting.flatMap(({ activity }) => boundedActivityParts(activity, budget));
+  const byDate = new Map(days.map((d) => [d.dateKey, d]));
+  const lastFilled =
+    days
+      .filter((d) => activitiesFor(d).some((a) => !moving.has(a.id)))
+      .map((d) => d.dateKey)
+      .sort()
+      .at(-1) || config.today;
+  let cursor = addDays(lastFilled > config.today ? lastFilled : config.today, 1);
+  while (queue.length) {
+    if (weekdays.includes(weekday(cursor))) {
+      const existing = byDate.get(cursor);
+      const kept = existing ? activitiesFor(existing) : [];
+      let used = kept.reduce((n, a) => n + a.minutes, 0);
+      let skipped = 0;
+      for (let i = 0; i < queue.length; ) {
+        const candidate = queue[i];
+        const source = candidate.reviewSourceId ? placedOn.get(candidate.reviewSourceId) : "";
+        if (source && cursor < addDays(source, candidate.reviewInterval || 1)) {
+          i++;
+          continue;
+        }
+        if (used + candidate.minutes > Math.max(budgetOn(cursor), used ? 0 : candidate.minutes)) {
+          if (++skipped > GAP_LOOKAHEAD) break;
+          i++;
+          continue;
+        }
+        queue.splice(i, 1);
+        kept.push(candidate);
+        placedOn.set(candidate.id, cursor);
+        used += candidate.minutes;
+      }
+      if (kept.length)
+        changed.set(cursor, {
+          ...(existing || {
+            dateKey: cursor,
+            weekNumber: Math.floor((dateOrdinal(cursor) - dateOrdinal(config.startDate)) / 7) + 1,
+            dayLabel: "Séance ajoutée",
+            themeLabel: "Rattrapage",
+            notesJson: "{}",
+            completed: false,
+          }),
+          activitiesJson: JSON.stringify(kept),
+          totalMinutes: used,
+          completed: false,
+          isRestDay: false,
+        } as PlannerDay);
+    }
+    cursor = addDays(cursor, 1);
+  }
+  const lastStudy = [...days.map((d) => (changed.get(d.dateKey) || d)), ...changed.values()]
+    .filter((d) => activitiesFor(d).length)
+    .map((d) => d.dateKey)
+    .sort()
+    .at(-1);
   return {
     slid: waiting.length,
-    ...rescheduleRemaining(days, { ...config, hoursPerDay, planMode: "pace", holdFrom }),
+    days: [...changed.values()].sort((a, b) => a.dateKey.localeCompare(b.dateKey)),
+    endDate: lastStudy && lastStudy > config.endDate ? lastStudy : config.endDate,
+  };
+}
+
+/**
+ * « Ajouter à aujourd’hui »: one missed activity leaves its past day and joins today's session,
+ * which becomes a study day if it was a rest day. Nothing else moves.
+ */
+export function pullToToday<T extends PlannerDay>(from: T, to: T, activityId: string) {
+  const source = activitiesFor(from);
+  const activity = source.find((a) => a.id === activityId);
+  if (!activity || activity.checked) throw new Error("Activité introuvable. Actualisez le programme.");
+  if (to.completed && activitiesFor(to).length)
+    throw new Error("La séance d’aujourd’hui est déjà validée.");
+  const left = source.filter((a) => a.id !== activityId);
+  const joined = [...activitiesFor(to), activity];
+  return {
+    from: {
+      activitiesJson: JSON.stringify(left),
+      totalMinutes: left.reduce((n, a) => n + a.minutes, 0),
+    },
+    to: {
+      activitiesJson: JSON.stringify(joined),
+      totalMinutes: joined.reduce((n, a) => n + a.minutes, 0),
+      isRestDay: false,
+      completed: false,
+    },
   };
 }
 

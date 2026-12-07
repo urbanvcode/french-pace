@@ -50,6 +50,8 @@ export type ActivityBoardProps = {
   expandNext?: boolean;
   /** The Planifier's day grid (12.13c): 12.15's shared card, numbered, with info, play and the tick. */
   cards?: { dateKey: string };
+  /** « À rattraper »: each row can move its activity into today's session. */
+  onAddToday?: (activity: Activity) => void;
 };
 
 export default function ActivityBoard({
@@ -65,6 +67,7 @@ export default function ActivityBoard({
   showOverview = true,
   expandNext = true,
   cards,
+  onAddToday,
 }: ActivityBoardProps) {
   const router = useRouter();
   const progress = usePlannerProgress(preview ? undefined : scheduleId);
@@ -285,6 +288,7 @@ export default function ActivityBoard({
                       onDetails={() => setSelected(a.id)}
                       onLaunch={() => launch(a)}
                       onToggle={onToggle ? () => onToggle(a) : undefined}
+                      onAddToday={onAddToday && !a.checked ? () => onAddToday(a) : undefined}
                     />
                   ) : (
                     <>

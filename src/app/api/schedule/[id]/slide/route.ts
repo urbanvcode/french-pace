@@ -5,10 +5,9 @@ import { inferWeekdays, readJson, slideMissed } from "@/lib/schedule/planner";
 import { refreshStudyStreak } from "@/lib/schedule/streak";
 
 /**
- * Missed days slide, they don't pile up. For a programme made with this option, unfinished work
- * from before this week (or before today, without a catch-up slot) moves forward from today and
- * the end date moves with it. Validated activities, notes and the past days themselves stay.
- * Safe to call on every visit: with nothing waiting it changes nothing.
+ * The catch-up pool's weekly step. For a programme made with this option, work still undone from
+ * an earlier week joins new sessions after the programme's last one and the end date moves with it.
+ * Planned days are never re-packed. Safe to call on every visit: with nothing waiting it changes nothing.
  */
 export async function POST(
   req: Request,
@@ -62,7 +61,7 @@ export async function POST(
             endDate: slide.endDate,
             summaryJson: JSON.stringify({
               ...readJson(schedule.summaryJson, {}),
-              actualEndDate: slide.days.filter((d) => !d.isRestDay).at(-1)?.dateKey,
+              actualEndDate: slide.endDate,
             }),
           },
         });

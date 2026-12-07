@@ -191,8 +191,8 @@ export default function ScheduleView({
   const summary = readJson<Record<string, any>>(schedule?.summaryJson, {});
   const profile = readJson<Record<string, any>>(schedule?.profileJson, {});
   const catchUpSlot = Number(profile.catchUpWeekday) || null;
-  // Missed days slide, they don't pile up: once per visit, work missed before this week (or before
-  // today, without a catch-up slot) moves forward from today. Only programmes made with the option.
+  // The catch-up pool: once per visit, work still undone from an earlier week joins new sessions
+  // after the last one. Planned days never move. Only programmes made with the option.
   useEffect(() => {
     if (!activeSchedule || !readJson<Record<string, unknown>>(activeSchedule.profileJson, {}).slideMissed) return;
     let live = true;
@@ -202,7 +202,7 @@ export default function ScheduleView({
       .then((result) => {
         if (!live || !result.slid) return;
         setNotice(
-          `${result.slid} activité${result.slid > 1 ? "s" : ""} manquée${result.slid > 1 ? "s" : ""} reprise${result.slid > 1 ? "s" : ""} à partir d’aujourd’hui.` +
+          `${result.slid} activité${result.slid > 1 ? "s" : ""} manquée${result.slid > 1 ? "s" : ""} des semaines passées, ajoutée${result.slid > 1 ? "s" : ""} à la fin du parcours.` +
             (result.endDate && result.endDate !== result.oldEndDate
               ? ` La fin du parcours passe au ${formatDate(result.endDate)}.`
               : ""),
@@ -383,6 +383,23 @@ export default function ScheduleView({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Enregistrement impossible.");
       setRetry(() => () => void complete(changes, dateKey));
+    } finally {
+      setPending(false);
+    }
+  }
+  // « Ajouter à aujourd’hui »: a missed activity joins today's session; no other day moves.
+  async function addToToday(fromDate: string, activity: Activity) {
+    if (!schedule) return;
+    setPending(true);
+    setError("");
+    setRetry(null);
+    try {
+      await post(`/api/schedule/${schedule.id}/pull`, { fromDate, activityId: activity.id, today });
+      setNotice(`« ${activity.title} » ajoutée à la séance d’aujourd’hui.`);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Ajout impossible.");
+      setRetry(() => () => void addToToday(fromDate, activity));
     } finally {
       setPending(false);
     }
@@ -869,6 +886,7 @@ export default function ScheduleView({
                   onComplete={(dateKey, activity) =>
                     void complete({ activityId: activity.id, checked: true }, dateKey)
                   }
+                  onAddToday={(dateKey, activity) => void addToToday(dateKey, activity)}
                 />
               </div>
             )}

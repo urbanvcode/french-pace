@@ -8,6 +8,8 @@ import {
   missedWeeks,
   plannerPreview,
   realRhythm,
+  pullToToday,
+  rescheduleRemaining,
   slideMissed,
   weekStart,
   weekday,
@@ -65,7 +67,7 @@ test("open-ended plans cover four weeks at the chosen pace and ignore the credit
   assert.equal(withSlot.totalHours, 18);
 });
 
-test("missed work from earlier weeks slides from today; this week's waits for the slot", () => {
+test("the catch-up pool: earlier weeks' leftovers go after the last session, planned days never move", () => {
   const today = "2026-12-02"; // Wednesday
   assert.equal(weekStart(today), "2026-11-30");
   const days = [
@@ -74,25 +76,48 @@ test("missed work from earlier weeks slides from today; this week's waits for th
     day("2026-12-01", [activity("done", 20, true)], { completed: true }),
     day("2026-12-02", [activity("today")]),
     day("2026-12-03", [activity("tomorrow")]),
+    day("2026-12-04", [], { isRestDay: true }),
   ];
-  const base = { today, startDate: "2026-11-23", endDate: "2026-12-03", hoursPerDay: 1, selectedWeekdays: [1, 2, 3, 4, 5] };
-  const held = slideMissed(days, { ...base, catchUpWeekday: 5 })!;
-  assert.equal(held.slid, 1);
-  const byDate = new Map(held.days.map((d) => [d.dateKey, activitiesFor({ ...d, completed: false }).map((a) => a.id)]));
+  const base = { today, startDate: "2026-11-23", endDate: "2026-12-03", hoursPerDay: 1, selectedWeekdays: [1, 2, 3, 4] };
+  const slide = slideMissed(days, base)!;
+  assert.equal(slide.slid, 1);
+  const byDate = new Map(slide.days.map((d) => [d.dateKey, activitiesFor({ ...d, completed: false }).map((a) => a.id)]));
+  // Only the old day and the new session change; this week's miss stays in the pool.
+  assert.deepEqual([...byDate.keys()], ["2026-11-23", "2026-12-07"]);
   assert.deepEqual(byDate.get("2026-11-23"), []);
-  assert.deepEqual(byDate.get("2026-11-30"), ["this-week"]);
-  assert.deepEqual(byDate.get("2026-12-01"), ["done"]);
-  assert.deepEqual(byDate.get("2026-12-02"), ["old", "today", "tomorrow"]);
-  // Nothing is lost: every unfinished activity is still planned exactly once.
-  const all = held.days.flatMap((d) => activitiesFor({ ...d, completed: false }).map((a) => a.id)).sort();
-  assert.deepEqual(all, ["done", "old", "this-week", "today", "tomorrow"]);
-  assert.equal(missedActivities(held.days, "2026-11-30").length, 0);
+  assert.deepEqual(byDate.get("2026-12-07"), ["old"]);
+  assert.equal(slide.endDate, "2026-12-07");
+  const merged = days.map((d) => slide.days.find((c) => c.dateKey === d.dateKey) || d).concat(slide.days.filter((c) => !days.some((d) => d.dateKey === c.dateKey)));
+  assert.equal(slideMissed(merged, base), null);
+  assert.equal(missedActivities(merged, today).map((e) => e.activity.id).join(), "this-week");
+});
 
-  const all_ = slideMissed(days, base)!;
-  assert.equal(all_.slid, 2);
-  const today_ = all_.days.find((d) => d.dateKey === today)!;
-  assert.deepEqual(activitiesFor({ ...today_, completed: false }).map((a) => a.id), ["old", "this-week", "today"]);
-  assert.equal(slideMissed(all_.days, base), null);
+test("« Ajouter à aujourd’hui » moves one missed activity into today, even on a rest day", () => {
+  const from = day("2026-11-30", [activity("a"), activity("b")]);
+  const rest = day("2026-12-06", [], { isRestDay: true });
+  const moved = pullToToday(from, rest, "a");
+  assert.deepEqual(JSON.parse(moved.from.activitiesJson).map((a: { id: string }) => a.id), ["b"]);
+  assert.equal(moved.from.totalMinutes, 20);
+  assert.deepEqual(JSON.parse(moved.to.activitiesJson).map((a: { id: string }) => a.id), ["a"]);
+  assert.equal(moved.to.isRestDay, false);
+  assert.throws(() => pullToToday(from, rest, "missing"));
+});
+
+test("a review not yet due never leaves study days empty when the plan is re-packed", () => {
+  const today = "2026-12-07"; // Monday
+  const lesson = { ...activity("lesson", 30, true) };
+  const review = { ...activity("review", 10), reviewSourceId: "lesson", reviewInterval: 7 };
+  const work = Array.from({ length: 20 }, (_, i) => activity(`w${i}`, 40));
+  const days = [day(today, [lesson, review, ...work])];
+  const plan = rescheduleRemaining(days, {
+    today, startDate: today, endDate: "2026-12-20", hoursPerDay: 2, selectedWeekdays: [1, 2, 3, 4, 5, 6, 7],
+  });
+  const ids = (key: string) => activitiesFor({ ...plan.days.find((d) => d.dateKey === key)!, completed: false }).map((a) => a.id);
+  // Work fills the days in order; the review waits for its seventh day without blocking anything.
+  assert.deepEqual(ids("2026-12-08"), ["w2", "w3", "w4"]);
+  assert.ok(!ids("2026-12-11").length || ids("2026-12-11").every((id) => id.startsWith("w")));
+  assert.ok(ids("2026-12-14").includes("review"));
+  assert.ok(plan.days.filter((d) => d.dateKey > today && d.dateKey < "2026-12-14").every((d) => !d.isRestDay));
 });
 
 test("the real rhythm and missed weeks read only validated practice", () => {
@@ -113,4 +138,17 @@ test("the real rhythm and missed weeks read only validated practice", () => {
   assert.equal(rhythm.activeWeeks, 1);
   // Weeks of 16 and 23 Nov had nothing validated; this week is not counted yet.
   assert.equal(missedWeeks(days, today), 2);
+});
+
+test("a day fills a gap the next activity can't with a later one that fits", () => {
+  const today = "2026-12-07";
+  // 1 h 30: 40 + 40 leaves 10 min; the 35 can't go, so the 10 after it fills the gap.
+  const acts = [40, 40, 35, 10, 40].map((m, i) => activity(`a${i}`, m));
+  const plan = rescheduleRemaining([day(today, acts)], {
+    today, startDate: today, endDate: "2026-12-20", hoursPerDay: 1.5, selectedWeekdays: [1, 2, 3, 4, 5, 6, 7],
+  });
+  const ids = (key: string) => activitiesFor({ ...plan.days.find((d) => d.dateKey === key)!, completed: false }).map((a) => a.id);
+  assert.deepEqual(ids(today), ["a0", "a1", "a3"]);
+  assert.deepEqual(ids("2026-12-08"), ["a2", "a4"]);
+  assert.equal(plan.unallocatedActivities.length, 0);
 });

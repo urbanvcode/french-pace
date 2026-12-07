@@ -23,11 +23,14 @@ export default function ScheduleCatchUp({
   entries,
   pending,
   onComplete,
+  onAddToday,
   slot = false,
 }: {
   entries: { day: ScheduleDayData; activity: Activity }[];
   pending: boolean;
   onComplete: (dateKey: string, activity: Activity) => void;
+  /** Moves a missed activity into today's session. */
+  onAddToday?: (dateKey: string, activity: Activity) => void;
   /** The weekly catch-up slot: the week's misses, shown on its lighter day. */
   slot?: boolean;
 }) {
@@ -67,7 +70,7 @@ export default function ScheduleCatchUp({
             text={
               slot
                 ? "Activities you missed earlier this week. This shorter day leaves room to do them; tick one and it counts on its original day."
-                : "Past activities you haven't ticked yet. Do them when you have a moment; ticking one here marks it done on its original day."
+                : "Past activities you haven't ticked yet. Do them when you have a moment, or add one to today's session. Anything still here when its week ends moves to the end of your programme."
             }
           />
         </h2>
@@ -124,6 +127,7 @@ export default function ScheduleCatchUp({
                 activities={activities}
                 pending={pending}
                 onToggle={(activity) => onComplete(day.dateKey, activity)}
+                onAddToday={onAddToday ? (activity) => onAddToday(day.dateKey, activity) : undefined}
               />
             </section>
           ))}

@@ -529,12 +529,10 @@ export default function ScheduleSetup({
                 <PlanOption
                   checked={slide}
                   onChange={(e) => setSlide(e.target.checked)}
-                  label="Décaler au lieu d’empiler"
-                  hint="Le retard repart d’aujourd’hui ; la fin recule."
+                  label="Reporter à la fin au lieu d’empiler"
+                  hint="Ce qui reste en fin de semaine passe après la dernière séance ; la fin recule."
                   help={
-                    catchUp
-                      ? "If something is still undone after the week's catch-up session, it moves forward to today instead of piling up in « À rattraper ». The end date moves later to make room."
-                      : "If you skip days, the unfinished activities move forward to today instead of piling up in « À rattraper ». The end date moves later to make room."
+                    "Your planned days never move. Missed activities wait in « À rattraper » for the rest of their week, where you can do them or add them to today. Anything still undone when the week ends goes after your last session, and the end date moves later to make room."
                   }
                 />
               </PlanOptions>

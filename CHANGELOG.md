@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.5+1 — 2026-12-07 · Development
+
+- Your planned days no longer move when you miss something. Missed activities wait in « À rattraper » for the rest of their week, and anything still undone when the week ends goes after your last session, so the end date moves instead.
+- In « À rattraper », each activity has an « Ajouter à aujourd’hui » button that moves it into today's session, even on a rest day.
+- When a plan is recalculated, a review that isn't due yet no longer leaves the days before it empty, and a study day is never turned into a rest day just because it came out empty.
+- When a plan is built or recalculated, a day that can't take its next activity now fills the gap with a later one that fits, so days come closer to your full daily time. Days already planned don't change.
+- The option in the programme setup is now called « Reporter à la fin au lieu d’empiler », and its help explains the catch-up pool.
+
 ## 2.0.4+1 — 2026-12-04 · Development
 
 - In Réviser, when « Générer ma révision avec l’IA » or « Commencer les cartes » is unavailable, the line beside the button now says why: a session still open, no grammar notion chosen, the AI unavailable, or not enough words for the chosen goal.
