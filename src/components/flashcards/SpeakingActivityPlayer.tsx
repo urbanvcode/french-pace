@@ -1,5 +1,6 @@
 "use client";
 
+import { countGameEvent } from "@/lib/game-events";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ExpressionIcon,
@@ -1026,6 +1027,11 @@ export default function SpeakingActivityPlayer({
                 partnerName={partnerName}
                 partnerGender={partnerGender}
                 onDone={() => {
+                  // A scene played to the end, and the pressure held in it, count toward badges.
+                  const kinds = activeExercise.turns.map((turn) => turn.followUp?.kind).filter(Boolean);
+                  countGameEvent("scenes");
+                  countGameEvent("pressure", kinds.filter((k) => k === "interrupt" || k === "pushback").length);
+                  countGameEvent("rescues", kinds.filter((k) => k === "clarify").length);
                   markDone("roleplay");
                   open("simulate");
                 }}

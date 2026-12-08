@@ -5,8 +5,10 @@ import {
   AlignLeft,
   Highlighter,
   Hourglass,
+  Rows3,
   Snail,
   Eye,
+  Headphones,
   EyeOff,
   SkipBack,
   SkipForward,
@@ -111,6 +113,10 @@ export default function RepeatStage({
   const [fade, setFade] = useState(0);
   const [gap, setGap] = useState(1.4);
   const [muteMine, setMuteMine] = useState(false);
+  // Off: a long line plays whole, then one pause for all of it.
+  const [byPiece, setByPiece] = useState(true);
+  // Just listening: the whole speech straight through, no pause to repeat.
+  const [straight, setStraight] = useState(false);
   const [shown, setShown] = useState<number[]>([]);
   const [finished, setFinished] = useState(false);
   const running = audio.playing;
@@ -136,7 +142,8 @@ export default function RepeatStage({
       onLine: setLine,
       muteMine,
       learnerSide,
-      byPiece: true,
+      byPiece,
+      straight,
     });
     if (reached) {
       setLine(0);
@@ -187,6 +194,17 @@ export default function RepeatStage({
           <ControlGroup className={s.toggles} aria-label="Réglages de l’entraînement">
             <ControlButton
               variant="icon"
+              tooltip={straight ? "Revenir aux pauses pour répéter" : "Écouter tout d’un trait, sans pause"}
+              aria-pressed={straight}
+              onClick={() => {
+                setStraight(!straight);
+                audio.stop();
+              }}
+            >
+              <Headphones size={16} />
+            </ControlButton>
+            <ControlButton
+              variant="icon"
               tooltip={audio.speed < 1 ? "Vitesse normale" : "Ralentir (0,75×)"}
               aria-pressed={audio.speed < 1}
               onClick={() => audio.setSpeed(audio.speed < 1 ? 1 : 0.75)}
@@ -197,14 +215,28 @@ export default function RepeatStage({
               variant="icon"
               tooltip={gap > 1.4 ? "Pause courte pour répéter" : "Pause longue pour répéter"}
               aria-pressed={gap > 1.4}
+              disabled={straight}
               onClick={() => setGap(gap > 1.4 ? 1.4 : 2.2)}
             >
               <Hourglass size={16} />
             </ControlButton>
             <ControlButton
               variant="icon"
+              tooltip={byPiece ? "Réplique entière, puis une seule pause" : "Phrase par phrase, une pause après chacune"}
+              aria-pressed={byPiece}
+              disabled={straight}
+              onClick={() => {
+                setByPiece(!byPiece);
+                audio.stop();
+              }}
+            >
+              <Rows3 size={16} />
+            </ControlButton>
+            <ControlButton
+              variant="icon"
               tooltip={muteMine ? "Entendre mes répliques" : "Couper mes répliques : je les dis seul"}
               aria-pressed={muteMine}
+              disabled={straight}
               onClick={() => {
                 setMuteMine(!muteMine);
                 audio.stop();
@@ -231,9 +263,10 @@ export default function RepeatStage({
           </ControlGroup>
         </div>
         <small className={s.status}>
-          {fadeLevels[fade].label} · {audio.speed < 1 ? "0,75×" : "1×"} · pause{" "}
-          {gap > 1.4 ? "longue" : "courte"}
-          {muteMine ? " · vos répliques à dire seul" : ""}
+          {fadeLevels[fade].label} · {audio.speed < 1 ? "0,75×" : "1×"}
+          {straight
+            ? " · écoute sans pause"
+            : ` · pause ${gap > 1.4 ? "longue" : "courte"}${byPiece ? " · phrase par phrase" : " · réplique entière"}${muteMine ? " · vos répliques à dire seul" : ""}`}
           {swapped ? ` · vous jouez ${partnerName}` : ""}. Touchez une
           réplique pour reprendre à partir d’elle.
         </small>
@@ -387,7 +420,10 @@ export default function RepeatStage({
         <span>
           {finished
             ? "Script parcouru. Recommencez avec moins d’aide."
-            : "Écoutez une ligne, puis redites-la pendant la pause. Une longue réplique se répète phrase par phrase, puis en entier."}
+            : "Écoutez une ligne, puis redites-la pendant la pause."}
+          {!finished && (byPiece
+            ? " Une longue réplique se répète phrase par phrase, puis en entier."
+            : " Une longue réplique se lit en entier, puis une seule pause.")}
         </span>
         <ControlButton variant="primary" onClick={onDone}>
           Jouer la scène <ContinueIcon size={16} />

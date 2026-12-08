@@ -22,6 +22,8 @@ import {
   PlayIcon,
   InfoIcon,
   ReportIcon,
+  SaveActivityIcon,
+  SavedActivityIcon,
   RevealIcon as ReviewIcon,
   RestartIcon,
   TodayIcon,
@@ -54,7 +56,14 @@ export type ActivityTask = {
   lastAttemptedAt?: string | null;
   lastCorrectedAt?: string | null;
   checkedAt?: string | null;
+  /** In « Activités enregistrées »: the saved version this card opens, when it was saved and made. */
+  savedAttemptId?: string;
+  savedAt?: string;
+  versionCreatedAt?: string;
 };
+
+/** The card's bookmark: keep the version it opens, or let it go. */
+export type CardSave = { saved: boolean; pending: boolean; onToggle: () => void };
 
 /** What a card shows first, from the most pressing. */
 export type CardState = "done" | "failed" | "generating" | "progress" | "overdue" | "today" | "planned";
@@ -111,6 +120,7 @@ export default function ActivityCard({
   onToggle,
   onDelete,
   planifier,
+  save,
 }: {
   task: ActivityTask;
   today: string;
@@ -119,6 +129,8 @@ export default function ActivityCard({
   onToggle: () => void;
   onDelete?: () => void;
   planifier?: PlanifierCardParts;
+  /** Absent when the activity has no version yet to keep. */
+  save?: CardSave;
 }) {
   const router = useRouter();
   const a = task.activity;
@@ -128,7 +140,9 @@ export default function ActivityCard({
     planifier?.launch.resumed && !a.checked ? "progress" : cardState(task, today);
   const badge = stateMarks[state];
   const href = scheduledActivityLink(a, task.scheduleId) || "/flashcards?tab=activities";
-  const open = task.resumeAttemptId ? `${href}&attempt=${encodeURIComponent(task.resumeAttemptId)}` : href;
+  const open =
+    (task.resumeAttemptId ? `${href}&attempt=${encodeURIComponent(task.resumeAttemptId)}` : href) +
+    (task.savedAttemptId ? "&from=saved" : "");
   const summary = copy.objective || (a.guidance !== copy.heading && a.guidance !== copy.context ? a.guidance : "");
   const action = planifier
     ? { label: state === "done" ? "Revoir" : planifier.launch.resumed ? "Reprendre" : "Commencer", icon: state === "done" ? ReviewIcon : planifier.launch.resumed ? ContinueIcon : PlayIcon }
@@ -141,8 +155,9 @@ export default function ActivityCard({
           : state === "done"
             ? { label: "Revoir", icon: ReviewIcon }
             : { label: "Commencer", icon: PlayIcon };
-  const recent =
-    task.lastAttemptedAt && (!task.checkedAt || task.lastAttemptedAt > task.checkedAt)
+  const recent = task.versionCreatedAt
+    ? `Version du ${when(task.versionCreatedAt)}`
+    : task.lastAttemptedAt && (!task.checkedAt || task.lastAttemptedAt > task.checkedAt)
       ? `Essayée le ${when(task.lastAttemptedAt)}`
       : task.checkedAt
         ? `Validée le ${when(task.checkedAt)}`
@@ -165,7 +180,7 @@ export default function ActivityCard({
       material={planifier ? "surface" : "panel"}
       padding="none"
       tint={skill}
-      id={`activity-card-${task.scheduleId}-${a.id}`}
+      id={`activity-card-${task.scheduleId}-${a.id}${task.savedAttemptId ? `-${task.savedAttemptId}` : ""}`}
       className={`${s.card} motion-lift`}
       data-skill={skill}
       data-state={state}
@@ -220,7 +235,7 @@ export default function ActivityCard({
       </h3>
       {copy.context && <p className={`${t.meta} ${s.context}`}>{copy.context}</p>}
       {summary && <p className={`${t.body} ${s.summary}`}>{summary}</p>}
-      {(showBadge || task.custom || recent) && (
+      {(showBadge || task.custom || recent || (save?.saved && !task.savedAttemptId)) && (
       <div className={s.state}>
         {/* Done: the filled tick and the quieter card say it; no « Validée » pill as well (12.15). */}
         {showBadge && (
@@ -230,6 +245,9 @@ export default function ActivityCard({
         )}
         {task.custom && (
           <Badge icon={<AddIcon size={iconSize.sm} aria-hidden="true" />}>À la demande</Badge>
+        )}
+        {save?.saved && !task.savedAttemptId && (
+          <Badge icon={<SavedActivityIcon size={iconSize.sm} aria-hidden="true" />}>Enregistrée</Badge>
         )}
         {recent && <span className={t.meta}>{recent}</span>}
       </div>
@@ -247,8 +265,20 @@ export default function ActivityCard({
           </span>
         </span>
         <span className={s.actions}>
-          {(task.reportAttemptId || onDelete || planifier) && (
+          {(task.reportAttemptId || onDelete || planifier || save) && (
             <ControlGroup className={s.more}>
+              {save && (
+                <ControlButton
+                  variant="icon"
+                  tooltip={save.saved ? "Retirer des activités enregistrées" : "Enregistrer cette version"}
+                  aria-label={`${save.saved ? "Retirer des activités enregistrées" : "Enregistrer cette version"} : ${copy.heading}`}
+                  aria-pressed={save.saved}
+                  disabled={save.pending}
+                  onClick={save.onToggle}
+                >
+                  {save.saved ? <SavedActivityIcon size={iconSize.md} /> : <SaveActivityIcon size={iconSize.md} />}
+                </ControlButton>
+              )}
               {planifier && (
                 <ControlButton
                   variant="icon"

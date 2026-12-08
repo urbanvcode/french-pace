@@ -1,0 +1,105 @@
+/* The badge wall with AI-made art (8 Dec 2026). Tokens only. */
+.page {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-7);
+  color: var(--ink);
+}
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+.head p {
+  margin: 0;
+}
+.row {
+  display: flex;
+  gap: var(--space-2);
+}
+.section.section {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+}
+.familyHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.title {
+  margin: 0;
+  font-size: var(--type-xl);
+  font-weight: 600;
+}
+.styleTag {
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wall li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  text-align: center;
+}
+.tierLabel {
+  padding: 1px var(--space-2);
+  border-radius: var(--r-pill);
+  font-size: var(--type-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: var(--surface-soft);
+}
+.tierLabel[data-tier="1"] {
+  color: var(--medal-bronze-deep);
+  background: color-mix(in srgb, var(--medal-bronze) 22%, transparent);
+}
+.tierLabel[data-tier="2"] {
+  color: var(--medal-silver-deep);
+  background: color-mix(in srgb, var(--medal-silver) 35%, transparent);
+}
+.tierLabel[data-tier="3"] {
+  color: var(--medal-gold-deep);
+  background: color-mix(in srgb, var(--medal-gold) 28%, transparent);
+}
+.tierLabel[data-tier="4"] {
+  color: var(--flag-1);
+  background: color-mix(in srgb, var(--flag-1-bright) 18%, var(--medal-silver-light));
+}
+.tierLabel[data-tier="5"] {
+  color: var(--medal-ink);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--flag-1-bright) 45%, var(--medal-silver-light)), var(--medal-gold-light), color-mix(in srgb, var(--flag-3-bright) 45%, var(--medal-silver-light)));
+}
+:global(html[data-theme="dark"]) .tierLabel[data-tier="1"] {
+  color: var(--medal-bronze-light);
+}
+:global(html[data-theme="dark"]) .tierLabel[data-tier="2"] {
+  color: var(--medal-silver-light);
+}
+:global(html[data-theme="dark"]) .tierLabel[data-tier="3"] {
+  color: var(--medal-gold-light);
+}
+:global(html[data-theme="dark"]) .tierLabel[data-tier="4"] {
+  color: var(--flag-1-bright);
+  background: color-mix(in srgb, var(--flag-1-bright) 20%, transparent);
+}
+:global(html[data-theme="dark"]) .tierLabel[data-tier="5"] {
+  color: var(--medal-ink);
+}

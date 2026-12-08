@@ -125,12 +125,14 @@ type PastScheduleItem = {
 };
 
 type StreakData = Pick<StreakSummary, "currentStreak" | "longestStreak" | "totalDaysStudied"> &
-  Partial<Pick<StreakSummary, "todayCounted" | "week" | "jokers" | "streakBeforeToday">>;
+  Partial<Pick<StreakSummary, "todayCounted" | "week" | "jokers" | "streakBeforeToday" | "freeShields">>;
 
 type Props = {
   activeSchedule: ActiveSchedule | null;
   pastSchedules: PastScheduleItem[];
   streak: StreakData;
+  /** This week's minutes over the weekly goal, for the small ring on the streak pill. */
+  goalShare?: number;
   /** Validated minutes by competence from the programmes this one was recalculated from or follows. */
   carriedSkills?: Record<string, number>;
 };
@@ -147,6 +149,7 @@ export default function ScheduleView({
   activeSchedule,
   pastSchedules,
   streak,
+  goalShare,
   carriedSkills = {},
 }: Props) {
   const { confirm, confirmDialog } = useConfirmDialog();
@@ -859,7 +862,9 @@ export default function ScheduleView({
             days={streakState.currentStreak}
             todayCounted={!!streakState.todayCounted}
             week={streakState.week || []}
-            jokers={streakState.jokers || 0}
+            jokers={(streakState.jokers || 0) + (streakState.freeShields || 0)}
+            href="/serie"
+            weekShare={goalShare}
           />
         </span>
       </div>

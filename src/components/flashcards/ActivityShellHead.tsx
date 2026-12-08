@@ -5,7 +5,19 @@ import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
 import t from "@/components/ui/Type.module.css";
-import { AiIcon, BackIcon, CorrectIcon, DisclosureIcon, PlayIcon, RepeatExerciseIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import {
+  AiIcon,
+  BackIcon,
+  CorrectIcon,
+  DisclosureIcon,
+  PlayIcon,
+  RepeatExerciseIcon,
+  RestartIcon,
+  SaveActivityIcon,
+  SavedActivityIcon,
+  iconSize,
+} from "@/components/ui/icons";
+import type { CardSave } from "./ActivityCard";
 import { stageIcons } from "@/components/schedule/StageLabel";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { stageLabels } from "@/lib/schedule/engine";
@@ -38,6 +50,7 @@ export default function ActivityShellHead({
   ready,
   saveStatus,
   brief,
+  save,
 }: {
   activity: Activity;
   title: string;
@@ -59,6 +72,8 @@ export default function ActivityShellHead({
   saveStatus: string;
   /** The brief: « Consigne » unfolds it inside this panel, below a line. */
   brief?: ReactNode;
+  /** Keep this version in « Activités enregistrées »; absent until a version exists. */
+  save?: CardSave;
 }) {
   const skill = (activity.skill in skills ? activity.skill : "reading") as SkillId;
   const Stage = activity.learningStage ? stageIcons[activity.learningStage] : PlayIcon;
@@ -104,6 +119,18 @@ export default function ActivityShellHead({
           {timer && <span className={s.clock}>{timer}</span>}
           <ControlGroup aria-label="Actions de l’activité">
             {history}
+            {save && (
+              <ControlButton
+                variant="icon"
+                tooltip={save.saved ? "Retirer des activités enregistrées" : "Enregistrer cette version"}
+                aria-label={save.saved ? "Retirer des activités enregistrées" : "Enregistrer cette version"}
+                aria-pressed={save.saved}
+                disabled={save.pending}
+                onClick={save.onToggle}
+              >
+                {save.saved ? <SavedActivityIcon size={iconSize.md} /> : <SaveActivityIcon size={iconSize.md} />}
+              </ControlButton>
+            )}
             {onRepeat && (
               <ControlButton
                 variant="icon"

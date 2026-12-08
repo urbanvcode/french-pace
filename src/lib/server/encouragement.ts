@@ -2,7 +2,7 @@ import { db } from "../db";
 import { USEFUL_EXPRESSIONS } from "../expression-packs";
 import type { ServerNotice } from "../notifications";
 import { activitiesFor, addDays, dateOrdinal, formatMinutes, localDate, weekStart, weekday } from "../schedule/planner";
-import { MILESTONES, STREAK_MINUTES, computeStreak } from "../streak/engine";
+import { FREE_SHIELDS, MILESTONES, STREAK_MINUTES, computeStreak } from "../streak/engine";
 import { streakInputs } from "./streak-data";
 import { freeContext } from "./free-french-context";
 
@@ -36,7 +36,9 @@ function expressionOf(date: string, level: string) {
  */
 export async function welcomeFor(today = localDate()): Promise<WelcomePayload> {
   const inputs = await streakInputs(today);
-  const streak = computeStreak(inputs, today);
+  const { loadGame } = await import("./streak-shields");
+  const game = await loadGame();
+  const streak = computeStreak(inputs, today, { shields: game.shields, autoApply: game.autoApply, freePerMonth: FREE_SHIELDS, freeFrom: game.launch || today });
   const yesterday = addDays(today, -1);
   const byDate = new Map(inputs.map((d) => [d.date, d]));
   const schedule = await db.studySchedule.findFirst({
@@ -91,7 +93,9 @@ const within = (date: string | null | undefined, today: string, days: number) =>
 export async function encouragementNotices(now = new Date()): Promise<ServerNotice[]> {
   const today = localDate(now);
   const inputs = await streakInputs(today);
-  const streak = computeStreak(inputs, today);
+  const { loadGame } = await import("./streak-shields");
+  const game = await loadGame();
+  const streak = computeStreak(inputs, today, { shields: game.shields, autoApply: game.autoApply, freePerMonth: FREE_SHIELDS, freeFrom: game.launch || today });
   const notices: ServerNotice[] = [];
   const todayFacts = inputs.find((d) => d.date === today);
   if (streak.streakBeforeToday > 0 && !streak.todayCounted && now.getHours() >= 18 && todayFacts?.expected !== false) {
@@ -133,6 +137,16 @@ export async function encouragementNotices(now = new Date()): Promise<ServerNoti
     }
   }
   notices.push(...(await realMilestones(today)));
+  // Badge tiers won in the last two days (dated by Ma série, 8 Dec 2026).
+  const { ALL_BADGES } = await import("../badges/catalogue");
+  const tierNames = ["", "Bronze", "Argent", "Or", "Platine", "Légende"];
+  for (const badge of ALL_BADGES) {
+    const dates = game.badges[badge.id] || [];
+    dates.forEach((date, i) => {
+      if (within(date, today, 2))
+        notices.push({ id: `badge:${badge.id}:${i + 1}`, kind: "milestone", title: `Nouveau badge : ${badge.name}`, line: `${tierNames[i + 1]} · ${badge.by}`, href: "/serie" });
+    });
+  }
   return notices;
 }
 

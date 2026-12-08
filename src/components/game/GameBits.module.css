@@ -128,6 +128,14 @@
 :global(html[data-theme="dark"]) .day[data-state="joker"] .dot {
   color: var(--flag-1-bright);
 }
+/* Booked ahead: the same shield, outlined only, as it hasn't been needed yet. */
+.day[data-state="booked"] .dot {
+  border: 1.5px dashed color-mix(in srgb, var(--flag-1) 55%, transparent);
+  color: var(--flag-1);
+}
+:global(html[data-theme="dark"]) .day[data-state="booked"] .dot {
+  color: var(--flag-1-bright);
+}
 .day[data-state="rest"] .dot {
   border-style: solid;
   border-color: var(--line);

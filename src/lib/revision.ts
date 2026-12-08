@@ -153,30 +153,38 @@ function aiQuestionPrompt(
 async function vocabularyTargets(
   count: number,
   includeOtherSaved: boolean,
-  seriesId?: string,
+  seriesIds: string[] = [],
   themes: string[] = [],
   randomVocabulary = false,
 ) {
-  if (seriesId) {
-    const series = await db.dailyWordSet.findUnique({
-      where: { id: seriesId },
+  if (seriesIds.length) {
+    // One or several series: their words are merged, each word once.
+    const sets = await db.dailyWordSet.findMany({
+      where: { id: { in: seriesIds } },
     });
-    if (!series) throw new Error("Cette série de vocabulaire est introuvable.");
-    let ids: string[];
-    try {
-      const parsed: unknown = JSON.parse(series.wordIdsJson);
-      if (!Array.isArray(parsed) || parsed.some((id) => typeof id !== "string"))
-        throw new Error();
-      ids = parsed;
-    } catch {
-      throw new Error("Cette série ne contient pas de liste de mots valide.");
+    if (sets.length !== seriesIds.length)
+      throw new Error(
+        seriesIds.length > 1
+          ? "Une des séries choisies est introuvable."
+          : "Cette série de vocabulaire est introuvable.",
+      );
+    const ids = new Set<string>();
+    for (const series of sets) {
+      try {
+        const parsed: unknown = JSON.parse(series.wordIdsJson);
+        if (!Array.isArray(parsed) || parsed.some((id) => typeof id !== "string"))
+          throw new Error();
+        for (const id of parsed as string[]) ids.add(id);
+      } catch {
+        throw new Error(`La série « ${series.title} » ne contient pas de liste de mots valide.`);
+      }
     }
     const saved = await db.vocabularyItem.findMany({
-      where: { id: { in: ids }, saved: true },
+      where: { id: { in: [...ids] }, saved: true },
     });
     if (saved.length < count)
       throw new Error(
-        `Cette série contient ${saved.length} mots enregistrés, moins que les ${count} demandés.`,
+        `${seriesIds.length > 1 ? "Ces séries contiennent" : "Cette série contient"} ${saved.length} mots enregistrés, moins que les ${count} demandés.`,
       );
     return shuffle(saved)
       .slice(0, count)
@@ -333,7 +341,7 @@ async function generateQuizQuestions(input: {
   topicIds: string[];
   provider: Provider;
   response?: string;
-  seriesId?: string;
+  seriesIds?: string[];
   themes?: string[];
   randomVocabulary?: boolean;
   practiceFormat?: string;
@@ -343,7 +351,7 @@ async function generateQuizQuestions(input: {
     ? await vocabularyTargets(
         input.vocabCount,
         input.includeOtherSaved,
-        input.seriesId,
+        input.seriesIds,
         input.themes,
         input.randomVocabulary,
       )
@@ -485,9 +493,9 @@ async function generateQuizQuestions(input: {
 async function createFlashcards(
   count: number,
   includeOtherSaved: boolean,
-  seriesId?: string,
+  seriesIds: string[] = [],
 ): Promise<RevisionQuestion[]> {
-  const words = await vocabularyTargets(count, includeOtherSaved, seriesId);
+  const words = await vocabularyTargets(count, includeOtherSaved, seriesIds);
   return words.map((word) => ({
     id: `card-${word.id}-${randomUUID()}`,
     kind: "flashcards",
@@ -517,6 +525,7 @@ export async function startRevision(input: {
   response?: string;
   retrySessionId?: string;
   seriesId?: string;
+  seriesIds?: string[];
   theme?: string;
   themes?: string[];
   randomVocabulary?: boolean;
@@ -527,6 +536,10 @@ export async function startRevision(input: {
     throw new Error(
       "Les séances Essentiels se lancent depuis le catalogue Repères essentiels.",
     );
+  // The old single series and the new list are one list, each series once.
+  const seriesIds = [
+    ...new Set([...(input.seriesIds ?? []), ...(input.seriesId ? [input.seriesId] : [])]),
+  ];
   const targetCount = input.targetValue;
   if (![5, 10, 15, 20].includes(targetCount))
     throw new Error("Choisissez une durée ou un nombre de questions proposé.");
@@ -573,7 +586,7 @@ export async function startRevision(input: {
     questions = await createFlashcards(
       targetCount,
       input.includeOtherSaved,
-      input.seriesId,
+      seriesIds,
     );
   } else {
     const result = await generateQuizQuestions({
@@ -584,7 +597,7 @@ export async function startRevision(input: {
       topicIds: input.topicIds,
       provider: input.provider,
       response: input.response,
-      seriesId: input.seriesId,
+      seriesIds,
       themes: input.themes?.length
         ? input.themes
         : input.theme
@@ -624,7 +637,8 @@ export async function startRevision(input: {
     targetValue: input.targetValue,
     topicTitles,
     wordTitles,
-    seriesId: input.seriesId || null,
+    seriesId: seriesIds[0] || null,
+    seriesIds,
     vocabCount: ordered.filter((question) => question.kind === "vocabulary")
       .length,
     grammarCount: ordered.filter((question) => question.kind === "grammar")

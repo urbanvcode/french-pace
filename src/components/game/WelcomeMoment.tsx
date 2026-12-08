@@ -42,7 +42,7 @@ const greet = (hour: number) => (hour < 12 ? "Bonjour !" : hour < 18 ? "Bon apr�
  * The day's first moment (30 Nov 2026): a glass card in the app's own style, centred over the page.
  * The flame mascot wakes and says the expression of the day; a big streak number in the flame's
  * colour turns over; the week shows as small flames; three quiet tiles give today, yesterday and
- * Français libre. A joker, a comeback, a milestone (with confetti) and Sunday's recap each change it.
+ * Français libre. A Bouclier, a comeback, a milestone (with confetti) and Sunday's recap each change it.
  */
 export default function WelcomeMoment({
   data,
@@ -117,7 +117,7 @@ export default function WelcomeMoment({
           )}
           {data.kind === "joker" && (
             <span className={`${s.badge} ${s.joker} motion-ignite`} style={{ "--motion-order": 6 } as CSSProperties}>
-              <JokerIcon size={iconSize.sm} aria-hidden="true" /> Un joker a sauvé votre série
+              <JokerIcon size={iconSize.sm} aria-hidden="true" /> Un Bouclier a sauvé votre série
             </span>
           )}
           <p className={s.greet}>{greet(hour)}</p>

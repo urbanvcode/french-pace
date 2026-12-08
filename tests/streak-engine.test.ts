@@ -57,3 +57,46 @@ test("the week reads Monday to Sunday and days away count back to the last day t
   assert.equal(s.daysAway, 3);
   assert.equal(s.lastActiveDate, "2026-11-24");
 });
+
+test("Boucliers: free ones save missed days, earned ones first, and auto-apply can be switched off", () => {
+  // Three study days, then two missed, then one done; today is the 7th.
+  const days = [...run("2026-11-02", 3, (d) => study(d, 25)), study("2026-11-05"), study("2026-11-06"), study("2026-11-07", 25)];
+  const none = computeStreak(days, "2026-11-08");
+  assert.equal(none.currentStreak, 1, "no free Boucliers: the first engine rule");
+  const free = computeStreak(days, "2026-11-08", { freePerMonth: 5 });
+  assert.equal(free.currentStreak, 4);
+  assert.equal(free.freeShields, 3);
+  assert.deepEqual(free.shieldUses.map((u) => u.how), ["auto", "auto"]);
+  const off = computeStreak(days, "2026-11-08", { freePerMonth: 5, autoApply: false });
+  assert.equal(off.currentStreak, 1);
+  assert.deepEqual(off.protectable, ["2026-11-05", "2026-11-06"]);
+  const byHand = computeStreak(days, "2026-11-08", {
+    freePerMonth: 5,
+    autoApply: false,
+    shields: [
+      { date: "2026-11-05", source: "free", mode: "protect" },
+      { date: "2026-11-06", source: "free", mode: "protect" },
+    ],
+  });
+  assert.equal(byHand.currentStreak, 4);
+  assert.equal(byHand.days["2026-11-05"], "joker");
+});
+
+test("Boucliers: the free stock is per month, and a booked day holds one ahead", () => {
+  const days = run("2026-11-28", 3, (d, i) => study(d, i === 1 ? 0 : 25));
+  const s = computeStreak(days, "2026-12-01", {
+    freePerMonth: 5,
+    shields: [{ date: "2026-12-03", source: "free", mode: "book" }],
+  });
+  assert.equal(s.currentStreak, 2, "the missed 29 Nov used November's stock");
+  assert.equal(s.freeShields, 4, "December starts full, less the booked day");
+  assert.equal(s.days["2026-12-03"], "booked");
+  assert.equal(s.nextRefill, "2027-01-01");
+});
+
+test("Boucliers: free ones only cover days from the game's first day on", async () => {
+  const days = [study("2026-11-02", 30), study("2026-11-03"), study("2026-11-04", 30), study("2026-11-05"), study("2026-11-06", 30)];
+  const before = computeStreak(days, "2026-11-06", { freePerMonth: 5, freeFrom: "2026-11-05" });
+  assert.deepEqual(before.shieldUses.map((u) => u.date), ["2026-11-05"]);
+  assert.equal(before.currentStreak, 2, "3 Nov breaks the run; 4 and 6 Nov count, 5 Nov is kept");
+});

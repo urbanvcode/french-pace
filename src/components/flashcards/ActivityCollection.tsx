@@ -15,6 +15,7 @@ import Tabs from "@/components/ui/Tabs";
 import t from "@/components/ui/Type.module.css";
 import {
   AddIcon,
+  ActivityListIcon,
   AllActivitiesIcon,
   CatchUpIcon,
   CloseIcon,
@@ -31,6 +32,8 @@ import {
   QuestionsIcon,
   ReportIcon,
   RestartIcon,
+  SaveActivityIcon,
+  SavedActivityIcon,
   TodayIcon,
   UpcomingIcon,
   LevelIcon,
@@ -49,6 +52,7 @@ import { useGlide } from "@/lib/use-glide";
 import ActivityCard, { activityCardGrid, cardState, stateMarks, type ActivityTask } from "./ActivityCard";
 import TickRing from "@/components/ui/TickRing";
 import OnDemandActivity from "./OnDemandActivity";
+import { useSavedActivities, versionOf } from "./useSavedActivities";
 import s from "./ActivityCollection.module.css";
 
 type Task = ActivityTask;
@@ -85,18 +89,26 @@ const VIEW_KEY = "frenchprep:activities-view";
  * table, and the pages. Every part is shared; the layout is the one learners already know.
  */
 export default function ActivityCollection({
-  tasks,
+  tasks: planTasks,
   onToggle,
   onDelete,
+  saved = false,
 }: {
   tasks: Task[];
   onToggle: (task: Task) => Promise<void>;
   onDelete: (task: Task) => Promise<void>;
+  /** « Activités enregistrées »: the saved versions, with the same search, competences and views. */
+  saved?: boolean;
 }) {
   const router = useRouter();
+  const savedList = useSavedActivities();
+  const tasks = saved ? savedList.tasks : planTasks;
+  const startRange: Range = saved ? "all" : "due";
+  /** One entry per card: a saved version is its own, even beside another of the same activity. */
+  const keyOf = (task: Task) => task.savedAttemptId || `${task.scheduleId}:${task.activity.id}`;
   const { confirm, confirmDialog } = useConfirmDialog();
   const [view, setView] = useState<"cards" | "list">("cards");
-  const [range, setRange] = useState<Range>("due"),
+  const [range, setRange] = useState<Range>(startRange),
     [skill, setSkill] = useState("all"),
     [query, setQuery] = useState("");
   const [advanced, setAdvanced] = useState(false),
@@ -183,11 +195,11 @@ export default function ActivityCollection({
   // Cards glide to their new place when a filter, the sort or the page changes.
   const grid = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLElement>(null);
-  const order = rows.map((task) => `${task.scheduleId}:${task.activity.id}`).join("|");
+  const order = rows.map(keyOf).join("|");
   useGlide(grid, "article[id]", order);
   useGlide(table, "tr[id]", order);
   const reset = () => {
-    setRange("due");
+    setRange(startRange);
     setSkill("all");
     setQuery("");
     setStages([]);
@@ -197,7 +209,7 @@ export default function ActivityCollection({
     setTo("");
     setPage(1);
   };
-  const hasFilters = !!(query || skill !== "all" || range !== "due" || stages.length || levels.length || statuses.length || from || to);
+  const hasFilters = !!(query || skill !== "all" || range !== startRange || stages.length || levels.length || statuses.length || from || to);
   const levelOptions = [...new Set(tasks.map((task) => task.activity.cefrLevel).filter(Boolean) as string[])].sort();
   const setLayout = (next: "cards" | "list") => {
     setView(next);
@@ -243,7 +255,25 @@ export default function ActivityCollection({
   }
   const linkOf = (task: Task) =>
     (scheduledActivityLink(task.activity, task.scheduleId) || "/flashcards?tab=activities") +
-    (task.resumeAttemptId ? `&attempt=${encodeURIComponent(task.resumeAttemptId)}` : "");
+    (task.resumeAttemptId ? `&attempt=${encodeURIComponent(task.resumeAttemptId)}` : "") +
+    (task.savedAttemptId ? "&from=saved" : "");
+  async function toggleSaved(task: Task) {
+    const version = versionOf(task);
+    if (!version) return;
+    setPending(keyOf(task));
+    setError("");
+    try {
+      await savedList.toggle(version, !savedList.ids.has(version));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Enregistrement impossible.");
+    } finally {
+      setPending(null);
+    }
+  }
+  const saveOf = (task: Task) => {
+    const version = versionOf(task);
+    return version ? { saved: savedList.ids.has(version), pending: pending !== null, onToggle: () => void toggleSaved(task) } : undefined;
+  };
 
   const columns: DataColumn<Task>[] = [
     {
@@ -332,10 +362,23 @@ export default function ActivityCollection({
   const rowActions = (task: Task) => {
     const title = studentActivityCopy(task.activity).heading;
     const launch = task.resumeAttemptId ? "Reprendre l’activité" : "Ouvrir l’activité";
+    const save = saveOf(task);
     return (
       <span className={s.rowActions}>
-        {(task.reportAttemptId || task.custom) && (
+        {(task.reportAttemptId || task.custom || save) && (
           <ControlGroup className={s.rowMore} aria-label={`Plus d’actions : ${title}`}>
+            {save && (
+              <ControlButton
+                variant="icon"
+                tooltip={save.saved ? "Retirer des activités enregistrées" : "Enregistrer cette version"}
+                aria-label={`${save.saved ? "Retirer des activités enregistrées" : "Enregistrer cette version"} : ${title}`}
+                aria-pressed={save.saved}
+                disabled={save.pending}
+                onClick={save.onToggle}
+              >
+                {save.saved ? <SavedActivityIcon size={iconSize.md} /> : <SaveActivityIcon size={iconSize.md} />}
+              </ControlButton>
+            )}
             {task.reportAttemptId && (
               <ControlButton
                 variant="icon"
@@ -346,7 +389,7 @@ export default function ActivityCollection({
                 <ReportIcon size={iconSize.md} />
               </ControlButton>
             )}
-            {task.custom && (
+            {task.custom && !saved && (
               <ControlButton
                 variant="icon"
                 danger
@@ -390,6 +433,12 @@ export default function ActivityCollection({
       {confirmDialog}
       <ErrorMessage message={error} />
       <div className={s.bar}>
+        {saved ? (
+          <span className={`${t.panelTitle} ${s.savedTitle}`}>
+            <SavedActivityIcon size={iconSize.md} aria-hidden="true" />
+            Activités enregistrées
+          </span>
+        ) : (
         <Tabs<Range>
           label="Date et statut"
           size="row"
@@ -404,6 +453,8 @@ export default function ActivityCollection({
             count: tasks.filter((task) => inRange(task, id)).length,
           }))}
         />
+        )}
+        {!saved && (
         <div className={s.barActions}>
           <ControlButton
             variant="primary"
@@ -415,6 +466,7 @@ export default function ActivityCollection({
             Créer une activité
           </ControlButton>
         </div>
+        )}
       </div>
       {creating && <OnDemandActivity buttonClass="" hideTrigger initialOpen onDismiss={() => setCreating(false)} />}
 
@@ -564,7 +616,7 @@ export default function ActivityCollection({
 
       <div className={s.results}>
         <span className={t.label}>
-          {current.label}
+          {saved ? "Activités enregistrées" : current.label}
           {skill !== "all" && ` · ${skillName(skill)}`}
         </span>
         <span className={t.meta} role="status">
@@ -572,7 +624,20 @@ export default function ActivityCollection({
         </span>
       </div>
 
-      {!tasks.length ? (
+      {saved && !savedList.loaded ? null : saved && !tasks.length ? (
+        <Surface material="panel" padding="none" className={s.empty}>
+          <SaveActivityIcon size={iconSize.xl} aria-hidden="true" className={s.emptyIcon} />
+          <h3 className={t.panelTitle}>Aucune activité enregistrée</h3>
+          <p className={t.meta}>
+            Une activité vous a plu ? Touchez son signet, sur sa carte ou en haut de l’activité : cette version vous attendra ici.
+          </p>
+          <div className={s.emptyActions}>
+            <ControlLink href="/flashcards?tab=activities" icon={<ActivityListIcon size={iconSize.md} />}>
+              Voir les activités du jour
+            </ControlLink>
+          </div>
+        </Surface>
+      ) : !tasks.length ? (
         <Surface material="panel" padding="none" className={s.empty}>
           <AllActivitiesIcon size={iconSize.xl} aria-hidden="true" className={s.emptyIcon} />
           <h3 className={t.panelTitle}>Aucune activité pour l’instant</h3>
@@ -601,13 +666,14 @@ export default function ActivityCollection({
         <div className={activityCardGrid} ref={grid} data-activity-grid>
           {rows.map((task, index) => (
             <ActivityCard
-              key={`${task.scheduleId}:${task.activity.id}`}
+              key={keyOf(task)}
               task={task}
               today={today}
               order={index}
               pending={pending !== null}
               onToggle={() => void toggle(task)}
-              onDelete={task.custom ? () => void remove(task) : undefined}
+              onDelete={task.custom && !saved ? () => void remove(task) : undefined}
+              save={saveOf(task)}
             />
           ))}
         </div>
@@ -618,7 +684,7 @@ export default function ActivityCollection({
             caption="Vos activités, triables et filtrables"
             columns={columns}
             rows={rows}
-            rowKey={(task) => `${task.scheduleId}:${task.activity.id}`}
+            rowKey={keyOf}
             rowLabel={(task) => `Ouvrir : ${studentActivityCopy(task.activity).heading}`}
             onOpen={(task) => router.push(linkOf(task))}
             sortState={{ column: sort.key, descending: sort.descending }}
@@ -627,7 +693,7 @@ export default function ActivityCollection({
               setPage(1);
             }}
             actions={rowActions}
-            rowId={(task) => `activity-row-${task.scheduleId}-${task.activity.id}`}
+            rowId={(task) => `activity-row-${keyOf(task).replace(":", "-")}`}
             rowData={(task) => ({ "data-state": cardState(task, today), "data-skill": skillOf(task.activity.skill) })}
             empty={null}
           />

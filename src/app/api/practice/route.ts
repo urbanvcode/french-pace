@@ -119,6 +119,7 @@ async function queuedPOST(request: Request) {
           includeOtherSaved: z.boolean().default(false),
           topicIds: z.array(z.string()).max(100).default([]),
           seriesId: z.string().optional(),
+          seriesIds: z.array(z.string()).max(50).default([]),
           theme: z.string().trim().min(1).max(150).optional(),
           themes: z
             .array(z.string().trim().min(1).max(150))

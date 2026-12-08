@@ -266,6 +266,13 @@ html[data-page-glass="off"] .material-panel {
   backdrop-filter: blur(3px);
 }
 
+/* A showcase: one object shown large in the middle of the screen with its text set straight on the
+ * page behind (a zoomed badge). That text has no card under it, so the page blurs much more. */
+.material-dialog.material-showcase::backdrop {
+  -webkit-backdrop-filter: blur(24px) saturate(0.85);
+  backdrop-filter: blur(24px) saturate(0.85);
+}
+
 /* The same scrim for a popup that isn't a <dialog> (the word card's backdrop is a div). Only its
  * own layer fades: the popup inside it must never sit under a fading ancestor, or the page reads
  * through the popup while it opens (the H.1 lesson). */

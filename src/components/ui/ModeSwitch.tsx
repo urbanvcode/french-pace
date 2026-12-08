@@ -44,8 +44,8 @@ export default function ModeSwitch<T extends string>({
   /** Larger segments with each item's line of meaning. Off: name, mark and count (the user's pick). */
   detail?: boolean;
   className?: string;
-  /** A way to a sister screen at the capsule's end, after a divider, outside the tablist. */
-  door?: Door;
+  /** Ways to sister screens at the capsule's end, after one divider, outside the tablist. */
+  door?: Door | Door[];
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -137,7 +137,9 @@ export default function ModeSwitch<T extends string>({
   return (
     <div className={`${s.switch} ${s.withDoor} ${compact ? s.compact : ""} material-frost ${className}`} data-part="mode-switch">
       {tablist}
-      <CapsuleDoor {...door} />
+      {(Array.isArray(door) ? door : [door]).map((item, index) => (
+        <CapsuleDoor key={item.label} {...item} divider={index === 0} />
+      ))}
     </div>
   );
 }

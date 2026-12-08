@@ -2,6 +2,28 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.6+5 — 2026-12-08 · Development
+
+- New page « Ma série », opened by touching the streak pill in Planifier: your run, your best run and days studied, a month calendar of your streak, the weekly goal, the Défi du jour and your badges.
+- Boucliers replace jokers: 5 free each month (refilled on the 1st) plus the earned ones (one every 7 days of streak, 2 at most). Touch a missed day of the last 7 days to protect it, or a day ahead to book it; a booking can be cancelled until the day itself.
+- A « Protéger automatiquement » switch lets a missed day use a Bouclier on its own, earned ones first. Free Boucliers only cover days from today on, never older ones.
+- The streak pill now shows how many Boucliers you hold and a small ring for this week's goal.
+- Weekly goal ring: your minutes this week from Planifier, Français libre and the Défi, against a goal taken from your programme. Change it in 30-minute steps or go back to the programme's goal; the last 8 weeks show beside it.
+- Défi du jour: about 4 minutes of rounds built from your own material (the word of the day and words due, a sentence of your words with one missing, a short text, an exam question). It has a combo, up to 3 stars and a run of days played. Finishing it counts the day for your streak, and missed words come back in Révision.
+- The Défi has a weekly theme, and a month calendar where any day since today can be replayed for practice, unscored.
+- 76 badges with five levels each (Bronze, Argent, Or, Platine, Légende), counted from today: regularity, words and Révision, activities, défis and exams, the twelve months, speaking and writing, and the weekly themes. Touch one to see it large, with its levels and how far the next one is.
+- A new badge level brings a « Nouveau badge ! » moment on Ma série and a line in the notifications.
+
+## 2.0.6+4 — 2026-12-08 · Development
+
+- You can now save a version of an activity you liked: a bookmark button in the activity's header, and on each card and list row in Activités (shown on hover), keeps that exact version, with its texts and audio.
+- A new bookmark door in the Activités capsule, just before « Ouvrir le Planificateur », opens « Activités enregistrées »: your saved versions with the same search, competence filters, detailed filters and card or list view as Activités du jour.
+- A saved card says which version it is (« Version du … »), opens that version, and the back arrow returns to the saved list. The activity's other versions stay in its history as before.
+- Cards whose current version is saved show an « Enregistrée » mark in Activités du jour.
+- In « Répéter », a new « Écouter tout d’un trait » switch (headphones) plays the whole script straight through, every reply in full with no pause to repeat. The pause settings rest while it is on.
+- In « Répéter », a reply you picked in « Apprendre » now plays sentence by sentence in its premium recording too, instead of falling back to the app voice for each sentence.
+- In the speaking activity's « Répéter » step, a new « Phrase par phrase » switch in the settings bar lets a long reply play in full, followed by one pause to repeat all of it, instead of pausing after each sentence.
+
 ## 2.0.5+1 — 2026-12-07 · Development
 
 - Your planned days no longer move when you miss something. Missed activities wait in « À rattraper » for the rest of their week, and anything still undone when the week ends goes after your last session, so the end date moves instead.
@@ -17,6 +39,10 @@ Published changes, grouped around what they make possible. Expand the developmen
 - Réviser's setup is redesigned: your choices on the left, and a summary on the right that stays in view with your picks, the goal, the start button and why it may be off. Every choice uses one card style, one text scale and one corner size, and selected cards stand out in both themes.
 - When a session is still open, it leads the page with its progress bar, and preparing a new session is folded underneath until you finish or close it.
 - Long grammar notion descriptions no longer get cut off in their rows.
+- In Réviser, you now pick where the words come from in one row: À réviser, Par thème, Une série or Au hasard, each with its own icon. Only that choice's list shows below, so the separate chips, toggle and series box are gone.
+- Themes and saved series show as one calm list with thin dividers, a round check and the word count, instead of a wall of large pills.
+- You can tick several saved series for one session, like themes. Their words are merged, each word once, and the summary shows how many series and words you picked. Historique and « retry missed questions » keep every series the session used.
+- « Préparer une nouvelle séance » is a quiet glass row instead of a bright outlined box.
 
 ## 2.0.3+4 — 2026-12-03 · Development
 

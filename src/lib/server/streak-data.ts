@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { addDays, dailyGoal, localDate, validatedMinutes } from "../schedule/planner";
-import { computeStreak, type StreakDayInput, type StreakSummary } from "../streak/engine";
+import type { StreakDayInput, StreakSummary } from "../streak/engine";
 import { freeMinutesByDate } from "./free-french";
 
 /**
@@ -35,6 +35,15 @@ export async function streakInputs(today = localDate()): Promise<StreakDayInput[
     current.minutes += minutes;
     facts.set(date, current);
   }
+  // A finished Défi du jour counts its day on its own (8 Dec 2026).
+  const { defiMinutesByDate } = await import("./defi");
+  for (const [date, minutes] of await defiMinutesByDate()) {
+    if (date > today) continue;
+    const current = facts.get(date) || { date, expected: true, goalMet: false, minutes: 0 };
+    current.minutes += minutes;
+    current.goalMet = true;
+    facts.set(date, current);
+  }
   // Fill the dates in between: no programme there means the day is expected.
   const dates = [...facts.keys()].sort();
   if (dates.length) {
@@ -45,6 +54,8 @@ export async function streakInputs(today = localDate()): Promise<StreakDayInput[
   return [...facts.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** Today's streak with the learner's Boucliers (8 Dec 2026). */
 export async function loadStreak(today = localDate()): Promise<StreakSummary> {
-  return computeStreak(await streakInputs(today), today);
+  const { streakWithShields } = await import("./streak-shields");
+  return streakWithShields(today);
 }

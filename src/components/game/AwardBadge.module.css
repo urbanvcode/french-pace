@@ -1,0 +1,129 @@
+/* AwardBadge: each award's own illustration on enamel, in a metal rim. Tokens only. */
+.award {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: var(--award-size);
+  aspect-ratio: 1;
+  --award-size: 6.5rem;
+  --enamel: var(--flag-1);
+  --metal-light: var(--medal-gold-light);
+  --metal: var(--medal-gold);
+  --metal-deep: var(--medal-gold-deep);
+}
+.sm { --award-size: 4.5rem; }
+.md { --award-size: 6.5rem; }
+.lg { --award-size: 10rem; }
+.award[data-rim="silver"] {
+  --metal-light: var(--medal-silver-light);
+  --metal: var(--medal-silver);
+  --metal-deep: var(--medal-silver-deep);
+}
+.award[data-rim="bronze"] {
+  --metal-light: var(--medal-bronze-light);
+  --metal: var(--medal-bronze);
+  --metal-deep: var(--medal-bronze-deep);
+}
+
+/* Enamel colours, all from the flag, the competences and the metals. Fixed light-theme values,
+ * so an award looks the same in light and dark, as a real object would. */
+.award[data-hue="blue"] { --enamel: var(--flag-1); }
+.award[data-hue="red"] { --enamel: var(--flag-3); }
+.award[data-hue="sky"] { --enamel: color-mix(in srgb, var(--flag-1-bright) 70%, var(--medal-silver-light)); }
+.award[data-hue="teal"] { --enamel: color-mix(in srgb, var(--flag-1-bright) 55%, var(--medal-gold-light)); }
+.award[data-hue="sun"] { --enamel: var(--medal-gold); }
+.award[data-hue="orange"] { --enamel: color-mix(in srgb, var(--medal-gold) 55%, var(--flag-3)); }
+.award[data-hue="rose"] { --enamel: color-mix(in srgb, var(--flag-3-bright) 60%, var(--medal-silver-light)); }
+.award[data-hue="plum"] { --enamel: color-mix(in srgb, var(--flag-3) 45%, var(--flag-1-deep)); }
+.award[data-hue="violet"] { --enamel: color-mix(in srgb, var(--flag-1) 60%, var(--flag-3)); }
+.award[data-hue="cream"] { --enamel: var(--medal-gold-light); }
+.award[data-shape="night"] { --enamel: color-mix(in srgb, var(--medal-ink) 75%, var(--flag-1-deep)); }
+.award[data-shape="gold"] { --enamel: var(--medal-gold); }
+
+.art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.award[data-earned] .art {
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--medal-ink) 30%, transparent));
+}
+.rimLight { stop-color: var(--metal-light); }
+.rimBody { stop-color: var(--metal); }
+.rimDeep { stop-color: var(--metal-deep); }
+.faceLight { stop-color: color-mix(in srgb, var(--enamel) 60%, var(--medal-silver-light)); }
+.faceBody { stop-color: var(--enamel); }
+.rim > * {
+  stroke: var(--metal-deep);
+  stroke-width: 0.8;
+}
+.face > * {
+  stroke: color-mix(in srgb, var(--metal-deep) 60%, transparent);
+  stroke-width: 0.6;
+}
+.gloss {
+  fill: var(--medal-shine);
+  opacity: 0.3;
+}
+.tag rect {
+  fill: var(--medal-ink);
+  stroke: var(--metal);
+  stroke-width: 0.8;
+}
+.tag text {
+  fill: var(--metal-light);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+/* The art's palette: BadgeArt draws with these. */
+.w { fill: var(--medal-silver-light); }
+.paper { fill: var(--flag-2-bright); }
+.ink { fill: var(--medal-ink); }
+.gold { fill: var(--medal-gold); }
+.goldL { fill: var(--medal-gold-light); }
+.goldD { fill: var(--medal-gold-deep); }
+.crust { fill: var(--medal-bronze); }
+.crustL { fill: var(--medal-bronze-light); }
+.crustD { fill: var(--medal-bronze-deep); }
+.red { fill: var(--flag-3); }
+.redL { fill: var(--flag-3-bright); }
+.blue { fill: var(--flag-1); }
+.blueL { fill: var(--flag-1-bright); }
+.blueD { fill: var(--flag-1-deep); }
+.plum { fill: color-mix(in srgb, var(--flag-3) 45%, var(--flag-1-deep)); }
+.plumL { fill: color-mix(in srgb, var(--flag-3-bright) 50%, var(--flag-1-bright)); }
+.steel { fill: var(--medal-silver); }
+.steelD { fill: var(--medal-silver-deep); }
+.shade { fill: var(--medal-ink); opacity: 0.18; }
+.lineInk { fill: none; stroke: var(--medal-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lineW { fill: none; stroke: var(--medal-silver-light); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lineGold { fill: none; stroke: var(--medal-gold-light); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lineRed { fill: none; stroke: var(--flag-3-bright); stroke-width: 1.6; stroke-linecap: round; }
+.lineBlue { fill: none; stroke: var(--flag-1-bright); stroke-width: 1.6; stroke-linecap: round; }
+
+/* Not earned yet: the rim and face as outlines, the art as a faint line drawing of what to win. */
+.award:not([data-earned]) .rim > * {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.4;
+}
+.award:not([data-earned]) .face > * {
+  fill: var(--surface-soft);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.award:not([data-earned]) .drawing * {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  opacity: 1;
+}
+.award:not([data-earned]) .tag rect {
+  fill: var(--surface-strong);
+  stroke: var(--line-strong);
+}
+.award:not([data-earned]) .tag text {
+  fill: var(--ink-muted);
+}

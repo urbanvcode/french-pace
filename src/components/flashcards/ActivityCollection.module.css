@@ -16,6 +16,19 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* « Activités enregistrées » names the list where the range tabs would be, its mark in the flag tint. */
+.savedTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.savedTitle svg {
+  color: var(--flag-1);
+  stroke-width: var(--icon-stroke);
+}
+:global(html[data-theme="dark"]) .savedTitle svg {
+  color: var(--flag-1-bright);
+}
 /* The range tabs hug their options and scroll sideways on a narrow screen (shared Tabs). */
 .ranges {
   min-width: 0;

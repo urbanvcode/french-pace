@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import StreakCount, { MILESTONES } from "./StreakCount";
-import { JokerIcon, iconSize } from "@/components/ui/icons";
+import Link from "next/link";
+import RingMeter from "@/components/ui/RingMeter";
+import { ShieldIcon, iconSize } from "@/components/ui/icons";
 import FlameMascot from "./FlameMascot";
 import { Confetti, WeekFlames, type WeekDay } from "./GameBits";
 import s from "./StreakBadge.module.css";
@@ -17,12 +19,18 @@ export default function StreakBadge({
   todayCounted,
   week,
   jokers = 0,
+  href,
+  weekShare,
 }: {
   days: number;
   todayCounted: boolean;
   week: WeekDay[];
-  /** Jokers held: shown as small shields when there are any. */
+  /** Boucliers held (earned and free): shown as a small shield when there are any. */
   jokers?: number;
+  /** Ma série: the pill opens it when given. */
+  href?: string;
+  /** This week's share of the weekly goal: a small ring when given. */
+  weekShare?: number;
 }) {
   const [play, setPlay] = useState(0);
   const [party, setParty] = useState(0);
@@ -34,8 +42,8 @@ export default function StreakBadge({
     }
     was.current = todayCounted;
   }, [todayCounted, days]);
-  return (
-    <span className={s.badge} data-counted={todayCounted || undefined} data-part="streak-badge">
+  const content = (
+    <>
       <Confetti trigger={party} reach={160} />
       {/* The flame sits centred in a round mark, as the row's other marks do. */}
       <span className={s.mark}>
@@ -53,13 +61,28 @@ export default function StreakBadge({
           <WeekFlames days={week} streak={Math.max(1, days)} compact />
         </>
       )}
+      {weekShare !== undefined && (
+        <span className={s.ring} title={`Objectif de la semaine : ${Math.round(weekShare * 100)} %`}>
+          <RingMeter share={weekShare} tone="flag-3" size="sm" />
+          <span className={s.visuallyHidden}>Objectif de la semaine : {Math.round(weekShare * 100)} %</span>
+        </span>
+      )}
       {jokers > 0 && (
-        <span className={s.jokers} title={`${jokers} joker${jokers > 1 ? "s" : ""}`}>
-          <JokerIcon size={iconSize.sm} aria-hidden="true" />
-          <span className={s.visuallyHidden}>{jokers} joker{jokers > 1 ? "s" : ""} : </span>
+        <span className={s.jokers} title={`${jokers} Bouclier${jokers > 1 ? "s" : ""}`}>
+          <ShieldIcon size={iconSize.sm} aria-hidden="true" />
+          <span className={s.visuallyHidden}>{jokers} Bouclier{jokers > 1 ? "s" : ""} : </span>
           {jokers}
         </span>
       )}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={`${s.badge} ${s.link}`} data-counted={todayCounted || undefined} data-part="streak-badge" aria-label={`Ma série : ${days} ${days > 1 ? "jours d’affilée" : "jour"}`}>
+      {content}
+    </Link>
+  ) : (
+    <span className={s.badge} data-counted={todayCounted || undefined} data-part="streak-badge">
+      {content}
     </span>
   );
 }

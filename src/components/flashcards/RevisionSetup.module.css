@@ -100,9 +100,19 @@
   outline: 2px solid var(--screen-tint);
   outline-offset: -2px;
 }
+/* The folded composer: a quiet glass row, like « Personnaliser », never a bright outline. */
 .fold > .foldSummary {
   padding: var(--space-4) var(--space-5);
-  border: 1px dashed var(--line-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface-soft);
+  transition: border-color var(--motion-base) var(--motion-ease);
+}
+.fold > .foldSummary:hover {
+  border-color: var(--line-strong);
+}
+.foldSummary:focus:not(:focus-visible) {
+  outline: none;
 }
 .foldCopy {
   display: grid;
@@ -243,6 +253,71 @@ details[open] > .foldSummary .foldChevron {
   gap: var(--space-2);
 }
 
+/* Where the words come from: one row of choices, then only that choice's list. */
+.sourceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+}
+.sourceBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/*
+ * Themes and series: one grouped list with thin dividers, not a grid of boxes. A round check,
+ * the title and a quiet count; the selected row takes a soft tint.
+ */
+.rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  column-gap: var(--space-5);
+  max-height: 24rem;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.row.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  transition: background-color var(--motion-base) var(--motion-ease);
+}
+.row.row:hover {
+  background: color-mix(in srgb, var(--screen-tint) 5%, transparent);
+}
+.row.row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--screen-tint) 10%, transparent);
+}
+.row .optionTitle {
+  font-weight: 500;
+}
+.row[aria-pressed="true"] .optionTitle {
+  font-weight: 600;
+}
+.row[aria-pressed="true"] .check {
+  border-color: var(--screen-tint);
+  color: var(--screen-tint);
+  background: var(--surface-card);
+}
+.count {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* The rail. */
 .summary {
   display: grid;
@@ -344,6 +419,7 @@ details[open] > .foldSummary .foldChevron {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .row.row,
   .option.option,
   .foldChevron {
     transition: none;

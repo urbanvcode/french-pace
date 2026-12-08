@@ -11,6 +11,7 @@ import {
 } from "react";
 import Link from "next/link";
 import ActivityCollection from "./ActivityCollection";
+import { useSavedActivities } from "./useSavedActivities";
 import ActivityBrief from "./ActivityBrief";
 import StoryPassage from "./StoryPassage";
 import ActivityTimer from "./ActivityTimer";
@@ -35,7 +36,7 @@ import ActivityQuiz from "./ActivityQuiz";
 import { activityDraftKey } from "./activity-quiz";
 import type { QuizViewChange } from "@/components/quiz-system";
 import { AiIcon, BackIcon, LoadingIcon, MinimizeIcon, RestartIcon, RevealIcon, WarningIcon, iconSize } from "@/components/ui/icons";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ErrorMessage, post } from "@/components/ui";
 import WritingEditor from "@/components/writing/WritingEditor";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
@@ -105,18 +106,25 @@ export default function ScheduledActivities({
   activityId = "",
   initialAttemptId = "",
   initialReport = false,
+  saved = false,
   onSkill,
 }: {
   scheduleId?: string;
   activityId?: string;
   initialAttemptId?: string;
   initialReport?: boolean;
+  /** The list shows « Activités enregistrées » instead of the plan's activities. */
+  saved?: boolean;
   /** The open activity's competence (none on the list), so the page's wash takes its colour. */
   onSkill?: (skill: SkillId | undefined) => void;
 }) {
   const { provider, ready } = useAIProvider();
   const { confirm, confirmDialog } = useConfirmDialog();
   const router = useRouter();
+  // Opened from « Activités enregistrées »: the way back leads there.
+  const fromSaved = useSearchParams().get("from") === "saved";
+  const savedList = useSavedActivities();
+  const [savePending, setSavePending] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]),
     [detail, setDetail] = useState<Detail | null>(null),
     [attempt, setAttempt] = useState<Attempt | null>(null);
@@ -553,6 +561,7 @@ export default function ScheduledActivities({
       <>
         <ErrorMessage message={error} />
         <ActivityCollection
+          saved={saved}
           tasks={tasks}
           onDelete={async (task) => {
             const response = await fetch("/api/scheduled-activities/on-demand", {
@@ -683,7 +692,22 @@ export default function ScheduledActivities({
           briefOpen={expandedBriefId === a.id}
           foldable={!attempt?.writingPrompt && !showQuizResults}
           onBrief={() => setExpandedBriefId(expandedBriefId === a.id ? null : a.id)}
-          onBack={() => router.push("/flashcards?tab=activities")}
+          onBack={() => router.push(fromSaved ? "/flashcards?tab=saved" : "/flashcards?tab=activities")}
+          save={
+            attempt
+              ? {
+                  saved: savedList.ids.has(attempt.id),
+                  pending: savePending,
+                  onToggle: () => {
+                    setSavePending(true);
+                    void savedList
+                      .toggle(attempt.id, !savedList.ids.has(attempt.id))
+                      .catch((cause) => setError((cause as Error).message))
+                      .finally(() => setSavePending(false));
+                  },
+                }
+              : undefined
+          }
           timer={
             attempt ? (
               <ActivityTimer

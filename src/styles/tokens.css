@@ -487,6 +487,24 @@ html[data-reduced-motion="true"] {
   --motion-grow-from: 1;
 }
 
+/* Badge medals (8 Dec 2026): three metals for the levels, each a light, a body and a deep tone so a
+ * medal reads as struck metal, not a flat dot. Used only by the game layer's BadgeMedal. */
+:root {
+  --medal-bronze-light: #f2c59a;
+  --medal-bronze: #c98a52;
+  --medal-bronze-deep: #7d4a22;
+  --medal-silver-light: #ffffff;
+  --medal-silver: #c4cad6;
+  --medal-silver-deep: #6f7787;
+  --medal-gold-light: #fff1b8;
+  --medal-gold: #e9b93c;
+  --medal-gold-deep: #94650c;
+  --medal-ink: #2a1c0e;
+  --medal-locked: var(--surface-strong);
+  --medal-locked-deep: var(--line-strong);
+  --medal-shine: rgb(255 255 255 / 0.65);
+}
+
 /* The streak's flame mascot (30 Nov 2026), in the flag's reds: light red (étincelle), then red
  * (flamme, brasier, grand feu, which gain a glow); the flag's white for its core and the deep blue
  * for its face. Aliases only, so they follow the flag set and the theme. */

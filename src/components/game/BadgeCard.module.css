@@ -1,0 +1,479 @@
+/* BadgeCard: tier looks, a 3D tilt with glare, and a zoomed view in the middle of the screen.
+   Sizes follow --size, so the same face works small on the wall and large when zoomed. Tokens only. */
+.holder {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-lg);
+}
+/* The small badge steps aside while its large copy is out. */
+.slot[data-away] {
+  visibility: hidden;
+}
+.stage {
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  perspective: calc(var(--size) * 6);
+}
+.card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.6s var(--motion-ease-out);
+}
+.card[data-active] {
+  transition: transform 0.08s linear;
+}
+
+/* The picture floats in front of the card: depth when it tilts. */
+.art {
+  position: relative;
+  width: 90%;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--size) * 0.17));
+  transition: transform 0.3s var(--motion-ease-out);
+}
+.card[data-active] .art {
+  transform: translateZ(calc(var(--size) * 0.25)) scale(1.04);
+}
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  transition: filter var(--motion-base) var(--motion-ease);
+}
+.layer,
+.fx {
+  position: absolute;
+  inset: 0;
+}
+/* One quiet, neutral shadow under the picture: no coloured glow. */
+.layer {
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--medal-ink) 30%, transparent));
+}
+.fx {
+  transform: translateZ(1px);
+}
+
+/* The glare follows the pointer, cut to the badge's own outline. */
+.glare,
+.holo,
+.tint,
+.sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask-image: var(--mask);
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-image: var(--mask);
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+.glare {
+  background: radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), var(--medal-shine), transparent 45%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.card[data-active] .glare {
+  opacity: 1;
+}
+
+/* Tier looks: each step up is a different metal or light, never just a stronger glow.
+   Bronze: the picture cast in copper. Argent: cast in cool silver. Or: full colour.
+   Platine: full colour, icy rays behind and a passing shine. Légende: gold rays and a holo sheen. */
+.card[data-tier="0"] .layer img {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+.card[data-tier="1"] .layer img {
+  filter: grayscale(1) contrast(1.15) brightness(0.95);
+}
+.card[data-tier="2"] .layer img {
+  filter: grayscale(1) contrast(1.2) brightness(1.12);
+}
+/* Or: the colours washed in warm gold; only Légende shows them in full. */
+.card[data-tier="3"] .layer img {
+  filter: sepia(0.35) saturate(1.1) brightness(1.03);
+}
+/* Platine: colour gone pale and icy, like the picture is frosted in platinum. */
+.card[data-tier="4"] .layer img {
+  filter: saturate(0.5) brightness(1.12) contrast(1.05);
+}
+/* Légende: the richest colour of all. */
+.card[data-tier="5"] .layer img {
+  filter: saturate(1.35) contrast(1.08);
+}
+/* The metal: a colour layer over the grey picture, cut to its outline. */
+.tint {
+  mix-blend-mode: color;
+}
+.card[data-tier="1"] .tint {
+  background: var(--medal-bronze);
+}
+.card[data-tier="3"] .tint {
+  background: var(--medal-gold);
+  opacity: 0.55;
+}
+.card[data-tier="4"] .tint {
+  background: var(--flag-1-bright);
+  opacity: 0.3;
+}
+.card[data-tier="2"] .tint {
+  background: var(--medal-silver);
+  opacity: 0.6;
+}
+/* Platine: a band of light passes over the picture every few seconds. */
+.sheen {
+  background: linear-gradient(105deg, transparent 40%, var(--medal-shine) 50%, transparent 60%);
+  background-size: 300% 100%;
+  mix-blend-mode: overlay;
+  animation: badge-sheen 3.5s var(--motion-ease) infinite;
+}
+@keyframes badge-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+/* Rays behind the picture. Platine: many fine, icy lines. Légende: broad gold beams with a
+   second set turning the other way, in the flag's red. */
+.rays,
+.rays::after {
+  position: absolute;
+  width: 115%;
+  aspect-ratio: 1;
+  border-radius: var(--r-circle);
+  mask-image: radial-gradient(circle, black 35%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle, black 35%, transparent 70%);
+}
+.rays {
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--flag-1-bright) 55%, transparent) 0deg 1.5deg, transparent 1.5deg 9deg);
+  animation: badge-rays 40s linear infinite;
+}
+.card[data-tier="5"] .rays {
+  width: 125%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--medal-gold) 70%, transparent) 0deg 10deg, transparent 10deg 30deg);
+  animation-duration: 24s;
+}
+.card[data-tier="5"] .rays::after {
+  content: "";
+  inset: 0;
+  width: auto;
+  background: repeating-conic-gradient(from 15deg, color-mix(in srgb, var(--flag-3-bright) 45%, transparent) 0deg 4deg, transparent 4deg 30deg);
+  animation: badge-rays 36s linear infinite reverse;
+}
+@keyframes badge-rays {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Légende: a holographic sheen in the flag's colours and gold, always gently moving. */
+.holo {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    color-mix(in srgb, var(--flag-1-bright) 55%, transparent) 35%,
+    color-mix(in srgb, var(--medal-gold-light) 70%, transparent) 45%,
+    color-mix(in srgb, var(--flag-3-bright) 55%, transparent) 55%,
+    transparent 70%
+  );
+  background-size: 250% 250%;
+  mix-blend-mode: color-dodge;
+  opacity: 0.55;
+  animation: badge-holo 4s linear infinite;
+}
+.card[data-active] .holo {
+  background-position: var(--gx, 50%) var(--gy, 50%);
+  animation: none;
+  opacity: 0.8;
+}
+@keyframes badge-holo {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+.lock {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--r-circle);
+  color: var(--ink-muted);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  transform: translateZ(50px);
+}
+
+/* The zoomed view: the badge large in the middle, its tiers set straight on the blurred page. */
+.zoom {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  overflow: auto;
+  --ink-muted: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+.close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+.view {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-5);
+  min-height: 100%;
+}
+.info {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  max-width: 34rem;
+  text-align: center;
+  animation: motion-fade-in var(--motion-emphasis) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-emphasis) * 0.4);
+}
+.zoom[data-closing] .info {
+  animation: motion-fade-out var(--motion-exit) var(--motion-ease-in) both;
+}
+.name {
+  margin: 0;
+  font-size: var(--type-2xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.by {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+.tierPill {
+  padding: 2px var(--space-3);
+  border-radius: var(--r-pill);
+  font-size: var(--type-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: var(--surface-soft);
+}
+.tierPill[data-tier="1"] { color: var(--medal-bronze-deep); background: color-mix(in srgb, var(--medal-bronze) 25%, transparent); }
+.tierPill[data-tier="2"] { color: var(--medal-silver-deep); background: color-mix(in srgb, var(--medal-silver) 40%, transparent); }
+.tierPill[data-tier="3"] { color: var(--medal-gold-deep); background: color-mix(in srgb, var(--medal-gold) 30%, transparent); }
+.tierPill[data-tier="4"] { color: var(--flag-1); background: color-mix(in srgb, var(--flag-1-bright) 20%, var(--medal-silver-light)); }
+.tierPill[data-tier="5"] { color: var(--medal-ink); background: linear-gradient(100deg, color-mix(in srgb, var(--flag-1-bright) 45%, var(--medal-silver-light)), var(--medal-gold-light), color-mix(in srgb, var(--flag-3-bright) 45%, var(--medal-silver-light))); }
+:global(html[data-theme="dark"]) .tierPill[data-tier="1"] { color: var(--medal-bronze-light); }
+:global(html[data-theme="dark"]) .tierPill[data-tier="2"] { color: var(--medal-silver-light); }
+:global(html[data-theme="dark"]) .tierPill[data-tier="3"] { color: var(--medal-gold-light); }
+:global(html[data-theme="dark"]) .tierPill[data-tier="4"] { color: var(--flag-1-bright); background: color-mix(in srgb, var(--flag-1-bright) 22%, transparent); }
+:global(html[data-theme="dark"]) .tierPill[data-tier="5"] { color: var(--medal-ink); }
+/* The five levels: small copies of the badge in each look, joined by one line filled to the
+   learner's place. Levels not reached yet show faintly, so the next look is something to want. */
+.ladder {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 36rem);
+  margin-top: var(--space-4);
+}
+.ladderLine {
+  position: absolute;
+  top: calc(3.75rem / 2);
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.ladderFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transform-origin: left;
+  transform: scaleX(var(--reach));
+  animation: ladder-fill calc(var(--motion-emphasis) * 2) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-emphasis) * 0.6);
+}
+@keyframes ladder-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.rung {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: var(--type-xs);
+  color: var(--ink-muted);
+}
+.rungButton {
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-1);
+  border-radius: var(--r-circle);
+}
+.rungLocked {
+  display: grid;
+  place-items: center;
+  margin-bottom: var(--space-1);
+}
+/* A locked level is a small grey disc with its lock: what it looks like stays a surprise. */
+.rungLocked .lock {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.rungLocked .lock svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.rung[data-viewing] .rungName {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.rungName {
+  font-weight: 600;
+}
+.rung[data-got] .rungName,
+.rung[data-next] .rungName {
+  color: var(--ink);
+}
+.rungStep {
+  font-variant-numeric: tabular-nums;
+}
+.rung[data-got] .rungStep {
+  color: var(--ink);
+}
+.rung:not([data-got]) .rungName,
+.rung:not([data-got]) .rungStep {
+  color: var(--ink-muted);
+}
+.rung[data-next] .rungStep {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* The way to the next level. The fill runs from this level's metal to the next one's. */
+.progress {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 24rem);
+  margin-top: var(--space-4);
+}
+/* The bar is one flat colour: the metal of the level being aimed for. */
+.progress[data-to="1"] { --metal: var(--medal-bronze); }
+.progress[data-to="2"] { --metal: var(--medal-silver-deep); }
+.progress[data-to="3"] { --metal: var(--medal-gold); }
+.progress[data-to="4"] { --metal: var(--flag-1-bright); }
+.progress[data-to="5"] { --metal: var(--medal-gold); }
+.progressHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.progressHead strong {
+  font-size: var(--type-lg);
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.progressHead strong span {
+  font-size: var(--type-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.progressTrack {
+  position: relative;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.progressFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--share) * 100%);
+  min-width: 10px;
+  border-radius: inherit;
+  background: var(--metal);
+  animation: progress-grow calc(var(--motion-emphasis) * 2) var(--motion-ease-out) both;
+  animation-delay: calc(var(--motion-emphasis) * 0.8);
+}
+/* A small bright bead at the tip, where the learner is now. */
+.progressFill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-circle);
+  background: var(--medal-silver-light);
+  box-shadow: 0 0 0 3px var(--metal);
+  transform: translate(50%, -50%);
+}
+@keyframes progress-grow {
+  from {
+    width: 10px;
+  }
+}
+.progressDone {
+  margin-top: var(--space-4);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .art {
+    transition: none;
+  }
+  .holo,
+  .sheen,
+  .rays,
+  .ladderFill,
+  .progressFill {
+    animation: none;
+  }
+}
+:global(html[data-reduced-motion="true"]) .card,
+:global(html[data-reduced-motion="true"]) .art {
+  transition: none;
+}
+:global(html[data-reduced-motion="true"]) .holo,
+:global(html[data-reduced-motion="true"]) .sheen,
+:global(html[data-reduced-motion="true"]) .rays {
+  animation: none;
+}

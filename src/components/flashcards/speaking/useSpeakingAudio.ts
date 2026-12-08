@@ -92,6 +92,26 @@ export function useSpeakingAudio({
     };
   }, [cached]);
 
+  /** Lines recorded on their own, decoded once each to find the pauses between their sentences. */
+  const decodedExtras = useRef(new Map<string, Promise<{ samples: Float32Array; rate: number } | null>>());
+  function decodeExtra(url: string) {
+    let found = decodedExtras.current.get(url);
+    if (!found) {
+      found = (async () => {
+        try {
+          const data = await (await fetch(url)).arrayBuffer();
+          const buffer = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(data);
+          return { samples: buffer.getChannelData(0), rate: buffer.sampleRate };
+        } catch {
+          // Without it, the cuts fall where the text's length puts them.
+          return null;
+        }
+      })();
+      decodedExtras.current.set(url, found);
+    }
+    return found;
+  }
+
   const stopRef = useRef(stop);
   stopRef.current = stop;
   useEffect(() => () => stopRef.current(), []);
@@ -196,7 +216,29 @@ export function useSpeakingAudio({
             whole,
             chunks.map((text) => text.length),
           )[piece] ?? whole;
-    const audio = new Audio(cached.url);
+    return playRange(cached.url, bounds, request);
+  }
+
+  /** One sentence of a line recorded on its own, cut on that recording's own pauses. */
+  async function playExtraPiece(
+    extra: { url: string; duration: number },
+    index: number,
+    request: number,
+    piece: number,
+  ) {
+    const chunks = script[index].chunks;
+    const sound = await decodeExtra(extra.url);
+    if (request !== sequence.current) return 0;
+    const whole = { start: 0, end: sound ? sound.samples.length / sound.rate : extra.duration };
+    const bounds =
+      splitSegment(sound?.samples ?? null, sound?.rate ?? 24000, whole, chunks.map((text) => text.length))[piece] ??
+      whole;
+    return playRange(extra.url, bounds, request);
+  }
+
+  /** Plays `bounds` of one recording and resolves with how long it took to say. */
+  async function playRange(url: string, bounds: { start: number; end: number }, request: number) {
+    const audio = new Audio(url);
     clip.current = audio;
     // A browser resets the rate to its default at `load()`, below, so the default holds it too.
     audio.defaultPlaybackRate = speed;
@@ -268,10 +310,12 @@ export function useSpeakingAudio({
       const extra = cached?.extras?.find(
         (item) => item.text === line.text && item.speakerId === line.speakerId,
       );
-      // A line recorded on its own plays whole; its pieces are said by the app voice.
+      // A line recorded on its own plays whole, or a sentence at a time cut from that recording.
       if (extra && piece === undefined) {
         const elapsed = await playFile(extra.url, request);
         if (elapsed !== null) return elapsed;
+      } else if (extra && piece !== undefined && line.chunks.length > 1) {
+        return await playExtraPiece(extra, index, request, piece);
       } else if (!extra && line.text === line.modelText) {
         const elapsed = await playClip(index, request, piece);
         if (elapsed !== null) return elapsed;
@@ -385,6 +429,8 @@ export function useSpeakingAudio({
       learnerSide?: SpeakingScriptLine["speakerId"];
       /** A long line of the learner's is taken a sentence at a time, then whole. */
       byPiece?: boolean;
+      /** Just listening: every line whole, one after the other, with no pause to repeat. */
+      straight?: boolean;
     },
   ) {
     stop();
@@ -392,7 +438,7 @@ export function useSpeakingAudio({
     for (let index = from; index <= to; index++) {
       if (request !== sequence.current) return false;
       options.onLine?.(index);
-      const mine = script[index].speakerId === (options.learnerSide ?? "you");
+      const mine = !options.straight && script[index].speakerId === (options.learnerSide ?? "you");
       if (mine && options.byPiece && script[index].chunks.length > 1) {
         await runPieces(index, request, options);
         if (request !== sequence.current) return false;

@@ -44,6 +44,12 @@
   stroke-width: var(--icon-stroke);
   transition: transform var(--motion-enter) var(--motion-ease-out);
 }
+/* The door's own screen is open: the circle keeps the tint, as a selected mark does. */
+.door[data-active] .mark {
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-raised));
+  color: var(--tone);
+  box-shadow: var(--shadow-control);
+}
 /* Hover: the circle takes a breath of the tint and lifts, the icon grows, as the round buttons do. */
 .door:hover .mark {
   background: color-mix(in srgb, var(--tone) 14%, var(--surface-raised));

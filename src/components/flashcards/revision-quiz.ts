@@ -46,6 +46,8 @@ export type RevisionMeta = {
   grammarCount?: number;
   flashcardCount?: number;
   seriesId?: string | null;
+  /** Every series the session drew from (4 Dec 2026); seriesId keeps the first, for older readers. */
+  seriesIds?: string[];
 };
 export type RevisionSession = {
   id: string;

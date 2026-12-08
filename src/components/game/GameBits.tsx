@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CorrectIcon, StreakIcon, iconSize } from "@/components/ui/icons";
+import { ShieldIcon, StreakIcon, iconSize } from "@/components/ui/icons";
 import { WEEKDAYS } from "@/lib/schedule/planner";
 import { flameTier } from "./FlameMascot";
 import s from "./GameBits.module.css";
@@ -66,9 +66,10 @@ export function Confetti({ trigger, reach = 220 }: { trigger: number; reach?: nu
   );
 }
 
-export type WeekDay = "done" | "today-done" | "today" | "missed" | "rest" | "joker" | "later";
+export type WeekDay = "done" | "today-done" | "today" | "missed" | "rest" | "joker" | "later" | "booked";
 /**
- * The week as seven flames, Monday to Sunday: lit for days that counted, a shield for a joker,
+ * The week as seven flames, Monday to Sunday: lit for days that counted, a shield for a Bouclier
+ * (used, or booked ahead),
  * a moon for rest, an empty ring for missed days and days to come. Today is ringed; when it counts,
  * its flame pops in.
  */
@@ -85,13 +86,13 @@ export function WeekFlames({ days, streak, compact = false }: { days: WeekDay[];
             className={s.day}
             data-state={state}
             data-tier={tier}
-            aria-label={`${label} : ${{ done: "compté", "today-done": "aujourd’hui, compté", today: "aujourd’hui", missed: "manqué", rest: "repos", joker: "sauvé par un joker", later: "à venir" }[state]}`}
+            aria-label={`${label} : ${{ done: "compté", "today-done": "aujourd’hui, compté", today: "aujourd’hui", missed: "manqué", rest: "repos", joker: "protégé par un Bouclier", booked: "Bouclier réservé", later: "à venir" }[state]}`}
           >
             <span className={`${s.dot} ${state === "today-done" ? s.pop : ""}`}>
               {lit ? (
                 <StreakIcon size={compact ? iconSize.xs : iconSize.sm} aria-hidden="true" />
-              ) : state === "joker" ? (
-                <CorrectIcon size={compact ? iconSize.xs : iconSize.sm} aria-hidden="true" />
+              ) : state === "joker" || state === "booked" ? (
+                <ShieldIcon size={compact ? iconSize.xs : iconSize.sm} aria-hidden="true" />
               ) : null}
             </span>
             {!compact && <span className={s.dayLabel}>{label.charAt(0)}</span>}

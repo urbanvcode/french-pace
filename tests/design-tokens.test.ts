@@ -88,6 +88,7 @@ test("tokens stay under 40 colours", () => {
       !name.startsWith("--tone-") &&
       !name.startsWith("--stage-") &&
       !name.startsWith("--avatar-") &&
+      !name.startsWith("--medal-") &&
       !name.startsWith("--essential-colour-"),
   );
   assert.ok(colours.length < 40, `${colours.length} colour tokens`);
@@ -148,7 +149,7 @@ test("the dark block defines every colour token, apart from the named theme-inde
     "--on-image",
   ]);
   for (const name of root().keys())
-    if (name.startsWith("--stage-") || name.startsWith("--essential-colour-") || name.startsWith("--avatar-")) independent.add(name);
+    if (name.startsWith("--stage-") || name.startsWith("--essential-colour-") || name.startsWith("--avatar-") || name.startsWith("--medal-")) independent.add(name);
   for (const [name, value] of root()) {
     if (isColourLiteral(value) && !independent.has(name))
       assert.ok(dark().has(name), `${name} has no dark value`);
@@ -278,18 +279,23 @@ test("soft green means a right answer, so only right-answer styles may read it",
   walk("src");
   // Add a file here only when it shows a right answer.
   assert.deepEqual(readers.sort(), [
+    // The Défi du jour's right choice, in its sample and in Ma série (8 Dec 2026).
+    "src/app/design/streak/serie/page.module.css",
     "src/components/answer-analysis/AnswerAnalysis.module.css",
     "src/components/answer-analysis/ResultsChart.module.css",
     // 12.17: a Daily French reply marked natural (the conversation's right answer).
     "src/components/daily-french/ConversationScene.module.css",
     // 13.7: an exam's right picture and the right answer's letter in its correction.
     "src/components/exams/ExamPlayer.module.css",
+    "src/components/game/serie/MaSerie.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
     // The tutor's word order and matching pairs, once right.
     "src/components/tutor/parts/parts.module.css",
     "src/components/ui/AnswerRow.module.css",
     "src/components/ui/Badge.module.css",
+    // The large word card's correction: the right form, inserted.
+    "src/components/vocabulary/WordCardNext.module.css",
     "src/styles/tokens.css",
   ]);
 });
@@ -470,4 +476,10 @@ test("competence text reads at 4.5:1 on the card and on its tint, in both themes
       assert.ok(ratio(tone, tint) >= 4.5, `${id} on tint, ${theme}`);
     }
   }
+});
+
+test("the badge metals are one small family that looks the same in both themes", () => {
+  // Bronze, silver and gold are metals, not theme colours (8 Dec 2026): light, body and deep.
+  const medals = [...root()].filter(([name, value]) => name.startsWith("--medal-") && isColourLiteral(value));
+  assert.ok(medals.length > 0 && medals.length <= 12, `${medals.length} medal colours`);
 });

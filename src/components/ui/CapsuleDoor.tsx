@@ -12,6 +12,8 @@ export type Door = {
   icon: LucideIcon;
   /** The destination's flag colour, for the mark's tint on hover. */
   tone?: "flag-1" | "flag-3";
+  /** The door's screen is the one showing (« Activités enregistrées »): its mark stays tinted. */
+  active?: boolean;
   onOpen: () => void;
 };
 
@@ -21,15 +23,24 @@ export type Door = {
  * inside the capsule's material, outside its tablist, so the tabs stay a clean set of choices.
  * The capsule sets its size with `--door-size`.
  */
-export default function CapsuleDoor({ label, icon: Icon, tone = "flag-1", onOpen }: Door) {
+export default function CapsuleDoor({
+  label,
+  icon: Icon,
+  tone = "flag-1",
+  active,
+  onOpen,
+  divider = true,
+}: Door & { /** Only the first of several doors draws the divider. */ divider?: boolean }) {
   return (
     <>
-      <span className={s.divider} aria-hidden="true" />
+      {divider && <span className={s.divider} aria-hidden="true" />}
       <TooltipButton
         tooltip={label}
         aria-label={label}
         className={s.door}
         data-tone={tone}
+        data-active={active || undefined}
+        aria-pressed={active === undefined ? undefined : active}
         data-part="capsule-door"
         onClick={onOpen}
       >

@@ -1,5 +1,6 @@
 "use client";
 
+import { countGameEvent } from "@/lib/game-events";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { vocabularyHeadword } from "@/lib/vocabulary-headword";
 import { conjugationEnding } from "@/lib/conjugation-ending";
@@ -571,6 +572,10 @@ export default function WordCard({
   const [open, setOpen] = useState(initialOpen);
   const [expanded, setExpanded] = useState(false);
   const cardResize = useWordCardResize(open);
+  // Each opening counts toward the Curieux and Érudit badges.
+  useEffect(() => {
+    if (open) countGameEvent("cards");
+  }, [open]);
   // Speed pass (11 Nov): the vocabulary page's tiles carry light details; the whole card is read
   // here when it opens, and its body waits for it, so nothing acts on the light copy.
   const [detailsError, setDetailsError] = useState("");

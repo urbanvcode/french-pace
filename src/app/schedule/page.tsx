@@ -45,6 +45,8 @@ export default async function SchedulePage() {
     include: { days: { orderBy: { dateKey: "asc" } } },
   });
   const streak = await loadStreak();
+  const { weekProgress } = await import("@/lib/server/game-progress");
+  const week = await weekProgress().catch(() => null);
   const active = schedules.find((s) => s.active) || null;
   return (
     <ScheduleView
@@ -80,6 +82,7 @@ export default async function SchedulePage() {
         origin: originOf(s.profileJson),
       }))}
       streak={streak}
+      goalShare={week ? Math.min(1, week.total / week.target) : undefined}
       carriedSkills={carriedSkillMinutes(schedules, active?.id)}
     />
   );

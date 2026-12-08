@@ -5,6 +5,8 @@
  */
 import {
   ShieldCheck,
+  Bookmark,
+  BookmarkCheck,
   MonitorPlay,
   CalendarSync,
   Calendar1,
@@ -353,6 +355,9 @@ export const MoreActionsIcon = Ellipsis;
 export const ExperimentalIcon = FlaskConical;
 export const AllCategoriesIcon = LayoutGrid;
 export const ActivityListIcon = ListChecks;
+/** Keep this version of an activity to come back to; once kept it shows SavedActivityIcon. Also the door to the saved list. */
+export const SaveActivityIcon = Bookmark;
+export const SavedActivityIcon = BookmarkCheck;
 export const ListIcon = List;
 /** The menu's two forms, as the profile popup's quick setting offers them: full, or compact to a circle. */
 export const MenuFullIcon = PanelLeft;
@@ -738,8 +743,14 @@ export const HelpIcon = CircleHelp;
 /* Encouragement (30 Nov 2026): a joker that saves a streak, and « Français libre », French the
  * learner chooses outside the plan, with its four ways in. */
 export const JokerIcon = ShieldCheck;
+/** A Bouclier, the streak's day protector (8 Dec 2026: jokers were renamed). */
+export const ShieldIcon = ShieldCheck;
 export const FreeFrenchIcon = Coffee;
 export const FreeListenIcon = Headphones;
 export const FreeWatchIcon = MonitorPlay;
 export const FreeReadIcon = BookOpenText;
 export const FreeSpeakIcon = MessagesSquare;
+
+/** Révision: where a session's words come from (4 Dec 2026). */
+export const ThemesIcon = Tags;
+export const RandomPickIcon = Shuffle;
