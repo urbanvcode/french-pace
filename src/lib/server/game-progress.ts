@@ -309,12 +309,15 @@ async function badgeCounts(today: string, game: GameState, streak: StreakSummary
 }
 
 export type BadgeState = { id: string; value: number; tier: 0 | 1 | 2 | 3 | 4 | 5; dates: string[] };
+/** One day's scored défi, as the results view shows it. */
+export type DefiDay = { stars: number; points: number; right: number; total: number; bestCombo: number; seconds: number };
+
 export type GameOverview = {
   today: string;
   launch: string;
   streak: StreakSummary;
   week: WeekProgress;
-  defi: { played: Record<string, number>; streak: number; todayDone: boolean };
+  defi: { played: Record<string, number>; results: Record<string, DefiDay>; streak: number; todayDone: boolean; best: number; bestDate: string | null; todayPoints: number | null };
   badges: BadgeState[];
   /** Tiers won on this visit, newest first, for the unlock moment. */
   unlocked: { id: string; tier: number }[];
@@ -359,7 +362,15 @@ export async function gameOverview(today = localDate()): Promise<GameOverview> {
     launch: game.launch || today,
     streak,
     week,
-    defi: { played, streak: defiStreak(Object.keys(played), today), todayDone: today in played },
+    defi: {
+      played,
+      streak: defiStreak(Object.keys(played), today),
+      todayDone: today in played,
+      results: Object.fromEntries(defis.map((d) => [d.date, { stars: d.stars, points: d.points, right: d.right, total: d.total, bestCombo: d.bestCombo, seconds: d.seconds }])),
+      best: Math.max(0, ...defis.map((d) => d.points)),
+      bestDate: defis.reduce<DefiResult | null>((top, d) => (d.points > 0 && (!top || d.points > top.points) ? d : top), null)?.date ?? null,
+      todayPoints: defis.find((d) => d.date === today)?.points ?? null,
+    },
     badges,
     unlocked: unlocked.reverse(),
   };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import Badge from "@/components/ui/Badge";
+import Chip from "@/components/ui/Chip";
 import ControlButton from "@/components/ui/ControlButton";
 import Dialog from "@/components/ui/Dialog";
 import PageWash from "@/components/ui/PageWash";
@@ -10,50 +10,37 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import Surface from "@/components/ui/Surface";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Toggle from "@/components/ui/Toggle";
-import { ProgressBar } from "@/components/ui/Progress";
 import {
   ActivityIcon,
   AddIcon,
-  BackIcon,
   CancelIcon,
   CorrectIcon,
   DateIcon,
-  ExamIcon,
-  GoIcon,
   ListenIcon,
   LockedIcon,
   MissionIcon,
   MonthIcon,
-  NextIcon,
   RatingIcon,
-  ReadingSheetIcon,
   RemoveIcon,
   RestDayIcon,
   RestartIcon,
-  RevisionIcon,
-  RuleIcon,
-  SavedWordIcon,
   ShieldIcon,
   StreakIcon,
-  ThemesIcon,
   WeekIcon,
-  WrongIcon,
   iconSize,
 } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
 import FlameMascot from "@/components/game/FlameMascot";
 import BadgeCard, { BadgeFace, TIER_NAMES, type BadgeTier } from "@/components/game/BadgeCard";
 import { Confetti, StatTile } from "@/components/game/GameBits";
+import DefiStage from "./DefiStage";
 import { ALL_BADGES, BADGE_FAMILIES } from "@/lib/badges/catalogue";
-import { starsFor } from "@/lib/defi-rules";
 import { WEEKDAYS, addDays, weekStart } from "@/lib/schedule/planner";
 import { FREE_SHIELDS, JOKER_MAX, PROTECT_BACK_DAYS, type StreakDayState, type StreakSummary } from "@/lib/streak/engine";
 import type { GameOverview } from "@/lib/server/game-progress";
-import type { Defi, DefiRound } from "@/lib/server/defi";
 import s from "./MaSerie.module.css";
 
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-const MONTH_LONG = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const dayNum = (date: string) => Number(date.slice(8));
 const monthOf = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1];
 const shortDay = (date: string) => `${dayNum(date)} ${monthOf(date)}`;
@@ -192,7 +179,7 @@ export default function MaSerie() {
       />
       <WeeklyRing week={data.week} onChange={setData} />
       <section ref={defiRef} className={s.anchor} aria-label="Défi du jour">
-        <DefiPanel
+        <DefiStage
           overview={data}
           onScored={(next) => {
             setData(next);
@@ -444,307 +431,47 @@ function WeeklyRing({ week, onChange }: { week: GameOverview["week"]; onChange: 
   );
 }
 
-const ROUND_ICONS: Record<DefiRound["id"], typeof SavedWordIcon> = { warm: SavedWordIcon, complete: RuleIcon, read: ReadingSheetIcon, boss: ExamIcon };
-
-function DefiPanel({ overview, onScored }: { overview: GameOverview; onScored: (next: GameOverview) => void }) {
-  const today = overview.today;
-  const [defi, setDefi] = useState<Defi | null>(null);
-  const [phase, setPhase] = useState<"intro" | "play" | "results">("intro");
-  const [r, setR] = useState(0);
-  const [q, setQ] = useState(0);
-  const [chosen, setChosen] = useState<number | null>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [combo, setCombo] = useState(0);
-  const [bestCombo, setBestCombo] = useState(0);
-  const [missed, setMissed] = useState<string[]>([]);
-  const [practice, setPractice] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const started = useRef(0);
-
-  const open = useCallback(async (date: string) => {
-    setError(null);
-    const res = await fetch(`/api/defi?date=${date}`, { cache: "no-store" });
-    const next = (await res.json()) as Defi & { error?: string };
-    if (!res.ok) throw new Error(next.error || "Défi indisponible.");
-    return next;
-  }, []);
-  useEffect(() => {
-    open(today).then(setDefi, (e) => setError(e instanceof Error ? e.message : "Défi indisponible."));
-  }, [open, today]);
-
-  const rounds = defi?.rounds || [];
-  const total = rounds.reduce((n, x) => n + x.questions.length, 0);
-  const right = rounds.flatMap((x) => x.questions).filter((x) => answers[x.id] === x.answer).length;
-  const round = rounds[r];
-  const question = round?.questions[q];
-  const done = rounds.slice(0, r).reduce((n, x) => n + x.questions.length, 0) + q + (chosen !== null ? 1 : 0);
-  const stars = starsFor(right, total, bestCombo);
-
-  const begin = async (date: string) => {
-    try {
-      const next = date === today && defi?.date === today ? defi : await open(date);
-      setDefi(next);
-      setPractice(date !== today || overview.defi.todayDone);
-      setPhase("play");
-      setR(0);
-      setQ(0);
-      setChosen(null);
-      setAnswers({});
-      setCombo(0);
-      setBestCombo(0);
-      setMissed([]);
-      started.current = Date.now();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Défi indisponible.");
-    }
-  };
-  const choose = (i: number) => {
-    if (chosen !== null || !question) return;
-    setChosen(i);
-    setAnswers({ ...answers, [question.id]: i });
-    if (i === question.answer) {
-      setCombo(combo + 1);
-      setBestCombo(Math.max(bestCombo, combo + 1));
-    } else {
-      setCombo(0);
-      setMissed([...missed, question.prompt]);
-    }
-  };
-  const next = async () => {
-    setChosen(null);
-    if (q + 1 < round.questions.length) return setQ(q + 1);
-    if (r + 1 < rounds.length) {
-      setR(r + 1);
-      return setQ(0);
-    }
-    setPhase("results");
-    if (!practice && defi) {
-      try {
-        const res = await post<{ overview: GameOverview }>("/api/defi", { date: defi.date, answers, seconds: (Date.now() - started.current) / 1000 });
-        onScored(res.overview);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Le résultat n’a pas été enregistré.");
-      }
-    }
-  };
-  const RoundIcon = round ? ROUND_ICONS[round.id] : MissionIcon;
-  const monthStart = `${today.slice(0, 8)}01`;
-  const gridStart = weekStart(monthStart);
-
-  return (
-    <Surface as="div" material="panel" padding="none" className={s.section}>
-      <div className={s.defiHead}>
-        <h2 className={s.blockTitle}>
-          <MissionIcon size={iconSize.lg} className={s.titleIcon} aria-hidden="true" /> Défi du jour
-        </h2>
-        {defi && <Badge icon={<ThemesIcon size={iconSize.sm} />}>Thème de la semaine : {defi.theme.name}</Badge>}
-        {overview.defi.streak > 0 && (
-          <Badge icon={<StreakIcon size={iconSize.sm} />}>
-            {overview.defi.streak} {overview.defi.streak === 1 ? "défi" : "défis d’affilée"}
-          </Badge>
-        )}
-      </div>
-
-      <div className={s.defiGrid}>
-        <div className={s.player}>
-          {error && <p className={s.dayNote}>{error}</p>}
-          {phase === "intro" && defi && (
-            <div className={`${s.defiIntro} motion-enter`}>
-              {total === 0 ? (
-                <p className={t.meta}>Ajoutez quelques mots à votre collection pour que le défi puisse se préparer.</p>
-              ) : (
-                <>
-                  <p className={s.ringLead}>
-                    Environ {Math.max(3, Math.round(total * 0.6))} minutes · {rounds.length} manches · {total} questions
-                  </p>
-                  <ol className={s.roundList}>
-                    {rounds.map((x, i) => {
-                      const Icon = ROUND_ICONS[x.id];
-                      return (
-                        <li key={x.id} className="motion-enter" style={{ "--motion-order": i } as CSSProperties}>
-                          <span className={s.roundMark}>
-                            <Icon size={iconSize.md} aria-hidden="true" />
-                          </span>
-                          <span>
-                            <strong>{x.title}</strong>
-                            <span className={t.meta}> · {x.kind}</span>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <p className={t.meta}>
-                    {overview.defi.todayDone
-                      ? `Fait aujourd’hui : ${overview.defi.played[today]} sur 3 étoiles. Vous pouvez le rejouer pour vous entraîner.`
-                      : "Le terminer fait compter aujourd’hui dans la série. Une tentative notée par jour, puis rejouable pour s’entraîner."}
-                  </p>
-                  <ControlButton variant="primary" size="row" icon={overview.defi.todayDone ? <RestartIcon size={iconSize.md} /> : <GoIcon size={iconSize.md} />} onClick={() => void begin(today)}>
-                    {overview.defi.todayDone ? "Rejouer pour s’entraîner" : "Commencer le défi"}
-                  </ControlButton>
-                </>
-              )}
-            </div>
-          )}
-
-          {phase === "play" && round && question && (
-            <div className={s.play} key={`${r}-${q}`}>
-              <div className={s.playTop}>
-                <span className={s.roundTag}>
-                  <RoundIcon size={iconSize.sm} aria-hidden="true" /> Manche {r + 1}/{rounds.length} · {round.title}
-                </span>
-                <span className={s.combo} data-hot={combo >= 3 || undefined} aria-label={`Combo ${combo}`}>
-                  <StreakIcon size={iconSize.sm} aria-hidden="true" /> × {combo}
-                </span>
-              </div>
-              <ProgressBar value={done} max={total} label="Avancement du défi" />
-              {practice && <p className={t.meta}>Entraînement · défi du {shortDay(defi!.date)}, non noté</p>}
-              <p className={t.meta}>{round.kind}</p>
-              {round.text && (
-                <blockquote className={s.readText}>
-                  {round.textTitle && <strong>{round.textTitle}. </strong>}
-                  {round.text}
-                </blockquote>
-              )}
-              <p className={s.prompt}>
-                {question.detail && <span className={s.promptTag}>{question.detail}</span>}
-                {question.prompt}
-              </p>
-              <div className={s.choices} role="group" aria-label="Réponses">
-                {question.choices.map((c, i) => {
-                  const state = chosen === null ? undefined : i === question.answer ? "right" : chosen === i ? "wrong" : "idle";
-                  return (
-                    <SurfaceButton key={`${i}-${c}`} className={`${s.choice} motion-enter`} style={{ "--motion-order": i } as CSSProperties} data-state={state} aria-disabled={chosen !== null} onClick={() => choose(i)}>
-                      <span>{c}</span>
-                      {state === "right" && <CorrectIcon size={iconSize.md} aria-label="Bonne réponse" />}
-                      {state === "wrong" && <WrongIcon size={iconSize.md} aria-label="Mauvaise réponse" />}
-                    </SurfaceButton>
-                  );
-                })}
-              </div>
-              {chosen !== null && (
-                <div className={s.row}>
-                  <ControlButton variant="primary" size="row" icon={<NextIcon size={iconSize.md} />} onClick={() => void next()}>
-                    {r === rounds.length - 1 && q === round.questions.length - 1 ? "Voir le résultat" : "Suivant"}
-                  </ControlButton>
-                </div>
-              )}
-            </div>
-          )}
-
-          {phase === "results" && (
-            <div className={`${s.results} motion-enter`}>
-              <div className={s.stars} aria-label={`${stars} étoiles sur 3`}>
-                {[1, 2, 3].map((n) => (
-                  <span key={n} className={`${s.star} motion-mark`} data-on={n <= stars || undefined} style={{ "--motion-order": n } as CSSProperties}>
-                    <RatingIcon size={iconSize.xl} aria-hidden="true" />
-                  </span>
-                ))}
-              </div>
-              <p className={s.bigCount}>
-                <strong>{right}</strong> / {total}
-              </p>
-              <div className={s.resultStats}>
-                <StatTile icon={<StreakIcon size={iconSize.lg} />} value={`× ${bestCombo}`} label="meilleur combo" tone="flag-3" />
-                <StatTile icon={<MissionIcon size={iconSize.lg} />} value={practice ? "—" : overview.defi.streak} label="défis d’affilée" tone="flag-1" order={1} />
-                <StatTile icon={<RevisionIcon size={iconSize.lg} />} value={missed.length} label="à revoir" tone="violet" order={2} />
-              </div>
-              {missed.length > 0 && (
-                <ul className={s.missedList} aria-label="À revoir">
-                  {missed.map((m) => (
-                    <li key={m}>
-                      <RevisionIcon size={iconSize.sm} aria-hidden="true" /> {m}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <p className={t.meta}>{practice ? "Entraînement terminé, non noté." : "Aujourd’hui compte dans la série. Les mots manqués reviennent dans Révision."}</p>
-              <div className={s.row}>
-                <ControlButton variant="secondary" size="row" icon={<RestartIcon size={iconSize.md} />} onClick={() => void begin(defi?.date || today)}>
-                  Rejouer pour s’entraîner
-                </ControlButton>
-                <ControlButton variant="quiet" size="row" icon={<BackIcon size={iconSize.md} />} onClick={() => setPhase("intro")}>
-                  Retour au début
-                </ControlButton>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <aside className={s.defiSide} aria-label="Calendrier des défis">
-          <p className={s.sideTitle}>
-            <MonthIcon size={iconSize.md} aria-hidden="true" /> {MONTH_LONG[Number(today.slice(5, 7)) - 1]}
-          </p>
-          <div className={s.miniCal}>
-            {WEEKDAYS.map((d) => (
-              <span key={d} className={s.calHead}>
-                {d.charAt(0)}
-              </span>
-            ))}
-            {Array.from({ length: 42 }, (_, i) => {
-              const date = addDays(gridStart, i);
-              if (date.slice(0, 7) !== today.slice(0, 7)) return <span key={date} />;
-              const value = overview.defi.played[date];
-              const label = `${shortDay(date)} : ${value ? `${value} ${value === 1 ? "étoile" : "étoiles"}` : date === today ? "aujourd’hui" : date > today ? "à venir" : "pas joué"}`;
-              const canReplay = date <= today && date >= overview.launch;
-              return canReplay ? (
-                <SurfaceButton key={date} className={s.miniDay} data-stars={value || undefined} data-today={date === today || undefined} aria-label={`${label}, jouer pour s’entraîner`} onClick={() => void begin(date)}>
-                  <span>{dayNum(date)}</span>
-                  {value ? (
-                    <span className={s.miniStars} aria-hidden="true">
-                      {Array.from({ length: value }, (_, n) => (
-                        <RatingIcon key={n} size={iconSize.xs} />
-                      ))}
-                    </span>
-                  ) : null}
-                </SurfaceButton>
-              ) : (
-                <span key={date} className={s.miniDay} data-today={date === today || undefined} aria-label={label}>
-                  <span>{dayNum(date)}</span>
-                </span>
-              );
-            })}
-          </div>
-          <p className={t.meta}>Touchez un jour pour le rejouer (entraînement, non noté).</p>
-        </aside>
-      </div>
-    </Surface>
-  );
-}
-
 function Badges({ overview }: { overview: GameOverview }) {
   const states = new Map(overview.badges.map((b) => [b.id, b]));
   const earned = overview.badges.filter((b) => b.tier > 0).length;
+  const [familyId, setFamilyId] = useState(BADGE_FAMILIES[0].id);
+  const family = BADGE_FAMILIES.find((f) => f.id === familyId) || BADGE_FAMILIES[0];
+  const earnedIn = (id: string) => BADGE_FAMILIES.find((f) => f.id === id)!.badges.filter((b) => (states.get(b.id)?.tier || 0) > 0).length;
   return (
-    <>
-      <header className={s.head}>
+    <Surface as="section" material="panel" padding="none" className={s.section} aria-label="Badges">
+      <div className={s.defiHead}>
         <h2 className={s.blockTitle}>
           <RatingIcon size={iconSize.lg} className={s.titleIcon} aria-hidden="true" /> Badges
         </h2>
-        <p className={t.meta}>
-          {earned} sur {ALL_BADGES.length} gagnés · comptés depuis le {shortDay(overview.launch)}. Touchez un badge pour le voir en grand.
-        </p>
-      </header>
-      {BADGE_FAMILIES.map((family) => (
-        <Surface key={family.id} as="section" material="panel" padding="none" className={s.section} aria-label={family.name}>
-          <h3 className={s.familyTitle}>{family.name}</h3>
-          <ul className={s.wall}>
-            {family.badges.map((badge, i) => {
-              const st = states.get(badge.id);
-              const tier = (st?.tier || 0) as BadgeTier;
-              return (
-                <li key={badge.id} className="motion-enter" style={{ "--motion-order": i } as CSSProperties}>
-                  <BadgeCard src={`/badges/${badge.id}.webp`} name={badge.name} by={badge.by} tier={tier} steps={badge.steps} value={st?.value || 0} unit={badge.unit} dates={st?.dates || []} />
-                  <strong>{badge.name}</strong>
-                  <span className={s.tierLabel} data-tier={tier}>
-                    {TIER_NAMES[tier]}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </Surface>
-      ))}
-    </>
+        <span className={t.meta}>
+          {earned} sur {ALL_BADGES.length} gagnés · comptés depuis le {shortDay(overview.launch)}
+        </span>
+      </div>
+      {/* One family at a time keeps the page short (8 Dec 2026). */}
+      <div className={s.familyTabs} role="tablist" aria-label="Familles de badges">
+        {BADGE_FAMILIES.map((f) => (
+          <Chip key={f.id} role="tab" aria-selected={f.id === family.id} selected={f.id === family.id} count={earnedIn(f.id) || undefined} onClick={() => setFamilyId(f.id)}>
+            {f.name}
+          </Chip>
+        ))}
+      </div>
+      <ul key={family.id} className={s.wall} role="tabpanel" aria-label={family.name}>
+        {family.badges.map((badge, i) => {
+          const st = states.get(badge.id);
+          const tier = (st?.tier || 0) as BadgeTier;
+          return (
+            <li key={badge.id} className="motion-enter" style={{ "--motion-order": i } as CSSProperties}>
+              <BadgeCard src={`/badges/${badge.id}.webp`} name={badge.name} by={badge.by} tier={tier} steps={badge.steps} value={st?.value || 0} unit={badge.unit} dates={st?.dates || []} size="6.5rem" />
+              <strong className={s.badgeName}>{badge.name}</strong>
+              <span className={s.tierLabel} data-tier={tier}>
+                {TIER_NAMES[tier]}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={t.meta}>Touchez un badge pour le voir en grand, avec ses cinq niveaux.</p>
+    </Surface>
   );
 }
 

@@ -287,6 +287,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/daily-french/ConversationScene.module.css",
     // 13.7: an exam's right picture and the right answer's letter in its correction.
     "src/components/exams/ExamPlayer.module.css",
+    // The Défi's right pairs and sentence (8 Dec 2026).
+    "src/components/game/serie/DefiStage.module.css",
     "src/components/game/serie/MaSerie.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",

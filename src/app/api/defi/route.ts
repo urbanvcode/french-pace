@@ -22,7 +22,8 @@ export async function GET(request: Request) {
 
 const resultSchema = z.object({
   date: dateSchema,
-  answers: z.record(z.string(), z.number().int().min(0).max(9)),
+  /** Each answer: the choice (or the word order) and how long it took. A timeout is -1. */
+  answers: z.record(z.string(), z.object({ a: z.union([z.number().int().min(-1).max(20), z.array(z.number().int().min(0).max(20)).max(20)]), ms: z.number().min(0).max(600000) })),
   seconds: z.number().min(0).max(36000),
 });
 

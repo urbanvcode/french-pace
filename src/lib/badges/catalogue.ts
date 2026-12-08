@@ -122,7 +122,7 @@ export const BADGE_FAMILIES: BadgeFamilyDef[] = [
       b("g-premier-defi", "Premier défi", "Défis du jour relevés", "défis", [1, 2, 3, 5, 7], "defis"),
       b("g-defi-releve", "Défi relevé", "Défis du jour relevés", "défis", [7, 15, 30, 60, 100], "defis"),
       b("g-trois-etoiles", "Trois étoiles", "Défis à trois étoiles", "défis", [3, 10, 25, 50, 100], "threeStars"),
-      b("g-combo", "Feu d’artifice", "Meilleur combo d’un défi", "d’affilée", [4, 5, 6, 7, 8], "bestCombo"),
+      b("g-combo", "Feu d’artifice", "Meilleur combo d’un défi", "d’affilée", [5, 8, 10, 13, 16], "bestCombo"),
       b("g-semaine-a-theme", "Semaine à thème", "Semaines à thème complètes", "semaines", [1, 2, 4, 8, 12], "themeWeeks"),
       b("g-premier-examen", "Premier examen blanc", "Examens blancs passés", "examens", [1, 2, 3, 5, 10], "exams"),
       b("g-diplome", "Diplômé", "Niveau estimé : A2, B1, B2, C1, C2", "niveau", [1, 2, 3, 4, 5], "level"),

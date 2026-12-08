@@ -2,6 +2,19 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.6+6 — 2026-12-08 · Development
+
+- Badges on Ma série now sit behind one row of family tabs, each with how many you have earned there, with smaller badges in a denser grid, so the page stays short.
+- The Défi du jour is now a game on a full-width stage: points for each right answer, a speed bonus, and a combo that multiplies points up to × 3, with your score against your record.
+- The Défi has three lives: a wrong answer or a run-out clock costs one, and the run ends at zero.
+- The last question is a boss question worth double points, framed apart, with a big finish.
+- New Défi rounds: « Paires » (link each word to its meaning against the clock), « Vrai ou faux » (seven seconds a word) and « Dans l’ordre » (rebuild a sentence of your words).
+- Livelier Défi motion: a combo flame that grows, rounds that slide in, stars that land with confetti, and a new-record moment. Reduced motion keeps it still.
+- In the Défi, the number keys pick an answer and Entrée moves on.
+- Défi results: touch a day in the Défi calendar to see that day's score (stars, points, right answers, best combo), with your record marked. « Rejouer ce jour » replays it for practice, and your kept score never changes.
+- Meanings that contain a comma inside brackets are no longer cut short in the Défi.
+- The combo badge now counts in steps that fit the longer Défi (5, 8, 10, 13, 16).
+
 ## 2.0.6+5 — 2026-12-08 · Development
 
 - New page « Ma série », opened by touching the streak pill in Planifier: your run, your best run and days studied, a month calendar of your streak, the weekly goal, the Défi du jour and your badges.

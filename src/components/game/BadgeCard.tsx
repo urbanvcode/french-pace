@@ -84,6 +84,7 @@ export default function BadgeCard({
   value,
   unit,
   dates = [],
+  size = "10rem",
 }: {
   src: string;
   name: string;
@@ -95,6 +96,8 @@ export default function BadgeCard({
   unit: string;
   /** When each earned tier was reached, in order, as ISO dates (2026-10-19). */
   dates?: string[];
+  /** The badge's size on the wall. */
+  size?: string;
 }) {
   const [open, setOpen] = useState(false);
   /** Which reached level the large badge shows; it opens on the current one. */
@@ -161,7 +164,7 @@ export default function BadgeCard({
           setOpen(true);
         }} aria-label={`${name}, ${TIER_NAMES[tier]}. Voir en grand`}>
         <span className={s.slot} data-away={open || undefined}>
-          <BadgeFace src={src} tier={tier} size="10rem" faceRef={small} />
+          <BadgeFace src={src} tier={tier} size={size} faceRef={small} />
         </span>
       </SurfaceButton>
 
