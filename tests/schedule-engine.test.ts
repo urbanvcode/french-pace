@@ -22,6 +22,7 @@ import {
   batchDays,
   generateValidatedBatch,
   type GenerationMeta,
+  MISSION_SETTINGS,
 } from "../src/lib/schedule/generation";
 
 const base = {
@@ -347,6 +348,7 @@ test("automatic providers repair one invalid batch; failures and manual imports 
   };
   const before = JSON.stringify(days);
   const response = JSON.stringify({
+    missions: dayMissionsFor(batchDays(days, 0, [])),
     activities: items(batchDays(days, 0, [])).map((a) => ({
       id: a.id,
       skill: a.skill,
@@ -389,13 +391,15 @@ test("automatic providers repair one invalid batch; failures and manual imports 
   assert.equal(calls, 2);
   const shortOutput = JSON.parse(response);
   const validOutput = JSON.parse(response);
+  // Envelopes carry the activities only; day missions are compared apart.
+  const activitiesOnly = { activities: validOutput.activities };
   assert.deepEqual(
     applyBatch(meta, days, validOutput.activities),
-    applyBatch(meta, days, validOutput),
+    applyBatch(meta, days, activitiesOnly),
   );
   assert.deepEqual(
     applyBatch(meta, days, { days: [{ activities: validOutput.activities }] }),
-    applyBatch(meta, days, validOutput),
+    applyBatch(meta, days, activitiesOnly),
   );
   assert.throws(
     () => applyBatch(meta, days, { result: validOutput }),
@@ -545,4 +549,42 @@ test("short exam simulations leave no language block over an hour", () => {
           assert.ok(a.minutes <= 60, `${totalDays} days ${selectedWeekdays}: ${a.title} ${a.minutes} min`);
     }
   assert.ok(simulations > 0);
+});
+
+/** A valid AI reply's day missions: one per threaded day, settings spread over the list. */
+function dayMissionsFor(batch: { dateKey: string; activitiesJson: string }[]) {
+  return batch
+    .filter((d) => (JSON.parse(d.activitiesJson) as { brief?: { mission?: unknown } }[]).some((a) => a.brief?.mission))
+    .map((d, i) => ({
+      date: d.dateKey,
+      setting: MISSION_SETTINGS[i % MISSION_SETTINGS.length],
+      topic: `Situation du ${d.dateKey}`,
+      input: "un échange entre deux personnes qui préparent une sortie",
+      situation: "Vous aidez une amie à organiser une sortie le week-end.",
+      task: "Proposez une sortie et expliquez pourquoi elle convient à tout le monde.",
+    }));
+}
+
+test("the retry still asks for fresh missions, and keeps the engine's only when its own fail", async () => {
+  const config = { ...base, totalDays: 14 };
+  const days = generateFullCurriculum(config);
+  const meta: GenerationMeta = { version: 4, config, title: "test", summary: {}, profile: {}, cursor: 0, today: base.startDate, preservedDates: [] };
+  const batch = batchDays(days, 0, []);
+  const activities = items(batch).map((a) => ({ id: a.id, skill: a.skill, title: a.title, guidance: a.guidance, steps: a.steps, deliverable: a.deliverable, focusItems: a.focusItems }));
+  const fresh = dayMissionsFor(batch);
+  const topicsOf = (out: typeof days) =>
+    out.filter((d) => fresh.some((m) => m.date === d.dateKey)).map((d) => (JSON.parse(d.activitiesJson) as { brief?: { mission?: { topic?: string } } }[]).find((a) => a.brief?.mission)?.brief?.mission?.topic);
+  const prompts: string[] = [];
+  const good = await generateValidatedBatch(meta, days, "openai", undefined, async (_, prompt) => {
+    prompts.push(prompt);
+    return prompts.length === 1 ? "truncated JSON" : JSON.stringify({ missions: fresh, activities });
+  });
+  assert.deepEqual(topicsOf(good), fresh.map((m) => m.topic), "the retry's own missions are used");
+  const same = fresh.map((m) => ({ ...m, topic: "Toujours la même situation" }));
+  let calls = 0;
+  const kept = await generateValidatedBatch(meta, days, "openai", undefined, async () =>
+    ++calls === 1 ? "truncated JSON" : JSON.stringify({ missions: same, activities }),
+  );
+  assert.equal(calls, 2, "no third call");
+  assert.ok(!topicsOf(kept).includes("Toujours la même situation"), "repeated missions fall back to the engine's");
 });

@@ -136,3 +136,16 @@ test("exhausted validation exposes the failing field without losing the retry me
     /déjà vérifiées sont conservées.*units.0.id/,
   );
 });
+
+test("a single reading text drops the Texte A prefix", async () => {
+  const { readingPassageTitle } = await import("../src/lib/schedule/reading-passage-title");
+  assert.equal(readingPassageTitle("Texte A — Une application pour le quartier", 1), "Une application pour le quartier");
+  assert.equal(readingPassageTitle("Texte A — Une application", 2), "Texte A — Une application");
+  assert.equal(readingPassageTitle("Le marché", 1), "Le marché");
+});
+
+test("a reading dialogue in « Prénom : réplique » form shows as a conversation", async () => {
+  const { instructionsWithDocument } = await import("../src/lib/schedule/student-copy");
+  const { turns } = instructionsWithDocument("Nadia : Bonjour Julien, ça va ?\nJulien : Oui, très bien.");
+  assert.deepEqual(turns.map((turn) => turn.speaker), ["Nadia", "Julien"]);
+});

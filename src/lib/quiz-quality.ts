@@ -6,6 +6,7 @@ export const quizQualityGuidance = `QUALITÉ PÉDAGOGIQUE OBLIGATOIRE
 - Donne un contexte suffisamment précis pour qu’une seule option soit défendable. Si plusieurs formulations sont naturelles, précise l’intention, la chronologie ou la situation, ou réécris les options. Ne transforme pas une préférence stylistique en erreur absolue.
 - Garde des options parallèles : même type de réponse, longueur et niveau de détail comparables. La bonne réponse ne doit pas être signalée par sa longueur, une formulation plus soignée, un indice grammatical involontaire ou la reprise exclusive des mots de la question. Pas de toutes/aucune des réponses.
 - Si l’objectif grammatical est le choix du mode ou du temps, ne laisse pas l’accord sujet/verbe éliminer tous les distracteurs : propose des formes compatibles avec la personne pour que le mode ou la chronologie soit décisif. Si la question demande un message pratique, toutes les options doivent être de vrais messages pratiques; si elle demande une suite d’actions, toutes les suites doivent être réalistes.
+- Varie aussi la formulation des énoncés : pas plus de deux questions avec le même énoncé générique (« Complétez la phrase. », « Choisissez la forme qui convient. ») ; formule plutôt la question à partir de sa situation (ce que la personne veut dire, à qui, à quel moment).
 - Varie les opérations intellectuelles au fil de la série sans sortir de l’objectif : compréhension en situation, contrastes de sens, reformulation, décision pratique, correction justifiée. Ne recycle pas la même question avec un autre nom. Respecte le niveau CECR : augmente la profondeur de compréhension, pas la rareté artificielle du vocabulaire ni les pièges gratuits. La reconnaissance simple reste pertinente si elle est l’objectif explicite, mais doit demander une véritable distinction.
 - Pour la lecture et l’écoute, fonde la réponse sur une preuve de la source; les distracteurs peuvent reprendre ses mots avec une relation, intention ou conséquence erronée. Ne laisse pas la seule correspondance lexicale révéler la réponse.
 - Dans l’explication, donne l’indice décisif et explique les erreurs des distracteurs, de façon concise et spécifique; ne te contente pas de “c’est correct” ou “cela ne convient pas”. Ne divulgue pas cette explication avant la réponse.
@@ -43,10 +44,31 @@ export const requiresSameWord = (question: string) => {
 };
 
 /** Conservative surface checks; applied only to fresh content, never to saved attempts. */
+/** The right answer is far longer than every distractor: guessable without the skill. */
+export function lengthGiveaway(question: Pick<ChoiceQuestion, "options" | "correctIndex">) {
+  const right = question.options[question.correctIndex];
+  if (right === undefined || question.options.length < 3) return null;
+  const others = question.options.filter((_, index) => index !== question.correctIndex).map((option) => option.length);
+  const longest = Math.max(...others);
+  return right.length >= longest * 1.5 && right.length - longest >= 15
+    ? `${right.length} caractères contre ${longest} au plus pour les autres`
+    : null;
+}
+
+function rejectLengthGiveaway(question: Pick<ChoiceQuestion, "options" | "correctIndex">, label: string) {
+  const giveaway = lengthGiveaway(question);
+  if (giveaway)
+    throw new Error(
+      `${label} : la bonne réponse se repère à sa longueur (${giveaway}). Donnez aux options une longueur et un niveau de détail comparables : allongez les distracteurs ou resserrez la bonne réponse.`,
+    );
+}
+
 export async function validateQuizQuality(
   questions: ChoiceQuestion[],
   targets: string[] = [],
   formsFor: (word: string) => Promise<string[]> = async (word) => [word],
+  /** Planner activities also refuse a right answer that stands out by its length. */
+  options: { lengthCheck?: boolean } = {},
 ) {
   const seen = new Set<string>();
   const forms = new Map<string, string[]>();
@@ -67,7 +89,10 @@ export async function validateQuizQuality(
       );
     // A contextual sentence-use question must not become a word-spotting exercise.
     const { useQuestion, explicitInclusion } = sameWordRules(question.question);
-    if (!useQuestion && !explicitInclusion) continue;
+    if (!useQuestion && !explicitInclusion) {
+      if (options.lengthCheck) rejectLengthGiveaway(question, label);
+      continue;
+    }
     const quoted = [
       ...question.question.matchAll(/[«“"]\s*([^«»“”"]+?)\s*[»”"]/g),
     ].map((match) => match[1]);
@@ -106,5 +131,6 @@ export async function validateQuizQuality(
       throw new Error(
         `${label} : seule la bonne option contient tous les mots imposés. Incluez-les dans chaque option afin de tester leur emploi, pas leur présence.`,
       );
+    if (options.lengthCheck) rejectLengthGiveaway(question, label);
   }
 }

@@ -41,7 +41,65 @@ const assignment = z.object({
   deliverable: z.string().trim().min(20).max(500),
   focusItems: z.array(z.string().trim().min(2).max(150)).min(1).max(10),
 });
-export const batchSchema = z.object({ activities: z.array(assignment).min(1) });
+/** A day's own mission, written from the engine's seed: same theme, purpose and kind of document. */
+const dayMission = z.object({
+  date: z.string(),
+  setting: z.string().trim().min(3).max(60),
+  topic: z.string().trim().min(5).max(120),
+  input: z.string().trim().min(20).max(400),
+  situation: z.string().trim().min(20).max(400),
+  task: z.string().trim().min(20).max(600),
+});
+export const batchSchema = z.object({
+  activities: z.array(assignment).min(1),
+  missions: z.array(dayMission).optional(),
+});
+/** Places of daily life a mission can happen in; a setting is not reused within two weeks. */
+export const MISSION_SETTINGS = [
+  "maison et famille", "logement et voisinage", "école et études", "travail et bureau", "santé et soins",
+  "commerces et achats", "transports et voyages", "loisirs et sport", "culture et sorties", "administration et services publics",
+  "association et bénévolat", "amis et vie sociale", "nature et environnement", "restaurant et cuisine", "numérique et médias",
+];
+const MISSION_WINDOW_DAYS = 14;
+const SETTING_WINDOW_DAYS = 7;
+
+/** Every threaded day has its own mission; a topic never returns within two weeks, a setting not within one. */
+export function checkDayMissions(
+  dates: string[],
+  missions: { date: string; setting: string; topic: string }[],
+  earlier: { date: string; topic: string; setting?: string }[],
+) {
+  if (!dates.length) return;
+  const missing = dates.filter((date) => !missions.some((m) => m.date === date));
+  if (missing.length)
+    throw new Error(`Écrivez une mission propre à chaque jour dans « missions » : il manque ${missing.join(", ")}.`);
+  const key = (text: string) => text.toLocaleLowerCase("fr").replace(/\s+/g, " ").trim();
+  const daysBetween = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
+  const seen = [...earlier];
+  for (const mission of [...missions].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (!dates.includes(mission.date)) continue;
+    const near = (window: number) => seen.filter((m) => daysBetween(m.date, mission.date) < window);
+    const sameTopic = near(MISSION_WINDOW_DAYS).find((m) => key(m.topic) === key(mission.topic));
+    if (sameTopic) throw new Error(`Mission répétée le ${mission.date} : ${mission.topic} (déjà le ${sameTopic.date}). Choisissez une autre situation.`);
+    const sameSetting = near(SETTING_WINDOW_DAYS).find((m) => m.setting && key(m.setting) === key(mission.setting));
+    if (sameSetting)
+      throw new Error(`Cadre « ${mission.setting} » déjà utilisé le ${sameSetting.date}. Choisissez un cadre différent pour le ${mission.date}.`);
+    seen.push(mission);
+  }
+}
+
+/** The missions of days before `date` (most recent first), with the setting each used. */
+export function recentMissions(days: GeneratedScheduleDay[], beforeDate: string) {
+  const since = new Date(`${beforeDate}T00:00:00Z`);
+  since.setUTCDate(since.getUTCDate() - MISSION_WINDOW_DAYS);
+  const from = since.toISOString().slice(0, 10);
+  return days
+    .filter((d) => d.dateKey < beforeDate && d.dateKey >= from)
+    .flatMap((d) => {
+      const mission = readJson<Activity[]>(d.activitiesJson, []).find((a) => a.brief?.mission)?.brief?.mission;
+      return mission ? [{ date: d.dateKey, topic: mission.topic, setting: mission.setting }] : [];
+    });
+}
 export function scheduleSnapshot(schedule: unknown) {
   return createHash("sha256").update(JSON.stringify(schedule)).digest("hex");
 }
@@ -129,17 +187,30 @@ export function batchPrompt(
       })),
     )
     .slice(-100);
+  // Each threaded day gets its own mission; the engine's mission is only a seed.
+  const seeds = batch.flatMap((d) => {
+    const seed = readJson<Activity[]>(d.activitiesJson, []).find((a) => a.brief?.mission)?.brief?.mission;
+    return seed ? [{ date: d.dateKey, theme: readJson<Activity[]>(d.activitiesJson, []).find((a) => a.brief)?.brief?.theme, purpose: seed.purpose, seed: { topic: seed.topic, input: seed.input, situation: seed.situation, task: seed.task } }] : [];
+  });
+  const earlierMissions = batch.length ? recentMissions(days.filter((d) => !batch.includes(d)), batch[0].dateKey) : [];
+  const missionRules = seeds.length
+    ? `
+DAY MISSIONS. Days: ${JSON.stringify(seeds)}. Missions of the previous ${MISSION_WINDOW_DAYS} days (never repeat their topic): ${JSON.stringify(earlierMissions)}.
+For each of these dates, first write a NEW mission in "missions": same theme and same purpose (request, inform, recount or argue) as its seed, and the same kind of input document (a dialogue stays a dialogue, an announcement an announcement, two short texts stay two short texts), but a different concrete situation. Pick "setting" from ${JSON.stringify(MISSION_SETTINGS)}: never a setting used in the ${SETTING_WINDOW_DAYS} days before that date (earlier missions or other days of this batch), and spread the settings widely. "topic" is a short French label; "input" describes the document the day reads or hears; "situation" says who the learner is, to whom and why; "task" is the single thing the learner produces. Real everyday life of a French-speaking adult, varied (not always work or the town hall), credible and exam-like. Then write every slot of that date about its NEW mission: the "mission" inside slots is only the seed. Never reuse the seed's people, facts or wording.`
+    : "";
   return `You are a French learning architect. Supply distinct concrete French-only assignments for EVERY slot below, across at most two curriculum weeks. No emojis. This is ${meta.config.track === "exam" ? `exam preparation for ${meta.config.examType}` : "general communication and cultural immersion"}.
-The schedule engine owns IDs, competencies, dates, durations, CEFR levels, concepts, prerequisites, stages, exam tasks and launch settings. Do not change them. A discovery introduces a concept once; recognition, application, correction and recall must have different operations. Recall tests the referenced material without notes. Respect available minutes and the provided level. For grammar use the supplied concept, never introduce another topic. Vocabulary: preserve exactly the supplied word subset in focusItems; vary the exercise and situation. Recall tests those same words without notes. Input: describe the actual document situation and what to identify, rather than repeating the weekly theme. Production: specify role, audience, purpose, required content and the supplied exam task. DELF uses contextual practice, not a TCF simulator. Slots with the same date and a dayRole form ONE connected study day around its mission: keep that single situation and communicative purpose in every slot of the day, and never add a second scenario or an unrelated constraint. The input slot describes the document (mission.input) and must not complete the output task. Vocabulary and grammar slots practise items as they occur in that document (buildsOn). The output slot carries out mission.situation and mission.task, reusing the day's words. The exit and review slots test retrieval without showing the target words. Each slot has a formatContract that fixes what its answers can be. In a "click" slot (listening, reading, grammar, vocabulary) the learner only chooses, matches, orders or classifies: its title, guidance, steps and deliverable must never ask to write, summarise, take notes, reformulate, compose a message or list anything, and the deliverable names a corrected quiz or recognised answers. The written task of the day belongs only to the writing slot and the oral task only to the speaking slot. Speaking activities run in the app's oral workshop: the learner learns what to say, repeats aloud, plays the scene and simulates the exam; nothing is recorded, so never ask for a recording, re-listening or a second take. Provide 3–4 actionable steps and one observable deliverable. Keep guidance concise (120–300 characters), steps under 80 characters and deliverables under 100 characters. Avoid instructions identical to earlier assignments even when titles differ.
+The schedule engine owns IDs, competencies, dates, durations, CEFR levels, concepts, prerequisites, stages, exam tasks and launch settings. Do not change them. A discovery introduces a concept once; recognition, application, correction and recall must have different operations. Recall tests the referenced material without notes. Respect available minutes and the provided level. For grammar use the supplied concept, never introduce another topic. Vocabulary: preserve exactly the supplied word subset in focusItems; vary the exercise and situation. Recall tests those same words without notes. Input: describe the actual document situation and what to identify, rather than repeating the weekly theme. Production: specify role, audience, purpose, required content and the supplied exam task. DELF uses contextual practice, not a TCF simulator. Slots with the same date and a dayRole form ONE connected study day around its mission: one theme, one set of words and one grammar point. The input slot describes the document (mission.input) and must not complete the output task. Vocabulary and grammar slots practise the same words and structure in their OWN short situation on the day's theme (other people, place or facts), never by retelling the input document; their titles must not name the input document's story. The output slot carries out mission.situation and mission.task, reusing the day's words. The exit and review slots test retrieval without showing the target words. Each slot has a formatContract that fixes what its answers can be. In a "click" slot (listening, reading, grammar, vocabulary) the learner only chooses, matches, orders or classifies: its title, guidance, steps and deliverable must never ask to write, summarise, take notes, reformulate, compose a message or list anything, and the deliverable names a corrected quiz or recognised answers. The written task of the day belongs only to the writing slot and the oral task only to the speaking slot. Speaking activities run in the app's oral workshop: the learner learns what to say, repeats aloud, plays the scene and simulates the exam; nothing is recorded, so never ask for a recording, re-listening or a second take. Provide 3–4 actionable steps and one observable deliverable. Keep guidance concise (120–300 characters), steps under 80 characters and deliverables under 100 characters. Avoid instructions identical to earlier assignments even when titles differ.
 Grammar catalog for this batch: ${JSON.stringify(GRAMMAR_TOPICS.filter((t) => activities.some((a) => a.grammarTopicId === t.id)))}
 Earlier assignments (avoid duplicates): ${JSON.stringify(history)}
-Slots: ${JSON.stringify(activities)}
-Return ONLY JSON: {"activities":[{"id":"exact slot ID","skill":"exact competency","title":"specific assignment","guidance":"complete assignment","steps":["action 1","action 2","action 3"],"deliverable":"observable result","focusItems":["precise words or structures"]}]}. Return every slot exactly once.`;
+Slots: ${JSON.stringify(activities)}${missionRules}
+Return ONLY JSON: {${seeds.length ? '"missions":[{"date":"YYYY-MM-DD","setting":"one of the settings","topic":"...","input":"...","situation":"...","task":"..."}],' : ""}"activities":[{"id":"exact slot ID","skill":"exact competency","title":"specific assignment","guidance":"complete assignment","steps":["action 1","action 2","action 3"],"deliverable":"observable result","focusItems":["precise words or structures"]}]}. Return every slot exactly once.`;
 }
 export function applyBatch(
   meta: GenerationMeta,
   days: GeneratedScheduleDay[],
   raw: unknown,
+  /** The AI's first try must write every day's mission; a retry or an import falls back to the seed. */
+  options: { requireMissions?: boolean } = {},
 ) {
   // Providers sometimes return the requested assignments as a bare JSON array
   // or grouped by day. Normalize only these envelopes; IDs and coverage remain
@@ -187,6 +258,15 @@ export function applyBatch(
             const slot = slots.find(
               (a) => a.id === item.id && a.skill === item.skill,
             );
+            // The words of a slot are the engine's: a missing or broken list takes them back.
+            const focus = (item as { focusItems?: unknown }).focusItems;
+            const fixed =
+              slot?.focusItems?.length &&
+              (!Array.isArray(focus) ||
+                !focus.length ||
+                focus.some((f) => typeof f !== "string" || f.trim().length < 2 || f.length > 150))
+                ? { ...item, focusItems: slot.focusItems }
+                : item;
             const text =
               typeof item.deliverable === "string"
                 ? item.deliverable.trim()
@@ -195,8 +275,8 @@ export function applyBatch(
               text.length < 20 &&
               slot?.deliverable &&
               slot.deliverable.trim().length >= 20
-              ? { ...item, deliverable: slot.deliverable }
-              : item;
+              ? { ...fixed, deliverable: slot.deliverable }
+              : fixed;
           }),
         }
       : raw;
@@ -227,6 +307,7 @@ export function applyBatch(
     );
   }
   const response = parsed.data;
+  const missionByDate = new Map((response.missions || []).map((m) => [m.date, m]));
   if (
     slots.length !== response.activities.length ||
     new Set(response.activities.map((a) => a.id)).size !== slots.length
@@ -276,6 +357,11 @@ export function applyBatch(
     if (keys.has(key)) throw new Error(`Consigne répétée : ${item.title}`);
     keys.add(key);
   }
+  if (options.requireMissions) checkDayMissions(
+    batch.filter((d) => readJson<Activity[]>(d.activitiesJson, []).some((x) => x.brief?.mission && !x.checked)).map((d) => d.dateKey),
+    response.missions || [],
+    batch.length ? recentMissions(days.filter((d) => !batch.includes(d)), batch[0].dateKey) : [],
+  );
   return days.map((day) =>
     !batch.includes(day)
       ? day
@@ -290,9 +376,25 @@ export function applyBatch(
               // A click-only slot never keeps a written deliverable: broken
               // fields fall back to the engine's own format-true ones.
               const { item: fitted, repaired } = enforceContract(content, a);
+              const fresh = a.brief?.mission ? missionByDate.get(day.dateKey) : undefined;
               const next: Activity = {
                 ...a,
                 ...fitted,
+                ...(fresh && a.brief?.mission
+                  ? {
+                      brief: {
+                        ...a.brief,
+                        mission: {
+                          ...a.brief.mission,
+                          topic: fresh.topic,
+                          input: fresh.input,
+                          situation: fresh.situation,
+                          task: fresh.task,
+                          setting: fresh.setting,
+                        },
+                      },
+                    }
+                  : {}),
                 formatContract: {
                   ...(a.formatContract || formatContractFor(a)),
                   ...(repaired.length ? { repaired } : {}),
@@ -350,11 +452,20 @@ export async function generateValidatedBatch(
   let request = prompt;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return applyBatch(
-        meta,
-        days,
-        parseJson(response || (await generateBatch(provider, request))),
-      );
+      const raw = parseJson(response || (await generateBatch(provider, request)));
+      if (response) return applyBatch(meta, days, raw);
+      try {
+        return applyBatch(meta, days, raw, { requireMissions: true });
+      } catch (error) {
+        // The retry still owes fresh missions; only when its activities are sound but its
+        // missions are not does the batch keep the engine's missions rather than fail.
+        if (!attempt) throw error;
+        const withoutMissions =
+          raw && typeof raw === "object" && !Array.isArray(raw) && "missions" in raw
+            ? { ...(raw as Record<string, unknown>), missions: undefined }
+            : raw;
+        return applyBatch(meta, days, withoutMissions);
+      }
     } catch (error) {
       if (response) throw error;
       if (attempt)

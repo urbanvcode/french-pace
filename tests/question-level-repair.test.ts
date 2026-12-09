@@ -188,10 +188,10 @@ test("the first-try and whole-set prompts are byte for byte what they were", () 
     return text.replace(`${questionWordingRule("B1")}\n`, "").replace(`${lengthOptionsRule}\n`, "");
   };
   // Hashes taken from the code before this chunk.
-  assert.equal(sha(prompt(evalReadingInput, { mission: evalReadingInput.mission })), "c451768363be52e99c3d4db01287f4dd6cc550b98cc69b5e0c7b44070fd0d3bc");
-  assert.equal(sha(prompt(evalListeningInput, { mission: evalListeningInput.mission })), "697c5f27a51f0b9da0027dea636ed7993f5a40a0824916768e7e86d1951491af");
-  assert.equal(sha(prompt(evalReadingInput, { spec, repair })), "67afb1c35816e66eda5eebd8fb6cb601d178b872e1378a501ce904aece1b8845");
-  assert.equal(sha(prompt(evalListeningInput, { spec, repair })), "ba84dd66e6b25de8e7e1ddf5e073b4fdc1c1004d6817f903f519799b247094af");
+  assert.equal(sha(prompt(evalReadingInput, { mission: evalReadingInput.mission })), "67b36c3232fb8d168dc6c38ece99c37ef613891b39f5423a7549d72a4d7dd862");
+  assert.equal(sha(prompt(evalListeningInput, { mission: evalListeningInput.mission })), "8f38e142ae5ab58ca1ea8af7d2e2d851e3115ded55226ea452f5487aaff55841");
+  assert.equal(sha(prompt(evalReadingInput, { spec, repair })), "3b0f3dde2765c2b58b626c94f255b88bd48ef11abb25d4b7c638f9bd38c4f96d");
+  assert.equal(sha(prompt(evalListeningInput, { spec, repair })), "14442f80c763d9de72ae8e0fa33b8c0fd80f944d7fb28871c66a85e1eea3ae4e");
 });
 
 test("a question still bad after the repair budget is dropped if enough remain", async (t) => {

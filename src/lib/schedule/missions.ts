@@ -15,6 +15,8 @@ export type Mission = {
   /** The single thing the learner produces. */
   task: string;
   purpose: MissionPurpose;
+  /** Where it happens (from MISSION_SETTINGS), once the plan wrote the day's own mission. */
+  setting?: string;
 };
 
 const m = (

@@ -181,8 +181,11 @@ function speakOptions(date: string): FreeOption[] {
 
 export type FreeContext = { theme: string; words: string[]; level: string };
 /** The pick without AI: the option sharing most words with today's theme, listening first. */
-export function matchPick(options: FreeOption[], context: FreeContext): FreePick | null {
-  if (!options.length) return null;
+export function matchPick(allOptions: FreeOption[], context: FreeContext, recent: Set<string> = new Set()): FreePick | null {
+  if (!allOptions.length) return null;
+  // Something not picked in the last two weeks comes first; repeats only when nothing else is left.
+  const fresh = allOptions.filter((o) => !recent.has(optionKey(o)));
+  const options = fresh.length ? fresh : allOptions;
   const words = `${context.theme} ${context.words.join(" ")}`
     .toLowerCase()
     .split(/[^a-zà-ÿœæ]+/)
@@ -198,6 +201,32 @@ export function matchPick(options: FreeOption[], context: FreeContext): FreePick
 }
 
 type DayCache = { date: string; options: FreeOption[]; pick: FreePick | null };
+
+/** Ids are positions in a feed ("easy-french-1"), so an option is known by its link, or its title. */
+export function optionKey(o: Pick<FreeOption, "href" | "title" | "sourceId">) {
+  return o.href || `${o.sourceId}:${o.title}`;
+}
+
+/** What Français libre picked on the 14 days before this one. */
+async function recentPicks(date: string): Promise<Set<string>> {
+  const rows = await db.practiceSession.findMany({
+    where: { kind: "free_french_day", reference: { lt: date } },
+    orderBy: { reference: "desc" },
+    take: 14,
+    select: { metaJson: true },
+  });
+  const keys = new Set<string>();
+  for (const row of rows) {
+    try {
+      const day = JSON.parse(row.metaJson || "{}") as DayCache;
+      const picked = day.options?.find((o) => o.id === day.pick?.id);
+      if (picked && picked.kind !== "speak") keys.add(optionKey(picked));
+    } catch {
+      /* A broken day is skipped. */
+    }
+  }
+  return keys;
+}
 /** Today's options from every enabled source, read once a day and kept. */
 export async function freeFrenchDay(date: string, context: FreeContext, force = false): Promise<DayCache> {
   if (!force) {
@@ -213,7 +242,7 @@ export async function freeFrenchDay(date: string, context: FreeContext, force = 
   const sources = (await loadFreeSources()).filter((s) => s.enabled);
   const settled = await Promise.allSettled(sources.map(sourceOptions));
   const options = [...settled.flatMap((r) => (r.status === "fulfilled" ? r.value : [])), ...speakOptions(date)];
-  const day: DayCache = { date, options, pick: matchPick(options, context) };
+  const day: DayCache = { date, options, pick: matchPick(options, context, await recentPicks(date)) };
   await saveDay(day);
   return day;
 }
@@ -230,14 +259,16 @@ async function saveDay(day: DayCache) {
 export async function aiPick(date: string, context: FreeContext, provider: Provider): Promise<FreePick | null> {
   const day = await freeFrenchDay(date, context);
   if (day.pick?.by === "ai" || !day.options.length) return day.pick;
-  const listed = day.options.map((o) => ({ id: o.id, kind: o.kind, source: o.source, title: o.title, minutes: o.minutes, level: o.level }));
+  const recent = await recentPicks(date);
+  const fresh = day.options.filter((o) => !recent.has(optionKey(o)));
+  const listed = (fresh.length ? fresh : day.options).map((o) => ({ id: o.id, kind: o.kind, source: o.source, title: o.title, minutes: o.minutes, level: o.level }));
   const prompt = `A French learner (level ${context.level}) has today's study theme: "${context.theme}"${context.words.length ? `, with the words ${context.words.join(", ")}` : ""}.
 Choose ONE option below for 10–30 minutes of free French practice that fits the theme and the level best (prefer listening or watching when equal).
 Options: ${JSON.stringify(listed)}
 Return ONLY JSON: {"id":"exact option id","reason":"one short sentence in French, under 110 characters, saying why it fits today (no quotes around titles)"}`;
   try {
     const parsed = parseJson(await generate(provider, prompt, { feature: "free-french-pick", task: "general" })) as { id?: string; reason?: string };
-    const chosen = day.options.find((o) => o.id === parsed?.id);
+    const chosen = (fresh.length ? fresh : day.options).find((o) => o.id === parsed?.id);
     if (!chosen || typeof parsed.reason !== "string" || !parsed.reason.trim()) return day.pick;
     const pick: FreePick = { id: chosen.id, reason: parsed.reason.trim().slice(0, 160), by: "ai" };
     await saveDay({ ...day, pick });

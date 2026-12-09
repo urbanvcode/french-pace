@@ -132,7 +132,7 @@ const choices = () => [
   choice("q1", "Combien la collecte rapporte-t-elle pour l’instant ?", ["Quatre-vingts euros", "Cent cinquante euros", "Deux cents euros", "Trente euros"], "on a quatre-vingts euros", 0),
   choice("q2", "Quel montant Inès imaginait-elle ?", ["Cent cinquante euros", "Quatre-vingts euros", "Soixante euros", "Mille euros"], "on arrivait à cent cinquante", 1),
   choice("q3", "Pourquoi manque-t-il de l’argent ?", ["Un service n’a pas encore payé", "Le patron a refusé", "La caisse a disparu", "Malik a tout dépensé"], "le service compta n’a pas encore donné sa part", 2),
-  choice("q4", "Quel cadeau choisissent-ils ?", ["Un bon pour un restaurant", "Un vélo", "Un voyage", "Un livre"], "Un bon pour un restaurant", 3),
+  choice("q4", "Quel cadeau choisissent-ils ?", ["Un bon pour un restaurant", "Un vélo de ville tout neuf", "Un voyage en train à la mer", "Un livre de cuisine du monde"], "Un bon pour un restaurant", 3),
 ];
 const orderQuestion = (overrides: object = {}) => ({
   v: 1,
@@ -349,7 +349,7 @@ test("a single-question repair can't lose what the mission asked for", async (t)
 });
 
 test("targets the schema has no slot for stay out; a summary becomes the purpose the old rules look for", async (t) => {
-  const summary = choice("q6", "Quelle synthèse est fidèle ?", ["Ils choisissent un bon faute d’argent", "Ils achètent le vélo", "Ils annulent la fête", "Ils attendent Malik"], "oublions le vélo", 3, { skill: "detail", questionType: "summary" });
+  const summary = choice("q6", "Quelle synthèse est fidèle ?", ["Ils choisissent un bon faute d’argent", "Ils achètent quand même le vélo", "Ils annulent la fête de départ", "Ils attendent Malik pour décider"], "oublions le vélo", 3, { skill: "detail", questionType: "summary" });
   const planned: Activity = { ...activity, deliverable: "Choisir le résumé fidèle de la discussion." };
   const { provider } = fakeProvider({ questions: () => JSON.stringify([...choices(), summary]) });
   const id = await runJob(t, recipeWith(provider), input({ activity: planned }));

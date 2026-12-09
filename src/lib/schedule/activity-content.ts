@@ -1,3 +1,4 @@
+import { readingPassageTitle } from "./reading-passage-title";
 import { activityEditorialGuidance } from "./activity-editorial";
 import { emotionLabels } from "../listening-scene";
 import { z } from "zod";
@@ -78,6 +79,8 @@ export const activityExerciseSchema = z.discriminatedUnion("format", [
     instructions: z.string().min(10).max(5000),
     passages: z.array(z.object({
       englishTranslation: z.string().trim().min(1).optional(),
+      /** What kind of text it is, shown to the learner: « Dialogue », « Lettre », « Article »… */
+      genre: z.string().trim().min(3).max(40).optional(),
       title: z.string().min(3).max(180),
       text: z.string().min(250).max(5000),
     })).min(1).max(2),
@@ -91,6 +94,7 @@ export function validateNewReadingQuiz(exercise: ActivityExercise, passageCount:
   if (exercise.format !== "reading") return exercise;
   if (exercise.passages.length !== passageCount)
     throw new Error(`La lecture doit contenir exactement ${passageCount} texte(s), conformément au choix de l’apprenant.`);
+  if (passageCount === 1) exercise.passages = exercise.passages.map((passage) => ({ ...passage, title: readingPassageTitle(passage.title, 1) }));
   if (exercise.passages.some((passage) => !passage.englishTranslation?.trim())) {
     throw new Error("Chaque texte doit inclure englishTranslation : sa traduction anglaise complète, générée avec l’activité.");
   }
@@ -257,8 +261,8 @@ Respecte exactement l'objectif, les notions et le niveau CECR. ${recent.length ?
 Retourne uniquement un objet JSON. Le champ racine "format" doit être exactement ${activity.skill === "reading" ? '"reading"' : '"writing" ou "interactive"'} (en anglais, sans variante ni autre valeur). N'utilise jamais "exercise", "production", "écriture" ou le nom d'un sous-format comme valeur de "format".
 writing: {"format":"writing","title":"...","instructions":"...","suggestedWords":60,"hints":["..."]}
 interactive: {"format":"interactive","title":"...","instructions":"...","hints":["..."],"questions":[...]}
-reading: {"format":"reading","title":"...","instructions":"Lisez les deux textes, puis répondez aux questions en vous appuyant sur les passages.","passages":[{"title":"Texte A — ...","text":"..."},{"title":"Texte B — ...","text":"..."}],"hints":["..."],"questions":[...]}
-Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions, et une consigne courte qui décrit uniquement les questions réellement présentes, sans annoncer d’étape absente. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive utilise uniquement des réponses par clic : choice, sentence_builder, listen_build, matching ou conversation_gaps ; aucune réponse à saisir. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
+reading: {"format":"reading","title":"...","instructions":"Lisez les deux textes, puis répondez aux questions en vous appuyant sur les passages.","passages":[{"genre":"...","title":"Texte A — ...","text":"..."},{"genre":"...","title":"Texte B — ...","text":"..."}],"hints":["..."],"questions":[...]}
+Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions, et une consigne courte qui décrit uniquement les questions réellement présentes, sans annoncer d’étape absente. Pour reading: chaque texte indique son genre dans "genre", en un ou deux mots que l’apprenant voit (Dialogue, Lettre, Courriel, Article, Annonce, Message, Témoignage…). Un dialogue s’écrit une réplique par ligne sous la forme « Prénom : réplique », sans tiret ni incise comme « demande Julien » ; vérifie que chaque question, option et explication attribue les paroles et les projets à la bonne personne. Pour reading: 6 à 8 questions, toutes des QCM avec practiceFormat "choice", responseType "choice", 4 options distinctes et correctIndex 0..3; aucune question à réponse écrite ou typed_gap. Inclus au moins une question d'inférence et une de justification fondées sur les textes. Questions adaptées à ${activity.minutes} minutes, identifiants uniques. Interactive utilise uniquement des réponses par clic : choice, sentence_builder, listen_build, matching ou conversation_gaps ; aucune réponse à saisir. Chaque question contient id, question, questionEnglish, practiceFormat, responseType, options, explanation détaillée et correcte. Pour reading, chaque réponse doit être justifiable par un passage précis des deux textes et les distracteurs ne doivent pas être ambigus. Vérifie que correctIndex désigne réellement la bonne option et répartis les bonnes réponses entre A, B, C et D. Hints et corrections sont séparés des consignes; ne divulgue jamais les réponses dans question ou instructions. Pour writing n'ajoute pas un exemple de réponse à instructions. Les hints sont facultatifs et cachés pendant le rappel.`;
   if (singleText) prompt = prompt
     .replaceAll("des deux textes", "du texte")
     .replaceAll("les deux textes", "le texte")
@@ -267,7 +271,8 @@ Pour interactive: ${interactiveQuestionFloor(activity.minutes)} à 10 questions,
     .replaceAll("sur les passages", "sur le texte")
     .replaceAll("les textes", "le texte")
     .replaceAll("comparaison, justification", "compréhension, justification")
-    .replace(',{"title":"Texte B — ...","text":"..."}', "")
+    .replace(',{"genre":"...","title":"Texte B — ...","text":"..."}', "")
+    .replace('{"genre":"...","title":"Texte A — ...","text":"..."}', '{"genre":"...","title":"...","text":"..."}')
     + "\nLECTURE À TEXTE UNIQUE : fournis exactement UN passage original avec sa traduction anglaise complète. Toutes les questions portent exclusivement sur ce texte ; aucune comparaison avec un second document.";
   return `${prompt}\n\n${quizQualityGuidance}\n\n${activity.skill === "grammar" ? grammarDecisionRules : ""}\n\n${activityEditorialGuidance}`;
 }

@@ -2,6 +2,29 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.7+3 — 2026-12-09 · Development
+
+- When a new, recalculated or extended plan needs a second try for a batch of days, that try must also write fresh missions; only if those still repeat do the days keep their standard missions, so the plan never gets stuck.
+
+## 2.0.7+2 — 2026-12-09 · Development
+
+- Each study day now gets its own mission, written when the plan is prepared, in an everyday setting (home, health, shops, leisure, local services, work…). A mission's subject never returns within two weeks, and a setting never within one.
+- Vocabulary and grammar steps now use the day's words in their own short situation instead of retelling the day's reading or listening text; a step that copies the text is sent back and rewritten.
+- People in activities get fresh names from a list of about 150, never one used for someone else in the last two weeks, so the same name no longer turns up as a different person.
+- Grammar quizzes rotate their layout across the week instead of repeating the same parts.
+- Questions are asked to vary their wording, and a question whose right answer is far longer than the other choices is sent back.
+- Français libre no longer suggests a video or episode it picked in the last two weeks.
+- The 53 upcoming study days (11 Dec to 2 Feb) were given fresh missions once, keeping their words, grammar, order and minutes; days already started were left as they were.
+
+## 2.0.7+1 — 2026-12-09 · Development
+
+- A reading activity with only one text no longer calls it « Texte A »: the card says « Votre texte » and « Texte », and the title has no « Texte A — » prefix. This also fixes ones you already have.
+- New reading activities never ask for a Texte A title when there is a single text.
+- The reading generator now checks that questions credit each line to the right speaker.
+- Each reading text now says what kind of text it is beside its label, for example « Texte · Dialogue » or « Texte · Lettre ».
+- Reading dialogues are now written as « Prénom : réplique », so they show as a conversation with each speaker named instead of lines of dashes.
+- Fixed « Le covoiturage entre voisins »: it now shows as a dialogue between Nadia and Julien, and every question matches who says what.
+
 ## 2.0.6+6 — 2026-12-08 · Development
 
 - Badges on Ma série now sit behind one row of family tabs, each with how many you have earned there, with smaller badges in a denser grid, so the page stays short.

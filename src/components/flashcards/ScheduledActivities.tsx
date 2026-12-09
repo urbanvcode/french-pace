@@ -28,6 +28,7 @@ import DailyWords from "@/components/vocabulary/DailyWords";
 import { vocabularyDraftFor } from "@/lib/schedule/vocabulary-draft";
 import { normalizeWord } from "@/lib/vocabulary";
 import ReadingPassageTranslation from "./ReadingPassageTranslation";
+import { readingPassageTitle } from "@/lib/schedule/reading-passage-title";
 import { PlannerDialog } from "@/components/schedule/PlannerPrimitives";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -891,14 +892,19 @@ export default function ScheduledActivities({
       )}
       {exercise?.format === "reading" && !showQuizResults && (
         <div className={s.card}>
-          <span className={t.label}>Vos textes · lisez avant de répondre</span>
+          <span className={t.label}>{exercise.passages.length === 1 ? "Votre texte" : "Vos textes"} · lisez avant de répondre</span>
           <div className={s.readingPassages} style={exercise.passages.length === 1 ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}>
             {exercise.passages.map((passage, index) => (
               <article className={s.readingPassage} key={index}>
                 <div className={s.passageHeader}>
-                  <span className={t.label}>Texte {index === 0 ? "A" : "B"}</span>
+                  <span className={t.label}>
+                    {[
+                      exercise.passages.length === 1 ? "Texte" : `Texte ${index === 0 ? "A" : "B"}`,
+                      passage.genre ?? (instructionsWithDocument(passage.text).turns.length >= 2 ? "Dialogue" : null),
+                    ].filter(Boolean).join(" · ")}
+                  </span>
                   <div className={s.passageActions}>
-                  <PracticeAudioButton text={passage.text} label="Écouter le texte" accessibleLabel={`Écouter le texte ${index === 0 ? "A" : "B"}`} buttonClassName={aidStyles.aidTool} />
+                  <PracticeAudioButton text={passage.text} label="Écouter le texte" accessibleLabel={exercise.passages.length === 1 ? "Écouter le texte" : `Écouter le texte ${index === 0 ? "A" : "B"}`} buttonClassName={aidStyles.aidTool} />
                   <ReadingPassageTranslation
                     text={passage.text}
                     english={passage.englishTranslation}
@@ -907,7 +913,7 @@ export default function ScheduledActivities({
                 </div>
                 <h3>
                   <InteractiveText
-                    text={passage.title}
+                    text={readingPassageTitle(passage.title, exercise.passages.length)}
                     contextText={passage.text}
                   />
                 </h3>

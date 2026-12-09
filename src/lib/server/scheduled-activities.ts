@@ -1,3 +1,4 @@
+import { castFor, castNamesIn, castPrompt } from "@/lib/schedule/cast-names";
 import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
 import { activityResultsFrom, stableMatchRights } from "@/lib/schedule/activity-results";
 import { loadAnswerAnalysis } from "@/lib/server/answer-analysis";
@@ -96,6 +97,7 @@ import { assessInteractiveAnswer } from "@/lib/interactive-practice";
 import {
   briefFormatRules,
   documentOf,
+  rejectDayRetelling,
   comprehensionFollowUp,
   threadContextPrompt,
   type ThreadSource,
@@ -471,7 +473,7 @@ async function threadContextFor(scheduleId: string, activity: Activity) {
     comprehension = comprehensionFollowUp(earlier.flatMap(learnerErrors).slice(0, 6));
   }
   return `
-${briefFormatRules(activity)}${threadContextPrompt(sources, recentErrors)}${comprehension}`;
+${briefFormatRules(activity)}${threadContextPrompt(sources, recentErrors, brief.dayRole)}${comprehension}`;
 }
 
 /** Older reports may state a count that disagrees with their verdicts; show the verified count. */
@@ -861,7 +863,9 @@ export async function generateActivityAttempt(
   const activityForPrompt: Activity = JSON.parse(attempt.activityJson);
   // The recipes look up their own source, plan their own parts and save from inside the job.
   const onEngine = activityEngineOn(activityForPrompt, input.provider, input.response, generator);
-  const threadPrompt = await threadContextFor(input.scheduleId, activityForPrompt);
+  const threadPrompt =
+    (await threadContextFor(input.scheduleId, activityForPrompt)) +
+    (await castPromptFor(attempt.id, input.activityId, recent));
   const availableScenes =
     activityForPrompt.skill === "listening"
       ? (Object.keys(
@@ -973,6 +977,7 @@ export async function generateActivityAttempt(
     activityForPrompt,
     workedVersions.length,
     workedVersions[0] ? grammarSectionsOf(workedVersions[0].exercise) : [],
+    activityForPrompt.skill === "grammar" ? await recentGrammarLayouts(input.activityId) : [],
   );
   // Gaps to fill with the right learned word draw their options from the
   // day's words and the learner's saved vocabulary, most recently studied first.
@@ -1041,6 +1046,11 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
         activity.readingPassageCount || 2,
       );
       checkExerciseFitsActivity(activity, exercise);
+      rejectDayRetelling(
+        activity,
+        exercise,
+        sameDayExercises.flatMap((other) => documentOf(other, 8000) ?? []),
+      );
       if (exercise.format === "listening") {
         const prior = recentExercises
           .filter(
@@ -1101,6 +1111,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
             (await getFrenchInflections(word, "verbe")).map(
               (item) => item.form,
             ),
+          { lengthCheck: exercise.format === "interactive" },
         );
       const signature = activityExerciseSignature(exercise);
       if (
@@ -1586,4 +1597,43 @@ export async function evaluateActivityAttempt(
     await attemptFailure(id, token, error, "in_progress");
     throw error;
   }
+}
+
+/** Fresh names for one activity: none that appeared in another activity in the last 14 days. */
+async function castPromptFor(attemptId: string, activityId: string, ownVersions: { generatedJson: string }[]) {
+  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const others = await db.scheduledActivityAttempt.findMany({
+    where: { createdAt: { gte: since }, generatedJson: { not: "" }, activityId: { not: activityId } },
+    select: { generatedJson: true },
+    orderBy: { createdAt: "desc" },
+    take: 120,
+  });
+  const avoid = new Set(others.flatMap((row) => [...castNamesIn(row.generatedJson)]));
+  // A new version of this same activity may keep its own people.
+  for (const own of ownVersions) for (const name of castNamesIn(own.generatedJson)) avoid.delete(name);
+  return castPrompt(castFor(attemptId, avoid), avoid);
+}
+
+/** The part layouts of other grammar activities made in the last seven days, most recent first. */
+async function recentGrammarLayouts(activityId: string) {
+  const rows = await db.scheduledActivityAttempt.findMany({
+    where: {
+      createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+      format: "interactive",
+      activityId: { not: activityId },
+      activityJson: { contains: '"skill":"grammar"' },
+      generatedJson: { not: "" },
+    },
+    select: { generatedJson: true, activityJson: true },
+    orderBy: { createdAt: "desc" },
+    take: 6,
+  });
+  return rows.flatMap((row) => {
+    try {
+      const layout = grammarSectionsOf(requireExercise(row as never));
+      return layout.length ? [layout] : [];
+    } catch {
+      return [];
+    }
+  });
 }

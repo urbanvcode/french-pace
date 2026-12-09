@@ -164,7 +164,7 @@ const listeningQuestions = () =>
     listeningChoice("q1", "Combien la collecte rapporte-t-elle pour l’instant ?", ["Quatre-vingts euros", "Cent cinquante euros", "Deux cents euros", "Trente euros"], "on a quatre-vingts euros", 0),
     listeningChoice("q2", "Quel montant Inès imaginait-elle ?", ["Cent cinquante euros", "Quatre-vingts euros", "Soixante euros", "Mille euros"], "on arrivait à cent cinquante", 1),
     listeningChoice("q3", "Pourquoi manque-t-il de l’argent ?", ["Un service n’a pas encore payé", "Le patron a refusé", "La caisse a disparu", "Malik a tout dépensé"], "le service compta n’a pas encore donné sa part", 2),
-    listeningChoice("q4", "Quel cadeau choisissent-ils ?", ["Un bon pour un restaurant", "Un vélo", "Un voyage", "Un livre"], "Un bon pour un restaurant", 3),
+    listeningChoice("q4", "Quel cadeau choisissent-ils ?", ["Un bon pour un restaurant", "Un vélo de ville tout neuf", "Un voyage en train à la mer", "Un livre de cuisine du monde"], "Un bon pour un restaurant", 3),
   ]);
 
 /** Another scene with the same people, for a new version. */
