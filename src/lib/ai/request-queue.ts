@@ -160,6 +160,8 @@ export function withAIQueue<A extends unknown[]>(
       (input.cacheOnly === true && new URL(request.url).pathname === "/api/lookup") ||
       input.response ||
       input.aiResponse ||
+      // An atelier's answers are graded by the app; only a request naming a provider calls the AI.
+      (["play", "finish", "production"].includes(String(input.action)) && !input.provider) ||
       ["save", "resource", "repeat"].includes(String(input.action))
     )
       return handler(request, ...args);

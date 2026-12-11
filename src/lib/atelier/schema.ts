@@ -1,0 +1,84 @@
+import { z } from "zod";
+
+/**
+ * An « atelier »: the grammar and vocabulary activity in three short rounds (Découvrir, Jouer,
+ * Utiliser). Every round is made of steps, and a step of one or two moves, so one grader and one
+ * player serve all the games. What changes from game to game is what a step asks and its board.
+ */
+const line = (max: number) => z.string().trim().min(1).max(max);
+const why = line(600);
+
+export const atelierMoveSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("choice"), ask: line(240), options: z.array(line(260)).min(2).max(4), correct: z.number().int().min(0).max(3), why }),
+  z.object({ kind: z.literal("multi"), ask: line(240), options: z.array(line(120)).min(4).max(6), correct: z.array(z.number().int().min(0).max(5)).min(1).max(5), why }),
+  // Typed. `choices` are only shown if the learner asks for them, and the answer then counts as helped.
+  z.object({ kind: z.literal("type"), ask: line(240), answer: line(120), accepted: z.array(line(120)).max(8).default([]), choices: z.array(line(120)).min(2).max(4), why }),
+  // The text cut in pieces; the learner clicks the one that is wrong.
+  z.object({ kind: z.literal("spot"), ask: line(240), parts: z.array(z.string().min(1).max(200)).min(3).max(8), correct: z.number().int().min(0).max(7), why }),
+]);
+export type AtelierMove = z.infer<typeof atelierMoveSchema>;
+
+export const atelierStepSchema = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,30}$/),
+  /** What the step trains: the id of one of the atelier's points. */
+  point: z.string().min(1).max(30),
+  /** Who speaks, or what the card is: « Témoin : Karim », « Indice 2 ». */
+  label: z.string().trim().max(80).optional(),
+  /** What the learner reads. `___` marks a gap. Empty for a dictation. */
+  text: z.string().trim().max(700).default(""),
+  /** Read aloud by the app's voice. */
+  audio: z.string().trim().max(400).optional(),
+  /** The finished sentence, shown once the step is answered. */
+  result: line(500),
+  moves: z.array(atelierMoveSchema).min(1).max(2),
+});
+export type AtelierStep = z.infer<typeof atelierStepSchema>;
+
+export const atelierPointSchema = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,30}$/),
+  /** Grammar: the exact use (« Le décor, l’action en cours »). Vocabulary: the word itself. */
+  label: line(120),
+  /** Grammar: the short rule. Vocabulary: a plain French definition. */
+  rule: line(400),
+  example: line(300),
+  english: z.string().trim().max(200).optional(),
+  /** Vocabulary: noun, verb… and where the word comes from. */
+  partOfSpeech: z.string().trim().max(40).optional(),
+  source: z.enum(["theme", "saved"]).optional(),
+});
+export type AtelierPoint = z.infer<typeof atelierPointSchema>;
+
+export const atelierSchema = z.object({
+  format: z.literal("atelier"),
+  skill: z.enum(["grammar", "vocabulary"]),
+  game: z.string().min(2).max(30),
+  title: z.string().trim().min(3).max(180),
+  activityMission: z.string().trim().min(20).max(400).optional(),
+  /** The small story every round is set in. */
+  instructions: z.string().trim().min(20).max(900),
+  points: z.array(atelierPointSchema).min(2).max(7),
+  discover: z.object({
+    steps: z.array(atelierStepSchema).min(2).max(7),
+    summary: z.string().trim().max(400).default(""),
+    trap: z.string().trim().max(400).default(""),
+  }),
+  play: z.object({
+    /** Le film: its three lanes, in order. */
+    lanes: z.array(line(80)).min(2).max(3).optional(),
+    /** La phrase qui grandit: the sentence it starts from. Les deux témoins: their names. */
+    start: z.string().trim().max(300).optional(),
+    steps: z.array(atelierStepSchema).min(3).max(12),
+  }),
+  use: z.object({
+    steps: z.array(atelierStepSchema).min(2).max(8),
+    production: z.object({ prompt: line(500), checklist: z.array(line(160)).min(2).max(4), model: line(700) }),
+  }),
+});
+export type Atelier = z.infer<typeof atelierSchema>;
+export type AtelierRound = "discover" | "play" | "use";
+export const ATELIER_ROUNDS: { id: AtelierRound; label: string }[] = [
+  { id: "discover", label: "Découvrir" },
+  { id: "play", label: "Jouer" },
+  { id: "use", label: "Utiliser" },
+];
+export const allSteps = (atelier: Atelier) => [...atelier.discover.steps, ...atelier.play.steps, ...atelier.use.steps];

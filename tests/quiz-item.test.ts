@@ -29,7 +29,7 @@ import { clickQuizItemKinds, quizItemSchema, type QuizItem } from "../src/lib/qu
 // Real rows copied from the study database, unchanged; see `_about` in the file.
 const samples = JSON.parse(readFileSync("tests/fixtures/quiz-stored-samples.json", "utf8")) as {
   activityQuestions: { shape: string; origin: string; question: ActivityQuestion }[];
-  activityExercises: Exclude<ActivityExercise, { format: "writing" | "speaking" }>[];
+  activityExercises: Exclude<ActivityExercise, { format: "writing" | "speaking" | "atelier" }>[];
   readingExamUnits: ExamUnit[];
   competencyUnits: GeneratedUnit[];
   quizQuestionRows: Parameters<typeof fromQuizQuestionRow>[0][];

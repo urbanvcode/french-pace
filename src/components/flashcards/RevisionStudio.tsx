@@ -40,6 +40,7 @@ import {
   ActivityListIcon,
   RevisionIcon,
   PlannerIcon,
+  TrainTaskIcon,
   SaveActivityIcon,
   LoadingIcon,
   PlayIcon,
@@ -1185,6 +1186,7 @@ export default function RevisionStudio({
             active: savedView,
             onOpen: () => router.push(savedView ? "/flashcards?tab=activities" : "/flashcards?tab=saved"),
           },
+          { label: "La Revanche : vos points faibles", icon: TrainTaskIcon, tone: "flag-1", onOpen: () => router.push("/revanche") },
           { label: "Ouvrir le Planificateur", icon: PlannerIcon, tone: "flag-3", onOpen: () => router.push("/schedule") },
         ]}
         value={view === "activities" ? "activities" : "revision"}

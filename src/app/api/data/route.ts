@@ -246,6 +246,9 @@ export async function DELETE(request: Request) {
       if (planner) {
         await tx.scheduleDay.deleteMany();
         await tx.studySchedule.deleteMany();
+        await tx.atelierPlay.deleteMany();
+        await tx.revancheSession.deleteMany();
+        await tx.weakPoint.deleteMany();
         await tx.studyStreak.deleteMany();
       }
       if (easyNews) {

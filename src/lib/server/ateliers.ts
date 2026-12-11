@@ -1,0 +1,293 @@
+import { db } from "@/lib/db";
+import { generate, turnDeadline, type Provider } from "@/lib/ai/client";
+import { generateValidatedJson } from "@/lib/ai/validated-json";
+import {
+  answerText,
+  atelierFinished,
+  atelierResults,
+  findMove,
+  gradeMove,
+  moveKey,
+  productionReviewSchema,
+  publicAtelier,
+  readProgress,
+  scoredSteps,
+  validAnswer,
+  type AtelierProgress,
+} from "@/lib/atelier/engine";
+import { pickGame } from "@/lib/atelier/games";
+import { reviewProductionPrompt } from "@/lib/atelier/prompt";
+import { allSteps } from "@/lib/atelier/schema";
+import { writeAtelier, type AtelierCall } from "@/lib/atelier/write";
+import { answerKeyErrors } from "@/lib/schedule/grammar-sections";
+import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
+import type { Activity } from "@/lib/schedule/planner";
+import { readExercise } from "@/lib/schedule/read-exercise";
+import { wordStem } from "@/lib/schedule/vocabulary-ladder";
+import { saveGeneratedExercise } from "./activity-attempt-save";
+import { updateActivityPreparation } from "./activity-preparation";
+import { readExamples, recordWeakPoints, rememberWords, wordsForAtelier, type NewWeakPoint } from "./weak-points";
+
+/** Grammar and vocabulary made by the app itself are ateliers; a pasted reply keeps the old quiz. */
+export const atelierOn = (activity: Pick<Activity, "skill" | "requestedFormat">, provider: string, response?: string, generator?: unknown) =>
+  ["grammar", "vocabulary"].includes(activity.skill) &&
+  (!activity.requestedFormat || activity.requestedFormat === "interactive") &&
+  provider !== "manual" &&
+  !response &&
+  !generator;
+
+const TOTAL_MS = 14 * 60_000;
+export function atelierCall(provider: Provider, writing: "atelier-writing" | "revanche-writing", onPhase?: (phase: Parameters<AtelierCall>[1]) => void): AtelierCall {
+  const total = turnDeadline(TOTAL_MS);
+  return async (prompt, phase) => {
+    onPhase?.(phase);
+    return generate(provider, prompt, {
+      feature: phase === "solving" ? "atelier-check" : writing,
+      task: phase === "solving" ? "atelier-check" : "atelier-writing",
+      deadlines: [total, turnDeadline(5 * 60_000)],
+    });
+  };
+}
+
+const topicOf = (activity: Activity) => {
+  const topic = GRAMMAR_TOPICS.find((item) => item.id === activity.grammarTopicId);
+  return [topic?.title, topic?.concept, ...(activity.focusItems || []), activity.customTopic].filter((item, index, all) => item && all.indexOf(item) === index).join(" · ") || activity.title;
+};
+const topicKey = (activity: Activity) => (activity.skill === "grammar" ? activity.grammarTopicId || activity.conceptId || "" : "");
+const levelOf = (activity: Activity) => activity.cefrLevel || "B1";
+
+/** Short for a review, one full session for the rest, whatever the plan's minutes say. */
+export function atelierSize(activity: Pick<Activity, "minutes" | "skill">, game: { steps: { full: number; short: number } }) {
+  const short = activity.minutes <= 12;
+  const words = short ? 4 : 6;
+  return activity.skill === "vocabulary"
+    ? { words, size: { discover: words, play: Math.max(words, game.steps[short ? "short" : "full"]), use: words } }
+    : { words: 0, size: { discover: short ? 2 : 3, play: game.steps[short ? "short" : "full"], use: short ? 3 : 6 } };
+}
+
+export async function generateAtelier(input: {
+  attempt: { id: string; requestId: string; scheduleId: string; activityId: string };
+  activity: Activity;
+  token: string;
+  cast: string;
+  previous: { generatedJson: string; responseJson: string; feedbackJson: string; activityJson: string }[];
+  call: AtelierCall;
+}) {
+  const { attempt, activity } = input;
+  const skill = activity.skill as "grammar" | "vocabulary";
+  const played = await db.atelierPlay.findMany({ where: { skill }, orderBy: { createdAt: "desc" }, take: 40 });
+  const topic = skill === "grammar" ? topicOf(activity) : activity.brief?.theme || activity.title;
+  const game = pickGame({ skill, topic, played, activityId: attempt.activityId });
+  const mine = played.filter((row) => row.scheduleId === attempt.scheduleId && row.activityId === attempt.activityId);
+  // What this activity's last version missed, then what is open in La Revanche on the same topic.
+  const last: { label: string; sentence?: string; given?: string; answer?: string }[] = mine[0] ? JSON.parse(mine[0].missedJson) : [];
+  const legacy = last.length ? [] : input.previous.slice(0, 1).flatMap((row) => missedIn(row)).flatMap(({ label, examples }) => examples.map((item) => ({ label, ...item })));
+  const open =
+    skill === "grammar" && topicKey(activity)
+      ? await db.weakPoint.findMany({ where: { skill, topic: topicKey(activity), status: "active" }, orderBy: { misses: "desc" }, take: 3 })
+      : [];
+  const weak = [...last, ...legacy, ...open.map((point) => ({ label: point.label, ...readExamples(point.examplesJson)[0] }))]
+    .filter((item, index, all) => all.findIndex((other) => other.label === item.label && other.sentence === item.sentence) === index)
+    .map(({ label, sentence, given, answer }) => ({ label, sentence, given, answer }))
+    .slice(0, 6);
+  const { words, size } = atelierSize(activity, game);
+  const planned = skill === "vocabulary" ? [...(activity.brief?.targets.words || []), ...(activity.focusItems || [])] : [];
+  const atelier = await writeAtelier(
+    {
+      skill,
+      game,
+      level: levelOf(activity),
+      title: activity.title,
+      guidance: activity.guidance || activity.objective || "",
+      theme: activity.customTopic || activity.brief?.theme || "",
+      topic,
+      words: skill === "vocabulary" ? await wordsForAtelier(planned, words) : { theme: [], saved: [], pick: 0, invent: 0 },
+      size,
+      recall: activity.learningStage === "recall" || ["review", "exit"].includes(activity.brief?.dayRole || ""),
+      weak,
+      used: [...mine, ...played.filter((row) => !mine.includes(row)).slice(0, 4)].flatMap((row) => JSON.parse(row.usedJson) as string[]),
+      cast: input.cast,
+    },
+    input.call,
+    attempt.id,
+  );
+  if (activity.customTopic !== undefined) atelier.activityMission = atelier.instructions.slice(0, 400);
+  updateActivityPreparation(attempt.requestId, { stage: "saving" });
+  await saveGeneratedExercise({ attemptId: attempt.id, claim: { leaseToken: input.token }, activity, exercise: atelier });
+  await db.atelierPlay.create({
+    data: { scheduleId: attempt.scheduleId, activityId: attempt.activityId, skill, game: game.id, usedJson: JSON.stringify(allSteps(atelier).map((step) => step.result)) },
+  });
+}
+
+async function openAtelier(id: string) {
+  const row = await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } });
+  const reading = readExercise(row);
+  if (reading.status !== "readable" || reading.exercise.format !== "atelier") throw new Error("Cet atelier ne peut pas être ouvert.");
+  return { row, atelier: reading.exercise, progress: readProgress(row.responseJson) };
+}
+
+/** Grades one move on the atelier or the revanche it belongs to. The first answer is the one that counts. */
+export function applyMove(found: NonNullable<ReturnType<typeof findMove>>, progress: AtelierProgress, input: { key: string; answer?: string; help?: boolean }) {
+  if (progress.answers[input.key]) return progress;
+  if (input.help) {
+    if (found.move.kind !== "type") throw new Error("Cette question montre déjà ses choix.");
+    return progress.helped.includes(input.key) ? progress : { ...progress, helped: [...progress.helped, input.key] };
+  }
+  const answer = input.answer?.trim() ?? "";
+  if (!validAnswer(found.move, answer)) throw new Error("Répondez avant de vérifier.");
+  for (let index = 0; index < found.index; index++)
+    if (!progress.answers[moveKey(found.step.id, index)]) throw new Error("Répondez d’abord à la première question.");
+  return {
+    ...progress,
+    answers: { ...progress.answers, [input.key]: { answer, ...gradeMove(found.move, answer), helped: progress.helped.includes(input.key) } },
+  };
+}
+
+async function store(row: { id: string; revision: number }, progress: AtelierProgress, extra: { helpUsed?: boolean } = {}) {
+  const saved = await db.scheduledActivityAttempt.updateMany({
+    where: { id: row.id, revision: row.revision },
+    data: { responseJson: JSON.stringify(progress), revision: { increment: 1 }, ...extra },
+  });
+  if (!saved.count) throw new Error("Vos réponses ont changé dans un autre onglet. Rechargez cette pratique.");
+}
+
+export async function playAtelierMove(id: string, input: { key: string; answer?: string; help?: boolean }) {
+  const { row, atelier, progress } = await openAtelier(id);
+  const found = findMove(atelier, input.key);
+  if (!found) throw new Error("Question inconnue.");
+  if (row.status !== "in_progress") throw new Error("Cette pratique ne peut plus être modifiée.");
+  const next = applyMove(found, progress, input);
+  if (next !== progress) await store(row, next, input.help ? { helpUsed: true } : {});
+  return { progress: next, exercise: publicAtelier(atelier, next) };
+}
+
+export async function saveAtelierProduction(id: string, text: string) {
+  const { row, atelier, progress } = await openAtelier(id);
+  if (text === progress.production) return { model: text.trim() ? atelier.use.production.model : "" };
+  await store(row, { ...progress, production: text, review: undefined });
+  return { model: text.trim() ? atelier.use.production.model : "" };
+}
+
+/** The learner's own few sentences, read once they ask for it. */
+export async function reviewAtelierProduction(id: string, text: string, provider: Provider, generator?: (prompt: string) => Promise<string>) {
+  if (text.trim().length < 10) throw new Error("Écrivez au moins une phrase.");
+  const opened = await openAtelier(id);
+  const review = await generateValidatedJson(
+    reviewProductionPrompt(opened.atelier, text, levelOf(JSON.parse(opened.row.activityJson))),
+    generator || ((prompt) => generate(provider, prompt, { feature: "atelier-marking", task: "answer-grading" })),
+    (value) => productionReviewSchema.parse(value),
+    undefined,
+    { maxAttempts: 2 },
+  );
+  const { row, atelier, progress } = await openAtelier(id);
+  await store(row, { ...progress, production: text, review });
+  return { review, model: atelier.use.production.model };
+}
+
+const weakFrom = (activity: Activity, results: ReturnType<typeof atelierResults>): NewWeakPoint[] =>
+  results
+    .filter((item) => item.weak)
+    .map((item) => ({ skill: activity.skill as "grammar" | "vocabulary", label: item.point.label, rule: item.point.rule, topic: topicKey(activity), examples: item.missed }));
+
+/** The results, worked out by the app at once: no waiting for a correction. */
+export async function finishAtelier(id: string) {
+  const { row, atelier, progress } = await openAtelier(id);
+  if (row.feedbackJson) return;
+  if (!atelierFinished(atelier, progress)) throw new Error("Terminez les trois manches avant le bilan.");
+  const activity: Activity = JSON.parse(row.activityJson);
+  const steps = scoredSteps(atelier, progress);
+  const results = atelierResults(atelier, steps, progress);
+  const answers = steps.flatMap((step) =>
+    step.moves.map((move, index) => {
+      const key = moveKey(step.id, index);
+      const given = progress.answers[key];
+      return { questionId: key, verdict: given.right ? (given.helped ? "partial" : "correct") : "incorrect", correction: answerText(move), explanation: move.why, alternatives: [] as string[], given: given.answer };
+    }),
+  );
+  const score = answers.filter((item) => item.verdict === "correct").length;
+  const weak = weakFrom(activity, results);
+  const feedback = {
+    format: "atelier",
+    summary: weak.length ? `À revoir : ${weak.map((item) => item.label).join(" ; ")}.` : "Tous les points travaillés sont acquis pour aujourd’hui.",
+    nextStep: weak.length ? "Ces points vous attendent dans La Revanche, avec de nouvelles phrases." : "Ils reviendront plus tard, pour vérifier qu’ils tiennent.",
+    answers,
+    score,
+    total: answers.length,
+  };
+  await db.$transaction(async (tx) => {
+    const claimed = await tx.scheduledActivityAttempt.updateMany({
+      where: { id, feedbackJson: "" },
+      data: { status: "completed", feedbackJson: JSON.stringify(feedback), completedAt: new Date() },
+    });
+    if (!claimed.count) return;
+    await recordWeakPoints(tx, weak);
+    if (atelier.skill === "vocabulary") await rememberWords(tx, results, levelOf(activity));
+    const play = await tx.atelierPlay.findFirst({ where: { scheduleId: row.scheduleId, activityId: row.activityId, game: atelier.game }, orderBy: { createdAt: "desc" } });
+    if (play)
+      await tx.atelierPlay.update({
+        where: { id: play.id },
+        data: { missedJson: JSON.stringify(results.flatMap((item) => item.missed.map(({ sentence, given, answer }) => ({ label: item.point.label, sentence, given, answer }))).slice(0, 8)) },
+      });
+    if (!row.practiceSessionId) return;
+    for (const answer of answers)
+      await tx.practiceAnswer.upsert({
+        where: { sessionId_questionId: { sessionId: row.practiceSessionId, questionId: answer.questionId } },
+        update: {},
+        create: { sessionId: row.practiceSessionId, questionId: answer.questionId, answer: -1, responseText: answer.given, correct: answer.verdict === "correct" },
+      });
+    await tx.practiceSession.update({
+      where: { id: row.practiceSessionId },
+      data: { status: "completed", completedAt: new Date(), score, questionCount: answers.length, metaJson: JSON.stringify({ summary: feedback.summary, nextStep: feedback.nextStep }) },
+    });
+  });
+}
+
+type StoredAttempt = { generatedJson: string; responseJson: string; feedbackJson: string; activityJson: string };
+/**
+ * What an attempt of either kind missed, finished or not. Questions whose own key is doubtful never
+ * become a weak point.
+ */
+export function missedIn(row: StoredAttempt): NewWeakPoint[] {
+  const reading = readExercise(row);
+  if (reading.status !== "readable") return [];
+  const activity: Activity = JSON.parse(row.activityJson);
+  const exercise = reading.exercise;
+  if (exercise.format === "atelier") {
+    const progress = readProgress(row.responseJson);
+    return weakFrom(activity, atelierResults(exercise, scoredSteps(exercise, progress), progress));
+  }
+  if (exercise.format !== "interactive" || !["grammar", "vocabulary"].includes(activity.skill)) return [];
+  const verdicts = new Map<string, { verdict: string; correction: string }>();
+  try {
+    for (const item of JSON.parse(row.feedbackJson || "{}").answers || []) verdicts.set(item.questionId, item);
+  } catch {}
+  const responses: Record<string, string> = JSON.parse(row.responseJson || "{}");
+  const found = new Map<string, NewWeakPoint>();
+  for (const question of exercise.questions) {
+    const given = responses[question.id];
+    if (!given || answerKeyErrors([question]).length) continue;
+    const key = question.responseType === "choice" || !question.responseType ? question.options[question.correctIndex] : undefined;
+    const judged = verdicts.get(question.id);
+    if (judged ? judged.verdict === "correct" : key === undefined || given === key) continue;
+    const answer = key ?? judged?.correction ?? question.expectedAnswer ?? "";
+    if (!answer) continue;
+    const words = activity.brief?.targets.words?.length ? activity.brief.targets.words : activity.focusItems || [];
+    const spoken = `${answer} ${question.question}`.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+    const label = activity.skill === "grammar" ? activity.focusItems?.[0] || activity.title : words.find((word) => wordStem(word).length >= 3 && spoken.includes(wordStem(word)));
+    if (!label) continue;
+    const sentence = question.sourceText ? question.sourceText.replace(/_{2,}/u, answer) : question.responseType === "conversation" ? question.question : answer;
+    const point = found.get(label) || { skill: activity.skill as "grammar" | "vocabulary", label, rule: question.explanation, topic: topicKey(activity), examples: [] };
+    point.examples.push({ sentence: sentence.slice(0, 300), given: given.startsWith("[") ? "" : given.slice(0, 200), answer: answer.slice(0, 200), why: question.explanation.slice(0, 300) });
+    found.set(label, point);
+  }
+  return [...found.values()];
+}
+
+/** « Recommencer à zéro » deletes the exercises, never what they showed. A finished atelier is already noted. */
+export async function keepWeakPoints(rows: (StoredAttempt & { status: string })[]) {
+  const open = rows.filter((row) => {
+    const reading = row.generatedJson ? readExercise(row) : null;
+    return reading?.status === "readable" && !(reading.exercise.format === "atelier" && row.status === "completed");
+  });
+  return recordWeakPoints(db, open.flatMap(missedIn));
+}

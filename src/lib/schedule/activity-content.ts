@@ -2,6 +2,7 @@ import { readingPassageTitle } from "./reading-passage-title";
 import { activityEditorialGuidance } from "./activity-editorial";
 import { emotionLabels } from "../listening-scene";
 import { z } from "zod";
+import { allSteps, atelierSchema } from "@/lib/atelier/schema";
 import { grammarQuestionSchema } from "@/lib/generated-content";
 import { practiceFormats } from "@/lib/interactive-practice";
 import type { Activity } from "./planner";
@@ -20,6 +21,7 @@ const questionWithEvidence = grammarQuestionSchema.safeExtend({
 export const activityExerciseSchema = z.discriminatedUnion("format", [
   listeningExerciseSchema,
   speakingExerciseSchema,
+  atelierSchema,
   z.object({
     format: z.literal("writing"),
     title: z.string().min(3).max(180),
@@ -110,7 +112,7 @@ export function validateNewReadingQuiz(exercise: ActivityExercise, passageCount:
  * position. Rotation keeps sequence options in cyclic order; options that
  * point at other options ("A et B", "toutes les réponses") stay put. */
 export function balanceChoiceAnswers(exercise: ActivityExercise, attemptId: string): ActivityExercise {
-  if (exercise.format === "writing" || exercise.format === "speaking") return exercise;
+  if (exercise.format === "writing" || exercise.format === "speaking" || exercise.format === "atelier") return exercise;
   // New content was balanced once when it was assembled and saved that way.
   if (exercise.positionsBalanced) return exercise;
   let offset = 0;
@@ -166,6 +168,8 @@ export function compactRecentExercise(exercise: ActivityExercise) {
           }),
     ...(exercise.format === "speaking"
       ? { situation: exercise.situation, turns: exercise.turns.map(turn => ({ moment: turn.intent, reply: turn.options[modelOptionIndex(turn)].french })) }
+      : exercise.format === "atelier"
+      ? { questions: allSteps(exercise).map((step) => cut(step.result, 220)) }
       : exercise.format === "writing"
       ? {}
       : {
@@ -190,7 +194,7 @@ export function activityExerciseSignature(exercise: ActivityExercise) {
     passages: exercise.format === "reading" ? exercise.passages : undefined,
     turns: exercise.format === "listening" || exercise.format === "speaking" ? exercise.turns : undefined,
     questions:
-      exercise.format !== "writing" && exercise.format !== "speaking"
+      exercise.format !== "writing" && exercise.format !== "speaking" && exercise.format !== "atelier"
         ? exercise.questions.map((q) => ({
             question: q.question,
             options: q.options,
@@ -345,6 +349,8 @@ export function validateActivityExercise(
   const exercise = activityExerciseSchema.parse(candidate);
   if (exercise.format === "listening") validateListeningExercise(exercise);
   if (exercise.format === "speaking") return validateSpeakingExercise(exercise);
+  // An atelier has its own writer and checks; a reply in its shape never came through them.
+  if (exercise.format === "atelier") throw new Error("Utilisez le format interactive.");
   if (exercise.format !== "writing") {
     if (exercise.format === "reading" && exercise.questions.some((q) => q.practiceFormat !== "choice"))
       throw new Error("La lecture utilise des QCM de compréhension : aucune réponse à saisir, pas d’exercice de grammaire.");

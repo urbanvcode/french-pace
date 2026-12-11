@@ -82,7 +82,7 @@ APPROFONDISSEMENT ORAL (version ${practiced.length + 1}) : mÃªme situation et mÃ
   }
   const missed = practiced
     .flatMap(({ exercise, verdicts }) =>
-      exercise.format === "writing" || exercise.format === "speaking" || !verdicts
+      exercise.format === "writing" || exercise.format === "speaking" || exercise.format === "atelier" || !verdicts
         ? []
         : exercise.questions.filter((question) => verdicts[question.id] && verdicts[question.id] !== "correct"),
     )

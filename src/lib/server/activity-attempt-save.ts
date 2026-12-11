@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { moveKey } from "@/lib/atelier/engine";
 import {
   validateActivityExercise,
   type ActivityExercise,
@@ -15,6 +16,17 @@ import { composeWritingInstructions } from "@/lib/writing/documents";
  * old loop and the recipes. So a new engine can't ship something the old one would have refused,
  * and it writes the same side records.
  */
+
+/** What the practice session keeps of an exercise: its questions and how many points it has. */
+export function sessionQuestions(exercise: Exclude<ActivityExercise, { format: "writing" }>) {
+  const questions =
+    exercise.format === "speaking"
+      ? exercise.turns
+      : exercise.format === "atelier"
+        ? [...exercise.play.steps, ...exercise.use.steps].flatMap((step) => step.moves.map((move, index) => ({ id: moveKey(step.id, index), question: move.ask })))
+        : exercise.questions;
+  return { questionsJson: JSON.stringify(questions), questionCount: exercise.format === "speaking" ? questions.length * 2 : questions.length };
+}
 
 /** Whether this exercise is the one the activity asked for. Throws what the old path throws. */
 export function checkExerciseFitsActivity(activity: Activity, exercise: ActivityExercise) {
@@ -145,8 +157,7 @@ export async function saveGeneratedExercise({
           kind: "scheduled_activity",
           reference: attemptId,
           status: "in_progress",
-          questionsJson: JSON.stringify(exercise.format === "speaking" ? exercise.turns : exercise.questions),
-          questionCount: exercise.format === "speaking" ? exercise.turns.length * 2 : exercise.questions.length,
+          ...sessionQuestions(exercise),
         },
       });
       await tx.scheduledActivityAttempt.update({

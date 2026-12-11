@@ -21,6 +21,7 @@ import ActivityVocabularySeries from "./ActivityVocabularySeries";
 import ActivityPreparationProgress from "./ActivityPreparationProgress";
 import ActivityProcessingProgress from "./ActivityProcessingProgress";
 import type { ActivityPreparation } from "@/lib/activity-preparation";
+import AtelierPlayer from "@/components/atelier/AtelierPlayer";
 import SpeakingActivityPlayer from "./SpeakingActivityPlayer";
 import ActivityListeningPlayer from "./ActivityListeningPlayer";
 import ListeningDesk from "./ListeningDesk";
@@ -486,7 +487,7 @@ export default function ScheduledActivities({
     const accepted = await confirm({
       title: "Supprimer cette pratique ?",
       message:
-        "L’exercice, son brouillon et ses corrections seront supprimés de l’historique. La validation du programme reste inchangée.",
+        "L’exercice, son brouillon et ses corrections seront supprimés de l’historique. Vos points faibles sont d’abord gardés dans La Revanche. La validation du programme reste inchangée.",
       confirmLabel: "Supprimer",
       destructive: true,
     });
@@ -691,7 +692,7 @@ export default function ScheduledActivities({
           title={exercise?.title || studentActivityCopy(a).heading}
           briefId={`activity-brief-${a.id}`}
           briefOpen={expandedBriefId === a.id}
-          foldable={!attempt?.writingPrompt && !showQuizResults}
+          foldable={!attempt?.writingPrompt && !showQuizResults && !(exercise?.format === "atelier" && attempt?.status !== "completed")}
           onBrief={() => setExpandedBriefId(expandedBriefId === a.id ? null : a.id)}
           onBack={() => router.push(fromSaved ? "/flashcards?tab=saved" : "/flashcards?tab=activities")}
           save={
@@ -864,6 +865,17 @@ export default function ScheduledActivities({
             void refreshHistory();
           }}
           onRegisterSave={registerWritingSave}
+        />
+      )}
+      {exercise?.format === "atelier" && attempt && (
+        <AtelierPlayer
+          key={attempt.id}
+          attempt={attempt}
+          onFinished={(next) => {
+            install(next);
+            void refreshHistory().catch((cause) => setError((cause as Error).message));
+          }}
+          onNew={detail?.task && ready && !busy ? () => void generateAttempt(true) : undefined}
         />
       )}
       {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}

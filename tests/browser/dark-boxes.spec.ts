@@ -24,6 +24,7 @@ const routes = [
   "/writing",
   "/speaking",
   "/text-analysis",
+  "/revanche",
   "/progress",
   "/settings",
 ];

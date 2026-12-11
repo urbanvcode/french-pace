@@ -84,7 +84,11 @@ import {
   listeningContinuationGuidance,
 } from "@/lib/schedule/listening-continuation";
 import { writingTaskFormatReminder } from "@/lib/schedule/writing-task";
-import { checkExerciseFitsActivity, saveGeneratedExercise, writingPromptData } from "./activity-attempt-save";
+import { checkExerciseFitsActivity, saveGeneratedExercise, sessionQuestions, writingPromptData } from "./activity-attempt-save";
+import { atelierResults, scoredSteps, publicAtelier, readProgress } from "@/lib/atelier/engine";
+import { allSteps } from "@/lib/atelier/schema";
+import { atelierCall, atelierOn, finishAtelier, generateAtelier, missedIn } from "./ateliers";
+import { recordWeakPoints } from "./weak-points";
 import { activityEngineOn, generateOnEngine } from "./activity-engine";
 import {
   publicListeningTask,
@@ -93,7 +97,7 @@ import {
   assessListeningTask,
 } from "@/lib/listening-tasks";
 import { verifiedActivityFeedback } from "@/lib/learning-evidence";
-import { assessInteractiveAnswer } from "@/lib/interactive-practice";
+import { assessInteractiveAnswer, gapTally, tallyVerdict } from "@/lib/interactive-practice";
 import {
   briefFormatRules,
   documentOf,
@@ -384,21 +388,24 @@ function clickableVerdict(
   question: Parameters<typeof assessInteractiveAnswer>[0],
   response: string | undefined,
 ) {
-  if (!response?.trim()) return false;
+  if (!response?.trim()) return "incorrect" as const;
+  // Each gap counts on its own: five right out of six is not a wrong answer.
+  const tally = gapTally(question, response);
+  if (tally) return tallyVerdict(tally);
   const type = question.responseType || "choice";
   // Typed rows stay with the AI; every click format goes through one path.
   if (!["choice", "tiles", "matching", "conversation"].includes(type)) return null;
   if (type === "choice" && question.correctIndex === undefined) return null;
   try {
-    return (
-      assessInteractiveAnswer(
-        question,
-        type === "choice" ? question.options.indexOf(response) : undefined,
-        type === "choice" ? undefined : response,
-      ).verdict !== "incorrect"
-    );
+    return assessInteractiveAnswer(
+      question,
+      type === "choice" ? question.options.indexOf(response) : undefined,
+      type === "choice" ? undefined : response,
+    ).verdict !== "incorrect"
+      ? ("correct" as const)
+      : ("incorrect" as const);
   } catch {
-    return false;
+    return "incorrect" as const;
   }
 }
 
@@ -406,6 +413,14 @@ export function learnerErrors(row: { generatedJson: string; responseJson: string
   if (!row.feedbackJson) return [];
   try {
     const generated = requireExercise(row);
+    if (generated.format === "atelier")
+      return ((JSON.parse(row.feedbackJson).answers || []) as (StoredAnswer & { given?: string })[])
+        .filter((answer) => answer.verdict === "incorrect")
+        .map((answer) => ({
+          question: allSteps(generated).find((step) => answer.questionId.startsWith(`${step.id}.`))?.result.slice(0, 300) || "",
+          response: readProgress(row.responseJson).answers[answer.questionId]?.answer.slice(0, 300),
+          correction: answer.correction.slice(0, 300),
+        }));
     const responses = JSON.parse(row.responseJson || "{}") as Record<string, string>;
     const answers = (JSON.parse(row.feedbackJson).answers || []) as StoredAnswer[];
     return answers
@@ -479,7 +494,7 @@ ${briefFormatRules(activity)}${threadContextPrompt(sources, recentErrors, brief.
 /** Older reports may state a count that disagrees with their verdicts; show the verified count. */
 function readActivityFeedback(raw: string) {
   const feedback = JSON.parse(raw);
-  return feedback?.format !== "speaking" && feedback?.summary && Array.isArray(feedback.answers)
+  return feedback?.format !== "speaking" && feedback?.format !== "atelier" && feedback?.summary && Array.isArray(feedback.answers)
     ? verifiedActivityFeedback(feedback)
     : feedback;
 }
@@ -587,6 +602,8 @@ export async function activityAttemptView(id: string) {
   const publicExercise =
     displayExercise?.format === "speaking"
       ? publicSpeakingExercise(displayExercise, attempt.responseJson, attempt.status === "completed")
+      : displayExercise?.format === "atelier"
+      ? publicAtelier(displayExercise, readProgress(attempt.responseJson))
       : displayExercise && displayExercise.format !== "writing"
       ? {
           ...displayExercise,
@@ -606,7 +623,7 @@ export async function activityAttemptView(id: string) {
         }
       : displayExercise;
   const results =
-    attempt.status === "completed" && attempt.feedbackJson && displayExercise && displayExercise.format !== "writing" && displayExercise.format !== "speaking"
+    attempt.status === "completed" && attempt.feedbackJson && displayExercise && displayExercise.format !== "writing" && displayExercise.format !== "speaking" && displayExercise.format !== "atelier"
       ? await activityQuizResults(id, displayExercise.questions)
       : null;
   const writingPrompt = attempt.writingPromptId
@@ -635,8 +652,13 @@ export async function activityAttemptView(id: string) {
     provider: attempt.provider,
     exercise: publicExercise,
     unreadable,
-    responses: unreadable || exercise?.format === "speaking" ? {} as Record<string, string> : JSON.parse(attempt.responseJson) as Record<string, string>,
+    responses: unreadable || exercise?.format === "speaking" || exercise?.format === "atelier" ? {} as Record<string, string> : JSON.parse(attempt.responseJson) as Record<string, string>,
     speakingProgress: exercise?.format === "speaking" ? checkedSpeakingProgress(exercise, attempt.responseJson === "{}" ? emptySpeakingProgress(exercise) : JSON.parse(attempt.responseJson)) : null,
+    atelierProgress: exercise?.format === "atelier" ? readProgress(attempt.responseJson) : null,
+    atelierResults:
+      exercise?.format === "atelier" && attempt.status === "completed"
+        ? atelierResults(exercise, scoredSteps(exercise, readProgress(attempt.responseJson)), readProgress(attempt.responseJson))
+        : null,
     revision: attempt.revision,
     feedback: !unreadable && attempt.feedbackJson ? readActivityFeedback(attempt.feedbackJson) : null,
     results,
@@ -744,6 +766,8 @@ export async function generateActivityAttempt(
     requestId: string;
     provider: Provider;
     response?: string;
+    /** An injected writer for an atelier, for tests and trials. */
+    atelier?: import("@/lib/atelier/write").AtelierCall;
   },
   generator?: Generator,
   prepareAudio?: (
@@ -810,6 +834,30 @@ export async function generateActivityAttempt(
     orderBy: { createdAt: "desc" },
     take: 5,
   });
+  if (atelierOn(JSON.parse(attempt.activityJson), input.provider, input.response, generator) || input.atelier) {
+    updateActivityPreparation(input.requestId, { stage: "content", attemptId: attempt.id });
+    const token = await claimAttempt(attempt.id, "generating");
+    try {
+      await generateAtelier({
+        attempt,
+        activity: JSON.parse(attempt.activityJson),
+        token,
+        cast: await castPromptFor(attempt.id, input.activityId, recent),
+        previous: recent.filter((row) => row.feedbackJson || row.responseJson !== "{}"),
+        call:
+          input.atelier ||
+          atelierCall(input.provider, "atelier-writing", (phase) =>
+            updateActivityPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" ? "checking" : "repairing" }),
+          ),
+      });
+      updateActivityPreparation(input.requestId, { stage: "ready" });
+      return { attempt: await activityAttemptView(attempt.id) };
+    } catch (error) {
+      updateActivityPreparation(input.requestId, { stage: "failed", error: error instanceof Error ? error.message : "Échec de la préparation" });
+      await attemptFailure(attempt.id, token, error, "failed");
+      throw error;
+    }
+  }
   // Other activities of the same day reuse the day's words; a new version
   // must not replay an exercise the learner already did today.
   const sameDay = await findScheduledActivity(input.scheduleId, input.activityId);
@@ -1103,7 +1151,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
 
         listeningPrior = prior;
       }
-      if (exercise.format !== "writing" && exercise.format !== "speaking")
+      if (exercise.format !== "writing" && exercise.format !== "speaking" && exercise.format !== "atelier")
         await validateQuizQuality(
           exercise.questions,
           activity.focusItems,
@@ -1134,7 +1182,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
         const repeats = exercise.questions.filter((question) =>
           [...recentExercises, ...sameDayExercises].some(
             (previous) =>
-              previous.format !== "writing" && previous.format !== "speaking" &&
+              previous.format !== "writing" && previous.format !== "speaking" && previous.format !== "atelier" &&
               previous.questions.some((other) => sameExerciseOnSameItems(question, other)),
           ),
         );
@@ -1149,7 +1197,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
       // matching set with the same definitions is not new practice.
       if (exercise.format === "interactive" || exercise.format === "reading") {
         const previousContent = recentExercises.flatMap((prior) => {
-          return prior.format === "writing" || prior.format === "speaking" ? [] : prior.questions.map(questionContent);
+          return prior.format === "writing" || prior.format === "speaking" || prior.format === "atelier" ? [] : prior.questions.map(questionContent);
         });
         const scored = exercise.questions
           .map((q) => {
@@ -1331,8 +1379,7 @@ export async function repeatActivityAttempt(input: {
           kind: "scheduled_activity",
           reference: created.id,
           status: "in_progress",
-          questionsJson: JSON.stringify(exercise.format === "speaking" ? exercise.turns : exercise.questions),
-          questionCount: exercise.format === "speaking" ? exercise.turns.length * 2 : exercise.questions.length,
+          ...sessionQuestions(exercise),
         },
       });
       await tx.scheduledActivityAttempt.update({
@@ -1354,7 +1401,7 @@ export async function saveActivityResponses(
     where: { id },
   });
   const exercise = requireExercise(row);
-  if (exercise.format === "writing" || row.status !== "in_progress")
+  if (exercise.format === "writing" || exercise.format === "atelier" || row.status !== "in_progress")
     throw new Error("Cette pratique ne peut plus être modifiée.");
   let stored: Record<string, string> | SpeakingProgress;
   if (exercise.format === "speaking") {
@@ -1399,6 +1446,10 @@ export async function evaluateActivityAttempt(
   });
   if (row.feedbackJson) return { attempt: await activityAttemptView(id) };
   const exercise = requireExercise(row);
+  if (exercise.format === "atelier") {
+    await finishAtelier(id);
+    return { attempt: await activityAttemptView(id) };
+  }
   if (exercise.format === "writing" || !row.practiceSessionId)
     throw new Error("Utilisez la correction de l’atelier d’écriture.");
   if (exercise.format === "speaking") {
@@ -1525,7 +1576,7 @@ export async function evaluateActivityAttempt(
           const answer = feedback.answers.find((a) => a.questionId === question.id)!;
           const verdict = clickableVerdict(question, responses[question.id]);
           if (verdict === null) continue;
-          answer.verdict = verdict ? "correct" : "incorrect";
+          answer.verdict = verdict;
           if (question.responseType === "choice" || !question.responseType)
             answer.correction = question.options[question.correctIndex];
           else if (question.responseType === "tiles" && question.expectedAnswer)
@@ -1586,11 +1637,24 @@ export async function evaluateActivityAttempt(
         data: {
           status: "completed",
           completedAt: new Date(),
-          score: feedback.answers.filter((a) => a.verdict === "correct").length,
-          questionCount: feedback.answers.length,
+          // A text to complete counts once per gap.
+          ...feedback.answers.reduce(
+            (sum, answer) => {
+              const question = exercise.questions.find((q) => q.id === answer.questionId);
+              const tally = question && gapTally(question, responses[question.id]);
+              return {
+                score: sum.score + (tally ? tally.right : answer.verdict === "correct" ? 1 : 0),
+                questionCount: sum.questionCount + (tally ? tally.total : 1),
+              };
+            },
+            { score: 0, questionCount: 0 },
+          ),
           metaJson: JSON.stringify(feedback),
         },
       });
+      // An older quiz feeds La Revanche like an atelier does.
+      if (exercise.format === "interactive")
+        await recordWeakPoints(tx, missedIn({ ...row, feedbackJson: JSON.stringify(feedback) }));
     });
     return { attempt: await activityAttemptView(id) };
   } catch (error) {

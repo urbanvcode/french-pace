@@ -62,6 +62,9 @@ export async function resetGranularData(
     case "planner":
       await scheduledPracticeData();
       await tx.studySchedule.deleteMany();
+      await tx.atelierPlay.deleteMany();
+      await tx.revancheSession.deleteMany();
+      await tx.weakPoint.deleteMany();
       await tx.studyStreak.deleteMany();
       break;
     case "easy-news":

@@ -18,7 +18,7 @@ const LADDER = [
   { key: "listen_build", step: "l’entendre dans une phrase puis la reconstituer (listen_build)" },
 ] as const;
 
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
@@ -61,7 +61,7 @@ function questionText(question: Record<string, unknown>) {
 export function vocabularyDayHistory(words: string[], practiced: PracticedExercise[]) {
   const history = new Map(words.map((word) => [word, { steps: new Set<string>(), mistakes: 0 }]));
   for (const { exercise, verdicts } of practiced) {
-    if (exercise.format === "writing" || exercise.format === "speaking") continue;
+    if (exercise.format === "writing" || exercise.format === "speaking" || exercise.format === "atelier") continue;
     const hasStory = exercise.format === "interactive" && !!exercise.story;
     for (const question of exercise.questions) {
       const text = questionText(question as unknown as Record<string, unknown>);

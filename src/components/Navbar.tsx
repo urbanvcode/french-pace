@@ -13,7 +13,7 @@ import {
 import Brand from "@/components/ui/Brand";
 import LiquidGlass from "@/components/ui/LiquidGlass";
 import ControlButton from "@/components/ui/ControlButton";
-import { AnalyseIcon, ChartIcon, CloseIcon, NewsIcon, RevisionIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
+import { AnalyseIcon, ChartIcon, CloseIcon, NewsIcon, RevisionIcon, TrainTaskIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { MENU_NARROW, readMenuCompact, subscribeMenuLayout } from "@/lib/menu-layout";
@@ -52,6 +52,7 @@ const competences: Item[] = [
 const own: Item[] = [
   { href: "/lessons", name: "Mes leçons", icon: Library, colour: FLAG_B },
   { href: "/flashcards", name: "Activités & révision", icon: RevisionIcon, colour: FLAG_A },
+  { href: "/revanche", name: "La Revanche", icon: TrainTaskIcon, colour: FLAG_B },
   { href: "/schedule", name: "Planifier", icon: CalendarCheck, colour: FLAG_B },
   { href: "/progress", name: "Mes progrès", icon: ChartIcon, colour: FLAG_A },
 ];

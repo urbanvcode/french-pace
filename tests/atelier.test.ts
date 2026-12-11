@@ -1,0 +1,334 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { atelierFinished, atelierResults, emptyProgress, gradeMove, knownPoints, moveKey, publicAtelier, scoredSteps, stepsOf, validAnswer, type AtelierProgress } from "../src/lib/atelier/engine";
+import { atelierIssues, stepIssues } from "../src/lib/atelier/check";
+import { ATELIER_GAMES, gameById, pickGame } from "../src/lib/atelier/games";
+import { allSteps, atelierSchema, type Atelier, type AtelierMove, type AtelierStep } from "../src/lib/atelier/schema";
+import { writeAtelier } from "../src/lib/atelier/write";
+import { recallSchedule } from "../src/lib/ai/srs";
+import type { Activity } from "../src/lib/schedule/planner";
+
+type TypeMove = Extract<AtelierMove, { kind: "type" }>;
+const typed = (answer: string, choices: string[], accepted: string[] = []): TypeMove => ({ kind: "type", ask: "Écrivez la forme qui convient.", answer, accepted, choices, why: "La situation décide." });
+const gap = (id: string, point: string, text: string, answer: string, choices: string[]): AtelierStep => ({ id, point, text, result: text.replace("___", answer), moves: [typed(answer, choices)] });
+
+const grammar: Atelier = atelierSchema.parse({
+  format: "atelier",
+  skill: "grammar",
+  game: "pourquoi",
+  title: "La panne d’ascenseur",
+  instructions: "Tarek rentre chez lui un soir de pluie et l’ascenseur tombe en panne.",
+  points: [
+    { id: "a", label: "Le décor, l’action en cours", rule: "L’imparfait décrit ce qui était en cours.", example: "Il pleuvait." },
+    { id: "b", label: "Ce qui arrive", rule: "Le passé composé fait avancer le récit.", example: "La lumière s’est éteinte." },
+  ],
+  discover: {
+    steps: [1, 2].map((n) => ({
+      id: `d${n}`, point: "a", text: `Quand il est entré, elle chantait, ${n}.\nQuand il est entré, elle a chanté, ${n}.`, result: `Quand il est entré, elle chantait, ${n}.`,
+      moves: [{ kind: "choice", ask: "Que dit la première phrase ?", options: ["Elle chantait déjà.", "Elle a commencé ensuite."], correct: 0, why: "C’était en cours." }],
+    })),
+  },
+  play: {
+    steps: [
+      ["p1", "a", "Dehors, il ___ très fort.", ["pleuvait", "a plu"]],
+      ["p2", "b", "Soudain, quelqu’un ___ à la porte.", ["a frappé", "frappait"]],
+      ["p3", "a", "Tarek ___ faim depuis midi.", ["avait", "a eu"]],
+    ].map(([id, point, text, options]) => ({
+      id, point, text, result: (text as string).replace("___", (options as string[])[0]),
+      moves: [
+        { kind: "choice", ask: "Quelle forme ?", options, correct: 0, why: "La phrase le montre." },
+        { kind: "choice", ask: "Pourquoi pas l’autre ?", options: ["L’indice le dit.", "C’est plus ancien."], correct: 0, why: "L’indice décide." },
+      ],
+    })),
+  },
+  use: {
+    steps: [gap("u1", "a", "Ce soir-là, Nora ___ un manteau rouge.", "portait", ["portait", "a porté"]), gap("u2", "b", "Puis elle ___ la fenêtre.", "a fermé", ["a fermé", "fermait"])],
+    production: { prompt: "Racontez une panne.", checklist: ["Un décor.", "Un événement."], model: "Il pleuvait quand la lumière s’est éteinte." },
+  },
+});
+const size = { discover: 2, play: 3, use: 2 };
+
+const answerAll = (atelier: Atelier, wrong: string[] = []): AtelierProgress => ({
+  ...emptyProgress(),
+  answers: Object.fromEntries(
+    allSteps(atelier).flatMap((step) =>
+      step.moves.map((move, index) => {
+        const key = moveKey(step.id, index);
+        const right = move.kind === "type" ? move.answer : String(move.kind === "multi" ? move.correct.join() : move.correct);
+        const answer = wrong.includes(key) ? (move.kind === "type" ? "zut" : "1") : right;
+        return [key, { answer, helped: false, ...gradeMove(move, answer) }];
+      }),
+    ),
+  ),
+});
+/** A solver that agrees with every key, except where `doubt` names a step whose rival also works. */
+const solve = (prompt: string, atelier: { steps: AtelierStep[] }, doubt: string[] = []) => {
+  const asked: { id: string }[] = JSON.parse(/QUESTIONS : (\[.*\])\nJSON/su.exec(prompt)![1]);
+  return JSON.stringify({
+    steps: asked.map(({ id }) => ({
+      id,
+      problem: "",
+      moves: atelier.steps.find((step) => step.id === id)!.moves.map((move) => ({
+        valid: doubt.includes(id) ? [0, 1] : move.kind === "type" ? [move.choices.findIndex((choice) => choice === move.answer)] : move.kind === "multi" ? move.correct : [move.correct],
+      })),
+    })),
+  });
+};
+
+test("typed answers forgive accents but never a different form", () => {
+  const move = typed("a regardé", ["a regardé", "regardait"]);
+  assert.deepEqual(gradeMove(move, " A regardé. "), { right: true });
+  assert.equal(gradeMove(move, "a regarde").right, false, "the é makes the participle");
+  assert.deepEqual(gradeMove(typed("élève", ["élève", "maître"]), "eleve"), { right: true, accents: true });
+  assert.equal(gradeMove(typed("à", ["à", "a"]), "a").right, false, "a rival form is not a missing accent");
+  assert.equal(gradeMove(typed("j’arrivais", ["j’arrivais", "je suis arrivé"]), "j'arrivais").right, true);
+  assert.equal(validAnswer(grammar.play.steps[0].moves[0], "7"), false);
+  assert.equal(validAnswer(move, "  "), false);
+});
+
+test("keys stay on the server until their question is answered", () => {
+  const hidden = publicAtelier(grammar, emptyProgress());
+  const moves = [...hidden.discover.steps, ...hidden.play.steps, ...hidden.use.steps].flatMap((step) => [step, ...step.moves]);
+  for (const item of moves) for (const key of ["correct", "answer", "why", "result", "choices"]) assert.equal(key in item, false, key);
+  assert.equal(hidden.use.production.model, "");
+  const one = publicAtelier(grammar, { ...emptyProgress(), helped: ["u1.0"] });
+  assert.deepEqual(one.use.steps[0].moves[0].choices, ["portait", "a porté"]);
+  assert.equal(one.use.steps[0].moves[0].answer, undefined);
+});
+
+test("an explanation never answers the question that follows it", () => {
+  const first = { ...emptyProgress(), answers: { "p1.0": { answer: "0", right: true, helped: false } } };
+  assert.equal(publicAtelier(grammar, first).play.steps[0].moves[0].why, "");
+  const both = { ...first, answers: { ...first.answers, "p1.1": { answer: "0", right: true, helped: false } } };
+  assert.equal(publicAtelier(grammar, both).play.steps[0].moves[0].why, "La phrase le montre.");
+});
+
+test("results name the exact point missed and leave the first round out", () => {
+  const progress = answerAll(grammar, ["d1.0", "p1.0", "u1.0"]);
+  assert.equal(atelierFinished(grammar, progress), true);
+  const [decor, event] = atelierResults(grammar, scoredSteps(grammar, progress), progress);
+  assert.deepEqual([decor.right, decor.total, decor.recall, decor.weak], [3, 5, "missed", true]);
+  assert.deepEqual([event.right, event.total, event.recall, event.weak], [3, 3, "typed", false]);
+  assert.equal(decor.missed[1].answer, "portait");
+});
+
+test("a word known from the quick check leaves the game, never the typing", () => {
+  const words: Atelier = {
+    ...grammar,
+    skill: "vocabulary",
+    points: Array.from({ length: 6 }, (_, n) => ({ id: `w${n}`, label: `mot${n}`, rule: "Une définition.", example: "Un exemple." })),
+    discover: { ...grammar.discover, steps: Array.from({ length: 6 }, (_, n) => ({ ...grammar.discover.steps[0], id: `d${n}`, point: `w${n}` })) },
+    play: { steps: Array.from({ length: 6 }, (_, n) => ({ ...grammar.play.steps[0], id: `p${n}`, point: `w${n}` })) },
+    use: { ...grammar.use, steps: Array.from({ length: 6 }, (_, n) => ({ ...grammar.use.steps[0], id: `u${n}`, point: `w${n}` })) },
+  };
+  const progress = { ...emptyProgress(), answers: { "d0.0": { answer: "0", right: true, helped: false }, "d1.0": { answer: "1", right: false, helped: false }, "d2.0": { answer: "0", right: true, helped: false } } };
+  assert.deepEqual([...knownPoints(words, progress)], ["w0", "w2"]);
+  assert.deepEqual(stepsOf(words, progress, "play").map((step) => step.point), ["w1", "w3", "w4", "w5"]);
+  assert.equal(stepsOf(words, progress, "use").length, 6);
+});
+
+test("every game has its own rules, and the same one never comes twice in a row", () => {
+  assert.equal(ATELIER_GAMES.length, 15);
+  const played: { game: string; activityId: string }[] = [];
+  for (let n = 0; n < 14; n++) played.unshift({ game: pickGame({ skill: "grammar", topic: "Le passé composé", played, activityId: "x" }).id, activityId: "x" });
+  assert.equal(new Set(played.slice(-7).map((row) => row.game)).size, 7, "all seven before any returns");
+  for (let n = 1; n < played.length; n++) assert.notEqual(played[n].game, played[n - 1].game);
+  assert.notEqual(pickGame({ skill: "grammar", topic: "Les pronoms relatifs", played: [], activityId: "x" }).id, "film");
+});
+
+test("the checks refuse a wrong auxiliary, a key that breaks its sentence and one use all along", () => {
+  assert.deepEqual(atelierIssues(grammar, size).issues, []);
+  const wrong = gap("u9", "b", "Puis elle ___ chez elle.", "a allée", ["a allée", "allait"]);
+  assert.notEqual(stepIssues(wrong, grammar.points).length, 0);
+  assert.match(stepIssues({ ...grammar.use.steps[0], result: "Autre chose." }, grammar.points).join(), /ne correspond pas/u);
+  const same = { ...grammar, play: { steps: grammar.play.steps.map((step) => ({ ...step, point: "a" })) } };
+  assert.match(atelierIssues(same, size).issues.join(), /mélange les emplois rivaux/u);
+});
+
+const request = {
+  skill: "grammar" as const, game: gameById("pourquoi")!, level: "B1", title: "Le passé", guidance: "", theme: "", topic: "Passé composé et imparfait",
+  words: { theme: [], saved: [], pick: 0, invent: 0 }, size, recall: false, weak: [], used: [], cast: "",
+};
+test("a question a second reader answers two ways is written again, and only that one", async () => {
+  const fair = gap("u1", "a", "Quand je l’ai vue, Nora ___ un manteau rouge.", "portait", ["portait", "a porté"]);
+  const phases: string[] = [];
+  let repaired = false;
+  const atelier = await writeAtelier(request, async (prompt, phase) => {
+    phases.push(phase);
+    if (phase === "writing") return JSON.stringify(grammar);
+    if (phase === "repairing") {
+      repaired = true;
+      assert.match(prompt, /u1 : moves\[0\] : un correcteur sans corrigé accepte/u);
+      return JSON.stringify({ use: [fair] });
+    }
+    const steps = allSteps(grammar).map((step) => (repaired && step.id === "u1" ? fair : step));
+    if (repaired) assert.doesNotMatch(prompt, /"id":"p1"/u, "what passed is not read again");
+    return solve(prompt, { steps }, repaired ? [] : ["u1"]);
+  }, "seed");
+  assert.deepEqual(phases, ["writing", "solving", "repairing", "solving"]);
+  assert.equal(atelier.use.steps[0].text, fair.text);
+  assert.equal(atelier.use.steps.length, 2);
+});
+
+test("a reader who skips questions is asked again for those only", async () => {
+  let turns = 0;
+  await writeAtelier(request, async (prompt, phase) => {
+    if (phase !== "solving") return JSON.stringify(grammar);
+    const all = JSON.parse(solve(prompt, { steps: allSteps(grammar) }));
+    if (turns++) assert.equal(all.steps.length, 4);
+    return JSON.stringify({ steps: turns === 1 ? all.steps.slice(0, 3) : all.steps });
+  }, "seed");
+  assert.equal(turns, 2);
+});
+
+test("after two repairs a shorter atelier of fair questions is kept", async () => {
+  const wide = { ...grammar, use: { ...grammar.use, steps: [...grammar.use.steps, gap("u3", "a", "Les voisins ___ quand le bruit a commencé.", "dormaient", ["dormaient", "ont dormi"]), gap("u4", "b", "Enfin, le gardien ___ la lumière.", "a rallumé", ["a rallumé", "rallumait"])] } };
+  const atelier = await writeAtelier({ ...request, size: { ...size, use: 4 } }, async (prompt, phase) => (phase === "solving" ? solve(prompt, { steps: allSteps(wide) }, ["u1", "u2"]) : phase === "writing" ? JSON.stringify(wide) : "{}"), "seed");
+  assert.deepEqual(atelier.use.steps.map((step) => step.id), ["u3", "u4"]);
+});
+
+test("nothing is kept when the questions never become fair", async () => {
+  await assert.rejects(
+    writeAtelier(request, async (prompt, phase) => (phase === "solving" ? solve(prompt, { steps: allSteps(grammar) }, ["u1", "u2"]) : phase === "writing" ? JSON.stringify(grammar) : "{}"), "seed", 2),
+    /n’a pas pu être validée/u,
+  );
+});
+
+test("a typed word waits longer than a clicked one, a helped one less, a missed one comes back", () => {
+  const now = new Date("2026-12-10T12:00:00");
+  const card = { repetitions: 2, intervalDays: 6, easeFactor: 2.5, lastReviewedAt: new Date("2026-12-04T12:00:00"), nextReviewDate: now };
+  const days = (recall: Parameters<typeof recallSchedule>[1]) => recallSchedule(card, recall, now)!.data.nextReviewDate.getTime();
+  assert.ok(days("typed") > days("clicked") && days("clicked") > days("helped") && days("helped") > days("missed"));
+  assert.equal(recallSchedule({ ...card, lastReviewedAt: now }, "typed", now), null, "twice the same day adds nothing");
+});
+
+test("an atelier is played, marked, remembered, and its weak points are beaten in La Revanche", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "frenchprep-atelier-test-"));
+  const schema = path.join(dir, "schema.prisma");
+  const url = `file:${path.join(dir, "isolated.db").replaceAll("\\", "/")}`;
+  writeFileSync(path.join(dir, "isolated.db"), "");
+  writeFileSync(schema, readFileSync("prisma/schema.prisma", "utf8").replace("file:./dev.db", url));
+  execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--schema", schema, "--skip-generate"], { stdio: "pipe" });
+  process.env.FRENCHPREP_TEST_DATABASE_URL = url;
+  const { db } = await import("../src/lib/db");
+  const { generateActivityAttempt, activityAttemptView } = await import("../src/lib/server/scheduled-activities");
+  const { playAtelierMove, finishAtelier, keepWeakPoints } = await import("../src/lib/server/ateliers");
+  const { startRevanche, playRevanche, finishRevanche, revancheOverview, removeWeakPoint } = await import("../src/lib/server/revanche");
+  try {
+    const activity: Activity = { id: "g1", skill: "grammar", title: "Raconter au passé", minutes: 12, learningStage: "application", cefrLevel: "B1", focusItems: ["passé composé", "imparfait"] };
+    const schedule = await db.studySchedule.create({
+      data: {
+        title: "Programme", track: "learning", currentLevel: "B1", targetLevel: "B2", planMode: "pace", hoursPerDay: 1, startDate: "2026-12-10", endDate: "2027-01-10", profileJson: "{}", summaryJson: "{}",
+        days: { create: { dateKey: "2026-12-10", weekNumber: 1, dayLabel: "Jeudi", totalMinutes: 12, activitiesJson: JSON.stringify([activity]) } },
+      },
+    });
+    // Whatever game comes up, the writer answers with one that suits it: the test fixes it to « Pourquoi pas l’autre ? ».
+    for (const game of ["film", "deux-sens", "reparer"]) await db.atelierPlay.create({ data: { scheduleId: "old", activityId: "old", skill: "grammar", game, usedJson: "[]" } });
+    const big: Atelier = {
+      ...grammar,
+      play: { steps: [...grammar.play.steps, { ...grammar.play.steps[1], id: "p4", text: "Puis le gardien ___.", result: "Puis le gardien est arrivé.", moves: [{ ...grammar.play.steps[1].moves[0], options: ["est arrivé", "arrivait"] } as AtelierMove, grammar.play.steps[1].moves[1]] }] },
+      use: { ...grammar.use, steps: [...grammar.use.steps, gap("u3", "a", "Les voisins ___ quand le bruit a commencé.", "dormaient", ["dormaient", "ont dormi"])] },
+    };
+    const made = await generateActivityAttempt({
+      scheduleId: schedule.id, activityId: "g1", requestId: crypto.randomUUID(), provider: "gemini",
+      atelier: async (prompt, phase) => (phase === "solving" ? solve(prompt, { steps: allSteps(big) }) : JSON.stringify(big)),
+    });
+    const id = made.attempt.id;
+    assert.equal(made.attempt.exercise?.format, "atelier");
+    const stored = atelierSchema.parse(JSON.parse((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).generatedJson));
+    assert.equal(stored.game, "pourquoi");
+
+    await assert.rejects(playAtelierMove(id, { key: "p1.1", answer: "0" }), /première question/u);
+    await assert.rejects(finishAtelier(id), /trois manches/u);
+    const keyOf = (move: AtelierMove) => (move.kind === "type" ? move.answer : String(move.correct));
+    for (const step of allSteps(stored))
+      for (const [index, move] of step.moves.entries()) {
+        const miss = step.id === "u1" || step.id === "u3";
+        await playAtelierMove(id, { key: moveKey(step.id, index), answer: miss ? "a porté" : keyOf(move) });
+      }
+    // The first answer is the one that counts.
+    assert.equal((await playAtelierMove(id, { key: "u1.0", answer: "portait" })).progress.answers["u1.0"].right, false);
+    await finishAtelier(id);
+    await finishAtelier(id);
+    const done = await activityAttemptView(id);
+    assert.equal(done.status, "completed");
+    const weak = await db.weakPoint.findMany();
+    assert.deepEqual(weak.map((point) => [point.label, point.misses, point.status]), [["Le décor, l’action en cours", 1, "active"]]);
+    assert.equal(await keepWeakPoints(await db.scheduledActivityAttempt.findMany()), 0, "a finished atelier is not noted twice");
+
+    // Three wins on three different days beat the point; a second win the same day adds nothing.
+    const sentences = ["Le chat ___ sur le lit.", "Marie ___ au téléphone.", "Le soleil ___ ce matin-là."];
+    const verbs = [["dormait", "a dormi"], ["parlait", "a parlé"], ["brillait", "a brillé"]];
+    let turn = 0;
+    const play = async (today: string, right: boolean) => {
+      turn++;
+      const steps = sentences.map((text, n) => gap(`x${n}`, "p1", text.replace("___", `___ encore, jour ${turn}, ${"abcdefgh"[turn].repeat(12)}${n}`), verbs[n][0], verbs[n]));
+      const session = await startRevanche("gemini", async (prompt, phase) => {
+        if (phase !== "solving") return JSON.stringify({ steps });
+        return solve(prompt, { steps: steps.map((step, n) => ({ ...step, id: `r0-${n}` })) });
+      }, today);
+      assert.equal(session.steps.length, 3);
+      for (const step of session.steps) {
+        const verb = verbs[sentences.findIndex((text) => text.split("___")[0] === step.text.split("___")[0])];
+        await playRevanche(session.id, { key: moveKey(step.id, 0), answer: right ? verb[0] : verb[1] });
+      }
+      return (await finishRevanche(session.id, today)).result![0];
+    };
+    assert.equal((await play("2026-12-11", true)).wins, 1);
+    assert.equal((await play("2026-12-11", true)).wins, 1);
+    const lost = await play("2026-12-13", false);
+    assert.deepEqual([lost.won, lost.wins], [false, 1]);
+    assert.equal((await db.weakPoint.findFirstOrThrow()).dueKey, "2026-12-14");
+    assert.equal((await play("2026-12-14", true)).wins, 2);
+    assert.equal((await play("2026-12-19", true)).beaten, true);
+    const overview = await revancheOverview("2026-12-20");
+    assert.deepEqual([overview.due, overview.points[0].status], [0, "beaten"]);
+    assert.deepEqual(overview.next, []);
+    // A backlog stays a short round: three mistakes, the same ones the page shows.
+    for (const n of [1, 2, 3, 4, 5]) await db.weakPoint.create({ data: { skill: "grammar", key: `k${n}`, label: `Point ${n}`, rule: "Règle.", examplesJson: JSON.stringify([{ sentence: "Elle avait vérifié.", given: "Samir : vérifiait.", answer: "avait vérifié", why: "" }]), dueKey: "2026-12-20" } });
+    const full = await revancheOverview("2026-12-20");
+    assert.deepEqual([full.due, full.next.length], [5, 3]);
+    assert.deepEqual(full.points.find((point) => point.id === full.next[0])!.mistake, { given: "vérifiait", answer: "avait vérifié" });
+    await db.weakPoint.deleteMany({ where: { key: { startsWith: "k" }, label: { startsWith: "Point " } } });
+    await removeWeakPoint(overview.points[0].id);
+    assert.equal((await revancheOverview("2026-12-20")).points.length, 0);
+  } finally {
+    await db.$disconnect();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an extra right option is taken out in code, with no rewrite, when two choices stay", async () => {
+  const three = structuredClone(grammar);
+  three.play.steps[0].moves[0] = { ...three.play.steps[0].moves[0], options: [...three.play.steps[0].moves[0].options, "rangera"].slice(0, 4), correct: 0 } as typeof three.play.steps[0].moves[0];
+  const options = (three.play.steps[0].moves[0] as { options: string[] }).options;
+  assert.ok(options.length >= 3);
+  const phases: string[] = [];
+  const atelier = await writeAtelier(request, async (prompt, phase) => {
+    phases.push(phase);
+    if (phase !== "solving") return JSON.stringify(three);
+    const out = JSON.parse(solve(prompt, { steps: allSteps(three) }));
+    for (const step of out.steps) if (step.id === three.play.steps[0].id) step.moves[0].valid = [0, options.length - 1];
+    return JSON.stringify(out);
+  }, "seed");
+  assert.deepEqual(phases, ["writing", "solving"], "no rewrite");
+  const mended = allSteps(atelier).find((step) => step.id === three.play.steps[0].id)!.moves[0] as { options: string[]; correct: number };
+  assert.ok(!mended.options.includes(options.at(-1)!), "the rival that also fits is gone");
+  assert.equal(mended.options[mended.correct], options[0]);
+});
+
+test("in vocabulary, a typed word that also fits is accepted instead of sinking the question", async () => {
+  const { solveBlind } = await import("../src/lib/atelier/write");
+  const step = gap("u9", "a", "Chaque mois, elle reçoit son ___ le 28.", "salaire", ["salaire", "revenu", "loyer"]);
+  const reply = JSON.stringify({ steps: [{ id: "u9", problem: "", moves: [{ valid: [0, 1] }] }] });
+  assert.equal((await solveBlind([structuredClone(step)], "s", async () => reply)).length, 1, "strict by default");
+  const kept = structuredClone(step);
+  assert.deepEqual(await solveBlind([kept], "s", async () => reply, { typedAlso: true }), []);
+  const move = kept.moves[0] as Extract<AtelierMove, { kind: "type" }>;
+  assert.ok(move.accepted.includes("revenu"));
+  assert.ok(!move.choices.includes("revenu"));
+});

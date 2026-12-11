@@ -1,3 +1,5 @@
+import { allSteps } from "@/lib/atelier/schema";
+import { explanationContradictions, fillBlank, sentenceErrors } from "./french-checks";
 import type { ActivityExercise } from "./activity-content";
 import type { Activity } from "./planner";
 import { choiceContract } from "../quiz/choice-contract";
@@ -174,6 +176,7 @@ const TENSE_NAMES = /(?<!\p{L})(?:présent|imparfait|futur|conditionnel|passé c
 /** The French sentences an exercise shows or makes the learner build. */
 export function exerciseSentences(exercise: ActivityExercise): string[] {
   if (exercise.format === "writing") return [];
+  if (exercise.format === "atelier") return allSteps(exercise).map((step) => step.result);
   if (exercise.format === "speaking") return exercise.turns.flatMap(turn => [turn.partnerFrench || "", ...turn.options.map(option => option.french)]).filter(Boolean);
   const out: string[] = [];
   if (exercise.format === "interactive" && exercise.story) out.push(...splitSentences(exercise.story.text));
@@ -334,6 +337,28 @@ export function siClauseErrors(questions: Question[]) {
   return errors;
 }
 
+/** Wrong French in the answer key, or an explanation that undoes it. Only the right option is read: a distractor is wrong on purpose. */
+export function answerKeyErrors(questions: Question[]) {
+  return questions.flatMap((question) => {
+    const found: string[] = [];
+    for (const turn of question.turns || [])
+      found.push(
+        ...sentenceErrors(
+          turn.french.replace(/\{\{([^}]+)\}\}/gu, (marker, id) => {
+            const gap = question.gaps?.find((item) => item.id === id);
+            return gap ? gap.options[gap.correctIndex] : marker;
+          }),
+        ),
+      );
+    if (question.responseType === "choice" && question.questionType !== "error_detection") {
+      const key = question.options[question.correctIndex] || "";
+      found.push(...sentenceErrors(/_{2,}/u.test(question.sourceText || "") ? fillBlank(question.sourceText!, key) : key));
+    }
+    found.push(...explanationContradictions(question.explanation));
+    return [...new Set(found)].map((issue) => `${question.id} (${issue})`);
+  });
+}
+
 /** Structural rules of a part that the schema alone cannot check. */
 /** An option is a learned word when it is that word or a form of it
  * (« loue », « louera » for « louer » ; « une caution » for « caution »). */
@@ -450,7 +475,7 @@ export function checkGrammarSection(
   } else if (choices.length !== questions.length) {
     throw new Error(`La partie ${GRAMMAR_SECTION_LABELS[kind]} n’utilise que des QCM à quatre options.`);
   }
-  const wrongKeys = siClauseErrors(questions);
+  const wrongKeys = [...siClauseErrors(questions), ...answerKeyErrors(questions)];
   if (wrongKeys.length)
     throw new Error(
       `Clé fausse : ${wrongKeys.join(" ; ")}. Corrige la bonne réponse (et les options si la bonne forme n’y figure pas) ainsi que ses explications.`,

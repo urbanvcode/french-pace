@@ -17,7 +17,7 @@ async function candidates(since: Date | null): Promise<{ list: Candidate[]; writ
   const after = since ? { gte: since } : undefined;
   const [activities, sessions, exams, listening, quizzes, writing] = await Promise.all([
     db.scheduledActivityAttempt.findMany({
-      where: { status: "completed", format: { notIn: ["writing", "speaking"] }, feedbackJson: { not: "" }, completedAt: after },
+      where: { status: "completed", format: { notIn: ["writing", "speaking", "atelier"] }, feedbackJson: { not: "" }, completedAt: after },
       select: { id: true, completedAt: true },
       orderBy: { completedAt: "desc" },
       take: MAX_ATTEMPTS + 1,

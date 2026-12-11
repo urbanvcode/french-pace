@@ -712,6 +712,24 @@ export function assessWrittenAnswer(
   }
   return { verdict: "incorrect" };
 }
+/** The gaps of a text to complete, one by one: a text with one wrong gap is not all wrong. Null for other questions. */
+export function gapTally(q: InteractiveQuestion, response: string | undefined) {
+  if (q.responseType !== "conversation" || !q.gaps?.length) return null;
+  let answers: { id: string; answer: string }[] = [];
+  try {
+    answers = response?.trim() ? parseConversationAnswer(response) : [];
+  } catch {}
+  const right = q.gaps.filter((gap) => {
+    const key = gap.options[gap.correctIndex ?? -1];
+    return (
+      key !== undefined &&
+      answers.some((item) => item.id === gap.id && normalizePracticeAnswer(item.answer) === normalizePracticeAnswer(key))
+    );
+  }).length;
+  return { right, total: q.gaps.length };
+}
+export const tallyVerdict = ({ right, total }: { right: number; total: number }) =>
+  right === total ? ("correct" as const) : right ? ("partial" as const) : ("incorrect" as const);
 export function assessInteractiveAnswer(
   q: InteractiveQuestion,
   answer?: number,

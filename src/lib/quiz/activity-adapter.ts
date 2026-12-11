@@ -9,7 +9,7 @@ type ListeningQuestion = ListeningExercise["questions"][number];
 /** A question as stored in `grammarQuestionSchema` or a listening exercise. */
 export type ActivityQuestion = GrammarQuestion & Partial<ListeningQuestion>;
 type Fields = Record<string, unknown>;
-type QuizExercise = Exclude<ActivityExercise, { format: "writing" | "speaking" }>;
+type QuizExercise = Exclude<ActivityExercise, { format: "writing" | "speaking" | "atelier" }>;
 
 /** Copies only the keys that exist, so absent and empty stay different. */
 function defined<T extends Fields>(values: T) {
@@ -366,7 +366,7 @@ export function toExerciseQuestion(item: QuizItem): ActivityQuestion {
 
 /** Every question in a stored exercise as QuizItems; writing and speaking have none. */
 export function exerciseToQuizItems(exercise: ActivityExercise): QuizItem[] {
-  if (exercise.format === "writing" || exercise.format === "speaking") return [];
+  if (exercise.format === "writing" || exercise.format === "speaking" || exercise.format === "atelier") return [];
   return (exercise.questions as ActivityQuestion[]).map(fromActivityQuestion);
 }
 

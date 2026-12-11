@@ -443,6 +443,57 @@ model ScheduledActivityAttempt {
   @@index([scheduleId, activityId, createdAt])
 }
 
+/// La Revanche: one exact confusion or word the learner missed, outside the calendar. It is beaten
+/// after wins on three different days.
+model WeakPoint {
+  id           String    @id @default(cuid())
+  skill        String // 'grammar' | 'vocabulary'
+  /// The label, normalised: the same confusion met twice is one weak point.
+  key          String
+  label        String
+  rule         String    @default("")
+  /// The grammar topic it belongs to; empty for a word.
+  topic        String    @default("")
+  examplesJson String    @default("[]")
+  misses       Int       @default(1)
+  wins         Int       @default(0)
+  lastWinKey   String    @default("")
+  dueKey       String
+  status       String    @default("active") // 'active' | 'beaten' | 'removed'
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  beatenAt     DateTime?
+
+  @@unique([skill, key])
+  @@index([status, dueKey])
+}
+
+model RevancheSession {
+  id           String    @id @default(cuid())
+  dateKey      String
+  status       String    @default("in_progress") // 'in_progress' | 'completed'
+  contentJson  String
+  progressJson String    @default("{}")
+  resultJson   String    @default("")
+  createdAt    DateTime  @default(now())
+  completedAt  DateTime?
+}
+
+/// Which game was played where. It outlives « Recommencer à zéro », so the same game doesn't come straight back.
+model AtelierPlay {
+  id         String   @id @default(cuid())
+  scheduleId String
+  activityId String
+  skill      String
+  game       String
+  missedJson String   @default("[]")
+  usedJson   String   @default("[]")
+  createdAt  DateTime @default(now())
+
+  @@index([skill, createdAt])
+  @@index([scheduleId, activityId])
+}
+
 model ScheduleDay {
   id             String        @id @default(cuid())
   scheduleId     String

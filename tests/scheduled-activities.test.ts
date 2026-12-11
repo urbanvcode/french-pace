@@ -185,7 +185,7 @@ test("listening and interactive MCQs spread correct answers but keep option-refe
     questions: [choice("1"), choice("2"), choice("3"), choice("4"), choice("5", ["Juste", "Faux", "Autre", "A et B"])],
   });
   const balanced = balanceChoiceAnswers(exercise, "attempt-xyz");
-  if (balanced.format === "writing" || balanced.format === "speaking") throw new Error("unexpected format");
+  if (balanced.format === "writing" || balanced.format === "speaking" || balanced.format === "atelier") throw new Error("unexpected format");
   assert.equal(new Set(balanced.questions.slice(0, 4).map((q) => q.correctIndex)).size, 4);
   assert.ok(balanced.questions.slice(0, 4).every((q) => q.options[q.correctIndex] === "Juste"));
   assert.equal(balanced.questions[4].correctIndex, 0);

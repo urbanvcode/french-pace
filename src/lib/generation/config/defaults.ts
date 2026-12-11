@@ -119,6 +119,10 @@ export const LEGACY_TASKS = {
   "study-content": { stage: "analysis" },
   "activity-content": { stage: "document" },
   "grammar-exercise": { stage: "questions" },
+  // An atelier is written once and read by a solver that has no key: both need to think (measured
+  // on real ateliers: at medium, « Avant lundi, elle rendra / aura rendu » passed as one answer).
+  "atelier-writing": { stage: "questions", reasoning: "high" },
+  "atelier-check": { stage: "review", reasoning: "high" },
   "schedule-content": { stage: "plan" },
   "writing-assistance": { stage: "enrich" },
   tutor: { stage: "enrich" },

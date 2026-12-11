@@ -2,6 +2,34 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.9+1 — 2026-12-11 (in development)
+
+- A grammar or vocabulary workshop no longer fails because a question has a second right answer. When the second reader finds one, that option is taken out, or in vocabulary the other word that fits is accepted too. Only a question that can't be mended this way is rewritten or left out.
+
+## 2.0.8+2 — 2026-12-10 (in development)
+
+### Grammar and vocabulary as short workshops
+
+- New grammar and vocabulary activities have three short rounds, about 15 to 20 minutes: Découvrir (find the rule, or check which words you already know), Jouer, then Utiliser (type from memory, then write your own sentences).
+- Fifteen games take turns, seven for grammar and eight for vocabulary. The same one never comes twice in a row, and a new version of an activity brings a different game on what you missed.
+- Every answer is marked at once with its reason. « Voir les choix » helps on a typed question, which then counts as helped.
+- Grammar always mixes a form with its rivals, so the answer can't be guessed from the lesson's title.
+- Vocabulary mixes the day's words with your own saved words. A word you already know leaves the game.
+- Your own sentences can be corrected by the AI or compared with a model. The results come without waiting.
+- Each question is solved by a second reader who never sees the answer key. One with two good answers, a wrong auxiliary or unnatural French is rewritten before you see it.
+
+### La Revanche
+
+- New page « La Revanche », outside the calendar: what you miss comes back with new sentences, and a point is beaten after wins on three different days.
+- The page shows only the day's three mistakes, each as what you answered and what was right, with one button. The full list is folded under « Toutes mes erreurs ».
+- « Chercher dans mes anciens quiz » fills it from past quizzes, leaving out questions whose own key was doubtful.
+- « Recommencer à zéro » keeps your weak points in La Revanche before it deletes the exercises.
+
+### Fairer marking and spacing
+
+- In texts with several gaps, each gap counts on its own. Older results with some gaps right now show as partly right.
+- Words from activities and saved words share one memory: typed from memory comes back later, recognised or helped sooner, missed very soon.
+
 ## 2.0.7 — 2026-12-09
 
 Activities now change from day to day, a streak page turns regular study into a game, missed work waits instead of pushing your plan, and speaking practice gets closer to the real exam.

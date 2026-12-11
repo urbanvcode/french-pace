@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { GeneratedUnit } from "@/lib/competency-exam";
-import { assessInteractiveAnswer } from "@/lib/interactive-practice";
+import { assessInteractiveAnswer, gapTally, tallyVerdict } from "@/lib/interactive-practice";
 import { assessListeningTask } from "@/lib/listening-tasks";
 import {
   acceptedGapAnswers,
@@ -136,6 +136,8 @@ function gradeActivityAnswer(question: ActivityQuestion, response: string | unde
       if (correct === undefined) return null;
       return response === correct ? "correct" : "incorrect";
     }
+    const tally = gapTally(question, response);
+    if (tally) return tallyVerdict(tally);
     if (["tiles", "matching", "conversation"].includes(type))
       return assessInteractiveAnswer(question, undefined, response).verdict;
   } catch {
@@ -167,12 +169,12 @@ async function fromActivity(id: string): Promise<AnswerAnalysis> {
   }
   const reading = readExercise(row);
   if (reading.status === "unreadable") throw new AnalysisUnavailable("unreadable");
-  if (reading.exercise.format === "writing" || reading.exercise.format === "speaking")
+  if (reading.exercise.format === "writing" || reading.exercise.format === "speaking" || reading.exercise.format === "atelier")
     throw new AnalysisUnavailable("no_questions");
   // The options in the positions the learner saw them; answers are stored as option text.
   const exercise = balanceChoiceAnswers(reading.exercise, row.id) as Exclude<
     ActivityExercise,
-    { format: "writing" | "speaking" }
+    { format: "writing" | "speaking" | "atelier" }
   >;
   const responses = asRecord(parse(row.responseJson));
   const corrections = new Map(
