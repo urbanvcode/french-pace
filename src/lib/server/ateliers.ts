@@ -4,6 +4,7 @@ import { generateValidatedJson } from "@/lib/ai/validated-json";
 import {
   answerText,
   atelierFinished,
+  moveOrder,
   atelierResults,
   findMove,
   gradeMove,
@@ -42,8 +43,8 @@ export function atelierCall(provider: Provider, writing: "atelier-writing" | "re
   return async (prompt, phase) => {
     onPhase?.(phase);
     return generate(provider, prompt, {
-      feature: phase === "solving" ? "atelier-check" : writing,
-      task: phase === "solving" ? "atelier-check" : "atelier-writing",
+      feature: phase === "solving" || phase === "guessing" ? "atelier-check" : writing,
+      task: phase === "solving" || phase === "guessing" ? "atelier-check" : "atelier-writing",
       deadlines: [total, turnDeadline(5 * 60_000)],
     });
   };
@@ -135,7 +136,8 @@ export function applyMove(found: NonNullable<ReturnType<typeof findMove>>, progr
   }
   const answer = input.answer?.trim() ?? "";
   if (!validAnswer(found.move, answer)) throw new Error("Répondez avant de vérifier.");
-  for (let index = 0; index < found.index; index++)
+  const order = moveOrder(found.step);
+  for (const index of order.slice(0, order.indexOf(found.index)))
     if (!progress.answers[moveKey(found.step.id, index)]) throw new Error("Répondez d’abord à la première question.");
   return {
     ...progress,
@@ -159,6 +161,12 @@ export async function playAtelierMove(id: string, input: { key: string; answer?:
   const next = applyMove(found, progress, input);
   if (next !== progress) await store(row, next, input.help ? { helpUsed: true } : {});
   return { progress: next, exercise: publicAtelier(atelier, next) };
+}
+
+/** The writing task's example, shown when the learner asks for it (the user, 11 Dec 2026). */
+export async function atelierExample(id: string) {
+  const { atelier } = await openAtelier(id);
+  return { model: atelier.use.production.model };
 }
 
 export async function saveAtelierProduction(id: string, text: string) {

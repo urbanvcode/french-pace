@@ -868,3 +868,123 @@
 :global(html[data-theme="dark"]) .matchCard[data-state="wrong"] .cardKey {
   color: var(--surface-card) !important;
 }
+
+/* Associer in the deck look: a slot beside each clue, the words waiting in a bank below. */
+.pairs {
+  display: grid;
+  gap: var(--space-2);
+}
+.pairRow {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.pairClue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.pairWord.pairWord {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  font-weight: 650;
+  text-align: left;
+}
+.pairWord[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--screen-tint) 10%, transparent);
+}
+.slot,
+.placed.placed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--space-6) + var(--space-3));
+  padding: 0 var(--space-4);
+  border-radius: var(--r-pill);
+}
+.slot {
+  border: 2px dashed var(--line-strong);
+  color: var(--ink-faint);
+  font-size: var(--type-sm);
+}
+.pairRow[data-open] .slot {
+  border-color: var(--screen-tint);
+  background: color-mix(in srgb, var(--screen-tint) 6%, transparent);
+}
+.placed.placed {
+  border: 0;
+  background: color-mix(in srgb, var(--screen-tint) 10%, transparent);
+  text-align: left;
+}
+.placed[data-state="right"] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.placed[data-state="wrong"] {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+  text-decoration: line-through;
+}
+.pairNote {
+  grid-column: 2;
+}
+.pairBank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.bankChip.bankChip {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+  font-weight: 600;
+  transition: transform var(--motion-base) ease, box-shadow var(--motion-base) ease;
+}
+.bankChip.bankChip:hover:not([aria-disabled="true"]) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px var(--screen-tint);
+}
+@media (max-width: 560px) {
+  .pairRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pairNote {
+    grid-column: 1;
+  }
+}
+
+/*
+ * The deck look (11 Dec 2026): no boxes. Rows are soft pills on the card, the number keys and
+ * tiles take the screen's tint; right and wrong keep their soft state colours.
+ */
+:global([data-quiz-look="deck"]) .step,
+:global([data-quiz-look="deck"]) .statement {
+  --paint-bg: var(--surface-soft);
+  --paint-line: transparent;
+  border-radius: var(--r-xl);
+}
+:global([data-quiz-look="deck"]) .step[data-state="picked"],
+:global([data-quiz-look="deck"]) .statement[data-state="picked"] {
+  --paint-bg: color-mix(in srgb, var(--screen-tint) 8%, transparent);
+  --paint-line: transparent;
+}
+:global([data-quiz-look="deck"]) .position {
+  background: color-mix(in srgb, var(--screen-tint) 12%, transparent);
+  color: var(--screen-tint);
+}
+:global([data-quiz-look="deck"]) .tile {
+  --paint-line: var(--line);
+  border-radius: var(--r-pill);
+}
+:global([data-quiz-look="deck"]) .tile[data-state="placed"] {
+  --paint-line: var(--screen-tint);
+  --paint-bg: color-mix(in srgb, var(--screen-tint) 8%, transparent);
+}

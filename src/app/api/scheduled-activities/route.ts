@@ -19,7 +19,7 @@ import {
   saveActivityResponses,
 } from "@/lib/server/scheduled-activities";
 
-import { finishAtelier, keepWeakPoints, playAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
+import { atelierExample, finishAtelier, keepWeakPoints, playAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
 
 export const runtime = "nodejs";
 // Background preparations use "prep-<uuid>"; a learner may open or resume one.
@@ -126,7 +126,8 @@ async function queuedPOST(request: Request) {
       return Response.json({ attempt: await activityAttemptView(id) });
     }
     if (action === "production") {
-      const input = z.object({ text: z.string().max(2000), provider: z.enum(providers).optional() }).parse(body);
+      const input = z.object({ text: z.string().max(2000), provider: z.enum(providers).optional(), example: z.boolean().optional() }).parse(body);
+      if (input.example) return Response.json(await atelierExample(id));
       return Response.json(
         input.provider ? await reviewAtelierProduction(id, input.text, input.provider) : await saveAtelierProduction(id, input.text),
       );

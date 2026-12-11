@@ -43,6 +43,7 @@ import {
   type QuizSessionConfig,
   type QuizVerdict,
 } from "./quiz-session";
+import { QuizLookContext, type QuizLook } from "./quiz-look";
 import s from "./QuizShell.module.css";
 
 export type QuizQuestionContext<Q, A, G> = {
@@ -116,6 +117,8 @@ export type QuizShellProps<Q, A, G, R> = QuizSessionConfig<Q, A, G, R> & {
   stage?: ReactNode;
   /** False when `renderQuestion` draws the card itself (an exam's sheet): the shell stays flat, never a card in a card. */
   frame?: boolean;
+  /** "deck": each question a card on a deck, answers as plain rows (the activities redesign). */
+  look?: QuizLook;
 };
 
 const verdictBadge: Record<QuizVerdict, { tone: "correct" | "partial" | "incorrect"; icon: ReactNode; word: string }> = {
@@ -291,11 +294,12 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
 
   const rootProps = {
     ref: root,
-    className: onCard || props.frame === false ? s.shell : `${s.shell} ${s.framed} material-panel`,
+    className: props.look === "deck" ? `${s.shell} ${s.framed} ${s.deck}` : onCard || props.frame === false ? s.shell : `${s.shell} ${s.framed} material-panel`,
     "aria-label": props.label,
     "data-quiz-mode": mode,
     "data-quiz-phase": state.phase,
     "data-quiz-save": state.save,
+    "data-quiz-look": props.look ?? "framed",
   };
 
   if (state.phase === "loading")
@@ -331,6 +335,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
     return (
       <section {...rootProps} className={s.shell}>
         <div ref={resultsBox} tabIndex={-1} className={`${s.focusTarget} motion-enter`} data-quiz-results>
+          <QuizLookContext.Provider value={props.look ?? "framed"}>
           {props.renderResults({
             result: state.result as R,
             questions: state.questions,
@@ -340,6 +345,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
             resultsView,
             setResultsView,
           })}
+          </QuizLookContext.Provider>
         </div>
       </section>
     );
@@ -531,7 +537,7 @@ export default function QuizShell<Q extends QuizQuestionBase, A, G extends QuizG
         data-quiz-question={question.id}
         className={`${s.question} ${s.focusTarget} ${state.direction > 0 ? "motion-step-forward" : state.direction < 0 ? "motion-step-back" : ""}`}
       >
-        {props.renderQuestion(context)}
+        <QuizLookContext.Provider value={props.look ?? "framed"}>{props.renderQuestion(context)}</QuizLookContext.Provider>
         {view.revealed && view.grade && props.renderFeedback && (
           <div ref={feedbackBox} tabIndex={-1} className={`${s.focusTarget} motion-enter`} data-quiz-feedback>
             {props.renderFeedback({ ...context, grade: view.grade })}

@@ -224,6 +224,7 @@ export default function ActivityQuiz({
       mode="practice-batch"
       adapter={adapter}
       label="Votre pratique"
+      look="deck"
       skill={skill}
       finishLabel="Corriger mon quiz"
       isAnswered={(question, answer) =>

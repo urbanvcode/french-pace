@@ -13,7 +13,9 @@ import {
   secondLookReplySchema,
   type ReviewFinding,
 } from "@/lib/quiz/review";
-import { quizItemSchema } from "@/lib/quiz/schema";
+import { quizItemSchema, type QuizItem } from "@/lib/quiz/schema";
+import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
+import { guessPrompt, type GuessItem } from "@/lib/atelier/guess";
 import type { CodexReasoning } from "../config";
 import { PartDefectError, type DefectDraft } from "../engine/defects";
 import type { RecipePart } from "../engine/recipe";
@@ -73,6 +75,7 @@ export const questionReviewPart = ({ target = "questions", read, allowedKinds, a
     // A question code already found has to go back whatever else it says, so it isn't worth reading.
     const toRead = items.filter((item) => !blocked.has(item.id));
     if (!toRead.length) return coded.map(toDraft(target));
+    coded.push(...(await guessFindings(toRead, complete)));
     const { text } = await complete({
       prompt: reviewPrompt({ document, items: toRead, kept, hints: reviewHints(toRead, document, kept), allowedKinds: kinds }),
       responseFormat: { type: "json-schema", name: "question_review", schema: reviewReplySchemaFor(toRead) },
@@ -101,3 +104,40 @@ export const questionReviewPart = ({ target = "questions", read, allowedKinds, a
     }
   },
 });
+
+/**
+ * The guess test (the user, 11 Dec 2026: « i can easily do this in seconds »): a reader that sees a
+ * question's options only, never the question or the document, looks for surface clues. If one leads
+ * it to the key, the question goes back to be repaired. A reply it can't read costs nothing.
+ */
+export async function guessFindings(items: QuizItem[], complete: (request: { prompt: string }) => Promise<{ text: string }>): Promise<ReviewFinding[]> {
+  const asked: (GuessItem & { key: number })[] = items.flatMap((item) =>
+    item.kind === "choice"
+      ? [{ id: item.id, move: 0, options: item.options, key: item.correctIndex }]
+      : item.kind === "gapText"
+        ? item.gaps.map((gap, index) => ({ id: item.id, move: index, options: gap.options, key: gap.correctIndex }))
+        : [],
+  );
+  if (!asked.length) return [];
+  let reply: unknown;
+  try {
+    reply = parseGeneratedJson((await complete({ prompt: guessPrompt(asked.map(({ key: _key, ...rest }) => rest)) })).text);
+  } catch {
+    return [];
+  }
+  const parsed = z.object({ moves: z.array(z.object({ id: z.string(), move: z.number().int(), pick: z.number().int(), clue: z.string().default("") })) }).safeParse(reply);
+  if (!parsed.success) return [];
+  return parsed.data.moves.flatMap((guess) => {
+    const item = asked.find((entry) => entry.id === guess.id && entry.move === guess.move);
+    if (!item || guess.pick < 0 || guess.pick !== item.key) return [];
+    return [
+      {
+        id: item.id,
+        code: "answer_leak",
+        severity: "blocking",
+        quote: "",
+        reason: `Se devine sans lire la question (${guess.clue.trim() || "indice de surface"}) : rendez les options égales, même longueur et même forme, toutes plausibles${item.move ? ` (trou ${item.move + 1})` : ""}.`,
+      } satisfies ReviewFinding,
+    ];
+  });
+}

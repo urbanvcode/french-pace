@@ -113,6 +113,9 @@ function fakeProvider({ writer, review, second }: Replies) {
     capabilities: () => ({ schemaOutput: true, jsonMode: false, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      // The guess test finds no surface clue here; it is tested on its own.
+      if (request.prompt.startsWith("Tu es un élève malin"))
+        return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
       calls.push(request);
       const list = isSecondLook(request) ? seconds : isReview(request) ? reviews : writes;
       list.push(request);
@@ -709,4 +712,18 @@ test("a leak the code measures too needs no second look; one it doesn't measure 
   assert.equal(needsSecondLook({ ...leak, severity: "note" }, verdict, items), false);
   assert.equal(needsSecondLook({ ...leak, code: "wrong_key" }, verdict, items), true, "the reviewer's own answer agrees with the key");
   assert.equal(needsSecondLook({ ...leak, code: "wrong_key" }, { findings: [], solved: [{ id: "q1", answer: 2, matchesKey: false }] }, items), false);
+});
+
+test("the guess test sends back a question whose options alone lead to the key", async () => {
+  const { guessFindings } = await import("../src/lib/generation/recipes/question-review");
+  const item = { id: "q1", kind: "choice", prompt: { text: "Que veut dire « borne » ?" }, options: ["un meuble", "un appareil fixe qui fournit un service sur place, comme une prise", "un panneau"], correctIndex: 1 } as never;
+  let shown = "";
+  const found = await guessFindings([item], async ({ prompt }) => {
+    shown = prompt;
+    return { text: JSON.stringify({ moves: [{ id: "q1", move: 0, pick: 1, clue: "la seule longue" }] }) };
+  });
+  assert.doesNotMatch(shown, /Que veut dire/u, "the question stays hidden");
+  assert.equal(found.length, 1);
+  assert.equal(found[0].code, "answer_leak");
+  assert.equal((await guessFindings([item], async () => ({ text: JSON.stringify({ moves: [{ id: "q1", move: 0, pick: 0, clue: "x" }] }) }))).length, 0, "a wrong guess is no leak");
 });

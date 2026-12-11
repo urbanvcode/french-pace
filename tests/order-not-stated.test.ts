@@ -63,6 +63,8 @@ test("in a job: one review call, no second look, no repair, and the note ships v
     signal: new AbortController().signal,
     repair: null,
     complete: async (request: { prompt: string }) => {
+      // The guess test finds no surface clue here.
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }) };
       prompts.push(request.prompt);
       return { text: reply({ order: null, orderStated: false }) };
     },

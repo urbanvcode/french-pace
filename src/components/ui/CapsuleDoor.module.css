@@ -80,3 +80,8 @@
 :global(html[data-reduced-motion="true"]) .door:hover .mark svg {
   transform: none;
 }
+/* Light mode: the idle circles are white with a hairline, not grey (the user, 11 Dec 2026). */
+:global(html:not([data-theme="dark"])) .mark {
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--line);
+}

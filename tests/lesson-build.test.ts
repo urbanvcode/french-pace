@@ -93,6 +93,7 @@ function install({ fail = [] as string[], gate }: { fail?: string[]; gate?: Prom
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request: CompletionRequest) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       await gate;
       const kind = kindOf(request.prompt);
       counts[kind] += 1;

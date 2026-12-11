@@ -156,6 +156,7 @@ function fakeProvider({ questions, review }: Replies = {}) {
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       let text: string;
       if (isSecondLook(request)) {
         seconds.push(request);
@@ -721,6 +722,7 @@ function gatedProvider() {
   const provider: GenerationProvider = {
     ...fake.provider,
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       if (!isReview(request) && !isSecondLook(request)) started.writes++;
       if (!isReview(request) && !isSecondLook(request))
         await Promise.race([opened, new Promise((_, reject) => request.signal?.addEventListener("abort", () => reject(new Error("aborted"))))]);

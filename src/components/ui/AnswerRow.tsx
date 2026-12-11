@@ -18,6 +18,8 @@ export default function AnswerRow({
   checked,
   moving = true,
   note,
+  plain = false,
+  dim = false,
   className = "",
   children,
   ref,
@@ -32,6 +34,10 @@ export default function AnswerRow({
   moving?: boolean;
   /** Shown at the end of the row once checked, for example "Votre réponse". */
   note?: ReactNode;
+  /** The card look (11 Dec 2026): no box, a tinted number and the text; picked rows take a soft tint. */
+  plain?: boolean;
+  /** In a correction, an option that was neither picked nor right steps back. */
+  dim?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }) {
   const motion = !moving
@@ -49,7 +55,8 @@ export default function AnswerRow({
       role="radio"
       aria-checked={checked ?? (state === "picked" || state === "wrong" || settle)}
       data-state={state}
-      className={`${s.row} ${motion} ${className}`}
+      data-dim={dim || undefined}
+      className={`${s.row} ${plain ? s.plain : ""} ${motion} ${className}`}
     >
       <span className={s.key}>
         {state === "right" ? (

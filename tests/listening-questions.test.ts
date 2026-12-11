@@ -178,6 +178,7 @@ function fakeProvider(replies: Replies = {}) {
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       requests.push(request);
       const format = request.responseFormat;
       const name = format?.type === "json-schema" ? format.name : "questions";
@@ -605,6 +606,7 @@ test("a draft with a critical defect isn't audited: the repair would change it a
   const provider: GenerationProvider = {
     ...base.provider,
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       const name = request.responseFormat?.type === "json-schema" ? request.responseFormat.name : "json";
       requests.push(name);
       const reply = await base.provider.complete(request);

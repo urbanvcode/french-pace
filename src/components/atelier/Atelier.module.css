@@ -13,7 +13,8 @@
 }
 .rounds {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Three rounds, then the two shorter checkpoints. */
+  grid-template-columns: repeat(3, minmax(0, 2fr)) repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -129,7 +130,8 @@
   text-align: left;
   transition: border-color var(--motion-base), background var(--motion-base);
 }
-.lane:hover:not(:disabled) {
+.lane:hover:not(:disabled),
+.lane[aria-pressed="true"][data-state="idle"] {
   border-color: var(--screen-tint);
   background: color-mix(in srgb, var(--screen-tint) 8%, var(--surface-card));
 }
@@ -190,7 +192,8 @@
   line-height: 1.4;
   text-align: left;
 }
-.part:hover:not(:disabled) {
+.part:hover:not(:disabled),
+.part[aria-pressed="true"]:not([data-state="wrong"]):not([data-state="found"]) {
   border-color: var(--screen-tint);
 }
 .lane[data-state="right"],
@@ -333,17 +336,18 @@
 .given {
   color: var(--state-incorrect-ink);
 }
+/* The trap and the lesson row: white cards with a hairline and a tinted mark, not grey fills (11 Dec 2026). */
 .trap {
   display: flex;
   gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--r-lg);
-  background: var(--surface-soft);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
 }
-.trap svg {
-  flex-shrink: 0;
-  margin-top: 2px;
+.trap p {
+  margin: 0;
 }
 .checklist {
   display: grid;
@@ -425,5 +429,693 @@
   }
   .next > * {
     width: 100%;
+  }
+}
+
+/* ---- The card look (11 Dec 2026): each turn is a card on a deck. ---- */
+/* The scene reads on the card itself; two sentences side by side keep a soft box each. */
+.step > .card {
+  padding: 0;
+  background: transparent;
+}
+.step > .card .sentence {
+  font-size: var(--type-2xl);
+  line-height: 1.75;
+}
+.twins .card {
+  background: var(--surface-soft);
+}
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.heroWord {
+  font-size: var(--type-5xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .heroWord {
+    font-size: var(--type-4xl);
+  }
+}
+.wordMark {
+  padding: 0 var(--space-1);
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--screen-tint) 14%, transparent);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--screen-tint) 55%, transparent);
+  color: inherit;
+}
+.filling {
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--screen-tint) 12%, transparent);
+  color: var(--ink);
+  font-weight: 650;
+}
+.bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.bankWord.bankWord {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+  font-weight: 600;
+  transition: transform var(--motion-base) ease, box-shadow var(--motion-base) ease;
+}
+.bankWord.bankWord:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px var(--screen-tint);
+}
+.bankWord[data-state="picked"] {
+  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
+  box-shadow: 0 0 0 2px var(--screen-tint);
+}
+.bankWord[data-state="right"] {
+  background: var(--state-correct-soft);
+  box-shadow: none;
+}
+.bankWord[data-state="wrong"] {
+  text-decoration: line-through;
+  color: var(--state-incorrect-ink);
+}
+.bankWord:disabled {
+  cursor: default;
+}
+/* The reason, in the correction: a quiet line under a rule, not a coloured box. */
+.feedback.feedback {
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.feedback .verdict {
+  font-size: var(--type-sm);
+}
+
+/* Words of the day (or the grammar points) as open cards in a grid. */
+.wordCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wordCard {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.wordCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.wordCardWord {
+  font-size: var(--type-3xl);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.wordCardRule {
+  font-size: var(--type-base);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.wordCardName {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.wordCardEnglish {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+/* The example set apart in its own quiet box, under the meaning. */
+.wordCardExample {
+  margin-top: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  font-size: var(--type-sm);
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+/* The correction: score and a map of every turn, beside the cards marked in place. */
+.correction {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.55fr) minmax(0, 1.45fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .correction {
+    grid-template-columns: 1fr;
+  }
+}
+.score {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.scoreLine {
+  margin: 0;
+  font-size: var(--type-xl);
+  color: var(--ink-muted);
+}
+.scoreLine b {
+  font-size: var(--type-6xl);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.map {
+  display: grid;
+  gap: var(--space-3);
+}
+.mapRound {
+  display: grid;
+  gap: var(--space-1);
+}
+.mapDots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.mapDot.mapDot {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  transition: transform var(--motion-base) ease;
+}
+.mapDot[data-state="right"] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.mapDot[data-state="wrong"] {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+.mapDot.mapDot:hover,
+.mapDot[aria-current] {
+  transform: scale(1.12);
+}
+.mapDot[aria-current] {
+  box-shadow: 0 0 0 2px var(--surface-card), 0 0 0 4px var(--ink);
+}
+
+/* The round bars are buttons: a finished or open round can be reached in one touch. */
+.rounds > li {
+  display: grid;
+}
+.round.round {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  text-align: left;
+  transition: background var(--motion-base) ease;
+}
+.round.round:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--screen-tint) 6%, transparent);
+  color: var(--ink);
+}
+.round.round:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.rounds > li[aria-current] .round {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A round's opening card and the start card. */
+.intro {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+.introTitle {
+  margin: 0;
+  font-size: var(--type-4xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.introLine {
+  margin: 0;
+  font-size: var(--type-lg);
+  line-height: 1.6;
+  color: var(--ink);
+}
+.introFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.introFacts li {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 8%, transparent);
+  font-size: var(--type-sm);
+  color: var(--ink);
+}
+.roundCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roundCard {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.introFacts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.introFacts li[data-used] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+/* The writing step, kept short: title in the card's head, the task, the words, the page, one row. */
+.writeHead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.writeTitle {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 650;
+  color: var(--ink);
+}
+.writeTask {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.writeFinish {
+  margin-left: auto;
+}
+
+/* The writing task's example: a soft page, one sentence a line, then why it works. */
+.example {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+}
+.exampleHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.exampleLines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: var(--type-lg);
+  line-height: 1.75;
+  color: var(--ink);
+}
+.exampleLines li::marker {
+  color: var(--screen-tint);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.exampleWhy {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.exampleReasons {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-sm);
+  color: var(--ink);
+}
+.exampleReasons li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.exampleReasons svg {
+  flex-shrink: 0;
+  margin-top: 0.2em;
+  color: var(--screen-tint);
+}
+
+/* The bilan: a compact score row, the points to work on as full rows, the rest as pills, then the sentences. */
+.bilanTop {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+.bilanScore {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 14rem;
+}
+.bilanText {
+  display: grid;
+  gap: var(--space-3);
+}
+.bilanPart {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.bilanPart h3 {
+  margin: 0;
+}
+.bilanRows {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bilanRow {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.bilanRowHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.bilanWord {
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  color: var(--ink);
+}
+.bilanMeaning {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.bilanMiss {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.bilanSentence {
+  margin: 0;
+  font-size: var(--type-lg);
+  line-height: 1.6;
+  color: var(--ink);
+}
+.bilanAnswers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.bilanAnswers > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+}
+.bilanAnswers > div[data-state="wrong"] {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+.bilanAnswers > div[data-state="right"] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.bilanAnswers dt {
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.bilanAnswers dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-base);
+  font-weight: 600;
+}
+.bilanKnown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bilanKnown li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.bilanKnown svg {
+  color: var(--state-correct-ink);
+}
+.bilanKnownName {
+  font-weight: 600;
+  color: var(--ink);
+}
+.bilanWriting {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.bilanPaper {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.bilanNotes {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+  gap: var(--space-3);
+}
+@media (max-width: 760px) {
+  .bilanTop,
+  .bilanWriting,
+  .bilanAnswers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.verdict[data-right="true"] {
+  color: var(--state-correct-ink);
+}
+
+/* La règle as a cheat sheet: form, uses, trap, self-check, each a short labelled part. */
+.sheet {
+  display: grid;
+  gap: var(--space-6);
+}
+.sheetPart {
+  display: grid;
+  gap: var(--space-3);
+}
+.sheetHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.formulaPiece {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-soft);
+  text-align: center;
+}
+.formulaResult {
+  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--screen-tint) 40%, transparent);
+}
+.formulaSample {
+  font-size: var(--type-xl);
+  font-weight: 650;
+  color: var(--ink);
+}
+.formulaSign {
+  font-size: var(--type-xl);
+  color: var(--ink-muted);
+}
+.uses {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.use {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+}
+.use + .use {
+  border-top: 1px solid var(--line);
+}
+.useWhen {
+  display: grid;
+  gap: var(--space-1);
+}
+.useExample {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  font-size: var(--type-lg);
+  color: var(--ink);
+}
+.trapPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.trapPair > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  font-weight: 600;
+}
+.trapPair > span[data-state="wrong"] {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+.trapPair > span[data-state="right"] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.trapPair svg {
+  flex-shrink: 0;
+}
+.checks {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.check {
+  display: grid;
+  gap: var(--space-2);
+}
+.checkSentence {
+  margin: 0;
+  font-size: var(--type-lg);
+  line-height: 1.7;
+  color: var(--ink);
+}
+.checkGap {
+  display: inline-block;
+  min-width: 5em;
+  margin-inline: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--r-sm);
+  font-weight: 650;
+}
+.checkGap[data-state="open"] {
+  box-shadow: inset 0 0 0 1px var(--screen-tint);
+  background: color-mix(in srgb, var(--screen-tint) 8%, transparent);
+}
+.checkGap[data-state="right"] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.checkGap[data-state="wrong"] {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+.reference {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.referenceText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .use,
+  .trapPair {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

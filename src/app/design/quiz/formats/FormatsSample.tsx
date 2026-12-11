@@ -56,6 +56,7 @@ export default function FormatsSample({
   entries,
   name,
   english,
+  deck = false,
 }: {
   mode: QuizMode;
   delay: number;
@@ -67,6 +68,8 @@ export default function FormatsSample({
   /** Names this choice of questions, so a saved attempt only comes back for the same ones. */
   name: string;
   english: boolean;
+  /** `&look=deck`: the activities' card look. */
+  deck?: boolean;
 }) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
@@ -131,6 +134,7 @@ export default function FormatsSample({
         adapter={adapter}
         retryable={retryable}
         label="Exemple de quiz, autres formats"
+        look={deck ? "deck" : undefined}
         skill="grammar"
         isAnswered={formatIsAnswered}
         renderQuestion={(context) => <FormatQuestionView {...context} assist={assist} englishAtStart={english} />}

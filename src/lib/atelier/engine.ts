@@ -163,17 +163,41 @@ export const scoredSteps = (atelier: Atelier, progress: AtelierProgress) => [...
 // ---------- what the page receives ----------
 
 type Answered = { correct?: number | number[]; answer?: string; why?: string };
-export type PublicMove = { kind: AtelierMove["kind"]; ask: string; options?: string[]; parts?: string[]; choices?: string[] } & Answered;
-export type PublicStep = Omit<AtelierStep, "moves" | "result"> & { result?: string; moves: PublicMove[] };
-/** No key leaves before its move is answered, and typed choices only once asked for. */
+const LETTER_HINT = /(_{2,})\s*\(\s*\p{L}{1,3}\s*(?:…|\.{2,3})\s*\)/gu;
+export type PublicMove = { kind: AtelierMove["kind"]; ask: string; options?: string[]; parts?: string[]; choices?: string[]; count?: number } & Answered;
+/**
+ * The order a turn's questions are answered in: its gap first when a question about the word,
+ * asked first, would show the word the gap is looking for (the user, 11 Dec 2026).
+ */
+export function moveOrder(step: AtelierStep): number[] {
+  const natural = step.moves.map((_, index) => index);
+  const typed = natural.filter((index) => step.moves[index].kind === "type");
+  if (!typed.length || typed.length === natural.length) return natural;
+  // Only when another question shows the gap's word: otherwise the gap would give that one away,
+  // as in La famille du mot, where the word names its nature (the user, 11 Dec 2026).
+  const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+  const shows = typed.some((index) => {
+    const move = step.moves[index];
+    if (move.kind !== "type") return false;
+    const core = fold(move.answer).replace(/^(?:(?:les|la|le|une|un|des|du)\s+|l[’'])/u, "").trim();
+    const stem = core.slice(0, Math.max(4, core.length - 2));
+    return stem.length >= 4 && step.moves.some((other) => other.kind !== "type" && [other.ask, ...(other.kind === "spot" ? other.parts : other.options)].some((text) => fold(text).includes(stem)));
+  });
+  return shows ? [...typed, ...natural.filter((index) => !typed.includes(index))] : natural;
+}
+/** `order`: the order its questions are answered in, worked out here where the keys are. */
+export type PublicStep = Omit<AtelierStep, "moves" | "result"> & { result?: string; moves: PublicMove[]; order: number[] };
+/** No key leaves before its move is answered. A gap's choices are its word bank, shown from the start: nothing is typed. */
 export function publicStep(step: AtelierStep, progress: AtelierProgress): PublicStep {
   const done = stepDone(step, progress);
   return {
     id: step.id,
     point: step.point,
     label: step.label,
-    text: step.text,
+    // A first-letter hint, « ___ (b…) », gives the word away beside its word bank (the user, 11 Dec 2026).
+    text: step.text.replace(LETTER_HINT, "$1"),
     audio: step.audio,
+    order: moveOrder(step),
     ...(done ? { result: step.result } : {}),
     moves: step.moves.map((move, index) => {
       const key = moveKey(step.id, index);
@@ -182,10 +206,13 @@ export function publicStep(step: AtelierStep, progress: AtelierProgress): Public
       const tellsNext = !done && /^\s*(?:et\s+)?pourquoi/iu.test(step.moves[index + 1]?.ask || "");
       return {
         kind: move.kind,
-        ask: move.ask,
+        // Older ateliers asked to write; a gap is now chosen from its bank.
+        ask: move.kind === "type" ? move.ask.replace(/^Écrivez (la forme qui convient|le mot qui manque)/u, "Choisissez $1") : move.ask,
         ...(move.kind === "choice" || move.kind === "multi" ? { options: move.options } : {}),
         ...(move.kind === "spot" ? { parts: move.parts } : {}),
-        ...(move.kind === "type" && (answered || progress.helped.includes(key)) ? { choices: move.choices } : {}),
+        ...(move.kind === "type" ? { choices: move.choices } : {}),
+        // How many to pick, so the answer goes as soon as that many are chosen.
+        ...(move.kind === "multi" ? { count: move.correct.length } : {}),
         ...(answered ? { why: tellsNext || /^[^.!]*\?$/u.test(move.why) ? "" : move.why, ...(move.kind === "type" ? { answer: move.answer } : { correct: move.correct }) } : {}),
       };
     }),

@@ -2,11 +2,12 @@ import { z } from "zod";
 import { NonRetryableValidationError, generateValidatedJson, parseGeneratedJson } from "@/lib/ai/validated-json";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import { atelierIssues, balanceIssues, stepIssues } from "./check";
-import { gradeMove } from "./engine";
+import { gradeMove, moveOrder } from "./engine";
+import { guessPrompt } from "./guess";
 import { atelierPrompt, atelierRepairPrompt, atelierRewritePrompt, revanchePrompt, solverPrompt, type AtelierRequest, type AtelierSize, type RevancheTarget } from "./prompt";
 import { ATELIER_ROUNDS, allSteps, atelierSchema, atelierStepSchema, type Atelier, type AtelierRound, type AtelierStep } from "./schema";
 
-export type AtelierCall = (prompt: string, phase: "writing" | "solving" | "repairing") => Promise<string>;
+export type AtelierCall = (prompt: string, phase: "writing" | "solving" | "guessing" | "repairing") => Promise<string>;
 
 const solutionSchema = z.object({
   steps: z.array(
@@ -17,6 +18,44 @@ const solutionSchema = z.object({
     }),
   ),
 });
+
+const guessSchema = z.object({
+  moves: z.array(z.object({ id: z.string(), move: z.number().int().min(0), pick: z.number().int().min(-1), clue: z.string().max(300).default("") })),
+});
+
+/**
+ * The guess test (the user, 11 Dec 2026: « i can easily do this in seconds »). A test-wise reader
+ * sees each question's options without the sentence or the question, plus what was already answered
+ * on the same card, and looks only for surface clues. If such a clue leads it to the key, the
+ * question is written again.
+ */
+export async function guessTest(steps: AtelierStep[], call: AtelierCall, order: (step: AtelierStep) => number[] = (step) => step.moves.map((_, index) => index)) {
+  const items = steps.flatMap((step) => {
+    const sequence = order(step);
+    return sequence.flatMap((index, position) => {
+      const move = step.moves[index];
+      if (move.kind !== "choice" && move.kind !== "type") return [];
+      const before = sequence.slice(0, position).flatMap((earlier) => {
+        const done = step.moves[earlier];
+        return done.kind === "type" ? [done.answer] : done.kind === "choice" ? [done.options[done.correct]] : [];
+      });
+      return [{ id: step.id, move: index, options: move.kind === "type" ? move.choices : move.options, ...(before.length ? { alreadyAnswered: before } : {}) }];
+    });
+  });
+  if (!items.length) return [];
+  const prompt = guessPrompt(items);
+  const found = await generateValidatedJson(prompt, (text) => call(text, "guessing"), (value) => guessSchema.parse(value), undefined, { maxAttempts: 2 });
+  const issues: { id: string; issue: string }[] = [];
+  for (const item of found.moves) {
+    const step = steps.find((candidate) => candidate.id === item.id);
+    const move = step?.moves[item.move];
+    if (!step || !move || item.pick < 0) continue;
+    const key = move.kind === "choice" ? move.correct : move.kind === "type" ? move.choices.findIndex((choice) => gradeMove(move, choice).right) : -1;
+    if (item.pick === key)
+      issues.push({ id: step.id, issue: `${step.id} : moves[${item.move}] se devine sans lire la question (${item.clue.trim() || "indice de surface"}) ; rends les options égales : même longueur, même forme, toutes plausibles` });
+  }
+  return issues;
+}
 
 /**
  * A second reading that never sees the key. Where it finds another answer, or two, the question is
@@ -125,6 +164,10 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       continue;
     }
     const atelier = parsed.data;
+    // The cheat sheet's self-check: never counted, so a doubtful one is dropped, not written again.
+    const checks = atelier.discover.checks || [];
+    checks.forEach((step, index) => (step.id = `c${index + 1}`));
+    for (const point of atelier.points) if (point.highlight && !point.example.includes(point.highlight)) delete point.highlight;
     for (const { id: round } of ATELIER_ROUNDS)
       atelier[round].steps.forEach((step, index) => {
         // Ids the app gives are never doubled, and a repair names them back.
@@ -134,7 +177,8 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       });
     // A typed question's wording can give the form away, so the app writes it.
     for (const step of atelier.use.steps)
-      for (const move of step.moves) if (move.kind === "type") move.ask = request.skill === "grammar" ? "Écrivez la forme qui convient." : "Écrivez le mot qui manque.";
+      for (const move of step.moves) if (move.kind === "type") move.ask = request.skill === "grammar" ? "Choisissez la forme qui convient." : "Choisissez le mot qui manque. Un mot peut revenir ; certains ne servent pas.";
+    if (request.skill === "vocabulary") shareBank(atelier);
     const checked = atelierIssues(atelier, request.size);
     for (const step of allSteps(atelier))
       if (repeats(step, request.used)) {
@@ -148,10 +192,12 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
     }
     // Only steps that are new or rewritten are read again.
     const fingerprint = (step: AtelierStep) => JSON.stringify([step.text, step.audio, step.moves.map((move) => ({ ...move, why: "", accepted: [] }))]);
-    const toSolve = allSteps(atelier).filter((step) => !checked.bad.has(step.id) && !solved.has(fingerprint(step)));
+    const toSolve = [...allSteps(atelier), ...checks].filter((step) => !checked.bad.has(step.id) && !solved.has(fingerprint(step)));
     if (toSolve.length) {
       const before = toSolve.map((step) => ({ step, print: fingerprint(step) }));
       const found = await solveBlind(toSolve, atelier.instructions, call, { options: true, typedAlso: request.skill === "vocabulary" });
+      // The guess test reads the same steps; the self-check, never counted, is left to the solver.
+      found.push(...(await guessTest(toSolve.filter((step) => !/^c\d+$/u.test(step.id)), call, moveOrder).catch(() => [])));
       for (const { step, print } of before) {
         const own = found.filter((item) => item.id === step.id).map((item) => item.issue);
         solved.set(print, own);
@@ -164,6 +210,10 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
         checked.bad.add(step.id);
         checked.issues.push(issue);
       }
+    if (checks.length)
+      atelier.discover.checks = checks.filter(
+        (step) => step.moves.length === 1 && step.moves[0].kind === "choice" && !stepIssues(step, atelier.points).length && !(solved.get(fingerprint(step)) || []).length,
+      );
     const kept = withoutSteps(atelier, checked.bad);
     const enough = (["discover", "play", "use"] as AtelierRound[]).every((id) => kept[id].steps.length >= (round >= 2 ? last[id] : round === 1 ? least[id] : request.size[id]));
     const chainBroken = CHAINED.has(request.game.board) && atelier.play.steps.some((step) => checked.bad.has(step.id));
@@ -173,9 +223,11 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       const mix = (steps: AtelierStep[]) => steps.map((step) => mixOptions(step, fixed, seed));
       return atelierSchema.parse({
         ...kept,
-        discover: { ...kept.discover, steps: mix(kept.discover.steps) },
+        discover: { ...kept.discover, steps: mix(kept.discover.steps), ...(kept.discover.checks ? { checks: mix(kept.discover.checks) } : {}) },
         play: { ...kept.play, steps: mix(kept.play.steps) },
-        use: { ...kept.use, steps: mix(kept.use.steps) },
+        // The shared bank keeps one order for every gap.
+        // Vocabulary gaps come in a mixed order, never the order of the words (the user, 11 Dec 2026).
+        use: { ...kept.use, steps: request.skill === "vocabulary" ? [...kept.use.steps].sort((a, b) => hash(`${seed}${a.id}`) - hash(`${seed}${b.id}`)) : mix(kept.use.steps) },
       });
     }
     // The accepted answers the reader added go with it.
@@ -183,6 +235,30 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
     issues = checked.issues.length ? checked.issues : balanceIssues(kept);
   }
   throw new NonRetryableValidationError(`L’activité n’a pas pu être validée : ${issues.slice(0, 4).join(" ; ")}`);
+}
+
+/**
+ * Vocabulary « De mémoire »: every gap draws from one bank, the round's answers and the writer's two or
+ * three near words, in a fixed order (DELF style). Picking from it tells nothing about any one gap.
+ */
+export function shareBank(atelier: Atelier) {
+  const answers = atelier.use.steps.flatMap((step) => step.moves.flatMap((move) => (move.kind === "type" ? [move.answer] : [])));
+  const seen = new Set<string>();
+  const bank = [...answers, ...(atelier.use.bank || [])].filter((word) => {
+    const key = word.trim().toLocaleLowerCase("fr");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // The extra words take the answers' form: an article only they carry would mark them (the user, 11 Dec 2026).
+  const ARTICLE = /^(?:(?:les|la|le|une|un|des|du)\s+|l[’'])/iu;
+  const bare = !answers.some((answer) => ARTICLE.test(answer.trim()));
+  const answerKeys = new Set(answers.map((answer) => answer.trim().toLocaleLowerCase("fr")));
+  const even = bank.map((word) => (bare && !answerKeys.has(word.trim().toLocaleLowerCase("fr")) ? word.trim().replace(ARTICLE, "") : word.trim()));
+  bank.splice(0, bank.length, ...new Set(even));
+  const sorted = [...bank].sort((a, b) => a.replace(/^(?:les?|la|l[’']|une?|des|se|s[’'])\s*/iu, "").localeCompare(b.replace(/^(?:les?|la|l[’']|une?|des|se|s[’'])\s*/iu, ""), "fr"));
+  if (sorted.length > 10) return;
+  for (const step of atelier.use.steps) for (const move of step.moves) if (move.kind === "type") move.choices = sorted;
 }
 
 /** Puts rewritten steps in their places; a new id goes at the end of its round. */

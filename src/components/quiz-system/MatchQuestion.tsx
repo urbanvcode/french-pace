@@ -10,6 +10,7 @@ import FormatStem, { French, FormatFeedback, MarkIcon } from "./FormatStem";
 import { matchMark, type MatchAnswer, type MatchGrade, type MatchQuestionData } from "./formats";
 import { SoundButton, SoundError, useSound } from "./quiz-sound";
 import type { QuizQuestionContext } from "./QuizShell";
+import { useQuizLook } from "./quiz-look";
 import s from "./FormatQuestion.module.css";
 
 type Context = QuizQuestionContext<MatchQuestionData, MatchAnswer, MatchGrade>;
@@ -24,7 +25,109 @@ const letter = (index: number) => String.fromCharCode(65 + index);
  * Put each clue with its word. Choose a clue, then choose its word; the pair is shown on both
  * cards by number and letter, so colour never carries it. Click and choose only: no dragging.
  */
-export default function MatchQuestion({ question, answer, setAnswer, locked, revealed, grade, assist = true, englishAtStart = false }: Props) {
+export default function MatchQuestion(props: Props) {
+  return useQuizLook() === "deck" ? <MatchSlots {...props} /> : <MatchCards {...props} />;
+}
+
+/**
+ * The deck look (the user, 11 Dec 2026: "i want the option to move where i associate"): each clue
+ * has a slot beside it; touching a word moves it into the open slot, touching a placed word takes
+ * it back to the bank below.
+ */
+function MatchSlots({ question, answer, setAnswer, locked, revealed, grade, assist = true, englishAtStart = false }: Props) {
+  const { lefts, rights } = question;
+  const pairs = answer ?? {};
+  const [chosen, setChosen] = useState<string | null>(null);
+  const sound = useSound();
+  const headingId = useId();
+  const free = lefts.find((left) => pairs[left] === undefined);
+  const open = locked ? undefined : chosen && lefts.includes(chosen) && pairs[chosen] === undefined ? chosen : free;
+  const placed = new Set(Object.values(pairs));
+  const paired = lefts.filter((left) => pairs[left] !== undefined).length;
+  const clue = (left: string) => (question.leftLanguage === "fr" ? matchingPromptLabel(left) : left);
+  const place = (right: string) => {
+    if (locked || !open) return;
+    setAnswer({ ...pairs, [open]: right });
+    setChosen(null);
+  };
+  const take = (left: string) => {
+    if (locked) return;
+    const next = { ...pairs };
+    delete next[left];
+    setAnswer(next);
+    setChosen(left);
+  };
+  const word = (text: string, language: string | undefined) =>
+    language === "fr" ? <French text={text} context={question.prompt.text} clickToOpen={false} /> : text;
+  return (
+    <div className={s.question} data-format="match">
+      <FormatStem prompt={question.prompt} assist={assist} englishAtStart={englishAtStart} headingId={headingId} splitSentence={false} />
+      <div className={s.progressNote} aria-live="polite">
+        {locked ? "Vos associations" : "Touchez un mot : il se place à côté de l’indice ouvert. Touchez-le à nouveau pour le reprendre."} · {paired} sur {lefts.length}
+      </div>
+      <div className={s.pairs} role="group" aria-label="Les associations">
+        {lefts.map((left, index) => {
+          const right = pairs[left];
+          const mark = revealed ? matchMark(left, answer, grade?.pairs) : "none";
+          const expected = mark === "wrong" ? grade?.pairs?.find((pair) => pair.left === left)?.right : undefined;
+          return (
+            <div key={left} className={s.pairRow} data-open={open === left || undefined} data-clue={index + 1}>
+              <span className={s.pairClue}>
+                <SurfaceButton
+                  className={s.pairWord}
+                  aria-pressed={open === left}
+                  aria-disabled={locked || undefined}
+                  onClick={() => (right === undefined ? !locked && setChosen(left) : take(left))}
+                >
+                  <span lang={question.leftLanguage}>{word(clue(left), question.leftLanguage)}</span>
+                </SurfaceButton>
+                {question.leftLanguage === "fr" && assist && <SoundButton sound={sound} id={`left-${index}`} text={clue(left)} name={`l’indice ${index + 1}`} />}
+              </span>
+              {right === undefined ? (
+                <span className={s.slot}>{open === left ? "Son mot…" : ""}</span>
+              ) : (
+                <SurfaceButton
+                  className={`${s.placed} motion-settle`}
+                  data-state={mark}
+                  aria-disabled={locked || undefined}
+                  aria-label={locked ? `${clue(left)} : ${right}` : `Retirer ${right}`}
+                  onClick={() => take(left)}
+                >
+                  {mark !== "none" && <MarkIcon mark={mark} />}
+                  <span lang={question.rightLanguage}>{word(right, question.rightLanguage)}</span>
+                </SurfaceButton>
+              )}
+              {expected && (
+                <span className={`${s.note} ${s.pairNote} motion-fade-in`} data-clue-expected>
+                  Bonne association : {expected}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {!locked && placed.size < rights.length && (
+        <div className={s.pairBank} role="group" aria-label="Les mots à placer">
+          {rights.map((right) =>
+            placed.has(right) ? null : (
+              <SurfaceButton
+                key={right}
+                className={`${s.bankChip} motion-fade-in`}
+                aria-disabled={!open || undefined}
+                onClick={(event) => event.currentTarget.contains(event.target as Node) && place(right)}
+              >
+                <span lang={question.rightLanguage}>{word(right, question.rightLanguage)}</span>
+              </SurfaceButton>
+            ),
+          )}
+        </div>
+      )}
+      <SoundError sound={sound} className={s.soundError} />
+    </div>
+  );
+}
+
+function MatchCards({ question, answer, setAnswer, locked, revealed, grade, assist = true, englishAtStart = false }: Props) {
   const { lefts, rights } = question;
   const pairs = answer ?? {};
   const [chosen, setChosen] = useState<string | null>(null);

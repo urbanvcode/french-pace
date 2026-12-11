@@ -876,6 +876,19 @@ export default function ScheduledActivities({
             void refreshHistory().catch((cause) => setError((cause as Error).message));
           }}
           onNew={detail?.task && ready && !busy ? () => void generateAttempt(true) : undefined}
+          reference={
+            resources && (a.skill === "grammar" || a.skill === "vocabulary")
+              ? {
+                  kind: a.skill === "grammar" ? "lesson" : "series",
+                  title: (resources.selected || resources.candidates[0])?.title,
+                  onOpen: () => {
+                    const pick = resources.selected || resources.candidates[0];
+                    if (pick) void openResource(pick.id);
+                    else router.push(resources.createHref);
+                  },
+                }
+              : undefined
+          }
         />
       )}
       {exercise?.format === "speaking" && attempt && <SpeakingActivityPlayer key={attempt.id} attempt={attempt} exercise={exercise} onUpdate={install} />}
@@ -902,8 +915,12 @@ export default function ScheduledActivities({
           }}>Passer les questions à rédiger en QCM</ControlButton>
         </div>
       )}
-      {exercise?.format === "reading" && !showQuizResults && (
-        <div className={s.card}>
+      {exercise?.format === "reading" && (
+        // The text open on the left like a page, the question card beside it (11 Dec 2026). The quiz
+        // keeps its place when the results open: moving it remounted it, which closed the results,
+        // which moved it back, a loop that flickered (the user, 11 Dec 2026).
+        <div className={s.readingDesk} data-results={showQuizResults || undefined}>
+        {!showQuizResults && <div className={`${s.card} ${s.readingPaper}`}>
           <span className={t.label}>{exercise.passages.length === 1 ? "Votre texte" : "Vos textes"} · lisez avant de répondre</span>
           <div className={s.readingPassages} style={exercise.passages.length === 1 ? { gridTemplateColumns: "minmax(0, 1fr)" } : undefined}>
             {exercise.passages.map((passage, index) => (
@@ -948,6 +965,8 @@ export default function ScheduledActivities({
               </article>
             ))}
           </div>
+        </div>}
+        <div className={s.readingQuestions}>{quizNode}</div>
         </div>
       )}
       {dayDocument && !showQuizResults && (
@@ -993,7 +1012,7 @@ export default function ScheduledActivities({
           words={a.brief?.targets.words || a.focusItems || []}
         />
       )}
-      {exercise?.format !== "listening" && quizNode}
+      {exercise?.format !== "listening" && exercise?.format !== "reading" && quizNode}
     </section>
   );
 }

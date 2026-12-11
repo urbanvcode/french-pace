@@ -141,3 +141,69 @@
   border-color: transparent !important;
   color: var(--state-incorrect-ink) !important;
 }
+
+/*
+ * The card look (11 Dec 2026, the activities redesign): no box, a number on a soft circle of the
+ * screen's tint, the text. Picked: a soft tint. Marked: right on soft green, wrong struck through.
+ * The repeated class outranks the legacy dark rules above.
+ */
+.plain.plain {
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+}
+.plain.plain:hover:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  transform: none;
+}
+.plain .key {
+  background: color-mix(in srgb, var(--screen-tint) 12%, transparent);
+  color: var(--screen-tint);
+}
+.plain.plain[data-state="picked"] {
+  background: color-mix(in srgb, var(--screen-tint) 9%, transparent);
+  box-shadow: none;
+}
+.plain[data-state="picked"] .key {
+  background: var(--screen-tint);
+  color: var(--surface-card);
+}
+.plain.plain[data-state="right"] {
+  background: var(--state-correct-soft);
+  color: var(--ink);
+}
+.plain[data-state="right"] .key {
+  background: var(--state-correct-ink);
+  color: var(--surface-card);
+}
+.plain.plain[data-state="wrong"] {
+  background: transparent;
+  color: var(--ink);
+}
+.plain[data-state="wrong"] .text {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--state-incorrect) 70%, transparent);
+}
+.plain[data-state="wrong"] .key {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+.plain.plain[data-dim] {
+  color: var(--ink-faint);
+}
+:global(html[data-theme="dark"]) .plain.plain.plain.plain.plain.plain {
+  border-color: transparent !important;
+  background-color: transparent !important;
+}
+:global(html[data-theme="dark"]) .plain.plain.plain.plain.plain.plain[data-state="picked"] {
+  background-color: color-mix(in srgb, var(--screen-tint) 14%, transparent) !important;
+}
+:global(html[data-theme="dark"]) .plain.plain.plain.plain.plain.plain[data-state="right"] {
+  background-color: var(--state-correct-soft) !important;
+}
+:global(html[data-theme="dark"]) .plain.plain.plain.plain.plain.plain:hover:not(:disabled, [aria-disabled="true"]) {
+  background-color: color-mix(in srgb, var(--ink) 8%, transparent) !important;
+}

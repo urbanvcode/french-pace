@@ -2,6 +2,56 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.9+6 — 2026-12-11 (in development)
+
+- In Traduire l’idée and Dire mieux, the three sentences all use the word of the day, and only one uses it right: the gap answered first no longer points to the sentence that contains its word.
+- A card answers its gap first only when the other question would show the gap's word. In La famille du mot, the question about what the sentence needs comes first again.
+- New workshops and activity quizzes pass a guess test while they are made: a reader sees only the options, without the question or the text, and any question it can answer from a surface clue (a single longer option, the word just answered, an odd form) is written again.
+- De mémoire can no longer be answered by elimination: a word comes back in a second gap, the gaps come in a mixed order, the bank says « Un mot peut revenir ; certains ne servent pas », and the extra words take the same form as the answers, so no article marks them out.
+- A word of the day with « une » is tinted whole again: « une borne » no longer lights up « e borne ».
+- In light mode, the icon circles of the page switches (Activités du jour, Révision and the round icons beside them) are white with a hairline instead of grey.
+- In a workshop, the trap note and the lesson or series row are white cards with a hairline and a small coloured icon, instead of grey boxes.
+- A finished reading activity no longer flickers: the results stay in place, and the text steps aside so they take the whole width.
+- La règle of a grammar workshop is a cheat sheet: how the form is built, piece by piece; one short row per use with its example and the form coloured; the trap as a wrong and a right sentence; then « Vérifiez-vous », one quick gap per use, marked at once and never counted. Workshops made before this show each use's rule in that place.
+- A workshop's first card and La règle link to the full lesson (grammar) or word series (vocabulary) on the same topic, or offer to create it when there is none yet.
+- New vocabulary workshops share one word bank across all De mémoire gaps, as in the DELF: every answer of the round plus two or three close real words, so the bank no longer narrows each gap to two.
+- New workshops are harder to answer by elimination: De mémoire gaps and word meanings always offer three or four options; meanings are close ones from the same field, never the definition copied or the longest; grammar options stay in the sentence's time (no imperfect among future forms); and the brackets hold only the infinitive, without « déjà ».
+
+## 2.0.9+5 — 2026-12-11 (in development)
+
+- Workshop questions are cards on a small deck: the word of the day leads in large black type with its sound, the sentence tints it, and the options are plain rows instead of boxes. Going on, the next card rises from the deck; going back, the last one is laid back on top.
+- Workshops mark each answer at once again, as their questions are built for it. Touching an option is the answer: there is no « Valider » left. A question with several answers says how many to pick and goes once you have.
+- In De mémoire, each gap now has a small bank of words to touch, and the chosen word drops into the sentence. Nothing is typed, and the first-letter hint « (b…) » is gone.
+- A turn with a gap and a question about the same word asks the gap first, and the word's name stays hidden until then, so it no longer gives the answer away.
+- « Vos mots du jour » are cards: the word, its sound, the English small underneath, the meaning, and the example in its own soft box.
+- The round bars at the top are buttons: touch one to go to that round once the rounds before it are done. Two shorter checkpoints follow, Revoir and Écrire.
+- The start card and the round openings are cards with the round's mark, a large title and short facts, instead of a plain paragraph.
+- « Revoir le paquet » replaces the old review: the score, a map of every turn (touch a dot to open it), « Les erreurs | Tout », and one set of arrows on the card itself, « Erreur 1 sur 2 ».
+- The writing step uses the app's writing page, with the accent keys and word suggestions, on a wide card; your words of the day are ticked as you use them.
+- Associer in activity quizzes: touching a word moves it into the slot beside its clue, the words left wait in a bank below, and touching a placed word takes it back.
+- Activity quizzes take the same card look: plain answer rows, soft rows to order and classify, word tiles in the screen's colour.
+- Reading activities show the text open on the left like a page, scrolling on its own, with the question card beside it. On a narrow screen they stack.
+- Activity quiz results end with « Revoir le paquet »: a dot per question beside one card at a time, marked in place, with « Les erreurs | Tout » and arrows on the card.
+- The writing step has « Voir un exemple »: the example in full, one sentence a line with the words of the day in colour, then why it works. « Masquer l’exemple » folds it away.
+- A workshop's bilan is redesigned: a compact score row, the points to work on as full rows with your answer and the right one side by side, the others as small pills, and your sentences beside their corrected version on white cards.
+- From the bilan, « Revoir le paquet » goes back into the finished workshop: every round, the review and your sentences can be looked at again, read-only, and « Retour au bilan » comes back.
+
+## 2.0.9+4 — 2026-12-11 (in development)
+
+- Workshops are now corrected at the end, like the other activities: « Valider » saves each answer without saying whether it is right, and after the last question « La correction » shows every question, round by round, with your answer, the right one and why. Then comes the writing task.
+- While you answer, the game boards no longer show what earlier answers built, and « Vos mots du jour » no longer marks the words you already knew, so nothing gives the correction away.
+- La Revanche keeps marking each answer at once.
+
+## 2.0.9+3 — 2026-12-11 (in development)
+
+- In a workshop, clicking an option now only selects it, so you can change your mind. Number keys select and Entrée confirms. The same goes for placing a plan in the film and finding the mistake.
+
+## 2.0.9+2 — 2026-12-11 (in development)
+
+- A workshop's start card now lists its three rounds one under the other, each with its name and what you do, instead of one long « D’abord… Ensuite… » sentence.
+- Hover works on every French word in a workshop: the start card, the vocabulary sentences and answers before you reply, the word tiles and the film's plans.
+- Previous and next arrows sit beside « 1 sur 6 » to move between questions. Next only opens once the question is answered, so nothing is skipped.
+
 ## 2.0.9+1 — 2026-12-11 (in development)
 
 - A grammar or vocabulary workshop no longer fails because a question has a second right answer. When the second reader finds one, that option is taken out, or in vocabulary the other word that fits is accepted too. Only a question that can't be mended this way is rewritten or left out.

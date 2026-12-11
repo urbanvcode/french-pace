@@ -279,6 +279,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
   walk("src");
   // Add a file here only when it shows a right answer.
   assert.deepEqual(readers.sort(), [
+    // The activities redesign sample: right answers in its correction (11 Dec 2026).
+    "src/app/design/atelier/page.module.css",
     // The Défi du jour's right choice, in its sample and in Ma série (8 Dec 2026).
     "src/app/design/streak/serie/page.module.css",
     "src/components/answer-analysis/AnswerAnalysis.module.css",

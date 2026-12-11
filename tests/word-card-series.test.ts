@@ -105,6 +105,7 @@ function fakeProvider(replies: Partial<Record<Kind, Reply>>, coreMs = 30, coreTo
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       const kind = kindOf(request.prompt);
       calls.push({ kind, request });
       counts[kind] = (counts[kind] ?? 0) + 1;
@@ -406,6 +407,7 @@ test("asking again for the same unfinished series carries on with it", async (t)
   const provider: GenerationProvider = {
     ...fake.provider,
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       await held;
       return fake.provider.complete(request);
     },
@@ -551,6 +553,7 @@ test("Pause on an update reaches the job", async (t) => {
   const provider: GenerationProvider = {
     ...fake.provider,
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       await held;
       return fake.provider.complete(request);
     },

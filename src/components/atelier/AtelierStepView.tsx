@@ -1,21 +1,72 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import { French } from "@/components/quiz-system/ChoiceQuestion";
 import AnswerRow from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import TextField from "@/components/ui/TextField";
-import { ConfirmIcon, ContinueIcon, CorrectIcon, HintIcon, WrongIcon, iconSize } from "@/components/ui/icons";
+import { ConfirmIcon, ContinueIcon, CorrectIcon, WrongIcon, iconSize } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
 import { moveKey, type AtelierProgress, type PublicMove, type PublicStep } from "@/lib/atelier/engine";
 import type { GameBoard } from "@/lib/atelier/games";
 import s from "./Atelier.module.css";
+import { findWord } from "@/lib/atelier/find-word";
+
+export { findWord };
 
 export type PlayInput = { key: string; answer?: string; help?: boolean };
-const ACCENTS = ["é", "è", "ê", "à", "ç", "ù", "î", "ô"];
 const BLANK = /_{2,}/u;
+
+
+/** The sentence with the word it is about softly tinted. Every word keeps its hover. */
+export function WordInSentence({ sentence, word }: { sentence: string; word?: string }) {
+  const span = word ? findWord(sentence, word) : null;
+  if (!span) return <French text={sentence} />;
+  return (
+    <>
+      {span[0] > 0 && <French text={sentence.slice(0, span[0])} context={sentence} />}
+      <mark className={s.wordMark}>
+        <French text={sentence.slice(span[0], span[1])} context={sentence} />
+      </mark>
+      <French text={sentence.slice(span[1])} context={sentence} />
+    </>
+  );
+}
+
+/** A text with every one of the given words softly tinted where it appears. */
+export function WordsInText({ text, words }: { text: string; words: string[] }) {
+  const spans = words
+    .map((word) => findWord(text, word))
+    .filter((span): span is [number, number] => !!span)
+    .sort((a, b) => a[0] - b[0])
+    .filter((span, index, all) => index === 0 || span[0] >= all[index - 1][1]);
+  const parts: ReactNode[] = [];
+  let from = 0;
+  spans.forEach(([start, end]) => {
+    if (start > from) parts.push(<French key={`t${start}`} text={text.slice(from, start)} context={text} />);
+    parts.push(
+      <mark key={`m${start}`} className={s.wordMark}>
+        <French text={text.slice(start, end)} context={text} />
+      </mark>,
+    );
+    from = end;
+  });
+  if (from < text.length) parts.push(<French key="end" text={text.slice(from)} context={text} />);
+  return <>{parts}</>;
+}
+
+/** The sentence with the word picked for its gap, before it is confirmed. */
+function Pending({ text, word }: { text: string; word: string }) {
+  const [before, after = ""] = text.split(BLANK);
+  return (
+    <>
+      <French text={before} />
+      <mark className={`${s.filling} motion-settle`}>{word}</mark>
+      <French text={after} />
+    </>
+  );
+}
 
 /** The sentence with its gap filled, and what was added in evidence. */
 function Filled({ text, result }: { text: string; result: string }) {
@@ -36,7 +87,8 @@ function Filled({ text, result }: { text: string; result: string }) {
 
 /**
  * One turn of a game: what there is to read, then its one or two questions, one after the other.
- * An answer is marked at once, and says why. The first answer counts.
+ * An answer is saved when it is confirmed; it is marked, with its reason, only where `reveal` is on:
+ * while the learner plays, nothing tells right from wrong until the correction at the end.
  */
 export default function AtelierStepView({
   step,
@@ -45,6 +97,9 @@ export default function AtelierStepView({
   before = [],
   plainWords = false,
   continueLabel = "Continuer",
+  reveal = false,
+  showContinue = true,
+  hero,
   onPlay,
   onContinue,
 }: {
@@ -56,29 +111,48 @@ export default function AtelierStepView({
   /** No word help while the question is about the words themselves. */
   plainWords?: boolean;
   continueLabel?: string;
+  /** Show right and wrong, the reasons and what each turn built: the correction. */
+  reveal?: boolean;
+  showContinue?: boolean;
+  /** A word of the day that leads the card, large, and is tinted in its sentence. */
+  hero?: string;
   onPlay: (input: PlayInput) => Promise<void>;
   onContinue: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The pick being sent, shown at once while the answer comes back.
+  const [draft, setDraft] = useState<Record<string, string>>({});
   // Opened on an answered turn: nothing moves, nothing takes the focus.
   const [opened] = useState(() => Object.keys(progress.answers).length);
   const moving = Object.keys(progress.answers).length > opened;
   const given = (index: number) => progress.answers[moveKey(step.id, index)];
-  const current = step.moves.findIndex((_, index) => !given(index));
+  // A gap is answered first: a question about the word would show it (moveOrder).
+  const order = step.order ?? step.moves.map((_, index) => index);
+  const current = order.find((index) => !given(index)) ?? -1;
   const done = current < 0;
   const next = useRef<HTMLDivElement>(null);
+  const [doneAtOpen] = useState(() => step.moves.every((_, index) => progress.answers[moveKey(step.id, index)]));
   const send = async (input: PlayInput) => {
     if (busy) return;
     setBusy(true);
     setError("");
+    const last = !input.help && step.moves.every((_, index) => moveKey(step.id, index) === input.key || given(index));
     try {
       await onPlay(input);
+      // Unmarked, the turn moves on as soon as its last answer is saved.
+      if (!reveal && last) onContinue();
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
       setBusy(false);
     }
+  };
+  // A pick is the answer: it goes at once, no « Valider » (the user, 11 Dec 2026).
+  const select = (key: string, value: string) => {
+    if (busy || progress.answers[key]) return;
+    setDraft((all) => ({ ...all, [key]: value }));
+    void send({ key, answer: value });
   };
   useEffect(() => {
     if (!moving) return;
@@ -87,35 +161,46 @@ export default function AtelierStepView({
   }, [done, current, moving]);
 
   const laneBoard = board === "film" || board === "witnesses";
-  const shown = step.moves.slice(0, done ? undefined : current + 1);
+  const typeIndex = step.moves.findIndex((move) => move.kind === "type");
+  const typeKey = typeIndex >= 0 ? moveKey(step.id, typeIndex) : "";
+  const shown = done ? order : order.slice(0, order.indexOf(current) + 1);
   return (
     <div className={s.step} data-atelier-step={step.id}>
-      <Scene step={step} board={board} before={before} done={done} plainWords={plainWords && !done} />
-      {shown.map((move, index) => {
+      {hero && (
+        <div className={s.hero}>
+          <span className={s.heroWord}>
+            <French text={hero} />
+          </span>
+          <PracticeAudioButton text={hero} label="Écouter" accessibleLabel={`Écouter ${hero}`} />
+        </div>
+      )}
+      <Scene step={step} board={board} before={reveal ? before : []} done={reveal && done} plainWords={plainWords && !done} hero={hero} pending={typeIndex >= 0 && !given(typeIndex) ? draft[typeKey] : undefined} />
+      {shown.map((index) => {
+        const move = step.moves[index];
         const key = moveKey(step.id, index);
         const answer = given(index);
+        const choice = answer ? undefined : draft[key];
         return (
           <section key={key} className={`${s.move} ${moving && index ? "motion-enter" : ""}`} aria-label={`Question ${index + 1}`}>
             <h3 className={s.ask}>
-              <French text={move.ask} />
+              <French text={hero && /^que veut dire .+ ici\s*\?$/iu.test(move.ask.trim()) ? "Ici, ce mot veut dire…" : move.ask} />
             </h3>
             {laneBoard && index === 0 && move.options ? (
-              <Lanes move={move} before={before} step={step} board={board} answer={answer?.answer} disabled={busy} onPick={(value) => void send({ key, answer: value })} />
+              <Lanes move={move} before={reveal ? before : []} step={step} board={board} reveal={reveal} answer={answer?.answer} selected={choice} disabled={busy} onPick={(value) => select(key, value)} />
             ) : move.kind === "choice" ? (
-              <Choices list={move.options!} correct={move.correct as number | undefined} picked={answer?.answer} moving={moving} plainWords={plainWords} active={index === current} disabled={busy} label={move.ask} onPick={(value) => void send({ key, answer: String(value) })} />
+              <Choices list={move.options!} correct={reveal ? (move.correct as number | undefined) : undefined} reveal={reveal} picked={answer?.answer} selected={choice} moving={moving} plainWords={plainWords} active={index === current} disabled={busy} label={move.ask} onPick={(value) => select(key, String(value))} />
             ) : move.kind === "multi" ? (
-              <Several move={move} answer={answer?.answer} disabled={busy} onSend={(value) => void send({ key, answer: value })} />
+              <Several move={move} reveal={reveal} answer={answer?.answer} disabled={busy} onSend={(value) => void send({ key, answer: value })} />
             ) : move.kind === "spot" ? (
-              <Spot move={move} answer={answer?.answer} disabled={busy} onPick={(value) => void send({ key, answer: String(value) })} />
+              <Spot move={move} reveal={reveal} answer={answer?.answer} selected={choice} disabled={busy} onPick={(value) => select(key, String(value))} />
             ) : (
-              <Typed move={move} answer={answer?.answer} right={answer?.right} disabled={busy} onHelp={() => void send({ key, help: true })} onSend={(value) => void send({ key, answer: value })} />
+              <WordBank move={move} answer={answer?.answer} right={reveal ? answer?.right : undefined} reveal={reveal} selected={choice} disabled={busy} onPick={(value) => select(key, value)} />
             )}
-            {answer && (
+            {answer && reveal && (
               <div className={`${s.feedback} ${moving ? "motion-fade-in" : ""}`} data-right={answer.right} role="status">
                 <span className={s.verdict}>
                   {answer.right ? <CorrectIcon size={iconSize.md} aria-hidden="true" /> : <WrongIcon size={iconSize.md} aria-hidden="true" />}
-                  {answer.right ? (answer.helped ? "Juste, avec les choix" : answer.accents ? "Juste, attention aux accents" : "Oui") : "Pas cette fois"}
-                  {move.kind === "type" && (!answer.right || answer.accents) && <span className={s.key}>{move.answer}</span>}
+                  {answer.right ? (answer.helped ? "Juste, avec les choix" : "Juste") : "À revoir"}
                 </span>
                 {move.why && (
                   <p className={t.body}>
@@ -128,7 +213,7 @@ export default function AtelierStepView({
         );
       })}
       {/* A new sentence the turn led to; a filled gap is already shown in its own. */}
-      {done && step.result && step.result !== step.text && !BLANK.test(step.text) && !step.audio && board !== "message" && step.moves.every((move) => !move.options?.includes(step.result!)) && (
+      {reveal && done && step.result && step.result !== step.text && !BLANK.test(step.text) && !step.audio && board !== "message" && step.moves.every((move) => !move.options?.includes(step.result!)) && (
         <p className={`${s.result} motion-fade-in`}>
           <span className={t.label}>À retenir</span> <French text={step.result} />
         </p>
@@ -139,7 +224,7 @@ export default function AtelierStepView({
         </p>
       )}
       <div ref={next} className={s.next}>
-        {done && (
+        {done && showContinue && (reveal || doneAtOpen) && (
           <ControlButton variant="primary" size="comfortable" icon={<ContinueIcon size={iconSize.md} aria-hidden="true" />} onClick={onContinue}>
             {continueLabel}
           </ControlButton>
@@ -150,13 +235,13 @@ export default function AtelierStepView({
 }
 
 /** What the turn is about, drawn as the game's own board. */
-function Scene({ step, board, before, done, plainWords }: { step: PublicStep; board: GameBoard; before: PublicStep[]; done: boolean; plainWords: boolean }) {
-  const read = (text: string): ReactNode => (plainWords ? text : <French text={text} />);
+function Scene({ step, board, before, done, plainWords, hero, pending }: { step: PublicStep; board: GameBoard; before: PublicStep[]; done: boolean; plainWords: boolean; hero?: string; pending?: string }) {
+  const read = (text: string): ReactNode => (plainWords ? text : hero ? <WordInSentence sentence={text} word={hero} /> : <French text={text} />);
   const lines = step.text.split("\n").filter((line) => line.trim());
   const history = before.filter((item) => item.result);
   // The finished sentence is the same one only when the gap was in it.
   const fills = BLANK.test(step.text);
-  const sentence = done && fills ? <Filled text={step.text} result={step.result!} /> : read(step.text);
+  const sentence = done && fills ? <Filled text={step.text} result={step.result!} /> : pending && fills ? <Pending text={step.text} word={pending} /> : read(step.text);
   if (step.audio)
     return (
       <div className={s.card}>
@@ -213,7 +298,8 @@ function Scene({ step, board, before, done, plainWords }: { step: PublicStep; bo
         </details>
       )}
       <div className={s.card}>
-        {step.label && <span className={t.label}>{step.label}</span>}
+        {/* The point's name is the word a gap looks for: it waits until the gap is answered. */}
+        {step.label && !step.moves.some((move) => move.kind === "type" && move.answer === undefined) && <span className={t.label}>{step.label}</span>}
         {step.text && <p className={s.sentence}>{sentence}</p>}
       </div>
     </>
@@ -221,22 +307,22 @@ function Scene({ step, board, before, done, plainWords }: { step: PublicStep; bo
 }
 
 /** The film's lanes, or the two witnesses: each keeps what was placed in it. */
-function Lanes({ move, before, step, board, answer, disabled, onPick }: { move: PublicMove; before: PublicStep[]; step: PublicStep; board: GameBoard; answer?: string; disabled: boolean; onPick: (value: string) => void }) {
+function Lanes({ move, before, step, board, reveal, answer, selected, disabled, onPick }: { move: PublicMove; before: PublicStep[]; step: PublicStep; board: GameBoard; reveal: boolean; answer?: string; selected?: string; disabled: boolean; onPick: (value: string) => void }) {
   const placed = (lane: string) =>
-    [...before, ...(answer === undefined ? [] : [step])].filter((item) => {
+    [...before, ...(answer === undefined || !reveal ? [] : [step])].filter((item) => {
       const first = item.moves[0];
       return typeof first.correct === "number" && first.options?.[first.correct] === lane;
     });
   return (
     <div className={s.lanes} role="group" aria-label={move.ask}>
       {move.options!.map((lane, index) => {
-        const state = answer === undefined ? "idle" : index === move.correct ? "right" : String(index) === answer ? "wrong" : "idle";
+        const state = answer === undefined || !reveal ? "idle" : index === move.correct ? "right" : String(index) === answer ? "wrong" : "idle";
         return (
-          <SurfaceButton key={lane} className={s.lane} data-state={state} aria-pressed={String(index) === answer} disabled={disabled || answer !== undefined} onClick={() => onPick(String(index))}>
+          <SurfaceButton key={lane} className={s.lane} data-state={state} aria-pressed={String(index) === (answer ?? selected)} disabled={disabled || answer !== undefined} onClick={() => onPick(String(index))}>
             <span className={s.laneName}>{lane}</span>
             {placed(lane).map((item) => (
               <span key={item.id} className={`${s.plan} ${item.id === step.id ? "motion-settle" : ""}`}>
-                {board === "film" && item.result ? item.result : item.text.replace(BLANK, "…")}
+                <French text={board === "film" && item.result ? item.result : item.text.replace(BLANK, "…")} inRow />
               </span>
             ))}
           </SurfaceButton>
@@ -246,7 +332,7 @@ function Lanes({ move, before, step, board, answer, disabled, onPick }: { move: 
   );
 }
 
-function Choices({ list, correct, picked, moving, plainWords, active, disabled, label, onPick }: { list: string[]; correct?: number; picked?: string; moving: boolean; plainWords: boolean; active: boolean; disabled: boolean; label: string; onPick: (index: number) => void }) {
+function Choices({ list, correct, reveal, picked, selected, moving, plainWords, active, disabled, label, onPick }: { list: string[]; correct?: number; reveal: boolean; picked?: string; selected?: string; moving: boolean; plainWords: boolean; active: boolean; disabled: boolean; label: string; onPick: (index: number) => void }) {
   const answered = picked !== undefined;
   const pick = useRef(onPick);
   useEffect(() => {
@@ -267,13 +353,16 @@ function Choices({ list, correct, picked, moving, plainWords, active, disabled, 
   return (
     <div className={s.choices} role="radiogroup" aria-label={label}>
       {list.map((option, index) => {
-        const mine = String(index) === picked;
+        const mine = String(index) === (answered ? picked : selected);
         return (
           <AnswerRow
             key={index}
+            plain
+            dim={reveal && answered && index !== correct && !mine}
+            note={reveal && answered && mine ? "Votre réponse" : undefined}
             number={index + 1}
-            state={!answered ? "idle" : index === correct ? "right" : mine ? "wrong" : "idle"}
-            settle={mine && index === correct}
+            state={!answered || !reveal ? (mine ? "picked" : "idle") : index === correct ? "right" : mine ? "wrong" : "idle"}
+            settle={reveal && answered && mine && index === correct}
             checked={mine}
             moving={moving}
             disabled={disabled || answered}
@@ -290,8 +379,14 @@ function Choices({ list, correct, picked, moving, plainWords, active, disabled, 
   );
 }
 
-function Several({ move, answer, disabled, onSend }: { move: PublicMove; answer?: string; disabled: boolean; onSend: (value: string) => void }) {
+function Several({ move, reveal, answer, disabled, onSend }: { move: PublicMove; reveal: boolean; answer?: string; disabled: boolean; onSend: (value: string) => void }) {
   const [picked, setPicked] = useState<number[]>([]);
+  // The answer goes as soon as the number asked for is chosen.
+  const toggle = (index: number) => {
+    const next = picked.includes(index) ? picked.filter((item) => item !== index) : [...picked, index];
+    setPicked(next);
+    if (move.count && next.length === move.count) onSend([...next].sort().join(","));
+  };
   const chosen = answer === undefined ? picked : answer.split(",").map(Number);
   const right = (move.correct as number[] | undefined) || [];
   return (
@@ -299,7 +394,7 @@ function Several({ move, answer, disabled, onSend }: { move: PublicMove; answer?
       <div className={s.words} role="group" aria-label={move.ask}>
         {move.options!.map((option, index) => {
           const on = chosen.includes(index);
-          const state = answer === undefined ? "idle" : right.includes(index) ? "right" : on ? "wrong" : "idle";
+          const state = answer === undefined || !reveal ? "idle" : right.includes(index) ? "right" : on ? "wrong" : "idle";
           return (
             <SurfaceButton
               key={option}
@@ -307,37 +402,45 @@ function Several({ move, answer, disabled, onSend }: { move: PublicMove; answer?
               aria-pressed={on}
               data-state={state}
               disabled={disabled || answer !== undefined}
-              onClick={() => setPicked(on ? picked.filter((item) => item !== index) : [...picked, index])}
+              onClick={(event) => {
+                // A word's popup is drawn elsewhere on the page, but its clicks still reach here.
+                if (event.currentTarget.contains(event.target as Node)) toggle(index);
+              }}
             >
               {state === "right" && <CorrectIcon size={iconSize.sm} aria-label="À garder" />}
               {state === "wrong" && <WrongIcon size={iconSize.sm} aria-label="À écarter" />}
-              {option}
+              <French text={option} inRow />
               {state === "right" && !on && <span className={t.meta}>oublié</span>}
             </SurfaceButton>
           );
         })}
       </div>
-      {answer === undefined && (
-        <div className={s.actions}>
-          <ControlButton variant="primary" size="row" icon={<ConfirmIcon size={iconSize.md} aria-hidden="true" />} disabled={disabled || !picked.length} onClick={() => onSend([...picked].sort().join(","))}>
-            Vérifier
-          </ControlButton>
-          <span className={t.meta}>Plusieurs réponses sont possibles.</span>
-        </div>
-      )}
+      {answer === undefined &&
+        (move.count ? (
+          <span className={t.meta}>
+            Choisissez-en {move.count}. · {picked.length} sur {move.count}
+          </span>
+        ) : (
+          <div className={s.actions}>
+            <ControlButton variant="primary" size="row" icon={<ConfirmIcon size={iconSize.md} aria-hidden="true" />} disabled={disabled || !picked.length} onClick={() => onSend([...picked].sort().join(","))}>
+              Valider
+            </ControlButton>
+            <span className={t.meta}>Plusieurs réponses sont possibles.</span>
+          </div>
+        ))}
     </>
   );
 }
 
-function Spot({ move, answer, disabled, onPick }: { move: PublicMove; answer?: string; disabled: boolean; onPick: (index: number) => void }) {
+function Spot({ move, reveal, answer, selected, disabled, onPick }: { move: PublicMove; reveal: boolean; answer?: string; selected?: string; disabled: boolean; onPick: (index: number) => void }) {
   return (
     <div className={s.spot} role="group" aria-label={move.ask}>
       {move.parts!.map((part, index) => (
         <SurfaceButton
           key={index}
           className={s.part}
-          data-state={answer === undefined ? "idle" : index === move.correct ? "found" : String(index) === answer ? "wrong" : "idle"}
-          aria-pressed={String(index) === answer}
+          data-state={answer === undefined || !reveal ? "idle" : index === move.correct ? "found" : String(index) === answer ? "wrong" : "idle"}
+          aria-pressed={String(index) === (answer ?? selected)}
           disabled={disabled || answer !== undefined}
           onClick={() => onPick(index)}
         >
@@ -348,68 +451,22 @@ function Spot({ move, answer, disabled, onPick }: { move: PublicMove; answer?: s
   );
 }
 
-function Typed({ move, answer, right, disabled, onHelp, onSend }: { move: PublicMove; answer?: string; right?: boolean; disabled: boolean; onHelp: () => void; onSend: (value: string) => void }) {
-  const [value, setValue] = useState("");
-  const form = useRef<HTMLFormElement>(null);
-  const hintId = useId();
-  const field = () => form.current?.querySelector("input");
-  useEffect(() => {
-    if (answer === undefined) form.current?.querySelector("input")?.focus({ preventScroll: true });
-    // Only as the question opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  if (answer !== undefined)
-    return (
-      <p className={s.typed} data-right={right}>
-        <span className={t.label}>Votre réponse</span> {answer}
-      </p>
-    );
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (value.trim()) onSend(value.trim());
-  };
-  const insert = (letter: string) => {
-    const input = field();
-    const from = input?.selectionStart ?? value.length;
-    const to = input?.selectionEnd ?? from;
-    setValue(value.slice(0, from) + letter + value.slice(to));
-    requestAnimationFrame(() => {
-      input?.focus();
-      input?.setSelectionRange(from + 1, from + 1);
-    });
-  };
+/** A gap filled from its word bank: nothing is typed. Picking puts the word in the sentence above. */
+function WordBank({ move, answer, right, reveal, selected, disabled, onPick }: { move: PublicMove; answer?: string; right?: boolean; reveal: boolean; selected?: string; disabled: boolean; onPick: (value: string) => void }) {
+  const choices = move.choices || [];
   return (
-    <form ref={form} className={s.form} onSubmit={submit}>
-      <TextField label="Votre réponse" value={value} maxLength={120} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} lang="fr" aria-describedby={hintId} onChange={(event) => setValue(event.target.value)} />
-      <div className={s.accents} role="group" aria-label="Lettres accentuées">
-        {ACCENTS.map((letter) => (
-          <SurfaceButton key={letter} className={s.accent} tabIndex={-1} aria-label={`Insérer ${letter}`} onClick={() => insert(letter)}>
-            {letter}
+    <div className={s.bank} role="radiogroup" aria-label="Les mots possibles">
+      {choices.map((choice) => {
+        const mine = choice === (answer ?? selected);
+        const state = answer === undefined || !reveal ? (mine ? "picked" : "idle") : choice === move.answer ? "right" : mine && !right ? "wrong" : "idle";
+        return (
+          <SurfaceButton key={choice} className={s.bankWord} role="radio" aria-checked={mine} data-state={state} disabled={disabled || answer !== undefined} onClick={() => onPick(choice)}>
+            {state === "right" && <CorrectIcon size={iconSize.sm} aria-hidden="true" />}
+            {state === "wrong" && <WrongIcon size={iconSize.sm} aria-hidden="true" />}
+            {choice}
           </SurfaceButton>
-        ))}
-      </div>
-      {move.choices && (
-        <div className={`${s.words} motion-fade-in`} role="group" aria-label="Choix possibles">
-          {move.choices.map((choice) => (
-            <SurfaceButton key={choice} className={s.word} data-state="idle" aria-pressed={value === choice} disabled={disabled} onClick={() => setValue(choice)}>
-              {choice}
-            </SurfaceButton>
-          ))}
-        </div>
-      )}
-      <div className={s.actions}>
-        <ControlButton type="submit" variant="primary" size="row" icon={<ConfirmIcon size={iconSize.md} aria-hidden="true" />} disabled={disabled || !value.trim()}>
-          Vérifier
-        </ControlButton>
-        {!move.choices && (
-          <ControlButton variant="quiet" size="row" icon={<HintIcon size={iconSize.md} aria-hidden="true" />} disabled={disabled} onClick={onHelp}>
-            Voir les choix
-          </ControlButton>
-        )}
-        <span id={hintId} className={t.meta}>
-          {move.choices ? "Votre réponse comptera comme aidée." : "Cherchez d’abord de mémoire."}
-        </span>
-      </div>
-    </form>
+        );
+      })}
+    </div>
   );
 }

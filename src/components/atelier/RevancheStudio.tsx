@@ -269,7 +269,7 @@ function Round({ session, busy, onSession, onFinish, onLeave }: { session: Revan
           Faire une pause
         </ControlButton>
       </div>
-      <AtelierStepView key={step.id} step={step} progress={session.progress} plainWords continueLabel={last ? "Voir le résultat" : "Continuer"} onPlay={play} onContinue={() => (last ? !busy && onFinish() : setIndex(index + 1))} />
+      <AtelierStepView key={step.id} reveal step={step} progress={session.progress} plainWords continueLabel={last ? "Voir le résultat" : "Continuer"} onPlay={play} onContinue={() => (last ? !busy && onFinish() : setIndex(index + 1))} />
     </Surface>
   );
 }

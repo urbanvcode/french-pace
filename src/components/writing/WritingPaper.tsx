@@ -38,6 +38,7 @@ export default function WritingPaper({
   suggestionContext,
   editorRef,
   maxLength = 20000,
+  compact = false,
 }: {
   text: string;
   onText: (value: string) => void;
@@ -59,6 +60,8 @@ export default function WritingPaper({
   suggestionContext?: WritingActivityContext;
   editorRef?: Ref<HTMLTextAreaElement>;
   maxLength?: number;
+  /** A few sentences, not an essay: a short page, flush with its card. */
+  compact?: boolean;
 }) {
   const scope = useRef<HTMLDivElement>(null);
   const words = wordCount(text);
@@ -67,7 +70,7 @@ export default function WritingPaper({
   const goal = maxWords || minWords || suggestedWords || 0;
   const found = connectors ? connectorsIn(text) : [];
   return (
-    <div className={s.wrap} ref={scope}>
+    <div className={`${s.wrap} ${compact ? s.compact : ""}`} ref={scope}>
       <div className={s.paper}>
         <label className={s.editorLabel}>
           <span className={s.srOnly}>{label}</span>

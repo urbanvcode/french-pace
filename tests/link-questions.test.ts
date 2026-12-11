@@ -113,6 +113,7 @@ function fake(write: (request: CompletionRequest, call: number) => unknown, revi
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       requests.push(request);
       const reply = isReview(request) || isSecondLook(request) ? (review?.(request) ?? cleanReview(request.prompt)) : write(request, requests.filter((r) => !isReview(r) && !isSecondLook(r)).length);
       return { text: typeof reply === "string" ? reply : JSON.stringify(reply), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
@@ -611,6 +612,7 @@ test("the analysis call's reply fills its parts and its questions are ignored", 
     capabilities: () => ({ schemaOutput: false, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       replies.push(request.prompt);
       return { text: JSON.stringify(analysis), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
     },
@@ -643,6 +645,7 @@ function fakeConnection(t: { after(fn: () => void): void }, replies: unknown[]) 
     capabilities: () => ({ schemaOutput: false, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       prompts.push(request.prompt);
       return { text: JSON.stringify(replies[Math.min(prompts.length, replies.length) - 1]), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
     },
@@ -760,6 +763,7 @@ test("a long set goes out in three calls at once, each on its own rows, and is c
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       requests.push(request);
       if (isReview(request)) return { text: cleanReview(request.prompt), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } };
       // No call answers until all three have been asked: it fails if they run one after another.

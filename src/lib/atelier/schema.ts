@@ -12,7 +12,7 @@ export const atelierMoveSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("choice"), ask: line(240), options: z.array(line(260)).min(2).max(4), correct: z.number().int().min(0).max(3), why }),
   z.object({ kind: z.literal("multi"), ask: line(240), options: z.array(line(120)).min(4).max(6), correct: z.array(z.number().int().min(0).max(5)).min(1).max(5), why }),
   // Typed. `choices` are only shown if the learner asks for them, and the answer then counts as helped.
-  z.object({ kind: z.literal("type"), ask: line(240), answer: line(120), accepted: z.array(line(120)).max(8).default([]), choices: z.array(line(120)).min(2).max(4), why }),
+  z.object({ kind: z.literal("type"), ask: line(240), answer: line(120), accepted: z.array(line(120)).max(8).default([]), choices: z.array(line(120)).min(2).max(10), why }),
   // The text cut in pieces; the learner clicks the one that is wrong.
   z.object({ kind: z.literal("spot"), ask: line(240), parts: z.array(z.string().min(1).max(200)).min(3).max(8), correct: z.number().int().min(0).max(7), why }),
 ]);
@@ -45,6 +45,10 @@ export const atelierPointSchema = z.object({
   /** Vocabulary: noun, verb… and where the word comes from. */
   partOfSpeech: z.string().trim().max(40).optional(),
   source: z.enum(["theme", "saved"]).optional(),
+  /** Grammar cheat sheet: the form this use takes (« futur antérieur »). */
+  form: z.string().trim().max(50).optional(),
+  /** Grammar cheat sheet: the words of `example` that show the form, coloured there. */
+  highlight: z.string().trim().max(60).optional(),
 });
 export type AtelierPoint = z.infer<typeof atelierPointSchema>;
 
@@ -61,6 +65,15 @@ export const atelierSchema = z.object({
     steps: z.array(atelierStepSchema).min(2).max(7),
     summary: z.string().trim().max(400).default(""),
     trap: z.string().trim().max(400).default(""),
+    /**
+     * Grammar cheat sheet (the user, 11 Dec 2026: « rules not clear… text heavy »). How the form is
+     * built, piece by piece, each with a sample: [{ label: "avoir ou être au futur", sample: "aura" }, …].
+     */
+    formula: z.array(z.object({ label: line(50), sample: line(30) })).min(2).max(3).optional(),
+    /** The trap as one wrong and one right sentence. */
+    trapPair: z.object({ wrong: line(100), right: line(100) }).optional(),
+    /** A quick self-check after the rule, one gap per use; marked in the page, never counted. */
+    checks: z.array(atelierStepSchema).max(4).optional(),
   }),
   play: z.object({
     /** Le film: its three lanes, in order. */
@@ -71,6 +84,11 @@ export const atelierSchema = z.object({
   }),
   use: z.object({
     steps: z.array(atelierStepSchema).min(2).max(8),
+    /**
+     * Vocabulary: two or three real words close to the day's words, added to one bank shared by every
+     * gap of the round (DELF style), so picking a word tells nothing (the user, 11 Dec 2026).
+     */
+    bank: z.array(line(60)).max(4).optional(),
     production: z.object({ prompt: line(500), checklist: z.array(line(160)).min(2).max(4), model: line(700) }),
   }),
 });

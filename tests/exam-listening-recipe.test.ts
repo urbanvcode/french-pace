@@ -83,6 +83,7 @@ function fakeProvider(batch: Plan[], replies: { scripts?: Reply; questions?: Rep
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       let text: string;
       if (isScripts(request)) {
         order.push("scripts");

@@ -2,7 +2,68 @@ import { explanationContradictions, fillBlank, sentenceErrors } from "@/lib/sche
 import { wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { answerText, gradeMove } from "./engine";
 import { gameById } from "./games";
+import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import { allSteps, type Atelier, type AtelierStep } from "./schema";
+
+/** A form of the future (futur simple, futur antérieur, aller + infinitif). */
+const FUTURE = /(?:^|\s)\p{L}+(?:rai|ras|ra|rons|rez|ront)(?=\s|$)|(?:^|\s)(?:vais|vas|va|allons|allez|vont)\s/u;
+/** An imperfect or a pluperfect: never a fair rival in a sentence about the future. */
+const PAST = /(?:^|\s)\p{L}*(?:ais|ait|ions|iez|aient)(?:\s|$)/u;
+
+/**
+ * The options a learner could rule out without knowing the point (the user, 11 Dec 2026): fewer than
+ * three, a past form among future ones, an adverb in the brackets, a meaning copied from the definition
+ * or longer than the others.
+ */
+export function eliminationIssues(atelier: Atelier) {
+  const issues: { id: string; text: string }[] = [];
+  for (const [round, steps] of [["discover", atelier.discover.steps], ["play", atelier.play.steps], ["use", atelier.use.steps]] as const)
+    for (const step of steps) {
+      const at = (text: string) => issues.push({ id: step.id, text: `${step.id} : ${text}` });
+      if (/\(\s*(?:déjà|encore|bientôt|toujours|jamais)(?=[\s,)])/iu.test(step.text)) at("la parenthèse ne contient que l’infinitif : pas d’adverbe qui souffle la forme");
+      step.moves.forEach((move, index) => {
+        // Games built on two rivals keep two; the gaps and the meanings, where guessing bit, take three.
+        const options = move.kind === "choice" ? move.options : move.kind === "type" ? move.choices : [];
+        const wide = round === "use" || (round === "discover" && atelier.skill === "vocabulary");
+        if ((move.kind === "choice" || move.kind === "type") && wide && options.length < 3) at(`moves[${index}] : il faut 3 ou 4 options plausibles, pas ${options.length}`);
+        if (atelier.skill === "grammar" && (move.kind === "choice" || move.kind === "type")) {
+          const key = move.kind === "type" ? move.answer : move.options[move.correct];
+          if (FUTURE.test(` ${key} `) && options.some((option) => option !== key && PAST.test(` ${option} `)))
+            at(`moves[${index}] : une option au passé s’écarte d’un coup d’œil dans une phrase au futur ; propose une autre forme du futur`);
+        }
+        if (atelier.skill === "vocabulary" && round === "discover" && move.kind === "choice") {
+          const rule = atelier.points.find((point) => point.id === step.point)?.rule || "";
+          const key = move.options[move.correct];
+          const others = move.options.filter((_, at2) => at2 !== move.correct);
+          const mean = others.reduce((sum, option) => sum + option.length, 0) / Math.max(1, others.length);
+          if (rule && listeningSimilarity(key, rule) > 0.6) at("le bon sens recopie la définition : reformule-le autrement que rule");
+          if (others.length && key.length > mean * 1.3 && key.length - mean > 12) at("le bon sens est nettement le plus long : égalise les longueurs");
+        }
+      });
+    }
+  // A card's gap and its sentence choice share a word: if only some options show it, the gap gives
+  // the choice away (the user, 11 Dec 2026: « only the sentence with supprimer is correct »).
+  const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr");
+  for (const step of allSteps(atelier)) {
+    const typed = step.moves.find((move) => move.kind === "type");
+    if (!typed || typed.kind !== "type") continue;
+    const core = fold(typed.answer).replace(/^(?:(?:les|la|le|une|un|des|du)\s+|l[’'])/u, "").trim();
+    const stem = core.slice(0, Math.max(4, core.length - 2));
+    if (stem.length < 4) continue;
+    step.moves.forEach((move, index) => {
+      if (move.kind !== "choice" && move.kind !== "multi") return;
+      const showing = move.options.filter((option) => fold(option).includes(stem)).length;
+      if (showing && showing < move.options.length)
+        issues.push({ id: step.id, text: `${step.id} : moves[${index}] : le trou donne « ${typed.answer} », donc seules les options qui l’emploient restent ; fais employer le mot visé par TOUTES les options, une seule bien` });
+    });
+  }
+  if (atelier.skill === "vocabulary") {
+    const answers = new Set(atelier.use.steps.flatMap((step) => step.moves.flatMap((move) => (move.kind === "type" ? [move.answer.toLocaleLowerCase("fr")] : []))));
+    const extra = (atelier.use.bank || []).filter((word) => !answers.has(word.toLocaleLowerCase("fr")));
+    if (extra.length < 2) issues.push({ id: "", text: "use.bank : donne 2 ou 3 vrais mots proches qui ne conviennent à aucun trou" });
+  }
+  return issues;
+}
 
 /** What code can prove about a step. An empty list doesn't make it good: the blind solver reads it next. */
 export function stepIssues(step: AtelierStep, points: { id: string }[]) {
@@ -89,6 +150,10 @@ export function atelierIssues(atelier: Atelier, size: { discover: number; play: 
   }
   for (const round of ["discover", "play", "use"] as const)
     if (atelier[round].steps.length < size[round]) issues.push(`${round} contient ${atelier[round].steps.length} steps, il en faut ${size[round]}`);
+  for (const issue of eliminationIssues(atelier)) {
+    if (issue.id) bad.add(issue.id);
+    issues.push(issue.text);
+  }
   issues.push(...balanceIssues(atelier));
   return { issues, bad };
 }
@@ -104,8 +169,13 @@ export function balanceIssues(atelier: Atelier) {
       if (steps.length >= 3 && most / steps.length > 0.7)
         issues.push(`${round} : ${most} steps sur ${steps.length} ont le même point ; mélange les emplois rivaux pour que la réponse ne soit jamais prévisible`);
     }
-  else
+  else {
     for (const point of atelier.points)
       if (![...atelier.play.steps, ...atelier.use.steps].some((step) => step.point === point.id)) issues.push(`le mot « ${point.label} » n’est jamais travaillé`);
+    // Each word once, in turn, lets the last gaps be answered by elimination (the user, 11 Dec 2026).
+    const words = atelier.use.steps.map((step) => step.point);
+    if (words.length >= 3 && new Set(words).size === words.length)
+      issues.push("use : chaque mot ne sert qu’une fois, on peut répondre par élimination ; fais revenir au moins un mot dans un deuxième trou (réécris un step avec ce mot)");
+  }
   return issues;
 }

@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import AnswerRow from "@/components/ui/AnswerRow";
+import { useQuizLook } from "./quiz-look";
 import { ControlGroup } from "@/components/ui/ControlButton";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
@@ -33,6 +34,7 @@ export default function GapTextQuestion({ question, answer, setAnswer, locked, r
   const [editing, setEditing] = useState<string | null>(null);
   const [english, setEnglish] = useState(englishAtStart);
   const sound = useSound();
+  const deckLook = useQuizLook() === "deck";
   const baseId = useId();
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const refocus = useRef(false);
@@ -205,6 +207,7 @@ export default function GapTextQuestion({ question, answer, setAnswer, locked, r
                   rows.current[index] = element;
                 }}
                 number={index + 1}
+                plain={deckLook}
                 state={picks[active.id] === index ? "picked" : "idle"}
                 checked={picks[active.id] === index}
                 tabIndex={index === (picks[active.id] ?? 0) ? 0 : -1}

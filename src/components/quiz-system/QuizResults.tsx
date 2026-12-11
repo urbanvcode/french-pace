@@ -42,6 +42,12 @@ import {
   type VerdictLook,
 } from "./results";
 import { reviewViews, type ReviewViewProps, type ReviewViews } from "./ReviewViews";
+import DeckCard from "@/components/ui/DeckCard";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import Tabs from "@/components/ui/Tabs";
+import { ControlGroup } from "@/components/ui/ControlButton";
+import { NextIcon, PreviousIcon } from "@/components/ui/icons";
+import { useQuizLook } from "./quiz-look";
 import s from "./QuizResults.module.css";
 
 const looks: Record<VerdictLook, { tone: "correct" | "partial" | "incorrect" | "neutral"; icon: typeof CorrectIcon; word: string }> = {
@@ -167,6 +173,109 @@ function ReviewRow({
   );
 }
 
+/**
+ * « Revoir le paquet » (the deck look, 11 Dec 2026): a dot per question beside one card at a time,
+ * marked in place, with « Les erreurs | Tout » and one set of arrows on the card.
+ */
+function ReviewDeck({
+  items,
+  filter,
+  onFilter,
+  toReview,
+  views,
+  actionsFor,
+  openFor,
+}: {
+  items: ReviewItem[];
+  filter: ResultsFilter;
+  onFilter: (next: ResultsFilter) => void;
+  toReview: number;
+  views: ReviewViews;
+  actionsFor: (item: ReviewItem) => ReactNode;
+  openFor: (item: ReviewItem) => (() => void) | null;
+}) {
+  const list = filter === "review" && toReview ? items.filter(needsReview) : items;
+  const [at, setAtNow] = useState(0);
+  const [deal, setDeal] = useState<"forward" | "back">();
+  const position = Math.min(at, Math.max(0, list.length - 1));
+  const item = list[position];
+  const setAt = (next: number) => {
+    setDeal(next >= position ? "forward" : "back");
+    setAtNow(next);
+  };
+  const open = (id: string) => {
+    const inList = list.findIndex((one) => one.id === id);
+    if (inList >= 0) return setAt(inList);
+    onFilter("all");
+    setAt(items.findIndex((one) => one.id === id));
+  };
+  const errors = filter === "review" && toReview > 0;
+  return (
+    <section className={s.review} aria-labelledby="quiz-results-review" data-results-deck>
+      <div className={s.reviewHead}>
+        <h3 id="quiz-results-review" className={s.sectionTitle}>
+          Revoir le paquet
+        </h3>
+        {toReview > 0 && (
+          <Tabs
+            label="Questions à revoir"
+            size="row"
+            value={filter}
+            onChange={(next) => (onFilter(next), setAt(0))}
+            items={[
+              { id: "review", label: "Les erreurs", count: toReview },
+              { id: "all", label: "Tout", count: items.length },
+            ]}
+          />
+        )}
+      </div>
+      <div className={s.deckReview}>
+        <div className={s.deckMap} role="group" aria-label="Toutes les questions">
+          {items.map((one) => {
+            const ok = !needsReview(one);
+            return (
+              <SurfaceButton
+                key={one.id}
+                className={s.deckDot}
+                data-state={ok ? "right" : "wrong"}
+                aria-current={item?.id === one.id || undefined}
+                aria-label={`${one.itemLabel ?? `Question ${one.number}`} : ${ok ? "juste" : "à revoir"}`}
+                onClick={() => open(one.id)}
+              >
+                {ok ? <CorrectIcon size={iconSize.xs} aria-hidden="true" /> : <WrongIcon size={iconSize.xs} aria-hidden="true" />}
+              </SurfaceButton>
+            );
+          })}
+        </div>
+        {item && (
+          <DeckCard
+            key={item.id}
+            wide
+            deal={deal}
+            head={
+              <>
+                <span className={s.itemNumber}>{errors ? "Erreur" : "Question"} {position + 1} sur {list.length}</span>
+                <ControlGroup aria-label="Parcourir les questions">
+                  <ControlButton variant="icon" size="row" tooltip={errors ? "Erreur précédente" : "Question précédente"} disabled={!position} onClick={() => setAt(position - 1)}>
+                    <PreviousIcon size={iconSize.md} aria-hidden="true" />
+                  </ControlButton>
+                  <ControlButton variant="icon" size="row" tooltip={errors ? "Erreur suivante" : "Question suivante"} disabled={position >= list.length - 1} onClick={() => setAt(position + 1)}>
+                    <NextIcon size={iconSize.md} aria-hidden="true" />
+                  </ControlButton>
+                </ControlGroup>
+              </>
+            }
+          >
+            <ul className={s.deckItem} data-results-list>
+              <ReviewRow item={item} views={views} actions={actionsFor(item)} onOpen={openFor(item)} />
+            </ul>
+          </DeckCard>
+        )}
+      </div>
+    </section>
+  );
+}
+
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
 /**
@@ -215,6 +324,7 @@ export default function QuizResults({
   /** A format's own view, in place of the shared one. */
   views?: Partial<ReviewViews>;
 }) {
+  const deckLook = useQuizLook() === "deck";
   const [filter, setFilter] = useState<ResultsFilter>(() => startingFilter(items, controls.resultsView));
   // The « results » mark plays once when the results first open, not on coming back from the questions.
   const [moment] = useState(() => (controls.resultsView === null ? 1 : 0));
@@ -335,6 +445,22 @@ export default function QuizResults({
         </Surface>
       )}
 
+      {deckLook ? (
+        <ReviewDeck
+          items={items}
+          filter={filter}
+          onFilter={choose}
+          toReview={toReview}
+          views={allViews}
+          actionsFor={(item) =>
+            itemActions?.(item) ??
+            (analysisAttempt && item.verdict !== "not_recorded" && (
+              <ResultsQuestionAction attempt={analysisAttempt} questionId={item.id} number={item.number} saved={saved} />
+            ))
+          }
+          openFor={(item) => (controls.questions.some((question) => question.id === item.id) ? () => controls.startReview(item.id) : null)}
+        />
+      ) : (
       <section className={s.review} aria-labelledby="quiz-results-review">
         <div className={s.reviewHead}>
           <h3 id="quiz-results-review" className={s.sectionTitle}>
@@ -382,6 +508,7 @@ export default function QuizResults({
           </Surface>
         )}
       </section>
+      )}
     </section>
   );
 }

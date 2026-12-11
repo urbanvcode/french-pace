@@ -143,6 +143,7 @@ function fake(): Fake {
       capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
       status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
       async complete(request) {
+        if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
         const kind = kindOf(request);
         state.calls.push({ kind, prompt: request.prompt });
         const custom = await state.on?.(kind, request, state.calls.length);
@@ -181,6 +182,7 @@ function installLessonParts({
     capabilities: () => ({ schemaOutput: true, jsonMode: true, image: false, audio: false, files: false }),
     status: () => ({ id: "codex-cli", configured: true, model: "fake" }),
     async complete(request) {
+      if (request.prompt.startsWith("Tu es un élève malin")) return { text: JSON.stringify({ moves: [] }), finish: "stop", model: "fake", usage: null, timing: { totalMs: 0, attempts: 1, slow: false } } as never; // the guess test finds no clue
       const kind = request.prompt.startsWith("Tu traduis") ? "translations" : request.prompt.startsWith("Tu prépares") ? "vocabulary" : "connectors";
       counts[kind] += 1;
       if (kind === "vocabulary" && holdVocabulary && request.signal) await holdVocabulary(request.signal);

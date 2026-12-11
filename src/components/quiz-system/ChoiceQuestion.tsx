@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import GrammarInteractiveText from "@/components/grammar/GrammarInteractiveText";
 import AnswerRow from "@/components/ui/AnswerRow";
+import { useQuizLook } from "./quiz-look";
 import Badge from "@/components/ui/Badge";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import {
@@ -156,6 +157,7 @@ export default function ChoiceQuestion({
   );
   const [hint, setHint] = useState(false);
   const sound = useSound();
+  const deckLook = useQuizLook() === "deck";
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const baseId = useId();
   const headingId = `${baseId}-heading`;
@@ -325,6 +327,8 @@ export default function ChoiceQuestion({
                   rows.current[index] = element;
                 }}
                 number={index + 1}
+                plain={deckLook}
+                dim={deckLook && revealed && row.state === "idle"}
                 state={row.state}
                 checked={row.picked}
                 settle={row.state === "right" && row.picked}

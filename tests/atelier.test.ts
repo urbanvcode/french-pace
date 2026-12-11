@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { atelierFinished, atelierResults, emptyProgress, gradeMove, knownPoints, moveKey, publicAtelier, scoredSteps, stepsOf, validAnswer, type AtelierProgress } from "../src/lib/atelier/engine";
+import { atelierFinished, atelierResults, emptyProgress, gradeMove, knownPoints, moveKey, moveOrder, publicAtelier, publicStep, scoredSteps, stepsOf, validAnswer, type AtelierProgress } from "../src/lib/atelier/engine";
 import { atelierIssues, stepIssues } from "../src/lib/atelier/check";
 import { ATELIER_GAMES, gameById, pickGame } from "../src/lib/atelier/games";
 import { allSteps, atelierSchema, type Atelier, type AtelierMove, type AtelierStep } from "../src/lib/atelier/schema";
@@ -46,7 +46,7 @@ const grammar: Atelier = atelierSchema.parse({
     })),
   },
   use: {
-    steps: [gap("u1", "a", "Ce soir-là, Nora ___ un manteau rouge.", "portait", ["portait", "a porté"]), gap("u2", "b", "Puis elle ___ la fenêtre.", "a fermé", ["a fermé", "fermait"])],
+    steps: [gap("u1", "a", "Ce soir-là, Nora ___ un manteau rouge.", "portait", ["portait", "a porté", "porta"]), gap("u2", "b", "Puis elle ___ la fenêtre.", "a fermé", ["a fermé", "fermait", "ferma"])],
     production: { prompt: "Racontez une panne.", checklist: ["Un décor.", "Un événement."], model: "Il pleuvait quand la lumière s’est éteinte." },
   },
 });
@@ -67,6 +67,8 @@ const answerAll = (atelier: Atelier, wrong: string[] = []): AtelierProgress => (
 });
 /** A solver that agrees with every key, except where `doubt` names a step whose rival also works. */
 const solve = (prompt: string, atelier: { steps: AtelierStep[] }, doubt: string[] = []) => {
+  // The guess test: this reader finds no surface clue.
+  if (prompt.includes("ITEMS : ")) return JSON.stringify({ moves: [] });
   const asked: { id: string }[] = JSON.parse(/QUESTIONS : (\[.*\])\nJSON/su.exec(prompt)![1]);
   return JSON.stringify({
     steps: asked.map(({ id }) => ({
@@ -90,14 +92,14 @@ test("typed answers forgive accents but never a different form", () => {
   assert.equal(validAnswer(move, "  "), false);
 });
 
-test("keys stay on the server until their question is answered", () => {
+test("keys stay on the server until their question is answered; a gap shows its word bank", () => {
   const hidden = publicAtelier(grammar, emptyProgress());
   const moves = [...hidden.discover.steps, ...hidden.play.steps, ...hidden.use.steps].flatMap((step) => [step, ...step.moves]);
-  for (const item of moves) for (const key of ["correct", "answer", "why", "result", "choices"]) assert.equal(key in item, false, key);
+  for (const item of moves) for (const key of ["correct", "answer", "why", "result"]) assert.equal(key in item, false, key);
   assert.equal(hidden.use.production.model, "");
-  const one = publicAtelier(grammar, { ...emptyProgress(), helped: ["u1.0"] });
-  assert.deepEqual(one.use.steps[0].moves[0].choices, ["portait", "a porté"]);
-  assert.equal(one.use.steps[0].moves[0].answer, undefined);
+  // A gap's choices are its word bank, there from the start; its answer still waits.
+  assert.deepEqual(hidden.use.steps[0].moves[0].choices, ["portait", "a porté", "porta"]);
+  assert.equal(hidden.use.steps[0].moves[0].answer, undefined);
 });
 
 test("an explanation never answers the question that follows it", () => {
@@ -154,10 +156,11 @@ const request = {
   words: { theme: [], saved: [], pick: 0, invent: 0 }, size, recall: false, weak: [], used: [], cast: "",
 };
 test("a question a second reader answers two ways is written again, and only that one", async () => {
-  const fair = gap("u1", "a", "Quand je l’ai vue, Nora ___ un manteau rouge.", "portait", ["portait", "a porté"]);
+  const fair = gap("u1", "a", "Quand je l’ai vue, Nora ___ un manteau rouge.", "portait", ["portait", "a porté", "porta"]);
   const phases: string[] = [];
   let repaired = false;
   const atelier = await writeAtelier(request, async (prompt, phase) => {
+    if (phase === "guessing") return JSON.stringify({ moves: [] });
     phases.push(phase);
     if (phase === "writing") return JSON.stringify(grammar);
     if (phase === "repairing") {
@@ -186,7 +189,7 @@ test("a reader who skips questions is asked again for those only", async () => {
 });
 
 test("after two repairs a shorter atelier of fair questions is kept", async () => {
-  const wide = { ...grammar, use: { ...grammar.use, steps: [...grammar.use.steps, gap("u3", "a", "Les voisins ___ quand le bruit a commencé.", "dormaient", ["dormaient", "ont dormi"]), gap("u4", "b", "Enfin, le gardien ___ la lumière.", "a rallumé", ["a rallumé", "rallumait"])] } };
+  const wide = { ...grammar, use: { ...grammar.use, steps: [...grammar.use.steps, gap("u3", "a", "Les voisins ___ quand le bruit a commencé.", "dormaient", ["dormaient", "ont dormi", "dormirent"]), gap("u4", "b", "Enfin, le gardien ___ la lumière.", "a rallumé", ["a rallumé", "rallumait", "ralluma"])] } };
   const atelier = await writeAtelier({ ...request, size: { ...size, use: 4 } }, async (prompt, phase) => (phase === "solving" ? solve(prompt, { steps: allSteps(wide) }, ["u1", "u2"]) : phase === "writing" ? JSON.stringify(wide) : "{}"), "seed");
   assert.deepEqual(atelier.use.steps.map((step) => step.id), ["u3", "u4"]);
 });
@@ -231,7 +234,7 @@ test("an atelier is played, marked, remembered, and its weak points are beaten i
     const big: Atelier = {
       ...grammar,
       play: { steps: [...grammar.play.steps, { ...grammar.play.steps[1], id: "p4", text: "Puis le gardien ___.", result: "Puis le gardien est arrivé.", moves: [{ ...grammar.play.steps[1].moves[0], options: ["est arrivé", "arrivait"] } as AtelierMove, grammar.play.steps[1].moves[1]] }] },
-      use: { ...grammar.use, steps: [...grammar.use.steps, gap("u3", "a", "Les voisins ___ quand le bruit a commencé.", "dormaient", ["dormaient", "ont dormi"])] },
+      use: { ...grammar.use, steps: [...grammar.use.steps, gap("u3", "a", "Les voisins ___ quand le bruit a commencé.", "dormaient", ["dormaient", "ont dormi", "dormirent"])] },
     };
     const made = await generateActivityAttempt({
       scheduleId: schedule.id, activityId: "g1", requestId: crypto.randomUUID(), provider: "gemini",
@@ -304,11 +307,12 @@ test("an atelier is played, marked, remembered, and its weak points are beaten i
 
 test("an extra right option is taken out in code, with no rewrite, when two choices stay", async () => {
   const three = structuredClone(grammar);
-  three.play.steps[0].moves[0] = { ...three.play.steps[0].moves[0], options: [...three.play.steps[0].moves[0].options, "rangera"].slice(0, 4), correct: 0 } as typeof three.play.steps[0].moves[0];
+  three.play.steps[0].moves[0] = { ...three.play.steps[0].moves[0], options: [...(three.play.steps[0].moves[0] as { options: string[] }).options, "rangera"].slice(0, 4), correct: 0 } as (typeof three.play.steps)[number]["moves"][number];
   const options = (three.play.steps[0].moves[0] as { options: string[] }).options;
   assert.ok(options.length >= 3);
   const phases: string[] = [];
   const atelier = await writeAtelier(request, async (prompt, phase) => {
+    if (phase === "guessing") return JSON.stringify({ moves: [] });
     phases.push(phase);
     if (phase !== "solving") return JSON.stringify(three);
     const out = JSON.parse(solve(prompt, { steps: allSteps(three) }));
@@ -331,4 +335,136 @@ test("in vocabulary, a typed word that also fits is accepted instead of sinking 
   const move = kept.moves[0] as Extract<AtelierMove, { kind: "type" }>;
   assert.ok(move.accepted.includes("revenu"));
   assert.ok(!move.choices.includes("revenu"));
+});
+
+test("a turn's gap is answered before a question about its word, and a multi-pick says how many to choose", () => {
+  const step: AtelierStep = {
+    id: "t1",
+    point: "p",
+    label: "renouvelable",
+    text: "Une énergie ___ sur le toit.",
+    result: "Une énergie renouvelable sur le toit.",
+    moves: [
+      { kind: "multi", ask: "Quels mots vont avec énergie renouvelable ?", options: ["solaire", "éolienne", "salariale", "au charbon"], correct: [0, 1], why: "On dit énergie solaire, éolienne." },
+      typed("renouvelable", ["renouveler", "renouvelés", "renouvelable"]),
+    ],
+  };
+  assert.deepEqual(moveOrder(step), [1, 0]);
+  const shown = publicStep(step, emptyProgress());
+  assert.equal(shown.moves[0].count, 2);
+  assert.equal(shown.moves[1].answer, undefined);
+});
+
+test("a gap shows no first-letter hint and asks to choose, not to write", () => {
+  const step: AtelierStep = {
+    id: "u1",
+    point: "p",
+    text: "Gaspard aide à protéger ___ (b...) et ___ (rendre) autour du bâtiment, ___ (c…).",
+    result: "",
+    moves: [{ ...typed("la biodiversité", ["la biodiversité", "la production"]), ask: "Écrivez le mot qui manque." }],
+  };
+  const shown = publicStep(step, emptyProgress());
+  assert.equal(shown.text, "Gaspard aide à protéger ___ et ___ (rendre) autour du bâtiment, ___.");
+  assert.equal(shown.moves[0].ask, "Choisissez le mot qui manque.");
+});
+
+test("elimination: past forms among future ones, adverb hints and two-option banks are refused", async () => {
+  const { eliminationIssues } = await import("../src/lib/atelier/check");
+  const base = structuredClone(grammar);
+  const atelier = {
+    ...base,
+    skill: "grammar" as const,
+    use: {
+      ...base.use,
+      steps: [
+        { id: "u1", point: base.points[0].id, text: "À 9 h, Lina ___ (déjà, partir) : son bureau sera vide.", result: "À 9 h, Lina sera partie : son bureau sera vide.", moves: [{ kind: "type" as const, ask: "Choisissez la forme qui convient.", answer: "sera partie", accepted: [], choices: ["sera partie", "partait"], why: "Le bureau sera vide." }] },
+      ],
+    },
+  };
+  const found = eliminationIssues(atelier).map((issue) => issue.text).join("\n");
+  assert.match(found, /parenthèse/u);
+  assert.match(found, /3 ou 4 options/u);
+  assert.match(found, /au passé/u);
+});
+
+test("vocabulary De mémoire shares one bank across every gap", async () => {
+  const { shareBank } = await import("../src/lib/atelier/write");
+  const base = structuredClone(grammar);
+  const step = (id: string, answer: string, choices: string[]) => ({ id, point: base.points[0].id, text: "Il ___ ici.", result: `Il ${answer} ici.`, moves: [{ kind: "type" as const, ask: "Choisissez le mot qui manque.", answer, accepted: [], choices, why: "Le sens." }] });
+  const atelier = { ...base, skill: "vocabulary" as const, use: { ...base.use, bank: ["une prime", "le salaire"], steps: [step("u1", "le salaire", ["le salaire", "le solde"]), step("u2", "postuler", ["postuler", "appliquer"])] } };
+  shareBank(atelier);
+  const [one, two] = atelier.use.steps.map((item) => (item.moves[0].kind === "type" ? item.moves[0].choices : []));
+  assert.deepEqual(one, two);
+  assert.deepEqual(new Set(one), new Set(["le salaire", "postuler", "une prime"]));
+});
+
+test("the word of the day is tinted whole, article or not", async () => {
+  const { findWord } = await import("../src/lib/atelier/find-word");
+  const sentence = "Ilyes branche son vélo électrique à une borne installée près de l’entrée.";
+  const span = findWord(sentence, "une borne");
+  assert.ok(span);
+  assert.equal(sentence.slice(span[0], span[1]), "borne");
+  const other = "Il faut s’inscrire avant lundi.";
+  const reflexive = findWord(other, "s’inscrire");
+  assert.ok(reflexive);
+  assert.equal(other.slice(reflexive[0], reflexive[1]), "s’inscrire");
+});
+
+test("a gap goes first only when the other question shows its word; then every option must show it", async () => {
+  const { eliminationIssues } = await import("../src/lib/atelier/check");
+  const family: AtelierStep = {
+    id: "f1",
+    point: grammar.points[0].id,
+    text: "La ___ des déchets commence lundi.",
+    result: "La suppression des déchets commence lundi.",
+    moves: [
+      { kind: "choice", ask: "De quoi la phrase a-t-elle besoin ?", options: ["le nom : l’action", "le verbe : agir", "l’adjectif : qui qualifie"], correct: 0, why: "Après « la »." },
+      typed("suppression", ["suppression", "supprimer", "supprimé"]),
+    ],
+  };
+  assert.deepEqual(moveOrder(family), [0, 1]);
+  const better: AtelierStep = {
+    id: "d1",
+    point: grammar.points[0].id,
+    text: "Il veut ___ les sachets.",
+    result: "Il veut supprimer les sachets.",
+    moves: [
+      { kind: "choice", ask: "Laquelle dit la même chose, en plus précis ?", options: ["Il veut distribuer les sacs.", "Il veut supprimer les sacs.", "Il veut remplacer les sacs."], correct: 1, why: "Les enlever." },
+      typed("supprimer", ["supprimer", "distribuer", "remplacer"]),
+    ],
+  };
+  assert.deepEqual(moveOrder(better), [1, 0]);
+  const found = eliminationIssues({ ...structuredClone(grammar), play: { ...grammar.play, steps: [better] } }).map((issue) => issue.text);
+  assert.ok(found.some((text) => text.startsWith("d1 : moves[0] : le trou donne")));
+});
+
+test("the guess test sends back a question whose surface clue leads to the key", async () => {
+  const { guessTest } = await import("../src/lib/atelier/write");
+  const step = structuredClone(grammar.play.steps[0]);
+  const move = step.moves[0];
+  assert.equal(move.kind, "choice");
+  const key = move.kind === "choice" ? move.correct : 0;
+  let asked = "";
+  const issues = await guessTest([step], async (prompt) => {
+    asked = prompt;
+    return JSON.stringify({ moves: [{ id: step.id, move: 0, pick: key, clue: "la seule longue" }, { id: step.id, move: 1, pick: -1, clue: "" }] });
+  });
+  assert.doesNotMatch(asked, new RegExp(step.text.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u"));
+  assert.equal(issues.length, 1);
+  assert.match(issues[0].issue, /se devine sans lire la question \(la seule longue\)/u);
+});
+
+test("vocabulary gaps can't be answered by elimination: a word comes back, and the extra words wear no tell-tale article", async () => {
+  const { shareBank } = await import("../src/lib/atelier/write");
+  const { balanceIssues } = await import("../src/lib/atelier/check");
+  const base = structuredClone(grammar);
+  const step = (id: string, point: string, answer: string) => ({ id, point, text: "Il ___ ici.", result: `Il ${answer} ici.`, moves: [{ kind: "type" as const, ask: "Choisissez le mot qui manque.", answer, accepted: [], choices: [answer], why: "Le sens." }] });
+  const [a, b] = base.points;
+  const once = { ...base, skill: "vocabulary" as const, use: { ...base.use, bank: ["une caisse", "un panier"], steps: [step("u1", a.id, "borne"), step("u2", b.id, "supprimer"), step("u3", "x", "déchets")] } };
+  shareBank(once);
+  const bank = once.use.steps[0].moves[0].kind === "type" ? once.use.steps[0].moves[0].choices : [];
+  assert.ok(bank.includes("caisse") && bank.includes("panier"), bank.join());
+  assert.ok(balanceIssues(once).some((issue) => issue.startsWith("use : chaque mot ne sert qu’une fois")));
+  const twice = { ...once, use: { ...once.use, steps: [...once.use.steps, step("u4", a.id, "borne")] } };
+  assert.ok(!balanceIssues(twice).some((issue) => issue.startsWith("use :")));
 });

@@ -156,3 +156,15 @@
     font-size: var(--type-base);
   }
 }
+
+/* A few sentences (the atelier's last step): a short page, flush with the card around it. */
+.compact .paper {
+  margin: 0;
+}
+.compact .editor {
+  min-height: 220px;
+  padding: var(--space-4);
+}
+.compact .bar {
+  padding-inline: 0;
+}

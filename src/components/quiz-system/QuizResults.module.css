@@ -400,3 +400,51 @@
     margin-left: 0;
   }
 }
+
+/* « Revoir le paquet » (the deck look): a dot per question beside one card at a time. */
+.deckReview {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.35fr) minmax(0, 1.65fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.deckMap {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: var(--space-2);
+}
+.deckDot.deckDot {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+}
+.deckDot[data-state="right"] {
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+}
+.deckDot[data-state="wrong"] {
+  background: var(--state-incorrect-soft);
+  color: var(--state-incorrect-ink);
+}
+.deckDot[aria-current] {
+  box-shadow: 0 0 0 2px var(--surface-card), 0 0 0 4px var(--ink);
+}
+.deckItem {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deckItem > li {
+  padding: 0;
+  border: 0;
+}
+@media (max-width: 760px) {
+  .deckReview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

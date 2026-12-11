@@ -182,3 +182,26 @@
     flex-basis: 96px;
   }
 }
+
+/*
+ * The deck look (11 Dec 2026, the activities redesign): the quiz is a white card on a small deck,
+ * drawn with shadows only, its progress in the screen's tint.
+ */
+.deck.deck {
+  padding: var(--space-6);
+  background: var(--surface-card);
+  box-shadow:
+    var(--shadow-md),
+    0 var(--space-3) 0 calc(-1 * var(--space-3)) color-mix(in srgb, var(--surface-card) 70%, transparent),
+    0 var(--space-3) 0 calc(-1 * var(--space-3) + 1px) var(--line),
+    0 var(--space-5) 0 calc(-1 * var(--space-5)) color-mix(in srgb, var(--surface-card) 45%, transparent);
+  margin-bottom: var(--space-5);
+}
+@media (max-width: 640px) {
+  .deck.deck {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+.deck .meterFill {
+  background: var(--screen-tint);
+}

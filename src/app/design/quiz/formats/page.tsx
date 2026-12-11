@@ -13,14 +13,14 @@ const kinds = ["order", "classify", "match", "gapText", "build", "repeat", "lega
  * on real stored questions. `?mode=` picks the mode, `&set=click|legacy|all` the group, `&only=a,b`
  * picks questions by key (see `format-samples.json`), `&kind=order` keeps one format, `&delay=`
  * slows the fake server (ms), `&fail=save,grade` starts with those faults on, `&retry=1` offers
- * another try and `&english=1` opens with translations on.
+ * another try, `&english=1` opens with translations on and `&look=deck` shows the activities' card look.
  */
 export default async function FormatsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; delay?: string; fail?: string; retry?: string; set?: string; only?: string; kind?: string; english?: string }>;
+  searchParams: Promise<{ mode?: string; delay?: string; fail?: string; retry?: string; set?: string; only?: string; kind?: string; english?: string; look?: string }>;
 }) {
-  const { mode, delay, fail, retry, set, only, kind, english } = await searchParams;
+  const { mode, delay, fail, retry, set, only, kind, english, look } = await searchParams;
   const keys = new Set(formatEntries.map((entry) => entry.key));
   const group = sets.includes(set as FormatSampleSet) ? (set as FormatSampleSet) : "click";
   const picked = (only ?? "").split(",").filter((key) => keys.has(key));
@@ -35,6 +35,7 @@ export default async function FormatsPage({
       entries={entriesFor(group, picked, format || undefined)}
       name={`${group}:${picked.join(",")}:${format}`}
       english={english === "1"}
+      deck={look === "deck"}
     />
   );
 }

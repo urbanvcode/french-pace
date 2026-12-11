@@ -847,7 +847,7 @@ export async function generateActivityAttempt(
         call:
           input.atelier ||
           atelierCall(input.provider, "atelier-writing", (phase) =>
-            updateActivityPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" ? "checking" : "repairing" }),
+            updateActivityPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" || phase === "guessing" ? "checking" : "repairing" }),
           ),
       });
       updateActivityPreparation(input.requestId, { stage: "ready" });
