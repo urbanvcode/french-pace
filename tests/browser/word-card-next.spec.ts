@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, whenHydrated } from "./fixtures";
 import { db } from "../../src/lib/db";
 

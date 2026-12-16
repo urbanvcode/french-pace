@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { quizQualityGuidance } from "./quiz-quality";
 import { z } from "zod";
 /** What generation offers: every one is answered by clicking. Old typed questions are still read, never made. */

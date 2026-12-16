@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowRight, ArrowRightLeft, BookOpen, GitBranch, Layers3, Link2, ListOrdered, MessageCircleQuestion, Send, Table2 } from "lucide-react";

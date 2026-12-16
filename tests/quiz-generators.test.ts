@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import test, { afterEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { annotationRange, type LabSentence } from "./schema";
 
 /** Formula notation may mark a stem with a dash that is not part of the example. */

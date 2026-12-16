@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Typing-suggestion accuracy set (chunk W.1). Expected answers come from French grammar, not from what the
  * code returned. Sentences are invented learner beginnings at TEF/TCF level (emails, opinions, narratives, formal

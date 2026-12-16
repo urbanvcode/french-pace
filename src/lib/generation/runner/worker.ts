@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 import { db } from "@/lib/db";

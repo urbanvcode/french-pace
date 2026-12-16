@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The new programme's wizard (12.13): steps as Tabs, one panel for the step, one for the summary. */
 .wizard {
   display: grid;

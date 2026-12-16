@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ExamAttemptRow } from "@/lib/server/exam-overview";
 
 /** Small wording shared by the exams page, its cards and rows (13.9). */

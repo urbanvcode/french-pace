@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* A notion's reference and examples (12.9). Rows divided by lines, not boxes in a panel. Tokens only. */
 .panel.panel {
   display: grid;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Interaction speed check: how long each tab, view switch, row, dialog, filter and search takes to
 // answer, on a production server (`next start`) over a copy of real data.
 //

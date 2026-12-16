@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizAttempt } from "@prisma/client-frenchprep-v4";
 import type { ChoiceGrade } from "@/components/quiz-system/choice";
 import type { QuizAdapter, QuizSnapshot } from "@/components/quiz-system/quiz-session";

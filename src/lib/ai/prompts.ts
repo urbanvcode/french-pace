@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { quizQualityGuidance } from "../quiz-quality";
 import { rigorousEvaluationSchema, lengthStatus } from "../writing/evaluation";
 import { z } from "zod";

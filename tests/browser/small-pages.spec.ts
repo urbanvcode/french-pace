@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 import appPackage from "../../package.json";
 import { measureTextContrast as measure, type Reading } from "./text-contrast";
@@ -55,7 +56,7 @@ for (const theme of ["light", "dark"]) {
     await expect(error).not.toContainText(/database|Error|Échec volontaire|stack/i);
     await expect(error.getByRole("button", { name: "Réessayer" })).toBeVisible();
     await expect(error.getByRole("link", { name: "Retour à l’accueil" })).toHaveAttribute("href", "/");
-    await expect(error.getByRole("link", { name: "Ouvrir le Planifier" })).toHaveAttribute("href", "/schedule");
+    await expect(error.getByRole("button", { name: "Report a problem" })).toBeVisible();
     await expectConformance(page, ["[data-page=error]"], [{ name: "error" }]);
     report(await measure(page, ["[data-page=error]"]));
   });
@@ -65,7 +66,9 @@ for (const theme of ["light", "dark"]) {
     const footer = page.locator("[data-footer]");
     await expect(footer).toContainText("Un peu de français, chaque jour.");
     await expect(footer).not.toContainText(/TCF|TEF/);
-    await expect(footer.locator(".footer-version")).toHaveText(`Version ${appPackage.version.replace("+", ".")}`);
+    await expect(footer.locator(".footer-version")).toHaveText(`Version ${appPackage.version.replace("+", ".")} · non officielle`);
+    // A test build is not the release workflow, so it never claims to be official.
+    await expect(footer.locator(".footer-version")).toHaveAttribute("data-build", "unofficial");
     for (const [name, href] of [["Planifier", "/schedule"], ["Mes progrès", "/progress"], ["Réglages", "/settings"]])
       await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
     await expectConformance(page, ["[data-footer]"], [

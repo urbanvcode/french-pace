@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { activityVoiceCast } from "../src/lib/activity-voice-cast";
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, type Page } from "./fixtures";
 import { mockSettings, settle, SETTINGS_TABS } from "./settings-fixture";
 

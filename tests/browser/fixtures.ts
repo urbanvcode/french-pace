@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test as base, expect } from "@playwright/test";
 import { db } from "../../src/lib/db";
 

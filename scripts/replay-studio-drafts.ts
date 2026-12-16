@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Replays every saved Studio lesson draft through the current validation
  * (read-only on prisma/dev.db) to see which AI slips would still fail.
  * Run: node --import tsx scripts/replay-studio-drafts.ts */

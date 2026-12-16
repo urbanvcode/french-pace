@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LAB_DEMOS, demoLesson, S } from "../src/lib/grammar-lab/fixtures";

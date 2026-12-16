@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import type { GeneratedScheduleDay } from "@/lib/ai/curriculum-generator";
 import type { Provider } from "@/lib/ai/client";

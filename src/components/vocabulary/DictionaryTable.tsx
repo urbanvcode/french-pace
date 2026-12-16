@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";

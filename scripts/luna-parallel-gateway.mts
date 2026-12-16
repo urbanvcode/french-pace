@@ -2,7 +2,7 @@
 // call limit and stall backoff apply). It spends a little quota, so it needs
 // FRENCHPREP_LIVE_EVAL=1, and it refuses any model or provider other than Luna on Codex.
 // No audio, no Gemini. Prompts are made-up text of about 8,000 characters; the reply is about
-// 450 words plus 5 quiz questions, the "long pass" of docs/overhaul/LUNA-LIMIT.md.
+// 450 words plus 5 quiz questions, the "long pass" of private/docs/overhaul/LUNA-LIMIT.md.
 // Replies are never stored: only sizes, timings and error categories.
 // It stops at the first usage-limit error or after repeated failures, and never retries.
 // Run with: FRENCHPREP_LIVE_EVAL=1 node --import tsx scripts/luna-parallel-gateway.mts [--rounds 6] [--dry]

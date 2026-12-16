@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Verify local expressive French inference before selecting VoiceDesign defaults."""
 import json
 import os

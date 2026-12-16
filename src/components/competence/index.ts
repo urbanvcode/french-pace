@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The shared shell for the competence screens (Chunk 9.4). Stage 12 moves each screen onto these;
  * until then only /design/shell shows them.

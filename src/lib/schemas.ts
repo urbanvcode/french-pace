@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { parseGeneratedJson } from "./ai/parse-generated-json";
 export const cefr = z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]);

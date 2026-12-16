@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 6.6's checks on a throwaway copy of a database backup. It never opens the app's own database.
 //
 //   node scripts/activity-cutover.mjs read <label>   how every saved attempt reads, written to <label>.json
@@ -11,7 +12,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const [mode, ...args] = process.argv.slice(2).filter((x) => x !== "--");
-const home = process.env.FRENCHPREP_CUTOVER_HOME || "E:/Generation/fp-work/6.6-db";
+const home = process.env.FRENCHPREP_CUTOVER_HOME || "path.resolve("tmp/cutover")";
 const base = process.env.FRENCHPREP_CUTOVER_BASE || path.join(home, "base.db");
 if (!fs.existsSync(base)) throw new Error(`No backup at ${base}.`);
 if (!["read", "reopen", "measure", "live"].includes(mode)) throw new Error("Use read, reopen, measure or live.");
@@ -21,7 +22,7 @@ if (live && process.env.FRENCHPREP_LIVE_EVAL !== "1") {
   process.exit(2);
 }
 const root = fs.realpathSync(fs.mkdtempSync(path.join(home, "runs", `${mode}-`)));
-const learnerDatabases = ["E:/Generation/french-prep/prisma/dev.db", "E:/Generation/french-prep-competences/prisma/dev.db"];
+const learnerDatabases = [path.resolve("prisma/dev.db")];
 fs.writeFileSync(
   path.join(root, ".frenchprep-test.json"),
   JSON.stringify({ format: "frenchprep-isolated-tests-v1", protectedDatabases: learnerDatabases }),

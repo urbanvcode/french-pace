@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Persistent JSON-lines TTS worker. Neural models remain resident between requests."""
 
 import json

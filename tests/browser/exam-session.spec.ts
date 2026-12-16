@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The exam pages on the 13.2 engine, read the way a browser receives them: every page and reply is
 // searched for answer keys while a session is open, and attempts stored before versions still open.
 import { db } from "../../src/lib/db";

@@ -1,11 +1,12 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 <#
 .SYNOPSIS
   Backs up the study app's data (database, data folders, settings) to a new folder and proves the
-  copy is complete. Reads the app folder only; never writes there. See docs/overhaul/SWITCH-RUNBOOK.md.
+  copy is complete. Reads the app folder only; never writes there. See private/docs/overhaul/SWITCH-RUNBOOK.md.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\switch\backup-study-app.ps1 `
-    -App E:\Generation\french-prep -Destination E:\Generation\fp-backups\2026-11-12-pre-2.0
+    -App <app folder> -Destination <backup folder>
 
   Refuses to run if the app folder isn't a FrenchPrep checkout, the app looks like it is running,
   SQLite has a journal or write-ahead file beside the database, the destination already exists or

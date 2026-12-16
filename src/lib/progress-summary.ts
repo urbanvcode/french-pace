@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { getDashboardSummary, parseActivities, type DashboardSummary } from "@/lib/dashboard-summary";
 import { NON_PRACTICE_SPEAKING_KINDS } from "@/lib/learning-evidence";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { AIQueueJob } from "@/lib/ai/request-queue";
 import type { JobView } from "@/lib/generation/api/client";
 import type { JobStep, JobStepState } from "@/lib/job-steps";

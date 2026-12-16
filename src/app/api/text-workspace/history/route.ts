@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { Prisma } from "@prisma/client-frenchprep-v4";
 import { z } from "zod";
 import { db } from "@/lib/db";

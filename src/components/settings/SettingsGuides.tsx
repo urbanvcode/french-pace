@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { ControlLink } from "@/components/ui/ControlButton";
@@ -20,7 +21,7 @@ export default function SettingsGuides({ en }: { en: boolean }) {
   return (
     <>
       <SettingsPanel
-      icon={<CommandIcon size={iconSize.md} />}
+        icon={<CommandIcon size={iconSize.md} />}
         title={en ? "Run FrenchPrep locally" : "Lancer FrenchPrep en local"}
         meta={
           en
@@ -38,13 +39,15 @@ export default function SettingsGuides({ en }: { en: boolean }) {
           }
         >
           <pre className={s.code}>
-            E:\Generation\french-prep\Start FrenchPrep.cmd{"\n"}
-            E:\Generation\french-prep\Connect Codex MCP.cmd
+            {en
+              ? "In the FrenchPrep folder:"
+              : "Dans le dossier de FrenchPrep :"}
+            {"\n"}Start FrenchPrep.cmd{"\n"}Connect Codex MCP.cmd
           </pre>
         </SettingRow>
       </SettingsPanel>
       <SettingsPanel
-      icon={<ConnectionIcon size={iconSize.md} />}
+        icon={<ConnectionIcon size={iconSize.md} />}
         title={en ? "Your existing AI accounts" : "Vos comptes IA existants"}
         meta={
           en
@@ -65,8 +68,10 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         </div>
       </SettingsPanel>
       <SettingsPanel
-      icon={<AudioFileIcon size={iconSize.md} />}
-        title={en ? "YouTube and audio extraction" : "YouTube et extraction audio"}
+        icon={<AudioFileIcon size={iconSize.md} />}
+        title={
+          en ? "YouTube and audio extraction" : "YouTube et extraction audio"
+        }
         meta={
           en
             ? "Install yt-dlp and FFmpeg to extract subtitles and authentic audio."
@@ -76,7 +81,7 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         <pre className={s.code}>YT_DLP_PATH=yt-dlp{"\n"}FFMPEG_PATH=ffmpeg</pre>
       </SettingsPanel>
       <SettingsPanel
-      icon={<LessonIcon size={iconSize.md} />}
+        icon={<LessonIcon size={iconSize.md} />}
         title={en ? "TCF Canada and TEF Canada" : "TCF Canada et TEF Canada"}
         meta={
           en
@@ -85,7 +90,11 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         }
       >
         <div className={s.links}>
-          <ControlLink href="https://www.france-education-international.fr/test/tcf-canada" icon={open} {...external}>
+          <ControlLink
+            href="https://www.france-education-international.fr/test/tcf-canada"
+            icon={open}
+            {...external}
+          >
             {en ? "TCF Canada format" : "Format du TCF Canada"}
           </ControlLink>
           <ControlLink

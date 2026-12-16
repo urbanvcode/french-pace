@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Speaking kinds that are never learner practice (quarantined test rows). */
 export const NON_PRACTICE_SPEAKING_KINDS = ["test_fixture"];
 

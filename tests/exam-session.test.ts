@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // What the two exam session routes do, through their public surface. These tests were written and
 // passed against the routes as they stood before 13.2 moved them onto src/lib/exams/session, and
-// stayed unchanged through the move, apart from the changes named in docs/overhaul/PROGRESS.md.
+// stayed unchanged through the move, apart from the changes named in private/docs/overhaul/PROGRESS.md.
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { db } from "../src/lib/db";

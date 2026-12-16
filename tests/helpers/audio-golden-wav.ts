@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** A WAV header for fake audio, written out here so test fakes share no code with the app. */
 export function listeningWav(pcm: Buffer) {
   const header = Buffer.alloc(44);

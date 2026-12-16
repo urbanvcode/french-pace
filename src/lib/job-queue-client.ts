@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { JobSnapshot, JobTarget } from "@/lib/job-list";
 import type { QueueChoices } from "@/lib/job-queue-settings";
 

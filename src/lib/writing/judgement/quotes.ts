@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Where a quoted passage sits in the text, read the way a learner would: apostrophes, case and spacing don't matter. */
 export type Span = { start: number; end: number };
 

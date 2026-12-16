@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """
 FrenchPrep Unified Speech Recognition (ASR / STT) Engine
 Supports:

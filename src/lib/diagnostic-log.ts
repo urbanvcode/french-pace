@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Technical details of failed requests, kept on this device so Réglages > Diagnostic can show
  * them. Learning screens show only the French message from `service-error.ts`.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { ClipIcon, ExamIcon, QuestionsIcon, TranscriptIcon, iconSize } from "@/components/ui/icons";

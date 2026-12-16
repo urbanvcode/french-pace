@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -95,7 +96,7 @@ test("the client-safe database guard rejects paths outside the test root", () =>
   const env = { FRENCHPREP_TEST_ROOT: "C:/tmp/iso" };
   assert.throws(() => isolatedDatabaseUrl({}), /isolated database/);
   assert.throws(
-    () => isolatedDatabaseUrl({ ...env, FRENCHPREP_TEST_DATABASE_URL: "file:E:/Generation/french-prep/prisma/dev.db" }),
+    () => isolatedDatabaseUrl({ ...env, FRENCHPREP_TEST_DATABASE_URL: "file:D:/learner/prisma/dev.db" }),
     /escapes/,
   );
   assert.throws(

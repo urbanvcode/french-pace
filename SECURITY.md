@@ -2,18 +2,38 @@
 
 ## Supported versions
 
-Security fixes are made on the latest published release and the current `main` branch. Older releases are not maintained separately.
+Security fixes go into the latest published release and the `main` branch. Older releases are not patched separately: update to the latest (see [INSTALL.md](INSTALL.md)).
 
 ## Reporting a vulnerability
 
-Please do not include exploit details, credentials, personal data, or a proof of concept in a public issue or pull request.
+**Please don't report security problems in a public issue, pull request or discussion.**
 
-When this repository is public and private vulnerability reporting is enabled, use **Security and quality → Advisories → Report a vulnerability** on GitHub. Include the affected version, steps to reproduce, impact, and any suggested mitigation. This keeps the report private while it is reviewed.
+Use GitHub's private reporting: on this repository, open **Security → Advisories → Report a vulnerability**. Include:
 
-While the repository is private, collaborators should contact the repository owner through an existing private channel. If the repository becomes public before private vulnerability reporting is enabled, open a brief issue requesting a private contact method **without disclosing the vulnerability**. The maintainer will arrange a private channel before receiving details.
+- the affected version (bottom of any page) and how it was installed,
+- the steps to reproduce,
+- what an attacker could do, and under which conditions,
+- a suggested fix, if you have one.
 
-We will review reports, confirm receipt, and coordinate a fix and disclosure with the reporter. Please allow time for a fix before publishing details.
+Never include real API keys, passwords or someone's personal data in a report. Use made-up values.
 
-## Before making this repository public
+If the **Report a vulnerability** button is not available, open a short issue titled **"Security: private contact needed"** with **no details**, and the maintainer will arrange a private channel.
 
-Review the repository for credentials, personal data, local files, and generated artifacts before changing its visibility. GitHub only offers **private vulnerability reporting** for public repositories, so enable it in Advanced Security immediately after making the repository public and confirm that the **Report a vulnerability** button appears on the Advisories page.
+The maintainer will confirm receipt, keep you informed, and agree with you on when to publish details once a fix is released. FrenchPrep is maintained in spare time, so please allow reasonable time for a fix. There is no bug bounty.
+
+## What FrenchPrep is, for security purposes
+
+FrenchPrep is a **local, single-user app**. Its server listens on `127.0.0.1` only and has no user accounts, because it is meant to be used by the person on that computer. Reports are most useful about:
+
+- anything that lets **another website, another computer on the network, or a file or page you import** read your data or keys, or act in the app;
+- API keys or personal data reaching logs, problem reports, the browser, or any service other than the one they are for;
+- the installer, the launcher, the one-line install scripts or the updater running code or overwriting files they shouldn't;
+- imported content (articles, YouTube captions, audio files, pasted text) causing code to run.
+
+Out of scope: someone who already controls your Windows account or files; exposing the app to a network on purpose (for example a public host or port forwarding, which the README advises against); problems in AI providers' or ElevenLabs' own services; and the SmartScreen warning on the unsigned installer.
+
+See [PRIVACY.md](PRIVACY.md) for exactly what leaves your computer and when.
+
+## Verifying downloads
+
+Official Windows builds come only from this repository's Releases page and are built by `.github/workflows/release.yml` from public source. Each release lists the files' SHA-256 checksums in `SHA256SUMS.txt`; [INSTALL.md](INSTALL.md#before-you-install-why-windows-may-warn-you) shows how to compare them.

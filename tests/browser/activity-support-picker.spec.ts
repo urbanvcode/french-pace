@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
 test("activity vocabulary series stay compact inside the brief and support search, pages and icon creation", async ({

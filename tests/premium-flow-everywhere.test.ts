@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { POST as LAB_POST } from "../src/app/api/audio-lab/route";

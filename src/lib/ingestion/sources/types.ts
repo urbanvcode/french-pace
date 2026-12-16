@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Where a lesson's text comes from. `upload` is an audio file already saved by the route. */
 export const sourceKinds = ["rfi", "youtube", "article", "upload", "text"] as const;
 export type SourceKind = (typeof sourceKinds)[number];

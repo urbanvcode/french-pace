@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { cliArgs } from "../../ai/local-cli";
@@ -7,7 +8,7 @@ import type { CompletionUsage, ResponseFormat } from "./types";
 
 /**
  * Whether `--output-schema` will take this schema. Codex rejects the app's real
- * ones (docs/overhaul/BASELINE.md section 4): the root must be a plain object,
+ * ones (private/docs/overhaul/BASELINE.md section 4): the root must be a plain object,
  * and every object must list all its keys as required and forbid others.
  */
 export function isStrictSchema(schema: unknown, root = true): boolean {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ListeningExercise } from "./listening-content";
 
 type Speaker = ListeningExercise["speakers"][number];

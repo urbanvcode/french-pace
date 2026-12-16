@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
 test("adding multiple words leaves reading free and exposes queue status, retry, cancellation and dismissal", async ({

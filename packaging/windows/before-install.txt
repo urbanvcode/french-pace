@@ -1,0 +1,30 @@
+Before you install FrenchPrep
+=============================
+
+FrenchPrep is free, and made by one person. Its installer is not signed with a paid
+code-signing certificate, so Windows may show a blue "Windows protected your PC" screen.
+
+That is expected. To continue: click "More info", then "Run anyway".
+
+You can check that your download is the real one: each release on GitHub lists a SHA-256
+checksum for every file. In PowerShell:
+
+    Get-FileHash .\FrenchPrep-Setup-<version>.exe
+
+and compare the result with the checksum on the release page.
+
+What the installer does
+- Installs FrenchPrep for your Windows account only. It does not need administrator rights.
+- Adds FrenchPrep to the Start menu (and the desktop, if you tick it).
+- Keeps your data apart from the program, in %LOCALAPPDATA%\FrenchPrep, so updates and
+  uninstalling never delete your words, lessons or progress.
+- Sends nothing anywhere. FrenchPrep runs on your computer at http://127.0.0.1 and only
+  contacts the services you connect yourself (your AI, your voices), plus GitHub once a day
+  to see whether a new version exists (you can turn this off in Aide).
+
+You will need your own AI account to create activities. The simplest: your ChatGPT account
+through the Codex tool, on the Luna model. FrenchPrep provides no accounts and no credits.
+
+Licence: PolyForm Noncommercial 1.0.0. Free for any noncommercial use; commercial use is not
+allowed. Voices, AI models and data made by others keep their own licences
+(THIRD-PARTY-NOTICES.md).

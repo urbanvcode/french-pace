@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import { audioFileResponse } from "@/lib/server/audio-file-response";
 import { listeningAudioDir } from "@/lib/server/listening-audio";

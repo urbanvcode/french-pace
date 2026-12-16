@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { cleanLexicalText } from "./french-expression-text";
 import { z } from "zod";

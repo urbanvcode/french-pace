@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export const SEARCH_CATEGORIES = {
   all: "Tout",
   word: "Mots",

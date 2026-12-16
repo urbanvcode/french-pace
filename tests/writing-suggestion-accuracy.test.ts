@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -12,7 +13,7 @@ import {
 } from "./fixtures/writing-suggestion-scoring";
 
 // Floors sit a little under the scores measured when chunk W.1 landed, so a real regression fails
-// here but ordinary vocabulary growth does not. See docs/overhaul/PROGRESS.md for the numbers.
+// here but ordinary vocabulary growth does not. See private/docs/overhaul/PROGRESS.md for the numbers.
 let tuning: CaseResult[] | undefined, held: CaseResult[] | undefined;
 async function run(cases: typeof tuningCases) {
   const results = [];

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import { test, expect, type Page } from "./fixtures";
 import { clearActivities, prepare, seedActivities, settle, SCHEDULE } from "./activites-fixture";

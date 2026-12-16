@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* A series being prepared (12.9). Tokens only. */
 .dialog {
   --action: color-mix(in srgb, var(--skill-vocabulary) 16%, var(--surface-card));

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export const writingSuggestionBenchmark = [
   {
     name: "subjonctif avec un sujet nominal dans un message de quartier",

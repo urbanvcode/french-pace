@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { forwardRef, useRef, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from "react";

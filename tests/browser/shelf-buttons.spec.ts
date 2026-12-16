@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import appPackage from "../../package.json";
 import appUpdates from "../../src/lib/app-updates.json";

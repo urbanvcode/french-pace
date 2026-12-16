@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readFile } from "node:fs/promises";
 import { db } from "@/lib/db";
 import { dataPath } from "@/lib/runtime-paths";

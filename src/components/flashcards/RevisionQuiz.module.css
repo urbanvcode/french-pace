@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* A revision session around the shared quiz: tokens only, colour stays with the rows and their marks. */
 .quiz {
   display: grid;

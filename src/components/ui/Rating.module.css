@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* A score in stars (12.10b). One row at the round icon's inline size; marks in --rating-mark. */
 .rating {
   display: inline-flex;

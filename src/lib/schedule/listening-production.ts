@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { sceneLabels, type ListeningScene } from "../listening-scene";
 
 const sceneFamily: Partial<Record<ListeningScene, ListeningScene>> = {

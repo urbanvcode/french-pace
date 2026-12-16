@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Category tones (9.1c batch 5): the muted hues that tell news rubriques and Daily French
  * situations apart. The values live in src/styles/tokens.css as --tone-*, with a lighter tone in

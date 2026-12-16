@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Page } from "./fixtures";
 
 /** Shared by the 12.10 audit and spec: fakes for every network call Réglages makes, so nothing paid runs. */

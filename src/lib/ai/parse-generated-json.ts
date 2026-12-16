@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export const INCOMPLETE_JSON = "Incomplete generated JSON";
 
 // Dependency-free on purpose: browser bundles import this through schemas.ts.

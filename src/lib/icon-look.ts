@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * How round icon buttons look, app-wide (icons pass, the user's choice on 2026-11-11): "white", the
  * default, a white circle with the icon in its tint (the user's later choice, the same day); or

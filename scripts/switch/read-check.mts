@@ -1,4 +1,4 @@
-// Run from the project folder; see docs/overhaul/SWITCH.md for the environment it needs.
+// Run from the project folder; see private/docs/overhaul/SWITCH.md for the environment it needs.
 const repo = new URL("../../src/lib/", import.meta.url).href;
 const { db } = await import(repo + "db.ts");
 const { readExercise } = await import(repo + "schedule/read-exercise.ts");

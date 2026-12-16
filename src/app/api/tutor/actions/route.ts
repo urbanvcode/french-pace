@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { jsonBody } from "@/lib/http";

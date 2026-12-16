@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // What the word popup says when the learner has no card for a word. The learner's own saved
 // words are the dictionary (user, 10 Nov 2026), so the popup says the word isn't in it yet and
 // what to do next, instead of « Sens non disponible dans le dictionnaire local ».

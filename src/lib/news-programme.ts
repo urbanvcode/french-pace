@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export const NEWS_IDENTITY_VERSION = "journal-v1";
 export const NEWS_WELCOME =
   "Bonjour et bienvenue dans votre journal en français facile. Voici les principales informations.";

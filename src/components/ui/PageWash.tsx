@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { CSSProperties } from "react";
 import { skillColors, type SkillId } from "@/lib/skill-appearance";
 

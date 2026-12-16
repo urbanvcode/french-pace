@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { dailyFrenchSchema, parseDailyFrenchAnswers } from "@/lib/daily-french";

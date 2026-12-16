@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { SkillId } from "../skill-appearance";
 import type { ContextPack } from "./context";
 

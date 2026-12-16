@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Metadata } from "next";
 import LabWorkspace from "@/components/grammar-lab/LabWorkspace";
 import { readLabShelf } from "@/lib/grammar-lab/history";

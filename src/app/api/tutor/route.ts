@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { aiQueueStopSignal, withAIQueue, withWordQueueOwner } from "@/lib/ai/request-queue";
 import { failure, jsonBody } from "@/lib/http";
 import { tutorTurnResponse } from "@/lib/server/tutor-turn";

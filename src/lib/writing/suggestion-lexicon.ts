@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Core vocabulary of learner writing at TEF/TCF level: headwords (infinitives, singular nouns, masculine
  * adjectives) of everyday and exam topics. The dictionary behind the suggestions has no frequency data and

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import re, sys
 path = sys.argv[1]
 src = open(path, encoding='utf8').read()

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The one field of a link lesson (7.6): the learner pastes a link or some text, or attaches a
  * file, and the app works out which it is. No database and no network, so the creator screen

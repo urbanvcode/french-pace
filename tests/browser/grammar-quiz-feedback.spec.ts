@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 
 /** The lesson dialog's quiz with its route answered by hand, for corrections the seed set doesn't hold. */

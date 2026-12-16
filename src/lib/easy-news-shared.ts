@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export const EASY_NEWS_CATEGORIES = [
   "International",
   "Politique",

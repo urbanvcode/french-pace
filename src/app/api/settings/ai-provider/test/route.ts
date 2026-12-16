@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { savedAIProvider } from "@/lib/server/ai-provider-setting";
 import { assertLocalSettingsOrigin } from "@/lib/server/local-request-origin";
 import { GENERATION_PROVIDERS } from "@/lib/generation/providers";

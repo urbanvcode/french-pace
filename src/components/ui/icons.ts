@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * One icon per action (audit section 7.3). New code imports these names, not lucide-react.
  * `npm run check:design` reads this export list: importing one of these Lucide icons directly
@@ -5,6 +6,8 @@
  */
 import {
   ShieldCheck,
+  Bug,
+  Map as MapGlyph,
   Bookmark,
   BookmarkCheck,
   MonitorPlay,
@@ -229,6 +232,7 @@ export {
   X as WrongIcon,
   X as CancelIcon,
   Play as PlayIcon,
+  MousePointer2 as PointerIcon,
   Pause as PauseIcon,
   Square as StopIcon,
   Volume2 as ListenIcon,
@@ -466,6 +470,14 @@ export const SelectAllIcon = CheckCheck;
 /* 12.17, Actualités: open the original article at its publisher, a story with a video, and a story
  * whose publisher gives its own audio. */
 export const SourceIcon = ExternalLink;
+/** Signaler un problème: opens the report that goes to GitHub. */
+export const ProblemReportIcon = Bug;
+/** The guided tour of the app (Aide, the welcome). */
+export const TourIcon = MapGlyph;
+/** The learner's profile, as on the bottom row's last button (the tour, Aide). */
+export const ProfileIcon = UserRound;
+/** The licence and third-party notices (Aide, À propos). */
+export const LicenceIcon = ScrollText;
 export const VideoIcon = Video;
 export const SourceAudioIcon = Headphones;
 /** A verb as it is used in a text (an action word), and the questions that check a text was understood. */

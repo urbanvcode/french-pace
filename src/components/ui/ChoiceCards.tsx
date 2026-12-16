@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { CorrectIcon, iconSize } from "./icons";
 import SurfaceButton from "./SurfaceButton";

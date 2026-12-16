@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { engineState, planSession, seedHistory } from "../schedule/engine";
 
 import { addDays, activitiesFor, localDate } from "../schedule/planner";

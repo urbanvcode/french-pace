@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readExercise } from "@/lib/schedule/read-exercise";
 import { aiQueueStopAllCount, queueSettings, runAIJob } from "@/lib/ai/request-queue";
 import { activityEngineOn } from "./activity-engine";

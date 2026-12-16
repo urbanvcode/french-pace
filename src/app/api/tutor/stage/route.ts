@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readTurnStage } from "@/lib/server/tutor-turn-stage";
 
 export const dynamic = "force-dynamic";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // One timer (13.3), in the browser: the time shown comes from the server, a hidden tab pauses practice
 // and not a simulation, a reload keeps the time, a simulation ends when the server says so, the
 // pause button's name follows its state, and the old browser clock is copied once.

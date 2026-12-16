@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { cleanLexicalText } from "./french-expression-text";
 /** Resolve canonical words, saved aliases, and source-backed inflected forms. */
 export type MatchableWord = {

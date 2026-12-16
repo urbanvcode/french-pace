@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";

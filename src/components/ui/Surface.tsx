@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ElementType, HTMLAttributes, ReactNode, Ref } from "react";
 import type { SkillId } from "@/lib/skill-appearance";
 import s from "./Surface.module.css";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Keep French accents and punctuation while removing copied layout artifacts. */
 export function normalizeSpeechText(text: string): string {
   return text

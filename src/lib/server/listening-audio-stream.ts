@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ListeningAudio, ListeningAudioProgress } from "../listening-audio";
 
 export function listeningAudioStream(

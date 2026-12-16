@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import appPackage from "../../../package.json";
 import appUpdates from "@/lib/app-updates.json";
 import { parseActivities } from "@/lib/dashboard-summary";
 import { db } from "@/lib/db";
-import { updateNotice, type ServerNotice } from "@/lib/notifications";
+import { availableUpdateNotice, updateNotice, type ServerNotice } from "@/lib/notifications";
+import { updateInfo } from "@/lib/server/update-check";
 import { localDate } from "@/lib/schedule/planner";
 import { loadPatterns } from "@/lib/server/answer-patterns";
 import { encouragementNotices } from "@/lib/server/encouragement";

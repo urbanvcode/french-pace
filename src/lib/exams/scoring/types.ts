@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Shapes for practice scoring. Data only: pure, no server imports, safe in client screens.
 import type {
   Competency,

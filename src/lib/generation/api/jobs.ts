@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { ASSEMBLE_KEY, readGenerationResult, type Defect } from "../engine";
 import { changeGenerationJob, enqueueGenerationJob, readTelemetry } from "../runner/jobs";

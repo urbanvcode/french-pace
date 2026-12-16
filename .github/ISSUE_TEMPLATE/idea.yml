@@ -1,0 +1,10 @@
+name: Idea / Idée
+description: Suggest something new or better.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / Votre idée
+    validations:
+      required: true

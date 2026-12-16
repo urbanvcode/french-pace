@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Match complete French words/expressions, preserving case and visible wording. */
 export function exampleTargetParts(
   text: string,

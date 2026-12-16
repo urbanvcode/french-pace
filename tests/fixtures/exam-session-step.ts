@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // One request in a process of its own, ended abruptly once the reply is out: what a server restart
 // leaves behind. Arguments: exam or reading, the clock's time, the request as JSON.
 import { POST as examPOST } from "../../src/app/api/exams/session/route";

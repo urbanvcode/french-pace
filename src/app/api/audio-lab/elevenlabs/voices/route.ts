@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { allowedElevenVoice } from "@/lib/elevenlabs-voice-policy";
 import { z } from "zod";
 import { failure } from "@/lib/http";

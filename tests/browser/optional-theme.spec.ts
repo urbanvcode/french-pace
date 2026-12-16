@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
 test("themes are opt-in and choosing « Surprise » again removes the topic from generation", async ({

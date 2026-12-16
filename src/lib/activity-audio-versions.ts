@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import type { ListeningAudio } from "./listening-audio";
 import { AUDIO_PROVIDER_IDS } from "./audio/config";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Small helpers for writing Lottie by hand. Colours are token names, painted at load time by
 // src/lib/lottie-palette.ts; the grey below is only what the raw JSON would show unpainted.
 const GREY = [0.6, 0.6, 0.65];

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The production card has its own design scope. Legacy vocabulary rules must not
    define its layout, state colours, word emphasis, or button geometry. */
 /* Colours come from src/styles/tokens.css through the old --paper/--ink/--muted/--line names.

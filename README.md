@@ -6,7 +6,7 @@
 
 A personal French-learning workspace for **A1–C2**. Listen, read, write, speak — and turn what you discover into a daily learning habit.
 
-[Feature tour](docs/media/frenchprep-feature-tour.mp4) · [Get started](#get-started) · [Learning workspace](#your-learning-workspace) · [Audio](#listening-that-feels-like-a-scene) · [Release notes](CHANGELOG.md)
+[Feature tour](docs/media/frenchprep-feature-tour.mp4) · [Install](INSTALL.md) · [Get started](#get-started) · [Learning workspace](#your-learning-workspace) · [Audio](#listening-that-feels-like-a-scene) · [Release notes](CHANGELOG.md)
 
 </div>
 
@@ -24,27 +24,36 @@ A 2 min 39 s film of the 2.0 app. It opens on the wordmark, then visits each spa
 
 ## Get started
 
+**On Windows:** download **`FrenchPrep-Setup-<version>.exe`** from the [latest release](https://github.com/urbanvcode/french-prep-backup/releases/latest), open it and follow the steps. No administrator rights needed; your data is kept separately and survives updates.
+
+> **Windows may warn you, and that's expected.** The installer is free and **not code-signed yet**, so SmartScreen can show "Windows protected your PC". Click **More info → Run anyway**. Download only from this repository's Releases page, and if you like, compare the file with `SHA256SUMS.txt` (how: [INSTALL.md](INSTALL.md#before-you-install-why-windows-may-warn-you)). Official builds say **« Version … · officielle »** at the foot of every page.
+
+**Other ways** ([INSTALL.md](INSTALL.md) has all of them, with updating and uninstalling):
+
+- **Portable zip:** unzip and double-click `Start FrenchPrep.cmd`; everything stays in the folder.
+- **One line in PowerShell:** `irm https://raw.githubusercontent.com/urbanvcode/french-prep-backup/main/install.ps1 | iex`
+- **winget:** `winget install urbanvcode.FrenchPrep` (once published there).
+- **macOS and Linux, from source:** `curl -fsSL https://raw.githubusercontent.com/urbanvcode/french-prep-backup/main/install.sh | bash`
+- **Let an AI agent do it:** paste one line into Codex or Claude Code; see [INSTALL-WITH-AN-AGENT.md](INSTALL-WITH-AN-AGENT.md).
+
+**Then connect your own AI.** FrenchPrep comes with no AI account, key or credits. The simplest is your ChatGPT account through the Codex CLI (`npm install -g @openai/codex`, then `codex login`), chosen in **Réglages → IA et connexions**; it uses the Luna model. On first start, a short welcome (French or English) helps with this and offers a guided tour; **Aide** in the menu explains the rest.
+
+**Updating:** the app can check GitHub once a day for a new version (you can turn this off in Aide). To update, run the newer installer or the same install command again; your data is kept and the database is backed up first.
+
+### For developers
+
 You need **Node.js 22.12 or later**, npm and a modern browser. Development and CI use Node 24.
 
 ```sh
-git clone https://github.com/ddsaamir/french-prep-backup.git
+git clone https://github.com/urbanvcode/french-prep-backup.git
 cd french-prep-backup
 npm install
-npx prisma db push
+npm run db:upgrade
 npm run db:seed
 npm run dev
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). On Windows, you can instead double-click **`Start FrenchPrep.cmd`**: it prepares missing packages and SQLite, starts the app and opens the browser. Stop it with Ctrl+C or close its terminal.
-
-For a production build on your own device:
-
-```sh
-npm run build
-npm start
-```
-
-Choose an automatic account or API connection in **IA et réglages**. Local CLI accounts and desktop MCP connections do not require a FrenchPrep API key. Configure API connections in settings or by copying `.env.example` to `.env.local`. Provider and model changes may need a server restart; the ElevenLabs connection is read when used.
+Open [127.0.0.1:3000](http://127.0.0.1:3000). On Windows, you can instead double-click **`Start FrenchPrep.cmd`**: it prepares missing packages and SQLite, starts the app and opens the browser. Stop it with Ctrl+C or close its terminal. Configure API connections in settings or by copying `.env.example` to `.env.local`. Provider and model changes may need a server restart; the ElevenLabs connection is read when used.
 
 ## Your learning workspace
 
@@ -195,7 +204,7 @@ FrenchPrep is **not affiliated with either exam administrator**. Scores and CEFR
 | Connection | Setup | Where the model runs |
 | :--- | :--- | :--- |
 | **Gemini CLI account** | Install the official CLI, sign in, then select it in settings. | Through the CLI's authenticated account. |
-| **Codex CLI account** | Install the official CLI, run `codex login`, then select it in settings. | Through the CLI's authenticated account. |
+| **Codex CLI account** (recommended) | Install the official CLI, run `codex login`, then select it in settings. Uses the Luna model by default. | Through your ChatGPT account. |
 | **Desktop MCP client** | Connect the local FrenchPrep stdio server to a compatible AI client. | The connected client supplies inference. |
 | **API provider** | Configure Gemini, Anthropic, OpenAI or OpenRouter credentials and a model. | The selected provider's API. |
 
@@ -223,7 +232,7 @@ Listening uses standard French Edge voices by default. Optional local engines in
 
 ElevenLabs generation is an explicit paid action: the app checks the selected voices, account balance and estimate ceiling before submission, disables automatic paid retries and retains completed takes. Existing voice previews and estimates do not synthesize new speech. Provider charges may differ from estimates.
 
-See the [Audio Lab guide](docs/audio-lab.md), [dialogue design notes](docs/elevenlabs-dialogue-design.md), [Qwen setup script](scripts/install_qwen_tts.ps1) and [ambience asset guide](public/audio/ambience/README.md). The release includes compressed ambience loops; source WAV masters remain local.
+See the [Audio Lab guide](docs/audio-lab.md), [Qwen setup script](scripts/install_qwen_tts.ps1) and [ambience asset guide](public/audio/ambience/README.md). The release includes compressed ambience loops; source WAV masters remain local.
 
 ### Imported audio and video
 
@@ -245,7 +254,7 @@ FrenchPrep is a **local, single-user application**. Keep it bound to the loopbac
 
 Keys entered in settings are saved on the local server, not returned as key values to the browser. Requests use the selected provider; study content sent for generation or transcription is subject to that provider's terms. “Runs locally” describes the app and storage, not every optional AI or speech service.
 
-Back up the SQLite database and `data/` together while the app is stopped. Use the app's local data controls where appropriate. See [SECURITY.md](SECURITY.md) for vulnerability reporting.
+Back up the SQLite database and `data/` together while the app is stopped. Use the app's local data controls where appropriate. See [PRIVACY.md](PRIVACY.md) for exactly what leaves your computer, and [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
 ## Development
 
@@ -261,10 +270,31 @@ npm run test:e2e
 
 Tests cover scheduling, vocabulary/context resolution, schema and editorial validation, factual grounding, audio caching/versioning, queue behaviour, provider adapters and MCP, plus browser flows for the study workspaces. Some integration tests need the local app running; browser tests can create and remove their own fixture records, so use a development database. Offline tests do not establish live provider quality, authentication, quotas or subjective speech quality.
 
-Read [AGENTS.md](AGENTS.md) before contributing: this checkout's Next.js documentation is authoritative for its installed version. Keep package versions synchronized and record user-visible changes in the changelog. CI installs dependencies, prepares a seeded database, audits packages, checks types, builds and runs unit/API tests.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before contributing: this checkout's Next.js documentation is authoritative for its installed version. Keep package versions synchronized and record user-visible changes in the changelog. CI installs dependencies, prepares a seeded database, audits packages, checks types, builds and runs unit/API tests.
 
 ## Updates and licence
 
 [CHANGELOG.md](CHANGELOG.md) groups published updates by feature, with a linked detailed development history. GitHub releases carry the matching notes and version tags.
 
-Application code and original practice samples are [MIT licensed](LICENSE). External articles, recordings, transcripts, exam trademarks, model assets and dependencies keep their respective rights and terms. Imported personal content and downloaded model files are not redistributed in this repository.
+FrenchPrep is **free and source-available**, under the [PolyForm Noncommercial License 1.0.0](LICENSE), © 2026 urbanvcode. You may use, study, change and share it for any noncommercial purpose: personal study, schools, libraries and charities. **Commercial use is not allowed**, including selling it, offering it as a paid service or using it inside a business. Because of that limit it is not "open source" in the official sense.
+
+**Bring your own accounts.** FrenchPrep includes no AI accounts, API keys or credits. You connect your own: the recommended one is your ChatGPT account through the Codex command-line tool. ElevenLabs works only with your own personal API key, and each provider's terms and prices apply to you.
+
+**We don't own the parts made by others.** Voice and speech models, AI services, the Microsoft Edge voices, the French word data, fonts, packages, news articles and exam trademarks keep their own licences and terms. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists each one. Downloaded models and imported personal content are never redistributed in this repository.
+
+## Name and logo
+
+The licence covers the code, not the name. **"FrenchPrep" and the F logo** identify the official project by urbanvcode.
+
+- You may say that your copy is **"based on FrenchPrep"** or **"a fork of FrenchPrep"**, with a link here.
+- A changed copy must **not** call itself FrenchPrep, use the F logo as its own icon, or suggest that it is official or made or endorsed by urbanvcode. Give it another name and icon.
+- Only builds made by this repository's release workflow show **« officielle »** in the footer. Please don't change that mark to look official.
+- Unchanged copies shared for noncommercial use, with the licence and notices, may keep the name.
+
+Questions about the name, the logo or commercial permission: open an issue titled "Permission request" (without private details) and the maintainer will reply.
+
+## Help and contributing
+
+- **Help:** [SUPPORT.md](SUPPORT.md). In the app, **Aide** answers the common questions and **Profil → Report a problem** prepares a GitHub issue for you.
+- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+- **Security:** [SECURITY.md](SECURITY.md). **Privacy:** [PRIVACY.md](PRIVACY.md).

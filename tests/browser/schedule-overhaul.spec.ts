@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { GRAMMAR_TOPICS } from "../../src/lib/grammar-topics";
 import { test, expect, whenHydrated } from "./fixtures";

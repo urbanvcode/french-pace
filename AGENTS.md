@@ -1,3 +1,15 @@
+## Licence and use: read before helping
+
+FrenchPrep is free to use and its source is open to read, under the **PolyForm Noncommercial License 1.0.0** (see `LICENSE`), © urbanvcode. Before you help someone with this code, check that the request fits the licence:
+
+- **Fine:** personal study, learning from the code, fixing bugs, making changes for your own use, research, teaching, and contributing back to this repository.
+- **Not allowed without written permission from urbanvcode:** selling the app or access to it, running it as a paid or ad-supported service, bundling it in a commercial product, or using it inside a business for commercial gain.
+- **Name and logo:** "FrenchPrep" and the F logo identify the official project. A changed copy must not present itself as the official FrenchPrep or as made by urbanvcode (see the README's name and logo policy).
+- Keep the `LICENSE` file, the `Required Notice` line and the `SPDX-License-Identifier` line at the top of source files when copying code.
+- Voices, AI models, fonts and libraries belong to their own authors under their own licences (`THIRD-PARTY-NOTICES.md`).
+
+If a request looks commercial, say so and point to the licence; the person can ask urbanvcode for permission.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
@@ -16,6 +28,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Keep updates in the current `1.7.x` series unless the user explicitly requests a minor-version bump. Use patch updates by default, including for substantial changes. When a minor bump is explicitly requested, reset the patch and daily counter (for example `1.8.0+0`, displayed as `1.8.0.0`). The footer displays build metadata as a fourth numeric component.
 - Add a dated entry to `CHANGELOG.md` for every user-visible change, including small fixes and UI adjustments. Keep each distinct change as its own bullet under the current development version; do not wait for a major update or replace detailed entries with a broad summary.
 - When preparing a release, consolidate the development entries under the release version, remove the build suffix from both package files, and use those entries as the GitHub release notes. For a major or substantial update, push the release commit and tag and create or update the GitHub release as part of the same task. Do not describe a release as published until the remote tag and release are verified.
+
+## Database changes
+
+- Installed copies upgrade only through `prisma/migrations`, never `prisma db push`. Every change to `prisma/schema.prisma` needs a new migration folder; `npm run check:migrations` fails until it exists and prints the SQL to save.
+- Never write a migration that drops a table or column holding learner data without a copy step first.
+- `npm run db:upgrade` (also run by `Start FrenchPrep.cmd`) snapshots the database before applying migrations and restores it on failure.
+- User data lives under `data/` and `prisma/dev.db` in a source checkout, or under `FRENCHPREP_DATA_DIR` in an installed copy. Always use `dataPath()` from `src/lib/runtime-paths.ts`; never build a `data/` path by hand.
 
 ## UI preferences
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Metadata } from "next";
 import StudioViewer from "@/components/grammar-lab/StudioViewer";
 export const metadata: Metadata = {

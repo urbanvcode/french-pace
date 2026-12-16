@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import TooltipButton from "@/components/ui/TooltipButton";
 import PracticeFormatIcon from "@/components/PracticeFormatIcon";

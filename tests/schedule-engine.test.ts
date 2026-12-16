@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import fixture from "./fixtures/schedule-regression.json";
 import test from "node:test";
 import assert from "node:assert/strict";

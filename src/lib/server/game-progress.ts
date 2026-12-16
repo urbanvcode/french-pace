@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../db";
 import { ALL_BADGES, DEFI_THEMES, tierFor, type BadgeMetric } from "../badges/catalogue";
 import { addDays, dailyGoal, localDate, validatedMinutes, weekStart, weekday } from "../schedule/planner";
@@ -8,7 +9,7 @@ import { freeMinutesByDate } from "./free-french";
 import { loadGame, saveGame, streakWithShields, type GameState } from "./streak-shields";
 
 /*
- * The game layer's numbers (8 Dec 2026, docs/plans/gamification.md): the weekly goal ring and the
+ * The game layer's numbers (8 Dec 2026, private/docs/plans/gamification.md): the weekly goal ring and the
  * count behind each of the 76 badges. Badges count from the day the game began (`launch`), with no
  * history before it. Everything is read from what the app already keeps, plus the few counters the
  * game keeps itself (word cards opened, scenes played).

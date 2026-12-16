@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Exam sets for the session tests. Every part of an answer key carries the word SECRETKEY, so a
 // reply can be searched for it without knowing which field might have leaked.
 import type { PrismaClient } from "@prisma/client-frenchprep-v4";

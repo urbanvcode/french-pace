@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The one place that names our Lottie files. Lottie is for generating, queue, voice and a few
  * finished moments only (PLAN 7a). `LottieMark` reads from here, and GenerationSparkles and

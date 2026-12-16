@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { lesson } from "./content";
 import s from "./sample.module.css";
 

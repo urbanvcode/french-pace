@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { PREMIUM_STABILITY } from "@/lib/audio/config";
 import Link from "next/link";

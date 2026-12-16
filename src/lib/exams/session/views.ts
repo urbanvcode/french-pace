@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // What a session reply carries to the browser. Nothing else in the engine builds a reply, so this is
 // the one place to check that answer keys stay on the server until the attempt ends.
 //

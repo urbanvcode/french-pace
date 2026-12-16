@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { GenerationProviderId } from "../config";
 import type { CompletionTiming, CompletionUsage } from "./types";
 

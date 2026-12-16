@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { AiIcon, iconSize } from "@/components/ui/icons";
 import LottieMark from "@/components/ui/LottieMark";

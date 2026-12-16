@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { reviewHints } from "@/lib/quiz/checks";
 import type { QuestionDocument, QuestionKind } from "@/lib/quiz/question-prompt";

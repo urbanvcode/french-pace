@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Official tables applied to a score: pure lookups over the 13.1 data.
 import {
   cefrFromScore,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { Suspense } from "react";
 import { LoadingRow } from "@/components/ui/Progress";
 import PageNotice from "@/components/ui/PageNotice";

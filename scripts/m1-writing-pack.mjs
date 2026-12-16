@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk M.1: the invented marking pack, kept so M.2 can re-measure on the same texts. Published samples stay outside the repo.
 //   node scripts/m1-writing-pack.mjs <data folder>   needs <data folder>/published/samples.json
 // Writes pack/pack.json (texts and jobs, no labels) and sealed/key.json (levels, plants).

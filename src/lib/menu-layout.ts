@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Two choices in Réglages, Apparence: the full or the compact menu, and which side of the window's foot
  * the row of marks sits on. Both show before the first paint through MENU_LAYOUT_SCRIPT.

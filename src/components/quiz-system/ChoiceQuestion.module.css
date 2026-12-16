@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The choice question: flat, neutral, tokens only. Colour stays with the rows and their marks. */
 .question {
   display: grid;

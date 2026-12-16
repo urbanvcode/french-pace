@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { abortError, aiQueueRowHeld, aiQueueSignal, aiQueueStopAllCount, reportAIQueueStep } from "@/lib/ai/request-queue";
 import { engineStepOf } from "@/lib/job-steps";
 import { db } from "@/lib/db";

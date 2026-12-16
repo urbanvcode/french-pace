@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { generateValidatedJson } from "../ai/validated-json";
 import { finalizeEvaluation } from "./evaluation";
 

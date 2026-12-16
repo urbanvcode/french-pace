@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /*
  * What « Créer une séance » offers (12.1): names, lines and themes for each competence, moved out of
  * the component so each SkillSetup reads the same words. Data only.

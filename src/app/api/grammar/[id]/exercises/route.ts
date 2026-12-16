@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { reportAIQueueStage } from "@/lib/ai/request-queue";
 import { assertFreshQuizIntegrity } from "@/lib/quiz-integrity";

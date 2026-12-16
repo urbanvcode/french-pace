@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Chunk 6.0: the usage and errors report. Pure functions only: they turn saved queue
  * rows, saved replies and gateway telemetry into aggregates. Reading the files is in

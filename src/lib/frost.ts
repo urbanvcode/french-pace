@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The frost setting: 0 is the clearest glass, 1 the most frosted. Saved with the theme in
  * `frenchprep:appearance` for now; per-profile saving comes later. When nothing is saved,

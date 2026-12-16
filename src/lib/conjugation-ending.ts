@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Locate a written ending without changing the attested form or its clitics. */
 export function conjugationEnding(
   form: string,

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The pieces all three tutor directions share. A direction sets --part-* to change the card look. */
 .quiet {
   color: var(--ink-muted);

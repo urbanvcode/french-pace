@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ActivityQuizGrade } from "@/components/flashcards/activity-quiz";
 import { toReviewItem, type ReviewItem } from "@/components/quiz-system/results";
 import { exerciseSection, responseTypeOf, type Correction, type Exercise } from "@/components/vocabulary/exercise-quiz";

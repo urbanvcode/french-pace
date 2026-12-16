@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Fusion, FrenchPrep's "AI generating" animation. The surface is calculated, not drawn: drops
 // add up in a field, and the outline is where that field crosses a threshold. That is what gives
 // real necks and pinch-offs. Frame 60 is a composed still for reduced motion.

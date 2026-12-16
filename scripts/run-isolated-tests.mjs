@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -9,7 +10,7 @@ const browser = process.argv[2] === 'browser';
 const args = process.argv.slice(3).filter(x => x !== '--');
 // Throwaway databases go on the project's own drive, as the app's database does, not in the
 // system temp folder: the system drive here stalls SQLite writes for seconds, and the runner's
-// tests time real writes (docs/overhaul/PROGRESS.md, "Unreliable tests"). Outside the checkout,
+// tests time real writes (private/docs/overhaul/PROGRESS.md, "Unreliable tests"). Outside the checkout,
 // in fp-work beside the main checkout, so every worktree of this repository shares one folder.
 function testRunsFolder() {
   if (process.env.FRENCHPREP_TEST_TMP) return process.env.FRENCHPREP_TEST_TMP;
@@ -46,7 +47,9 @@ if (browser) {
     }
   server.close();
 }
-const env = { ...process.env, NODE_ENV: 'test', FRENCHPREP_TEST_MODE: '1', FRENCHPREP_TEST_ROOT: root, FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll('\\', '/')}`, FRENCHPREP_TEST_TEMPLATE_DATABASE: template, FRENCHPREP_BLOCK_AI: '1' };
+// Tests never see a real paid-voice key, even when the shell has one.
+const { ELEVENLABS_API_KEY: _paidKey, ...shellEnv } = process.env;
+const env = { ...shellEnv, NODE_ENV: 'test', FRENCHPREP_TEST_MODE: '1', FRENCHPREP_TEST_ROOT: root, FRENCHPREP_TEST_DATABASE_URL: `file:${database.replaceAll('\\', '/')}`, FRENCHPREP_TEST_TEMPLATE_DATABASE: template, FRENCHPREP_BLOCK_AI: '1' };
 if (browser) {
   const server = net.createServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

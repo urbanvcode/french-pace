@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "./db";
 import { findCatalogEntry, readVocabularyCatalog, matchingCatalogEntry } from "./vocabulary-catalog";
 import { lexicalMatches } from "./lexical-match";

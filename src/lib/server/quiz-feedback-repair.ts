@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import type { GrammarExerciseSet } from "../generated-content";
 import { normalizePracticeAnswer } from "../interactive-practice";

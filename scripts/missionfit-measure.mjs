@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Measures how often the listening quality check rejects, on the real planning and generation
-// code (docs/overhaul/MISSIONFIT-MEASURE.md). All data goes to a throwaway copy of this folder's
+// code (private/docs/overhaul/MISSIONFIT-MEASURE.md). All data goes to a throwaway copy of this folder's
 // own prisma/dev.db; reports go to data/eval-reports.
 //
 //   node scripts/missionfit-measure.mjs --dry                              no AI at all

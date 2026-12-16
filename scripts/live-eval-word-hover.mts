@@ -1,5 +1,5 @@
 // Chunk H.1: measures word hover as the app has it, on a fixed sentence set. A measure only: it changes nothing.
-// Run it through scripts/live-eval.mjs with --word-hover. Codex on gpt-6-luna only. See docs/overhaul/PROGRESS.md, H.1.
+// Run it through scripts/live-eval.mjs with --word-hover. Codex on gpt-6-luna only. See private/docs/overhaul/PROGRESS.md, H.1.
 //
 //   --set file          sentence-set.json (items: id, target, sentence, block, ...)
 //   --out dir           results: one JSON line per record in <dir>/records.jsonl, plus run.json

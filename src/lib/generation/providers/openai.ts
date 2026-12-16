@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import OpenAI from "openai";
 import { createApiProvider, type ApiCallInput, type ApiReply } from "./api-provider";
 import type { ProviderCapabilities, ProviderFinish, ResponseFormat } from "./types";

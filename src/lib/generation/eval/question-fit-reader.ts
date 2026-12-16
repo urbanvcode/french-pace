@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 6.5e: a candidate reader of question fit, beside today's reviewer and changing nothing about
 // it. A measure only: nothing here runs in a learner's generation job.
 //

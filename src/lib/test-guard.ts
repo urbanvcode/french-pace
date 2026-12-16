@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // No Node imports: db.ts is reachable from client bundles, so this guard must
 // stay plain string logic. The runner and bootstrap do the filesystem checks
 // (marker file, symlinks, learner-database identity) before any test starts.

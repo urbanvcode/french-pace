@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { PREMIUM_BLOCK_LIMITS } from "./config";
 import type { AudioInput } from "./types";
 

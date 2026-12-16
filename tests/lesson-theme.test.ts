@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lessonThemeInstruction } from "../src/lib/lesson-theme";

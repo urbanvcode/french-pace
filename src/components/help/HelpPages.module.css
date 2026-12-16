@@ -1,0 +1,388 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Aide's inner pages (guides, questions, troubleshooting, glossary) and its search. Tokens only. */
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.headText {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.headAction {
+  flex-shrink: 0;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+
+.guide {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  scroll-margin-top: var(--space-6);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.body {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.65;
+  max-width: 72ch;
+}
+
+/* Numbered steps: the number in a soft circle, the text beside it. */
+.stepList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--r-pill);
+  background: color-mix(
+    in srgb,
+    var(--screen-tint, var(--action)) 12%,
+    transparent
+  );
+  color: var(--screen-tint, var(--action));
+  font-size: var(--type-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.inset {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.tipList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.tipList li::marker {
+  color: var(--screen-tint, var(--action));
+}
+
+/* Questions and problems: one line each, the answer opens under it. */
+.questions {
+  display: grid;
+  overflow: hidden;
+}
+
+.question {
+  scroll-margin-top: var(--space-6);
+}
+
+.question + .question {
+  border-top: 1px solid var(--line);
+}
+
+.questionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.questionHead::-webkit-details-marker {
+  display: none;
+}
+
+.questionHead:hover {
+  background: var(--surface-soft);
+}
+
+.questionHead:focus-visible {
+  outline: 2px solid var(--screen-tint, var(--action));
+  outline-offset: -2px;
+}
+
+.questionChevron {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: rotate var(--motion-fast) var(--motion-ease);
+}
+
+.question[open] .questionChevron {
+  rotate: 180deg;
+}
+
+.answer {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+  max-width: 72ch;
+}
+
+/* Guide tiles, as on the hub. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles > li {
+  display: grid;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    box-shadow var(--motion-fast) var(--motion-ease),
+    translate var(--motion-fast) var(--motion-ease);
+}
+
+.tile:hover {
+  box-shadow: var(--shadow-2);
+  translate: 0 -1px;
+}
+
+.tileText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tileName {
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.tileLine {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+/* Topic links at the top of the questions. */
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.jumpLink {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.jumpLink:hover {
+  background: var(--surface-soft);
+}
+
+.jumpLink:focus-visible {
+  outline: 2px solid var(--screen-tint, var(--action));
+  outline-offset: 2px;
+}
+
+/* Glossary and shortcuts: term beside its meaning. */
+.terms {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.term {
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.term + .term {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.term dd {
+  margin: 0;
+}
+
+.termName {
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 650;
+}
+
+.kbd {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: var(--r-sm);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--type-xs);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* Search: the field, then results that replace the hub's sections. */
+.search {
+  width: 100%;
+}
+
+.results {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.count,
+.none {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+.resultList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  text-decoration: none;
+  transition: box-shadow var(--motion-fast) var(--motion-ease);
+}
+
+.result:hover {
+  box-shadow: var(--shadow-2);
+}
+
+.result:focus-visible {
+  outline: 2px solid var(--screen-tint, var(--action));
+  outline-offset: 2px;
+}
+
+.resultText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.resultKind {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.resultTitle {
+  font-size: var(--type-sm);
+  font-weight: 650;
+}
+
+.resultLine {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .term {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .result,
+  .questionChevron {
+    transition: none;
+  }
+  .tile:hover {
+    translate: none;
+  }
+}

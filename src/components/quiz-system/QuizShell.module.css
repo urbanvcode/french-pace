@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The quiz shell: tokens only. The question's own look belongs to its renderer. */
 .shell {
   display: grid;

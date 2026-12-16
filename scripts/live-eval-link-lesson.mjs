@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 7.6: the gate for the whole link lesson flow (source, questions, translations, vocabulary,
 // connectors) on real links, through the same functions the routes call, with link-lesson on v2.
 // Same isolation as scripts/live-eval.mjs: a throwaway database under fp-work. Spends Luna calls

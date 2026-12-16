@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Character ranges in a text: which part to highlight, and how to cut the text around them. */
 export type TextRange = { start: number; end: number };
 export type TextPiece = { text: string; marked: boolean };

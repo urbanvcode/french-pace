@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 // The one exam timer (13.3), for both modes. The server owns time; this only shows it.
 // - Practice: active time against the recommended time, with pause. The page being hidden or closed

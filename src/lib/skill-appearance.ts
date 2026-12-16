@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The one source of competence identity: set A · Atelier, chosen by the user on 2026-11-05. Data
  * only, so server code can import it; the icons are in src/components/ui/skill-icons.ts. The

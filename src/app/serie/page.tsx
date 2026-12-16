@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import MaSerie from "@/components/game/serie/MaSerie";
 
 export const dynamic = "force-dynamic";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Local grammar knowledge for word hover (H.1, 10 Nov 2026): the part of speech of function
 // words in their sentence, and the kind of every fixed expression. Written by hand for this app
 // from ordinary French grammar; no dictionary data was copied. Content words' meanings still

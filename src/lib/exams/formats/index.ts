@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Versioned TCF and TEF facts as data: sections, counts, timing, task types and score tables, each
 // with its source and check date. Screens and generators read these instead of keeping their own.
 // Not official scoring: 13.4 owns the practice estimates built on top of these tables.

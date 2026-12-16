@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import samples from "../../src/app/design/quiz/formats/format-samples.json";
 import { lowContrast } from "./capture-helpers";

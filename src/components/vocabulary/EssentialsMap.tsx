@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { PlaceIcon, iconSize } from "@/components/ui/icons";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 

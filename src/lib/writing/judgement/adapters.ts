@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Each screen's view of the one judgement. The stored shapes are the ones the screens already read
 // (schemaVersion 2 for Practice, Free's, schemaVersion 3 for Activity, the exam's task list), with the
 // judgement's head added, so a new result opens where an old one did and an old one still opens.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk V.1: the live run of the word card recipe. Same isolation as scripts/live-eval.mjs
 // (throwaway database). It also copies this checkout's saved words into that database, because
 // the old path's prompt carries the whole catalogue and the family step reuses saved cards,

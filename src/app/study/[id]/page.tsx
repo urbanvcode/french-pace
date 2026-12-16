@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { notFound } from "next/navigation";
 import Badge from "@/components/ui/Badge";
 import { ControlLink } from "@/components/ui/ControlButton";

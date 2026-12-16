@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk M.2: one writing judgement for Practice, Free, Activity and the writing exam.
 // Two entries: this one is pure and safe in the browser; `./server` adds the model call and the
 // per-screen functions. A test keeps the folder's other files private.

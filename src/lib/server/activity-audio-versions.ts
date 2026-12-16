@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { writeFileAtomic } from "./atomic-file";
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { createHash, randomUUID } from "node:crypto";

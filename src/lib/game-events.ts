@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Counts the game keeps itself (8 Dec 2026), for the badges the database can't count on its own:
  * word cards opened, speaking scenes played to the end and the pressure held in them. Sent and

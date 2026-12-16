@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Prepare Bark Small for the isolated comparison lab, without changing app defaults."""
 import json
 import os

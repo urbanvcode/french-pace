@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Chunk 6.0: reading the sources of the usage report. The study app's database is opened
  * read only, and nothing here writes to it. Prompt and reply text is parsed in memory and

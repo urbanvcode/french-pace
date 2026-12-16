@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 
 // The frost setting and the shared controls, as a learner uses them.

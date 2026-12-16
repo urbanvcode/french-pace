@@ -1,5 +1,5 @@
 // Chunk M.1: reads a pack of texts through the four writing markers. A measure only: its replies change nothing.
-// Run it through scripts/live-eval.mjs with --writing-marking. Codex on Luna only. See docs/overhaul/M1-writing-marking-method.md.
+// Run it through scripts/live-eval.mjs with --writing-marking. Codex on Luna only. See private/docs/overhaul/M1-writing-marking-method.md.
 //
 //   --pack file       pack.json: { texts, jobs }
 //   --out file        one JSON line per read, raw replies included. Jobs already there are skipped, so a stopped run resumes.

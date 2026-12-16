@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
@@ -16,7 +17,7 @@ type Badge = { file: string; name: string; by: string; unit: string; steps: Step
 /** The tier a value has reached. */
 const tierOf = (b: Badge): BadgeTier => b.steps.filter((step) => b.value >= step).length as BadgeTier;
 
-/* The whole catalogue (docs/plans/badge-catalogue.md), with sample progress over five tiers. */
+/* The whole catalogue (private/docs/plans/badge-catalogue.md), with sample progress over five tiers. */
 const D = ["2026-10-02", "2026-10-19", "2026-11-08", "2026-11-30", "2026-12-07"];
 const b = (file: string, name: string, by: string, unit: string, steps: Steps, value: number): Badge => ({ file, name, by, unit, steps, value, dates: D });
 const MONTHS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizItem } from "@/lib/quiz/schema";
 import type { AnswerState } from "@/components/ui/AnswerRow";
 import type { QuizGradeBase, QuizQuestionBase } from "./quiz-session";

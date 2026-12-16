@@ -1,0 +1,33 @@
+name: Bug / Problème
+description: Something in FrenchPrep doesn't work. Tip: Profil → « Signaler un problème » fills this in for you.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The quickest way: in FrenchPrep open **Profil → Signaler un problème** (or the button on an error page or a failed job). It adds the version and recent errors for you, with keys and personal text removed.
+        **Never paste API keys, passwords or your own learning texts here.**
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / Ce qui s'est passé
+      description: What were you doing, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of every page, for example 2.0.10.1.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed it
+      options: [Setup.exe, Portable zip, winget, One-line script, From source (git), An agent installed it]
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the app (optional)
+      render: markdown

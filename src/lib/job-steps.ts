@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** A job's steps as the queue shows them, from what its code has really reported. No server code
  * here: the panel reads the same shapes. */
 export type JobStepState = "done" | "running" | "failed" | "todo";

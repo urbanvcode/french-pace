@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ContextWord } from "./suggestion-context";
 
 /** Small, explicit French grammar rules used to decide what the next word must be. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The handwritten word in the writing emblem (SkillEmblem, 12.2), per language set: the logo's set,
  * which the flag colours follow through `data-flag-set` on the page (French when unset). Each word

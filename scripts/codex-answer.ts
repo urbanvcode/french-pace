@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readCodexEvents } from "../src/lib/generation/providers/codex-cli";
 
 /** The final answer in `codex exec --json` output, for the spikes that run the CLI themselves.

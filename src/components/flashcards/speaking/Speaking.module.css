@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 .oral {
   --oral-accent: var(--skill-speaking);
   --oral-soft: color-mix(in srgb, var(--oral-accent) var(--tint-share), var(--paper));

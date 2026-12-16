@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk T.3c: the quiz check on seeded and real quizzes, through the gateway. Spends Luna calls, so it
 // needs FRENCHPREP_LIVE_EVAL=1. Works on a throwaway copy of a database under fp-work; the source is
 // only copied, never written. Replies go to --out, to be read by hand.

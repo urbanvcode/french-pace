@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { InteractiveQuestion } from "./interactive-practice";
 export type PracticeQuestion = InteractiveQuestion & {
   id: string;

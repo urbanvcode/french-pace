@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
 // CSS modules once renamed the shared keyframes, so Dialog, Popover and Tooltip never animated

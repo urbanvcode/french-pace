@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { asLeftBlank, toReviewItem, type ReviewItem } from "@/components/quiz-system";
 import { analyseItem, type RawAnswer } from "@/lib/quiz/answer-analysis";
 import type { QuizItem, QuizItemOf } from "@/lib/quiz/schema";

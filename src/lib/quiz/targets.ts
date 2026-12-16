@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { skillLabels } from "@/components/quiz/lesson-quiz";
 import { listeningTypeLabels } from "@/lib/schedule/listening-content";
 import type { QuizItem } from "./schema";

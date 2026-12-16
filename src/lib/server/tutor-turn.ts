@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { generate, providers, type Provider } from "@/lib/ai/client";
 import { GENERATION_PROVIDERS } from "@/lib/generation/providers";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 const lesson = "/grammar/cmv0sqlg0000uk6q0qyqj5upi";
 test("compound lesson highlights construction and contrast, colours forms and pads sound buttons", async ({

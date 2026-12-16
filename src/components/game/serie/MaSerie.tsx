@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -85,7 +86,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 }
 
 /**
- * Ma série (8 Dec 2026, docs/plans/gamification.md), opened from the streak pill: the streak and its
+ * Ma série (8 Dec 2026, private/docs/plans/gamification.md), opened from the streak pill: the streak and its
  * Boucliers on a calendar, the weekly goal ring, the Défi du jour and the badge wall.
  */
 export default function MaSerie() {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { handleAction } from "@/lib/generation/api/http";
 
 export const runtime = "nodejs";

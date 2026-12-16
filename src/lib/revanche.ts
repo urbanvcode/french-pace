@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** La Revanche's rules, shared by the page and the server. */
 export const WINS_TO_BEAT = 3;
 export const REVANCHE_POINTS = 3;

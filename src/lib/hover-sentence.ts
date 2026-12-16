@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Which sentence a hovered word belongs to. The popup, the menu and « Vérifier le sens » all
 // send it, and saved checks are keyed by it, so it has to be the word's own sentence: the
 // one at the position the learner pointed at, not the first place the same letters occur.

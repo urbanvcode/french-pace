@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The two shapes every estimate takes: no level given, or a level with its range. Pure.
 import { scoreMaximum } from "../formats";
 import { currentBasis, officialCefr, officialNclc } from "./official";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Practice time, kept by the server (13.3). Pure: no database, no clock of its own, safe to import in
 // the browser, which shows the same numbers from the same state.
 //

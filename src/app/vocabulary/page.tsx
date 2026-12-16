@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { tileWordDetails } from "@/lib/vocabulary-tile";
 import { savedWordTags, themesOfTags } from "@/lib/server/saved-word-themes";
 import type { CSSProperties } from "react";

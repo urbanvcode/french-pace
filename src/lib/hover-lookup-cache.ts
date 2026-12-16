@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 type Entry = { value?: unknown; expires: number; pending?: Promise<unknown> };
 const cache = new Map<string, Entry>();
 export function invalidateHoverLookups() {

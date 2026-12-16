@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export type UsefulExpression = { phrase: string; english: string; context: string; contextEnglish: string; category: string; level: string };
 type Row = [string, string, string, string];
 const packs: { category: string; level: string; rows: Row[] }[] = [

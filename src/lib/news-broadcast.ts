@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { EasyNewsDailyDigest } from "./easy-news-digest";
 
 export type NewsTimedWord = { text: string; start: number; end: number };

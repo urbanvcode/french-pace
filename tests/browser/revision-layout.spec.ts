@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
 test("revision panels do not overlap in any mode and counters stay transparent in dark mode", async ({

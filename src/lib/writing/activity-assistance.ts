@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { assistResultSchema, type AssistAction } from "./assistance";
 import type { Activity } from "@/lib/schedule/planner";

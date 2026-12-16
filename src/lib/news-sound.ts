@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { NEWS_MUSIC } from "./news-programme";
 let context: AudioContext | null = null;

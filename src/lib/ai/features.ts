@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Every AI feature, with the name a learner sees when its call gets its own queue
  * row. `generate()` requires one, so no call can run unnamed.

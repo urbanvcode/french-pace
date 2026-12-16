@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import RevisionStudio from "@/components/flashcards/RevisionStudio";
 import { GRAMMAR_CATEGORIES, GRAMMAR_TOPICS } from "@/lib/grammar-topics";
 import { db } from "@/lib/db";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { requestLocalRoute } from "./local-route-request";
 import { isAIFeature } from "./features";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import Dashboard from "@/components/dashboard/Dashboard";
 import { getDashboardSummary } from "@/lib/dashboard-summary";
 import { getDashboardDiscoveries } from "@/lib/dashboard-discoveries";

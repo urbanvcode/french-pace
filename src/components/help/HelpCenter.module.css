@@ -1,0 +1,309 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Aide: to scan, not to read. Steps, tiles, questions that open, a quiet foot. Tokens only. */
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding-bottom: var(--space-7);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.headText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Everything under the search; hidden while results show. */
+.sections {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.sections[hidden] {
+  display: none;
+}
+
+.sectionLead {
+  margin: calc(-1 * var(--space-1)) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* The guided tour, first thing on the page. */
+.tourCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tourText {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.tourTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+
+/* The film: a title, then the player at full width. */
+.film {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.filmVideo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-lg);
+  background: var(--surface-sunken);
+}
+
+/* Three first steps side by side. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps > li {
+  display: grid;
+}
+
+.step {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.stepTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stepNumber {
+  color: var(--ink-faint);
+  font-size: var(--type-xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.stepTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 650;
+}
+
+.stepText {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+
+.stepAction {
+  justify-self: start;
+}
+
+/* The spaces: small tiles, each a way into its place. */
+.spaces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spaces > li {
+  display: grid;
+}
+
+.space {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    box-shadow var(--motion-fast) var(--motion-ease),
+    translate var(--motion-fast) var(--motion-ease);
+}
+
+.space:hover {
+  box-shadow: var(--shadow-2);
+  translate: 0 -1px;
+}
+
+.spaceText {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.spaceName {
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.spaceLine {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+}
+
+/* Questions: one line each, the answer opens under it. */
+.questions {
+  display: grid;
+  overflow: hidden;
+}
+
+.question + .question {
+  border-top: 1px solid var(--line);
+}
+
+.questionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.questionHead::-webkit-details-marker {
+  display: none;
+}
+
+.questionHead:hover {
+  background: var(--surface-soft);
+}
+
+.questionHead:focus-visible {
+  outline: 2px solid var(--screen-tint, var(--action));
+  outline-offset: -2px;
+}
+
+.questionChevron {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: rotate var(--motion-fast) var(--motion-ease);
+}
+
+.question[open] .questionChevron {
+  rotate: 180deg;
+}
+
+.answer {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: 1.6;
+  max-width: 70ch;
+}
+
+/* The foot: licence and updates, side by side, quiet. */
+.foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.footCard {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.footCard .actions {
+  margin-top: 0;
+}
+
+.small {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .spaces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .steps,
+  .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .space,
+  .questionChevron {
+    transition: none;
+  }
+  .space:hover {
+    translate: none;
+  }
+}

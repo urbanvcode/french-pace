@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* A door at the end of a switch's capsule (CapsuleDoor): a thin divider, then a round mark that
  * reads as the switch's own marks at rest and takes its destination's tint on hover. Tokens only. */
 .divider {

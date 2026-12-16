@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // What an exam attempt stores, and how a stored attempt of any age is read.
 //
 // Storage stays in PracticeSession, as it always was:

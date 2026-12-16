@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import entries from "./frequency-words.json";
 
 export type FrequencyWord = { rank: number; french: string; english: string; categories: string[]; partOfSpeech: string };

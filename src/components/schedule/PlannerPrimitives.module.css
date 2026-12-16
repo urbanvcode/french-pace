@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The Planifier's dialog body and weekday picker. Tokens only; the frame is the shared Dialog. */
 /* The shared Dialog's own height limit applies; this only widens it. */
 .dialog.dialog {

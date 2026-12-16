@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 .popover {
   /* What a popover's content can use: its widest box, less its own padding and 1 px border each side.
      Content that sets its own width takes this (never a number of its own), or the popover scrolls

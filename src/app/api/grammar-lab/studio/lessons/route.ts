@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { studioAvailability } from "@/lib/grammar-lab/studio-availability";
 import { studioLibrary } from "@/lib/grammar-lab/studio-library";
 import { db } from "@/lib/db";

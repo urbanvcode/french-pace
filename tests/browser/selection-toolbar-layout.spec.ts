@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Locator } from "./fixtures";
 
 async function selectText(element: Locator) {

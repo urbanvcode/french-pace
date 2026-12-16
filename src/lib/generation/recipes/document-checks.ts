@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { analyzeFrenchForm } from "@/lib/french-morphology";
 import { listeningChannel, type ListeningChannel } from "@/lib/listening-scene";
 import type { Activity } from "@/lib/schedule/planner";

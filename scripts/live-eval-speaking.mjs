@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 6.5: the live run of the speaking recipe. Same isolation as scripts/live-eval.mjs
 // (throwaway database, no learner data), kept apart so the shared launcher is untouched.
 // Spends Luna calls: needs FRENCHPREP_LIVE_EVAL=1, or --dry-run to list the cells.

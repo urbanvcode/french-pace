@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Getting a picture ready to send. A request carries about 2 MB at most, so a larger picture is made
  * smaller here rather than refused. Pictures are never stored.

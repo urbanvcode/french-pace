@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { CSSProperties } from "react";
 import { depth, Frame, Layer, Niche, Sparrow } from "./parts";
 import s from "./skill-graphics.module.css";

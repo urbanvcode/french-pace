@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { activityVoiceCast } from "../activity-voice-cast";
 import {

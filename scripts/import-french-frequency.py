@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Build the local frequency index from linguafolks' CC BY-SA 4.0 PDF.
 
 Source: https://www.linguafolks.com/articles/most-common-words/fr/5000

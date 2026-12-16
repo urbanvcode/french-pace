@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect } from "./fixtures";
@@ -9,7 +10,7 @@ import { generatedGrammarSchema } from "../../src/lib/generated-content";
 import { SWAP_KINDS, swapLeftovers, total, type Leftovers } from "./token-swap";
 
 /**
- * The token swap test (14.0, docs/overhaul/PLAN.md): the shared tokens for colour, radius, type,
+ * The token swap test (14.0, private/docs/overhaul/PLAN.md): the shared tokens for colour, radius, type,
  * material and motion are each set to a sentinel, and every route is read back. Whatever keeps its
  * own value would be left behind by a redesign made from the shared system.
  *
@@ -43,6 +44,8 @@ const STATIC = [
   "/listening",
   "/new",
   "/progress",
+  "/aide",
+  "/aide/planifier",
   "/reading",
   "/schedule",
   "/settings",

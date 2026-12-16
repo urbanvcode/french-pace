@@ -1,0 +1,336 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Compositions of the spaces' scenes. Tokens only. */
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.toneIcon {
+  color: var(--tone);
+}
+
+/* Home */
+.dayWord {
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 650;
+}
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+/* Filters and toggles: the lit one carries a card under its text. */
+.filter,
+.toggleItem {
+  position: relative;
+  display: grid;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.filterLit {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.filterText {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.filterText svg {
+  color: var(--tone);
+}
+.toggle {
+  display: inline-flex;
+  justify-self: start;
+  padding: var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+
+/* Activities shelf */
+.shelf {
+  display: grid;
+  width: min(100%, 36rem);
+}
+.shelfSet {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.mini {
+  justify-items: start;
+  padding: var(--space-3);
+}
+
+/* My lessons table */
+.tableRow {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.7fr);
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  font-size: var(--type-xs);
+}
+.tableHead {
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-weight: 650;
+}
+.tableHead svg {
+  color: var(--tone);
+  vertical-align: middle;
+}
+.tableBody {
+  display: grid;
+}
+.tableSet {
+  grid-area: 1 / 1;
+  display: grid;
+}
+
+/* La Revanche */
+.fan {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.fanCard {
+  width: 10.5rem;
+  rotate: calc(var(--i) * 3deg);
+}
+.wrong {
+  color: var(--state-incorrect-ink);
+  font-size: var(--type-sm);
+  text-decoration: line-through;
+}
+.right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--state-correct-ink);
+  font-size: var(--type-sm);
+  font-weight: 650;
+}
+.days {
+  display: flex;
+  gap: var(--space-1);
+}
+.day {
+  display: grid;
+  width: 0.8rem;
+  height: 0.8rem;
+  overflow: hidden;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+}
+.dayOn {
+  background: var(--tone);
+}
+
+/* Progress */
+.progress {
+  width: min(100%, 34rem);
+}
+.skillRow {
+  --skill: var(--tone);
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.skillRow[data-skill="listening"] {
+  --skill: var(--skill-listening);
+}
+.skillRow[data-skill="speaking"] {
+  --skill: var(--skill-speaking);
+}
+.skillRow[data-skill="reading"] {
+  --skill: var(--skill-reading);
+}
+.skillRow[data-skill="writing"] {
+  --skill: var(--skill-writing);
+}
+.skillRow[data-skill="grammar"] {
+  --skill: var(--skill-grammar);
+}
+.skillRow[data-skill="vocabulary"] {
+  --skill: var(--skill-vocabulary);
+}
+.skillName {
+  color: var(--skill);
+}
+.meter {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--skill);
+}
+
+/* Streak */
+.streakTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.counter {
+  display: grid;
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.counter > * {
+  grid-area: 1 / 1;
+}
+.week {
+  display: flex;
+  gap: var(--space-3);
+}
+.weekDay {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.circle {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-circle);
+  background: var(--surface-soft);
+  color: var(--tone);
+}
+
+/* News */
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 3rem;
+}
+.wave > span {
+  display: block;
+  flex: 1;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--tone) 60%, transparent);
+  transform-origin: center;
+}
+.articleBody {
+  display: grid;
+}
+.articleBody > * {
+  grid-area: 1 / 1;
+}
+.dense {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+.simple {
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Tutor: the box in the middle, answers come out around it. */
+.tutor {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 44rem);
+  min-height: 15rem;
+}
+.tutorBox {
+  width: min(100%, 24rem);
+}
+.tutorInput {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-size: var(--type-sm);
+}
+.send {
+  color: var(--tone);
+}
+.burst {
+  position: absolute;
+  padding: var(--space-3);
+  font-size: var(--type-xs);
+}
+.burstA {
+  top: 0;
+  left: 0;
+}
+.burstB {
+  top: 0;
+  right: 0;
+}
+.burstC {
+  bottom: 0;
+  right: 10%;
+}
+
+/* Daily French */
+.bubble {
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-lg);
+  font-size: var(--type-sm);
+}
+.them {
+  justify-self: start;
+  background: var(--surface-soft);
+}
+.me {
+  justify-self: end;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.replyWrap {
+  display: grid;
+  width: 100%;
+}
+.reply {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  font-size: var(--type-xs);
+}
+
+@media (max-width: 640px) {
+  .burst {
+    position: static;
+  }
+  .tutor {
+    gap: var(--space-2);
+  }
+}

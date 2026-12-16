@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Add reading breaks only after complete sentences outside quoted speech. */
 export function readingParagraphs(raw: string): string[] {
   const text = raw.replace(/(\d)\s+(h|min|euros?|€|mètres?|m|km|ans?)(?=[\s.,;:!?)]|$)/gu, "$1 $2");

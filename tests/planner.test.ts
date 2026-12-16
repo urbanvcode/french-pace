@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import test from "node:test";
 import assert from "node:assert/strict";
 import { activitiesFor, addDays, dateOrdinal, inferWeekdays, plannerPreview, rescheduleRemaining, updateCompletion, validatedMinutes, weekday, type PlannerDay } from "../src/lib/schedule/planner";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** For the tutor's word order and matching pairs. Safe in the browser and in tests. */
 /** The same mix every time for the same words, never the right order itself. */
 export function shuffled<T>(items: readonly T[], key: (item: T) => string): number[] {

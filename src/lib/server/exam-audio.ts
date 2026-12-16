@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import "server-only";
 import { z } from "zod";
 import { existsSync } from "node:fs";

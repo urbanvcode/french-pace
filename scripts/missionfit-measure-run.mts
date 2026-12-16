@@ -1,6 +1,6 @@
 // Started by scripts/missionfit-measure.mjs, which prepares the isolated database copy.
 // Measures how often the listening quality check rejects, with the real planning and
-// generation code after chunk 5.8. See docs/overhaul/MISSIONFIT-MEASURE.md.
+// generation code after chunk 5.8. See private/docs/overhaul/MISSIONFIT-MEASURE.md.
 //
 //   --dry              no AI of any kind: the plan batches and the reviewer replies are scripted,
 //                      everything else is the app's own code. Proves the counting.
@@ -620,7 +620,7 @@ if (argv.includes("--plan-only")) {
   process.exit(0);
 }
 
-// Estimate, not a measurement. From the usage report before 5.8 (docs/overhaul/USAGE-BEFORE.md): plan batch
+// Estimate, not a measurement. From the usage report before 5.8 (private/docs/overhaul/USAGE-BEFORE.md): plan batch
 // median 51 s (P90 155 s); an activity request median 93 to 157 s with P90 306 s. A round is a draft or
 // repair plus one review, taken as 60 s with queue and tails, and checks per activity equals rounds.
 const estimates = [1.2, 2, 3.5].map((r) => {

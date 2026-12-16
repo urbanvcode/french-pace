@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 
 /** 12.1: the creator asks one question at a time; Continuer keeps each default up to the recap. */

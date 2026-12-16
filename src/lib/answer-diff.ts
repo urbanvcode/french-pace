@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 type AnswerWord = { text: string; start: number; end: number };
 type AnswerWordDiffHunk = { submitted: AnswerWord[]; corrected: AnswerWord[] };
 

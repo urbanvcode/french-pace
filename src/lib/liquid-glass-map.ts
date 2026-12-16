@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Displacement map for the liquid-glass lens. Red moves pixels sideways, green up and down, and
  * mid-grey moves nothing, so the centre stays clear and only a band along the edge bends.

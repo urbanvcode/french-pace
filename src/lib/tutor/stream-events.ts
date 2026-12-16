@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { TutorPart } from "./parts";
 
 /** What a chat sends in `accept` to get its turn as a stream of lines. */

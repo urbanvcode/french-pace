@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The accent colours as small swatches in their chips: the nearest existing token for each, so no new colour. */
 .swatch {
   width: var(--icon-sm, 14px);

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { generateFullCurriculum } from "@/lib/ai/curriculum-generator";
 import { plannerPreview, localDate } from "@/lib/schedule/planner";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { z } from "zod";
 import type { FaultCategory } from "./categories";
 import type { JudgementCriterionKey, JudgementReply } from "./schema";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { writingTaskCatalog } from "@/lib/schedule/writing-task";
 import type { WritingExam } from "@/lib/schedule/writing-task";
 import type { WritingInput } from "../recipes/writing";

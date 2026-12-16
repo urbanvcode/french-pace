@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import AnswerAnalysisView from "@/components/answer-analysis/AnswerAnalysisView";
 import PageWash from "@/components/ui/PageWash";
 import type { AnalysisSource } from "@/lib/quiz/answer-analysis";

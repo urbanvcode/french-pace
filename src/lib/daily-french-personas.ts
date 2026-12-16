@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { DailyFrenchContent } from "./daily-french";
 
 /** Explicit casting for new scenes; stable, name-based casting for saved scenes. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Paints a Lottie file from design tokens when it loads, so the JSON holds no real colours.
 //
 // In the JSON, a colour names its token instead:

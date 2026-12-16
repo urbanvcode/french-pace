@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** A source document a writing task asks the learner to read (TCF task 3,
  * TEF section A/B, a synthesis). Shown as its own card, never inside the
  * consigne paragraph. */

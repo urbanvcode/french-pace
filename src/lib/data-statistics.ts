@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export type DataMetric = { fr: string; en: string; value: number };
 export type DataSectionStats = {
   metrics: DataMetric[];

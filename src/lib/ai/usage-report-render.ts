@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Chunk 6.0: turns the sources into the report's tables, as one JSON object (aggregates
  * only) and as Markdown. No prompt or reply text reaches either.

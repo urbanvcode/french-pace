@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** What the learner chooses for the job list. No server code here: the panel reads the same. */
 export type QueueShow = "always" | "job" | "hidden";
 export type QueueCleanup = "1h" | "1d" | "7d" | "never";

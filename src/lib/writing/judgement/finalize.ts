@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The pure part of the judgement: checks a reply and makes it a judgement. Safe in the browser.
 import { expressionAnchors, officialNclc } from "@/lib/exams/scoring";
 import { findSpan, spanCount } from "./quotes";

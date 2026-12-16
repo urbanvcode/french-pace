@@ -1,4 +1,24 @@
 {
+  "2.0.10+7": [
+    "Chaque guide d'Aide s'ouvre sur une petite animation qui montre la fonctionnalité.",
+    "Pourquoi une préparation prend quelques minutes : expliqué sur l'écran d'attente et dans Aide."
+  ],
+  "2.0.10+6": [
+    "Aide complète : un guide pour chaque espace et fonctionnalité, questions, dépannage, glossaire et recherche.",
+    "Un « ? » sur chaque écran ouvre son guide, et Aide montre le film de FrenchPrep."
+  ],
+  "2.0.10+5": [
+    "Le pied de page indique si votre copie est officielle (publiée sur GitHub) ou non officielle (construite ou modifiée)."
+  ],
+  "2.0.10+4": [
+    "Au démarrage, choisissez thème et menu. La visite marche aussi avec le menu compact et présente la barre du bas et les Réglages ; Aide la relance d’un clic."
+  ],
+  "2.0.10+3": [
+    "Bienvenue et visite guidée en français ou en anglais, et Aide dans le menu : premiers pas, espaces et questions fréquentes."
+  ],
+  "2.0.10+2": [
+    "« Report a problem » : depuis Profil, une page en erreur ou une tâche échouée. Vous relisez le rapport, sans clés ni textes personnels."
+  ],
   "2.0.7": [
     "Activités plus variées : une mission par jour, une situation par étape, de nouveaux prénoms et des questions moins répétitives."
   ],

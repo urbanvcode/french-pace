@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Compréhension orale (12.3). The Activités listening screen, rethought by the user as "the docked
 // bar": a slim player with its cast that stays at the top while the questions scroll, unfolding to the
 // scene, with the questions in the listening colour. And the listening side of the lesson desk, kept

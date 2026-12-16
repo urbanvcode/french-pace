@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizItem } from "@/lib/quiz/schema";
 import type { ReviewBlockingCode } from "@/lib/quiz/review";
 import type { QuestionsInput } from "../recipes/questions";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 let cached: { at: number; request: Promise<string[]>; value?: string[] } | undefined;
 export function invalidateExpressionCatalog() {
   cached = undefined;

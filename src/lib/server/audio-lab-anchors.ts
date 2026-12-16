@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { writeFileAtomic } from "./atomic-file";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";

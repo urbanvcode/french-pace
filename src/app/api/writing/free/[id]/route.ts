@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { failure } from "@/lib/http";
 import { readFreeWriting } from "@/lib/writing/free-writing";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import "server-only";
 import type { ListeningWorkerProgress } from "../listening-audio";
 
@@ -7,7 +8,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
-import { appPath } from "../runtime-paths";
+import { appPath, localEnvPath } from "../runtime-paths";
 
 type TtsRequest = {
   scope?: "lab";
@@ -45,7 +46,7 @@ globalForTts.__frenchPrepTtsWorkers = workers;
 
 function speechEnv(name: string) {
   try {
-    const text = readFileSync(path.join(process.cwd(), ".env.local"), "utf8");
+    const text = readFileSync(localEnvPath(), "utf8");
     const value = text.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1].trim();
     if (value) return value.replace(/^(["'])(.*)\1$/, "$2");
   } catch {}

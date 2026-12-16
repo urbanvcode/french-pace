@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { cloneElement, isValidElement, type ReactNode } from "react";
 
 /** Presentation-only emphasis: keep source strings and word-menu handlers intact. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../db";
 import { activitiesFor, dailyGoal } from "../schedule/planner";
 import type { FreeContext } from "./free-french";

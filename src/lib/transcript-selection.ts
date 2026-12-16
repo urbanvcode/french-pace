@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 const NON_TRANSCRIPT_CONTENT =
   ".sentence-tools, .translation, .connector-mini-badge, .keyword-mini-badge, .number-mini-badge";
 const BLOCK_ELEMENTS = new Set(["BLOCKQUOTE", "DIV", "LI", "P", "SECTION"]);

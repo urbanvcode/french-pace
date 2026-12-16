@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import TranslationPopover from "./TranslationPopover";
 import { cleanLexicalText } from "@/lib/french-expression-text";
 import { Fragment } from "react";

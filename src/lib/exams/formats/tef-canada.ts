@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Check, CefrBand, CefrTable, ExamFormat, NclcTable } from "./types";
 
 const format: Check = { status: "confirmed", sources: ["cci-tef-canada"] };

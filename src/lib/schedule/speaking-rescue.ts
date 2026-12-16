@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Lines that get a learner out of trouble in any oral exam: not understanding, needing time,
  * missing a word, being asked to explain, being interrupted or challenged. Fixed, not generated:

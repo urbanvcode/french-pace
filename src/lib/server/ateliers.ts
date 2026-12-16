@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { generate, turnDeadline, type Provider } from "@/lib/ai/client";
 import { generateValidatedJson } from "@/lib/ai/validated-json";

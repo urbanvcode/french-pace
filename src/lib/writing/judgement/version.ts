@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Chunk M.2: the one writing judgement. A new version goes on the end with what changed; a stored result
  * keeps the version it was judged with, so an old result is never read as if it came from today's prompt.

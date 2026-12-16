@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { queuedGeneration } from "./request-queue";
 import { codexModelFor } from "./local-cli";
 import { codexReasoningFor, type GenerationTask } from "./generation-policy";

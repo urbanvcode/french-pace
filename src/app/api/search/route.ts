@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { searchEverywhere } from "@/lib/server/spotlight";
 import {
   SEARCH_CATEGORIES,

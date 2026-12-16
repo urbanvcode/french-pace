@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 import { measureTextContrast, type Reading } from "./text-contrast";
 import { expectConformance, type ConformanceState } from "./design-conformance";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * A five-block activity and a fake voice service for the resumable-block tests. Every request
  * goes through the real SDK client with a replaced `fetch`: nothing can leave this machine.

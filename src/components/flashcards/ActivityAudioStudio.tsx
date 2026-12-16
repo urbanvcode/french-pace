@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import {
   useCallback,
@@ -837,6 +838,7 @@ export default function ActivityAudioStudio({
               <div className={s.waitingPanel}>
                 <span className={s.stageLabel}>Nouvelle écoute</span>
                 <GeneratingState
+                  why={false}
                   title="Préparation de la nouvelle version…"
                   note={
                     refining

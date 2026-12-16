@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Decode the export, check actual media properties, and prepare visual QA sheets."""
 import argparse
 import json

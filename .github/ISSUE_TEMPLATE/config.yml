@@ -1,0 +1,6 @@
+# Blank issues stay on: « Signaler un problème » in the app opens a prefilled one.
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/urbanvcode/french-prep-backup/security/advisories/new
+    about: Report security issues privately, never in a public issue.

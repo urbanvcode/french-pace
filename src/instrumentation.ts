@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export async function register() {
   // Next calls this in every runtime and drops this branch from edge bundles.
   if (process.env.NEXT_RUNTIME === "nodejs") {

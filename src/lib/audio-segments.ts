@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export type TimedSegment = { turnIndex: number; start: number; end: number };
 
 /** Line boundaries from generated dialogue can be off by a few hundred

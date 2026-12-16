@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The sample page around the directions: its picker and the lesson behind the mini window. */
 :global(.page):has(.root[data-form="full"]) {
   max-width: none;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Sample content only, for /design/exam-players. Written for the sample, not taken from a learner. */
 
 export type SampleDoc = { id: string; label: string; title: string; heading?: string; body: string };

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """
 FrenchPrep Unified Neural TTS Engine
 Supports:
@@ -15,6 +16,12 @@ import hashlib
 import os
 import sys
 import time
+
+
+def data_root(app_root: str) -> str:
+    """The learner's data folder: FRENCHPREP_DATA_DIR in an installed copy, else <app>/data."""
+    installed = os.environ.get("FRENCHPREP_DATA_DIR", "").strip()
+    return os.path.abspath(installed) if installed else os.path.join(app_root, "data")
 
 _CHATTERBOX_CACHE = {}
 _KOKORO_CACHE = {}
@@ -82,7 +89,7 @@ def qwen_french_reference(voice):
     if voice.startswith("qwen-anchor-"):
         if voice.removeprefix("qwen-anchor-") not in QWEN_DESIGNED_VOICES:
             raise ValueError("Unknown anchored French voice")
-        stem = os.path.join(root, "data", "audio", "lab", "voices", voice)
+        stem = os.path.join(data_root(root), "audio", "lab", "voices", voice)
         with open(stem + ".json", encoding="utf-8") as handle:
             metadata = json.load(handle)
         if metadata.get("voiceId") != voice or not metadata.get("text", "").strip():
@@ -94,7 +101,7 @@ def qwen_french_reference(voice):
         source = FRENCH_REFERENCE_VOICES.get(voice)
         if not source:
             raise ValueError("Unknown francophone reference voice")
-        stem = os.path.join(root, "data", "models", "qwen3-tts", "french-voices", voice)
+        stem = os.path.join(data_root(root), "models", "qwen3-tts", "french-voices", voice)
         with open(stem + ".json", encoding="utf-8") as handle:
             metadata = json.load(handle)
         if metadata.get("sourceVoice") != source or not metadata.get("text", "").strip():
@@ -103,7 +110,7 @@ def qwen_french_reference(voice):
         if not os.path.isfile(reference) or os.path.getsize(reference) < 1000:
             raise FileNotFoundError("French voice reference is missing; run scripts/prepare_french_voices.py")
         return reference, metadata["text"]
-    return os.path.join(root, "data", "models", "chatterbox", "celine-reference.mp3"), None
+    return os.path.join(data_root(root), "models", "chatterbox", "celine-reference.mp3"), None
 
 def run_bark(text, voice, speed, output_path, device, progress=None):
     """Experimental Bark Small, using fixed French history presets in the lab."""
@@ -163,7 +170,7 @@ def run_chatterbox(
         torch.set_float32_matmul_precision("high")
     is_turbo = "turbo" in (voice or "").lower() or language == "en-turbo"
     if not audio_prompt and voice == "chatterbox-fr-celine":
-        bundled_prompt = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "models", "chatterbox", "celine-reference.mp3")
+        bundled_prompt = os.path.join(data_root(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "models", "chatterbox", "celine-reference.mp3")
         if os.path.exists(bundled_prompt):
             audio_prompt = bundled_prompt
 
@@ -428,7 +435,7 @@ def run_piper(text: str, voice: str, speed: float, output_path: str, device: str
     # Default voice for French Piper
     piper_voice = voice if voice and voice.startswith("fr_FR") else "fr_FR-siwis-medium"
     
-    models_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "models", "piper")
+    models_dir = os.path.join(data_root(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "models", "piper")
     onnx_file = os.path.join(models_dir, f"{piper_voice}.onnx")
     json_file = os.path.join(models_dir, f"{piper_voice}.onnx.json")
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 import { sampleText, sampleAnalysis } from "../../src/lib/sample";
 import { db } from "../../src/lib/db";

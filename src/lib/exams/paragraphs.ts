@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Paragraphs of an exam document or answer (13.7). Documents can hold real paragraph breaks; sets
  * made by the old path can hold a literal backslash-n instead, which is read as a break and never

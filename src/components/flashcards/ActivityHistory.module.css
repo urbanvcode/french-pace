@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* « Vos pratiques » (12.15): a head, then the attempts as rows with dividers. Tokens only. */
 .popover {
   width: min(24rem, calc(100vw - var(--space-5)));

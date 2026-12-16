@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { parseGeneratedJson } from "../ai/parse-generated-json";
 import { TutorError } from "./errors";
 import { readReply, type DroppedPart, type ReplyLimits, type TutorPart } from "./parts";

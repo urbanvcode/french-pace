@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { allowedElevenVoice } from "./elevenlabs-voice-policy";
 import type { ElevenLabAccount } from "./audio-lab-elevenlabs";
 type Voice = NonNullable<ElevenLabAccount["voices"]>[number];

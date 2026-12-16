@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ActivityPreparation } from "../activity-preparation";
 
 const globalProgress = globalThis as typeof globalThis & { activityPreparationProgress?: Map<string, ActivityPreparation> };

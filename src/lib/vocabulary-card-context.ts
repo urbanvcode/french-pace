@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { normalizeWord } from "./vocabulary";
 import { addVocabularyThemeTags } from "./vocabulary-themes";
 

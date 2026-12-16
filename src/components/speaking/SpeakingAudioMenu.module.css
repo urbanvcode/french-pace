@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* « Audio et voix » (12.8): the shared popover, a little wider for its two choices. Tokens only. */
 .popover.popover {
   --popover-room: calc(min(32rem, 100vw - 16px) - 2 * var(--popover-pad-x) - 2px);

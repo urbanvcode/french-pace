@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -21,8 +22,10 @@ import {
   RunNextIcon,
   SaveIcon,
   StopIcon,
+  ProblemReportIcon,
 } from "@/components/ui/icons";
 import { ManualExchange } from "@/components/ui";
+import { openProblemReport } from "@/components/ui/ProblemReport";
 import { DismissButton } from "@/components/ui/GroupedList";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import {
@@ -186,15 +189,27 @@ export default function JobQueueRow({
               {paused ? <PlayIcon size={icon} /> : <PauseIcon size={icon} />}
             </ControlButton>
           ) : retryable ? (
-            <ControlButton
-              variant="icon"
-              disabled={busy}
-              tooltip="Réessayer"
-              aria-label={`Réessayer ${job.title}`}
-              onClick={() => act("retry")}
-            >
-              <RestartIcon size={icon} />
-            </ControlButton>
+            <>
+              <ControlButton
+                variant="icon"
+                disabled={busy}
+                tooltip="Réessayer"
+                aria-label={`Réessayer ${job.title}`}
+                onClick={() => act("retry")}
+              >
+                <RestartIcon size={icon} />
+              </ControlButton>
+              {job.status === "failed" ? (
+                <ControlButton
+                  variant="icon"
+                  tooltip="Report this problem"
+                  aria-label={`Report the problem with ${job.title}`}
+                  onClick={() => openProblemReport({ jobId: job.id })}
+                >
+                  <ProblemReportIcon size={icon} />
+                </ControlButton>
+              ) : null}
+            </>
           ) : job.status === "waiting_input" ? (
             <ControlButton
               variant="icon"

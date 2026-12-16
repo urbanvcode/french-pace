@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { db } from "../../src/lib/db";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
 import type { QuizItem } from "@/lib/quiz/schema";
 import {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { failure } from "@/lib/http";
 import { listConversations } from "@/lib/server/tutor-store";
 

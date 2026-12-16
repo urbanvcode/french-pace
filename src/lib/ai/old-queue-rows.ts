@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { savedWordContextResult } from "@/lib/word-context-result";
 import { displayedQueueLabel } from "./features";

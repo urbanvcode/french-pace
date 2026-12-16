@@ -1,0 +1,163 @@
+name: Release
+
+# Builds the Windows installer and portable zip from a clean checkout, never from a local folder,
+# so no learner data, keys or build cache can reach a release. A tag "v2.0.10" makes a draft
+# release with the files and their SHA-256 checksums; the maintainer reads it and publishes it.
+# "Run workflow" by hand builds the same files as a downloadable artifact only.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24.19.0"
+  PYTHON_VERSION: "3.12.10"
+  EDGE_TTS_VERSION: "7.3.1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Version
+        id: version
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and "v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME does not match package.json version $version"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Install and check
+        run: |
+          npm ci
+          npx prisma generate
+          npm run typecheck
+          npm run check:design
+          npm run check:notices
+          npm run check:spdx
+          npm run check:migrations
+
+      - name: Build
+        env:
+          # Only this workflow, run in urbanvcode's own repository (not a fork), marks a build official.
+          NEXT_PUBLIC_FRENCHPREP_OFFICIAL: ${{ github.repository_owner == 'urbanvcode' && '1' || '' }}
+        run: npm run build
+
+      - name: Keep only what the app needs to run
+        run: |
+          npm prune --omit=dev
+          # The generated client is not in the lock file, so pruning removes it: make it again.
+          node node_modules/prisma/build/index.js generate
+
+      - name: Node.js runtime
+        run: |
+          $v = "v$env:NODE_VERSION"
+          $base = "https://nodejs.org/dist/$v"
+          Invoke-WebRequest "$base/node-$v-win-x64.zip" -OutFile node.zip
+          Invoke-WebRequest "$base/SHASUMS256.txt" -OutFile SHASUMS256.txt
+          $expected = (Select-String -Path SHASUMS256.txt -Pattern " node-$v-win-x64.zip$").Line.Split(" ")[0]
+          $actual = (Get-FileHash node.zip -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw "Node.js download checksum does not match" }
+          Expand-Archive node.zip -DestinationPath runtime-src
+          Move-Item "runtime-src/node-$v-win-x64" runtime-src/node
+          # Only node.exe and its licence are needed (no npm in the package).
+          Get-ChildItem runtime-src/node -Exclude node.exe, LICENSE | Remove-Item -Recurse -Force
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Python runtime with edge-tts (free Edge voices)
+        run: |
+          $v = $env:PYTHON_VERSION
+          Invoke-WebRequest "https://www.python.org/ftp/python/$v/python-$v-embed-amd64.zip" -OutFile python.zip
+          Expand-Archive python.zip -DestinationPath runtime-src/python
+          python -m pip install --no-cache-dir --only-binary=:all: --target runtime-src/python/Lib/site-packages "edge-tts==$env:EDGE_TTS_VERSION"
+          # Let the embedded Python see the installed packages.
+          $pth = Get-ChildItem runtime-src/python -Filter "python*._pth" | Select-Object -First 1
+          Add-Content $pth.FullName "Lib\site-packages"
+          Add-Content $pth.FullName "import site"
+          & runtime-src/python/python.exe -c "import edge_tts, sys; print('edge-tts', edge_tts.__version__ if hasattr(edge_tts, '__version__') else 'ok', sys.version)"
+
+      - name: Package
+        run: node scripts/build-release.mjs --out dist/FrenchPrep --node runtime-src/node --python runtime-src/python
+
+      - name: Smoke test the packaged app
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "frenchprep-data"
+          $env:FRENCHPREP_DATA_DIR = $data
+          $env:NODE_ENV = "production"
+          Set-Location dist/FrenchPrep
+          & runtime/node/node.exe scripts/db-upgrade.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Database setup failed in the package" }
+          $server = Start-Process runtime/node/node.exe -ArgumentList "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3123" -PassThru -NoNewWindow
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 60; $i++) {
+              try { if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3123/aide -TimeoutSec 3).StatusCode -eq 200) { $ok = $true; break } } catch {}
+              Start-Sleep 2
+            }
+            if (-not $ok) { throw "The packaged app did not answer" }
+            if (-not (Test-Path (Join-Path $data "frenchprep.db"))) { throw "The database was not made in the data folder" }
+          } finally { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
+          Remove-Item -Recurse -Force $data
+
+      - name: Portable zip
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          New-Item -ItemType Directory dist/portable | Out-Null
+          Copy-Item -Recurse dist/FrenchPrep dist/portable/FrenchPrep
+          Set-Content dist/portable/FrenchPrep/portable.flag "Data is kept in the data folder beside this file."
+          Set-Content dist/portable/FrenchPrep/"Start FrenchPrep.cmd" "@echo off`r`nstart """" wscript.exe ""%~dp0FrenchPrep.vbs"""
+          Copy-Item packaging/windows/before-install.txt dist/portable/FrenchPrep/README-FIRST.txt
+          7z a -tzip -mx=7 "dist/FrenchPrep-Portable-$v.zip" ./dist/portable/FrenchPrep | Out-Null
+
+      - name: Installer
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y | Out-Null }
+          } else { $iscc = "iscc" }
+          & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\dist\FrenchPrep" "/DOutputDir=$PWD\dist" packaging/windows/frenchprep.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
+
+      - name: Checksums
+        run: |
+          Set-Location dist
+          Get-ChildItem -File FrenchPrep-* | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: FrenchPrep-${{ steps.version.outputs.version }}-windows
+          path: |
+            dist/FrenchPrep-*
+            dist/SHA256SUMS.txt
+
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          node scripts/release-notes.mjs $v > notes.md
+          gh release create $env:GITHUB_REF_NAME --draft --title "FrenchPrep $v" --notes-file notes.md `
+            dist/FrenchPrep-Setup-$v.exe dist/FrenchPrep-Portable-$v.zip dist/SHA256SUMS.txt

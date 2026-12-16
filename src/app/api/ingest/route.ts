@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { cefr } from "@/lib/schemas";
 import { saveAudio } from "@/lib/ingestion/audio-uploader";

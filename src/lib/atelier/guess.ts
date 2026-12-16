@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The guess test's prompt, shared by the ateliers and the activity quizzes (the user, 11 Dec 2026:
  * « i can easily do this in seconds »). The reader sees options only, never the question or the

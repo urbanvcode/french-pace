@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { activityExerciseSchema, type ActivityExercise } from "./activity-content";
 
 export const EXERCISE_SCHEMA_VERSION = 1;

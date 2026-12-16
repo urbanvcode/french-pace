@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The home page. Every value is a token, so changing the tokens changes this page. Motion is small
  * and only happens when something changes. */
 :global(body:has(.home-dashboard)) {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Fixed sample content for /design/dock. No job runs, no sound plays and no AI is called. */
 export type JobStatus = "running" | "queued" | "failed" | "done";
 export type Step = { label: string; state: "done" | "running" | "failed" | "todo" };

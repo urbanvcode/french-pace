@@ -1,0 +1,568 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Aide's scenes. One beat is --motion-slow, so reduced motion (zero) jumps to the last frame.
+ * Nothing loops: each scene plays once, from [data-play]. Tokens only. */
+.stage {
+  --beat: var(--motion-slow);
+  --scene: calc(var(--beat) * 16);
+  --tone: var(--tint-flag-a);
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 15rem;
+  margin: 0;
+  padding: var(--space-6) var(--space-5);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background-image: radial-gradient(
+    120% 90% at 15% 0%,
+    color-mix(in srgb, var(--tone) 16%, transparent),
+    transparent 70%
+  );
+}
+
+.stage[data-tone="flag-3"] {
+  --tone: var(--tint-flag-b);
+}
+.stage[data-tone="listening"] {
+  --tone: var(--skill-listening);
+}
+.stage[data-tone="speaking"] {
+  --tone: var(--skill-speaking);
+}
+.stage[data-tone="reading"] {
+  --tone: var(--skill-reading);
+}
+.stage[data-tone="writing"] {
+  --tone: var(--skill-writing);
+}
+.stage[data-tone="grammar"] {
+  --tone: var(--skill-grammar);
+}
+.stage[data-tone="vocabulary"] {
+  --tone: var(--skill-vocabulary);
+}
+
+.replay {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+/* The pointer: a line arrow that glides between [data-spot]s (positions set by the script). */
+.pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(
+    0 1px 1px color-mix(in srgb, var(--ink) 25%, transparent)
+  );
+}
+
+.pointer svg {
+  fill: var(--surface-card);
+}
+
+.stage[data-scene="survol-des-mots"][data-play] .pointer {
+  animation: pointer-hover var(--scene) var(--motion-ease) both;
+}
+.stage[data-scene="selection"][data-play] .pointer {
+  animation: pointer-select var(--scene) var(--motion-ease) both;
+}
+
+@keyframes pointer-hover {
+  0% {
+    opacity: 0;
+    translate: var(--from-x) var(--from-y);
+  }
+  8% {
+    opacity: 1;
+  }
+  25%,
+  62% {
+    opacity: 1;
+    translate: var(--a-x) var(--a-y);
+  }
+  78%,
+  100% {
+    opacity: 1;
+    translate: var(--b-x) var(--b-y);
+  }
+}
+
+@keyframes pointer-select {
+  0% {
+    opacity: 0;
+    translate: var(--from-x) var(--from-y);
+  }
+  8% {
+    opacity: 1;
+  }
+  18% {
+    opacity: 1;
+    translate: var(--s-x) var(--s-y);
+  }
+  40%,
+  52% {
+    opacity: 1;
+    translate: var(--e-x) var(--e-y);
+  }
+  64%,
+  100% {
+    opacity: 1;
+    translate: var(--t-x) var(--t-y);
+  }
+}
+
+/* The sentence: big, calm, one card. */
+.sentence {
+  position: relative;
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.hover {
+  margin-top: var(--space-7);
+}
+
+.word {
+  position: relative;
+  display: inline-block;
+  border-radius: var(--r-sm);
+}
+
+/* Hover: the word takes its tint, the preview rises above it. */
+.stage[data-play] .wordA {
+  animation: tint-a var(--scene) var(--motion-ease) both;
+}
+.stage[data-play] .wordB {
+  animation: tint-b var(--scene) var(--motion-ease) both;
+}
+
+@keyframes tint-a {
+  0%,
+  26% {
+    background: transparent;
+  }
+  30%,
+  62% {
+    background: color-mix(in srgb, var(--tone) 16%, transparent);
+  }
+  68%,
+  100% {
+    background: transparent;
+  }
+}
+
+@keyframes tint-b {
+  0%,
+  78% {
+    background: transparent;
+  }
+  82%,
+  100% {
+    background: color-mix(in srgb, var(--tone) 16%, transparent);
+  }
+}
+
+.preview {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 11rem;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  text-align: left;
+  opacity: 0;
+  translate: -50% var(--space-2);
+}
+
+.previewHead {
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 650;
+}
+
+.previewKind {
+  color: var(--tone);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.previewMeaning {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+.stage[data-play] .previewA {
+  animation: preview-a var(--scene) var(--motion-ease) both;
+}
+.stage[data-play] .previewB {
+  animation: preview-b var(--scene) var(--motion-ease) both;
+}
+
+@keyframes preview-a {
+  0%,
+  30% {
+    opacity: 0;
+    translate: -50% var(--space-2);
+  }
+  35%,
+  62% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  68%,
+  100% {
+    opacity: 0;
+    translate: -50% 0;
+  }
+}
+
+@keyframes preview-b {
+  0%,
+  80% {
+    opacity: 0;
+    translate: -50% var(--space-2);
+  }
+  85%,
+  100% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+/* Selection: the drag paints each word, the menu opens under the phrase, Traduire answers. */
+.select {
+  margin-bottom: calc(var(--space-7) * 2);
+}
+
+.phrase {
+  position: relative;
+  display: inline;
+}
+
+.picked {
+  padding: 0 0.14em;
+  border-radius: 0;
+}
+
+.picked[data-spot="s"] {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+
+.picked[data-spot="e"] {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.stage[data-play] .picked {
+  animation: paint var(--scene) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * 0.9 * var(--i));
+}
+
+@keyframes paint {
+  0%,
+  18% {
+    background: transparent;
+  }
+  22%,
+  100% {
+    background: color-mix(in srgb, var(--tone) 22%, transparent);
+  }
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-3));
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-2);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  opacity: 0;
+  translate: -50% calc(-1 * var(--space-2));
+  white-space: nowrap;
+}
+
+.stage[data-play] .menu {
+  animation: menu-open var(--scene) var(--motion-ease) both;
+}
+
+@keyframes menu-open {
+  0%,
+  44% {
+    opacity: 0;
+    translate: -50% calc(-1 * var(--space-2));
+  }
+  50%,
+  100% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+.menuRow {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+}
+
+.chip svg {
+  color: var(--tone);
+}
+
+.stage[data-play] .chipPressed {
+  animation: press var(--scene) var(--motion-ease) both;
+}
+
+@keyframes press {
+  0%,
+  66% {
+    background: transparent;
+  }
+  70%,
+  100% {
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+  }
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-weight: 600;
+  opacity: 0;
+}
+
+.result svg {
+  color: var(--tone);
+}
+
+.stage[data-play] .result {
+  animation: result-in var(--scene) var(--motion-ease) both;
+}
+
+@keyframes result-in {
+  0%,
+  72% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Planifier: a week of small columns, activities settling in. */
+.plan {
+  display: grid;
+  gap: var(--space-4);
+  width: min(100%, 44rem);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.day {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-height: 8.5rem;
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface-card) 78%, transparent);
+  box-shadow: var(--shadow-1);
+}
+
+.dayName {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 650;
+  text-align: center;
+}
+
+.pill {
+  --skill: var(--tone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--skill) 14%, transparent);
+  color: var(--skill);
+  font-size: var(--type-xs);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  opacity: 0;
+  translate: 0 calc(-1 * var(--space-4));
+}
+
+.pill[data-skill="listening"] {
+  --skill: var(--skill-listening);
+}
+.pill[data-skill="speaking"] {
+  --skill: var(--skill-speaking);
+}
+.pill[data-skill="reading"] {
+  --skill: var(--skill-reading);
+}
+.pill[data-skill="writing"] {
+  --skill: var(--skill-writing);
+}
+.pill[data-skill="grammar"] {
+  --skill: var(--skill-grammar);
+}
+.pill[data-skill="vocabulary"] {
+  --skill: var(--skill-vocabulary);
+}
+
+.stage[data-play] .pill {
+  animation: settle var(--motion-emphasis) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * (1 + 0.6 * var(--i)));
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--space-4));
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.tick {
+  display: inline-grid;
+  width: 0;
+  overflow: hidden;
+}
+
+.stage[data-play] .tick {
+  animation: tick-in var(--motion-emphasis) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * (8 + var(--i)));
+}
+
+@keyframes tick-in {
+  from {
+    width: 0;
+  }
+  to {
+    width: 1em;
+  }
+}
+
+.rest {
+  color: var(--ink-faint);
+  font-size: var(--type-xs);
+  text-align: center;
+}
+
+.path {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  box-shadow: var(--shadow-1);
+}
+
+.pathLabel {
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.track {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+
+.fill {
+  display: block;
+  width: 30%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+  transform-origin: left;
+  scale: 0 1;
+}
+
+.stage[data-play] .fill {
+  animation: fill-in calc(var(--beat) * 3) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * 9);
+}
+
+@keyframes fill-in {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .sentence {
+    font-size: var(--type-lg);
+    padding: var(--space-4);
+  }
+  .menuRow {
+    flex-wrap: wrap;
+  }
+  .pill {
+    font-size: var(--type-micro);
+  }
+}

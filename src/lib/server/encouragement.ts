@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../db";
 import { USEFUL_EXPRESSIONS } from "../expression-packs";
 import type { ServerNotice } from "../notifications";

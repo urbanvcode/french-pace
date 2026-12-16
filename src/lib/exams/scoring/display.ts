@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // What a screen shows for a stored estimate. An attempt keeps the labels it was scored with: the
 // score, the range, the level and the NCLC come from the stored estimate, never from today's
 // tables. Where today's official tables would read the same score differently (13.1 corrected two

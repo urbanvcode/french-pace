@@ -1,7 +1,8 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ListFilter, PenLine, ChevronDown, Search, Layers3, MousePointer2, TextCursorInput, Blocks, Link2, ArrowLeftRight, AudioLines, Languages, MessagesSquare, BriefcaseBusiness, Plane, MessageCircle, GraduationCap } from "lucide-react";
-import { AddIcon, AiIcon, CorrectIcon, DeleteIcon, HistoryIcon, ListenIcon, LoadingIcon, RestartIcon, iconSize } from "@/components/ui/icons";
+import { ArrowLeft, ArrowRight, ListFilter, PenLine, ChevronDown, Search, Layers3, TextCursorInput, Blocks, Link2, ArrowLeftRight, AudioLines, Languages, MessagesSquare, BriefcaseBusiness, Plane, MessageCircle, GraduationCap } from "lucide-react";
+import { AddIcon, AiIcon, CorrectIcon, DeleteIcon, HistoryIcon, ListenIcon, LoadingIcon, PointerIcon, RestartIcon, iconSize } from "@/components/ui/icons";
 import PracticeRunner, {
   type PracticeRunnerAdapter,
 } from "@/components/PracticeRunner";
@@ -41,7 +42,7 @@ const FORMAT_TILES = [
     label: "Choisir",
     hint: "Reconnaître la bonne réponse",
     preview: "A   B   C",
-    icon: MousePointer2,
+    icon: PointerIcon,
     tone: "blue",
   },
   {

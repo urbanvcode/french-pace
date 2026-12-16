@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ControlLink } from "@/components/ui/ControlButton";

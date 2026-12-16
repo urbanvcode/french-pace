@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The clock capsule (12.4). It is a ControlGroup capsule, so its height, border, padding and inner
  * round button are the capsule's own: nothing here sizes the button. Tokens only. */
 .capsule.capsule {

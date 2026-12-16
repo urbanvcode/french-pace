@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Connections the application can use without a copy-and-paste exchange. */
 export const AUTOMATIC_PROVIDERS = [
   "gemini-cli",

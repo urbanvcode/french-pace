@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizItem, QuizItemOf } from "../../src/lib/quiz/schema";
 import type { QuizDefectCode } from "../../src/lib/quiz/checks";
 

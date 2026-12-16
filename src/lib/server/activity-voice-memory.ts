@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import type { AudioExercise } from "../activity-audio-exercise";
 import type { VoiceCastMemory } from "../activity-voice-cast";

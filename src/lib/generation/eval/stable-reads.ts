@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 6.5d: a stable reading of the old listening reviewer, as a measure only. One read per set
 // changed its verdict on 23 of 41 sets, so each set is read many times and the reads are summed here.
 // Nothing here runs in a learner's generation job.

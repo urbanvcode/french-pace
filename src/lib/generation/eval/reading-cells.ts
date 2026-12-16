@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The fixed cells of the reading recipe's live eval (`--reading`). Written before any run.
  * `tuning` may be run and looked at while the recipe changes. `held` is the gate: it runs

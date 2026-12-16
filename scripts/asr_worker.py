@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Persistent JSON-lines ASR worker. Models remain resident on GPU between requests."""
 
 import json

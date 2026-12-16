@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { NextResponse } from "next/server";
 import { getCacheStats, pruneCache, PruneOptions } from "@/lib/audioCacheManager";
 

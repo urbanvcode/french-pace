@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { Fragment } from "react";
 import { answerWordDiff, answerWordDiffHunks } from "@/lib/answer-diff";
 

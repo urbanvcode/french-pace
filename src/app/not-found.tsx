@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import PageNotice from "@/components/ui/PageNotice";
 import { ControlLink } from "@/components/ui/ControlButton";
 import { HomeIcon, LibraryIcon, PlannerIcon, iconSize } from "@/components/ui/icons";

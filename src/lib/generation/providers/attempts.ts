@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { setTimeout as sleep } from "node:timers/promises";
 import type { GenerationProviderId, StageConfig } from "../config";
 import {

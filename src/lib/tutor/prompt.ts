@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { capText, type ContextPack, type SnapshotSection } from "./context";
 
 export type TutorForm = "full" | "mini";

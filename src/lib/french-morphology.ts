@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { COMMON_WRITING_WORDS } from "./writing/suggestion-phrases";
 import { nearFoldedPrefix } from "./writing/typo-match";
 import { findWord } from "./hover-sentence";

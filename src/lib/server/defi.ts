@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { db } from "../db";
 import { isRight, scoreRun, starsFor, themeOf, type DefiAnswer, type ScoredQuestion } from "../defi-rules";
@@ -5,7 +6,7 @@ import { dailyWordIds } from "../dashboard-discoveries";
 import { addDays, localDate } from "../schedule/planner";
 
 /*
- * Défi du jour (8 Dec 2026, docs/plans/gamification.md): five short rounds built each day from what
+ * Défi du jour (8 Dec 2026, private/docs/plans/gamification.md): five short rounds built each day from what
  * the learner already has (the word of the day, words due in Révision, their own example sentences,
  * the reading exam sets). Nothing is generated and nothing calls an AI. The same day always gives the
  * same défi, so a past day can be replayed. Seven rounds, three lives, points with a combo and a boss. One scored attempt a day; finishing it counts the day

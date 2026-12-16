@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* Réglages' sections (12.10): one panel, rows with dividers, the control on the right. */
 .panel {
   display: grid;

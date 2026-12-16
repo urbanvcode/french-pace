@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import type { grammarQuestionSchema } from "@/lib/generated-content";
 import { activityExerciseSchema, type ActivityExercise } from "@/lib/schedule/activity-content";

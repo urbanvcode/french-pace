@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 7.1 follow-up (real link tests): runs the source resolvers alone on real links, with no AI and no
 // lesson, and saves what each returned. A throwaway test root under FRENCHPREP_EVAL_WORK; nothing is read from or
 // written to learner data. yt-dlp and FFmpeg come from YT_DLP_PATH and FFMPEG_PATH.

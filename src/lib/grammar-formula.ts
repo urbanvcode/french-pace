@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Split formula operators only outside grouped explanations. Unknown or
 // unbalanced content stays intact rather than losing punctuation or words.
 export function splitFormula(text: string, separators: string): string[] {

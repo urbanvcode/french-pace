@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { GoogleGenAI } from "@google/genai";
 import { createApiProvider } from "./api-provider";
 import type { ProviderFinish } from "./types";

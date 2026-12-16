@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { TurnPhase } from "@/lib/ai/gateway";
 import { MAX_TIMER_MS } from "./jobs";
 

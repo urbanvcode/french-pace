@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -13,10 +14,11 @@ import {
 import Brand from "@/components/ui/Brand";
 import LiquidGlass from "@/components/ui/LiquidGlass";
 import ControlButton from "@/components/ui/ControlButton";
-import { AnalyseIcon, ChartIcon, CloseIcon, NewsIcon, RevisionIcon, TrainTaskIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
+import { AnalyseIcon, ChartIcon, CloseIcon, GuideIcon, NewsIcon, RevisionIcon, TrainTaskIcon, TutorNavIcon, WordIcon, iconSize } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { MENU_NARROW, readMenuCompact, subscribeMenuLayout } from "@/lib/menu-layout";
+import { TOUR_MENU_EVENT } from "@/lib/onboarding";
 import { skillColors, skills, type SkillId } from "@/lib/skill-appearance";
 import "./Navbar.css";
 
@@ -55,6 +57,7 @@ const own: Item[] = [
   { href: "/revanche", name: "La Revanche", icon: TrainTaskIcon, colour: FLAG_B },
   { href: "/schedule", name: "Planifier", icon: CalendarCheck, colour: FLAG_B },
   { href: "/progress", name: "Mes progrès", icon: ChartIcon, colour: FLAG_A },
+  { href: "/aide", name: "Aide", icon: GuideIcon, colour: FLAG_B },
 ];
 const everything = [home, ...learn, ...competences, ...own];
 
@@ -179,9 +182,17 @@ function CompactMenu({ path, active }: { path: string; active: boolean }) {
   const [open, setOpen] = useState(false);
   const host = useRef<HTMLElement>(null);
   useEffect(() => setOpen(false), [path, active]);
+  // The guided tour opens the circle to show each place, and folds it at the end.
+  useEffect(() => {
+    const fromTour = (event: Event) => setOpen(Boolean((event as CustomEvent<{ open?: boolean }>).detail?.open));
+    window.addEventListener(TOUR_MENU_EVENT, fromTour);
+    return () => window.removeEventListener(TOUR_MENU_EVENT, fromTour);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
+      // A press on the tour's card belongs to the tour, not outside the menu.
+      if (event.target instanceof Element && event.target.closest("[data-tour-layer]")) return;
       if (event.target instanceof Node && !host.current?.contains(event.target)) setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {

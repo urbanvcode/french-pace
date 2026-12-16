@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizCheckStats } from "./quiz-check";
 import { z } from "zod";
 import { contextPackSchema, SNAPSHOT_KEYS, type TutorAttachment } from "./context";

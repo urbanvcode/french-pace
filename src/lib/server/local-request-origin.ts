@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Next dev can expose localhost in request.url while the browser uses 127.0.0.1. */
 export function assertLocalSettingsOrigin(request: Request) {
   const origin = request.headers.get("origin");

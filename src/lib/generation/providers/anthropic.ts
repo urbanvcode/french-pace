@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import Anthropic from "@anthropic-ai/sdk";
 import { createApiProvider } from "./api-provider";
 import type { ProviderFinish } from "./types";

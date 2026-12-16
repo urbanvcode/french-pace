@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Once per browser session, the logo plays its reveal and then stays as the still logo.
  * The decision is made before the page paints, by the small script in the root layout, so a

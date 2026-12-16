@@ -1,0 +1,385 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The pieces and motions of Aide's scenes. One beat is --beat (from the stage); each element's
+ * --at, --out, --dur set when it moves. Nothing loops; reduced motion shows the last picture. */
+
+/* Layout */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+.col {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+.left {
+  justify-items: start;
+}
+.wide {
+  width: min(100%, 40rem);
+}
+.narrow {
+  width: min(100%, 24rem);
+}
+.rel {
+  position: relative;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  width: min(100%, 44rem);
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: min(100%, 40rem);
+}
+
+/* Pieces */
+.card {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--surface-card) 84%, transparent);
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+}
+.pill {
+  --skill: var(--tone);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  color: var(--ink);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill svg {
+  color: var(--skill);
+}
+.pillSolid {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--skill) 14%, transparent);
+  color: var(--skill);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.btn svg {
+  color: var(--tone);
+}
+/* A switch: the knob slides and the track takes the tone at --at. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  width: 2.5rem;
+  height: 1.4rem;
+  padding: 2px;
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
+}
+.knob {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: var(--r-circle);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+[data-play] .switch {
+  animation: k-switch var(--motion-base) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both;
+}
+[data-play] .switch .knob {
+  animation: k-knob var(--motion-base) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both;
+}
+@keyframes k-switch {
+  to {
+    background-color: var(--action);
+  }
+}
+@keyframes k-knob {
+  to {
+    translate: 1.1rem 0;
+    background-color: var(--on-action);
+  }
+}
+.round {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface-card));
+  color: var(--tone);
+}
+.mark {
+  --skill: var(--tone);
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--skill) 14%, transparent);
+  color: var(--skill);
+}
+.markBig {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+.pill[data-skill="listening"],
+.mark[data-skill="listening"] {
+  --skill: var(--skill-listening);
+}
+.pill[data-skill="speaking"],
+.mark[data-skill="speaking"] {
+  --skill: var(--skill-speaking);
+}
+.pill[data-skill="reading"],
+.mark[data-skill="reading"] {
+  --skill: var(--skill-reading);
+}
+.pill[data-skill="writing"],
+.mark[data-skill="writing"] {
+  --skill: var(--skill-writing);
+}
+.pill[data-skill="grammar"],
+.mark[data-skill="grammar"] {
+  --skill: var(--skill-grammar);
+}
+.pill[data-skill="vocabulary"],
+.mark[data-skill="vocabulary"] {
+  --skill: var(--skill-vocabulary);
+}
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.lines > span {
+  display: block;
+  height: 0.45rem;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.lines > span:last-child {
+  width: 62%;
+}
+.cap {
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-md);
+  font-weight: 650;
+}
+.big {
+  color: var(--ink);
+  font-size: var(--type-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.toneText {
+  color: var(--tone);
+  font-weight: 650;
+}
+.muted {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+}
+
+/* In a card, pills and buttons keep their own width. */
+.card > .pill,
+.card > .btn {
+  justify-self: start;
+}
+
+/* Motions. Each starts after --at beats. */
+.in,
+.pop,
+.slide,
+.drop,
+.inOut,
+.popOut {
+  opacity: 0;
+}
+[data-play] .in {
+  animation: k-in var(--motion-emphasis) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * var(--at, 0));
+}
+[data-play] .pop {
+  animation: k-pop var(--motion-emphasis) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * var(--at, 0));
+}
+[data-play] .slide {
+  animation: k-slide var(--motion-emphasis) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * var(--at, 0));
+}
+[data-play] .drop {
+  animation: k-drop var(--motion-emphasis) var(--motion-ease) both;
+  animation-delay: calc(var(--beat) * var(--at, 0));
+}
+/* In at --at, out at --out (the element is gone in the last picture). */
+[data-play] .inOut {
+  animation:
+    k-in var(--motion-emphasis) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both,
+    k-out var(--motion-base) var(--motion-ease) calc(var(--beat) * var(--out, 99)) forwards;
+}
+/* Pops in at --at, out at --out. */
+[data-play] .popOut {
+  animation:
+    k-pop var(--motion-emphasis) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both,
+    k-out var(--motion-base) var(--motion-ease) calc(var(--beat) * var(--out, 99)) forwards;
+}
+/* Present from the start, leaves at --out. */
+[data-play] .out {
+  animation: k-out var(--motion-base) var(--motion-ease) calc(var(--beat) * var(--out, 99)) both;
+}
+/* Takes the tone's tint at --at. */
+[data-play] .tint {
+  animation: k-tint var(--motion-base) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both;
+}
+/* Pressed at --at: gives a little, then keeps a tint. */
+[data-play] .press {
+  animation: k-press var(--motion-emphasis) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both;
+}
+/* Grows from the left over --dur beats. */
+.grow {
+  transform-origin: left center;
+  scale: 0 1;
+}
+[data-play] .grow {
+  animation: k-grow calc(var(--beat) * var(--dur, 3)) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both;
+}
+/* Types itself out over --dur beats, in --steps steps. */
+.type {
+  display: inline-block;
+  clip-path: inset(0 100% 0 0);
+  white-space: nowrap;
+}
+[data-play] .type {
+  animation: k-type calc(var(--beat) * var(--dur, 3)) steps(var(--steps, 24)) calc(var(--beat) * var(--at, 0)) both;
+}
+/* Turns a little (a card flip, a dial). */
+[data-play] .turn {
+  animation: k-turn var(--motion-emphasis) var(--motion-ease) calc(var(--beat) * var(--at, 0)) both;
+}
+
+@keyframes k-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-3);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes k-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes k-slide {
+  from {
+    opacity: 0;
+    translate: var(--dx, var(--space-6)) var(--dy, 0);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes k-drop {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--space-6));
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes k-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes k-tint {
+  to {
+    background-color: color-mix(in srgb, var(--tone) 16%, transparent);
+  }
+}
+@keyframes k-press {
+  0% {
+    scale: 1;
+  }
+  40% {
+    scale: 0.94;
+    background-color: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+  }
+  100% {
+    scale: 1;
+    background-color: color-mix(in srgb, var(--tone) 16%, var(--surface-card));
+  }
+}
+@keyframes k-grow {
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes k-type {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes k-turn {
+  from {
+    rotate: -8deg;
+    opacity: 0;
+  }
+  to {
+    rotate: 0deg;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

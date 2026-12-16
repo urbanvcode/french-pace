@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { normalizePracticeAnswer } from "@/lib/interactive-practice";
 import { requiresSameWord } from "@/lib/quiz-quality";
 import { quoteInDocument } from "./checks";

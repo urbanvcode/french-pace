@@ -2,6 +2,70 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.10+7 — 2026-12-16
+
+- Every guide in Aide now opens with its own small animated scene (38 in all), drawn for Aide in the app's own style: the word menu, the word card, the tutor, search, the queue, workshops, quizzes, each space and each skill. Each plays once and can be replayed.
+- New guide « Pendant une préparation »: why AI work takes a few minutes (plan, writing, a second reader checking every question, fixes), with usual times measured on real use.
+- New question topic « Temps de préparation » (9 questions) and a troubleshooting entry for long waits.
+- Preparing screens say why they take a few minutes and link to the guide; the jobs queue has a « Pourquoi ce temps ? » button.
+- The welcome's AI step says that activities take one to a few minutes to prepare.
+- About 15 more questions in Aide: theme and menu, the tour, La Revanche, Shields, the tutor in English, pronunciation, coloured words, spelling, word series, slowing audio, replaying listening, exam marks and evidence.
+
+## 2.0.10+6 — 2026-12-16
+
+- Aide is now a full help: a guide for each of the 19 spaces and 18 features (word hover, the word menu, selecting several words, the word card, the tutor, search, the job queue, workshops, backups and more), each with what it's for, steps, tips, common problems and related guides.
+- New Aide pages: all questions by topic (about 40), troubleshooting (symptom, then steps), and a glossary with keyboard shortcuts, in French and English.
+- Search in Aide finds guides, questions, fixes and terms, with or without accents.
+- A « ? » in the top bar of every screen opens that screen's guide.
+- Guides open with a small animated scene made for Aide, which plays once and can be replayed (word hover, selecting several words and Planifier for now).
+- Aide shows the FrenchPrep 2.0 film; installed copies include it.
+- Quoted terms in Aide, the welcome and the tour show in bold instead of « ».
+- The streak flame's flicker uses the shared motion timing, so reduced motion and theme tests cover it.
+
+## 2.0.10+5 — 2026-12-16
+
+- The footer says whether this copy is official: « officielle » only for builds from the project's own release workflow, « non officielle » for anything built from source or changed.
+- New install guides: INSTALL.md (installer, portable zip, one-line command, winget, from source, updating, uninstalling, the SmartScreen warning and checksums) and INSTALL-WITH-AN-AGENT.md (Codex or Claude Code installs and connects it, you do the sign-ins).
+- README: a new Get started section for non-developers, with the unsigned-installer note, and a name and logo policy.
+- New CONTRIBUTING.md (contributor licence terms), CODE_OF_CONDUCT.md and SUPPORT.md; SECURITY.md rewritten for the public repository.
+- AGENTS.md and CLAUDE.md open with a licence and use notice for AI agents.
+- Every source file starts with its licence line (SPDX), checked by `npm run check:spdx` in CI.
+- Tests never see a real ElevenLabs key, even when the shell has one.
+
+## 2.0.10+4 — 2026-12-16
+
+- The welcome has a new « Vos réglages » step: help language, light, dark or system theme, and full or compact menu, each shown at once.
+- The guided tour works with the compact menu: it opens the circle and lights each icon, and folds it again at the end.
+- The tour sits above open panels such as Profil, and its card always stays inside the window.
+- The tour explains the tutor bubble, Notifications, Messages, Profil and Réglages, one stop each (16 stops).
+- Aide starts with a « Visite guidée » card and a « Commencer la visite » button.
+
+## 2.0.10+3 — 2026-12-16 (in development)
+
+- A welcome on the first visit, in French or English: what FrenchPrep is, connecting your own AI (ChatGPT through Codex on Luna recommended; FrenchPrep provides no accounts or credits), then an offer of the tour.
+- A guided tour of the menu: the page dims and each space in turn sits in a lit window, with a card beside it showing its icon, a step count and progress dots. Skippable at any time (Escape or the close button; arrow keys move).
+- Aide, a new place in the menu: three first steps, every space as a tile that opens it, short common questions that open on a click, the licence and others' licences, and the update check with its on/off switch.
+- The problem report is now in English, dialog and GitHub issue alike (« Report a problem »).
+
+## 2.0.10+2 — 2026-12-16 (in development)
+
+- « Signaler un problème », in the profile menu, on an error page, and on a failed job in the queue (the bug icon beside « Réessayer »), shows a report you can read first, then opens it as a prefilled GitHub issue. It holds the version, system and recent errors, with the failed step of a generation. Keys, e-mail addresses, folder paths and your own texts are removed, and nothing is sent until you confirm on GitHub.
+- Errors from pages and the server are kept in a small local log (data/logs), so a report can include them.
+- The bell offers a newer FrenchPrep when one is released on GitHub, with its notes and how to update. It checks at most once a day, never slows a page, and can be turned off.
+- `npm run update` updates a copy installed with git to the latest release (or `-- --main` for the newest code), then upgrades the database.
+- The database now upgrades through migrations: `Start FrenchPrep.cmd` saves a copy first, applies them without ever dropping data, and puts the copy back if anything fails. Existing databases are recognised and kept as they are.
+- An installed copy can keep all its data (database, settings, audio, voice models and logs) in its own folder, apart from the program, so updates never touch it. A copy run from source is unchanged.
+- The error page's third button is now « Report a problem » instead of « Ouvrir le Planifier ».
+
+## 2.0.10+1 — 2026-12-16 (in development)
+
+- FrenchPrep is now under the PolyForm Noncommercial License 1.0.0 (© 2026 urbanvcode) instead of MIT: free to use, change and share for any noncommercial purpose; commercial use is not allowed.
+- New THIRD-PARTY-NOTICES.md lists everything FrenchPrep uses but does not own, each with its licence: voice and speech models, AI services you connect yourself, the Microsoft Edge voices, the French word data, fonts, packages, news articles and exam trademarks.
+- The README explains the licence, that you bring your own AI accounts and ElevenLabs key, and that parts made by others keep their own terms.
+- Another website open in your browser can no longer reach FrenchPrep's local API at all; before, it was blocked only from making changes.
+- Réglages → Guides no longer shows one computer's folder path for the start and Codex commands; it names the files in the FrenchPrep folder.
+- Three packages are pinned to exact versions instead of « latest », and two security updates (ws, semver) are applied.
+
 ## 2.0.9+6 — 2026-12-11 (in development)
 
 - In Traduire l’idée and Dire mieux, the three sentences all use the word of the day, and only one uses it right: the gap answered first no longer points to the sentence that contains its word.

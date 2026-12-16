@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import assert from "node:assert/strict";
 import test from "node:test";
 import { splitFormula, unwrapFormulaGroup } from "../src/lib/grammar-formula";

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The menu: full, compact, and a phone's drawer. Everything from tokens. Full or compact is set in
  * Réglages, Apparence; html[data-sidebar-hidden] says which, from before the first paint. */
 :root {

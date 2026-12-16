@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CorrectIcon, iconSize } from "@/components/ui/icons";

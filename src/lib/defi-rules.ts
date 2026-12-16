@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { DEFI_THEMES } from "./badges/catalogue";
 import { addDays, dateOrdinal, weekStart } from "./schedule/planner";
 

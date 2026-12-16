@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Runs a real audio job in its own process and kills that process the moment the fake service
  * has replied to block 3, before the app has saved anything of that reply. Used by

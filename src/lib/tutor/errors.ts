@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Every way a tutor turn can fail, in learner language and with no connection or model names. A
  * failure is a value the screen shows beside the conversation; it never becomes a chat message.

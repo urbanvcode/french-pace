@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { answerWordDiff } from "@/lib/answer-diff";
 import { normalizePracticeAnswer, parseConversationAnswer } from "@/lib/interactive-practice";
 import { readTaskResponse } from "@/lib/listening-tasks";

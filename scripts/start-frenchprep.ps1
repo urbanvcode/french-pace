@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
@@ -38,15 +39,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $projectRoot "node_modules"))) {
 }
 
 Write-Host "Preparing the local database..." -ForegroundColor Cyan
-# Prisma never asks a question when CI is set: a change that would lose data stops here instead of
-# offering to drop tables or columns in this window (docs/overhaul/SWITCH-RUNBOOK.md).
-$previousCi = $env:CI
-$env:CI = "1"
-& npx.cmd prisma db push
-$pushExit = $LASTEXITCODE
-$env:CI = $previousCi
-if ($pushExit -ne 0) {
-  throw "Database setup stopped and nothing was changed. If Prisma listed data that would be lost, do not force it: keep this window open and ask for help (see docs/overhaul/SWITCH-RUNBOOK.md)."
+# Saves a copy first, applies the migrations, never drops data, and puts the copy back if anything fails.
+& node scripts/db-upgrade.mjs
+if ($LASTEXITCODE -ne 0) {
+  throw "Database setup stopped and your database was left exactly as it was. Keep this window open and use Signaler un problème, or open an issue on GitHub with the lines above."
 }
 
 $openCommand = "for (`$attempt=0; `$attempt -lt 30; `$attempt++) { try { `$r=Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:3000/' -TimeoutSec 2; if (`$r.StatusCode -eq 200) { Start-Process 'http://127.0.0.1:3000'; break } } catch {}; Start-Sleep -Seconds 1 }"

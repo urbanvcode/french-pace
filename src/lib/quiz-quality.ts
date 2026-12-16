@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Shared pedagogical requirements for generated quizzes, independent of output schema. */
 export const quizQualityGuidance = `QUALITÉ PÉDAGOGIQUE OBLIGATOIRE
 - Teste une compétence précise par question : comprendre un sens en contexte, choisir une collocation, distinguer des intentions ou registres, appliquer une règle, interpréter une inférence ou reformuler fidèlement. Une question doit nécessiter de lire et comparer les réponses, pas de repérer un mot répété.

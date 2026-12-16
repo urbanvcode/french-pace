@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { missionForPrompt } from "./format-contract";
 import { briefFormatRules } from "./thread-context";
 import { quizQualityGuidance } from "../quiz-quality";

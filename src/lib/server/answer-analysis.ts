@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import type { GeneratedUnit } from "@/lib/competency-exam";
 import { assessInteractiveAnswer, gapTally, tallyVerdict } from "@/lib/interactive-practice";

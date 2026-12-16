@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, whenHydrated, type Page } from "./fixtures";

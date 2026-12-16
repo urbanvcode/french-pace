@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { loadStreak } from "@/lib/server/streak-data";
 import { activitiesFor, readJson } from "@/lib/schedule/planner";

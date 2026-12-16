@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 13.5, listening side: the exam listening recipe and its routes, behind `exam-listening`.
 // Fake providers only; nothing renders audio.
 import "./helpers/server-only-stub";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { savedWordContextResult, type WordContextResult } from "@/lib/word-context-result";

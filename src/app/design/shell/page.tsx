@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { skills, type SkillId } from "@/lib/skill-appearance";
 import { parts, type ShellPartName } from "./parts";
 import ShellSample from "./ShellSample";

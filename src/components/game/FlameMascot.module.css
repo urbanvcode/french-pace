@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The flame mascot. Colours by tier from tokens; moods move it once, and a lit flame flickers gently. */
 .mascot {
   isolation: isolate;
@@ -93,7 +94,7 @@
 
 /* A lit flame flickers once on arrival, then rests (nothing moves while idle). */
 .mascot:not([data-mood="asleep"]) .body {
-  animation: mascot-flicker 2.2s ease-in-out 1;
+  animation: mascot-flicker var(--motion-moment) ease-in-out 1;
 }
 .mascot:not([data-mood="asleep"]) .inner {
   transform-origin: 50% 100%;

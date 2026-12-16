@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { LexicalSuggestion } from "./suggestions";
 import { writingTopics, type WritingTopic } from "./suggestion-context";
 export type PersonalWritingVocabulary = {

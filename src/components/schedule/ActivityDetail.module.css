@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* An activity's popup (12.13, reworked 12.13c). Type from ui/Type.module.css; the competence's
  * colour comes in through [data-tint] (materials.css sets --panel-tint). Tokens only. */
 .detail {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The CEFR levels with the French names of the Cadre européen (CECRL). One place, so a filter or a
  * label never repeats « B1 » where it can say what B1 is. Data only: server and client both read it.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { providerStatus } from "@/lib/ai/client";
 import SettingsTabsView from "@/components/settings/SettingsTabsView";
 

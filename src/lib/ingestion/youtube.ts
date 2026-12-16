@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdir, readFile, readdir, rm } from "node:fs/promises";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { expect, test } from "./fixtures";
 
 // The generations dock can cover the composer; these tests start with an empty queue.

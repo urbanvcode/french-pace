@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Practice scoring for TCF Canada and TEF Canada: one entry point, `scoreExam`, over pure,
 // versioned functions that read the tables in `../formats`. Every result is an estimate for
 // practice, not an official score. A result is stored with its `version`, and an attempt already

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Whole-app speed check: server time, HTML size and time to usable for every main screen, with a
 // time budget each. Run it against a production server (`next start`) on a copy of real data.
 //

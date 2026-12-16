@@ -1,4 +1,5 @@
-"""Read-only helpers for the weekend switch (docs/overhaul/SWITCH.md).
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+"""Read-only helpers for the weekend switch (private/docs/overhaul/SWITCH.md).
 
   python -I scripts/switch/switch-tools.py backup  <live.db> <folder>
   python -I scripts/switch/switch-tools.py snapshot <db> <snapshot.json>   counts, columns, row digests

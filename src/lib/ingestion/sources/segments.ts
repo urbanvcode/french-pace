@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { SourceSegment } from "./types";
 
 /** The longest lesson text the app stores, in characters. */

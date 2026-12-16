@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The learner's side of the premium voice: what it costs in plain words, what the dialogs say,
  * the default set in Réglages, and the one rule that keeps a paid voice from being started

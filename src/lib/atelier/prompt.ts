@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { AtelierGame } from "./games";
 import type { Atelier, AtelierStep } from "./schema";
 

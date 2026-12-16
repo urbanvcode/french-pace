@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import PartsSample from "./PartsSample";
 
 /** T.3c: every part of a tutor reply. `?live=1` makes the buttons act; `?blocked=1` shows a refusal. */

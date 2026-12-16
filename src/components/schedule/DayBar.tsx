@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { CSSProperties } from "react";
 import { activitiesFor, type PlannerDay } from "@/lib/schedule/planner";
 import { skillIdOf } from "@/lib/schedule/week-blocks";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { automaticQuestionCount, listeningFormatFor } from "@/lib/ai/prompts";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";

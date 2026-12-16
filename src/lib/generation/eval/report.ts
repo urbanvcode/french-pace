@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { GenerationCallRecord } from "@/lib/ai/telemetry";
 import type { EvalCell, EvalSkill } from "./matrix";
 

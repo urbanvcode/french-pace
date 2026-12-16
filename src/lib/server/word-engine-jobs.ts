@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { createHash } from "node:crypto";
 import { aiQueueStopSignal, abortError } from "@/lib/ai/request-queue";
 import { db } from "@/lib/db";

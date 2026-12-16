@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Scoring versions. A new attempt stores the current one; an old attempt keeps the one it was
 // scored with and is never worked out again under a newer one.
 

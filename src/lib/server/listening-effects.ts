@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ListeningChannel } from "../listening-scene";
 
 /** Apply communication-device colour to mono 24kHz PCM without changing timing. */

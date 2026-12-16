@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // H.1 part 4: the local grammar knowledge behind word hover (src/lib/french-local-grammar.ts).
 import test from "node:test";
 import assert from "node:assert/strict";

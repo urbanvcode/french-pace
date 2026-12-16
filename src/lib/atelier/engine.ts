@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { ATELIER_ROUNDS, type Atelier, type AtelierMove, type AtelierPoint, type AtelierRound, type AtelierStep } from "./schema";
 

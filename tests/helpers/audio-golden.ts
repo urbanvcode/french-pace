@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Drives every saved-audio path with fake responses and returns what each one sent and saved.
  * tests/fixtures/audio-registry-golden.json was captured with this file on the code as it was

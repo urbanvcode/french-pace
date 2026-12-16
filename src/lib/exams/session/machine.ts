@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The exam session state machine: one step per request, with no database and no clock of its own.
 //
 // `step` holds the order every exam follows: stored practice time, the learner's action, the clock,

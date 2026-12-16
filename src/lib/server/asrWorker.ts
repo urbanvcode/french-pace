@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import "server-only";
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";

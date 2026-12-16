@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Opt-in eval of real AI generation. It spends the learner's AI quota, so it needs
 // FRENCHPREP_LIVE_EVAL=1 and stops at a call budget. All data goes to a throwaway
-// database; reports go to data/eval-reports. See docs/overhaul/PLAN.md, Chunk 1.2.
+// database; reports go to data/eval-reports. See private/docs/overhaul/PLAN.md, Chunk 1.2.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

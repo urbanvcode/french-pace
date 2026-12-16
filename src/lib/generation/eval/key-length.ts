@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * How much the length of an option says about the answer, for the eval reports. "Longest" is the
  * same as `keysLongest` in the gates: strictly longer than every other option, in characters.

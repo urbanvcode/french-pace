@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import InteractiveText from "@/components/vocabulary/InteractiveText";

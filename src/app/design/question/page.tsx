@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import QuestionSample from "./QuestionSample";
 
 export default async function QuestionPage({

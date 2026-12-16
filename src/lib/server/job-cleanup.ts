@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { REQUEST_RECIPES, requestSeed, requestTelemetry } from "@/lib/ai/request-jobs";
 import { queueSettings } from "@/lib/ai/request-settings";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import GrammarCorrectionCard from "@/components/grammar/GrammarCorrectionCard";
 import GrammarSequence from "@/components/grammar/GrammarSequence";
 import GrammarLessonView from "@/components/grammar/GrammarLessonView";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunks 13.5 and 13.6 (--expression): the live run of the exam generators, on the engine or on the old code, through
 // the real route, with a throwaway database under --data. Spends free Luna calls only: Codex on
 // gpt-6-luna, no fallback model, every paid key blank. Needs FRENCHPREP_LIVE_EVAL=1, or --dry-run.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import type { JobStep } from "@/lib/job-steps";

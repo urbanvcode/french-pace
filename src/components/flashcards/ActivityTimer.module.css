@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The activity's clock (12.15): a capsule in the head, its pause a round icon. Tokens only. */
 /* The capsule is ControlGroup's, so the clock shares its row's height. */
 .timer.timer {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { expect, test } from "@playwright/test";
 
 // The new programme's live summary and step 3: ladder, week dots, rings, end date, phase stepper

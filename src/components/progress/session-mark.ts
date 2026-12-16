@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { LucideIcon } from "lucide-react";
 import { ConversationIcon, LessonIcon, RevisionIcon } from "@/components/ui/icons";
 import { skillIcons } from "@/components/ui/skill-icons";

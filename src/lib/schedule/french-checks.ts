@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Faults in an exercise's French that code can prove, without asking a model. They are the ones that
  * reached the learner before: « elle aura devenue », « nous aurons testé déjà testé », and an

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Counting for scripts/missionfit-measure-run.mts. No database, no network, no provider: pure
 // functions and a ledger, so the tests can prove the counting on scripted replies.
 //

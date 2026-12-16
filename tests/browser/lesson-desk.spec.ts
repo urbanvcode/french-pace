@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The lesson reading desk (12.4, the user's pick « rail + panel »): the text leads alone, the four
 // tools sit on a rail beside it, and each opens its panel right next to the reading card, which
 // slides left to make room. One page scroll, no tab bar, no arrows, no glass inside glass. Checked

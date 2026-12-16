@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { lessonThemeInstruction } from "@/lib/lesson-theme";
 import { z } from "zod";
 import { competencyLabels, type Competency } from "./exam-scoring";

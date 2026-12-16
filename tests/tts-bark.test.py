@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Bark tokenizer compatibility and fixed preset reuse without GPU inference."""
 import contextlib
 import importlib.util

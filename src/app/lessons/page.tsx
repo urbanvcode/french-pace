@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { connection } from "next/server";
 import LibraryList from "@/components/library/LibraryList";
 import { ControlLink } from "@/components/ui/ControlButton";

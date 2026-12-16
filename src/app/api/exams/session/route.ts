@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { failure, jsonBody } from "@/lib/http";
 import { competencyRequest, runCompetencySession } from "@/lib/exams/session";
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The quiz shell's state, with no React and no screen in it, so every rule here runs in a unit test.
  *

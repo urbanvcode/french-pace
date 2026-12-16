@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { PAGE_GLASS_SCRIPT } from "@/lib/frost";
 import { MENU_LAYOUT_SCRIPT } from "@/lib/menu-layout";
 import type { Metadata } from "next";
@@ -21,6 +22,9 @@ import SpotlightSearch from "@/components/search/SpotlightSearch";
 import DailyWelcome from "@/components/game/DailyWelcome";
 import StreakWatcher from "@/components/game/StreakWatcher";
 import appPackage from "../../package.json";
+import ProblemReportHost from "@/components/ui/ProblemReport";
+import Onboarding from "@/components/onboarding/Onboarding";
+import ScreenHelp from "@/components/help/ScreenHelp";
 import Link from "next/link";
 import chrome from "@/components/ShellChrome.module.css";
 import roles from "@/components/ui/Type.module.css";
@@ -31,6 +35,20 @@ import "@/styles/scrollbars.css";
 import "@/styles/motion.css";
 import "./globals.css";
 import "./flashcards/revision.css";
+
+/**
+ * Official builds come only from the release workflow in urbanvcode's own repository, which sets
+ * NEXT_PUBLIC_FRENCHPREP_OFFICIAL at build time. A source checkout or a changed copy says so.
+ */
+const BUILD_KIND =
+  process.env.NEXT_PUBLIC_FRENCHPREP_OFFICIAL === "1"
+    ? { id: "official", label: "officielle", title: "Version officielle de FrenchPrep, publiée par urbanvcode sur GitHub." }
+    : {
+        id: "unofficial",
+        label: "non officielle",
+        title: "Copie construite depuis le code source ou modifiée : ce n'est pas une version publiée par urbanvcode.",
+      };
+
 export const metadata: Metadata = {
   title: "FrenchPrep · Votre français avance",
   applicationName: "FrenchPrep",
@@ -86,13 +104,18 @@ export default function RootLayout({
               <small>Français, à votre rythme.</small>
             </div>
             <SpotlightSearch />
-            <span className={chrome.language}>
-              <span>FR</span> A1–C2
+            <span className={chrome.tools}>
+              <ScreenHelp />
+              <span className={chrome.language}>
+                <span>FR</span> A1–C2
+              </span>
             </span>
           </header>
           <div className="page">{children}</div>
           <DailyWelcome />
           <StreakWatcher />
+          <ProblemReportHost />
+          <Onboarding />
           <footer className={`footer ${chrome.footer}`} data-footer>
             <div className={chrome.signature}>
               <Brand variant="logo" size="sm" />
@@ -105,9 +128,11 @@ export default function RootLayout({
             </nav>
             <span
               className={`footer-version ${roles.meta} ${chrome.version}`}
-              aria-label={`Version ${appPackage.version.replace("+", ".")}`}
+              aria-label={`Version ${appPackage.version.replace("+", ".")}, ${BUILD_KIND.label}`}
+              title={BUILD_KIND.title}
+              data-build={BUILD_KIND.id}
             >
-              Version {appPackage.version.replace("+", ".")}
+              Version {appPackage.version.replace("+", ".")} · {BUILD_KIND.label}
             </span>
           </footer>
         </main>

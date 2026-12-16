@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * A conjugated form split for display: the pronoun, an auxiliary or reflexive word, and the verb with
  * the part that changes marked. The stem comes from the infinitive (« arriver » → « arriv »): a form

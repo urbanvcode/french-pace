@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { codexModelFor, codexReasoningFor } from "../src/lib/ai/generation-policy";

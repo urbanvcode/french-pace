@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { TURN_STREAM_TYPE, type TurnStreamEvent } from "@/lib/tutor/stream-events";
 import { listenToTurn, type TurnPreview } from "./tutor-stream";
 

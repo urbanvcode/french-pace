@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* Neutral conversation layout: no coloured side borders, no green tint. */
 .dialogue {
   display: grid;

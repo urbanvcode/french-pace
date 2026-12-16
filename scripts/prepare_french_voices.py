@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Prepare francophone synthetic reference clips once; activity synthesis stays local.
 
 Run with a Python environment containing edge-tts. Network is used only here to
@@ -5,6 +6,7 @@ create the reference clips, never by Qwen when synthesizing an activity.
 """
 
 import json
+import os
 from pathlib import Path
 
 from tts_engine import FRENCH_REFERENCE_VOICES, qwen_french_reference, run_edge
@@ -19,7 +21,7 @@ REFERENCE_TEXT = (
 
 def prepare():
     root = Path(__file__).resolve().parent.parent
-    directory = root / "data" / "models" / "qwen3-tts" / "french-voices"
+    directory = (Path(os.environ["FRENCHPREP_DATA_DIR"]) if os.environ.get("FRENCHPREP_DATA_DIR") else root / "data") / "models" / "qwen3-tts" / "french-voices"
     directory.mkdir(parents=True, exist_ok=True)
     for voice, source in FRENCH_REFERENCE_VOICES.items():
         try:

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { compactRecentExercise } from "@/lib/schedule/activity-content";
 import { activityEditorialGuidance } from "@/lib/schedule/activity-editorial";
 import { clickDeliverables, clickSteps, missionForPrompt, writtenDemand } from "@/lib/schedule/format-contract";

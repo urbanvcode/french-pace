@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 const PREFIX = "frenchprep:ai-session:v1:";
 const memory = new Map<string, unknown>();
 const pending = new Map<string, Promise<unknown>>();

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { CEFR_LEVELS } from "./prompt";
 import { tutorActionSchema, type TutorAction } from "./parts";

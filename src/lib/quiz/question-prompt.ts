@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { quizQualityGuidance } from "@/lib/quiz-quality";
 
 export { choiceContract } from "./choice-contract";

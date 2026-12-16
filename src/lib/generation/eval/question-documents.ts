@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuestionsInput } from "../recipes/questions";
 
 /** Two original documents for the questions eval, one reading and one listening (B1). */

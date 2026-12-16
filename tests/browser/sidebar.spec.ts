@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
@@ -9,7 +10,7 @@ import { measureTextContrast } from "./text-contrast";
  */
 const dir = process.env.FRENCHPREP_SIDEBAR_SHOTS_DIR;
 const desk = { width: 1440, height: 900 };
-const screens = ["/", "/easy-news", "/tutor", "/daily-french", "/vocabulary", "/grammar", "/text-analysis", "/listening", "/reading", "/writing", "/speaking", "/lessons", "/flashcards", "/schedule", "/progress", "/settings"];
+const screens = ["/", "/easy-news", "/tutor", "/daily-french", "/vocabulary", "/grammar", "/text-analysis", "/listening", "/reading", "/writing", "/speaking", "/lessons", "/flashcards", "/schedule", "/progress", "/aide", "/settings"];
 
 const prepare = (page: Page, { compact = false, side = "left", theme = "light" } = {}) =>
   page.addInitScript(
@@ -66,7 +67,7 @@ test.describe("the compact menu", () => {
     const dropped = await page.locator("[data-menu-drop]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     const listed = await page.locator("#app-sidebar nav [data-menu-row]").evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     expect(dropped.sort()).toEqual(listed.sort());
-    expect(dropped.length).toBe(16);
+    expect(dropped.length).toBe(17);
   });
 
   test("by keyboard: the circle, then each icon with its name, with nothing reachable while shut", async ({ page }) => {

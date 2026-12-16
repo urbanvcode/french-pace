@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Page } from "@playwright/test";
 import { db } from "../../src/lib/db";
 import { addDays, localDate, weekday } from "../../src/lib/schedule/planner";

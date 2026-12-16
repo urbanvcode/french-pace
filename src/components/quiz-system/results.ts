@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { AnalysisBody, AnalysisQuestion, AnalysisSource, AnalysisVerdict } from "@/lib/quiz/answer-analysis";
 
 /**

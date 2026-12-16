@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 import { mockApp, settle, openSearch, closeSearch, palette, selectText } from "./small-pages-fixture";
 

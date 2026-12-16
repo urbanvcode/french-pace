@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Marks a finished attempt. Scoring itself lives behind estimateComprehension; 13.4 owns it.
 import type { Config, Unit } from "@/lib/competency-exam";
 import {

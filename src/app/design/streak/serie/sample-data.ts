@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /* Sample data for the Ma série sample (8 Dec 2026). Nothing here is read from or saved to the learner's data. */
 
 export const TODAY = "2026-12-08";

@@ -1,4 +1,5 @@
-// Design-system ratchet (Chunk 9.1a, rules from docs/overhaul/VISUAL-AUDIT.md section 7.6).
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+// Design-system ratchet (Chunk 9.1a, rules from private/docs/overhaul/VISUAL-AUDIT.md section 7.6).
 //
 //   npm run check:design             fails when any file exceeds its count in design-baseline.json
 //   npm run check:design -- --update lowers the baseline to today's counts; never raises one

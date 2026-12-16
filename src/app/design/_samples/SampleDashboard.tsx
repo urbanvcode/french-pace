@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { BookOpen, Flame, TimerReset, Trophy } from "lucide-react";
 import { skills, type SkillId } from "@/lib/skill-appearance";
 import SkillMark from "@/components/ui/SkillMark";

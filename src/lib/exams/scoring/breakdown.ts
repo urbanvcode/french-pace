@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Counts behind an estimate. Pure. No percentages and no verdicts: a level with six questions is
 // thin evidence, so the numbers go out as "right of total" and the screen decides how to say so.
 import { currentFormat } from "../formats";

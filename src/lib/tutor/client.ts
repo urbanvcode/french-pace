@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ContextPack } from "./context";
 import type { TutorStarter } from "./starters";
 import { readTutorFailure, TUTOR_ERRORS, type TutorErrorBody, type TutorErrorCode } from "./errors";

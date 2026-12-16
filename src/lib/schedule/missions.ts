@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * One study day = one mission: a single communicative situation. The day's
  * input document prepares it, focused practice takes its words and structure

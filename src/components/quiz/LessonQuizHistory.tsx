@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizAttempt } from "@prisma/client-frenchprep-v4";
 import { analysisHref } from "@/components/quiz-system/results";
 import Badge from "@/components/ui/Badge";

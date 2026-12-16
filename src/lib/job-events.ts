@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { JobListItem, JobTarget } from "@/lib/job-list";
 import type { WordContextResult } from "@/lib/word-context-result";
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { GenerationRecipe } from "../engine";
 
 /** Recipes that make no model call, so the job API and its progress display can be tested

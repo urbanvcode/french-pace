@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * A lesson's text as something a voice can read. Safe to import from a browser component: the
  * screen and the server have to agree on which spoken line belongs to which sentence.

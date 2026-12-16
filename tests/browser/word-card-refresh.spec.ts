@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "@playwright/test";
 
 test("the production layout keeps frequency compact and translation beside each example", async ({

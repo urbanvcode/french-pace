@@ -1,9 +1,9 @@
 // Chunk 6.0: usage and errors report, per feature. It reads the study app's saved AI
 // requests (read only) as the "before", and this checkout's gateway telemetry as "now".
 // It never calls an AI provider and never writes to a database. Output: aggregates only
-// (no prompt or reply text), under data/eval-reports/. See docs/overhaul/PLAN.md, 6.0.
+// (no prompt or reply text), under data/eval-reports/. See private/docs/overhaul/PLAN.md, 6.0.
 //
-//   npm run report:usage -- --before E:/Generation/french-prep/prisma/dev.db
+//   npm run report:usage -- --before <path to an older dev.db>
 //   npm run report:usage -- --before <db> --until 2026-11-05T09:56:28.440Z   (the audit's snapshot)
 //   npm run report:usage -- --profile default --export-profile data/telemetry/default.jsonl
 import fs from "node:fs";

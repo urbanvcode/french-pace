@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { WritingSuggestion } from "./suggestions";
 
 export const suggestionTypes = ["word", "expression", "construction"] as const;

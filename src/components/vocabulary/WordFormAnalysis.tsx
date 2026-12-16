@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 export type WordForm = {

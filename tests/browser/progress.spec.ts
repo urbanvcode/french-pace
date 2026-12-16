@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 import { localDate } from "../../src/lib/schedule/planner";

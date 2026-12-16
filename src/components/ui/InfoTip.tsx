@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 // A client component of its own: Tooltip clones its child, which a server component can't hand over.

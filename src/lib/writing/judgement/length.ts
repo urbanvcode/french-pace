@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { wordCount } from "@/lib/schemas";
 
 /** Words against the task's limits, worked out by the app, never by the model. */

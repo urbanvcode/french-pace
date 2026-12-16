@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { labProfiles, labTurnDirection } from "../audio-lab";
 import { listeningVoices } from "../listening-audio";
 import { labCapabilities } from "../server/audio-lab";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import "server-only";
 import { db } from "@/lib/db";
 import { examFormatFromTags } from "@/lib/library-search";

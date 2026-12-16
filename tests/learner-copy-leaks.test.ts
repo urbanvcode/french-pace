@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -20,6 +21,8 @@ const ALLOWED_AREAS = [
   "src/components/settings/",
   "src/components/AIProviderSettings.tsx",
   "src/components/AccountConnections.tsx",
+  "src/components/onboarding/Onboarding.tsx", // the first-run welcome: connecting your own AI names the providers
+  "src/components/help/scenes/tools.tsx", // the Aide scene on connecting your own AI shows the commands and the providers
   "src/components/speaking/SpeechHardwareStatus.tsx", // rendered only in Réglages > Diagnostic
 ];
 

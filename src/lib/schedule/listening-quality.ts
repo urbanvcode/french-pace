@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { activityEditorialGuidance } from "./activity-editorial";
 import { listeningGroundingGuidance } from "./listening-grounding";
 import { z } from "zod";

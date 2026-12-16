@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ActivityAudioVersion } from "../activity-audio-versions";
 import type { LabScenario } from "../audio-lab";
 import type { ListeningExercise } from "../schedule/listening-content";

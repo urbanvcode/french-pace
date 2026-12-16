@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "@playwright/test";
 
 /** The menu: real links, full or compact from Réglages, and a phone's drawer with its own tab. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { WritingActivityContext } from "@/lib/writing/activity-context";
 import {
   analyzeFrenchForm,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { createHash } from "node:crypto";
 import { db } from "../db";
 import { STUDIO_LESSONS, type StudioLesson } from "./studio-fixtures";

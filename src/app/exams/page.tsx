@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { getExamOverview } from "@/lib/server/exam-overview";
 import ExamOverview from "@/components/exams/ExamOverview";
 

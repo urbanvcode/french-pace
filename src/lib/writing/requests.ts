@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 // The unique database key protects calls across browser tabs and server workers.
 export async function writingRequest<T>(

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * What a lesson being built looks like to a screen (7.6): which stages are done, running or still
  * to come, in the learner's words. No database, so the study page and its client part share it.

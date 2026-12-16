@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The theme on <html> before the first paint. The root layout puts THEME_BOOT_SCRIPT in <head>, so
  * the page never paints light for a moment in dark mode (or the reverse) while the app loads.

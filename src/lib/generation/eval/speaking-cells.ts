@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { speakingTaskCatalog, type SpeakingExam } from "@/lib/schedule/speaking-task";
 import type { Activity } from "@/lib/schedule/planner";
 import { speakingInputOf, type SpeakingInput } from "../recipes/speaking";

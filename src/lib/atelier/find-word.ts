@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Where a word of the day sits in its sentence, even inflected: « se former » finds « se forme ». */
 export function findWord(sentence: string, label: string): [number, number] | null {
   // « une » before « un », and a whole word: « un » took « une borne » to « e borne » (the user, 11 Dec 2026).

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Sample content for the tutor directions. The part shapes are a sketch of what T.3a will define;
  * the French is real. Cited terms use « » here and are shown as inline emphasis by QuotedText.

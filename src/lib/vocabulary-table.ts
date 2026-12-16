@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export const VOCABULARY_SORT_COLUMNS = ["french", "english", "partOfSpeech", "cefrLevel", "status", "favorite", "createdAt"] as const;
 export type VocabularySortColumn = typeof VOCABULARY_SORT_COLUMNS[number];
 type SortableWord = {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export type NewsImageAsset = { url: string; width?: number; height?: number };
 
 export function newsImageDimensions(value: string): {

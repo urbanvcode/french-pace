@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { randomInt } from "node:crypto";
 import { z } from "zod";

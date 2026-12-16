@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useMemo, useState } from "react";
 import { BookOpenText, Eye, EyeOff, FileText, Mail, NotebookPen } from "lucide-react";

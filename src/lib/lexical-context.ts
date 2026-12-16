@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { analyzeFrenchForm } from "./french-morphology";
 import { likelyFrenchAnalyses } from "./french-likely-reading";
 import { PRENOMINAL_ADJECTIVES } from "./french-local-grammar";

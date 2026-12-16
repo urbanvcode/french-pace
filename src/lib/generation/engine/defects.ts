@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** `critical` never ships. `soft` ships after one repair, or at the deadline. `note` is only
  * recorded: it ships as it is and never starts a repair. */
 export type DefectSeverity = "critical" | "soft" | "note";

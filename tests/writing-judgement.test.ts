@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk M.2: the one writing judgement, on fake replies. No live call.
 import test from "node:test";
 import assert from "node:assert/strict";

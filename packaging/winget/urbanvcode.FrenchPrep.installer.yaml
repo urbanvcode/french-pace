@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: urbanvcode.FrenchPrep
+PackageVersion: "{{VERSION}}"
+InstallerType: inno
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+UpgradeBehavior: install
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/urbanvcode/french-prep-backup/releases/download/v{{VERSION}}/FrenchPrep-Setup-{{VERSION}}.exe
+    InstallerSha256: "{{SETUP_SHA256}}"
+ManifestType: installer
+ManifestVersion: 1.9.0

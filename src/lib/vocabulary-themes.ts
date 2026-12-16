@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export const VOCABULARY_THEMES = [
   { id: "daily", label: "Vie quotidienne", terms: ["quotidien", "routine", "journée", "habitude", "organisation", "planning", "tâche", "colis", "réparer", "week-end"] },
   { id: "personal", label: "Vie personnelle", terms: ["présenter", "famille", "proche", "origine", "identité", "enfance", "avenir", "parcours personnel"] },

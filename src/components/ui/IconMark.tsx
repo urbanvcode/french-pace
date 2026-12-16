@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { CSSProperties, ReactNode } from "react";
 import s from "./IconMark.module.css";
 

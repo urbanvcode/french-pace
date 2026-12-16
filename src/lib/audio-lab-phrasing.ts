@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { LabScenario } from "./audio-lab";
 import { libraryScene } from "./audio-lab-library-scene";
 

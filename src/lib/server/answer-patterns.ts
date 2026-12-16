@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import type { AnswerAnalysis, AnalysisSource } from "@/lib/quiz/answer-analysis";
 import { buildPatterns, type PatternFilter, type Patterns } from "@/lib/quiz/patterns";

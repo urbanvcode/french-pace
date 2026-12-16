@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { castFor, castNamesIn, castPrompt } from "@/lib/schedule/cast-names";
 import { fromActivityQuestion, type ActivityQuestion } from "@/lib/quiz/activity-adapter";
 import { activityResultsFrom, stableMatchRights } from "@/lib/schedule/activity-results";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 import { segmentAnalysis } from "../../src/lib/text-analysis";
 import { analysisSentence } from "../fixtures/text-analysis";

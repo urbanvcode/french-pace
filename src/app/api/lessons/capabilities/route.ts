@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { transcriptionAvailable } from "@/lib/ingestion/transcriber";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

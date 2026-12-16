@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { randomUUID } from "node:crypto";
 import { lowContrast } from "./capture-helpers";
 import { test, expect, type Page } from "./fixtures";

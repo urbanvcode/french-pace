@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { wordDetailsSchema } from "../../src/lib/vocabulary";
 export function card(french = "optimisation", category = "nom") {
   return wordDetailsSchema.parse({

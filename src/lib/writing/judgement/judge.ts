@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The one call to the model. Server only: it runs through the AI queue.
 import { generateValidatedJson } from "@/lib/ai/validated-json";
 import {

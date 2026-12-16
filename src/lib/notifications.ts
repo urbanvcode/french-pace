@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { worthANotice, type JobEvent, type KnownJobs } from "@/lib/job-events";
 import { formatElapsed, jobReason, type JobTarget } from "@/lib/job-list";
 import type { WordContextResult } from "@/lib/word-context-result";
@@ -148,6 +149,31 @@ export function updateNotice(version: string, updates: AppUpdates): ServerNotice
     title: "FrenchPrep a changé",
     line: "Découvrez ce qui est nouveau",
     details: lines,
+  };
+}
+
+/**
+ * A newer release is out on GitHub (server/update-check.ts). Opens in place with its notes and
+ * how to update for this kind of install; the learner's data is kept either way.
+ */
+export function availableUpdateNotice(info: {
+  latest: string | null;
+  newer: boolean;
+  current: string;
+  notes: string[];
+  install: "installed" | "source";
+}): ServerNotice | null {
+  if (!info.newer || !info.latest) return null;
+  const how =
+    info.install === "installed"
+      ? "Pour mettre à jour : téléchargez la nouvelle version depuis GitHub et lancez-la. Vos données sont conservées."
+      : "Pour mettre à jour : dans le dossier de FrenchPrep, lancez « npm run update ». Vos données sont conservées.";
+  return {
+    id: `available:${info.latest}`,
+    kind: "update",
+    title: `Nouvelle version : ${info.latest}`,
+    line: `Vous avez la ${info.current.replace("+", ".")}. Découvrez ce qui change.`,
+    details: [...info.notes, how],
   };
 }
 

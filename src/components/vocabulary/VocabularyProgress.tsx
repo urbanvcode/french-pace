@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import GenerationSparkles from "@/components/GenerationSparkles";
 import { PauseIcon, SelectedIcon, iconSize } from "@/components/ui/icons";

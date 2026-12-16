@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 11.2: the analysis recipe on real attempts. All data is a backup copy of a real database,
 // opened read-only and written only to a new folder; the source is never written to.
 //

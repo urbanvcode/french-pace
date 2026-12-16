@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { GenerationStage } from "../config";
 import type { CompletionRequest, CompletionResult, GenerationProvider } from "../providers/types";
 import type { Defect, DefectDraft } from "./defects";

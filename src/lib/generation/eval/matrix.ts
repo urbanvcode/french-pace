@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** The live eval's cells: one real generation for skill × mode × level × provider. */
 export const evalSkills = ["listening", "reading", "writing", "speaking"] as const;
 export const evalModes = ["custom", "planned", "new-version", "link"] as const;

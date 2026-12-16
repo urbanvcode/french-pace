@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Turns a dictionary meaning ("to be") into the meaning of the conjugated form
 // a learner hovered ("would be"). Only tenses with one dependable English shape
 // are handled; imparfait, subjonctif and infinitives return undefined so the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The parts of a lesson that fill in one at a time (Chunk 7.2). No database here, so screens can
  * import it. A lesson's sentences aren't a part: they come from the source, keep their row IDs for

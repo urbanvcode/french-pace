@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { directions, scenes, type Direction, type Scene } from "./content";
 import TutorSample from "./TutorSample";
 

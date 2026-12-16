@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The reading series screen (12.4, "keep layout, restyle"): the start panel, the player with the text
 // beside its question, an answer chosen and corrected, the question map, the result's training cards
 // and actions, and « Mes tentatives », under the shared design rules, in light and dark, at every width

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Splits attested conjugated forms so the hover can tie their endings to the
 // tense pill. Irregular forms without a useful stem stay whole.
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { getAudioSettings } from "@/lib/audioSettings";
 import { useRef } from "react";

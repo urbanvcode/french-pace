@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export type VocabularyStatusChange = {
   status?: "to_learn" | "learning" | "mastered" | "review";
   difficulty?: "easy" | "medium" | "hard";

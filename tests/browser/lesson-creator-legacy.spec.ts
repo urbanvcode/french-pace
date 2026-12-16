@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
 // Chunk 6.7: the creator's three routes on the real server with their flags where they are (legacy).

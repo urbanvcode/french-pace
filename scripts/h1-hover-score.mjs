@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk H.1: scores a word-hover run against the fixed sentence set (scripts/live-eval-word-hover.mts).
 //   node scripts/h1-hover-score.mjs --set sentence-set.json --run <dir> [--manual manual.json] [--review review.json]
 // Each shown meaning is judged by the set's own patterns, written before any run: right, acceptable,

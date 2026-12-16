@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Vocabulaire on the design language (12.9). The main page, « Répertoire fréquent », Essentials on its
 // side list, « Créer une série » (the page and its window), the series and lists with their windows,
 // and Expressions: the shared design rules, light and dark, five widths, text contrast of at least 4.5

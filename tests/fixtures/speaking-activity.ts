@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Activity } from "../../src/lib/schedule/planner";
 import type { SpeakingExercise } from "../../src/lib/schedule/speaking-content";
 

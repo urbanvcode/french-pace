@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk M.2: the exam route on the real database, with the model stubbed. Written tasks go through the one
 // writing judgement; the oral exam keeps its own prompt and path (its own check, as the plan asks).
 import "./helpers/server-only-stub";

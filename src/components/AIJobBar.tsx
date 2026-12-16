@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import WordContextResultDialog from "./vocabulary/WordContextResultDialog";
 import type { WordContextResult } from "@/lib/word-context-result";

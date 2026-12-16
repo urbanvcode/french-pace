@@ -16,7 +16,7 @@ const learner = path.resolve("prisma/dev.db");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 let database = learner;
 if (mode === "preview") {
-  const folder = path.join("E:/Generation/fp-work/mission-refresh", stamp);
+  const folder = path.join("tmp", "mission-refresh", stamp);
   fs.mkdirSync(folder, { recursive: true });
   database = path.join(folder, "copy.sqlite");
   // A consistent copy even while the app has the database open (WAL).

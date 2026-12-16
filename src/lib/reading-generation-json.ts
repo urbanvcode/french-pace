@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { parseGeneratedJson } from "./ai/validated-json";
 
 export class ReadingGenerationError extends Error {

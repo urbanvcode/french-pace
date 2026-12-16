@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* ProgressRing: tokens only. The fill starts at twelve o'clock and runs clockwise. */
 .ring {
   display: inline-grid;

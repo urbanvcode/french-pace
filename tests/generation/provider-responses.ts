@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * HTTP reply bodies for each provider, written from the installed SDKs' types
  * (@google/genai 2.23, @anthropic-ai/sdk 0.127, openai 7.20) because capturing

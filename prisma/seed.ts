@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../src/lib/db";
 import { sampleTitle, sampleText, sampleAnalysis } from "../src/lib/sample";
 import { saveAnalysis } from "../src/lib/lessons";

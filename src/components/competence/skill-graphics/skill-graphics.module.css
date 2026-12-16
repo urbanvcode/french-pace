@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The Papier graphics (9.3). No colour sits inside the art: every tone is mixed from the art's ink
  * (currentColor) and the ground it stands on, so it follows the competence and the theme.
  * A parent can set --art-ink and --art-ground; on a plain card the defaults are right. */

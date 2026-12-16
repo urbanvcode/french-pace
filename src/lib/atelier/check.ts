@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { explanationContradictions, fillBlank, sentenceErrors } from "@/lib/schedule/french-checks";
 import { wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { answerText, gradeMove } from "./engine";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Source, SourceId } from "./types";
 
 const CHECKED_ON = "2026-11-07";

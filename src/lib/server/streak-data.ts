@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../db";
 import { addDays, dailyGoal, localDate, validatedMinutes } from "../schedule/planner";
 import type { StreakDayInput, StreakSummary } from "../streak/engine";

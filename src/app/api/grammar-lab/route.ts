@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readLabHistory, readLabShelf } from "@/lib/grammar-lab/history";
 import { failure } from "@/lib/http";
 export async function GET(req: Request) {

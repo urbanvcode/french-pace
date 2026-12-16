@@ -1,0 +1,259 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* Compositions of the competences' scenes. Tokens only. */
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-size: var(--type-md);
+}
+.found {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+}
+.deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: var(--space-2);
+}
+.wordTile {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.toggleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-sm);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.stepDot {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--r-circle);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+}
+
+.paste {
+  width: min(100%, 30rem);
+}
+
+/* Listening */
+.speakers {
+  display: flex;
+  gap: var(--space-7);
+}
+.speaker {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.avatarWrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.halo {
+  position: absolute;
+  inset: calc(-1 * var(--space-2));
+  border: 2px solid var(--skill-listening);
+  border-radius: var(--r-circle);
+}
+.listenCard {
+  width: min(100%, 30rem);
+}
+.track {
+  display: block;
+  height: 0.4rem;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+}
+
+/* Reading */
+.pageCard {
+  gap: var(--space-3);
+}
+.evidence {
+  padding: 0 0.15em;
+  border-radius: var(--r-sm);
+  font-size: var(--type-sm);
+  line-height: 1.5;
+}
+.option {
+  position: relative;
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: var(--type-sm);
+}
+.optRight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--state-correct-soft);
+}
+.optText {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.good {
+  color: var(--state-correct-ink);
+}
+
+/* Writing */
+.countRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.count {
+  display: grid;
+  color: var(--tone);
+  font-size: var(--type-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.count > * {
+  grid-area: 1 / 1;
+}
+.crit {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Steps in a row (speaking stages, workshop rounds): the lit one moves along. */
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--r-pill);
+  background: var(--surface-soft);
+}
+.stage {
+  position: relative;
+  display: grid;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+.stageLit {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.stageText {
+  position: relative;
+}
+.mic {
+  justify-items: center;
+}
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Exams */
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-sm);
+}
+.sheetHead .timer {
+  margin-left: auto;
+}
+.clock {
+  display: grid;
+}
+.clock > * {
+  grid-area: 1 / 1;
+}
+.answers {
+  display: grid;
+  grid-template-columns: repeat(6, 1.4rem);
+  gap: var(--space-2);
+}
+.bubbleDot {
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-circle);
+}
+.results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--type-md);
+}
+
+/* Workshop */
+.rounds {
+  display: grid;
+  width: min(100%, 30rem);
+}
+.roundCard {
+  grid-area: 1 / 1;
+  justify-items: start;
+  font-size: var(--type-sm);
+}
+.slot {
+  display: inline-grid;
+  min-width: 2.5rem;
+  padding: 0 var(--space-1);
+  border-bottom: 2px solid var(--tone);
+  color: var(--tone);
+  font-weight: 650;
+  text-align: center;
+}

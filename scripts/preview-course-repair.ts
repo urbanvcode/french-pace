@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import fs from "node:fs";
 import { PrismaClient } from "@prisma/client-frenchprep-v4";

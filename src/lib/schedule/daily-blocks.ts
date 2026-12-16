@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { engineState, planSession } from "./engine";
 import { addDays } from "./planner";
 import { GRAMMAR_TOPICS, type GrammarTopic } from "../grammar-topics";

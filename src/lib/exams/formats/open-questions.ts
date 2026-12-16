@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { OpenQuestion, OpenQuestionId } from "./types";
 
 // Everything an official source hasn't settled. Listed, never guessed: each value tied to one of

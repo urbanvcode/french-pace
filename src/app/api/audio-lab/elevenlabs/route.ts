@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { failure, jsonBody } from "@/lib/http";
 import { elevenLabConfigSchema } from "@/lib/audio-lab-elevenlabs";
 import { labScenarios } from "@/lib/audio-lab";

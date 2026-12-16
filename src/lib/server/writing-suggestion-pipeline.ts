@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { activityWordBoost, type WritingActivityContext } from "@/lib/writing/activity-context";
 import { suggestionType, type SuggestionTypes } from "@/lib/writing/suggestion-types";
 import {

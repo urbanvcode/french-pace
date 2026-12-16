@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Real worker processes for tests/generation-runner.test.ts. Only the parent test starts these.
 import { appendFileSync } from "node:fs";
 import { claimNextJob } from "../../src/lib/generation/runner/jobs";

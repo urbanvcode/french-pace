@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * What kind of fault a correction is: a short fixed list, so a mistake can be counted across texts
  * (Analyser, Mes tendances). Anything the model names outside the list is kept as `other`.

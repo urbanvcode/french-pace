@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { writingBounds } from "@/lib/generated-content";
 import { plannerWritingTask } from "./lesson-draft";
 import type { Activity } from "./planner";

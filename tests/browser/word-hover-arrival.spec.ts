@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // H.1: the word popup's first frames. It must sit above everything from its first frame, never
 // let the text behind it be read, arrive with one calm motion, glide from word to word and not
 // blink across gaps. Reported by the user on 10 Nov 2026 in the activity popup (ActivityDetail).

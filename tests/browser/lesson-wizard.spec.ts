@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, whenHydrated } from "./fixtures";
 // The writing landing's own name for its create button (12.2), so a wording change can't break this.
 import { landingCopy } from "../../src/components/landing/landing-copy";

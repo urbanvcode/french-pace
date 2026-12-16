@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizMode } from "@/components/quiz-system";
 import QuizSample from "./QuizSample";
 import { resultStates, type ResultState } from "./results-samples";

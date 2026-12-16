@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * A browser can block storage outright (a locked-down or private window): even reading
  * `window.localStorage` throws. The app reads its settings from storage in dozens of places, so

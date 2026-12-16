@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ElementType, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { SkillId } from "@/lib/skill-appearance";

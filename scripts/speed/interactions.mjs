@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The interactions timed by interaction-timings.mjs, grouped by page then tab. Each one: the page,
 // an optional setup (done before timing, then the page settles), the action, and the result that
 // must be on screen. `budget` is the response budget in ms (100 unless the result waits on a request).

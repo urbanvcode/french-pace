@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { DEFAULT_PROFILE_ID } from "@/lib/ai/features";
 import type { TutorAttachment } from "@/lib/tutor/context";

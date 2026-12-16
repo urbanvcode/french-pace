@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { getEasyNewsToday } from "@/lib/easy-news";
 import { failure, jsonBody } from "@/lib/http";
 import { z } from "zod";

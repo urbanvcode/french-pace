@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The real-link gate in one command: 1 RFI show and 6 public YouTube videos, one lesson at a time,
 // through the real build code, on a SQLite-backup copy of the overhaul database. It spends Luna
 // calls (codex-cli only), about 90 in all, and needs yt-dlp and FFmpeg from the test tools folder.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The rebuilt exam players (13.7, 13.8): reading and listening on the shared quiz in exam mode, writing
 // on the activity's writing page, speaking as a conversation. The review gate's runs are here: a
 // keyboard-only attempt and a timer that runs out, plus listening's pacing, a failed marking that can

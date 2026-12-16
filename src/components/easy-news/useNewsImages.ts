@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useEffect, useState } from "react";
 import type { NewsImageAsset } from "@/lib/news-images";

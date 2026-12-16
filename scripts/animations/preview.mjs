@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Standalone comparison page and frame strips, no app server needed. Dev tool only.
 //   node scripts/animations/preview.mjs <title> <name> [<name> ...]
 // Writes gallery.html and <name> strip PNGs to ../animation-shots, measures frame timing.

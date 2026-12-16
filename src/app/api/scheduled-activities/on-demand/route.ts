@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { failure, jsonBody } from "@/lib/http";
 import { onDemandSchema } from "@/lib/schedule/on-demand";

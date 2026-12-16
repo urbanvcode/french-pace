@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../db";
 import { GRAMMAR_TOPICS } from "../grammar-topics";
 import { analyzeFrenchForm } from "../french-morphology";

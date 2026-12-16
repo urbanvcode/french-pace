@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { speakingWorkshopDeliverable, speakingWorkshopSteps } from "./speaking-task";
 import { duration as examDuration } from "../competency-exam";
 import { publicExam } from "../reading-exam";

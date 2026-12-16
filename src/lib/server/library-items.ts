@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import "server-only";
 import { db } from "@/lib/db";
 import { getExamLibraryItems } from "@/lib/server/exam-library";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import assert from "node:assert/strict";
 import test from "node:test";
 import { questionFitPasses, questionFitPrompt, readQuestionFit, type FitExercise } from "../src/lib/generation/eval/question-fit-reader";

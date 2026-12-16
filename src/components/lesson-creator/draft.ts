@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /*
  * The creator's draft (12.1): every choice in one object, how an opening request fills it, what
  * follows from it (full exam, counts, ready to create), and its planner copy in localStorage.

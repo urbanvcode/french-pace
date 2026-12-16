@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import TutorPage from "@/components/tutor/TutorPage";
 
 export const metadata = {

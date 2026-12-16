@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
 import GenerationSparkles from "@/components/GenerationSparkles";
 import Brand from "./Brand";
-import { CorrectIcon, LoadingIcon } from "./icons";
+import { ControlLink } from "./ControlButton";
+import { CorrectIcon, HelpIcon, LoadingIcon, iconSize } from "./icons";
 import s from "./Progress.module.css";
 
 /**
@@ -161,6 +163,7 @@ export function GeneratingState({
   done = false,
   note,
   actions,
+  why = true,
 }: {
   title: string;
   steps: GenerationStep[];
@@ -169,6 +172,8 @@ export function GeneratingState({
   done?: boolean;
   note?: ReactNode;
   actions?: ReactNode;
+  /** While it runs: one line on why it takes minutes, and a way into Aide's guide. */
+  why?: boolean;
 }) {
   const waiting = !done && current < 0;
   const reached = done ? steps.length : Math.max(current, 0);
@@ -227,6 +232,21 @@ export function GeneratingState({
           );
         })}
       </ol>
+      {why && !done ? (
+        <div className={s.why} data-generation-why>
+          <span>
+            Rédigé puis relu question par question : cela prend souvent quelques minutes. Vous pouvez
+            continuer ailleurs, la cloche vous préviendra.
+          </span>
+          <ControlLink
+            href="/aide/pendant-une-preparation"
+            variant="quiet"
+            icon={<HelpIcon size={iconSize.sm} />}
+          >
+            Pourquoi ce temps ?
+          </ControlLink>
+        </div>
+      ) : null}
       {actions && <div className={s.actions}>{actions}</div>}
     </div>
   );

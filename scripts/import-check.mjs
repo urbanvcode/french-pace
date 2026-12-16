@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Import check (chunk 14.2): which files under src/ nothing reaches.
 //
 //   node scripts/import-check.mjs                 unreachable files, grouped

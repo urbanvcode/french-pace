@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { expect, type Page } from "./fixtures";
 import { createHash } from "node:crypto";
 import { listeningActivity, listeningExercise } from "../fixtures/listening-activity";

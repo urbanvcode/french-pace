@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The people of generated activities. Left alone, the model reuses a few
  * favourite first names (Nadia, Samira, Lina…) as different people from one

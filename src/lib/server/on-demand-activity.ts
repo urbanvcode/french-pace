@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { onDemandActivity, type onDemandSchema } from "@/lib/schedule/on-demand";
 import { activitiesFor } from "@/lib/schedule/planner";

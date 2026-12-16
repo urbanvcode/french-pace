@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* Activities and revision share a neutral workspace; skill colour lives on icons. */
 body:has(.practice-workspace) {
   /* Neutral whatever accent is chosen; everything else is the shared tokens. */

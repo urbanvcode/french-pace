@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * A duration in milliseconds from text. The CSS minifier may write 150ms as .15s in custom
  * properties, so the unit has to be read, not assumed.

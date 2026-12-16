@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export { default as QuizShell } from "./QuizShell";
 export type { QuizQuestionContext, QuizResultsContext, QuizShellProps, QuizViewChange } from "./QuizShell";
 export { QuizConflictError } from "./quiz-session";

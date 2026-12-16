@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The exams page and a finished exam's bilan (13.9, the user's pick « B · Repenser », 11 Nov 2026),
 // on the real routes over rows this spec seeds in the isolated database. Workers run one at a time,
 // so each test starts from no exam rows at all.

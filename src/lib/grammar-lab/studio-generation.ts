@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { normalizeStudioAnnotations } from "./studio-annotations";
 import { trapIssue, trapSentence } from "./studio-traps";
 import { repairStudioSourceSpans } from "./studio-span-repair";

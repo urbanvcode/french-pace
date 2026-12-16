@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import WritingEditor from "@/components/writing/WritingEditor";
 import SkillLanding from "@/components/landing/SkillLanding";

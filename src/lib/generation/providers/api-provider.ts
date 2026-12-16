@@ -1,5 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { endJob, startJob } from "../../ai/local-cli";
 import { resolveGenerationConfig, type GenerationProviderId } from "../config";
 import {
@@ -9,6 +9,7 @@ import {
   type ProviderReply,
 } from "./attempts";
 import { ProviderAuthError } from "./errors";
+import { localEnvPath } from "../../runtime-paths";
 import type { GenerationProvider, ProviderCapabilities } from "./types";
 
 export type ApiCallInput = AttemptInput & { apiKey: string };
@@ -26,7 +27,7 @@ type ApiAdapter = {
 function readEnv(name: string) {
   if (process.env[name]) return process.env[name]!;
   try {
-    const file = path.join(process.cwd(), ".env.local");
+    const file = localEnvPath();
     if (existsSync(file)) {
       const match = readFileSync(file, "utf8").match(
         new RegExp(`^${name}=(.*)$`, "m"),

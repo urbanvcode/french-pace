@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { SkillId } from "@/lib/skill-appearance";
 
 /** Sample content for the landing. A real screen reads the learner's data. */

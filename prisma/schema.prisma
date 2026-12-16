@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 datasource db {
   provider = "sqlite"
   // Waits up to 15 s for SQLite's write lock, not Prisma's 5 s: losing that wait fails the write.

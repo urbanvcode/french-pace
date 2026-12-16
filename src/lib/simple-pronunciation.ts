@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** A readable fallback for older cards that only stored IPA. New cards store an AI-written respelling. */
 export function cleanPronunciation(value?: string | null): string {
   return value?.trim().replace(/^\/+|\/+$/g, "").trim() || "";

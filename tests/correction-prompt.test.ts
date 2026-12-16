@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import assert from "node:assert/strict";
 import test from "node:test";
 import { correctionPrompt, conjugationPrompt, splitPracticePrompt, repairTypedGap, noOpCorrectionAnswer, scrambleSentenceTiles } from "../src/lib/practice-presentation";

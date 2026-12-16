@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { formatDuration } from "@/lib/format-duration";
 import { useEffect, useState, type CSSProperties } from "react";

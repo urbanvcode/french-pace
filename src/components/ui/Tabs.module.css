@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* Hugs its options, even in a parent that would stretch it. `.fill` is for a bar that heads a panel. */
 .bar {
   display: inline-flex;

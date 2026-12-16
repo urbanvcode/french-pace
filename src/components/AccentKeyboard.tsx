@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import type { WritingActivityContext } from "@/lib/writing/activity-context";
 import { useEffect, useRef, useState, type RefObject } from "react";

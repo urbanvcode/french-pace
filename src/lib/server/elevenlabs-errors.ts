@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Sorts paid-audio failures into five kinds a learner can act on, in French, and retries
  * only the failures where a repeat cannot cost credits twice.

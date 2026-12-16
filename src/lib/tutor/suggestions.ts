@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import type { SnapshotSection } from "./context";
 import { comparable, exerciseActions, tutorActionSchema, type TutorAction, type TutorPart } from "./parts";

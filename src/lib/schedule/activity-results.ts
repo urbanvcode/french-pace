@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ChoiceGrade } from "@/components/quiz-system/choice";
 import type { FormatGrade } from "@/components/quiz-system/formats";
 import type { QuizVerdict } from "@/components/quiz-system/quiz-session";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { CORE_LEXICON } from "./suggestion-lexicon";
 /** Hand-curated constructions, not generated continuations. Register controls ranking. */
 export type WritingPhrase = {

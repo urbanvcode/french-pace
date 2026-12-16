@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * SQLite allows one writer at a time, so a write can lose its wait for the lock: Prisma then
  * fails it with « Socket timeout » even though nothing is wrong. The writes that matter most

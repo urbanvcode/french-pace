@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { Fragment } from "react";
 import { Workflow } from "lucide-react";
 import { AddIcon } from "@/components/ui/icons";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { sceneLabels, sceneAudioNames, type ListeningScene } from "../listening-scene";

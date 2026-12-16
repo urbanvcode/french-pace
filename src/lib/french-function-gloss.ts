@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { aroundInContext, functionWordInContext, type Around, type Gloss } from "./french-local-grammar";
 // Built-in language help is independent of the learner's saved dictionary.
 const entries: Record<string, [string, string]> = {

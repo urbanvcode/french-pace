@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // What 13.2's engine adds to the routes' behaviour: versioned state, keys held on the server,
 // and nothing about an attempt surviving only in memory.
 import test, { afterEach } from "node:test";

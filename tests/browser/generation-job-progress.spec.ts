@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 
@@ -14,7 +15,7 @@ async function shot(page: Page, name: string) {
   const dock = page.locator(".ai-job-bar");
   for (const theme of ["light", "dark"]) {
     await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
-    await dock.screenshot({ path: `docs/overhaul/REVIEW/4.4-${name}-${theme}.png` });
+    await dock.screenshot({ path: `private/docs/overhaul/REVIEW/4.4-${name}-${theme}.png` });
   }
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
 }

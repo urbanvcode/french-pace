@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ReactNode } from "react";
 import s from "./AwardBadge.module.css";
 

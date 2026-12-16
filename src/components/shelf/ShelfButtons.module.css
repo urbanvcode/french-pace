@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The capsule on the shelf, and the panels it opens. Panels open where Shelf.module.css says. */
 .host {
   display: flex;

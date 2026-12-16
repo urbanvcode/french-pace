@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -43,7 +44,7 @@ test("history pages metadata on the server, combines filters and safely deletes 
     const sql = await readFile(
       path.join(
         process.cwd(),
-        "prisma/migrations/20261025000000_grammar_lab/migration.sql",
+        "prisma/migrations/20261216000000_baseline/migration.sql",
       ),
       "utf8",
     );

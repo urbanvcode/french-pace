@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { JobView } from "./jobs";
 
 export type { JobView } from "./jobs";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { STUDIO_LESSONS } from "../../src/lib/grammar-lab/studio-fixtures";
 import { studioQuizSnapshot } from "../../src/lib/grammar-lab/studio-practice";
 import { initialStudioExamples } from "../../src/lib/grammar-lab/studio-examples";

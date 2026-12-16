@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /*
- * The badge catalogue (8 Dec 2026, docs/plans/badge-catalogue.md): 76 badges in six families, each
+ * The badge catalogue (8 Dec 2026, private/docs/plans/badge-catalogue.md): 76 badges in six families, each
  * with five tiers (Bronze, Argent, Or, Platine, Légende) drawn by the app from one picture in
  * public/badges. `metric` names the count that earns it, worked out in lib/server/badges.ts from
  * the day the game began; nothing before that counts.

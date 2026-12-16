@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk M.2: recurring writing mistakes reach Analyser and Mes tendances, fed the way the other skills are.
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { readQueueChoices, type QueueChoices } from "@/lib/job-queue-settings";
 

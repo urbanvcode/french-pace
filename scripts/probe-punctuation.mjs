@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Runs the caption punctuation pass alone on saved caption rows (a probe-sources.mjs result file), with one real
 // Luna call per window, and says where a reply's words differ from the source. Needs FRENCHPREP_LIVE_EVAL=1.
 //   FRENCHPREP_LIVE_EVAL=1 FRENCHPREP_EVAL_WORK=<dir> node scripts/probe-punctuation.mjs <probe.json> <out.json>

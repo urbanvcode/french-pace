@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Learner-facing messages for service failures. Raw provider payloads, proxy HTML, stack
  * traces and English technical text never reach a learning screen: they are classified into

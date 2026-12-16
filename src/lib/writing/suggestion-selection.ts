@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { suggestionKey, type WritingSuggestion } from "./suggestions";
 import { exactKey } from "./typo-match";
 export function suggestionCategory(item: WritingSuggestion) {

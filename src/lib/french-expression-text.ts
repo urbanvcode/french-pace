@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { COMMON_FRENCH_CONNECTORS } from "./connectors";
 import { EXPRESSIONS } from "./french-local-grammar";
 

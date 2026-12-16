@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The shared audio player face (12.3). Everything at the row height; the accent is the competence's
  * colour from `data-tint` (materials.css sets --panel-tint), or the neutral action without one. */
 .transport {

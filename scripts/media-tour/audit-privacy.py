@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """OCR exported media for the personal name; keeps recognition results local."""
 import argparse
 import json
@@ -8,6 +9,8 @@ from rapidocr_onnxruntime import RapidOCR
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORK = ROOT / 'tmp/cinematic-tour'
+# The name to look for comes from FRENCHPREP_PRIVATE_NAME, so no real name is stored here.
+PRIVATE_NAME = __import__('os').environ.get('FRENCHPREP_PRIVATE_NAME', '').strip().lower()
 
 
 if __name__ == '__main__':
@@ -31,7 +34,7 @@ if __name__ == '__main__':
         cap.release()
     for label, frame in entries:
         result, _ = engine(frame)
-        matches = [row[1] for row in (result or []) if 'aamir' in row[1].lower()]
+        matches = [row[1] for row in (result or []) if PRIVATE_NAME and PRIVATE_NAME in row[1].lower()]
         if matches:
             findings.append({'source': label, 'matches': matches})
             print(f'Personal name found: {label}', flush=True)

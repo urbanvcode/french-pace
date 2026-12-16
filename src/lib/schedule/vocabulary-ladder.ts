@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ActivityExercise } from "./activity-content";
 
 /** One earlier exercise of the day, with the learner's verdicts when graded. */

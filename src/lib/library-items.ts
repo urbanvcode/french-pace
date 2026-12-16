@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * « Mes leçons » (12.22): one library of what the learner has saved or made. Each item stays where
  * it lives (its own table and screen); this only says how the library names, groups and links it.

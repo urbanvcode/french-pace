@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 export const studioWritingReviewSchema = z.object({
   status: z.enum(["target_met", "revise", "try_target", "uncertain"]),

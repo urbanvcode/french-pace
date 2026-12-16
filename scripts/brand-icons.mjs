@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Exports the app icon PNGs for phone home screens from the brand SVGs in public/brand.
 //   node scripts/brand-icons.mjs
 // 180 px is the iOS home-screen size, 192 and 512 are the web-manifest sizes. The SVGs are the

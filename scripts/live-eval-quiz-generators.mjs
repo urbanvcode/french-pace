@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 6.8: the live run of the remaining quiz generators, on the engine or on the old code.
 // Same isolation as scripts/live-eval-writing.mjs (throwaway database). The lessons and saved
 // words come from a SQLite backup copy given as --source; nothing here opens a learner database.

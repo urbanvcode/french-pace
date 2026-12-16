@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { useId, type CSSProperties, type ReactNode } from "react";
 import s from "./skill-graphics.module.css";
 

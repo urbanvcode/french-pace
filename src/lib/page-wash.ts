@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The page's one big moment: the wash behind it swells once and settles, for something that
  * deserves the whole page's attention, such as finishing the day. Plays once and leaves nothing

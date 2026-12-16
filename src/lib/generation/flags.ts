@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Per-recipe switch between the existing generation paths and the new engine.
- * Every recipe stays on "legacy" until it passes its gate in docs/overhaul/PLAN.md and the user moves it.
+ * Every recipe stays on "legacy" until it passes its gate in private/docs/overhaul/PLAN.md and the user moves it.
  * Moved and then fixed on the engine, their switch and old paths removed in 14.2: `link-lesson`
  * (user, 2026-11-07, chunk 7.7); `exam-comprehension`, `exam-listening` and `exam-expression`
  * (user, 2026-11-11, on the 13.5 and 13.6 numbers). */

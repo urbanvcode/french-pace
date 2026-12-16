@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { defaultSuggestionTypes } from "@/lib/writing/suggestion-types";
 import { computeWritingSuggestions } from "@/lib/server/writing-suggestion-pipeline";
 import { z } from "zod";

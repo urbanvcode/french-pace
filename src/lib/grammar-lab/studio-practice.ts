@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { StudioLesson } from "./studio-fixtures";
 import type { PracticeQuestion } from "../grammar";
 import { quizRevision } from "../quiz-attempts";

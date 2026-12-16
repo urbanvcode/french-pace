@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { normalizePracticeFormat, selectedPracticeFormats } from "@/lib/interactive-practice";
 
 /**

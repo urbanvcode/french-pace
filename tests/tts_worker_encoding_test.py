@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Verify the JSON-lines worker preserves French text on Windows code pages."""
 import json
 import os

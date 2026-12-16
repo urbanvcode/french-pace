@@ -5,7 +5,7 @@ The app serves only the French set, from `public/brand/`. The Spanish, German an
 | Folder | What it is |
 |---|---|
 | `spanish/`, `german/`, `english/` | The same 19 SVG files as French, in that language's colours. Not served. |
-| `build-logos.py` | Builds every set (`python build-logos.py` writes `final/<language>/*.svg` and a preview page). The lettering is outlined from Inter SemiBold, so no font is needed to display the files. Copied from `E:\Generation\fp-work\logo-design\` on 6 Nov 2026. |
+| `build-logos.py` | Builds every set (`python build-logos.py` writes `final/<language>/*.svg` and a preview page). The lettering is outlined from Inter SemiBold, so no font is needed to display the files. Copied from the local logo-design work folder on 6 Nov 2026. |
 
 ## The files in a set
 

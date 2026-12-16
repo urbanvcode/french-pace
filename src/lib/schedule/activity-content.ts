@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readingPassageTitle } from "./reading-passage-title";
 import { activityEditorialGuidance } from "./activity-editorial";
 import { emotionLabels } from "../listening-scene";

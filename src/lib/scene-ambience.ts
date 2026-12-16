@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 /** Measured supplied PCM loops: target RMS 0.05 before the volume slider,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import path from "node:path";
 import { test } from "./fixtures";
 import { clearProgress, seedProgress } from "./progress-fixture";

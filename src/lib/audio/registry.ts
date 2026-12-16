@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ElevenLabsClient } from "@elevenlabs/elevenlabs-js";
 import { appVoiceProvider } from "./app-voice-provider";
 import { elevenLabsProvider } from "./elevenlabs-provider";

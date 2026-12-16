@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { assessInteractiveAnswer, type InteractiveQuestion } from "@/lib/interactive-practice";
 import { assessListeningTask, type ListeningTask } from "@/lib/listening-tasks";
 import type { QuizItem } from "@/lib/quiz/schema";

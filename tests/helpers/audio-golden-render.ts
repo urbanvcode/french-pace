@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Fake speech for the audio tests: the same text always gives the same audio. Imports nothing from the app. */
 import { createHash } from "node:crypto";
 import { listeningWav } from "./audio-golden-wav";

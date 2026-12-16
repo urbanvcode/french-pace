@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Keep quoted language distinct without bulky guillemets in quiz headings. */
 export function quizQuestionLines(text: string) {
   const match = text.match(/^([^«»:\n]+:)\s*([\s\S]+)$/);

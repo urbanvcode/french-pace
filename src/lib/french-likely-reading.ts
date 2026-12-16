@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The likely reading of a form in running text. The lexicon lists every reading a form can
 // have; a learner reading a sentence needs the one it has there: « agit » is far more often
 // present than passé simple, « plus » in « à plus de 800 km » isn't plaire, « vit » is vivre.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { ActivityBrief } from "@/lib/schedule/engine";
 import type { Activity } from "@/lib/schedule/planner";
 

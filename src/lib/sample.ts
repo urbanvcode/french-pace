@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Analysis } from "./schemas";
 export const sampleTitle =
   "La ville de demain : moins de voitures, plus de liens ?";

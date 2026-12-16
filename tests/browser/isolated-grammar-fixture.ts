@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "../../src/lib/db";
 import { test } from "@playwright/test";
 import { generatedGrammarSchema } from "../../src/lib/generated-content";

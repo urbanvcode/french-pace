@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
@@ -6,7 +7,7 @@ import { db } from "../../src/lib/db";
  * Chunk U.4: what each kind of job says, from real rows on the real server, the one click to its
  * result, and the small notice and the tab's title, which read one shared source.
  */
-const SHOTS = process.env.FRENCHPREP_REVIEW_SHOTS === "1" ? "E:/Generation/fp-work/u4-shots" : "";
+const SHOTS = process.env.FRENCHPREP_REVIEW_SHOTS === "1" ? "tmp/u4-shots" : "";
 
 type Seed = { status: string; owner?: string; telemetry?: object; id?: string };
 async function seedJob(label: string, { status, owner, telemetry = {}, id = `job-${randomUUID()}` }: Seed) {

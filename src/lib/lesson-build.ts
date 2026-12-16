@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { cacheRfiAudio } from "@/lib/ingestion/audio-uploader";
 import { fillLessonFromSource, lessonTags, replaceLessonSegments } from "@/lib/ingestion/lesson-from-source";

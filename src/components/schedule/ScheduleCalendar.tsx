@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useEffect, useState, type CSSProperties } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";

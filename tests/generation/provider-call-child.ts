@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Started only by the isolated fake-provider test. No real AI or network calls.
 import { compileGenerationRecipe } from "../../src/lib/generation/engine";
 import type { GenerationProvider } from "../../src/lib/generation/providers/types";

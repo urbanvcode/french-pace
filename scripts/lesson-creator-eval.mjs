@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 6.7: a small live sample of the creator's three routes on the recipes (Luna, codex-cli), through
 // the same route handlers the app calls, with the three lesson-creator flags on v2 (or with --legacy: the
 // old path on the same cells, for a baseline). Same isolation as scripts/live-eval.mjs: a throwaway

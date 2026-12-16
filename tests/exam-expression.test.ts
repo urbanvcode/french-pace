@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 13.6: the expression generator (writing and speaking tasks on the engine) and the exam's
 // marking and turns with typed errors and partial results. Fake providers only.
 import "./helpers/server-only-stub";

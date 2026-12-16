@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 <#
 .SYNOPSIS
   Puts a backup made by backup-study-app.ps1 back into the study app: the database file, then any
@@ -7,7 +8,7 @@
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\switch\restore-study-app.ps1 `
-    -App E:\Generation\french-prep -Backup E:\Generation\fp-backups\2026-11-12-pre-2.0
+    -App <app folder> -Backup <backup folder>
 
   Refuses if the app folder isn't a FrenchPrep checkout, the app looks like it is running, SQLite
   has a write-ahead or journal file beside the database, the backup folder has no valid manifest,
@@ -80,5 +81,5 @@ if (-not $DatabaseOnly) {
   }
 }
 Write-Host ("Took {0:N0} s. Database and files from {1} (taken {2} at {3}, version {4}) are back in {5}." -f ((Get-Date) - $started).TotalSeconds, $Backup, $manifest.takenAt, $manifest.gitHead.Substring(0, 8), $manifest.appVersion, $App)
-Write-Host "Code is unchanged: for the old code too, follow the rollback in docs/overhaul/SWITCH-RUNBOOK.md."
+Write-Host "Code is unchanged: for the old code too, follow the rollback in private/docs/overhaul/SWITCH-RUNBOOK.md."
 Write-Host "RESTORE OK" -ForegroundColor Green

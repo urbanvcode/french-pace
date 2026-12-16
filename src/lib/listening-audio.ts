@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { AVAILABLE_VOICES } from "./audio-options";
 import type { ListeningExercise } from "./schedule/listening-content";
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { compileGenerationRecipe } from "../engine";
 import { createGenerationWorker, type GenerationRecipes, type GenerationWorker } from "../runner/worker";

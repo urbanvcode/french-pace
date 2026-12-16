@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import GroupedList, { ListViewTools } from "@/components/ui/GroupedList";
 import {
   ClearListIcon,
   CloseIcon,
+  HelpIcon,
   DeleteIcon,
   iconSize,
   MoreIcon,
@@ -14,6 +16,7 @@ import {
   PlayIcon,
   StopIcon,
 } from "@/components/ui/icons";
+import { useRouter } from "next/navigation";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import {
@@ -214,6 +217,7 @@ export default function WordQueuePanel({
           Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""),
       ),
   })).filter((group) => group.jobs.length > 0);
+  const router = useRouter();
   return (
     <section
       ref={region}
@@ -327,6 +331,18 @@ export default function WordQueuePanel({
             <span className={s.panelTitle}>Vos générations</span>
             <span className={s.panelTools}>
               <ListViewTools grouping={tab === "history"} />
+              <ControlButton
+                variant="icon"
+                size="row"
+                tooltip="Pourquoi ce temps ?"
+                data-queue-why
+                onClick={() => {
+                  closeToSummary();
+                  router.push("/aide/pendant-une-preparation");
+                }}
+              >
+                <HelpIcon size={icon} />
+              </ControlButton>
               <ControlButton
                 variant="icon"
                 size="row"

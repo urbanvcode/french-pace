@@ -1,4 +1,5 @@
-// Chunk M.1: scores saved reads against the rules in docs/overhaul/M1-writing-marking-method.md. No AI calls.
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+// Chunk M.1: scores saved reads against the rules in private/docs/overhaul/M1-writing-marking-method.md. No AI calls.
 //   node scripts/m1-writing-score.mjs <data folder> panel   writes judging/panel.md and sealed/panel-map.json
 //   node scripts/m1-writing-score.mjs <data folder>         writes results/score.md and results/usefulness.md
 //   node scripts/m1-writing-score.mjs <data folder> extra   (M.2) writes judging/panel-extra.md for corrections

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { dailyFrenchTurnCount, parseDailyFrenchAnswers } from "@/lib/daily-french";
 import DailyFrenchHome, { type DailyHistoryRow } from "@/components/daily-french/DailyFrenchHome";

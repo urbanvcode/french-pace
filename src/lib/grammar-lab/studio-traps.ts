@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Deterministic checks of a trap: a real learner error, fully explained. */
 const fold = (text: string) =>
   text

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** The colour of each word card action's icon (12.19), by meaning: token references from tokens.css. */
 export const wordActionTone = {
   audio: "var(--word-action-listen)",

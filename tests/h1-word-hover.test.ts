@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk H.1: word hover sends the word's own sentence, keeps pronominal verbs and expressions
 // whole, reads forms the likely way, keeps the saved cards between hovers.
 import test from "node:test";

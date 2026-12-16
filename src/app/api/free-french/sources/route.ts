@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { failure, jsonBody } from "@/lib/http";
 import { DEFAULT_FREE_SOURCES, freeSourcesSchema } from "@/lib/free-french";

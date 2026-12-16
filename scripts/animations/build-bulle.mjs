@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Bulle, the tutor's mark, in the same glass family as Perles, Goutte and Onde: a speech bubble with
 // three small beads. It plays once and comes back exactly to where it began, so it can rest at any
 // time: a soft swell, and the beads rise one after another, like someone about to speak. Frame 60

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // The conversation's data and pure helpers (12.8 split them from FreeFlowConversation, unchanged).
 import {
   NewsIcon,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { audioLabDirectory, readLabRun } from "@/lib/server/audio-lab";

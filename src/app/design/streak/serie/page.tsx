@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { useMemo, useState, type CSSProperties } from "react";
@@ -102,7 +103,7 @@ function countRun(states: Record<string, CalState>, todayDone: boolean) {
 }
 
 /**
- * Sample for the gamification plan (8 Dec 2026, docs/plans/gamification.md): the Ma série page with
+ * Sample for the gamification plan (8 Dec 2026, private/docs/plans/gamification.md): the Ma série page with
  * Boucliers, the month calendar, the weekly ring, the Défi du jour and the badge shelf. Every state
  * can be tried here. Nothing reads or saves the learner's data.
  */

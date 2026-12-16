@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* Speaking's side rail (12.8): sections that open one at a time. Tokens only. */
 .rail.rail {
   display: grid;

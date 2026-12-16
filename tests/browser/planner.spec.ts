@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { preparePlannerLesson } from "../../src/lib/schedule/lesson-draft";
 import { studentActivityCopy } from "../../src/lib/schedule/student-copy";
 import { test, expect, type Page } from "./fixtures";

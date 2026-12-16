@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Compile-time rules for labelled buttons, checked by `npm run typecheck`. Every @ts-expect-error
  * below fails the typecheck if the rule stops being enforced. This file is never run.

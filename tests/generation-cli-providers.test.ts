@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { after, afterEach, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -50,7 +51,7 @@ process.stdin.on("end", () => {
 const COMPLETE = '{"title":"ok"}';
 const CUT = '{"title":"cou';
 
-// Event shapes as recorded in docs/overhaul/BASELINE.md section 4 and data/eval-reports/codex-spike-*.json.
+// Event shapes as recorded in private/docs/overhaul/BASELINE.md section 4 and data/eval-reports/codex-spike-*.json.
 const jsonl = (...events: unknown[]) => events.map((event) => JSON.stringify(event)).join("\n") + "\n";
 const thread = { type: "thread.started", thread_id: "recorded" };
 const turn = { type: "turn.started" };

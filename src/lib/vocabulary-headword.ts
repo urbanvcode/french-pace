@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** One display convention for saved and newly generated noun cards. */
 export function vocabularyHeadword(
   french: string,

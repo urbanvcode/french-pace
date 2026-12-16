@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The info mark beside a heading or meta line. Quiet ink; its ring is inset so a row can't clip it. */
 .tip {
   display: inline-grid;

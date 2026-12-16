@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import vocabularyFive from "../fixtures/vocabulary-five-formats.json";
 import grammarFive from "../fixtures/grammar-si-five-formats.json";
 import { test, expect, type Page } from "./fixtures";

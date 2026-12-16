@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { PrismaClient } from "@prisma/client-frenchprep-v4";
 import { isPronunciationFixture } from "../learning-evidence";
 

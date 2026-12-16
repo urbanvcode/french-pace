@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // One timer (13.3): practice time kept by the server, pause rules per mode, expiry decided by the
 // server, resume after a restart, and the one-time copy of the old browser clock.
 import test, { afterEach } from "node:test";

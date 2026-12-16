@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Hyphenated verb forms that no dictionary lists as such: an inverted subject
  * (« pense-t-elle », « dit-il ») or pronouns after an imperative (« donne-moi »,

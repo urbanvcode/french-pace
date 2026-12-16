@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Compatibility face of `src/lib/exams/scoring/`, which holds the scoring: pure, versioned, and
 // reading the tables in `src/lib/exams/formats/`. New code calls `scoreExam` there. The functions
 // below keep the names and shapes older callers use, and each one goes through `scoreExam`.

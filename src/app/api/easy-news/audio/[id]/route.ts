@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { newsAudioBytes } from "@/lib/server/news-audio";
 export const runtime = "nodejs";
 export async function GET(

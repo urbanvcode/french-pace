@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { QuizQuestion } from "@prisma/client-frenchprep-v4";
 import type { GeneratedUnit } from "@/lib/competency-exam";
 import type { ExamQuestion, ExamUnit, Letter } from "@/lib/reading-exam";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The audio settings that were spelled out across the code. Safe to import from a browser
  * component: nothing here reads a key or touches the disk.
@@ -42,7 +43,7 @@ export const PREMIUM_RECOMMENDED_VOICE_IDS = [
  * conversation or topic, never options, expressions, single words or instructions. A request
  * with any other purpose is refused before anything is sent. `speaking-chosen-line` is the one
  * line a learner asks to hear in a speaking activity: it existed before this list and is
- * reported in docs/overhaul/PROGRESS.md, Chunk 8.1, for a decision. `lesson-text` is a lesson's
+ * reported in private/docs/overhaul/PROGRESS.md, Chunk 8.1, for a decision. `lesson-text` is a lesson's
  * whole text, from plan chunk 8.4. Do not add a purpose here without the user's say.
  */
 export const PREMIUM_PURPOSES = [

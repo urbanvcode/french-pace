@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { LEGACY_TASKS, PROVIDER_DEFAULTS, resolveGenerationConfig } from "../generation/config";
 import type { GenerationProviderId, GenerationStage, GenerationTask } from "../generation/config";
 import {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { frenchEnding, frenchPersonPronoun } from "@/lib/french-ending";
 import { normalizeWord } from "@/lib/vocabulary";

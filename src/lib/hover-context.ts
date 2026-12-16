@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { cachedHoverLookup, hoverLookupKey } from "./hover-lookup-cache";
 import { contextHelpSchema } from "./word-context-result";
 

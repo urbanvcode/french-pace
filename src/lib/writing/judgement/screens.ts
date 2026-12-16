@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Server only: the per-screen calls. Import through `@/lib/writing/judgement/server`.
 // One call per screen: the judgement with that screen's input, turned into what it stores.
 import { finalizeReply } from "./finalize";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export type Grade = "again" | "hard" | "good" | "easy";
 export function schedule(
   card: { repetitions: number; intervalDays: number; easeFactor: number },

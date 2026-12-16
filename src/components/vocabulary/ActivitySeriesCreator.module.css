@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* « Créer une série » inside an activity (12.9): the builder sits flat in its window. Tokens only. */
 .activity :global(.material-panel) {
   padding: 0;

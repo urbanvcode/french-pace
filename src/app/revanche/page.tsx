@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import RevancheStudio from "@/components/atelier/RevancheStudio";

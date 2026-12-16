@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { earlyHotelScene } from "./audio-lab-hotel-scene";
 import { libraryScene } from "./audio-lab-library-scene";
 import { phrasedLibraryScene } from "./audio-lab-phrasing";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { localDate } from "./planner";
 import { db } from "@/lib/db";
 

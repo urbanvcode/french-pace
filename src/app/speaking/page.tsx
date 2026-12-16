@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import Link from "next/link";
 import SpeakingScriptMode from "@/components/speaking/SpeakingScriptMode";

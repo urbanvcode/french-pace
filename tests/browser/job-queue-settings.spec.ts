@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
@@ -6,7 +7,7 @@ import { db } from "../../src/lib/db";
  * Chunk U.5: the short history and each setting, on the real server and database: it survives a
  * reload, it changes what happens, and cleaning up never touches a result or a running job.
  */
-const SHOTS = process.env.FRENCHPREP_REVIEW_SHOTS === "1" ? "E:/Generation/fp-work/u5-shots" : "";
+const SHOTS = process.env.FRENCHPREP_REVIEW_SHOTS === "1" ? "tmp/u5-shots" : "";
 const HOUR = 3_600_000;
 
 async function seedJob(label: string, status: string, { age = 0, telemetry = {} }: { age?: number; telemetry?: object } = {}) {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { writeFileAtomic } from "./atomic-file";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";

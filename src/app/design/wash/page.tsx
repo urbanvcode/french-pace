@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { ControlLink } from "@/components/ui/ControlButton";
 import { ContinueIcon, iconSize } from "@/components/ui/icons";
 import PageWash from "@/components/ui/PageWash";
@@ -25,7 +26,7 @@ function Scene({ title, skill }: { title: string; skill?: SkillId }) {
 /**
  * The page wash and the glass surface, the design standard from the home page.
  * `?skill=listening` shows one competence as a whole page, for measuring; without it, all of them
- * side by side with the flag wash. How a screen adopts this is in docs/overhaul/PROGRESS.md.
+ * side by side with the flag wash. How a screen adopts this is in private/docs/overhaul/PROGRESS.md.
  */
 export default async function WashSample({
   searchParams,

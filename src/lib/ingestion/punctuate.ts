@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { generate, type Provider } from "@/lib/ai/client";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
 import { mergeCaptionSegments, splitAtSentenceEnds, type SourceSegment } from "./sources";

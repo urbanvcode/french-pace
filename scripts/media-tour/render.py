@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Deterministic product-film compositor; no browser playback during rendering.
 
 Requires numpy, opencv-python, Pillow and imageio-ffmpeg. All source ranges use

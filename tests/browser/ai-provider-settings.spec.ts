@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 import { db } from "../../src/lib/db";
 
@@ -73,7 +74,7 @@ test("an old browser choice imports once and the current connection is visible a
     "true",
   );
   await section.screenshot({
-    path: "docs/overhaul/REVIEW/2.5-connection-desktop.png",
+    path: "private/docs/overhaul/REVIEW/2.5-connection-desktop.png",
     animations: "disabled",
   });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -83,14 +84,14 @@ test("an old browser choice imports once and the current connection is visible a
     ),
   ).toBe(true);
   await section.screenshot({
-    path: "docs/overhaul/REVIEW/2.5-connection-mobile.png",
+    path: "private/docs/overhaul/REVIEW/2.5-connection-mobile.png",
     animations: "disabled",
   });
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "dark";
   });
   await section.screenshot({
-    path: "docs/overhaul/REVIEW/2.5-connection-dark.png",
+    path: "private/docs/overhaul/REVIEW/2.5-connection-dark.png",
     animations: "disabled",
   });
 });
@@ -319,7 +320,7 @@ test("desktop review captures show test results, failed tests and failed reads",
           luminance(colours.help),
         );
       await section.screenshot({
-        path: `docs/overhaul/REVIEW/fixes-connection-${state}-${theme}.png`,
+        path: `private/docs/overhaul/REVIEW/fixes-connection-${state}-${theme}.png`,
         animations: "disabled",
       });
     }

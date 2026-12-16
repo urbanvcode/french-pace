@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // One exam session request: load the attempt, step the machine, write it back if it changed, reply.
 // Every step that changes an attempt is written before the reply goes out, and nothing about an
 // attempt lives in this process, so a server restart loses nothing.

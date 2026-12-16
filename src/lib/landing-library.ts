@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { matchesLibrarySearch } from "@/lib/library-search";
 import type { LandingItem, LandingStatus } from "@/lib/server/skill-landing";
 

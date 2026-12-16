@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* The bottom row's lists (fixes desk, 11 Nov): a group row reads like the panels' own rows, a
  * count and a chevron say it opens, and its rows unfold under it, set in a little. */
 .list {

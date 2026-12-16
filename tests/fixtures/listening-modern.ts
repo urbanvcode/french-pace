@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { listeningExerciseSchema } from "../../src/lib/schedule/listening-content";
 import { listeningExercise } from "./listening-activity";
 export const modernListeningExercise = listeningExerciseSchema.parse({

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CircleHelp, Eye } from "lucide-react";

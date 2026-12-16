@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Regression checks for separate Qwen reference identities without GPU inference."""
 import contextlib
 import importlib.util

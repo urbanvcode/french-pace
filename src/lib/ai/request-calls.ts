@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { createHash, randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { localGenerationStatus, withGenerationTracking } from "./local-cli";

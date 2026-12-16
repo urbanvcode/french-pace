@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -293,6 +294,10 @@ test("soft green means a right answer, so only right-answer styles may read it",
     // The Défi's right pairs and sentence (8 Dec 2026).
     "src/components/game/serie/DefiStage.module.css",
     "src/components/game/serie/MaSerie.module.css",
+    // The Aide scenes show a right answer being found (16 Dec 2026).
+    "src/components/help/scenes/scenes.module.css",
+    "src/components/help/scenes/skills.module.css",
+    "src/components/help/scenes/spaces.module.css",
     "src/components/quiz-system/FormatQuestion.module.css",
     "src/components/quiz-system/QuizResults.module.css",
     // The tutor's word order and matching pairs, once right.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { loadLabLesson } from "@/lib/grammar-lab/store";
 import { publicLabLesson } from "@/lib/grammar-lab/schema";
 import { failure } from "@/lib/http";

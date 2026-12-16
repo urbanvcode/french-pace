@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk H.1: scores the grammar label the word popup shows (part of speech and form) against
-// the label written for each item before any run (E:\Generation\fp-work\H.1-data\labels-source.mjs).
+// the label written for each item before any run (a local labels-source.mjs, kept outside the repository).
 //   node scripts/h1-label-score.mjs --set sentence-set-labels.json --run <dir> [--phase hover-learner] [--out file]
 // Verdicts: right; partly (right part of speech, wrong form; or the label offers several parts of
 // speech « … ou … » and one is right; or a « ~ » alternative); wrong; none (no part of speech shown).

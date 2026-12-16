@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { addDays, dateOrdinal, weekStart } from "../schedule/planner";
 
 /** Minutes of any French (planned or free) that make a day count. */

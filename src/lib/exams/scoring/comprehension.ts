@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Practice estimate for reading and listening. NOT official TCF/TEF item calibration.
 //
 // Each question is given the middle of its level's score band as its difficulty. A learner of

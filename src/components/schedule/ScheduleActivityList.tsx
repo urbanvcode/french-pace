@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useCallback, useMemo, useRef, useState } from "react";
 import Badge from "@/components/ui/Badge";

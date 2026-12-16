@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { computeWritingSuggestions } from "../../src/lib/server/writing-suggestion-pipeline";
 import { personalVocabularyEntries } from "../../src/lib/writing/personal-vocabulary";
 import type { AccuracyCase } from "./writing-suggestion-accuracy";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { allSteps } from "@/lib/atelier/schema";
 import { explanationContradictions, fillBlank, sentenceErrors } from "./french-checks";
 import type { ActivityExercise } from "./activity-content";

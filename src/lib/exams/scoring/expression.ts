@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Practice estimate for writing and speaking. NOT a conversion of any official mark.
 //
 // The evaluation gives each task a CEFR level. Their mean, with A1 as 0 and C2 as 5, is the

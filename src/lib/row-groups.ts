@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * How the bottom row's lists fold similar rows together (generations, notifications, and messages
  * later). The app records a job's kind and time, not which activity a step served, so the two rules

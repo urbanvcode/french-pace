@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { chromium } from "@playwright/test";
 import { PrismaClient } from "@prisma/client-frenchprep-v4";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -17,6 +18,8 @@ const only = process.argv[2];
 const captures = only
   ? JSON.parse(await readFile(path.join(out, "captures.json"), "utf8"))
   : [];
+// The name to hide comes from FRENCHPREP_PRIVATE_NAME, so no real name is stored here.
+const privateName = (process.env.FRENCHPREP_PRIVATE_NAME || "").trim();
 const base = process.env.TOUR_BASE_URL || "http://127.0.0.1:3000";
 const css =
   "nextjs-portal,.speech-hardware-status,.ai-job-bar,[data-tutor-launcher],.footer-version{display:none!important}html{scroll-behavior:auto!important}";
@@ -58,7 +61,14 @@ async function capture(key, route, setup, action) {
     }),
   );
   const p = await ctx.newPage();
+  await p.addInitScript((name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // With no name set, the pattern matches nothing.
+    window.tourNameRe = (flags) =>
+      escaped ? new RegExp(`\\b${escaped}\\b`, flags) : /(?!)/;
+  }, privateName);
   await p.addInitScript(() => {
+    const nameRe = window.tourNameRe;
     // Alter presentation only. Never dispatch input/change events or save edits.
     window.tourPrivacyReplacements = 0;
     const scrub = () => {
@@ -70,14 +80,14 @@ async function capture(key, route, setup, action) {
       let node;
       while ((node = walker.nextNode())) {
         if (["SCRIPT", "STYLE"].includes(node.parentElement?.tagName)) continue;
-        if (/\baamir\b/i.test(node.nodeValue || "")) {
-          node.nodeValue = node.nodeValue.replace(/\baamir\b/gi, "Alex");
+        if (nameRe("i").test(node.nodeValue || "")) {
+          node.nodeValue = node.nodeValue.replace(nameRe("gi"), "Alex");
           window.tourPrivacyReplacements++;
         }
       }
       document.querySelectorAll("input,textarea").forEach((el) => {
-        if (/\baamir\b/i.test(el.value || "")) {
-          el.value = el.value.replace(/\baamir\b/gi, "Alex");
+        if (nameRe("i").test(el.value || "")) {
+          el.value = el.value.replace(nameRe("gi"), "Alex");
           window.tourPrivacyReplacements++;
         }
       });
@@ -102,31 +112,41 @@ async function capture(key, route, setup, action) {
     await p.addStyleTag({ content: css });
     await p.evaluate(() => document.fonts.ready);
     if (setup) await setup(p);
-    if (key === 'word-journey') await p.evaluate(() => {
-      const style = document.createElement('style');
-      style.textContent = '@keyframes tourClick{from{transform:translate(-50%,-50%) scale(.35);opacity:1}to{transform:translate(-50%,-50%) scale(1.7);opacity:0}}';
-      document.head.append(style);
-      const cursor = document.createElement('div');
-      cursor.style.cssText = 'position:fixed;left:-100px;top:-100px;width:25px;height:31px;z-index:2147483647;pointer-events:none;filter:drop-shadow(0 2px 3px #0005)';
-      cursor.innerHTML = '<svg viewBox="0 0 25 31"><path d="M3 2v23l6-6 5 10 5-3-5-9h9Z" fill="white" stroke="#142337" stroke-width="2"/></svg>';
-      document.body.append(cursor);
-      // Put overlays in the top layer as well while the real word dialog is open.
-      document.addEventListener('mousemove', event => {
-        const dialog = document.querySelector('dialog[open]');
-        if (dialog && cursor.parentElement !== dialog) dialog.append(cursor);
-        cursor.style.left = event.clientX + 'px'; cursor.style.top = event.clientY + 'px';
+    if (key === "word-journey")
+      await p.evaluate(() => {
+        const style = document.createElement("style");
+        style.textContent =
+          "@keyframes tourClick{from{transform:translate(-50%,-50%) scale(.35);opacity:1}to{transform:translate(-50%,-50%) scale(1.7);opacity:0}}";
+        document.head.append(style);
+        const cursor = document.createElement("div");
+        cursor.style.cssText =
+          "position:fixed;left:-100px;top:-100px;width:25px;height:31px;z-index:2147483647;pointer-events:none;filter:drop-shadow(0 2px 3px #0005)";
+        cursor.innerHTML =
+          '<svg viewBox="0 0 25 31"><path d="M3 2v23l6-6 5 10 5-3-5-9h9Z" fill="white" stroke="#142337" stroke-width="2"/></svg>';
+        document.body.append(cursor);
+        // Put overlays in the top layer as well while the real word dialog is open.
+        document.addEventListener("mousemove", (event) => {
+          const dialog = document.querySelector("dialog[open]");
+          if (dialog && cursor.parentElement !== dialog) dialog.append(cursor);
+          cursor.style.left = event.clientX + "px";
+          cursor.style.top = event.clientY + "px";
+        });
+        document.addEventListener("mousedown", (event) => {
+          const ring = document.createElement("div");
+          ring.style.cssText = `position:fixed;left:${event.clientX}px;top:${event.clientY}px;width:40px;height:40px;border:3px solid #eb9964;border-radius:50%;pointer-events:none;z-index:2147483647;animation:tourClick .5s ease-out forwards`;
+          (document.querySelector("dialog[open]") || document.body).append(
+            ring,
+          );
+          setTimeout(() => ring.remove(), 550);
+        });
       });
-      document.addEventListener('mousedown', event => {
-        const ring = document.createElement('div');
-        ring.style.cssText = `position:fixed;left:${event.clientX}px;top:${event.clientY}px;width:40px;height:40px;border:3px solid #eb9964;border-radius:50%;pointer-events:none;z-index:2147483647;animation:tourClick .5s ease-out forwards`;
-        (document.querySelector('dialog[open]') || document.body).append(ring);
-        setTimeout(() => ring.remove(), 550);
-      });
-    });
     await p.mouse.move(1900, 1180);
     await pause(p, 400);
     await p.screenshot({ path: path.join(out, `${key}-ready.png`) });
-    if (key === 'writing') await p.screenshot({ path: path.join(root, 'docs/media/screenshots/writing-formulas.png') });
+    if (key === "writing")
+      await p.screenshot({
+        path: path.join(root, "docs/media/screenshots/writing-formulas.png"),
+      });
     await p.evaluate(() => {
       const marker = document.createElement("div");
       marker.id = "tour-start-marker";
@@ -139,12 +159,14 @@ async function capture(key, route, setup, action) {
     await action(p);
     await pause(p, 250);
     const privacy = await p.evaluate(() => ({
-      nameFound: /\baamir\b/i.test(
-        document.body.innerText +
-          [...document.querySelectorAll("input,textarea")]
-            .map((el) => el.value)
-            .join(" "),
-      ),
+      nameFound: window
+        .tourNameRe("i")
+        .test(
+          document.body.innerText +
+            [...document.querySelectorAll("input,textarea")]
+              .map((el) => el.value)
+              .join(" "),
+        ),
       replacements: window.tourPrivacyReplacements,
     }));
     if (privacy.nameFound)
@@ -313,45 +335,70 @@ try {
       await pause(p, 1400);
     },
   );
-  const journeyVerb = 'être';
+  const journeyVerb = "être";
   const orderedWords = await db.vocabularyItem.findMany({
-    where: { saved: true }, select: { french: true },
-    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    where: { saved: true },
+    select: { french: true },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
   });
-  const journeyIndex = orderedWords.findIndex(word => word.french === journeyVerb);
-  if (journeyIndex < 0) throw Error('The reference verb is not in the saved collection');
+  const journeyIndex = orderedWords.findIndex(
+    (word) => word.french === journeyVerb,
+  );
+  if (journeyIndex < 0)
+    throw Error("The reference verb is not in the saved collection");
   const journeyPage = Math.floor(journeyIndex / 36) + 1;
   await capture(
-    'word-journey',
+    "word-journey",
     `/vocabulary?mode=dictionary&view=collection&layout=cards&page=${journeyPage}`,
-    async p => {
-      const word = p.locator('.word-tile').filter({ has: p.getByRole('heading', { name: journeyVerb, exact: true }) }).first();
+    async (p) => {
+      const word = p
+        .locator(".word-tile")
+        .filter({
+          has: p.getByRole("heading", { name: journeyVerb, exact: true }),
+        })
+        .first();
       await word.scrollIntoViewIfNeeded();
-      await word.evaluate(el => window.scrollTo(0, scrollY + el.getBoundingClientRect().top - 145));
+      await word.evaluate((el) =>
+        window.scrollTo(0, scrollY + el.getBoundingClientRect().top - 145),
+      );
     },
-    async p => {
-      const word = p.locator('.word-tile').filter({ has: p.getByRole('heading', { name: journeyVerb, exact: true }) }).first();
-      await p.screenshot({ path: path.join(out, 'journey-01-grid.png') });
+    async (p) => {
+      const word = p
+        .locator(".word-tile")
+        .filter({
+          has: p.getByRole("heading", { name: journeyVerb, exact: true }),
+        })
+        .first();
+      await p.screenshot({ path: path.join(out, "journey-01-grid.png") });
       await pause(p, 650);
-      const button = word.getByRole('button', { name: 'Ouvrir la fiche', exact: true });
+      const button = word.getByRole("button", {
+        name: "Ouvrir la fiche",
+        exact: true,
+      });
       const box = await button.boundingBox();
-      if (!box) throw Error('Single-card target missing');
-      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 14 });
-      await pause(p, 200); await button.click();
-      await p.getByRole('dialog').waitFor();
-      await p.screenshot({ path: path.join(out, 'journey-02-open.png') });
-      await p.mouse.move(1860, 1150); await pause(p, 2300);
-      await p.getByRole('tab', { name: 'Exemples', exact: true }).click();
+      if (!box) throw Error("Single-card target missing");
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+        steps: 14,
+      });
+      await pause(p, 200);
+      await button.click();
+      await p.getByRole("dialog").waitFor();
+      await p.screenshot({ path: path.join(out, "journey-02-open.png") });
       await p.mouse.move(1860, 1150);
-      await pause(p, 250);
-      await p.screenshot({ path: path.join(out, 'journey-03-examples.png') });
-      await pause(p, 3000);
-      await p.getByRole('tab', { name: 'Conjugaison', exact: true }).click();
-      await p.mouse.move(1860, 1150);
-      await pause(p, 250);
-      await p.screenshot({ path: path.join(out, 'journey-04-conjugation.png') });
       await pause(p, 2300);
-    }
+      await p.getByRole("tab", { name: "Exemples", exact: true }).click();
+      await p.mouse.move(1860, 1150);
+      await pause(p, 250);
+      await p.screenshot({ path: path.join(out, "journey-03-examples.png") });
+      await pause(p, 3000);
+      await p.getByRole("tab", { name: "Conjugaison", exact: true }).click();
+      await p.mouse.move(1860, 1150);
+      await pause(p, 250);
+      await p.screenshot({
+        path: path.join(out, "journey-04-conjugation.png"),
+      });
+      await pause(p, 2300);
+    },
   );
   await capture(
     "word-card",
@@ -462,7 +509,13 @@ try {
       for (const name of ["Idées", "Plan", "Exemple"]) {
         await p.getByRole("tab", { name, exact: true }).click();
         await pause(p, 1300);
-        if (name === 'Plan') await p.screenshot({ path: path.join(root, 'docs/media/screenshots/writing-assistance.png') });
+        if (name === "Plan")
+          await p.screenshot({
+            path: path.join(
+              root,
+              "docs/media/screenshots/writing-assistance.png",
+            ),
+          });
       }
     },
   );

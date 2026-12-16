@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { test, expect } from "./fixtures";
 
 // Chunk H.1: hover and « Vérifier le sens » send the word's own sentence, a pronominal verb

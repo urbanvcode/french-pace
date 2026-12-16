@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Activity } from "./planner";
 import { vocabularyDraftFor } from "./vocabulary-draft";
 import { studentActivityCopy } from "./student-copy";

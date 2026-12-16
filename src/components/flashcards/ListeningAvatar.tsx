@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { CSSProperties } from "react";
 import type { ListeningEmotion } from "@/lib/listening-scene";
 import s from "./ActivityListeningPlayer.module.css";

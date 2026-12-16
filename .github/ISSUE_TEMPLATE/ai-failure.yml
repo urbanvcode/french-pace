@@ -1,0 +1,31 @@
+name: AI generation failed / Génération échouée
+description: An activity, lesson or other AI generation stopped or came out wrong.
+labels: [bug, ai-failure]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Easiest: in the job queue, the failed job has a **Signaler le problème** button that fills this in with the step and error.
+        **Never paste API keys or your own texts.**
+  - type: input
+    id: what
+    attributes:
+      label: What were you generating?
+      placeholder: e.g. a B1 listening activity about moving house
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: AI connection
+      options: [ChatGPT through Codex (Luna), Claude through Claude Code, Gemini, OpenAI API key, Anthropic API key, OpenRouter, Other]
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options: [It stopped with an error, It never finished, The content was wrong or unfair, The audio failed]
+  - type: textarea
+    id: report
+    attributes:
+      label: Report from the app
+      render: markdown

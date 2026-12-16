@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """Consistent SQLite + local media backup; restore rehearsal never targets the app."""
 import argparse
 import datetime

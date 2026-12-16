@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Recorded shapes of AI responses that have broken generation.
  * tests/generation-failures.test.ts runs them; no fixture reaches a provider. */
 export const completeResponse = JSON.stringify({ title: "Une séance complète" });

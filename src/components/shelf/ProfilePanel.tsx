@@ -1,7 +1,9 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import { ProblemReportButton } from "@/components/ui/ProblemReport";
 import { ShelfMark } from "@/components/ui/GlassMarks";
 import { MarkLook } from "@/components/ui/mark-look-context";
 import {
@@ -217,6 +219,7 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
         <ControlLink href="/settings?tab=data" variant="quiet" icon={<SaveIcon size={icon} />}>
           Sauvegarde
         </ControlLink>
+        <ProblemReportButton />
       </footer>
     </>
   );

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { parseGeneratedJson } from "@/lib/ai/parse-generated-json";
 import { configSchema, examTitle, unitSchema, validateUnit, type Plan, type Unit } from "@/lib/competency-exam";

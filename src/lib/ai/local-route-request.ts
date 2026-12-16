@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import http from "node:http";
 import https from "node:https";
 
 /**
  * Calls one of this app's own routes and waits as long as it takes. Node's `fetch`
  * gives up after 300s without response headers while the route keeps working
- * (docs/overhaul/BASELINE.md section 3), and it can't be configured without a
+ * (private/docs/overhaul/BASELINE.md section 3), and it can't be configured without a
  * separate undici install.
  */
 export function requestLocalRoute(

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
 /* StepStage (12.1): two steps share one grid cell while one leaves and the next arrives. */
 .stage {
   display: grid;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { lexicalKey, withoutArticle } from "./lexical-match";
 
 /**

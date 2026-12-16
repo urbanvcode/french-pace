@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { notFound } from "next/navigation";
 import EasyNewsStudy from "@/components/easy-news/EasyNewsStudy";
 import { db } from "@/lib/db";

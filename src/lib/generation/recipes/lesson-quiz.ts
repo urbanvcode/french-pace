@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { documentText, type QuestionDocument } from "@/lib/quiz/question-prompt";
 import { documentPart, questionsPart, questionsRecipe, reviewPart, type QuestionsInput } from "./questions";
 import { tidyReply } from "./reading";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
 import { failure } from "@/lib/http";
 import { AnalysisUnavailable, loadAnswerAnalysis } from "@/lib/server/answer-analysis";

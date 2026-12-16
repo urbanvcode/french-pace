@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Shapes for the exam format data. Data only: no server imports, so client screens can use it too.
 
 export type ExamName = "tcf" | "tef";

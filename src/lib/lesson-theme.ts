@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Empty themes mean creative generation, never an implicit catalogue topic. */
 export function lessonThemeInstruction(
   theme?: string,

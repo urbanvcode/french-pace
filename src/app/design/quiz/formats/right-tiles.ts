@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Sample and test helper, with no imports so a Node test can load it: the tiles of a build that
  * make its right sentence, first by reading the sentence word by word and mark by mark (so a

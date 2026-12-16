@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Subjects of the documents behind the seeded review test (chunk 5.9). Eval only. */
 export type ReviewTopic = { id: string; kind: "reading" | "listening"; level: string; brief: string };
 

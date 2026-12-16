@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Which look the job, sound and tutor marks wear (user's choice, 2026-11-07): the app's colourful
  * set by default, or the plain ring and bars. Kept on this device, like the frost setting.

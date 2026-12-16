@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * Where a popup goes so that what floats above it doesn't sit on its own buttons (FloatingLayer).
  * No DOM here, so the choice can be tested by itself.

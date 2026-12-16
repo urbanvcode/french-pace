@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 # Shared checks for backup-study-app.ps1 and restore-study-app.ps1. Dot-source only.
 
 function Stop-Switch([string]$message) {

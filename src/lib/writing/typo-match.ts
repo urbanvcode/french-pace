@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /** Accent-blind, case-blind key shared by the typing suggestions. */
 export function foldKey(value: string) {
   return value

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { AUTOMATIC_PROVIDERS } from "../../ai/automatic-providers";
 
 export const GENERATION_STAGES = [
@@ -56,7 +57,7 @@ const API_BASE: StageConfig = {
 };
 
 export const PROVIDER_DEFAULTS: Record<GenerationProviderId, ProviderDefaults> = {
-  // Starting values from docs/overhaul/BASELINE.md section 5.
+  // Starting values from private/docs/overhaul/BASELINE.md section 5.
   "codex-cli": {
     envPrefix: "FRENCHPREP_CODEX",
     base: {

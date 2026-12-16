@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 export function normalizeLibrarySearch(value: string) {
   return value
     .normalize("NFD")

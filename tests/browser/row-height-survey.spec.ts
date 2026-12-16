@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import fs from "node:fs";
 import { test } from "./fixtures";
 import { readConformance } from "./design-conformance";

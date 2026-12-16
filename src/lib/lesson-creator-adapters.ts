@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { composeWritingInstructions } from "@/lib/writing/documents";
 import type { WritingInput, WritingResult } from "@/lib/generation/recipes/writing";
 import type { SpeakingInput, SpeakingResult } from "@/lib/generation/recipes/speaking";

@@ -1,9 +1,10 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "./fixtures";
 import { db } from "../../src/lib/db";
 
 /** Chunk U.6: « Lancer ensuite » and « Monter d’une place », on the real server and database. */
-const SHOTS = process.env.FRENCHPREP_REVIEW_SHOTS === "1" ? "E:/Generation/fp-work/u6-shots" : "";
+const SHOTS = process.env.FRENCHPREP_REVIEW_SHOTS === "1" ? "tmp/u6-shots" : "";
 let age = 0;
 async function seedJob(label: string, status = "queued") {
   const id = `job-${randomUUID()}`;

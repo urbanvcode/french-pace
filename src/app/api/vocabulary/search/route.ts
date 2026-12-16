@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { verifiedContextForm } from "@/lib/word-context-result";
 import { englishFormGloss } from "@/lib/english-form-gloss";
 import { withAIQueue } from "@/lib/ai/request-queue";

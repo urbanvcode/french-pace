@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
  * The quiz's keys: 1 to 4 pick an answer, left and right change question, Enter does the main action.
  *

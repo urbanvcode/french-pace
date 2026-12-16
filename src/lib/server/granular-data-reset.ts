@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import type { Prisma } from "@prisma/client-frenchprep-v4";
 
 const examKinds = [

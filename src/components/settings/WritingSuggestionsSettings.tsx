@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import { useWritingSuggestionsPreference } from "@/lib/writing/suggestion-preferences";
 import { useSettingsLanguage } from "./useSettingsLanguage";

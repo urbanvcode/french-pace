@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { defineConfig, type Project } from "@playwright/test";
 import { isolatedBrowserURL } from "./scripts/test-environment.mjs";
 const baseURL = isolatedBrowserURL();

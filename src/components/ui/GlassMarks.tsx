@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
 import { useCallback, useContext, useId, useRef, useState, type SVGProps } from "react";

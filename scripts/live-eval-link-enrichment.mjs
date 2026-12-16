@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Chunk 7.4: the live run of the link lesson enrichment parts (translations, vocabulary,
 // connectors) on real pages saved by scripts/link-enrichment-sources.mts. Same isolation as
 // scripts/live-eval.mjs: a throwaway database, kept under fp-work. Spends Luna calls (codex-cli

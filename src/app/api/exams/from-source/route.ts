@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import path from "node:path";
