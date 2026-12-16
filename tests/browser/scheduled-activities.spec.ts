@@ -1301,11 +1301,16 @@ test("completed quiz has a visual score, targeted review and formatted explanati
   const results = page.locator("[data-quiz-results]");
   await expect(results.locator("[data-results-score]")).toContainText("5 sur 6");
   await expect(results.locator("[data-results-next]")).toContainText("Distinguez ce que l’on achète");
-  // Only what is left to review, until the learner asks for everything.
-  await expect(results.locator("[data-quiz-result-question]")).toHaveCount(1);
-  await results.locator('[data-results-filter="all"]').click();
-  await expect(results.locator("[data-quiz-result-question]")).toHaveCount(6);
-  await results.locator('[data-results-filter="review"]').click();
+  // « Revoir le paquet »: a dot per question, and one card at a time, the mistakes first.
+  const deck = results.locator("[data-results-deck]");
+  const dots = deck.getByRole("group", { name: "Toutes les questions" }).getByRole("button");
+  await expect(dots).toHaveCount(6);
+  await expect(deck.getByRole("button", { name: "Question 4 : à revoir" })).toBeVisible();
+  await expect(deck).toContainText("Erreur 1 sur 1");
+  await deck.getByRole("tab", { name: /Tout/ }).click();
+  await expect(deck).toContainText("Question 1 sur 6");
+  await deck.getByRole("tab", { name: /Les erreurs/ }).click();
+  await expect(deck).toContainText("Erreur 1 sur 1");
   await results.screenshot({ path: test.info().outputPath("quiz-results-desktop.png") });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(results).toBeVisible();
@@ -1319,7 +1324,7 @@ test("completed quiz has a visual score, targeted review and formatted explanati
   await expect(reason.locator("em")).toHaveCount(1);
   // Back to the results, as they were left.
   await page.locator("[data-quiz-back-to-results]").click();
-  await expect(results.locator("[data-quiz-result-question]")).toHaveCount(1);
+  await expect(deck).toContainText("Erreur 1 sur 1");
 });
 test("numbers use the shared word hover and pronunciation menu without an underline", async ({ page }) => {
   await setup(page);
@@ -1704,9 +1709,10 @@ test("all five vocabulary formats open by clicking, and their answers reach the 
   await expect(match).toBeVisible();
   // Nothing is dragged any more: a clue, then its word.
   await expect(match.locator('[draggable="true"]')).toHaveCount(0);
-  await match.getByRole("button", { name: /^Indice 1 :/ }).click();
-  await match.getByRole("button", { name: /^Mot A :/ }).click();
-  await expect(match.getByRole("button", { name: /^Indice 1 :.*, avec / })).toBeVisible();
+  // A clue, then a word from the bank below: it settles beside the clue and can be taken back.
+  await match.getByRole("group", { name: "Les associations" }).getByRole("button").first().click();
+  await match.getByRole("group", { name: "Les mots à placer" }).getByRole("button").first().click();
+  await expect(match.getByRole("button", { name: /^Retirer / })).toHaveCount(1);
   await expect.poll(() => saved.rappel_logement ?? "").toContain("\"left\"");
   await page.screenshot({ path: test.info().outputPath("vocabulary-matching-layout.png"), fullPage: true });
   await nextQuestion(page);

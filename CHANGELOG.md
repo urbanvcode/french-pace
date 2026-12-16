@@ -2,182 +2,64 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.10+10 — 2026-12-17
+## 2.0.10 — 2026-12-17
 
-- A **demo pack** comes with the app: 18 ready activities (one per skill at A2, B1 and B2), three grammar lessons, a reading lesson, a TCF reading series and a Daily French scene, so the app can be tried with no AI connected. A new install adds it on the first visit, only to an empty library.
-- Everything from the pack is marked **« Démo »**: on activity cards and rows, in the open activity's head, in « Mes leçons » (« Pack de démo »), on the grammar lessons, the lesson pages, the TCF series and the Daily French scene.
-- The pack's six listening and speaking activities were recorded with premium ElevenLabs voices and say **« Voix premium »**; playing them uses no credits.
-- **Réglages › Données › Pack de démo** removes the pack (with any answers given in it, never your own work) or adds it back.
-- A pack activity that has not been opened yet reads « À commencer », not « Essayée le … »; the same now holds for any activity prepared ahead and never opened.
-- **Suggest an idea**: a new button in Profil and at the top of Aide opens a GitHub idea form with the version filled in. The README links it, and Aide has a question about it and one about the demo pack.
-- Fixed: an on-demand **vocabulary** activity could fail every try, because its topic (for example « La maison et les pièces ») was treated as one more word to teach.
-- New **FrenchPace-Install.cmd** on each release: put it in the folder you choose and double-click it. FrenchPace and your data go in a `FrenchPace` folder right beside it. Before anything changes it shows the folder, where your data goes, the download size, the space needed and the space free, then asks. Everything stays in that folder (even the download and short-lived work files): no Start menu entry, nothing in AppData or the registry. Double-click it again to update; your data is kept.
-- The PowerShell one-line install takes an optional folder (`-Dir`) for the same kind of install.
-- The Windows package is slimmer and installs on every PC: type declarations, source maps and the ElevenLabs SDK folder (already built into the app) are left out. Some of its files had paths of about 300 characters once installed, which Windows refuses.
-- The privacy page names the data folder of the new folder install.
-- Fixed: the activity page could show « Cette page n'a pas pu s'ouvrir » if the saved-activities list came back without its list.
+The first public release. FrenchPrep is now **FrenchPace**, free for noncommercial use, with a demo pack to try it without AI, a full Aide in French and English, installers for everyone, and grammar and vocabulary as short workshops.
 
-## 2.0.10+9 — 2026-12-16
+### FrenchPace, open and free
 
-- FrenchPrep is now **FrenchPace**: another product already uses the name FrenchPrep for TEF/TCF Canada preparation. The name works as a family (GermanPace, EnglishPace) and echoes « à votre rythme ». Earlier entries below keep the old name.
-- New logo lettering for every language set, built by the same script; the logo keeps its height, so the letters stay the same size on screen.
-- The film's opening and ending show FrenchPace; the rest of the film and its soundtrack are unchanged. New poster.
-- The installer, the Start menu, the data folder (%LOCALAPPDATA%\FrenchPace), the macOS/Linux folder and its `frenchpace` command, winget and the launchers carry the new name.
-- Backups are now `.frenchpace` files; older `.frenchprep` backups still restore.
-- Links, update checks and bug reports point to github.com/urbanvcode/french-pace.
-- Settings, saved progress and keys inside the app are unchanged, so an existing copy keeps everything.
-- New **Conditions d'utilisation** (/conditions) and **Confidentialité** (/confidentialite) pages, in French and English, linked from the footer and Aide. TERMS.md and PRIVACY.md on GitHub are written from the same text (`npm run legal:docs`), and a test keeps them in step.
-- The README and the installer's first page link both pages.
-- Aide's film and poster now refresh as soon as the file changes (the browser asks each time) instead of keeping the old copy for a day.
-- The README screenshots show FrenchPace; four old screenshots nothing linked to any more were removed. The Anki export is now `frenchpace-anki.csv`.
+- FrenchPrep is now **FrenchPace**, with new logo lettering. Settings, progress and keys are kept; older `.frenchprep` backups still restore.
+- Free to use, change and share for noncommercial purposes under the **PolyForm Noncommercial License 1.0.0** (© 2026 urbanvcode). THIRD-PARTY-NOTICES.md lists the voices, models, data, fonts and packages made by others, each under its own licence.
+- You bring your own AI account (ChatGPT through Codex on Luna recommended) and, if you want premium voices, your own ElevenLabs key. FrenchPace provides no accounts or credits.
+- New **Conditions d'utilisation** and **Confidentialité** pages in French and English, in the footer, in Aide and on GitHub. Everything stays on your computer.
+- The footer says whether a copy is official: « officielle » only for builds from the project's own release workflow.
+- Another website open in your browser can no longer reach FrenchPace's local API.
 
-## 2.0.10+8 — 2026-12-16
+### Try it right away: the demo pack
 
-- Every place where AI work can fail now has a round « Report this problem on GitHub » button beside the message: the bell's failure notices, failed preparations, activities, lessons, grammar, vocabulary, word cards, news, voices and text analysis. It opens the report on that failure, ready to submit on GitHub.
-- The top bar's « ? » is now small and faded beside the level mark, and comes up on hover; it no longer sits in a large white disc that looked clipped.
-- A report opened from a failed job now leads with that job and is titled after it (it could name another recent failure before).
+- A **demo pack** comes with the app: 18 ready activities (one per skill at A2, B1 and B2), three grammar lessons, a reading lesson, a TCF reading series and a Daily French scene. A new install adds it on the first visit.
+- Everything from the pack is marked **« Démo »**. Its six listening and speaking activities were recorded with premium ElevenLabs voices and say **« Voix premium »**; playing them costs nothing.
+- Réglages › Données removes the pack or adds it back, never touching your own work.
 
-## 2.0.10+7 — 2026-12-16
+### Install, update and get help
 
-- Every guide in Aide now opens with its own small animated scene (38 in all), drawn for Aide in the app's own style: the word menu, the word card, the tutor, search, the queue, workshops, quizzes, each space and each skill. Each plays once and can be replayed.
-- New guide « Pendant une préparation »: why AI work takes a few minutes (plan, writing, a second reader checking every question, fixes), with usual times measured on real use.
-- New question topic « Temps de préparation » (9 questions) and a troubleshooting entry for long waits.
-- Preparing screens say why they take a few minutes and link to the guide; the jobs queue has a « Pourquoi ce temps ? » button.
-- The welcome's AI step says that activities take one to a few minutes to prepare.
-- About 15 more questions in Aide: theme and menu, the tour, La Revanche, Shields, the tutor in English, pronunciation, coloured words, spelling, word series, slowing audio, replaying listening, exam marks and evidence.
-
-## 2.0.10+6 — 2026-12-16
-
-- Aide is now a full help: a guide for each of the 19 spaces and 18 features (word hover, the word menu, selecting several words, the word card, the tutor, search, the job queue, workshops, backups and more), each with what it's for, steps, tips, common problems and related guides.
-- New Aide pages: all questions by topic (about 40), troubleshooting (symptom, then steps), and a glossary with keyboard shortcuts, in French and English.
-- Search in Aide finds guides, questions, fixes and terms, with or without accents.
-- A « ? » in the top bar of every screen opens that screen's guide.
-- Guides open with a small animated scene made for Aide, which plays once and can be replayed (word hover, selecting several words and Planifier for now).
-- Aide shows the FrenchPrep 2.0 film; installed copies include it.
-- Quoted terms in Aide, the welcome and the tour show in bold instead of « ».
-- The streak flame's flicker uses the shared motion timing, so reduced motion and theme tests cover it.
-
-## 2.0.10+5 — 2026-12-16
-
-- The footer says whether this copy is official: « officielle » only for builds from the project's own release workflow, « non officielle » for anything built from source or changed.
-- New install guides: INSTALL.md (installer, portable zip, one-line command, winget, from source, updating, uninstalling, the SmartScreen warning and checksums) and INSTALL-WITH-AN-AGENT.md (Codex or Claude Code installs and connects it, you do the sign-ins).
-- README: a new Get started section for non-developers, with the unsigned-installer note, and a name and logo policy.
-- New CONTRIBUTING.md (contributor licence terms), CODE_OF_CONDUCT.md and SUPPORT.md; SECURITY.md rewritten for the public repository.
-- AGENTS.md and CLAUDE.md open with a licence and use notice for AI agents.
-- Every source file starts with its licence line (SPDX), checked by `npm run check:spdx` in CI.
-- Tests never see a real ElevenLabs key, even when the shell has one.
-
-## 2.0.10+4 — 2026-12-16
-
-- The welcome has a new « Vos réglages » step: help language, light, dark or system theme, and full or compact menu, each shown at once.
-- The guided tour works with the compact menu: it opens the circle and lights each icon, and folds it again at the end.
-- The tour sits above open panels such as Profil, and its card always stays inside the window.
-- The tour explains the tutor bubble, Notifications, Messages, Profil and Réglages, one stop each (16 stops).
-- Aide starts with a « Visite guidée » card and a « Commencer la visite » button.
-
-## 2.0.10+3 — 2026-12-16 (in development)
-
-- A welcome on the first visit, in French or English: what FrenchPrep is, connecting your own AI (ChatGPT through Codex on Luna recommended; FrenchPrep provides no accounts or credits), then an offer of the tour.
-- A guided tour of the menu: the page dims and each space in turn sits in a lit window, with a card beside it showing its icon, a step count and progress dots. Skippable at any time (Escape or the close button; arrow keys move).
-- Aide, a new place in the menu: three first steps, every space as a tile that opens it, short common questions that open on a click, the licence and others' licences, and the update check with its on/off switch.
-- The problem report is now in English, dialog and GitHub issue alike (« Report a problem »).
-
-## 2.0.10+2 — 2026-12-16 (in development)
-
-- « Signaler un problème », in the profile menu, on an error page, and on a failed job in the queue (the bug icon beside « Réessayer »), shows a report you can read first, then opens it as a prefilled GitHub issue. It holds the version, system and recent errors, with the failed step of a generation. Keys, e-mail addresses, folder paths and your own texts are removed, and nothing is sent until you confirm on GitHub.
-- Errors from pages and the server are kept in a small local log (data/logs), so a report can include them.
-- The bell offers a newer FrenchPrep when one is released on GitHub, with its notes and how to update. It checks at most once a day, never slows a page, and can be turned off.
-- `npm run update` updates a copy installed with git to the latest release (or `-- --main` for the newest code), then upgrades the database.
-- The database now upgrades through migrations: `Start FrenchPrep.cmd` saves a copy first, applies them without ever dropping data, and puts the copy back if anything fails. Existing databases are recognised and kept as they are.
-- An installed copy can keep all its data (database, settings, audio, voice models and logs) in its own folder, apart from the program, so updates never touch it. A copy run from source is unchanged.
-- The error page's third button is now « Report a problem » instead of « Ouvrir le Planifier ».
-
-## 2.0.10+1 — 2026-12-16 (in development)
-
-- FrenchPrep is now under the PolyForm Noncommercial License 1.0.0 (© 2026 urbanvcode) instead of MIT: free to use, change and share for any noncommercial purpose; commercial use is not allowed.
-- New THIRD-PARTY-NOTICES.md lists everything FrenchPrep uses but does not own, each with its licence: voice and speech models, AI services you connect yourself, the Microsoft Edge voices, the French word data, fonts, packages, news articles and exam trademarks.
-- The README explains the licence, that you bring your own AI accounts and ElevenLabs key, and that parts made by others keep their own terms.
-- Another website open in your browser can no longer reach FrenchPrep's local API at all; before, it was blocked only from making changes.
-- Réglages → Guides no longer shows one computer's folder path for the start and Codex commands; it names the files in the FrenchPrep folder.
-- Three packages are pinned to exact versions instead of « latest », and two security updates (ws, semver) are applied.
-
-## 2.0.9+6 — 2026-12-11 (in development)
-
-- In Traduire l’idée and Dire mieux, the three sentences all use the word of the day, and only one uses it right: the gap answered first no longer points to the sentence that contains its word.
-- A card answers its gap first only when the other question would show the gap's word. In La famille du mot, the question about what the sentence needs comes first again.
-- New workshops and activity quizzes pass a guess test while they are made: a reader sees only the options, without the question or the text, and any question it can answer from a surface clue (a single longer option, the word just answered, an odd form) is written again.
-- De mémoire can no longer be answered by elimination: a word comes back in a second gap, the gaps come in a mixed order, the bank says « Un mot peut revenir ; certains ne servent pas », and the extra words take the same form as the answers, so no article marks them out.
-- A word of the day with « une » is tinted whole again: « une borne » no longer lights up « e borne ».
-- In light mode, the icon circles of the page switches (Activités du jour, Révision and the round icons beside them) are white with a hairline instead of grey.
-- In a workshop, the trap note and the lesson or series row are white cards with a hairline and a small coloured icon, instead of grey boxes.
-- A finished reading activity no longer flickers: the results stay in place, and the text steps aside so they take the whole width.
-- La règle of a grammar workshop is a cheat sheet: how the form is built, piece by piece; one short row per use with its example and the form coloured; the trap as a wrong and a right sentence; then « Vérifiez-vous », one quick gap per use, marked at once and never counted. Workshops made before this show each use's rule in that place.
-- A workshop's first card and La règle link to the full lesson (grammar) or word series (vocabulary) on the same topic, or offer to create it when there is none yet.
-- New vocabulary workshops share one word bank across all De mémoire gaps, as in the DELF: every answer of the round plus two or three close real words, so the bank no longer narrows each gap to two.
-- New workshops are harder to answer by elimination: De mémoire gaps and word meanings always offer three or four options; meanings are close ones from the same field, never the definition copied or the longest; grammar options stay in the sentence's time (no imperfect among future forms); and the brackets hold only the infinitive, without « déjà ».
-
-## 2.0.9+5 — 2026-12-11 (in development)
-
-- Workshop questions are cards on a small deck: the word of the day leads in large black type with its sound, the sentence tints it, and the options are plain rows instead of boxes. Going on, the next card rises from the deck; going back, the last one is laid back on top.
-- Workshops mark each answer at once again, as their questions are built for it. Touching an option is the answer: there is no « Valider » left. A question with several answers says how many to pick and goes once you have.
-- In De mémoire, each gap now has a small bank of words to touch, and the chosen word drops into the sentence. Nothing is typed, and the first-letter hint « (b…) » is gone.
-- A turn with a gap and a question about the same word asks the gap first, and the word's name stays hidden until then, so it no longer gives the answer away.
-- « Vos mots du jour » are cards: the word, its sound, the English small underneath, the meaning, and the example in its own soft box.
-- The round bars at the top are buttons: touch one to go to that round once the rounds before it are done. Two shorter checkpoints follow, Revoir and Écrire.
-- The start card and the round openings are cards with the round's mark, a large title and short facts, instead of a plain paragraph.
-- « Revoir le paquet » replaces the old review: the score, a map of every turn (touch a dot to open it), « Les erreurs | Tout », and one set of arrows on the card itself, « Erreur 1 sur 2 ».
-- The writing step uses the app's writing page, with the accent keys and word suggestions, on a wide card; your words of the day are ticked as you use them.
-- Associer in activity quizzes: touching a word moves it into the slot beside its clue, the words left wait in a bank below, and touching a placed word takes it back.
-- Activity quizzes take the same card look: plain answer rows, soft rows to order and classify, word tiles in the screen's colour.
-- Reading activities show the text open on the left like a page, scrolling on its own, with the question card beside it. On a narrow screen they stack.
-- Activity quiz results end with « Revoir le paquet »: a dot per question beside one card at a time, marked in place, with « Les erreurs | Tout » and arrows on the card.
-- The writing step has « Voir un exemple »: the example in full, one sentence a line with the words of the day in colour, then why it works. « Masquer l’exemple » folds it away.
-- A workshop's bilan is redesigned: a compact score row, the points to work on as full rows with your answer and the right one side by side, the others as small pills, and your sentences beside their corrected version on white cards.
-- From the bilan, « Revoir le paquet » goes back into the finished workshop: every round, the review and your sentences can be looked at again, read-only, and « Retour au bilan » comes back.
-
-## 2.0.9+4 — 2026-12-11 (in development)
-
-- Workshops are now corrected at the end, like the other activities: « Valider » saves each answer without saying whether it is right, and after the last question « La correction » shows every question, round by round, with your answer, the right one and why. Then comes the writing task.
-- While you answer, the game boards no longer show what earlier answers built, and « Vos mots du jour » no longer marks the words you already knew, so nothing gives the correction away.
-- La Revanche keeps marking each answer at once.
-
-## 2.0.9+3 — 2026-12-11 (in development)
-
-- In a workshop, clicking an option now only selects it, so you can change your mind. Number keys select and Entrée confirms. The same goes for placing a plan in the film and finding the mistake.
-
-## 2.0.9+2 — 2026-12-11 (in development)
-
-- A workshop's start card now lists its three rounds one under the other, each with its name and what you do, instead of one long « D’abord… Ensuite… » sentence.
-- Hover works on every French word in a workshop: the start card, the vocabulary sentences and answers before you reply, the word tiles and the film's plans.
-- Previous and next arrows sit beside « 1 sur 6 » to move between questions. Next only opens once the question is answered, so nothing is skipped.
-
-## 2.0.9+1 — 2026-12-11 (in development)
-
-- A grammar or vocabulary workshop no longer fails because a question has a second right answer. When the second reader finds one, that option is taken out, or in vocabulary the other word that fits is accepted too. Only a question that can't be mended this way is rewritten or left out.
-
-## 2.0.8+2 — 2026-12-10 (in development)
+- **Windows installer**, **portable zip**, and **FrenchPace-Install.cmd**: put it in the folder you choose and double-click it. The app and your data go in one folder beside it, after it shows the space needed and asks; nothing goes anywhere else.
+- One line in PowerShell, winget, and a one-line install for macOS and Linux. INSTALL.md covers every way, updating, uninstalling and the Windows SmartScreen warning; INSTALL-WITH-AN-AGENT.md lets Codex or Claude Code set it up.
+- The database upgrades safely: a copy is saved first and put back if anything fails. Installed copies keep their data apart from the program, so updates never touch it.
+- The bell says when a new version is out (at most once a day, can be turned off). `npm run update` updates a copy installed with git.
+- A **welcome** in French or English, a **guided tour** (16 stops, compact menu included) and a full **Aide**: a guide with an animated scene for every space and feature, about 60 questions, troubleshooting, a glossary, search, and the FrenchPace film. A « ? » on every screen opens its guide.
+- **Report a problem** shows a cleaned report you can read, then opens it on GitHub; keys, e-mail addresses, folder paths and your texts are removed. Every AI failure has its own report button.
+- **Suggest an idea** opens a GitHub idea form from Profil or Aide.
 
 ### Grammar and vocabulary as short workshops
 
-- New grammar and vocabulary activities have three short rounds, about 15 to 20 minutes: Découvrir (find the rule, or check which words you already know), Jouer, then Utiliser (type from memory, then write your own sentences).
-- Fifteen games take turns, seven for grammar and eight for vocabulary. The same one never comes twice in a row, and a new version of an activity brings a different game on what you missed.
-- Every answer is marked at once with its reason. « Voir les choix » helps on a typed question, which then counts as helped.
-- Grammar always mixes a form with its rivals, so the answer can't be guessed from the lesson's title.
-- Vocabulary mixes the day's words with your own saved words. A word you already know leaves the game.
-- Your own sentences can be corrected by the AI or compared with a model. The results come without waiting.
-- Each question is solved by a second reader who never sees the answer key. One with two good answers, a wrong auxiliary or unnatural French is rewritten before you see it.
+- New grammar and vocabulary activities are three short rounds of about 15 to 20 minutes: Découvrir, Jouer, Utiliser. Fifteen games take turns, and a new version of an activity brings a different game on what you missed.
+- Questions are cards on a small deck; touching an option is the answer. De mémoire gives a word bank instead of typing.
+- La règle is a cheat sheet: how the form is built, one row per use, the trap, then a quick self-check.
+- Fairer questions: a second reader solves each one without the answer key, and a guess test sends back any question that can be answered from a surface clue. Options are close and plausible, words come back in a second gap, and nothing gives the answer away.
+- « Revoir le paquet » and a redesigned bilan show every turn, your answer and the right one.
+- **La Revanche**: what you miss comes back with new sentences until you have beaten it on three different days.
 
-### La Revanche
+### Activities
 
-- New page « La Revanche », outside the calendar: what you miss comes back with new sentences, and a point is beaten after wins on three different days.
-- The page shows only the day's three mistakes, each as what you answered and what was right, with one button. The full list is folded under « Toutes mes erreurs ».
-- « Chercher dans mes anciens quiz » fills it from past quizzes, leaving out questions whose own key was doubtful.
-- « Recommencer à zéro » keeps your weak points in La Revanche before it deletes the exercises.
+- Activity quizzes and reading take the card look; reading shows the text open like a page beside the questions.
+- Associer, ordering and classifying use touch-to-place tiles.
+- In texts with several gaps each gap counts on its own; words from activities and saved words share one memory.
+- An activity prepared ahead and never opened reads « À commencer », not « Essayée le … ».
 
-### Fairer marking and spacing
+### Fixes
 
-- In texts with several gaps, each gap counts on its own. Older results with some gaps right now show as partly right.
-- Words from activities and saved words share one memory: typed from memory comes back later, recognised or helped sooner, missed very soon.
+- An on-demand vocabulary activity no longer fails every try because its topic was taken for a word to teach.
+- A grammar or vocabulary workshop no longer fails over a question with a second right answer.
+- The activity page no longer shows an error when the saved-activities list comes back empty-handed.
+- The Windows package leaves out files with paths too long for Windows once installed.
+
+<details>
+<summary>Detailed development notes</summary>
+
+The dated notes of the 2.0.10 development builds (2.0.8+2 to 2.0.10+10) are in the [2.0 development history](docs/development-history/2.0.md).
+
+</details>
 
 ## 2.0.7 — 2026-12-09
 

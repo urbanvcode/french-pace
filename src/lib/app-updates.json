@@ -1,4 +1,10 @@
 {
+  "2.0.10": [
+    "FrenchPrep s'appelle désormais FrenchPace : gratuit pour un usage non commercial. Vos progrès sont gardés.",
+    "Un pack de démo est inclus : 18 activités prêtes, des leçons et une série TCF, marquées « Démo », sans IA.",
+    "Grammaire et vocabulaire en ateliers courts : trois manches, des cartes, et La Revanche pour vos erreurs.",
+    "Nouvelle Aide en français et en anglais, avec une visite guidée ; signalez un problème ou proposez une idée sur GitHub."
+  ],
   "2.0.10+10": [
     "Un pack de démo est inclus : 18 activités prêtes, des leçons et une série TCF, marquées « Démo », sans IA.",
     "Nouveau bouton « Suggest an idea » dans Profil et l'Aide pour proposer une fonction sur GitHub."
