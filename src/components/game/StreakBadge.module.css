@@ -107,3 +107,9 @@
   width: calc(var(--space-5) + var(--space-1));
   height: calc(var(--space-5) + var(--space-1));
 }
+
+/* The week's flames, beside the count. A row short of room (Planifier's toolbar) can set them aside:
+ * the count, the weekly ring and the Boucliers stay. */
+.week {
+  display: contents;
+}

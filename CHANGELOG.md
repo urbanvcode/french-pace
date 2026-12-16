@@ -29,7 +29,9 @@ The first public release. FrenchPrep is now **FrenchPace**, free for noncommerci
 - The bell says when a new version is out (at most once a day, can be turned off). `npm run update` updates a copy installed with git.
 - **Interface sounds**: 17 short sounds made with ElevenLabs, chosen one by one: right and wrong answers, a finished activity, a kept streak, a new badge, the Défi du jour, a point beaten in La Revanche, a Bouclier used, a plan or preparation ready, a new notification, a card dealt, a word placed or saved, the welcome, and the last minute of a timed exam. They are on and quiet at first, and never play during listening, voices or a recording.
 - **Profil › Sons** switches them all on or off. **Réglages › Audio › Sons** has a level for sounds, a separate level for notifications and alerts, and a switch and a listen button for each sound.
-- Profil fits without scrolling.
+- Profil fits without scrolling, with its links in two even columns; Aide's and Profil's buttons share one text size.
+- Wrong answer, plan ready, new notification and word placed play a little louder, level with the other sounds.
+- Planifier: on a narrower desktop window the streak stays on the toolbar's line; the week's flames step aside (they stay on Ma série).
 - A redesigned **welcome** in six steps, each with its own animated scene and a row of dots to jump between them: your first name (the same one Profil keeps), the look, « Vos études », « Votre programme », your AI, and « Par où commencer ? » with links to the demo and to Planifier. It chimes as it opens.
 - **« Votre programme »** in the welcome sketches a goal (progress or an exam), time per day and study days; Planifier's first programme starts from it and from your base level.
 - **Buy me a coffee**: a link to support FrenchPace in Aide, Profil, the page footer and Aide's licence card, plus a Sponsor button and badge on GitHub. It opens buymeacoffee.com in your browser; nothing is paid in the app.

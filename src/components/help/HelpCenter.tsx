@@ -137,12 +137,14 @@ export default function HelpCenter({ version }: { version: string }) {
           <ControlButton
             variant="secondary"
             icon={<GuideIcon size={iconSize.md} />}
+            size="row"
             onClick={openWelcome}
           >
             {x(helpPage.replayWelcome)}
           </ControlButton>
           <ControlButton
             variant="secondary"
+            size="row"
             icon={<ProblemReportIcon size={iconSize.md} />}
             onClick={() => openProblemReport()}
           >

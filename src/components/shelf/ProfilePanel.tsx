@@ -242,7 +242,7 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
         <ControlLink href="/settings?tab=data" variant="quiet" icon={<SaveIcon size={icon} />}>
           Sauvegarde
         </ControlLink>
-        <ProblemReportButton />
+        <ProblemReportButton size="row" />
         <SuggestIdeaButton />
         <SupportButton />
       </footer>

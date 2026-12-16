@@ -22,3 +22,7 @@ Search the [issues](https://github.com/urbanvcode/french-pace/issues) first; som
 - any message the app showed.
 
 Never paste API keys, passwords or personal study content into an issue. For security problems, see [SECURITY.md](SECURITY.md) instead.
+
+## Support the project
+
+FrenchPace is free and made in my spare time. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/urbanvcode). It is never needed to use the app.

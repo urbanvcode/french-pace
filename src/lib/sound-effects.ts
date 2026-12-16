@@ -25,6 +25,9 @@ export type SoundPrefs = {
 };
 export const SOUND_PREFS_KEY = "frenchprep:sound-effects";
 export const SOUND_PREFS_EVENT = "frenchprep:sound-effects";
+/** Clips recorded quieter than the rest, lifted so every sound sits at one level (the user, 17 Dec). */
+const LIFT: Partial<Record<string, number>> = { wrong: 1.6, "plan-ready": 1.6, notification: 1.6, "word-place": 1.6 };
+
 export const DEFAULT_SOUND_PREFS: SoundPrefs = { enabled: true, volume: 0.35, notificationVolume: 0.5, off: {} };
 
 export function readSoundPrefs(): SoundPrefs {
@@ -79,7 +82,8 @@ export function playSound(id: SoundId, { force = false }: { force?: boolean } = 
     audio.preload = "auto";
     cache.set(id, audio);
   }
-  audio.volume = Math.min(1, Math.max(0, ALERTS.has(id) ? prefs.notificationVolume : prefs.volume));
+  const level = ALERTS.has(id) ? prefs.notificationVolume : prefs.volume;
+  audio.volume = Math.min(1, Math.max(0, level * (LIFT[id] ?? 1)));
   audio.currentTime = 0;
   void audio.play().catch(() => {});
 }

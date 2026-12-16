@@ -243,6 +243,7 @@
 
 /* ── The top row: views, the whole list, « À rattraper », the streak ── */
 .views {
+  container: planner-views / inline-size;
   position: relative;
   z-index: 2;
   display: flex;
@@ -250,6 +251,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
+}
+/* The toolbar and the full streak need about 70rem side by side; below that the streak keeps its
+ * count, ring and Boucliers and sets the week's flames aside (they stay on Ma série), so it stays on
+ * the toolbar's line instead of dropping under it. */
+@container planner-views (max-width: 70rem) {
+  .streak [data-part="streak-week"] {
+    display: none;
+  }
 }
 .viewControls {
   display: flex;

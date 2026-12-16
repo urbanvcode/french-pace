@@ -303,4 +303,5 @@ Questions about the name, the logo or commercial permission: open an issue title
 - **Help:** [SUPPORT.md](SUPPORT.md). In the app, **Aide** answers the common questions and **Profil → Report a problem** prepares a GitHub issue for you.
 - **Ideas and requests:** **Profil → Suggest an idea** in the app, or [open an idea](https://github.com/urbanvcode/french-pace/issues/new?template=idea.yml) on GitHub. One idea per issue; a 👍 on an existing one counts too.
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+- **Support the project:** FrenchPace is free and made in my spare time. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/urbanvcode) ☕ (also in the app: Aide, Profil and the page footer).
 - **Security:** [SECURITY.md](SECURITY.md). **Privacy:** [PRIVACY.md](PRIVACY.md). **Terms of Service:** [TERMS.md](TERMS.md).

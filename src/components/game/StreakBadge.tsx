@@ -57,10 +57,10 @@ export default function StreakBadge({
         <span className={s.label}>{days > 1 ? "jours d’affilée" : "jour"}</span>
       </span>
       {week.length > 0 && (
-        <>
+        <span className={s.week} data-part="streak-week">
           <span className={s.divider} aria-hidden="true" />
           <WeekFlames days={week} streak={Math.max(1, days)} compact />
-        </>
+        </span>
       )}
       {weekShare !== undefined && (
         <span className={s.ring} title={`Objectif de la semaine : ${Math.round(weekShare * 100)} %`}>
