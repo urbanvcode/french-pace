@@ -146,7 +146,7 @@ export function updateNotice(version: string, updates: AppUpdates): ServerNotice
   return {
     id: `update:${version}`,
     kind: "update",
-    title: "FrenchPrep a changé",
+    title: "FrenchPace a changé",
     line: "Découvrez ce qui est nouveau",
     details: lines,
   };
@@ -167,7 +167,7 @@ export function availableUpdateNotice(info: {
   const how =
     info.install === "installed"
       ? "Pour mettre à jour : téléchargez la nouvelle version depuis GitHub et lancez-la. Vos données sont conservées."
-      : "Pour mettre à jour : dans le dossier de FrenchPrep, lancez « npm run update ». Vos données sont conservées.";
+      : "Pour mettre à jour : dans le dossier de FrenchPace, lancez « npm run update ». Vos données sont conservées.";
   return {
     id: `available:${info.latest}`,
     kind: "update",

@@ -1,42 +1,42 @@
 <div align="center">
 
-# FrenchPrep
+# FrenchPace
 
 ### Du français réel. Des progrès durables.
 
 A personal French-learning workspace for **A1–C2**. Listen, read, write, speak — and turn what you discover into a daily learning habit.
 
-[Feature tour](docs/media/frenchprep-feature-tour.mp4) · [Install](INSTALL.md) · [Get started](#get-started) · [Learning workspace](#your-learning-workspace) · [Audio](#listening-that-feels-like-a-scene) · [Release notes](CHANGELOG.md)
+[Feature tour](docs/media/frenchpace-feature-tour.mp4) · [Install](INSTALL.md) · [Get started](#get-started) · [Learning workspace](#your-learning-workspace) · [Audio](#listening-that-feels-like-a-scene) · [Release notes](CHANGELOG.md)
 
 </div>
 
-![The FrenchPrep home screen: « Bonjour. », the word of the day with its example, today's five activities, the news and the words to review, on frosted glass over a colour wash](docs/media/screenshots/dashboard.png)
+![The FrenchPace home screen: « Bonjour. », the word of the day with its example, today's five activities, the news and the words to review, on frosted glass over a colour wash](docs/media/screenshots/dashboard.png)
 
-FrenchPrep brings authentic material, guided practice, a personal dictionary and a study planner into one local app. Build a routine around your level and interests, practise independently for **TCF Canada or TEF Canada**, and return to your saved work whenever you want.
+FrenchPace brings authentic material, guided practice, a personal dictionary and a study planner into one local app. Build a routine around your level and interests, practise independently for **TCF Canada or TEF Canada**, and return to your saved work whenever you want.
 
 **The 2.0 redesign:** every screen now sits on frosted glass over a moving colour wash, with each space in its own colour and the compact round menu in the corner. New since 1.7: the AI tutor, TCF and TEF exam players with their reports, Daily French scenes, a daily welcome, a study streak with jokers and « Français libre ». [Release notes](CHANGELOG.md).
 
 ## Watch the tour
 
-[![Watch the FrenchPrep 2.0 film: the FrenchPrep wordmark, « Le français, à votre rythme. » and 2.0 on a colour wash](docs/media/tour-poster.png)](docs/media/frenchprep-feature-tour.mp4)
+[![Watch the FrenchPace 2.0 film: the FrenchPace wordmark, « Le français, à votre rythme. » and 2.0 on a colour wash](docs/media/tour-poster.png)](docs/media/frenchpace-feature-tour.mp4)
 
-A 2 min 39 s film of the 2.0 app. It opens on the wordmark, then visits each space in turn, each announced by a short chapter card: the home screen, Planifier, Vocabulaire (hover, the word menu, selecting several words, the word card, the series creator and the dictionary growing), Grammaire, Activités et leçons (creating an activity, listening with its characters, writing with its AI help, reading), Tuteur IA, Actualités faciles and Daily French, and Examens. It ends with the name rolling through other languages: « Aujourd’hui, le français. Demain, toutes les langues. » Screens are cards and close-ups built for the film in the app's own design rather than raw window recordings. The music is an original electro-swing track with gypsy-jazz guitar, made with ElevenLabs, with light sound effects and a few spoken French lines. [Open the MP4](docs/media/frenchprep-feature-tour.mp4) · [Scenes and production notes](docs/media/README.md).
+A 2 min 39 s film of the 2.0 app. It opens on the wordmark, then visits each space in turn, each announced by a short chapter card: the home screen, Planifier, Vocabulaire (hover, the word menu, selecting several words, the word card, the series creator and the dictionary growing), Grammaire, Activités et leçons (creating an activity, listening with its characters, writing with its AI help, reading), Tuteur IA, Actualités faciles and Daily French, and Examens. It ends with the name rolling through other languages: « Aujourd’hui, le français. Demain, toutes les langues. » Screens are cards and close-ups built for the film in the app's own design rather than raw window recordings. The music is an original electro-swing track with gypsy-jazz guitar, made with ElevenLabs, with light sound effects and a few spoken French lines. [Open the MP4](docs/media/frenchpace-feature-tour.mp4) · [Scenes and production notes](docs/media/README.md).
 
 ## Get started
 
-**On Windows:** download **`FrenchPrep-Setup-<version>.exe`** from the [latest release](https://github.com/urbanvcode/french-prep-backup/releases/latest), open it and follow the steps. No administrator rights needed; your data is kept separately and survives updates.
+**On Windows:** download **`FrenchPace-Setup-<version>.exe`** from the [latest release](https://github.com/urbanvcode/french-pace/releases/latest), open it and follow the steps. No administrator rights needed; your data is kept separately and survives updates.
 
 > **Windows may warn you, and that's expected.** The installer is free and **not code-signed yet**, so SmartScreen can show "Windows protected your PC". Click **More info → Run anyway**. Download only from this repository's Releases page, and if you like, compare the file with `SHA256SUMS.txt` (how: [INSTALL.md](INSTALL.md#before-you-install-why-windows-may-warn-you)). Official builds say **« Version … · officielle »** at the foot of every page.
 
 **Other ways** ([INSTALL.md](INSTALL.md) has all of them, with updating and uninstalling):
 
-- **Portable zip:** unzip and double-click `Start FrenchPrep.cmd`; everything stays in the folder.
-- **One line in PowerShell:** `irm https://raw.githubusercontent.com/urbanvcode/french-prep-backup/main/install.ps1 | iex`
-- **winget:** `winget install urbanvcode.FrenchPrep` (once published there).
-- **macOS and Linux, from source:** `curl -fsSL https://raw.githubusercontent.com/urbanvcode/french-prep-backup/main/install.sh | bash`
+- **Portable zip:** unzip and double-click `Start FrenchPace.cmd`; everything stays in the folder.
+- **One line in PowerShell:** `irm https://raw.githubusercontent.com/urbanvcode/french-pace/main/install.ps1 | iex`
+- **winget:** `winget install urbanvcode.FrenchPace` (once published there).
+- **macOS and Linux, from source:** `curl -fsSL https://raw.githubusercontent.com/urbanvcode/french-pace/main/install.sh | bash`
 - **Let an AI agent do it:** paste one line into Codex or Claude Code; see [INSTALL-WITH-AN-AGENT.md](INSTALL-WITH-AN-AGENT.md).
 
-**Then connect your own AI.** FrenchPrep comes with no AI account, key or credits. The simplest is your ChatGPT account through the Codex CLI (`npm install -g @openai/codex`, then `codex login`), chosen in **Réglages → IA et connexions**; it uses the Luna model. On first start, a short welcome (French or English) helps with this and offers a guided tour; **Aide** in the menu explains the rest.
+**Then connect your own AI.** FrenchPace comes with no AI account, key or credits. The simplest is your ChatGPT account through the Codex CLI (`npm install -g @openai/codex`, then `codex login`), chosen in **Réglages → IA et connexions**; it uses the Luna model. On first start, a short welcome (French or English) helps with this and offers a guided tour; **Aide** in the menu explains the rest.
 
 **Updating:** the app can check GitHub once a day for a new version (you can turn this off in Aide). To update, run the newer installer or the same install command again; your data is kept and the database is backed up first.
 
@@ -45,15 +45,15 @@ A 2 min 39 s film of the 2.0 app. It opens on the wordmark, then visits each spa
 You need **Node.js 22.12 or later**, npm and a modern browser. Development and CI use Node 24.
 
 ```sh
-git clone https://github.com/urbanvcode/french-prep-backup.git
-cd french-prep-backup
+git clone https://github.com/urbanvcode/french-pace.git
+cd french-pace
 npm install
 npm run db:upgrade
 npm run db:seed
 npm run dev
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). On Windows, you can instead double-click **`Start FrenchPrep.cmd`**: it prepares missing packages and SQLite, starts the app and opens the browser. Stop it with Ctrl+C or close its terminal. Configure API connections in settings or by copying `.env.example` to `.env.local`. Provider and model changes may need a server restart; the ElevenLabs connection is read when used.
+Open [127.0.0.1:3000](http://127.0.0.1:3000). On Windows, you can instead double-click **`Start FrenchPace.cmd`**: it prepares missing packages and SQLite, starts the app and opens the browser. Stop it with Ctrl+C or close its terminal. Configure API connections in settings or by copying `.env.example` to `.env.local`. Provider and model changes may need a server restart; the ElevenLabs connection is read when used.
 
 ## Your learning workspace
 
@@ -197,7 +197,7 @@ TCF Canada and TEF Canada practice is organised by track, skill and level, with 
 
 </details>
 
-FrenchPrep is **not affiliated with either exam administrator**. Scores and CEFR/NCLC estimates are formative practice feedback, not certified results or immigration eligibility assessments.
+FrenchPace is **not affiliated with either exam administrator**. Scores and CEFR/NCLC estimates are formative practice feedback, not certified results or immigration eligibility assessments.
 
 ## Connect the AI you use
 
@@ -205,10 +205,10 @@ FrenchPrep is **not affiliated with either exam administrator**. Scores and CEFR
 | :--- | :--- | :--- |
 | **Gemini CLI account** | Install the official CLI, sign in, then select it in settings. | Through the CLI's authenticated account. |
 | **Codex CLI account** (recommended) | Install the official CLI, run `codex login`, then select it in settings. Uses the Luna model by default. | Through your ChatGPT account. |
-| **Desktop MCP client** | Connect the local FrenchPrep stdio server to a compatible AI client. | The connected client supplies inference. |
+| **Desktop MCP client** | Connect the local FrenchPace stdio server to a compatible AI client. | The connected client supplies inference. |
 | **API provider** | Configure Gemini, Anthropic, OpenAI or OpenRouter credentials and a model. | The selected provider's API. |
 
-Accounts, API billing, quotas and model access are separate and depend on the provider. FrenchPrep does not automatically fall back to a paid provider. The generation queue exposes waiting, running, completed and failed jobs; feature-specific generation policies and validation apply to automated work.
+Accounts, API billing, quotas and model access are separate and depend on the provider. FrenchPace does not automatically fall back to a paid provider. The generation queue exposes waiting, running, completed and failed jobs; feature-specific generation policies and validation apply to automated work.
 
 The local CLI adapters send prompts through standard input without a shell, use temporary working directories, restrict tool execution and omit API keys from the child environment. Official CLIs manage their own login credentials. Set `GEMINI_CLI_PATH` or `CODEX_CLI_PATH` if automatic discovery fails, using an absolute official JavaScript entrypoint or native executable rather than a shell wrapper.
 
@@ -220,7 +220,7 @@ On Windows, run **`Connect Codex MCP.cmd`** once and restart the client. For ano
 npm run mcp
 ```
 
-The MCP host reads prompts, generates responses using its own model and saves validated results into the same local SQLite database as the app. Tools cover lesson analysis, writing generation/evaluation and grammar generation. Try: **“Use FrenchPrep to analyse my latest lesson and save the result.”** Refresh the study page after saving.
+The MCP host reads prompts, generates responses using its own model and saves validated results into the same local SQLite database as the app. Tools cover lesson analysis, writing generation/evaluation and grammar generation. Try: **“Use FrenchPace to analyse my latest lesson and save the result.”** Refresh the study page after saving.
 
 This is a local stdio connection. Web clients that require a remote MCP transport need a different integration; connecting MCP does not turn a subscription into a general inference API.
 
@@ -242,7 +242,7 @@ For audio without a transcript, paste the text or explicitly request Gemini tran
 
 ## Local data and API keys
 
-FrenchPrep is a **local, single-user application**. Keep it bound to the loopback address. Public multi-user hosting requires authentication, data ownership, request limits, background-job infrastructure and suitable storage.
+FrenchPace is a **local, single-user application**. Keep it bound to the loopback address. Public multi-user hosting requires authentication, data ownership, request limits, background-job infrastructure and suitable storage.
 
 | Data | Location | Included in Git? |
 | :--- | :--- | :--- |
@@ -276,18 +276,18 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) before contri
 
 [CHANGELOG.md](CHANGELOG.md) groups published updates by feature, with a linked detailed development history. GitHub releases carry the matching notes and version tags.
 
-FrenchPrep is **free and source-available**, under the [PolyForm Noncommercial License 1.0.0](LICENSE), © 2026 urbanvcode. You may use, study, change and share it for any noncommercial purpose: personal study, schools, libraries and charities. **Commercial use is not allowed**, including selling it, offering it as a paid service or using it inside a business. Because of that limit it is not "open source" in the official sense.
+FrenchPace is **free and source-available**, under the [PolyForm Noncommercial License 1.0.0](LICENSE), © 2026 urbanvcode. You may use, study, change and share it for any noncommercial purpose: personal study, schools, libraries and charities. **Commercial use is not allowed**, including selling it, offering it as a paid service or using it inside a business. Because of that limit it is not "open source" in the official sense.
 
-**Bring your own accounts.** FrenchPrep includes no AI accounts, API keys or credits. You connect your own: the recommended one is your ChatGPT account through the Codex command-line tool. ElevenLabs works only with your own personal API key, and each provider's terms and prices apply to you.
+**Bring your own accounts.** FrenchPace includes no AI accounts, API keys or credits. You connect your own: the recommended one is your ChatGPT account through the Codex command-line tool. ElevenLabs works only with your own personal API key, and each provider's terms and prices apply to you.
 
 **We don't own the parts made by others.** Voice and speech models, AI services, the Microsoft Edge voices, the French word data, fonts, packages, news articles and exam trademarks keep their own licences and terms. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists each one. Downloaded models and imported personal content are never redistributed in this repository.
 
 ## Name and logo
 
-The licence covers the code, not the name. **"FrenchPrep" and the F logo** identify the official project by urbanvcode.
+The licence covers the code, not the name. **"FrenchPace" and the F logo** identify the official project by urbanvcode.
 
-- You may say that your copy is **"based on FrenchPrep"** or **"a fork of FrenchPrep"**, with a link here.
-- A changed copy must **not** call itself FrenchPrep, use the F logo as its own icon, or suggest that it is official or made or endorsed by urbanvcode. Give it another name and icon.
+- You may say that your copy is **"based on FrenchPace"** or **"a fork of FrenchPace"**, with a link here.
+- A changed copy must **not** call itself FrenchPace, use the F logo as its own icon, or suggest that it is official or made or endorsed by urbanvcode. Give it another name and icon.
 - Only builds made by this repository's release workflow show **« officielle »** in the footer. Please don't change that mark to look official.
 - Unchanged copies shared for noncommercial use, with the licence and notices, may keep the name.
 
@@ -297,4 +297,4 @@ Questions about the name, the logo or commercial permission: open an issue title
 
 - **Help:** [SUPPORT.md](SUPPORT.md). In the app, **Aide** answers the common questions and **Profil → Report a problem** prepares a GitHub issue for you.
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
-- **Security:** [SECURITY.md](SECURITY.md). **Privacy:** [PRIVACY.md](PRIVACY.md).
+- **Security:** [SECURITY.md](SECURITY.md). **Privacy:** [PRIVACY.md](PRIVACY.md). **Terms of Service:** [TERMS.md](TERMS.md).

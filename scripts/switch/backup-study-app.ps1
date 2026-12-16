@@ -8,13 +8,13 @@
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\switch\backup-study-app.ps1 `
     -App <app folder> -Destination <backup folder>
 
-  Refuses to run if the app folder isn't a FrenchPrep checkout, the app looks like it is running,
+  Refuses to run if the app folder isn't a FrenchPace checkout, the app looks like it is running,
   SQLite has a journal or write-ahead file beside the database, the destination already exists or
   is inside the app folder or any git repository, or the disk lacks room. Exit code 0 only when
   every check passed; the last line then reads "BACKUP OK".
 #>
 param(
-  # The port the app answers on (Start FrenchPrep uses 3000).
+  # The port the app answers on (Start FrenchPace uses 3000).
   [int]$Port = 3000,
   [Parameter(Mandatory = $true)][string]$App,
   [Parameter(Mandatory = $true)][string]$Destination,
@@ -30,7 +30,7 @@ Assert-StudyApp $App
 Assert-AppStopped $App $Port
 $db = Join-Path $App "prisma\dev.db"
 foreach ($side in "-wal", "-journal", "-shm") {
-  if (Test-Path -LiteralPath ($db + $side)) { Stop-Switch "SQLite file $db$side exists: close the app (Stop FrenchPrep) and try again." }
+  if (Test-Path -LiteralPath ($db + $side)) { Stop-Switch "SQLite file $db$side exists: close the app (Stop FrenchPace) and try again." }
 }
 if (Test-Path -LiteralPath $Destination) { Stop-Switch "$Destination already exists. Name a new, dated folder." }
 if ($Destination.StartsWith($App + '\', [StringComparison]::OrdinalIgnoreCase)) { Stop-Switch "The destination is inside the app folder." }

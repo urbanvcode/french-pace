@@ -54,7 +54,7 @@ export async function saveFreeSources(sources: FreeSource[]) {
 async function fetchText(url: string, accept = "text/html, application/xml, text/xml, application/rss+xml") {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    headers: { "user-agent": "FrenchPrep/1.0 (personal language study)", accept },
+    headers: { "user-agent": "FrenchPace/1.0 (personal language study)", accept },
   });
   if (!response.ok || !response.body) throw new Error(`Source indisponible (${response.status}).`);
   const reader = response.body.getReader();

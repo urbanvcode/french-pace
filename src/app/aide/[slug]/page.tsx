@@ -19,7 +19,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const guide = guideBySlug(slug);
   return {
-    title: guide ? `${guide.name.fr} · Aide · FrenchPrep` : "Aide · FrenchPrep",
+    title: guide ? `${guide.name.fr} · Aide · FrenchPace` : "Aide · FrenchPace",
   };
 }
 

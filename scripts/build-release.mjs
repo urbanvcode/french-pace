@@ -6,7 +6,7 @@
  * workflow does exactly that). It never reads a learner's data: no data/, no dev.db, no .env files,
  * no generated audio, no build cache.
  *
- *   node scripts/build-release.mjs --out dist/FrenchPrep [--node runtime/node] [--python runtime/python]
+ *   node scripts/build-release.mjs --out dist/FrenchPace [--node runtime/node] [--python runtime/python]
  *
  * --node and --python are folders copied to runtime/node and runtime/python inside the package.
  */
@@ -19,7 +19,7 @@ const option = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const root = process.cwd();
-const out = path.resolve(option("out") || "dist/FrenchPrep");
+const out = path.resolve(option("out") || "dist/FrenchPace");
 const distDir = option("next-dist") || ".next";
 
 if (!fs.existsSync(path.join(root, distDir, "BUILD_ID")))
@@ -56,11 +56,12 @@ for (const file of [
   "README.md",
   "CHANGELOG.md",
   "PRIVACY.md",
+  "TERMS.md",
   "INSTALL.md",
   "SECURITY.md",
   "SUPPORT.md",
   // Aide's film and its poster (/api/help/film).
-  "docs/media/frenchprep-feature-tour.mp4",
+  "docs/media/frenchpace-feature-tour.mp4",
   "docs/media/tour-poster.png",
 ])
   copy(file);
@@ -79,8 +80,8 @@ for (const file of fs.readdirSync(path.join(root, "scripts")))
   if (file === "db-upgrade.mjs" || file.endsWith(".py")) copy(`scripts/${file}`);
 copy("node_modules", "node_modules", (rel) => !/^node_modules\/\.cache(\/|$)/.test(rel));
 
-for (const file of ["FrenchPrep.ps1", "FrenchPrep.vbs"]) copy(`packaging/windows/${file}`, file);
-fs.writeFileSync(path.join(out, "FrenchPrep.ico"), pngToIco(path.join(root, "public/brand/app-icon-light-192.png")));
+for (const file of ["FrenchPace.ps1", "FrenchPace.vbs"]) copy(`packaging/windows/${file}`, file);
+fs.writeFileSync(path.join(out, "FrenchPace.ico"), pngToIco(path.join(root, "public/brand/app-icon-light-192.png")));
 
 for (const [name, target] of [
   ["node", "runtime/node"],
@@ -105,7 +106,7 @@ const leaks = [];
 if (leaks.length) throw new Error(`Private files in the package:\n${leaks.join("\n")}`);
 
 const version = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
-console.log(`FrenchPrep ${version} packaged in ${out}`);
+console.log(`FrenchPace ${version} packaged in ${out}`);
 
 /** A Windows icon holding one PNG (Windows Vista and later read PNG icons). */
 function pngToIco(file) {

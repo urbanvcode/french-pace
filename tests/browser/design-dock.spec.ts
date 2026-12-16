@@ -233,10 +233,10 @@ for (const direction of directions) {
     test("a finished job gives a small notice and says so in the tab title", async ({ page }) => {
       await open(page, direction, "notice");
       await expect(page.locator("[data-notice]")).toContainText("est prêt");
-      await expect(page).toHaveTitle("✓ Prêt · FrenchPrep");
+      await expect(page).toHaveTitle("✓ Prêt · FrenchPace");
       await page.getByRole("button", { name: "Fermer la notification" }).click();
       await expect(page.locator("[data-notice]")).toHaveCount(0);
-      await expect(page).not.toHaveTitle("✓ Prêt · FrenchPrep");
+      await expect(page).not.toHaveTitle("✓ Prêt · FrenchPace");
     });
 
     test("the tutor entry uses the one chat icon, not the AI mark, and opens the mini window", async ({ page }) => {

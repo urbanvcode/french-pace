@@ -42,7 +42,7 @@ import "./flashcards/revision.css";
  */
 const BUILD_KIND =
   process.env.NEXT_PUBLIC_FRENCHPREP_OFFICIAL === "1"
-    ? { id: "official", label: "officielle", title: "Version officielle de FrenchPrep, publiée par urbanvcode sur GitHub." }
+    ? { id: "official", label: "officielle", title: "Version officielle de FrenchPace, publiée par urbanvcode sur GitHub." }
     : {
         id: "unofficial",
         label: "non officielle",
@@ -50,8 +50,8 @@ const BUILD_KIND =
       };
 
 export const metadata: Metadata = {
-  title: "FrenchPrep · Votre français avance",
-  applicationName: "FrenchPrep",
+  title: "FrenchPace · Votre français avance",
+  applicationName: "FrenchPace",
   // The brand files and the web manifest are in public/brand. The SVG tab icon follows the
   // browser's own light or dark setting; the PNGs are for browsers that don't take SVG icons
   // and for phone home screens.
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/brand/app-icon-light-180.png", sizes: "180x180" }],
   },
-  appleWebApp: { title: "FrenchPrep" },
+  appleWebApp: { title: "FrenchPace" },
   description:
     "Learn French with authentic media, thoughtful practice, and spaced repetition. A1–C2. TCF and TEF Canada.",
 };
@@ -125,6 +125,8 @@ export default function RootLayout({
               <Link href="/schedule" className={roles.meta}>Planifier</Link>
               <Link href="/progress" className={roles.meta}>Mes progrès</Link>
               <Link href="/settings" className={roles.meta}>Réglages</Link>
+              <Link href="/conditions" className={roles.meta}>Conditions d’utilisation</Link>
+              <Link href="/confidentialite" className={roles.meta}>Confidentialité</Link>
             </nav>
             <span
               className={`footer-version ${roles.meta} ${chrome.version}`}

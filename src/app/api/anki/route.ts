@@ -17,7 +17,7 @@ export async function GET() {
         c.english,
         c.contextSentence || "",
         c.notes || "",
-        `FrenchPrep TCF_Canada TEF_Canada CEFR_${c.cefrLevel}${c.partOfSpeech === "connecteur" ? " Connecteurs" : ""}`,
+        `FrenchPace TCF_Canada TEF_Canada CEFR_${c.cefrLevel}${c.partOfSpeech === "connecteur" ? " Connecteurs" : ""}`,
       ]
         .map(escape)
         .join(","),
@@ -26,7 +26,7 @@ export async function GET() {
   return new Response("\uFEFF" + csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="frenchprep-anki.csv"',
+      "Content-Disposition": 'attachment; filename="frenchpace-anki.csv"',
     },
   });
 }

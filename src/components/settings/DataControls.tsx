@@ -301,12 +301,12 @@ export default function DataControls() {
         if (value !== null) archive.preferences[key] = value;
       }
       const blob = new Blob([JSON.stringify(archive)], {
-        type: "application/vnd.frenchprep.backup+json",
+        type: "application/vnd.frenchpace.backup+json",
       });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `frenchprep-backup-${new Date().toISOString().slice(0, 10)}.frenchprep`;
+      link.download = `frenchpace-backup-${new Date().toISOString().slice(0, 10)}.frenchpace`;
       link.click();
       URL.revokeObjectURL(url);
       setMessage(
@@ -341,8 +341,8 @@ export default function DataControls() {
       )
         throw new Error(
           en
-            ? "Choose a supported FrenchPrep portable backup."
-            : "Choisissez une sauvegarde portable FrenchPrep prise en charge.",
+            ? "Choose a supported FrenchPace portable backup."
+            : "Choisissez une sauvegarde portable FrenchPace prise en charge.",
         );
       return parsed as ArchiveFile;
     } catch (error) {
@@ -502,7 +502,7 @@ export default function DataControls() {
         <SettingRow
           icon={<DownloadIcon size={iconSize.md} />}
           label={en ? "Download a backup" : "Télécharger une sauvegarde"}
-          meta={en ? "A .frenchprep file you can keep anywhere." : "Un fichier .frenchprep à garder où vous voulez."}
+          meta={en ? "A .frenchpace file you can keep anywhere." : "Un fichier .frenchpace à garder où vous voulez."}
           control={
             <ControlButton
               size="row"
@@ -520,14 +520,15 @@ export default function DataControls() {
           label={en ? "Restore a backup" : "Restaurer une sauvegarde"}
           meta={
             en
-              ? "FrenchPrep portable backups, versions 1 to 6. Older raw .db files are not supported."
-              : "Sauvegardes portables FrenchPrep, versions 1 à 6. Les anciens fichiers .db bruts ne sont pas pris en charge."
+              ? "FrenchPace portable backups, versions 1 to 6. Older raw .db files are not supported."
+              : "Sauvegardes portables FrenchPace, versions 1 à 6. Les anciens fichiers .db bruts ne sont pas pris en charge."
           }
           control={
             <FilePicker
               file={null}
               onFile={(file) => void askRestore(file)}
-              accept=".frenchprep,application/json"
+              // Backups made before the rename (.frenchprep) still restore.
+              accept=".frenchpace,.frenchprep,application/json"
               label={en ? "Restore backup" : "Restaurer une sauvegarde"}
               inputLabel={en ? "Backup file" : "Fichier de sauvegarde"}
               icon={<UploadIcon size={iconSize.md} />}
@@ -667,7 +668,7 @@ export default function DataControls() {
         role="alertdialog"
         size="small"
         icon={<DeleteIcon size={iconSize.lg} />}
-        title={en ? "Reset FrenchPrep completely?" : "Tout réinitialiser ?"}
+        title={en ? "Reset FrenchPace completely?" : "Tout réinitialiser ?"}
         description={
           en
             ? "All learning data, history, plans, uploaded audio and local preferences will be removed. AI credentials are kept."

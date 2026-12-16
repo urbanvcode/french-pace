@@ -69,7 +69,7 @@ for (const theme of ["light", "dark"]) {
     await expect(footer.locator(".footer-version")).toHaveText(`Version ${appPackage.version.replace("+", ".")} · non officielle`);
     // A test build is not the release workflow, so it never claims to be official.
     await expect(footer.locator(".footer-version")).toHaveAttribute("data-build", "unofficial");
-    for (const [name, href] of [["Planifier", "/schedule"], ["Mes progrès", "/progress"], ["Réglages", "/settings"]])
+    for (const [name, href] of [["Planifier", "/schedule"], ["Mes progrès", "/progress"], ["Réglages", "/settings"], ["Conditions d’utilisation", "/conditions"], ["Confidentialité", "/confidentialite"]])
       await expect(footer.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
     await expectConformance(page, ["[data-footer]"], [
       { name: "footer" },

@@ -22,7 +22,7 @@ async function fetchWikipedia(url: string) {
     try {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(15000),
-        headers: { "User-Agent": "FrenchPrep/1.0 (language learning)" },
+        headers: { "User-Agent": "FrenchPace/1.0 (language learning)" },
       });
       if (response.status < 500 || attempt >= 3) return response;
     } catch (error) {

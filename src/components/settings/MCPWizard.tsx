@@ -16,7 +16,7 @@ import { useSettingsLanguage } from "./useSettingsLanguage";
 
 type Connection = { id: string; name: string; detected: boolean; connected: boolean; file: string };
 
-/** Réglages, IA: connect FrenchPrep's MCP server to the assistants found on this computer. */
+/** Réglages, IA: connect FrenchPace's MCP server to the assistants found on this computer. */
 export default function MCPWizard() {
   const en = useSettingsLanguage() === "en";
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -50,7 +50,7 @@ export default function MCPWizard() {
       } else
         setMessage(en ? "The connection settings could not be saved." : "Les paramètres de connexion n’ont pas pu être enregistrés.");
     } catch {
-      setMessage(en ? "FrenchPrep could not be reached." : "FrenchPrep est inaccessible.");
+      setMessage(en ? "FrenchPace could not be reached." : "FrenchPace est inaccessible.");
     } finally {
       setBusy(false);
     }
@@ -68,7 +68,7 @@ export default function MCPWizard() {
   return (
     <SettingsPanel
       icon={<LinkIcon size={iconSize.md} />}
-      title={en ? "Connect FrenchPrep to your assistants" : "Connecter FrenchPrep à vos assistants"}
+      title={en ? "Connect FrenchPace to your assistants" : "Connecter FrenchPace à vos assistants"}
       meta={
         en
           ? "Model Context Protocol, with no API key."
@@ -85,7 +85,7 @@ export default function MCPWizard() {
           <SettingRow
             key={item.id}
             label={item.name}
-            meta={en ? "FrenchPrep connected" : "FrenchPrep connecté"}
+            meta={en ? "FrenchPace connected" : "FrenchPace connecté"}
             control={
               <>
                 <Badge>{en ? "Connected" : "Connecté"}</Badge>
@@ -120,7 +120,7 @@ export default function MCPWizard() {
       )}
       <SettingRow
         label={en ? "Connect the chosen clients" : "Connecter les clients choisis"}
-        meta={message || (en ? "Each one gets FrenchPrep in its local configuration." : "Chacun reçoit FrenchPrep dans sa configuration locale.")}
+        meta={message || (en ? "Each one gets FrenchPace in its local configuration." : "Chacun reçoit FrenchPace dans sa configuration locale.")}
         control={
           <ControlButton
             size="row"

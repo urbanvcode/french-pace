@@ -82,8 +82,9 @@
   background: var(--chrome-fill);
   box-shadow: none;
 }
-/* The footer (12.18): the wordmark and tagline, a few quiet links, the version as meta. No exam
- * notice: the exam pages keep their own. Clear of the bottom row through the page's own padding. */
+/* The footer (12.18): the wordmark and tagline, a few quiet links (with the terms and privacy), the
+ * version as meta. No exam notice: the exam pages keep their own. Clear of the bottom row through
+ * the page's own padding. */
 .footer.footer {
   position: relative;
   display: flex;

@@ -2,7 +2,7 @@
 import TutorPage from "@/components/tutor/TutorPage";
 
 export const metadata = {
-  title: "Tuteur IA · FrenchPrep",
+  title: "Tuteur IA · FrenchPace",
   description: "Votre tuteur pour la conversation, la correction et la préparation aux examens de français.",
 };
 

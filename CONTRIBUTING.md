@@ -1,6 +1,6 @@
-# Contributing to FrenchPrep
+# Contributing to FrenchPace
 
-Thank you for helping. FrenchPrep is a free, noncommercial project maintained by urbanvcode in spare time, so small, focused changes are easiest to review.
+Thank you for helping. FrenchPace is a free, noncommercial project maintained by urbanvcode in spare time, so small, focused changes are easiest to review.
 
 ## Ways to help
 
@@ -11,7 +11,7 @@ Thank you for helping. FrenchPrep is a free, noncommercial project maintained by
 
 ## Your contribution and the licence
 
-FrenchPrep is published under the [PolyForm Noncommercial License 1.0.0](LICENSE). By sending a pull request, patch or other contribution, you agree that:
+FrenchPace is published under the [PolyForm Noncommercial License 1.0.0](LICENSE). By sending a pull request, patch or other contribution, you agree that:
 
 1. it is your own work, or you have the right to submit it, and it contains no code, text, audio or images under terms incompatible with this project;
 2. it is licensed to everyone under the same licence as the project; and

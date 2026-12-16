@@ -7,8 +7,8 @@ accepts a package once its release is public, so they are submitted after each p
    Setup file's line in that release's `SHA256SUMS.txt`.
 2. Check them with `winget validate --manifest packaging/winget`.
 3. Submit with [`wingetcreate submit`](https://github.com/microsoft/winget-create), or as a pull request
-   to `manifests/u/urbanvcode/FrenchPrep/<version>/` in winget-pkgs.
+   to `manifests/u/urbanvcode/FrenchPace/<version>/` in winget-pkgs.
 
-Once accepted, anyone can install with `winget install urbanvcode.FrenchPrep` and update with
-`winget upgrade urbanvcode.FrenchPrep`. The installer is unsigned; winget still accepts it, and
+Once accepted, anyone can install with `winget install urbanvcode.FrenchPace` and update with
+`winget upgrade urbanvcode.FrenchPace`. The installer is unsigned; winget still accepts it, and
 Windows may show the same SmartScreen notice as a direct download.

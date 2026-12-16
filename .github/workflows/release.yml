@@ -97,14 +97,14 @@ jobs:
           & runtime-src/python/python.exe -c "import edge_tts, sys; print('edge-tts', edge_tts.__version__ if hasattr(edge_tts, '__version__') else 'ok', sys.version)"
 
       - name: Package
-        run: node scripts/build-release.mjs --out dist/FrenchPrep --node runtime-src/node --python runtime-src/python
+        run: node scripts/build-release.mjs --out dist/FrenchPace --node runtime-src/node --python runtime-src/python
 
       - name: Smoke test the packaged app
         run: |
           $data = Join-Path $env:RUNNER_TEMP "frenchprep-data"
           $env:FRENCHPREP_DATA_DIR = $data
           $env:NODE_ENV = "production"
-          Set-Location dist/FrenchPrep
+          Set-Location dist/FrenchPace
           & runtime/node/node.exe scripts/db-upgrade.mjs
           if ($LASTEXITCODE -ne 0) { throw "Database setup failed in the package" }
           $server = Start-Process runtime/node/node.exe -ArgumentList "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3123" -PassThru -NoNewWindow
@@ -123,11 +123,11 @@ jobs:
         run: |
           $v = "${{ steps.version.outputs.version }}"
           New-Item -ItemType Directory dist/portable | Out-Null
-          Copy-Item -Recurse dist/FrenchPrep dist/portable/FrenchPrep
-          Set-Content dist/portable/FrenchPrep/portable.flag "Data is kept in the data folder beside this file."
-          Set-Content dist/portable/FrenchPrep/"Start FrenchPrep.cmd" "@echo off`r`nstart """" wscript.exe ""%~dp0FrenchPrep.vbs"""
-          Copy-Item packaging/windows/before-install.txt dist/portable/FrenchPrep/README-FIRST.txt
-          7z a -tzip -mx=7 "dist/FrenchPrep-Portable-$v.zip" ./dist/portable/FrenchPrep | Out-Null
+          Copy-Item -Recurse dist/FrenchPace dist/portable/FrenchPace
+          Set-Content dist/portable/FrenchPace/portable.flag "Data is kept in the data folder beside this file."
+          Set-Content dist/portable/FrenchPace/"Start FrenchPace.cmd" "@echo off`r`nstart """" wscript.exe ""%~dp0FrenchPace.vbs"""
+          Copy-Item packaging/windows/before-install.txt dist/portable/FrenchPace/README-FIRST.txt
+          7z a -tzip -mx=7 "dist/FrenchPace-Portable-$v.zip" ./dist/portable/FrenchPace | Out-Null
 
       - name: Installer
         run: |
@@ -136,20 +136,20 @@ jobs:
             $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
             if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y | Out-Null }
           } else { $iscc = "iscc" }
-          & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\dist\FrenchPrep" "/DOutputDir=$PWD\dist" packaging/windows/frenchprep.iss
+          & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\dist\FrenchPace" "/DOutputDir=$PWD\dist" packaging/windows/frenchpace.iss
           if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
 
       - name: Checksums
         run: |
           Set-Location dist
-          Get-ChildItem -File FrenchPrep-* | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
+          Get-ChildItem -File FrenchPace-* | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content SHA256SUMS.txt
           Get-Content SHA256SUMS.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: FrenchPrep-${{ steps.version.outputs.version }}-windows
+          name: FrenchPace-${{ steps.version.outputs.version }}-windows
           path: |
-            dist/FrenchPrep-*
+            dist/FrenchPace-*
             dist/SHA256SUMS.txt
 
       - name: Draft release
@@ -159,5 +159,5 @@ jobs:
         run: |
           $v = "${{ steps.version.outputs.version }}"
           node scripts/release-notes.mjs $v > notes.md
-          gh release create $env:GITHUB_REF_NAME --draft --title "FrenchPrep $v" --notes-file notes.md `
-            dist/FrenchPrep-Setup-$v.exe dist/FrenchPrep-Portable-$v.zip dist/SHA256SUMS.txt
+          gh release create $env:GITHUB_REF_NAME --draft --title "FrenchPace $v" --notes-file notes.md `
+            dist/FrenchPace-Setup-$v.exe dist/FrenchPace-Portable-$v.zip dist/SHA256SUMS.txt

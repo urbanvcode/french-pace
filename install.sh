@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-# FrenchPrep one-line install and update for macOS and Linux:
-#   curl -fsSL https://raw.githubusercontent.com/urbanvcode/french-prep-backup/main/install.sh | bash
-# Needs git and Node.js 20 or newer. Installs the latest release into ~/.local/share/frenchprep,
-# keeps your data in ~/.local/share/frenchprep/data, and adds a "frenchprep" command.
+# FrenchPace one-line install and update for macOS and Linux:
+#   curl -fsSL https://raw.githubusercontent.com/urbanvcode/french-pace/main/install.sh | bash
+# Needs git and Node.js 20 or newer. Installs the latest release into ~/.local/share/frenchpace,
+# keeps your data in ~/.local/share/frenchpace/data, and adds a "frenchpace" command.
 # Run it again to update; your data is kept.
 set -euo pipefail
 
-REPO="https://github.com/urbanvcode/french-prep-backup.git"
-HOME_DIR="${FRENCHPREP_HOME:-$HOME/.local/share/frenchprep}"
+REPO="https://github.com/urbanvcode/french-pace.git"
+HOME_DIR="${FRENCHPREP_HOME:-$HOME/.local/share/frenchpace}"
 APP="$HOME_DIR/app"
 DATA="$HOME_DIR/data"
 BIN="$HOME/.local/bin"
@@ -19,13 +19,13 @@ fail() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 command -v git >/dev/null || fail "Please install git first."
 command -v node >/dev/null || fail "Please install Node.js 20 or newer first (https://nodejs.org)."
 major=$(node -p 'process.versions.node.split(".")[0]')
-[ "$major" -ge 20 ] || fail "Node.js $major is too old: FrenchPrep needs 20 or newer."
+[ "$major" -ge 20 ] || fail "Node.js $major is too old: FrenchPace needs 20 or newer."
 
 if [ -d "$APP/.git" ]; then
-  say "Updating FrenchPrep..."
+  say "Updating FrenchPace..."
   git -C "$APP" fetch --tags --quiet
 else
-  say "Downloading FrenchPrep..."
+  say "Downloading FrenchPace..."
   mkdir -p "$HOME_DIR"
   git clone --quiet "$REPO" "$APP"
 fi
@@ -49,9 +49,9 @@ else
 fi
 
 mkdir -p "$BIN"
-cat > "$BIN/frenchprep" <<EOF
+cat > "$BIN/frenchpace" <<EOF
 #!/usr/bin/env bash
-# Starts FrenchPrep on this computer only and opens it in your browser. Ctrl+C stops it.
+# Starts FrenchPace on this computer only and opens it in your browser. Ctrl+C stops it.
 export FRENCHPREP_DATA_DIR="$DATA" NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 cd "$APP"
 node scripts/db-upgrade.mjs || exit 1
@@ -59,7 +59,7 @@ port=3000
 (sleep 4; (command -v open >/dev/null && open "http://127.0.0.1:\$port") || xdg-open "http://127.0.0.1:\$port" >/dev/null 2>&1) &
 exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "\$port"
 EOF
-chmod +x "$BIN/frenchprep"
+chmod +x "$BIN/frenchpace"
 
-say "FrenchPrep is installed. Start it with:  frenchprep"
-case ":$PATH:" in *":$BIN:"*) ;; *) say "(Add $BIN to your PATH, or run $BIN/frenchprep)";; esac
+say "FrenchPace is installed. Start it with:  frenchpace"
+case ":$PATH:" in *":$BIN:"*) ;; *) say "(Add $BIN to your PATH, or run $BIN/frenchpace)";; esac

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
- * Version numbers as FrenchPrep writes them: 2.0.10 for a release, 2.0.10+3 while in development
+ * Version numbers as FrenchPace writes them: 2.0.10 for a release, 2.0.10+3 while in development
  * (the footer shows 2.0.10.3). Release tags on GitHub are v2.0.10.
  */
 export function versionParts(version: string): number[] {

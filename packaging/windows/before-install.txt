@@ -1,7 +1,7 @@
-Before you install FrenchPrep
+Before you install FrenchPace
 =============================
 
-FrenchPrep is free, and made by one person. Its installer is not signed with a paid
+FrenchPace is free, and made by one person. Its installer is not signed with a paid
 code-signing certificate, so Windows may show a blue "Windows protected your PC" screen.
 
 That is expected. To continue: click "More info", then "Run anyway".
@@ -9,22 +9,25 @@ That is expected. To continue: click "More info", then "Run anyway".
 You can check that your download is the real one: each release on GitHub lists a SHA-256
 checksum for every file. In PowerShell:
 
-    Get-FileHash .\FrenchPrep-Setup-<version>.exe
+    Get-FileHash .\FrenchPace-Setup-<version>.exe
 
 and compare the result with the checksum on the release page.
 
 What the installer does
-- Installs FrenchPrep for your Windows account only. It does not need administrator rights.
-- Adds FrenchPrep to the Start menu (and the desktop, if you tick it).
-- Keeps your data apart from the program, in %LOCALAPPDATA%\FrenchPrep, so updates and
+- Installs FrenchPace for your Windows account only. It does not need administrator rights.
+- Adds FrenchPace to the Start menu (and the desktop, if you tick it).
+- Keeps your data apart from the program, in %LOCALAPPDATA%\FrenchPace, so updates and
   uninstalling never delete your words, lessons or progress.
-- Sends nothing anywhere. FrenchPrep runs on your computer at http://127.0.0.1 and only
+- Sends nothing anywhere. FrenchPace runs on your computer at http://127.0.0.1 and only
   contacts the services you connect yourself (your AI, your voices), plus GitHub once a day
   to see whether a new version exists (you can turn this off in Aide).
 
 You will need your own AI account to create activities. The simplest: your ChatGPT account
-through the Codex tool, on the Luna model. FrenchPrep provides no accounts and no credits.
+through the Codex tool, on the Luna model. FrenchPace provides no accounts and no credits.
 
 Licence: PolyForm Noncommercial 1.0.0. Free for any noncommercial use; commercial use is not
 allowed. Voices, AI models and data made by others keep their own licences
 (THIRD-PARTY-NOTICES.md).
+
+By installing, you accept the Terms of Service (TERMS.md). What stays on your computer and
+what leaves it: the Privacy Policy (PRIVACY.md). Both are also in the app's footer.

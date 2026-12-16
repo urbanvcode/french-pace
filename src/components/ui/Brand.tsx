@@ -10,7 +10,7 @@ import {
 import s from "./Brand.module.css";
 
 /**
- * The one place the FrenchPrep logo appears. The artwork is in public/brand (docs/brand holds the
+ * The one place the FrenchPace logo appears. The artwork is in public/brand (docs/brand holds the
  * other languages for later) and keeps its own colours; this component only chooses which file to
  * show and how big. Light or dark follows the app's own theme (`html[data-theme]`), not the device's.
  *
@@ -52,7 +52,7 @@ export default function Brand({
    * waits and plays when the logo first shows instead of running unseen.
    */
   active?: boolean;
-  /** Accessible name. Defaults to FrenchPrep; the loader is decorative unless it has one. */
+  /** Accessible name. Defaults to FrenchPace; the loader is decorative unless it has one. */
   label?: string;
   className?: string;
 }) {
@@ -111,7 +111,7 @@ export default function Brand({
       data-tone={tone === "auto" ? undefined : tone}
       data-state={revealing ? state : undefined}
       role={variant === "loader" ? (label ? "status" : undefined) : "img"}
-      aria-label={named ? (label ?? "FrenchPrep") : undefined}
+      aria-label={named ? (label ?? "FrenchPace") : undefined}
       aria-hidden={named ? undefined : true}
     >
       <span className={`${s.layer} ${s[variant]}`} />

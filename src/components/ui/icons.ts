@@ -757,6 +757,9 @@ export const HelpIcon = CircleHelp;
 export const JokerIcon = ShieldCheck;
 /** A Bouclier, the streak's day protector (8 Dec 2026: jokers were renamed). */
 export const ShieldIcon = ShieldCheck;
+/** Conditions d'utilisation and Confidentialité. */
+export const TermsIcon = ScrollText;
+export const PrivacyIcon = ShieldCheck;
 /* The Défi du jour as a game (8 Dec 2026): lives, the boss question, points and its round kinds. */
 export { Crown as BossIcon, Award as ScoreIcon } from "lucide-react";
 export const QuickRoundIcon = Zap;

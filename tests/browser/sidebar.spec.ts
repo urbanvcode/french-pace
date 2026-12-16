@@ -97,7 +97,7 @@ test.describe("the compact menu", () => {
       expect(last.y + last.height).toBeLessThanOrEqual(row.y);
     });
 
-  test("its mark isn't the tutor's: FrenchPrep's letter and flag, from the brand's files", async ({ page }) => {
+  test("its mark isn't the tutor's: FrenchPace's letter and flag, from the brand's files", async ({ page }) => {
     await page.setViewportSize(desk);
     await prepare(page, { compact: true });
     await page.goto("/grammar");

@@ -6,7 +6,7 @@ import { appPath } from "@/lib/runtime-paths";
 
 /** The 2.0 film for Aide: the same file as the README's, served in pieces so it starts at once. */
 const FILES = {
-  film: { path: ["docs", "media", "frenchprep-feature-tour.mp4"], type: "video/mp4" },
+  film: { path: ["docs", "media", "frenchpace-feature-tour.mp4"], type: "video/mp4" },
   poster: { path: ["docs", "media", "tour-poster.png"], type: "image/png" },
 } as const;
 const PIECE = 4 * 1024 * 1024;
@@ -14,17 +14,21 @@ const PIECE = 4 * 1024 * 1024;
 export async function GET(request: Request) {
   const which = new URL(request.url).searchParams.get("poster") === null ? FILES.film : FILES.poster;
   const file = appPath(...which.path);
-  let size: number;
+  let size: number, mtimeMs: number;
   try {
-    ({ size } = await stat(file));
+    ({ size, mtimeMs } = await stat(file));
   } catch {
     return new Response(null, { status: 404 });
   }
+  // The browser asks each time whether the file changed, so a new film after an update shows at once.
+  const etag = `"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
   const headers: Record<string, string> = {
     "Content-Type": which.type,
     "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=86400",
+    "Cache-Control": "private, no-cache",
+    ETag: etag,
   };
+  if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
   const range = request.headers.get("range");
   let start = 0,
     end = size - 1;

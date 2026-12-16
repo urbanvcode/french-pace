@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-# FrenchPrep launcher for an installed or portable copy (Windows).
+# FrenchPace launcher for an installed or portable copy (Windows).
 # Starts the local server on this computer only, opens the browser, and keeps a tray icon to
 # reopen or quit. Data lives apart from the program, so updates never touch it.
-#   Installed: %LOCALAPPDATA%\FrenchPrep
+#   Installed: %LOCALAPPDATA%\FrenchPace
 #   Portable:  the "data" folder beside this file (when portable.flag exists)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
@@ -10,7 +10,7 @@ Add-Type -AssemblyName System.Drawing
 
 $app = $PSScriptRoot
 $portable = Test-Path -LiteralPath (Join-Path $app "portable.flag")
-$data = if ($portable) { Join-Path $app "data" } else { Join-Path $env:LOCALAPPDATA "FrenchPrep" }
+$data = if ($portable) { Join-Path $app "data" } else { Join-Path $env:LOCALAPPDATA "FrenchPace" }
 New-Item -ItemType Directory -Force -Path (Join-Path $data "logs") | Out-Null
 $stateFile = Join-Path $data "server.json"
 $log = Join-Path $data "logs\server.log"
@@ -18,10 +18,10 @@ $log = Join-Path $data "logs\server.log"
 function Show-Problem([string]$text) {
   [System.Windows.Forms.MessageBox]::Show(
     "$text`n`nDetails are in:`n$log",
-    "FrenchPrep", "OK", "Warning") | Out-Null
+    "FrenchPace", "OK", "Warning") | Out-Null
 }
 
-function Test-FrenchPrep([int]$port) {
+function Test-FrenchPace([int]$port) {
   try {
     $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$port/api/app/update" -TimeoutSec 3
     return $r.StatusCode -eq 200
@@ -32,7 +32,7 @@ function Test-FrenchPrep([int]$port) {
 if (Test-Path -LiteralPath $stateFile) {
   try {
     $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
-    if (Test-FrenchPrep $state.port) {
+    if (Test-FrenchPace $state.port) {
       Start-Process "http://127.0.0.1:$($state.port)"
       exit 0
     }
@@ -52,7 +52,7 @@ $python = Join-Path $app "runtime\python\python.exe"
 if ((Test-Path -LiteralPath $python) -and -not $env:TTS_PYTHON_PATH) { $env:TTS_PYTHON_PATH = $python }
 $node = Join-Path $app "runtime\node\node.exe"
 if (-not (Test-Path -LiteralPath $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
-if (-not $node) { Show-Problem "The Node.js runtime is missing from this copy. Please reinstall FrenchPrep."; exit 1 }
+if (-not $node) { Show-Problem "The Node.js runtime is missing from this copy. Please reinstall FrenchPace."; exit 1 }
 $env:PATH = "$(Split-Path $node);$env:PATH"
 Set-Location -LiteralPath $app
 
@@ -63,7 +63,7 @@ $upgrade = Start-Process -FilePath $node -WorkingDirectory $app -WindowStyle Hid
   -RedirectStandardOutput "$log.upgrade" -RedirectStandardError "$log.upgrade.err"
 Get-Content -LiteralPath "$log.upgrade", "$log.upgrade.err" -ErrorAction SilentlyContinue | Out-File -LiteralPath $log -Append -Encoding utf8
 if ($upgrade.ExitCode -ne 0) {
-  Show-Problem "FrenchPrep could not prepare its database. Your data was left exactly as it was."
+  Show-Problem "FrenchPace could not prepare its database. Your data was left exactly as it was."
   exit 1
 }
 
@@ -74,30 +74,30 @@ $server = Start-Process -FilePath $node -WorkingDirectory $app -WindowStyle Hidd
 
 $ready = $false
 for ($i = 0; $i -lt 90 -and -not $server.HasExited; $i++) {
-  if (Test-FrenchPrep $port) { $ready = $true; break }
+  if (Test-FrenchPace $port) { $ready = $true; break }
   Start-Sleep -Milliseconds 700
 }
 if (-not $ready) {
   if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
   Get-Content -LiteralPath "$log.err" -ErrorAction SilentlyContinue | Out-File -LiteralPath $log -Append -Encoding utf8
   Remove-Item -LiteralPath $stateFile -ErrorAction SilentlyContinue
-  Show-Problem "FrenchPrep did not start."
+  Show-Problem "FrenchPace did not start."
   exit 1
 }
 $url = "http://127.0.0.1:$port"
 Start-Process $url
 
 # Tray icon: open, data folder, quit.
-$icon = Join-Path $app "FrenchPrep.ico"
+$icon = Join-Path $app "FrenchPace.ico"
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Icon = if (Test-Path -LiteralPath $icon) { New-Object System.Drawing.Icon $icon } else { [System.Drawing.SystemIcons]::Application }
-$tray.Text = "FrenchPrep"
+$tray.Text = "FrenchPace"
 $tray.Visible = $true
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$menu.Items.Add("Open FrenchPrep", $null, { Start-Process $url }) | Out-Null
+$menu.Items.Add("Open FrenchPace", $null, { Start-Process $url }) | Out-Null
 $menu.Items.Add("Open data folder", $null, { Start-Process explorer.exe $data }) | Out-Null
 $menu.Items.Add("-") | Out-Null
-$menu.Items.Add("Quit FrenchPrep", $null, { [System.Windows.Forms.Application]::Exit() }) | Out-Null
+$menu.Items.Add("Quit FrenchPace", $null, { [System.Windows.Forms.Application]::Exit() }) | Out-Null
 $tray.ContextMenuStrip = $menu
 $tray.add_MouseClick({ if ($_.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Start-Process $url } })
 

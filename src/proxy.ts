@@ -4,7 +4,7 @@ export function proxy(request: NextRequest) {
   const host = request.headers.get("host")?.split(":")[0];
   if (!["localhost", "127.0.0.1", "[::1]"].includes(host || ""))
     return NextResponse.json(
-      { error: "FrenchPrep is a local, single-user application." },
+      { error: "FrenchPace is a local, single-user application." },
       { status: 403 },
     );
   // Another website open in the same browser must not reach this API, not even

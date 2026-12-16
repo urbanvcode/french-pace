@@ -1,11 +1,11 @@
 name: Bug / Problème
-description: Something in FrenchPrep doesn't work. Tip: Profil → « Signaler un problème » fills this in for you.
+description: Something in FrenchPace doesn't work. Tip: Profil → « Signaler un problème » fills this in for you.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        The quickest way: in FrenchPrep open **Profil → Signaler un problème** (or the button on an error page or a failed job). It adds the version and recent errors for you, with keys and personal text removed.
+        The quickest way: in FrenchPace open **Profil → Signaler un problème** (or the button on an error page or a failed job). It adds the version and recent errors for you, with keys and personal text removed.
         **Never paste API keys, passwords or your own learning texts here.**
   - type: textarea
     id: what

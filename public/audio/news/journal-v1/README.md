@@ -1,4 +1,4 @@
-Original FrenchPrep journal sound identity, composed procedurally for this app.
+Original FrenchPace journal sound identity, composed procedurally for this app.
 
 The four bundled recordings share a soft keyboard and warm sustained harmony:
 an opening signature, a 24-second looping bed, a short subject transition and

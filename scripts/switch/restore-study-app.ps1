@@ -10,13 +10,13 @@
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\switch\restore-study-app.ps1 `
     -App <app folder> -Backup <backup folder>
 
-  Refuses if the app folder isn't a FrenchPrep checkout, the app looks like it is running, SQLite
+  Refuses if the app folder isn't a FrenchPace checkout, the app looks like it is running, SQLite
   has a write-ahead or journal file beside the database, the backup folder has no valid manifest,
   its database no longer matches the checksum taken at backup time, or the backup was taken from a
   different folder (unless -AllowOtherApp, for rehearsals). The last line reads "RESTORE OK".
 #>
 param(
-  # The port the app answers on (Start FrenchPrep uses 3000).
+  # The port the app answers on (Start FrenchPace uses 3000).
   [int]$Port = 3000,
   [Parameter(Mandatory = $true)][string]$App,
   [Parameter(Mandatory = $true)][string]$Backup,
@@ -42,7 +42,7 @@ $saved = Join-Path $Backup "db\backup.db"
 if ((Get-FileHash -LiteralPath $saved -Algorithm SHA256).Hash -ne $manifest.databaseSha256) { Stop-Switch "$saved no longer matches the checksum taken at backup time." }
 $db = Join-Path $App "prisma\dev.db"
 foreach ($side in "-wal", "-journal", "-shm") {
-  if (Test-Path -LiteralPath ($db + $side)) { Stop-Switch "SQLite file $db$side exists: close the app (Stop FrenchPrep) and try again." }
+  if (Test-Path -LiteralPath ($db + $side)) { Stop-Switch "SQLite file $db$side exists: close the app (Stop FrenchPace) and try again." }
 }
 $tools = Join-Path $PSScriptRoot "switch-tools.py"
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"

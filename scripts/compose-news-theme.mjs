@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-// Original FrenchPrep journal signature. No recordings, samples or external generation.
+// Original FrenchPace journal signature. No recordings, samples or external generation.
 // Re-run with `node scripts/compose-news-theme.mjs` to reproduce the bundled WAV files.
 import fs from "node:fs";
 import path from "node:path";

@@ -304,7 +304,7 @@ function Backup({ lang }: SceneProps) {
       </Card>
       <span className={`${w.file} ${k.slide}`} style={at(2.2, { dx: "calc(-1 * var(--space-7))" })}>
         <DataIcon size={iconSize.md} />
-        frenchprep-2026-12-16.frenchprep
+        frenchpace-2026-12-16.frenchpace
       </span>
       <span className={k.col}>
         {[

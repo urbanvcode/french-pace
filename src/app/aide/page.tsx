@@ -3,7 +3,7 @@ import HelpCenter from "@/components/help/HelpCenter";
 import PageWash from "@/components/ui/PageWash";
 import appPackage from "../../../package.json";
 
-export const metadata = { title: "Aide · FrenchPrep" };
+export const metadata = { title: "Aide · FrenchPace" };
 
 /** Aide: help in French or English, the tour to replay, the licence and updates. */
 export default function AidePage() {

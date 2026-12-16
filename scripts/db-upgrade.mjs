@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 // Brings the learner database up to this version's schema without losing anything.
-//   node scripts/db-upgrade.mjs            upgrade (run while FrenchPrep is stopped)
+//   node scripts/db-upgrade.mjs            upgrade (run while FrenchPace is stopped)
 //   node scripts/db-upgrade.mjs --check    report what would happen, change nothing
 //
 // Steps: a consistent snapshot first (SQLite VACUUM INTO), then the migrations in prisma/migrations.

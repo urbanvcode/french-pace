@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-// Original animations for FrenchPrep's other moments, in the same glass family as Fusion. Loops are
+// Original animations for FrenchPace's other moments, in the same glass family as Fusion. Loops are
 // seamless. One-shots (right answer, results, ready) finish well before frame 60, which holds as
 // their still for reduced motion. Run: node scripts/animations/build-moments.mjs
 import fs from 'node:fs';

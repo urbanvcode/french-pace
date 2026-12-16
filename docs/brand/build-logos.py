@@ -1,4 +1,4 @@
-"""Builds the FrenchPrep logo family as clean SVG files, one folder per language.
+"""Builds the FrenchPace logo family as clean SVG files, one folder per language.
 
 Run:  python build-logos.py
 Output: final/<language>/*.svg and final-preview.html
@@ -16,6 +16,7 @@ from fontTools.ttLib import TTFont
 
 HERE = Path(__file__).parent
 FONT = Path(r"C:\Windows\Fonts\Inter-SemiBold.ttf")
+SUFFIX = "Pace"  # the family name: FrenchPace, GermanPace, EnglishPace…
 TRACKING = -0.05  # em; tight, confident spacing
 INK, PAPER, DARK, SOFT = "#14161C", "#FBFAF7", "#111318", "#F5F5F2"
 
@@ -242,7 +243,10 @@ STOP_GAP = 6.0
 
 
 def logo_parts(lettering, lang, mode, uid):
-    d, width, top, bottom = lettering.word(lang["name"] + "Prep")
+    d, width, top, bottom = lettering.word(lang["name"] + SUFFIX)
+    # The frame always leaves room for a descender (the depth of « p »), so every word, with a
+    # descender or not, shows its letters at the same size for the same logo height.
+    bottom = max(bottom, lettering.word("p")[3])
     text = INK if mode == "light" else SOFT
     sx = width + STOP_GAP - 12 * STOP_K
     sy = -60 * STOP_K
@@ -267,13 +271,13 @@ def initial_svg(lettering, lang, mode, uid):
     y0 = top - (side + top) / 2
     stop = f'<g transform="translate({sx:.2f} {sy:.2f}) scale({STOP_K:.4f})">{speaking_stop(lang, mode, uid)}</g>'
     view = f"{x0:.2f} {y0:.2f} {side:.2f} {side:.2f}"
-    return wrap(view, f"{lang['name']}Prep", f'<path fill="{text}" d="{first["d"]}"/>{stop}')
+    return wrap(view, f"{lang['name']}{SUFFIX}", f'<path fill="{text}" d="{first["d"]}"/>{stop}')
 
 
 def logo_svg(lettering, lang, mode, uid):
     p = logo_parts(lettering, lang, mode, uid)
     view = f"0 {p['top']:.2f} {p['right']:.2f} {p['bottom'] - p['top']:.2f}"
-    title = f"{lang['name']}Prep"
+    title = f"{lang['name']}{SUFFIX}"
     return wrap(view, title, f'<path fill="{p["text"]}" d="{p["d"]}"/>{p["stop"]}')
 
 
@@ -295,7 +299,7 @@ RISE = "animation-timing-function:cubic-bezier(.1,.5,.5,1)"
 
 def reveal_svg(lettering, lang, mode, uid, loop=False):
     p = logo_parts(lettering, lang, mode, uid)
-    ls = lettering.letters(lang["name"] + "Prep")
+    ls = lettering.letters(lang["name"] + SUFFIX)
     dots = lang["word_light"] if mode == "light" else lang["word_dark"]
     t_last = START + (len(ls) - 1) * HOP
     t_stop = t_last + HOP * 1.6
@@ -353,7 +357,7 @@ def reveal_svg(lettering, lang, mode, uid, loop=False):
             "@media (prefers-reduced-motion:reduce){*{animation:none!important}.bx{display:none}}")
     ball = f'<g class="bx"><g class="by"><circle class="bc" r="{DOT}" fill="{dots[0]}"/></g></g>'
     view = f"-4 -122 {p['right'] + 8:.2f} 146"
-    return wrap(view, f"{lang['name']}Prep", f'{body}<g class="s">{p["stop"]}</g>{ball}', css)
+    return wrap(view, f"{lang['name']}{SUFFIX}", f'{body}<g class="s">{p["stop"]}</g>{ball}', css)
 
 
 def favicon_auto(lang):
@@ -361,12 +365,12 @@ def favicon_auto(lang):
     light = favicon_body(lang, "light")
     dark = favicon_body(lang, "dark")
     css = (".k{display:none}@media (prefers-color-scheme:dark){.g{display:none}.k{display:inline}}")
-    return wrap("0 0 16 16", f"{lang['name']}Prep", f'<g class="g">{light}</g><g class="k">{dark}</g>', css)
+    return wrap("0 0 16 16", f"{lang['name']}{SUFFIX}", f'<g class="g">{light}</g><g class="k">{dark}</g>', css)
 
 
 def build(lettering, key, lang):
     u = f"fp-{key[:2]}"
-    title = f"{lang['name']}Prep"
+    title = f"{lang['name']}{SUFFIX}"
     files = {}
     for mode in ("light", "dark"):
         m = mode[0]
@@ -411,7 +415,7 @@ def preview(all_files):
         f'<div class="t l col">{img(f["app-mark-light.svg"], 56)}{img(f["app-mark-glass-dark.svg"], 72)}{img(f["logo-reveal-loop-light.svg"], 46)}</div>'
         for f in all_files.values())
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>FrenchPrep Logo System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>FrenchPace Logo System</title>
 <style>
 :root{{--line:#E4E2DC;--muted:#6B6E76}}*{{box-sizing:border-box}}
 body{{margin:0;background:#F2F1EC;color:#14161C;font:16px/1.45 Segoe UI,-apple-system,sans-serif;padding:28px 16px 56px}}

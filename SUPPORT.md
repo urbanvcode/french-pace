@@ -1,6 +1,6 @@
 # Getting help
 
-FrenchPrep is free and maintained in spare time. There is no paid support, but here's where answers are.
+FrenchPace is free and maintained in spare time. There is no paid support, but here's where answers are.
 
 ## In the app first
 
@@ -11,13 +11,13 @@ FrenchPrep is free and maintained in spare time. There is no paid support, but h
 
 - [INSTALL.md](INSTALL.md): every way to install, update and uninstall, and the Windows SmartScreen warning.
 - [INSTALL-WITH-AN-AGENT.md](INSTALL-WITH-AN-AGENT.md): let Codex or Claude Code install and connect it for you.
-- Problems with your AI account, quota or billing belong to that provider (OpenAI, Google, Anthropic, OpenRouter, ElevenLabs). FrenchPrep can't see or change your account.
+- Problems with your AI account, quota or billing belong to that provider (OpenAI, Google, Anthropic, OpenRouter, ElevenLabs). FrenchPace can't see or change your account.
 
 ## Asking on GitHub
 
-Search the [issues](https://github.com/urbanvcode/french-prep-backup/issues) first; someone may have asked already. Otherwise open a new issue with:
+Search the [issues](https://github.com/urbanvcode/french-pace/issues) first; someone may have asked already. Otherwise open a new issue with:
 
-- your FrenchPrep version (bottom of any page) and how you installed it,
+- your FrenchPace version (bottom of any page) and how you installed it,
 - what you did, what you expected, and what happened,
 - any message the app showed.
 

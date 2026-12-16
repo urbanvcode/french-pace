@@ -75,7 +75,7 @@ test("the loader at rest is the app mark: same frame", () => {
 
 test("the manifest points at files that exist", () => {
   const manifest = JSON.parse(brand("manifest.webmanifest"));
-  assert.equal(manifest.name, "FrenchPrep");
+  assert.equal(manifest.name, "FrenchPace");
   for (const icon of manifest.icons) {
     assert.ok(icon.src.startsWith("/brand/"), icon.src);
     assert.equal(fs.existsSync(`public${icon.src}`), true, icon.src);

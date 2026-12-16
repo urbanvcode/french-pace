@@ -107,7 +107,7 @@ export default function SettingsTabsView({
           <h1 className={t.pageTitle}>{en ? "Settings" : "Réglages"}</h1>
           <p className={t.meta}>
             {en
-              ? "How FrenchPrep looks, sounds and supports your learning."
+              ? "How FrenchPace looks, sounds and supports your learning."
               : "L’apparence, le son et les outils de votre apprentissage."}
           </p>
         </div>

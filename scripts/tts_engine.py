@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """
-FrenchPrep Unified Neural TTS Engine
+FrenchPace Unified Neural TTS Engine
 Supports:
 1. Chatterbox AI (SOTA 500M Multilingual FR/EN & 350M Turbo 1-Step)
 2. Kokoro-82M (Local Neural SOTA with human prosody)
@@ -258,7 +258,7 @@ def run_qwen(text: str, voice: str, speed: float, output_path: str, device: str,
         try:
             from qwen_tts import Qwen3TTSModel
         except ImportError as exc:
-            raise RuntimeError("Qwen3-TTS is not installed. Run scripts/install_qwen_tts.ps1, then restart FrenchPrep.") from exc
+            raise RuntimeError("Qwen3-TTS is not installed. Run scripts/install_qwen_tts.ps1, then restart FrenchPace.") from exc
 
         dtype = torch.bfloat16 if torch_device.startswith("cuda") and torch.cuda.is_bf16_supported() else (
             torch.float16 if torch_device.startswith("cuda") else torch.float32
@@ -498,7 +498,7 @@ def run_edge(text: str, voice: str, speed: float, output_path: str, language: st
 
 
 def main():
-    parser = argparse.ArgumentParser(description="FrenchPrep Neural TTS Engine")
+    parser = argparse.ArgumentParser(description="FrenchPace Neural TTS Engine")
     parser.add_argument("--engine", choices=["chatterbox", "kokoro", "piper", "edge", "qwen-0.6b", "qwen-1.7b"], default="chatterbox")
     parser.add_argument("--voice", default="")
     parser.add_argument("--speed", type=float, default=1.0)

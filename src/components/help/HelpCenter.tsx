@@ -20,14 +20,17 @@ import {
   LicenceIcon,
   NextIcon,
   PlannerIcon,
+  PrivacyIcon,
   ProblemReportIcon,
   RefreshIcon,
   RescueIcon,
   SourceIcon,
   StageIcon,
+  TermsIcon,
   TourIcon,
   iconSize,
 } from "@/components/ui/icons";
+import { privacy, terms } from "@/lib/legal-content";
 import t from "@/components/ui/Type.module.css";
 import { LanguageSwitch } from "@/components/onboarding/Onboarding";
 import {
@@ -295,6 +298,18 @@ export default function HelpCenter({ version }: { version: string }) {
                 href: "/aide/glossaire",
                 icon: InfoIcon,
                 name: helpPage.glossary,
+                count: null,
+              },
+              {
+                href: "/conditions",
+                icon: TermsIcon,
+                name: { title: terms.title, line: terms.line },
+                count: null,
+              },
+              {
+                href: "/confidentialite",
+                icon: PrivacyIcon,
+                name: { title: privacy.title, line: privacy.line },
                 count: null,
               },
             ].map((item) => (

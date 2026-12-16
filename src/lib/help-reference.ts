@@ -17,7 +17,7 @@ export const topics: Topic[] = [
     questions: [
       {
         id: "what",
-        q: T("Qu'est-ce que FrenchPrep ?", "What is FrenchPrep?"),
+        q: T("Qu'est-ce que FrenchPace ?", "What is FrenchPace?"),
         a: T(
           "Une application pour apprendre le français du A1 au C2, qui tourne sur votre ordinateur et s'ouvre dans votre navigateur. Elle réunit un programme d'étude, des activités dans les quatre compétences, un dictionnaire personnel, un tuteur et des entraînements TCF et TEF Canada.",
           "An app to learn French from A1 to C2 that runs on your computer and opens in your browser. It brings together a study plan, activities in all four skills, a personal dictionary, a tutor and TCF and TEF Canada practice.",
@@ -62,8 +62,8 @@ export const topics: Topic[] = [
           "Can I use it on my phone?",
         ),
         a: T(
-          "FrenchPrep tourne sur un ordinateur. Les écrans s'adaptent aux petites largeurs, mais l'application ne s'ouvre que sur l'ordinateur où elle est installée, pour protéger vos données.",
-          "FrenchPrep runs on a computer. Screens adapt to narrow widths, but the app only opens on the computer it's installed on, to protect your data.",
+          "FrenchPace tourne sur un ordinateur. Les écrans s'adaptent aux petites largeurs, mais l'application ne s'ouvre que sur l'ordinateur où elle est installée, pour protéger vos données.",
+          "FrenchPace runs on a computer. Screens adapt to narrow widths, but the app only opens on the computer it's installed on, to protect your data.",
         ),
       },
       {
@@ -98,16 +98,16 @@ export const topics: Topic[] = [
         id: "cost",
         q: T("Est-ce que je dois payer ?", "Do I have to pay?"),
         a: T(
-          "Non, FrenchPrep est gratuit. Vous utilisez votre propre IA : un abonnement ChatGPT avec Codex suffit. Les clés API et ElevenLabs sont facultatives, et payées par vous à leur fournisseur.",
-          "No, FrenchPrep is free. You use your own AI: a ChatGPT subscription with Codex is enough. API keys and ElevenLabs are optional, and you pay their provider.",
+          "Non, FrenchPace est gratuit. Vous utilisez votre propre IA : un abonnement ChatGPT avec Codex suffit. Les clés API et ElevenLabs sont facultatives, et payées par vous à leur fournisseur.",
+          "No, FrenchPace is free. You use your own AI: a ChatGPT subscription with Codex is enough. API keys and ElevenLabs are optional, and you pay their provider.",
         ),
       },
       {
         id: "why-ai",
         q: T("Pourquoi faut-il une IA ?", "Why is an AI needed?"),
         a: T(
-          "Elle prépare vos activités, leçons, fiches de mots et corrections, à votre niveau et sur vos sujets. FrenchPrep ne fournit aucun compte : vous gardez le contrôle de votre IA et de ce qu'elle coûte.",
-          "It prepares your activities, lessons, word cards and marking, at your level and on your topics. FrenchPrep provides no account: you stay in control of your AI and what it costs.",
+          "Elle prépare vos activités, leçons, fiches de mots et corrections, à votre niveau et sur vos sujets. FrenchPace ne fournit aucun compte : vous gardez le contrôle de votre IA et de ce qu'elle coûte.",
+          "It prepares your activities, lessons, word cards and marking, at your level and on your topics. FrenchPace provides no account: you stay in control of your AI and what it costs.",
         ),
       },
       {
@@ -133,8 +133,8 @@ export const topics: Topic[] = [
           "I hit my AI account's limit.",
         ),
         a: T(
-          "Les limites viennent de votre fournisseur, pas de FrenchPrep. Attendez la remise à zéro indiquée par votre fournisseur, ou choisissez une autre connexion dans Réglages › IA et connexions. Les travaux en attente reprendront avec « Réessayer ».",
-          "Limits come from your provider, not FrenchPrep. Wait for your provider's reset, or pick another connection in Réglages › IA et connexions. Waiting jobs resume with « Réessayer ».",
+          "Les limites viennent de votre fournisseur, pas de FrenchPace. Attendez la remise à zéro indiquée par votre fournisseur, ou choisissez une autre connexion dans Réglages › IA et connexions. Les travaux en attente reprendront avec « Réessayer ».",
+          "Limits come from your provider, not FrenchPace. Wait for your provider's reset, or pick another connection in Réglages › IA et connexions. Waiting jobs resume with « Réessayer ».",
         ),
       },
       {
@@ -209,12 +209,12 @@ export const topics: Topic[] = [
       {
         id: "close-app",
         q: T(
-          "Puis-je fermer le navigateur ou FrenchPrep ?",
-          "Can I close the browser or FrenchPrep?",
+          "Puis-je fermer le navigateur ou FrenchPace ?",
+          "Can I close the browser or FrenchPace?",
         ),
         a: T(
-          "Fermer l'onglet ne l'arrête pas : la préparation tourne dans FrenchPrep. Quitter FrenchPrep l'interrompt ; au prochain lancement, « Réessayer » reprend sans refaire ce qui était fini.",
-          "Closing the tab doesn't stop it: the preparation runs inside FrenchPrep. Quitting FrenchPrep interrupts it; next time, « Réessayer » resumes without redoing what was finished.",
+          "Fermer l'onglet ne l'arrête pas : la préparation tourne dans FrenchPace. Quitter FrenchPace l'interrompt ; au prochain lancement, « Réessayer » reprend sans refaire ce qui était fini.",
+          "Closing the tab doesn't stop it: the preparation runs inside FrenchPace. Quitting FrenchPace interrupts it; next time, « Réessayer » resumes without redoing what was finished.",
         ),
       },
       {
@@ -254,8 +254,8 @@ export const topics: Topic[] = [
           "Why does everything sometimes slow down?",
         ),
         a: T(
-          "Si votre fournisseur d'IA signale une limite, FrenchPrep envoie moins d'appels à la fois pendant un moment, puis remonte peu à peu. Cela évite d'épuiser votre compte et les échecs en série.",
-          "If your AI provider signals a limit, FrenchPrep sends fewer calls at once for a while, then builds back up. This avoids draining your account and a run of failures.",
+          "Si votre fournisseur d'IA signale une limite, FrenchPace envoie moins d'appels à la fois pendant un moment, puis remonte peu à peu. Cela évite d'épuiser votre compte et les échecs en série.",
+          "If your AI provider signals a limit, FrenchPace sends fewer calls at once for a while, then builds back up. This avoids draining your account and a run of failures.",
         ),
       },
     ],
@@ -453,8 +453,8 @@ export const topics: Topic[] = [
         id: "voice-owner",
         q: T("À qui appartiennent les voix ?", "Who owns the voices?"),
         a: T(
-          "Pas à FrenchPrep. Chaque voix, modèle et service appartient à son auteur et garde sa propre licence et ses conditions (voir « Licences des autres »).",
-          "Not FrenchPrep. Each voice, model and service belongs to its maker and keeps its own licence and terms (see « Licences des autres »).",
+          "Pas à FrenchPace. Chaque voix, modèle et service appartient à son auteur et garde sa propre licence et ses conditions (voir « Licences des autres »).",
+          "Not FrenchPace. Each voice, model and service belongs to its maker and keeps its own licence and terms (see « Licences des autres »).",
         ),
       },
       {
@@ -508,16 +508,16 @@ export const topics: Topic[] = [
         id: "official",
         q: T("Les résultats sont-ils officiels ?", "Are the results official?"),
         a: T(
-          "Non. FrenchPrep est indépendant de France Éducation International (TCF) et de la CCI Paris Île-de-France (TEF). Les niveaux CECR et NCLC sont des estimations d'entraînement, pas des résultats certifiés ni un avis d'immigration.",
-          "No. FrenchPrep is independent of France Éducation International (TCF) and CCI Paris Île-de-France (TEF). CEFR and NCLC levels are practice estimates, not certified results or immigration advice.",
+          "Non. FrenchPace est indépendant de France Éducation International (TCF) et de la CCI Paris Île-de-France (TEF). Les niveaux CECR et NCLC sont des estimations d'entraînement, pas des résultats certifiés ni un avis d'immigration.",
+          "No. FrenchPace is independent of France Éducation International (TCF) and CCI Paris Île-de-France (TEF). CEFR and NCLC levels are practice estimates, not certified results or immigration advice.",
         ),
       },
       {
         id: "tcf-tef",
         q: T("TCF ou TEF : lequel choisir ?", "TCF or TEF: which one?"),
         a: T(
-          "Les deux sont acceptés pour beaucoup de démarches canadiennes ; vérifiez celui que demande votre démarche. FrenchPrep entraîne les deux, avec leurs tâches et leurs barèmes.",
-          "Both are accepted for many Canadian procedures; check which one yours asks for. FrenchPrep trains both, with their tasks and scales.",
+          "Les deux sont acceptés pour beaucoup de démarches canadiennes ; vérifiez celui que demande votre démarche. FrenchPace entraîne les deux, avec leurs tâches et leurs barèmes.",
+          "Both are accepted for many Canadian procedures; check which one yours asks for. FrenchPace trains both, with their tasks and scales.",
         ),
       },
       {
@@ -560,8 +560,8 @@ export const topics: Topic[] = [
         id: "data",
         q: T("Où sont mes données ?", "Where is my data?"),
         a: T(
-          "Sur votre ordinateur, nulle part ailleurs : dans le dossier de données de FrenchPrep (l'icône de la zone de notification › « Open data folder »). Seul ce que vous demandez à une IA ou à un service vocal lui est envoyé.",
-          "On your computer, nowhere else: in FrenchPrep's data folder (the notification-area icon › « Open data folder »). Only what you ask an AI or a voice service is sent to it.",
+          "Sur votre ordinateur, nulle part ailleurs : dans le dossier de données de FrenchPace (l'icône de la zone de notification › « Open data folder »). Seul ce que vous demandez à une IA ou à un service vocal lui est envoyé.",
+          "On your computer, nowhere else: in FrenchPace's data folder (the notification-area icon › « Open data folder »). Only what you ask an AI or a voice service is sent to it.",
         ),
       },
       {
@@ -579,8 +579,8 @@ export const topics: Topic[] = [
         id: "backup",
         q: T("Comment sauvegarder ?", "How do I back up?"),
         a: T(
-          "Réglages › Données › « Télécharger la sauvegarde » : un fichier .frenchprep à garder où vous voulez. Chaque mise à jour fait aussi une copie avant de changer quoi que ce soit.",
-          "Réglages › Données › « Télécharger la sauvegarde »: a .frenchprep file to keep wherever you like. Each update also makes a copy before changing anything.",
+          "Réglages › Données › « Télécharger la sauvegarde » : un fichier .frenchpace à garder où vous voulez. Chaque mise à jour fait aussi une copie avant de changer quoi que ce soit.",
+          "Réglages › Données › « Télécharger la sauvegarde »: a .frenchpace file to keep wherever you like. Each update also makes a copy before changing anything.",
         ),
       },
       {
@@ -590,8 +590,8 @@ export const topics: Topic[] = [
           "How do I move to another computer?",
         ),
         a: T(
-          "Téléchargez une sauvegarde, installez FrenchPrep sur le nouvel ordinateur, puis « Restaurer une sauvegarde ». Ajoutez de nouveau vos clés API : elles ne sont pas dans la sauvegarde.",
-          "Download a backup, install FrenchPrep on the new computer, then « Restaurer une sauvegarde ». Add your API keys again: they aren't in the backup.",
+          "Téléchargez une sauvegarde, installez FrenchPace sur le nouvel ordinateur, puis « Restaurer une sauvegarde ». Ajoutez de nouveau vos clés API : elles ne sont pas dans la sauvegarde.",
+          "Download a backup, install FrenchPace on the new computer, then « Restaurer une sauvegarde ». Add your API keys again: they aren't in the backup.",
         ),
       },
       {
@@ -606,8 +606,8 @@ export const topics: Topic[] = [
         id: "delete",
         q: T("Comment tout effacer ?", "How do I erase everything?"),
         a: T(
-          "Réglages › Données › « Tout réinitialiser » (les connexions IA restent). Pour tout retirer de l'ordinateur, désinstallez FrenchPrep puis supprimez son dossier de données.",
-          "Réglages › Données › « Tout réinitialiser » (AI connections stay). To remove everything from the computer, uninstall FrenchPrep then delete its data folder.",
+          "Réglages › Données › « Tout réinitialiser » (les connexions IA restent). Pour tout retirer de l'ordinateur, désinstallez FrenchPace puis supprimez son dossier de données.",
+          "Réglages › Données › « Tout réinitialiser » (AI connections stay). To remove everything from the computer, uninstall FrenchPace then delete its data folder.",
         ),
       },
     ],
@@ -620,8 +620,8 @@ export const topics: Topic[] = [
         id: "update",
         q: T("Comment mettre à jour ?", "How do I update?"),
         a: T(
-          "FrenchPrep vérifie une fois par jour s'il existe une nouvelle version (la cloche vous prévient). Lancez le nouvel installateur, ou la même commande d'installation : vos données sont gardées et la base est copiée d'abord.",
-          "FrenchPrep checks once a day for a new version (the bell tells you). Run the new installer, or the same install command again: your data is kept and the database is copied first.",
+          "FrenchPace vérifie une fois par jour s'il existe une nouvelle version (la cloche vous prévient). Lancez le nouvel installateur, ou la même commande d'installation : vos données sont gardées et la base est copiée d'abord.",
+          "FrenchPace checks once a day for a new version (the bell tells you). Run the new installer, or the same install command again: your data is kept and the database is copied first.",
         ),
       },
       {
@@ -649,12 +649,12 @@ export const topics: Topic[] = [
       {
         id: "start-again",
         q: T(
-          "Comment relancer FrenchPrep ?",
-          "How do I start FrenchPrep again?",
+          "Comment relancer FrenchPace ?",
+          "How do I start FrenchPace again?",
         ),
         a: T(
-          "Avec le raccourci FrenchPrep du menu Démarrer ou du bureau. Pour l'arrêter, clic droit sur son icône près de l'horloge › Quit.",
-          "With the FrenchPrep shortcut in the Start menu or on the desktop. To stop it, right-click its icon by the clock › Quit.",
+          "Avec le raccourci FrenchPace du menu Démarrer ou du bureau. Pour l'arrêter, clic droit sur son icône près de l'horloge › Quit.",
+          "With the FrenchPace shortcut in the Start menu or on the desktop. To stop it, right-click its icon by the clock › Quit.",
         ),
       },
     ],
@@ -773,12 +773,12 @@ export const troubleshooting: Fix[] = [
         "Sign in again: codex login. Your subscription must be active.",
       ),
       T(
-        "Quittez FrenchPrep (icône près de l'horloge › Quit) et relancez-le, puis « Tester la connexion ».",
-        "Quit FrenchPrep (icon by the clock › Quit) and start it again, then « Tester la connexion ».",
+        "Quittez FrenchPace (icône près de l'horloge › Quit) et relancez-le, puis « Tester la connexion ».",
+        "Quit FrenchPace (icon by the clock › Quit) and start it again, then « Tester la connexion ».",
       ),
       T(
-        "Si FrenchPrep ne trouve pas Codex, la variable CODEX_CLI_PATH peut indiquer son chemin complet.",
-        "If FrenchPrep can't find Codex, the CODEX_CLI_PATH variable can give its full path.",
+        "Si FrenchPace ne trouve pas Codex, la variable CODEX_CLI_PATH peut indiquer son chemin complet.",
+        "If FrenchPace can't find Codex, the CODEX_CLI_PATH variable can give its full path.",
       ),
     ],
   },
@@ -821,15 +821,15 @@ export const troubleshooting: Fix[] = [
   },
   {
     id: "wont-start",
-    symptom: T("FrenchPrep ne s'ouvre pas", "FrenchPrep won't open"),
+    symptom: T("FrenchPace ne s'ouvre pas", "FrenchPace won't open"),
     steps: [
       T(
         "Attendez une minute après le premier lancement ou une mise à jour : la base se prépare.",
         "Wait a minute after the first start or an update: the database is being prepared.",
       ),
       T(
-        "Si l'icône FrenchPrep est près de l'horloge, clic droit › Open FrenchPrep.",
-        "If the FrenchPrep icon is by the clock, right-click › Open FrenchPrep.",
+        "Si l'icône FrenchPace est près de l'horloge, clic droit › Open FrenchPace.",
+        "If the FrenchPace icon is by the clock, right-click › Open FrenchPace.",
       ),
       T(
         "Sinon, regardez le journal : dossier de données › logs › server.log, et joignez-le à un rapport sur GitHub (sans vos clés).",
@@ -846,8 +846,8 @@ export const troubleshooting: Fix[] = [
         "Your data isn't lost: the database is copied before each update and put back on failure.",
       ),
       T(
-        "Quittez FrenchPrep, puis relancez l'installateur ou la commande d'installation.",
-        "Quit FrenchPrep, then run the installer or install command again.",
+        "Quittez FrenchPace, puis relancez l'installateur ou la commande d'installation.",
+        "Quit FrenchPace, then run the installer or install command again.",
       ),
       T(
         "Si cela recommence, signalez-le avec le journal logs › server.log.",
@@ -903,8 +903,8 @@ export const troubleshooting: Fix[] = [
         "Réglages › Apparence: lower the glass or turn off « Verre et voile de couleur » on an older computer; Réglages › Apprentissage: « Réduire les animations ».",
       ),
       T(
-        "Fermez les autres onglets lourds, puis relancez FrenchPrep.",
-        "Close other heavy tabs, then restart FrenchPrep.",
+        "Fermez les autres onglets lourds, puis relancez FrenchPace.",
+        "Close other heavy tabs, then restart FrenchPace.",
       ),
     ],
   },
@@ -913,8 +913,8 @@ export const troubleshooting: Fix[] = [
     symptom: T("Mes progrès ont disparu", "My progress disappeared"),
     steps: [
       T(
-        "Vérifiez que vous ouvrez la même copie de FrenchPrep (installée ou portable) : chacune a son propre dossier de données.",
-        "Check you open the same FrenchPrep copy (installed or portable): each has its own data folder.",
+        "Vérifiez que vous ouvrez la même copie de FrenchPace (installée ou portable) : chacune a son propre dossier de données.",
+        "Check you open the same FrenchPace copy (installed or portable): each has its own data folder.",
       ),
       T(
         "Restaurez votre dernière sauvegarde : Réglages › Données › « Restaurer une sauvegarde ».",
@@ -1049,8 +1049,8 @@ export const glossary: Term[] = [
   {
     term: "Clé API",
     def: T(
-      "Un code secret d'un fournisseur d'IA ou de voix, payé à l'usage. Facultatif dans FrenchPrep.",
-      "A secret code from an AI or voice provider, paid per use. Optional in FrenchPrep.",
+      "Un code secret d'un fournisseur d'IA ou de voix, payé à l'usage. Facultatif dans FrenchPace.",
+      "A secret code from an AI or voice provider, paid per use. Optional in FrenchPace.",
     ),
   },
   {

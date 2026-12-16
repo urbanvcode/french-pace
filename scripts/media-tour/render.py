@@ -157,8 +157,8 @@ if FONT_PATH is None:
 FONT = ImageFont.truetype(str(FONT_PATH), 62)
 LOGO = Image.new('RGBA', (560, 115))
 d = ImageDraw.Draw(LOGO)
-d.text((5, 8), 'FrenchPrep', font=FONT, fill=(248, 246, 240, 255))
-dot_x = int(d.textlength('FrenchPrep', font=FONT)) + 12
+d.text((5, 8), 'FrenchPace', font=FONT, fill=(248, 246, 240, 255))
+dot_x = int(d.textlength('FrenchPace', font=FONT)) + 12
 d.ellipse((dot_x, 67, dot_x + 11, 78), fill=(241, 162, 111, 255))
 
 
@@ -326,7 +326,7 @@ def mix():
         '[music][a0][a1][a2][chime]amix=inputs=5:duration=longest:normalize=0,alimiter=limit=0.9:level=0,atrim=duration=70[mix]'
     ]
     subprocess.run([FFMPEG, '-hide_banner', '-loglevel', 'error', '-y', '-i', str(picture),
-        '-i', str(audio / 'frenchprep-score.mp3'),
+        '-i', str(audio / 'frenchpace-score.mp3'),
         '-i', str(audio / 'transition-whoosh.mp3'), '-i', str(audio / 'confirmation-chime.mp3'),
         '-filter_complex', ';'.join(filters), '-map', '0:v:0', '-map', '[mix]', '-c:v', 'copy',
         '-c:a', 'aac', '-b:a', '192k', '-t', str(duration), '-map_metadata', '-1', '-movflags', '+faststart', str(target)], check=True)

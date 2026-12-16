@@ -541,10 +541,10 @@ test("the notice speaks for a failure or a long job, not for a quick lookup", ()
 });
 
 test("the tab's mark goes on once, comes off cleanly, and a failure outranks a ready job", () => {
-  assert.equal(withJobTitle("FrenchPrep", "ready"), "✓ Prêt · FrenchPrep");
-  assert.equal(withJobTitle(withJobTitle("FrenchPrep", "ready"), "failed"), "⚠ À reprendre · FrenchPrep");
-  assert.equal(withoutJobTitle(withJobTitle("FrenchPrep", "failed")), "FrenchPrep");
-  assert.equal(withoutJobTitle("FrenchPrep"), "FrenchPrep");
+  assert.equal(withJobTitle("FrenchPace", "ready"), "✓ Prêt · FrenchPace");
+  assert.equal(withJobTitle(withJobTitle("FrenchPace", "ready"), "failed"), "⚠ À reprendre · FrenchPace");
+  assert.equal(withoutJobTitle(withJobTitle("FrenchPace", "failed")), "FrenchPace");
+  assert.equal(withoutJobTitle("FrenchPace"), "FrenchPace");
   assert.equal(strongerJobEvent(null, "ready"), "ready");
   assert.equal(strongerJobEvent("failed", "ready"), "failed");
   assert.equal(strongerJobEvent("ready", "failed"), "failed");

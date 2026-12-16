@@ -20,15 +20,15 @@ $ErrorActionPreference = "SilentlyContinue"
 $mcpExists = $LASTEXITCODE -eq 0
 $ErrorActionPreference = $savedErrorPreference
 if ($mcpExists) {
-  Write-Host "FrenchPrep is already connected to Codex MCP." -ForegroundColor Green
+  Write-Host "FrenchPace is already connected to Codex MCP." -ForegroundColor Green
   exit 0
 }
 
 $tsx = Join-Path $projectRoot "node_modules\tsx\dist\cli.mjs"
 $server = Join-Path $projectRoot "scripts\mcp-server.ts"
-if (-not (Test-Path -LiteralPath $tsx)) { throw "Run Start FrenchPrep.cmd first to install the dependencies." }
-if (-not (Test-Path -LiteralPath $server)) { throw "The FrenchPrep MCP server could not be found." }
+if (-not (Test-Path -LiteralPath $tsx)) { throw "Run Start FrenchPace.cmd first to install the dependencies." }
+if (-not (Test-Path -LiteralPath $server)) { throw "The FrenchPace MCP server could not be found." }
 
 & $codexPath mcp add frenchprep -- node $tsx $server
 if ($LASTEXITCODE -ne 0) { throw "The MCP connection failed." }
-Write-Host "FrenchPrep is now connected to Codex MCP. Restart Codex to use it." -ForegroundColor Green
+Write-Host "FrenchPace is now connected to Codex MCP. Restart Codex to use it." -ForegroundColor Green

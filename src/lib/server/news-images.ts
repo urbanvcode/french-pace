@@ -54,7 +54,7 @@ export async function resolveNewsImage(
         redirect: "error",
         signal: AbortSignal.timeout(8000),
         headers: {
-          "user-agent": "FrenchPrep lesson importer",
+          "user-agent": "FrenchPace lesson importer",
           accept: "text/html",
         },
       });

@@ -31,8 +31,8 @@ export default function AccountConnections() {
         label={en ? "Google account · Gemini CLI" : "Compte Google · Gemini CLI"}
         meta={
           en
-            ? "Choose “Sign in with Google”, finish signing in, then restart FrenchPrep. Account quotas apply."
-            : "Choisissez « Sign in with Google », terminez la connexion, puis redémarrez FrenchPrep. Les quotas du compte s’appliquent."
+            ? "Choose “Sign in with Google”, finish signing in, then restart FrenchPace. Account quotas apply."
+            : "Choisissez « Sign in with Google », terminez la connexion, puis redémarrez FrenchPace. Les quotas du compte s’appliquent."
         }
       >
         <pre className={p.code}>npm install -g @google/gemini-cli{"\n"}gemini</pre>
@@ -47,8 +47,8 @@ export default function AccountConnections() {
         label={en ? "ChatGPT account · Codex CLI" : "Compte ChatGPT · Codex CLI"}
         meta={
           en
-            ? "Sign in with ChatGPT, then restart FrenchPrep. The app uses the Codex access and limits of your plan."
-            : "Connectez-vous avec ChatGPT, puis redémarrez FrenchPrep. L’application utilisera l’accès Codex et les limites associés à votre offre."
+            ? "Sign in with ChatGPT, then restart FrenchPace. The app uses the Codex access and limits of your plan."
+            : "Connectez-vous avec ChatGPT, puis redémarrez FrenchPace. L’application utilisera l’accès Codex et les limites associés à votre offre."
         }
       >
         <pre className={p.code}>npm install -g @openai/codex{"\n"}codex login</pre>
@@ -62,14 +62,14 @@ export default function AccountConnections() {
         label={en ? "MCP connection from Codex" : "Connexion MCP depuis Codex"}
         meta={
           en
-            ? "Double-click “Connect Codex MCP.cmd” in the project root, then restart Codex. The MCP server can read lessons and save analyses. No FrenchPrep key is needed."
-            : "Double-cliquez sur « Connect Codex MCP.cmd » à la racine du projet, puis redémarrez Codex. Le serveur MCP peut lire les leçons et enregistrer les analyses. Aucune clé FrenchPrep n’est nécessaire."
+            ? "Double-click “Connect Codex MCP.cmd” in the project root, then restart Codex. The MCP server can read lessons and save analyses. No FrenchPace key is needed."
+            : "Double-cliquez sur « Connect Codex MCP.cmd » à la racine du projet, puis redémarrez Codex. Le serveur MCP peut lire les leçons et enregistrer les analyses. Aucune clé FrenchPace n’est nécessaire."
         }
       />
       <SettingNote>
         {en
-          ? "Local connections are optional. FrenchPrep does not read sign-in tokens. API keys are removed from CLI processes to prevent unintended API billing."
-          : "Connexions locales facultatives. FrenchPrep ne lit pas les jetons de connexion. Les clés API sont retirées des processus CLI pour éviter une facturation API involontaire."}
+          ? "Local connections are optional. FrenchPace does not read sign-in tokens. API keys are removed from CLI processes to prevent unintended API billing."
+          : "Connexions locales facultatives. FrenchPace ne lit pas les jetons de connexion. Les clés API sont retirées des processus CLI pour éviter une facturation API involontaire."}
       </SettingNote>
     </SettingsPanel>,
   );

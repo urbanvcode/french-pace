@@ -1,6 +1,6 @@
-# FrenchPrep 2.0 film
+# FrenchPace 2.0 film
 
-[Watch the 2 min 39 s MP4](frenchprep-feature-tour.mp4)
+[Watch the 2 min 39 s MP4](frenchpace-feature-tour.mp4)
 
 A tour of the 2.0 app, one space after another. Screens are cards and close-ups built for the film in the app's own design (its colours, font, icons and glass over a colour wash), not raw window recordings, so each shot shows one idea clearly. There is no narrator: short French words on screen, music, light sound effects and a few spoken French lines.
 
@@ -12,7 +12,7 @@ These names are production notes; a short chapter card announces each space in t
 
 | Time | Scene |
 | :--- | :--- |
-| 0:00 | Opening: French words drift, the six skill marks fall into the centre, the FrenchPrep wordmark and « Le français, à votre rythme. », 2.0 |
+| 0:00 | Opening: French words drift, the six skill marks fall into the centre, the FrenchPace wordmark and « Le français, à votre rythme. », 2.0 |
 | 0:04 | Home: the word of the day read aloud, today's programme ticked off, « Créer »; universal search with Ctrl+K |
 | 0:14 | Planifier: a new programme from B1 to B2, the plan drawing itself, Mes progrès |
 | 0:25 | Vocabulaire: hover anywhere, the word menu, selecting several words, adding a word, the word card and its tenses, the series creator, the dictionary growing |

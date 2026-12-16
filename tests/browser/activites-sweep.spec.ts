@@ -28,7 +28,7 @@ async function sweep(page: Page, state: string) {
       for (const el of root.querySelectorAll("button, a, [role=button], [role=tab], input, select, textarea, summary, article, section, li, div, span")) {
         if (seen.has(el)) continue;
         seen.add(el);
-        if (el.closest("[data-tutor-launcher], .page-wash, aside, nav[aria-label='Parcourir FrenchPrep']")) continue;
+        if (el.closest("[data-tutor-launcher], .page-wash, aside, nav[aria-label='Parcourir FrenchPace']")) continue;
         const box = el.getBoundingClientRect();
         if (box.width < 16 || box.height < 16) continue;
         const style = getComputedStyle(el);

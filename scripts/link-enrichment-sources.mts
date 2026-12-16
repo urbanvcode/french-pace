@@ -10,7 +10,7 @@ const out = process.argv[2];
 const before = process.argv[3] ? (JSON.parse(readFileSync(process.argv[3], "utf8")) as { from: string }[]).map((item) => item.from) : [];
 const skip = Number(process.argv[4] ?? 0);
 if (!out) throw new Error("Give the output file.");
-const agent = { "User-Agent": "FrenchPrep/1.0 (personal language study)" };
+const agent = { "User-Agent": "FrenchPace/1.0 (personal language study)" };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const page = async (url: string) => (await fetch(url, { headers: agent })).text();
 const hrefs = (html: string, base: string, pattern: RegExp) =>

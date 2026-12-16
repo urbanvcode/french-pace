@@ -35,7 +35,7 @@ test("keys, tokens and e-mails never reach a report", () => {
 
 test("folder paths keep only their last two parts", () => {
   assert.equal(
-    redact("at C:\\Users\\Someone\\FrenchPrep\\src\\lib\\db.ts:12"),
+    redact("at C:\\Users\\Someone\\FrenchPace\\src\\lib\\db.ts:12"),
     "at …/lib/db.ts:12",
   );
   assert.equal(
@@ -97,7 +97,7 @@ test("a long report still makes a link GitHub accepts, and says it was shortened
   assert.equal(shortened, true);
   assert.ok(
     url.startsWith(
-      "https://github.com/urbanvcode/french-prep-backup/issues/new?",
+      "https://github.com/urbanvcode/french-pace/issues/new?",
     ),
   );
   const short = issueUrl("t", "b", ["bug"]);

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The FrenchPrep logo (Brand.tsx). Sizes come from the --brand-* tokens in tokens.css.
+/* The FrenchPace logo (Brand.tsx). Sizes come from the --brand-* tokens in tokens.css.
  * The artwork keeps its own colours, so this file names files, not colours.
  * Language: public/brand holds the French set. Another language replaces those files
  * (docs/brand/build-logos.py builds each set); nothing here changes.
@@ -11,16 +11,16 @@
 /* The logo and the reveal are drawn in different frames. The reveal files leave extra room above
  * the word for the bouncing dot, so the reveal is placed over the logo box by their viewBoxes and
  * both show the same word in the same place. Numbers are the viewBox values of the SVGs:
- *   logo-*.svg          0 -72.73 547.44 93.18
- *   logo-reveal-*.svg  -4 -122   555.44 146 */
+ *   logo-*.svg          0 -72.73 561.93 93.18
+ *   logo-reveal-*.svg  -4 -122   569.93 146 */
 .root {
   --logo-x: 0;
   --logo-y: -72.73;
-  --logo-w: 547.44;
+  --logo-w: 561.93;
   --logo-h: 93.18;
   --reveal-x: -4;
   --reveal-y: -122;
-  --reveal-w: 555.44;
+  --reveal-w: 569.93;
   --reveal-h: 146;
   position: relative;
   display: inline-block;

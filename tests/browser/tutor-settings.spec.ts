@@ -313,7 +313,7 @@ test("Réglages: a backup of today's version isn't refused before it reaches the
     buffer: Buffer.from(archive),
   });
   await expect(page.locator(".dialog-backdrop, [role=dialog], [role=alertdialog]").first()).toBeVisible();
-  await expect(page.getByText("Choisissez une sauvegarde portable FrenchPrep prise en charge.")).toHaveCount(0);
+  await expect(page.getByText("Choisissez une sauvegarde portable FrenchPace prise en charge.")).toHaveCount(0);
   await expect(page.getByText(/versions 1 à 6/u)).toBeVisible();
 });
 

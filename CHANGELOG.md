@@ -2,6 +2,20 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.10+9 — 2026-12-16
+
+- FrenchPrep is now **FrenchPace**: another product already uses the name FrenchPrep for TEF/TCF Canada preparation. The name works as a family (GermanPace, EnglishPace) and echoes « à votre rythme ». Earlier entries below keep the old name.
+- New logo lettering for every language set, built by the same script; the logo keeps its height, so the letters stay the same size on screen.
+- The film's opening and ending show FrenchPace; the rest of the film and its soundtrack are unchanged. New poster.
+- The installer, the Start menu, the data folder (%LOCALAPPDATA%\FrenchPace), the macOS/Linux folder and its `frenchpace` command, winget and the launchers carry the new name.
+- Backups are now `.frenchpace` files; older `.frenchprep` backups still restore.
+- Links, update checks and bug reports point to github.com/urbanvcode/french-pace.
+- Settings, saved progress and keys inside the app are unchanged, so an existing copy keeps everything.
+- New **Conditions d'utilisation** (/conditions) and **Confidentialité** (/confidentialite) pages, in French and English, linked from the footer and Aide. TERMS.md and PRIVACY.md on GitHub are written from the same text (`npm run legal:docs`), and a test keeps them in step.
+- The README and the installer's first page link both pages.
+- Aide's film and poster now refresh as soon as the file changes (the browser asks each time) instead of keeping the old copy for a day.
+- The README screenshots show FrenchPace; four old screenshots nothing linked to any more were removed. The Anki export is now `frenchpace-anki.csv`.
+
 ## 2.0.10+8 — 2026-12-16
 
 - Every place where AI work can fail now has a round « Report this problem on GitHub » button beside the message: the bell's failure notices, failed preparations, activities, lessons, grammar, vocabulary, word cards, news, voices and text analysis. It opens the report on that failure, ready to submit on GitHub.

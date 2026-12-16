@@ -1,4 +1,4 @@
-# FrenchPrep logo sets
+# FrenchPace logo sets
 
 The app serves only the French set, from `public/brand/`. The Spanish, German and English sets live here, with the script that builds all four, so a later language can be switched on without redrawing anything.
 

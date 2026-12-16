@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-// Updates a FrenchPrep installed from source (git), keeping all your data.
+// Updates a FrenchPace installed from source (git), keeping all your data.
 //   npm run update             the latest release
 //   npm run update -- --main   the newest code on main, for testers
 //   npm run update -- --check  only say whether an update is available
 //
-// Steps: stop if FrenchPrep is running or files were changed by hand, fetch, move to the new
+// Steps: stop if FrenchPace is running or files were changed by hand, fetch, move to the new
 // version, install packages, then upgrade the database (a copy is saved first, and put back
 // if anything fails). Installed copies (Setup.exe, zip, winget) update through their own updater.
 import fs from "node:fs";
@@ -57,7 +57,7 @@ if (!fs.existsSync(path.join(root, ".git")))
   );
 if (git("status", "--porcelain", "--untracked-files=no"))
   stop(
-    "Some FrenchPrep files were changed here. Save or undo those changes first (git status shows them).",
+    "Some FrenchPace files were changed here. Save or undo those changes first (git status shows them).",
   );
 
 const before = version();
@@ -91,7 +91,7 @@ if (checkOnly) process.exit(0);
 
 if (await portInUse(3000))
   stop(
-    "FrenchPrep is running. Close it first (Stop FrenchPrep.cmd), then run the update again.",
+    "FrenchPace is running. Close it first (Stop FrenchPace.cmd), then run the update again.",
   );
 
 if (main) {
@@ -113,5 +113,5 @@ say("Upgrading your database (a copy is saved first)…");
 run(process.execPath, [path.join("scripts", "db-upgrade.mjs")]);
 
 say(
-  `Done: ${before.replace("+", ".")} → ${version().replace("+", ".")}. Start FrenchPrep as usual; your data is kept.`,
+  `Done: ${before.replace("+", ".")} → ${version().replace("+", ".")}. Start FrenchPace as usual; your data is kept.`,
 );

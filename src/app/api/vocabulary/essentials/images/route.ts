@@ -48,7 +48,7 @@ async function findOpenverse(term: TermInput): Promise<VocabularyImage | null> {
   const contextWords = words(term.context || "").filter((word) => word.length > 3);
   const q = [target[0] || term.english, contextWords[0] || ""].filter(Boolean).join(" ");
   const params = new URLSearchParams({ q, category: "photograph", page_size: "20", mature: "false" });
-  const response = await fetch(`https://api.openverse.org/v1/images/?${params}`, { signal: AbortSignal.timeout(9000), headers: { "User-Agent": "FrenchPrepVocabulary/1.0 (language learning image lookup)" }, cache: "no-store" });
+  const response = await fetch(`https://api.openverse.org/v1/images/?${params}`, { signal: AbortSignal.timeout(9000), headers: { "User-Agent": "FrenchPaceVocabulary/1.0 (language learning image lookup)" }, cache: "no-store" });
   if (!response.ok) return null;
   const payload = await response.json() as { results?: OpenverseImage[] };
   const ranked = (payload.results || []).filter((result) => {
@@ -66,7 +66,7 @@ async function findCommons(term: TermInput): Promise<VocabularyImage | null> {
   const contextWords = words(term.context || "").filter((word) => word.length > 3);
   const q = [target.join(" "), contextWords[0] || ""].filter(Boolean).join(" ");
   const params = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: `filetype:bitmap ${q}`, gsrnamespace: "6", gsrlimit: "24", prop: "imageinfo|categories", cllimit: "20", clshow: "!hidden", iiprop: "url|extmetadata", iiurlwidth: "360" });
-  const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal: AbortSignal.timeout(9000), headers: { "User-Agent": "FrenchPrepVocabulary/1.0 (language learning image lookup; contact: support@frenchprep.local)" }, cache: "no-store" });
+  const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal: AbortSignal.timeout(9000), headers: { "User-Agent": "FrenchPaceVocabulary/1.0 (language learning image lookup; contact: support@frenchprep.local)" }, cache: "no-store" });
   if (!response.ok) return null;
   const payload = await response.json() as { query?: { pages?: Record<string, CommonsPage> } };
   const candidates = Object.values(payload.query?.pages || {}).map((page) => {

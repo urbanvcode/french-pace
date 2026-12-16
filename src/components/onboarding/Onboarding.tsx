@@ -93,7 +93,7 @@ export function LanguageSwitch({
 type Provider = { id: string; configured: boolean };
 const WELCOME_STEPS = ["intro", "settings", "ai", "tour"] as const;
 
-/** The welcome: what FrenchPrep is, connecting your own AI, then the tour or not. */
+/** The welcome: what FrenchPace is, connecting your own AI, then the tour or not. */
 function Welcome({
   open,
   lang,

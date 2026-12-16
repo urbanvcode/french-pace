@@ -69,7 +69,7 @@ export function useDock(scene: Scene) {
     const before = document.title;
     // Again shortly after: the app's own page title can arrive after this effect.
     const show = () => {
-      document.title = "✓ Prêt · FrenchPrep";
+      document.title = "✓ Prêt · FrenchPace";
     };
     show();
     const timer = setInterval(show, 300);
@@ -486,7 +486,7 @@ function SettingsTab() {
       />
       <Toggle
         label="L’indiquer dans le titre de l’onglet"
-        hint="« ✓ Prêt · FrenchPrep », utile quand vous êtes sur un autre onglet."
+        hint="« ✓ Prêt · FrenchPace », utile quand vous êtes sur un autre onglet."
         checked={title}
         onChange={(event) => setTitle(event.currentTarget.checked)}
       />

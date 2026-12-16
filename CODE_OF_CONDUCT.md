@@ -1,6 +1,6 @@
 # Code of conduct
 
-FrenchPrep is a place for people learning French and people helping build a tool for that. Many are beginners, at French or at code. Be someone they're glad to meet.
+FrenchPace is a place for people learning French and people helping build a tool for that. Many are beginners, at French or at code. Be someone they're glad to meet.
 
 ## Expected
 

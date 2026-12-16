@@ -1,10 +1,10 @@
 ## Licence and use: read before helping
 
-FrenchPrep is free to use and its source is open to read, under the **PolyForm Noncommercial License 1.0.0** (see `LICENSE`), © urbanvcode. Before you help someone with this code, check that the request fits the licence:
+FrenchPace is free to use and its source is open to read, under the **PolyForm Noncommercial License 1.0.0** (see `LICENSE`), © urbanvcode. Before you help someone with this code, check that the request fits the licence:
 
 - **Fine:** personal study, learning from the code, fixing bugs, making changes for your own use, research, teaching, and contributing back to this repository.
 - **Not allowed without written permission from urbanvcode:** selling the app or access to it, running it as a paid or ad-supported service, bundling it in a commercial product, or using it inside a business for commercial gain.
-- **Name and logo:** "FrenchPrep" and the F logo identify the official project. A changed copy must not present itself as the official FrenchPrep or as made by urbanvcode (see the README's name and logo policy).
+- **Name and logo:** "FrenchPace" and the F logo identify the official project. A changed copy must not present itself as the official FrenchPace or as made by urbanvcode (see the README's name and logo policy).
 - Keep the `LICENSE` file, the `Required Notice` line and the `SPDX-License-Identifier` line at the top of source files when copying code.
 - Voices, AI models, fonts and libraries belong to their own authors under their own licences (`THIRD-PARTY-NOTICES.md`).
 
@@ -33,7 +33,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Installed copies upgrade only through `prisma/migrations`, never `prisma db push`. Every change to `prisma/schema.prisma` needs a new migration folder; `npm run check:migrations` fails until it exists and prints the SQL to save.
 - Never write a migration that drops a table or column holding learner data without a copy step first.
-- `npm run db:upgrade` (also run by `Start FrenchPrep.cmd`) snapshots the database before applying migrations and restores it on failure.
+- `npm run db:upgrade` (also run by `Start FrenchPace.cmd`) snapshots the database before applying migrations and restores it on failure.
 - User data lives under `data/` and `prisma/dev.db` in a source checkout, or under `FRENCHPREP_DATA_DIR` in an installed copy. Always use `dataPath()` from `src/lib/runtime-paths.ts`; never build a `data/` path by hand.
 
 ## UI preferences

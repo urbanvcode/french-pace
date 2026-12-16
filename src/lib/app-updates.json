@@ -1,4 +1,8 @@
 {
+  "2.0.10+9": [
+    "FrenchPrep s'appelle désormais FrenchPace : même application, nouveau nom et nouveau logo. Vos progrès sont gardés.",
+    "Nouvelles pages Conditions d'utilisation et Confidentialité, en bas de chaque écran et dans l'Aide."
+  ],
   "2.0.10+8": [
     "Quand une préparation échoue, un bouton rond à côté du message permet de signaler le problème sur GitHub."
   ],
@@ -8,7 +12,7 @@
   ],
   "2.0.10+6": [
     "Aide complète : un guide pour chaque espace et fonctionnalité, questions, dépannage, glossaire et recherche.",
-    "Un « ? » sur chaque écran ouvre son guide, et Aide montre le film de FrenchPrep."
+    "Un « ? » sur chaque écran ouvre son guide, et Aide montre le film de FrenchPace."
   ],
   "2.0.10+5": [
     "Le pied de page indique si votre copie est officielle (publiée sur GitHub) ou non officielle (construite ou modifiée)."

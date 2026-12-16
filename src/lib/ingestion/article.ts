@@ -255,7 +255,7 @@ export async function fetchArticle(value: string, options: { signal?: AbortSigna
     response = await fetch(url, {
       redirect: "manual",
       signal: withTimeout(20000, options.signal),
-      headers: { "user-agent": "FrenchPrep lesson importer" },
+      headers: { "user-agent": "FrenchPace lesson importer" },
     });
     if (response.status < 300 || response.status >= 400) break;
     const location = response.headers.get("location");

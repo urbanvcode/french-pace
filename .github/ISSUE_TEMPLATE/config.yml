@@ -2,5 +2,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security problem
-    url: https://github.com/urbanvcode/french-prep-backup/security/advisories/new
+    url: https://github.com/urbanvcode/french-pace/security/advisories/new
     about: Report security issues privately, never in a public issue.

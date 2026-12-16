@@ -7,7 +7,7 @@
  * learner's own texts (answers, writing, prompts) are never gathered in the first place.
  */
 
-export const PROBLEM_REPOSITORY = "urbanvcode/french-prep-backup";
+export const PROBLEM_REPOSITORY = "urbanvcode/french-pace";
 
 /** GitHub rejects very long issue links; past this the body is shortened and copied instead. */
 export const MAX_ISSUE_URL = 7500;
@@ -98,7 +98,7 @@ export function issueBody(facts: ProblemFacts, note = ""): string {
   }
   lines.push(
     "",
-    "_Made by FrenchPrep's « Report a problem ». Keys, emails, folders and personal texts removed._",
+    "_Made by FrenchPace's « Report a problem ». Keys, emails, folders and personal texts removed._",
   );
   return lines.join("\n");
 }

@@ -1,14 +1,14 @@
 # Third-party notices
 
-FrenchPrep's own code and media are © 2026 urbanvcode, under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+FrenchPace's own code and media are © 2026 urbanvcode, under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 
-FrenchPrep also uses work made by other people. **We do not own any of it.** Each part keeps its own licence and terms, listed below, and those apply to you as well as to us. Where a part has a stricter licence than ours, the stricter one wins for that part.
+FrenchPace also uses work made by other people. **We do not own any of it.** Each part keeps its own licence and terms, listed below, and those apply to you as well as to us. Where a part has a stricter licence than ours, the stricter one wins for that part.
 
-FrenchPrep has no partnership with, and is not endorsed by, any company or project named here.
+FrenchPace has no partnership with, and is not endorsed by, any company or project named here.
 
 ## Bring your own: services you connect yourself
 
-FrenchPrep includes no accounts, API keys or credits for any service. Each person connects their own, and that service's terms, usage policies and prices apply between them and the provider. Keys stay on your computer, in the app's local settings or `.env.local`.
+FrenchPace includes no accounts, API keys or credits for any service. Each person connects their own, and that service's terms, usage policies and prices apply between them and the provider. Keys stay on your computer, in the app's local settings or `.env.local`.
 
 | Service | Used for | Terms |
 | :--- | :--- | :--- |
@@ -19,11 +19,11 @@ FrenchPrep includes no accounts, API keys or credits for any service. Each perso
 | ElevenLabs: **your own personal API key** (optional) | Premium voices and sound in Audio Lab. Every generation spends your own ElevenLabs credits | [ElevenLabs terms](https://elevenlabs.io/terms-of-use) |
 | Microsoft Edge read-aloud voices, through [`edge-tts`](https://github.com/rany2/edge-tts) | The default listening voices (Denise, Henri) | See below |
 
-**Microsoft Edge voices.** The voices belong to Microsoft. `edge-tts` is an unofficial, independent tool, not made or supported by Microsoft. Its repository carries a GPL-3.0 licence text. FrenchPrep runs it as a separate program; the Windows installer and portable zip carry an unmodified copy beside the app (see below), and a source checkout installs it with pip. Your own computer connects to Microsoft's online read-aloud service, for your own study, under Microsoft's terms. If Microsoft changes or limits that service, these voices may stop working. The local voices below are the alternative.
+**Microsoft Edge voices.** The voices belong to Microsoft. `edge-tts` is an unofficial, independent tool, not made or supported by Microsoft. Its repository carries a GPL-3.0 licence text. FrenchPace runs it as a separate program; the Windows installer and portable zip carry an unmodified copy beside the app (see below), and a source checkout installs it with pip. Your own computer connects to Microsoft's online read-aloud service, for your own study, under Microsoft's terms. If Microsoft changes or limits that service, these voices may stop working. The local voices below are the alternative.
 
 ## Local voice and speech models
 
-FrenchPrep does **not** include, train or redistribute any of these models. The setup scripts download them from their publishers onto your computer when you choose to install them, and by doing so you accept each one's licence. We do not own these models or the voices they produce, and their individual licences and model cards apply.
+FrenchPace does **not** include, train or redistribute any of these models. The setup scripts download them from their publishers onto your computer when you choose to install them, and by doing so you accept each one's licence. We do not own these models or the voices they produce, and their individual licences and model cards apply.
 
 | Model | Used for | Licence (as published) | Source |
 | :--- | :--- | :--- | :--- |
@@ -34,11 +34,11 @@ FrenchPrep does **not** include, train or redistribute any of these models. The 
 | Qwen3-TTS 0.6B and 1.7B (Base, CustomVoice, VoiceDesign) | Local speech and designed voices | Apache-2.0 | [Qwen on Hugging Face](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) |
 | Whisper (`openai/whisper-base`, `turbo`) | Speech recognition for imported audio and speaking practice | MIT | [openai/whisper](https://github.com/openai/whisper) |
 
-**Your own voice references.** Some engines can imitate a voice from a short reference recording. FrenchPrep ships no such recording. Use only your own voice, or one you have the right to use.
+**Your own voice references.** Some engines can imitate a voice from a short reference recording. FrenchPace ships no such recording. Use only your own voice, or one you have the right to use.
 
 ## Tools you install yourself
 
-These are not bundled with FrenchPrep; you install them and their licences apply:
+These are not bundled with FrenchPace; you install them and their licences apply:
 
 - [ffmpeg](https://ffmpeg.org/legal.html) (LGPL or GPL, depending on the build)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense)
@@ -48,7 +48,7 @@ These are not bundled with FrenchPrep; you install them and their licences apply
 
 ## Shipped with the Windows installer and portable zip
 
-So that FrenchPrep runs without installing anything else, the Windows packages carry these programs, unmodified, in `runtime/`. Each stays under its own licence; FrenchPrep's licence does not cover them.
+So that FrenchPace runs without installing anything else, the Windows packages carry these programs, unmodified, in `runtime/`. Each stays under its own licence; FrenchPace's licence does not cover them.
 
 | Program | Licence | Source |
 |---|---|---|
@@ -57,11 +57,11 @@ So that FrenchPrep runs without installing anything else, the Windows packages c
 | `edge-tts` (Edge read-aloud voices) | GPL-3.0 | [github.com/rany2/edge-tts](https://github.com/rany2/edge-tts), [PyPI](https://pypi.org/project/edge-tts/) |
 | `edge-tts`'s own Python packages (such as `aiohttp`, `certifi`, `tabulate`) | Their own licences (Apache-2.0, MIT, MPL-2.0 and others), each in its `*.dist-info` folder under `runtime/python/Lib/site-packages` | [PyPI](https://pypi.org) |
 
-`edge-tts` is a separate program that FrenchPrep starts; it is not part of FrenchPrep's code. Its GPL-3.0 terms apply to it, including your right to its source, which is at the links above for the exact version listed in its `dist-info` folder.
+`edge-tts` is a separate program that FrenchPace starts; it is not part of FrenchPace's code. Its GPL-3.0 terms apply to it, including your right to its source, which is at the links above for the exact version listed in its `dist-info` folder.
 
-## Data included in FrenchPrep
+## Data included in FrenchPace
 
-These files are **not** under FrenchPrep's licence. They keep their own:
+These files are **not** under FrenchPace's licence. They keep their own:
 
 - **`src/lib/frequency-words.json`** is derived from [linguafolks, The 5,000 most common French words](https://www.linguafolks.com/articles/most-common-words/fr/5000) (CC BY-SA 4.0), with grammatical categories from [Lexique 3.83](https://lexique.org/) (CC BY-SA 4.0). This file stays under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), including its share-alike terms, and `scripts/import-french-frequency.py` rebuilds it. `data/FREQUENCY-SOURCE.md` has the details.
 - **Lefff** ([`node-lefff`](https://www.npmjs.com/package/node-lefff), LGPL-3.0-or-later; the Lefff lexicon itself is under LGPL-LR) supplies French word forms. It is used as a separate, unmodified library.
@@ -72,15 +72,15 @@ These files are **not** under FrenchPrep's licence. They keep their own:
 - **Ambience loops** (`public/audio/ambience`): made with ElevenLabs sound effects, under the ElevenLabs terms that applied when they were made.
 - **The tour film's music and spoken lines** (`docs/media`): made with ElevenLabs, under the same terms.
 - **Badge pictures** (`public/badges`, `public/design-samples/badges`): made with an AI image model through Higgsfield, under its terms.
-- **Everything else is original to FrenchPrep:** the logo and brand files, the Lottie animations in `public/animations`, and the Actualités faciles journal sounds, which were composed procedurally by `scripts/compose-news-theme.mjs`.
+- **Everything else is original to FrenchPace:** the logo and brand files, the Lottie animations in `public/animations`, and the Actualités faciles journal sounds, which were composed procedurally by `scripts/compose-news-theme.mjs`.
 
 ## News articles
 
-Actualités faciles links to articles on their publishers' websites. **The articles belong to their publishers.** FrenchPrep opens and simplifies them on your own computer for personal study, keeps the source link and date, and never includes publishers' text in this repository. Respect each publisher's terms.
+Actualités faciles links to articles on their publishers' websites. **The articles belong to their publishers.** FrenchPace opens and simplifies them on your own computer for personal study, keeps the source link and date, and never includes publishers' text in this repository. Respect each publisher's terms.
 
 ## Exams
 
-TCF and TCF Canada are trademarks of France Éducation international. TEF and TEF Canada are trademarks of the Chambre de commerce et d'industrie de Paris Île-de-France. FrenchPrep is independent and unofficial. It is not affiliated with or endorsed by either organisation, and its practice tests and level estimates are not official results.
+TCF and TCF Canada are trademarks of France Éducation international. TEF and TEF Canada are trademarks of the Chambre de commerce et d'industrie de Paris Île-de-France. FrenchPace is independent and unofficial. It is not affiliated with or endorsed by either organisation, and its practice tests and level estimates are not official results.
 
 ## npm packages
 

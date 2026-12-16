@@ -11,7 +11,7 @@ import {
 } from "../../src/lib/news-broadcast";
 import { localNewsDateKey } from "../../src/lib/easy-news";
 
-/** The story pictures in the broadcast. The FrenchPrep logo in its header is also an image role; it is not one. */
+/** The story pictures in the broadcast. The FrenchPace logo in its header is also an image role; it is not one. */
 const storyImages = (broadcast: Locator) =>
   broadcast.getByRole("img").and(broadcast.page().locator(":not([data-brand])"));
 

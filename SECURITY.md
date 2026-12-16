@@ -19,11 +19,11 @@ Never include real API keys, passwords or someone's personal data in a report. U
 
 If the **Report a vulnerability** button is not available, open a short issue titled **"Security: private contact needed"** with **no details**, and the maintainer will arrange a private channel.
 
-The maintainer will confirm receipt, keep you informed, and agree with you on when to publish details once a fix is released. FrenchPrep is maintained in spare time, so please allow reasonable time for a fix. There is no bug bounty.
+The maintainer will confirm receipt, keep you informed, and agree with you on when to publish details once a fix is released. FrenchPace is maintained in spare time, so please allow reasonable time for a fix. There is no bug bounty.
 
-## What FrenchPrep is, for security purposes
+## What FrenchPace is, for security purposes
 
-FrenchPrep is a **local, single-user app**. Its server listens on `127.0.0.1` only and has no user accounts, because it is meant to be used by the person on that computer. Reports are most useful about:
+FrenchPace is a **local, single-user app**. Its server listens on `127.0.0.1` only and has no user accounts, because it is meant to be used by the person on that computer. Reports are most useful about:
 
 - anything that lets **another website, another computer on the network, or a file or page you import** read your data or keys, or act in the app;
 - API keys or personal data reaching logs, problem reports, the browser, or any service other than the one they are for;

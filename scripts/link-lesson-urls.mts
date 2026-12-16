@@ -14,7 +14,7 @@ for (const file of option("--exclude").split(",").filter(Boolean))
 const per = Number(option("--per", "6"));
 const skip = Number(option("--skip", "0"));
 
-const agent = { "User-Agent": "FrenchPrep/1.0 (personal language study)" };
+const agent = { "User-Agent": "FrenchPace/1.0 (personal language study)" };
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const page = async (url: string) => (await fetch(url, { headers: agent })).text();
 const hrefs = (html: string, base: string, pattern: RegExp) =>

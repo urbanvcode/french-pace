@@ -922,8 +922,8 @@ export const guides: Guide[] = [
           "Is my estimated level official?",
         ),
         a: T(
-          "Non. FrenchPrep n'est lié ni à France Éducation International ni à la CCI Paris Île-de-France. Les niveaux sont des estimations d'entraînement, pas des résultats certifiés.",
-          "No. FrenchPrep isn't linked to France Éducation International or CCI Paris Île-de-France. Levels are practice estimates, not certified results.",
+          "Non. FrenchPace n'est lié ni à France Éducation International ni à la CCI Paris Île-de-France. Les niveaux sont des estimations d'entraînement, pas des résultats certifiés.",
+          "No. FrenchPace isn't linked to France Éducation International or CCI Paris Île-de-France. Levels are practice estimates, not certified results.",
         ),
       },
       {
@@ -1320,8 +1320,8 @@ export const guides: Guide[] = [
           "A preparation takes much longer than usual.",
         ),
         a: T(
-          "Regardez l'étape dans la file : si elle avance, tout va bien. Si votre fournisseur limite les appels, FrenchPrep ralentit de lui-même et reprend ensuite. Si rien ne bouge depuis longtemps, voyez « Une préparation tourne sans fin » dans le Dépannage.",
-          "Check the step in the queue: if it moves on, all is well. If your provider limits calls, FrenchPrep slows down by itself and picks up again later. If nothing has moved for a long time, see « A preparation spins forever » in Troubleshooting.",
+          "Regardez l'étape dans la file : si elle avance, tout va bien. Si votre fournisseur limite les appels, FrenchPace ralentit de lui-même et reprend ensuite. Si rien ne bouge depuis longtemps, voyez « Une préparation tourne sans fin » dans le Dépannage.",
+          "Check the step in the queue: if it moves on, all is well. If your provider limits calls, FrenchPace slows down by itself and picks up again later. If nothing has moved for a long time, see « A preparation spins forever » in Troubleshooting.",
         ),
       },
     ],
@@ -1513,8 +1513,8 @@ export const guides: Guide[] = [
       "French outside the plan counts too",
     ),
     what: T(
-      "Le français que vous choisissez en dehors du programme : écouter, regarder, lire ou parler. FrenchPrep propose une idée du jour depuis vos sources, et vos minutes comptent pour la série.",
-      "French you choose outside the plan: listen, watch, read or speak. FrenchPrep suggests an idea a day from your sources, and your minutes count for the streak.",
+      "Le français que vous choisissez en dehors du programme : écouter, regarder, lire ou parler. FrenchPace propose une idée du jour depuis vos sources, et vos minutes comptent pour la série.",
+      "French you choose outside the plan: listen, watch, read or speak. FrenchPace suggests an idea a day from your sources, and your minutes count for the streak.",
     ),
     steps: [
       T(
@@ -1616,8 +1616,8 @@ export const guides: Guide[] = [
     name: T("Connecter votre IA", "Connecting your AI"),
     line: T("Codex sur Luna, recommandé", "Codex on Luna, recommended"),
     what: T(
-      "FrenchPrep n'inclut aucun compte IA : il utilise le vôtre. Le plus simple et le plus efficace est votre compte ChatGPT via l'outil Codex, sur le modèle Luna. Gemini CLI ou une clé API marchent aussi.",
-      "FrenchPrep includes no AI account: it uses yours. The simplest and most efficient is your ChatGPT account through the Codex tool, on the Luna model. Gemini CLI or an API key work too.",
+      "FrenchPace n'inclut aucun compte IA : il utilise le vôtre. Le plus simple et le plus efficace est votre compte ChatGPT via l'outil Codex, sur le modèle Luna. Gemini CLI ou une clé API marchent aussi.",
+      "FrenchPace includes no AI account: it uses yours. The simplest and most efficient is your ChatGPT account through the Codex tool, on the Luna model. Gemini CLI or an API key work too.",
     ),
     steps: [
       T(
@@ -1643,8 +1643,8 @@ export const guides: Guide[] = [
         "An agent like Codex or Claude Code can set it all up for you: see INSTALL-WITH-AN-AGENT.md on GitHub.",
       ),
       T(
-        "FrenchPrep ne passe jamais tout seul à un fournisseur payant.",
-        "FrenchPrep never switches to a paid provider by itself.",
+        "FrenchPace ne passe jamais tout seul à un fournisseur payant.",
+        "FrenchPace never switches to a paid provider by itself.",
       ),
     ],
     problems: [
@@ -1714,8 +1714,8 @@ export const guides: Guide[] = [
       "One file to keep wherever you like",
     ),
     what: T(
-      "Une sauvegarde portable réunit tout votre apprentissage et vos plans dans un fichier .frenchprep, sans les clés API. Les mises à jour font aussi une copie de la base avant de la changer.",
-      "A portable backup puts all your learning and plans in one .frenchprep file, without API keys. Updates also copy the database before changing it.",
+      "Une sauvegarde portable réunit tout votre apprentissage et vos plans dans un fichier .frenchpace, sans les clés API. Les mises à jour font aussi une copie de la base avant de la changer.",
+      "A portable backup puts all your learning and plans in one .frenchpace file, without API keys. Updates also copy the database before changing it.",
     ),
     steps: [
       T(

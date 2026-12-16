@@ -3448,7 +3448,7 @@ html[data-theme="dark"] .sentence-explanation {
   border-radius: var(--r-xs);
 }
 
-/* Expression orale: shared FrenchPrep visual language */
+/* Expression orale: shared FrenchPace visual language */
 .speech-hardware-status {
   display: grid;
   gap: 8px;

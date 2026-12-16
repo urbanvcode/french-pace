@@ -31,7 +31,7 @@ const write = {
 server.registerTool(
   "list_lessons",
   {
-    description: "List up to 50 local FrenchPrep lessons. No external calls.",
+    description: "List up to 50 local FrenchPace lessons. No external calls.",
     inputSchema: {},
     annotations: read,
   },
@@ -123,7 +123,7 @@ server.registerTool(
 server.registerTool(
   "save_generated_writing",
   {
-    description: "Validate and save a newly generated writing exercise in FrenchPrep.",
+    description: "Validate and save a newly generated writing exercise in FrenchPace.",
     inputSchema: {
       exam: z.enum(["tcf", "tef", "general"]),
       task: z.string().min(1).max(30),
@@ -142,7 +142,7 @@ server.registerTool(
 server.registerTool(
   "list_grammar_lessons",
   {
-    description: "List generated FrenchPrep grammar lessons and their levels.",
+    description: "List generated FrenchPace grammar lessons and their levels.",
     inputSchema: {},
     annotations: read,
   },
@@ -202,7 +202,7 @@ server.registerTool(
   "save_writing_feedback",
   {
     description:
-      "Validate and save formative writing feedback and the learner original response to FrenchPrep. Use after the user requests evaluation.",
+      "Validate and save formative writing feedback and the learner original response to FrenchPace. Use after the user requests evaluation.",
     inputSchema: {
       promptId: z.string(),
       userText: z.string().min(20).max(20000),
@@ -239,6 +239,6 @@ server.registerTool(
   },
 );
 server.connect(new StdioServerTransport()).catch(() => {
-  console.error("FrenchPrep MCP could not start. Check database setup.");
+  console.error("FrenchPace MCP could not start. Check database setup.");
   process.exitCode = 1;
 });

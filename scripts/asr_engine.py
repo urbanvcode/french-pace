@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 """
-FrenchPrep Unified Speech Recognition (ASR / STT) Engine
+FrenchPace Unified Speech Recognition (ASR / STT) Engine
 Supports:
 1. NVIDIA Nemotron 3.5 ASR (600M FastConformer-CacheAware-RNNT SOTA)
 2. OpenAI Whisper (Large v3 Turbo, Base)
@@ -194,7 +194,7 @@ def transcribe_nemotron(audio_path: str, model_id: str, language: str, device: s
 
 
 def main():
-    parser = argparse.ArgumentParser(description="FrenchPrep Unified ASR Engine")
+    parser = argparse.ArgumentParser(description="FrenchPace Unified ASR Engine")
     parser.add_argument("--engine", choices=["nemotron", "whisper", "browser"], default="nemotron")
     parser.add_argument("--model", default="")
     parser.add_argument("--audio", required=True, help="Path to input audio file")

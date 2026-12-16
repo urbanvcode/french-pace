@@ -1,10 +1,10 @@
 # Original tour soundtrack
 
-Created with ElevenLabs for the FrenchPrep 1.7.1 motion tour, under a user-authorized ceiling of 4,000 credits. One take of each asset was generated; no paid retries or variations were requested.
+Created with ElevenLabs for the FrenchPace 1.7.1 motion tour, under a user-authorized ceiling of 4,000 credits. One take of each asset was generated; no paid retries or variations were requested.
 
 | Asset | Model | Length | Reported credits |
 | :--- | :--- | :--- | ---: |
-| `frenchprep-score.mp3` | Music v2 | 70 seconds | 1,050 |
+| `frenchpace-score.mp3` | Music v2 | 70 seconds | 1,050 |
 | `transition-whoosh.mp3` | Sound Effects v2 | 1.2 seconds | 4 |
 | `confirmation-chime.mp3` | Sound Effects v2 | 1 second | 3.3333 |
 | **Total** | | | **1,057.3333** |

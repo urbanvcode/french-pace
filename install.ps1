@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-# FrenchPrep one-line install and update for Windows:
-#   irm https://raw.githubusercontent.com/urbanvcode/french-prep-backup/main/install.ps1 | iex
+# FrenchPace one-line install and update for Windows:
+#   irm https://raw.githubusercontent.com/urbanvcode/french-pace/main/install.ps1 | iex
 # Downloads the latest release, checks its SHA-256 checksum, and installs it for your account only
-# (no administrator rights). Run it again to update. Your data stays in %LOCALAPPDATA%\FrenchPrep.
+# (no administrator rights). Run it again to update. Your data stays in %LOCALAPPDATA%\FrenchPace.
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-$repo = "urbanvcode/french-prep-backup"
-$target = Join-Path $env:LOCALAPPDATA "Programs\FrenchPrep"
-$work = Join-Path ([IO.Path]::GetTempPath()) "frenchprep-install-$PID"
+$repo = "urbanvcode/french-pace"
+$target = Join-Path $env:LOCALAPPDATA "Programs\FrenchPace"
+$work = Join-Path ([IO.Path]::GetTempPath()) "frenchpace-install-$PID"
 
-Write-Host "FrenchPrep: finding the latest release..." -ForegroundColor Cyan
-$release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "frenchprep-installer" }
-$zip = $release.assets | Where-Object { $_.name -like "FrenchPrep-Portable-*.zip" } | Select-Object -First 1
+Write-Host "FrenchPace: finding the latest release..." -ForegroundColor Cyan
+$release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "frenchpace-installer" }
+$zip = $release.assets | Where-Object { $_.name -like "FrenchPace-Portable-*.zip" } | Select-Object -First 1
 $sums = $release.assets | Where-Object { $_.name -eq "SHA256SUMS.txt" } | Select-Object -First 1
 if (-not $zip -or -not $sums) { throw "The latest release has no Windows package yet." }
 
@@ -27,9 +27,9 @@ try {
   Write-Host "Checksum verified." -ForegroundColor Green
 
   Expand-Archive $zipFile -DestinationPath (Join-Path $work "unzipped")
-  $source = Join-Path $work "unzipped\FrenchPrep"
-  # An installed copy keeps its data in %LOCALAPPDATA%\FrenchPrep, not beside the program.
-  Remove-Item (Join-Path $source "portable.flag"), (Join-Path $source "Start FrenchPrep.cmd") -ErrorAction SilentlyContinue
+  $source = Join-Path $work "unzipped\FrenchPace"
+  # An installed copy keeps its data in %LOCALAPPDATA%\FrenchPace, not beside the program.
+  Remove-Item (Join-Path $source "portable.flag"), (Join-Path $source "Start FrenchPace.cmd") -ErrorAction SilentlyContinue
 
   # Close a running copy, then replace the program (never the data).
   Get-CimInstance Win32_Process |
@@ -44,17 +44,17 @@ try {
   Copy-Item -Recurse -Force (Join-Path $source "*") $target
 
   $shell = New-Object -ComObject WScript.Shell
-  $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "FrenchPrep.lnk"
+  $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "FrenchPace.lnk"
   $link = $shell.CreateShortcut($menu)
   $link.TargetPath = Join-Path $env:WINDIR "System32\wscript.exe"
-  $link.Arguments = "`"$target\FrenchPrep.vbs`""
+  $link.Arguments = "`"$target\FrenchPace.vbs`""
   $link.WorkingDirectory = $target
-  $link.IconLocation = "$target\FrenchPrep.ico"
+  $link.IconLocation = "$target\FrenchPace.ico"
   $link.Save()
 
-  Write-Host "FrenchPrep $($release.tag_name) is installed in $target" -ForegroundColor Green
+  Write-Host "FrenchPace $($release.tag_name) is installed in $target" -ForegroundColor Green
   Write-Host "It is in your Start menu. Starting it now..." -ForegroundColor Green
-  Start-Process (Join-Path $env:WINDIR "System32\wscript.exe") "`"$target\FrenchPrep.vbs`""
+  Start-Process (Join-Path $env:WINDIR "System32\wscript.exe") "`"$target\FrenchPace.vbs`""
 } finally {
   Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 }

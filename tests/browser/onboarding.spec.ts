@@ -36,7 +36,7 @@ test("the welcome walks through the app, your own AI and the tour, in French or 
   await replay.click();
 
   const dialog = page.getByRole("dialog", {
-    name: "Bienvenue dans FrenchPrep",
+    name: "Bienvenue dans FrenchPace",
   });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Gratuit pour un usage personnel");
@@ -44,7 +44,7 @@ test("the welcome walks through the app, your own AI and the tour, in French or 
 
   await dialog.getByRole("tab", { name: "English" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Welcome to FrenchPrep" }),
+    page.getByRole("dialog", { name: "Welcome to FrenchPace" }),
   ).toBeVisible();
   await shot(page, "2-welcome-en");
   await page.getByRole("dialog").getByRole("tab", { name: "Français" }).click();
@@ -169,7 +169,7 @@ test("Aide explains the app, the licence and updates, and opens the problem repo
   const question = page.getByText("Est-ce que je dois payer ?");
   await question.click();
   await expect(
-    page.getByText("Non, FrenchPrep est gratuit.", { exact: false }),
+    page.getByText("Non, FrenchPace est gratuit.", { exact: false }),
   ).toBeVisible();
   // Each space is a tile that opens its guide.
   await expect(

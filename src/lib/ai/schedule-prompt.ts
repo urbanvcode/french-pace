@@ -173,7 +173,7 @@ export function previewRoadmapPrompt(config: PreviewRoadmapConfig): string {
   const fromLabel = `${config.currentLevel} (${subLevelLabels[config.currentSubLevel || "mid"]})`;
   const toLabel = `${config.targetLevel} (${subLevelLabels[config.targetSubLevel || "full"]})`;
 
-  return `You are a pedagogical expert and language learning architect for FrenchPrep.
+  return `You are a pedagogical expert and language learning architect for FrenchPace.
 Create a personalized, AI-generated strategic roadmap for a French student.
 
 STUDENT PROFILE:
@@ -191,7 +191,7 @@ CRITICAL REQUIREMENTS:
 - Provide a concrete, highly personalized diagnostic sentence explaining the trajectory and why this strategy works.
 - Generate 4 customized pedagogical pillars (not generic bullets) with appropriate icon names ("mic", "headphones", "book-open", "spell-check", "languages", "sparkles").
 - Structure 3 progressive phases with realistic week durations and focal points.
-- Provide 3 tailored FrenchPrep feature recommendations.
+- Provide 3 tailored FrenchPace feature recommendations.
 
 Return ONLY valid JSON with this exact schema:
 {

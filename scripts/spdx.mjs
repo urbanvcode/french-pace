@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 /**
- * Puts the licence line at the top of every FrenchPrep source file.
+ * Puts the licence line at the top of every FrenchPace source file.
  *
  *   node scripts/spdx.mjs          add the line where it is missing
  *   node scripts/spdx.mjs --check  list files without it and fail (npm run check:spdx)

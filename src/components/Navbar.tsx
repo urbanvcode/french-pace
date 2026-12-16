@@ -139,11 +139,11 @@ function FullMenu({ path, hidden, phone, ready }: { path: string; hidden: boolea
       inert={hidden}
     >
       <header className="app-menu-head">
-        <SurfaceButton href="/" className="menu-logo" aria-label="FrenchPrep, accueil">
+        <SurfaceButton href="/" className="menu-logo" aria-label="FrenchPace, accueil">
           <Brand variant="logo" size="md" reveal active={ready && !hidden} />
         </SurfaceButton>
       </header>
-      <nav ref={list} className="app-menu-list" aria-label="Parcourir FrenchPrep">
+      <nav ref={list} className="app-menu-list" aria-label="Parcourir FrenchPace">
         <CurrentPill host={list} path={path} />
         <Row item={home} path={path} />
         <p className="menu-label">Apprendre</p>
@@ -174,7 +174,7 @@ function FullMenu({ path, hidden, phone, ready }: { path: string; hidden: boolea
 }
 
 /**
- * The compact menu: one circle in the corner with FrenchPrep's own mark. Pressed, the icons come down
+ * The compact menu: one circle in the corner with FrenchPace's own mark. Pressed, the icons come down
  * out of it one after another and go back up the same way. Hovering or focusing one slides its name
  * out beside it. On a computer only: a phone has its drawer.
  */
@@ -223,7 +223,7 @@ function CompactMenu({ path, active }: { path: string; active: boolean }) {
           </span>
         </ControlButton>
       </LiquidGlass>
-      <nav className="compact-drop" aria-label="Parcourir FrenchPrep" inert={!open}>
+      <nav className="compact-drop" aria-label="Parcourir FrenchPace" inert={!open}>
         {everything.map((item, index) => {
           const Glyph = item.icon;
           const current = isCurrent(item, path);

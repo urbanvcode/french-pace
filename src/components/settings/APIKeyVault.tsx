@@ -76,15 +76,15 @@ export default function APIKeyVault() {
             ? "Key saved. ElevenLabs is ready to test in Audio Lab."
             : "Clé enregistrée. Testez ElevenLabs dans l’atelier audio."
           : en
-            ? "Key saved without displaying it. Restart FrenchPrep to use it."
-            : "Clé enregistrée sans l’afficher. Redémarrez FrenchPrep pour l’utiliser.",
+            ? "Key saved without displaying it. Restart FrenchPace to use it."
+            : "Clé enregistrée sans l’afficher. Redémarrez FrenchPace pour l’utiliser.",
       );
       await refresh();
     } catch {
       setMessage(
         en
-          ? "The key could not be saved because FrenchPrep could not be reached."
-          : "La clé n’a pas pu être enregistrée, car FrenchPrep est inaccessible.",
+          ? "The key could not be saved because FrenchPace could not be reached."
+          : "La clé n’a pas pu être enregistrée, car FrenchPace est inaccessible.",
       );
     }
   }
@@ -110,7 +110,7 @@ export default function APIKeyVault() {
       setMessage(
         id === "elevenlabs"
           ? en ? "Connection removed. Saved recordings are kept." : "Connexion supprimée. Les enregistrements sont conservés."
-          : en ? "Connection removed. Restart FrenchPrep." : "Connexion supprimée. Redémarrez FrenchPrep.",
+          : en ? "Connection removed. Restart FrenchPace." : "Connexion supprimée. Redémarrez FrenchPace.",
       );
       await refresh();
     } catch {

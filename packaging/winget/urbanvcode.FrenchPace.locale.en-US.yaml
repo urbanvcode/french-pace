@@ -1,17 +1,17 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
-PackageIdentifier: urbanvcode.FrenchPrep
+PackageIdentifier: urbanvcode.FrenchPace
 PackageVersion: "{{VERSION}}"
 PackageLocale: en-US
 Publisher: urbanvcode
 PublisherUrl: https://github.com/urbanvcode
-PublisherSupportUrl: https://github.com/urbanvcode/french-prep-backup/issues
-PackageName: FrenchPrep
-PackageUrl: https://github.com/urbanvcode/french-prep-backup
+PublisherSupportUrl: https://github.com/urbanvcode/french-pace/issues
+PackageName: FrenchPace
+PackageUrl: https://github.com/urbanvcode/french-pace
 License: PolyForm Noncommercial 1.0.0
-LicenseUrl: https://github.com/urbanvcode/french-prep-backup/blob/main/LICENSE
+LicenseUrl: https://github.com/urbanvcode/french-pace/blob/main/LICENSE
 ShortDescription: Learn French from A1 to C2 on your own computer, with your own AI.
 Description: >-
-  FrenchPrep is a free study app for French: a day-by-day plan, listening, reading, writing and
+  FrenchPace is a free study app for French: a day-by-day plan, listening, reading, writing and
   speaking practice, vocabulary and grammar, and TCF and TEF style exams. It runs on your computer
   and uses your own AI account (recommended: ChatGPT through Codex). Free for noncommercial use.
 Tags:
@@ -20,6 +20,6 @@ Tags:
   - education
   - tcf
   - tef
-ReleaseNotesUrl: https://github.com/urbanvcode/french-prep-backup/releases/tag/v{{VERSION}}
+ReleaseNotesUrl: https://github.com/urbanvcode/french-pace/releases/tag/v{{VERSION}}
 ManifestType: defaultLocale
 ManifestVersion: 1.9.0

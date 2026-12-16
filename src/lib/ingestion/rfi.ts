@@ -35,7 +35,7 @@ export async function fetchRfi(url: string, options: { signal?: AbortSignal } = 
     const r = await fetch(current, {
       redirect: "manual",
       signal: withTimeout(20000, options.signal),
-      headers: { "User-Agent": "FrenchPrep/1.0 (personal language study)" },
+      headers: { "User-Agent": "FrenchPace/1.0 (personal language study)" },
     });
     if (r.status >= 300 && r.status < 400) {
       const location = r.headers.get("location");

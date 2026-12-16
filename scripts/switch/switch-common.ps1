@@ -14,10 +14,10 @@ function Invoke-Checked {
   if ($LASTEXITCODE -ne 0) { Stop-Switch "$exe $($rest -join ' ') failed (exit $LASTEXITCODE)." }
 }
 
-# A FrenchPrep checkout: package.json named frenchprep, the schema, a git folder.
+# A FrenchPace checkout: package.json named frenchprep, the schema, a git folder.
 function Assert-StudyApp([string]$folder) {
   $package = Join-Path $folder "package.json"
-  if (-not (Test-Path -LiteralPath $package)) { Stop-Switch "$folder has no package.json: not the FrenchPrep folder." }
+  if (-not (Test-Path -LiteralPath $package)) { Stop-Switch "$folder has no package.json: not the FrenchPace folder." }
   $name = (Get-Content -Raw -LiteralPath $package | ConvertFrom-Json).name
   if ($name -ne "frenchprep") { Stop-Switch "$folder holds '$name', not frenchprep." }
   if (-not (Test-Path -LiteralPath (Join-Path $folder "prisma\schema.prisma"))) { Stop-Switch "$folder has no prisma\schema.prisma." }
@@ -30,15 +30,15 @@ function Assert-AppStopped([string]$folder, [int]$port = 3000) {
   $nodes = Get-CimInstance Win32_Process -Filter "name='node.exe'" | Where-Object { $_.CommandLine }
   $mine = $nodes | Where-Object { $_.CommandLine -like "*$folder*" -and $_.CommandLine -notlike "*\.claude\worktrees\*" }
   $default = $nodes | Where-Object { $_.CommandLine -match "next(\.js)?[`"']?\s+(dev|start)" -and $_.CommandLine -notmatch "--port|-p\s" }
-  if ($mine) { Stop-Switch "A node process runs from $folder (PID $($mine[0].ProcessId)). Close the app first (Stop FrenchPrep)." }
-  if ($default) { Stop-Switch "A Next server on the default port is running (PID $($default[0].ProcessId)). Close the app first (Stop FrenchPrep)." }
+  if ($mine) { Stop-Switch "A node process runs from $folder (PID $($mine[0].ProcessId)). Close the app first (Stop FrenchPace)." }
+  if ($default) { Stop-Switch "A Next server on the default port is running (PID $($default[0].ProcessId)). Close the app first (Stop FrenchPace)." }
   try {
     $null = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$port/" -TimeoutSec 3
-    Stop-Switch "Something answers on http://127.0.0.1:$port. Close the app first (Stop FrenchPrep)."
+    Stop-Switch "Something answers on http://127.0.0.1:$port. Close the app first (Stop FrenchPace)."
   } catch [System.Net.WebException] {
-    if ($_.Exception.Response) { Stop-Switch "Something answers on http://127.0.0.1:$port. Close the app first (Stop FrenchPrep)." }
+    if ($_.Exception.Response) { Stop-Switch "Something answers on http://127.0.0.1:$port. Close the app first (Stop FrenchPace)." }
   } catch {
-    if ($_.Exception.Message -notmatch "refused|actively|connect|Unable|No connection") { Stop-Switch "Something answers on http://127.0.0.1:$port. Close the app first (Stop FrenchPrep)." }
+    if ($_.Exception.Message -notmatch "refused|actively|connect|Unable|No connection") { Stop-Switch "Something answers on http://127.0.0.1:$port. Close the app first (Stop FrenchPace)." }
   }
 }
 

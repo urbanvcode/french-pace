@@ -8,7 +8,7 @@ import { dataPath, installedDataDir } from "../runtime-paths";
 import { isTestProcess } from "../test-guard";
 
 /**
- * Looks for a newer FrenchPrep on GitHub Releases, at most once a day. The request carries no
+ * Looks for a newer FrenchPace on GitHub Releases, at most once a day. The request carries no
  * personal data (GitHub sees an IP address and the app's name), never blocks a page (a stale answer
  * is used while a fresh one is fetched) and can be turned off.
  */
@@ -86,7 +86,7 @@ async function refresh() {
       {
         headers: {
           Accept: "application/vnd.github+json",
-          "User-Agent": "FrenchPrep-update-check",
+          "User-Agent": "FrenchPace-update-check",
         },
         signal: AbortSignal.timeout(5000),
         cache: "no-store",

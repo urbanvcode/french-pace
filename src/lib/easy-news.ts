@@ -362,7 +362,7 @@ async function fetchFranceInfoFeed() {
     redirect: "error",
     signal: AbortSignal.timeout(NEWS_FETCH_TIMEOUT_MS),
     headers: {
-      "user-agent": "FrenchPrep/1.0 (personal language study)",
+      "user-agent": "FrenchPace/1.0 (personal language study)",
       accept: "application/rss+xml, application/xml, text/xml",
     },
   });
@@ -379,7 +379,7 @@ async function fetchLatestRfiEpisode(): Promise<NewsFeedItem> {
   const response = await fetch(rfiIndexUrl, {
     redirect: "error",
     signal: AbortSignal.timeout(NEWS_FETCH_TIMEOUT_MS),
-    headers: { "user-agent": "FrenchPrep/1.0 (personal language study)" },
+    headers: { "user-agent": "FrenchPace/1.0 (personal language study)" },
   });
   const html = await readLimited(response);
   const [latest] = parseRfiNewsIndex(html);

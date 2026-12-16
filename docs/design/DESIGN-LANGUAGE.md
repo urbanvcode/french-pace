@@ -1,4 +1,4 @@
-# FrenchPrep design language
+# FrenchPace design language
 
 Read this before working on any screen. It's the one place that says what the app should look and feel like. Where another document disagrees, this one is newer, and `AGENTS.md`'s UI preferences still apply for controls.
 

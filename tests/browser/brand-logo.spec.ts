@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { test, expect, type Page } from "./fixtures";
 
 /**
- * The FrenchPrep logo in the app: the reveal once per session, the still logo that replaces it in
+ * The FrenchPace logo in the app: the reveal once per session, the still logo that replaces it in
  * the same place, reduced motion, the loader, and the tab icon files. Screenshots run only with
  * FRENCHPREP_LOGO_SHOTS_DIR:
  *   FRENCHPREP_LOGO_SHOTS_DIR=... node scripts/run-isolated-tests.mjs browser tests/browser/brand-logo.spec.ts -g screenshots
@@ -106,14 +106,14 @@ test.describe("reveal", () => {
     await page.goto("/");
     await expect(sidebarLogo(page)).toHaveAttribute("data-state", "playing");
     const { root, image } = await rects(page);
-    // logo-*.svg is 0 -72.73 547.44 93.18; logo-reveal-*.svg is -4 -122 555.44 146. The same word
+    // logo-*.svg is 0 -72.73 561.93 93.18; logo-reveal-*.svg is -4 -122 569.93 146. The same word
     // must land on the same pixels: compare the left edge of the word, its baseline and its scale.
-    const wordLeftInReveal = image.x + (4 / 555.44) * image.w;
+    const wordLeftInReveal = image.x + (4 / 569.93) * image.w;
     const baselineInReveal = image.y + (122 / 146) * image.h;
     const baselineInLogo = root.y + (72.73 / 93.18) * root.h;
     expect(Math.abs(wordLeftInReveal - root.x)).toBeLessThan(0.5);
     expect(Math.abs(baselineInReveal - baselineInLogo)).toBeLessThan(0.5);
-    expect(Math.abs(image.w / 555.44 - root.w / 547.44)).toBeLessThan(0.002);
+    expect(Math.abs(image.w / 569.93 - root.w / 561.93)).toBeLessThan(0.002);
     expect(Math.abs(image.h / 146 - root.h / 93.18)).toBeLessThan(0.002);
     // The reveal adds no height to the sidebar header: the box the logo occupies never changes.
     expect(root.h).toBeGreaterThan(20);
@@ -295,7 +295,7 @@ test.describe("brand files", () => {
     const manifestResponse = await request.get("/brand/manifest.webmanifest");
     expect(manifestResponse.status()).toBe(200);
     const manifest = await manifestResponse.json();
-    expect(manifest.name).toBe("FrenchPrep");
+    expect(manifest.name).toBe("FrenchPace");
     for (const icon of manifest.icons as { src: string; sizes: string; type: string }[]) {
       const response = await request.get(icon.src);
       expect(response.status(), icon.src).toBe(200);
@@ -320,7 +320,7 @@ test.describe("brand files", () => {
   test("the logo has one accessible name and the old text brand is gone", async ({ page }) => {
     await prepare(page);
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "FrenchPrep, accueil" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "FrenchPace, accueil" })).toBeVisible();
     await expect(page.locator("#app-sidebar .brand-icon")).toHaveCount(0);
   });
 });

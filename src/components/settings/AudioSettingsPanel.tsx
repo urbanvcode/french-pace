@@ -65,7 +65,7 @@ const SAMPLE_TEST_PHRASES = [
   {
     labelFr: "Présentation TCF/TEF",
     labelEn: "TCF/TEF Overview",
-    text: "Bonjour ! Bienvenue sur FrenchPrep. Je vous accompagne dans votre préparation aux épreuves du TCF et du TEF Canada.",
+    text: "Bonjour ! Bienvenue sur FrenchPace. Je vous accompagne dans votre préparation aux épreuves du TCF et du TEF Canada.",
   },
   {
     labelFr: "Connecteurs & Articulation",

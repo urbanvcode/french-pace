@@ -5,7 +5,7 @@ import { setUpdateCheckEnabled, updateInfo } from "@/lib/server/update-check";
 
 export const dynamic = "force-dynamic";
 
-/** Is a newer FrenchPrep out? `?now=1` checks GitHub right away instead of using today's answer. */
+/** Is a newer FrenchPace out? `?now=1` checks GitHub right away instead of using today's answer. */
 export async function GET(request: Request) {
   try {
     const wait = new URL(request.url).searchParams.get("now") === "1";

@@ -22,11 +22,11 @@ export default function SettingsGuides({ en }: { en: boolean }) {
     <>
       <SettingsPanel
         icon={<CommandIcon size={iconSize.md} />}
-        title={en ? "Run FrenchPrep locally" : "Lancer FrenchPrep en local"}
+        title={en ? "Run FrenchPace locally" : "Lancer FrenchPace en local"}
         meta={
           en
-            ? "Start FrenchPrep.cmd installs missing dependencies, prepares the database, starts the app and opens your browser."
-            : "Start FrenchPrep.cmd installe les dépendances manquantes, prépare la base, démarre l’application et ouvre le navigateur."
+            ? "Start FrenchPace.cmd installs missing dependencies, prepares the database, starts the app and opens your browser."
+            : "Start FrenchPace.cmd installe les dépendances manquantes, prépare la base, démarre l’application et ouvre le navigateur."
         }
       >
         <SettingRow
@@ -40,9 +40,9 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         >
           <pre className={s.code}>
             {en
-              ? "In the FrenchPrep folder:"
-              : "Dans le dossier de FrenchPrep :"}
-            {"\n"}Start FrenchPrep.cmd{"\n"}Connect Codex MCP.cmd
+              ? "In the FrenchPace folder:"
+              : "Dans le dossier de FrenchPace :"}
+            {"\n"}Start FrenchPace.cmd{"\n"}Connect Codex MCP.cmd
           </pre>
         </SettingRow>
       </SettingsPanel>
@@ -51,8 +51,8 @@ export default function SettingsGuides({ en }: { en: boolean }) {
         title={en ? "Your existing AI accounts" : "Vos comptes IA existants"}
         meta={
           en
-            ? "Use ChatGPT, Gemini or Claude by hand: copy a prompt, then paste the answer back into FrenchPrep."
-            : "Utilisez ChatGPT, Gemini ou Claude à la main : copiez une demande, puis collez la réponse dans FrenchPrep."
+            ? "Use ChatGPT, Gemini or Claude by hand: copy a prompt, then paste the answer back into FrenchPace."
+            : "Utilisez ChatGPT, Gemini ou Claude à la main : copiez une demande, puis collez la réponse dans FrenchPace."
         }
       >
         <div className={s.links}>

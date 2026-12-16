@@ -3,7 +3,7 @@ import { GlossaryPage } from "@/components/help/ReferencePages";
 import PageWash from "@/components/ui/PageWash";
 
 export const metadata = {
-  title: "Glossaire et raccourcis · Aide · FrenchPrep",
+  title: "Glossaire et raccourcis · Aide · FrenchPace",
 };
 
 /** Aide › Glossaire et raccourcis: The app's words and keyboard keys. */

@@ -6,7 +6,7 @@ import { LAB_DEMOS } from "@/lib/grammar-lab/fixtures";
 import { categoryForFamilies } from "@/lib/grammar-lab/catalogue";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Grammaire Lab · FrenchPrep",
+  title: "Grammaire Lab · FrenchPace",
   robots: { index: false, follow: false },
 };
 export default async function GrammarLab() {

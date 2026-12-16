@@ -8,7 +8,7 @@ import {
 } from "../src/lib/app-version";
 import { availableUpdateNotice } from "../src/lib/notifications";
 
-test("versions read as FrenchPrep writes them", () => {
+test("versions read as FrenchPace writes them", () => {
   assert.deepEqual(versionParts("2.0.10+3"), [2, 0, 10, 3]);
   assert.deepEqual(versionParts("v2.1.0"), [2, 1, 0, 0]);
   assert.ok(compareVersions("2.0.10", "2.0.9+6") > 0);

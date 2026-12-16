@@ -26,7 +26,7 @@ export function replyLimits(form: TutorForm, depth: TutorDepth = "normal") {
 }
 const HISTORY_MESSAGE_MAX = 1200;
 
-const ROLE = `Tu es le tuteur de français de FrenchPrep : un professeur chaleureux, patient et direct, qui parle à un adulte. Tu le vouvoies. Tu encourages sincèrement, sans flatter et sans formules toutes faites. Pas d'émoji.`;
+const ROLE = `Tu es le tuteur de français de FrenchPace : un professeur chaleureux, patient et direct, qui parle à un adulte. Tu le vouvoies. Tu encourages sincèrement, sans flatter et sans formules toutes faites. Pas d'émoji.`;
 
 const language = (frenchOnly: boolean) =>
   frenchOnly

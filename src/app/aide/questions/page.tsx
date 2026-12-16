@@ -2,7 +2,7 @@
 import { QuestionsPage } from "@/components/help/ReferencePages";
 import PageWash from "@/components/ui/PageWash";
 
-export const metadata = { title: "Questions fréquentes · Aide · FrenchPrep" };
+export const metadata = { title: "Questions fréquentes · Aide · FrenchPace" };
 
 /** Aide › Questions fréquentes: Every question, by topic. */
 export default function Page() {

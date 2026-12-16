@@ -7,7 +7,7 @@ export type HelpLang = "fr" | "en";
 type Text = Record<HelpLang, string>;
 
 export const welcome = {
-  title: { fr: "Bienvenue dans FrenchPrep", en: "Welcome to FrenchPrep" },
+  title: { fr: "Bienvenue dans FrenchPace", en: "Welcome to FrenchPace" },
   lead: {
     fr: "Votre espace pour apprendre le français, de A1 à C2 : écouter, lire, écrire, parler, et en faire une habitude.",
     en: "Your space to learn French from A1 to C2: listen, read, write, speak, and make it a daily habit.",
@@ -32,8 +32,8 @@ export const welcome = {
   ] as Text[],
   settingsTitle: { fr: "Vos réglages", en: "Your settings" },
   settingsLead: {
-    fr: "Choisissez comment FrenchPrep se présente. Tout se voit tout de suite.",
-    en: "Choose how FrenchPrep looks. Each change shows straight away.",
+    fr: "Choisissez comment FrenchPace se présente. Tout se voit tout de suite.",
+    en: "Choose how FrenchPace looks. Each change shows straight away.",
   },
   settingsLater: {
     fr: "Vous pourrez tout changer plus tard dans Profil ou Réglages.",
@@ -49,8 +49,8 @@ export const welcome = {
   menuCompact: { fr: "Compact", en: "Compact" },
   aiTitle: { fr: "Connectez votre IA", en: "Connect your AI" },
   aiLead: {
-    fr: "FrenchPrep ne fournit aucun compte ni crédit : vous utilisez les vôtres. Le plus simple et le plus efficace est votre compte ChatGPT avec l'outil Codex, sur le modèle Luna.",
-    en: "FrenchPrep includes no accounts or credits: you use your own. The simplest and most efficient is your ChatGPT account through the Codex tool, on the Luna model.",
+    fr: "FrenchPace ne fournit aucun compte ni crédit : vous utilisez les vôtres. Le plus simple et le plus efficace est votre compte ChatGPT avec l'outil Codex, sur le modèle Luna.",
+    en: "FrenchPace includes no accounts or credits: you use your own. The simplest and most efficient is your ChatGPT account through the Codex tool, on the Luna model.",
   },
   aiOptions: [
     {
@@ -310,8 +310,8 @@ export const helpQuestions: HelpQuestion[] = [
     id: "cost",
     q: { fr: "Est-ce que je dois payer ?", en: "Do I have to pay?" },
     a: {
-      fr: "Non, FrenchPrep est gratuit. Vous utilisez votre propre IA : un abonnement ChatGPT avec Codex suffit. Les clés API et ElevenLabs sont facultatives, et payées par vous.",
-      en: "No, FrenchPrep is free. You use your own AI: a ChatGPT plan with Codex is enough. API keys and ElevenLabs are optional, and paid by you.",
+      fr: "Non, FrenchPace est gratuit. Vous utilisez votre propre IA : un abonnement ChatGPT avec Codex suffit. Les clés API et ElevenLabs sont facultatives, et payées par vous.",
+      en: "No, FrenchPace is free. You use your own AI: a ChatGPT plan with Codex is enough. API keys and ElevenLabs are optional, and paid by you.",
     },
   },
   {
@@ -337,8 +337,8 @@ export const helpQuestions: HelpQuestion[] = [
       en: "Codex or Claude doesn't answer",
     },
     a: {
-      fr: "Vérifiez que vous êtes connecté dans l'outil, puis relancez FrenchPrep.",
-      en: "Check you are signed in to the tool, then restart FrenchPrep.",
+      fr: "Vérifiez que vous êtes connecté dans l'outil, puis relancez FrenchPace.",
+      en: "Check you are signed in to the tool, then restart FrenchPace.",
     },
   },
   {
@@ -378,8 +378,8 @@ export const about = {
     en: "Voices, AI models, data and fonts belong to their owners, under their own licences. TCF and TEF are trademarks of their organisations.",
   },
   exams: {
-    fr: "TCF et TEF sont des marques de leurs organismes. FrenchPrep est indépendant et ses estimations ne sont pas des résultats officiels.",
-    en: "TCF and TEF are trademarks of their organisations. FrenchPrep is independent and its estimates are not official results.",
+    fr: "TCF et TEF sont des marques de leurs organismes. FrenchPace est indépendant et ses estimations ne sont pas des résultats officiels.",
+    en: "TCF and TEF are trademarks of their organisations. FrenchPace is independent and its estimates are not official results.",
   },
   readLicence: { fr: "Lire la licence", en: "Read the licence" },
   readNotices: { fr: "Licences des autres", en: "Others' licences" },
@@ -423,14 +423,14 @@ export const helpPage = {
   },
   more: { fr: "Plus d'aide", en: "More help" },
   film: {
-    title: { fr: "Le film de FrenchPrep", en: "The FrenchPrep film" },
+    title: { fr: "Le film de FrenchPace", en: "The FrenchPace film" },
     line: {
       fr: "2 min 39 s : chaque espace en images, du tableau de bord aux examens.",
       en: "2 min 39 s: each space in pictures, from the dashboard to the exams.",
     },
     label: {
-      fr: "Le film de FrenchPrep 2.0 : chaque espace de l'application, sans narration.",
-      en: "The FrenchPrep 2.0 film: each space of the app, without narration.",
+      fr: "Le film de FrenchPace 2.0 : chaque espace de l'application, sans narration.",
+      en: "The FrenchPace 2.0 film: each space of the app, without narration.",
     },
   },
   allQuestions: {
