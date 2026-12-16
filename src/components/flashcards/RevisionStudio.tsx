@@ -1235,7 +1235,7 @@ export default function RevisionStudio({
         />
       )}
 
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Revision: session" />
 
       {view === "activities" && (
         <ScheduledActivities

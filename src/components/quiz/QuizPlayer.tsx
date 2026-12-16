@@ -393,7 +393,7 @@ export default function QuizPlayer({ lessonId, questions, initialAttempts = [] }
           </div>
         )}
         {provider === "manual" && over && <p className={t.meta}>{noProvider}</p>}
-        <ErrorMessage message={error} />
+        <ErrorMessage message={error} report="Quiz" />
       </Surface>
       {confirmDialog}
       <LessonQuizHistory history={history} questions={questions} />

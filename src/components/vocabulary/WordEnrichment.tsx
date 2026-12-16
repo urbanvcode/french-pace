@@ -146,7 +146,7 @@ export default function WordEnrichment({
               setResponse={setResponse}
             />
           )}
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Word card: enrichment" />
           <div className={s.row}>
             <ControlButton
               size="comfortable"

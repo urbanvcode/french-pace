@@ -291,7 +291,7 @@ export default function ExerciseStudio({
           onNew={() => void generate()}
         />
       )}
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Vocabulary: exercises" />
     </div>,
   );
 }

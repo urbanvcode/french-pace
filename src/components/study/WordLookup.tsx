@@ -125,7 +125,7 @@ export default function WordLookup({
           {busy ? "Explication…" : "Expliquer dans le contexte"}
         </ControlButton>
       )}
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Word lookup" />
     </div>
   );
 }

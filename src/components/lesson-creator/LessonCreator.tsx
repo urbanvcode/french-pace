@@ -464,7 +464,7 @@ export default function LessonCreator() {
           )}
           {busy && <CreatingLine stage={created.stage} progress={progress ? progress.questionsCompleted / Math.max(1, progress.questionsTotal) : undefined} />}
           {created.manualPrompt && <ManualExchange prompt={created.manualPrompt} response="" setResponse={() => {}} />}
-          <ErrorMessage message={created.error} />
+          <ErrorMessage message={created.error} report="Lessons: create a lesson" />
           {f.readingExam && !busy && (progress || created.error) && (
             <ControlButton variant="quiet" size="row" className={s.resetSeries} icon={<RestartIcon size={iconSize.md} />} onClick={created.reset}>
               Préparer une nouvelle série

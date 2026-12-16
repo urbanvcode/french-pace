@@ -2,6 +2,12 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.10+8 — 2026-12-16
+
+- Every place where AI work can fail now has a round « Report this problem on GitHub » button beside the message: the bell's failure notices, failed preparations, activities, lessons, grammar, vocabulary, word cards, news, voices and text analysis. It opens the report on that failure, ready to submit on GitHub.
+- The top bar's « ? » is now small and faded beside the level mark, and comes up on hover; it no longer sits in a large white disc that looked clipped.
+- A report opened from a failed job now leads with that job and is titled after it (it could name another recent failure before).
+
 ## 2.0.10+7 — 2026-12-16
 
 - Every guide in Aide now opens with its own small animated scene (38 in all), drawn for Aide in the app's own style: the word menu, the word card, the tutor, search, the queue, workshops, quizzes, each space and each skill. Each plays once and can be replayed.

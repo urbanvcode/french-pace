@@ -139,7 +139,7 @@ export default function RevancheStudio({ initial }: { initial: RevancheOverview 
         <h1 className={t.pageTitle}>La Revanche</h1>
         <p className={t.body}>Corrigez ici les erreurs faites dans vos activités.</p>
       </header>
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Revanche: preparation" />
       {notice && (
         <p className={t.body} role="status">
           {notice}

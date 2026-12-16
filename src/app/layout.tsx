@@ -105,7 +105,7 @@ export default function RootLayout({
             </div>
             <SpotlightSearch />
             <span className={chrome.tools}>
-              <ScreenHelp />
+              <ScreenHelp className={chrome.help} />
               <span className={chrome.language}>
                 <span>FR</span> A1–C2
               </span>

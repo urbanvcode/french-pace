@@ -18,13 +18,15 @@ const pageProblem = z.object({
   where: z.string().max(300),
   message: z.string().max(2000),
   details: z.string().max(4000).optional(),
+  /** A screen whose AI work failed says so, so the report is titled and labelled as one. */
+  kind: z.enum(["page", "generation"]).default("page"),
 });
 
 /** A page that broke records its error locally, so a later report can include it. */
 export async function POST(request: Request) {
   try {
     const problem = pageProblem.parse(await jsonBody(request));
-    await logProblem({ kind: "page", ...problem });
+    await logProblem(problem);
     return Response.json({ ok: true });
   } catch (error) {
     return failure(error);

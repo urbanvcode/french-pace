@@ -48,6 +48,8 @@ export type ProblemEntry = {
   message: string;
   code?: string;
   details?: string;
+  /** The failure the learner pressed « report » on: it leads the report and names it. */
+  reported?: boolean;
 };
 
 export type ProblemFacts = {

@@ -623,7 +623,7 @@ export default function ScheduleSetup({
         )}
         {error && (
           <div className={s.wide}>
-            <ErrorMessage message={error} />
+            <ErrorMessage message={error} report="Planner: plan" />
           </div>
         )}
         <footer className={`${s.wide} ${s.foot}`}>

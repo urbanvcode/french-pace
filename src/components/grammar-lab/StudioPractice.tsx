@@ -24,6 +24,7 @@ import ControlButton from "@/components/ui/ControlButton";
 import Chip from "@/components/ui/Chip";
 import TextField from "@/components/ui/TextField";
 import b from "./StudioSeriesBuilder.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 type SetList = Awaited<ReturnType<typeof listStudioSets>>;
 type SetItem = SetList["sets"][number];
 
@@ -419,6 +420,7 @@ export default function StudioPractice({ lesson }: { lesson: StudioLesson }) {
       {error && (
         <div className={e.error} role="alert">
           {error}
+          <ReportFailureButton where="Grammar studio: practice" error={error} />
           <p>
             La série ouverte et vos réponses enregistrées restent disponibles.
           </p>

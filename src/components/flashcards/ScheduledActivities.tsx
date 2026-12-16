@@ -76,6 +76,7 @@ import Dialog from "@/components/ui/Dialog";
 import ActivityShellHead from "./ActivityShellHead";
 import ActivityHistory from "./ActivityHistory";
 import aidStyles from "@/components/writing/WritingAssistance.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 type Attempt = Awaited<ReturnType<typeof activityAttemptView>>;
 type Task = {
@@ -686,7 +687,7 @@ export default function ScheduledActivities({
       aria-label="Mission planifiée"
       style={{ "--skill": skillColorFor(a.skill) } as CSSProperties}
     >
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Activities: mission" />
       <div className={s.activityIntro}>
         <ActivityShellHead
           activity={a}
@@ -756,6 +757,7 @@ export default function ScheduledActivities({
                 : "Rien n’est perdu : relancez la préparation pour obtenir votre activité."}
             </p>
           </div>
+          <ReportFailureButton size="row" where="Activities: preparation" error={attempt.error} />
           <ControlButton
             variant="primary"
             size="row"
@@ -824,9 +826,10 @@ export default function ScheduledActivities({
                 <summary className={t.meta}>Détails techniques</summary>
                 <p className={t.meta}>{error}</p>
               </details>
+              <ReportFailureButton where="Activities: quality check" error={error} />
             </div>
           ) : (
-            <ErrorMessage message={error} />
+            <ErrorMessage message={error} report="Activities: preparation or marking" />
           )}
         </div>
       </Dialog>

@@ -311,7 +311,7 @@ export function themeQuestion(ctx: SetupContext, frequent: string[], title = "Un
             {themes.busy ? "Recherche…" : "Proposer avec l’IA"}
           </ControlButton>
         </div>
-        <ErrorMessage message={themes.error} />
+        <ErrorMessage message={themes.error} report="Lessons: themes" />
         {row("Suggestions de l’IA", themes.suggested, AiIcon)}
         {row("Thèmes fréquents", frequent, KeywordIcon)}
         {row("Sujets récents", themes.recent.slice(0, 5), HistoryIcon)}

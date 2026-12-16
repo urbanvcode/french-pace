@@ -360,7 +360,7 @@ export default function OnDemandActivity({
               { id: "2", label: "À votre rythme", icon: <DurationIcon size={iconSize.md} aria-hidden="true" /> },
             ]}
           />
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Activities: create an activity" />
           <fieldset
             disabled={busy}
             className={s.fields}

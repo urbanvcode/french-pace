@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import QuotedText from "@/components/ui/QuotedText";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 import { serviceError, serviceErrorDetail } from "@/lib/service-error";
 import { recordDiagnostic } from "@/lib/diagnostic-log";
@@ -142,10 +143,22 @@ export function ManualExchange(_props: {
 }) {
   return <ErrorMessage message={AUTOMATIC_RESPONSE_ERROR} />;
 }
-export function ErrorMessage({ message }: { message: string }) {
-  return message ? (
+/**
+ * An error under a form or a result. `report` names, in English, the AI work that failed
+ * (« Grammar: practice »): a round button then opens the GitHub report on this error.
+ */
+export function ErrorMessage({ message, report }: { message: string; report?: string }) {
+  if (!message) return null;
+  return report ? (
+    <div role="alert" className="error error-with-report">
+      <span>
+        <QuotedText text={message} />
+      </span>
+      <ReportFailureButton where={report} error={message} />
+    </div>
+  ) : (
     <div role="alert" className="error">
       <QuotedText text={message} />
     </div>
-  ) : null;
+  );
 }

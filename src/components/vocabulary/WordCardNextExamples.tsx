@@ -106,7 +106,7 @@ export default function WordCardNextExamples({ context, unsaved }: { context: Wo
               {extra.map((item, index) => row(`extra-${index}-${item.french}`, item.french, item.english, item.noteFrench))}
             </ol>
           )}
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Word card: examples" />
         </section>
       )}
     </div>

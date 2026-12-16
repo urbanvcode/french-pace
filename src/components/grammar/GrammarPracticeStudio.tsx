@@ -423,7 +423,7 @@ export default function GrammarPracticeStudio({
             }
           />
         )}
-        <ErrorMessage message={error} />
+        <ErrorMessage message={error} report="Grammar: practice" />
         <TooltipButton
           type="button"
           className="grammar-v3-generate"

@@ -34,6 +34,27 @@
   padding-left: 13px;
   border-left: 1px solid var(--chrome-line);
 }
+/* The top bar's quiet corner: the screen's « ? » beside the level mark. */
+.tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* No disc and no shadow: a faded mark that comes up on hover and focus. */
+.tools .help {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--chrome-muted);
+  opacity: 0.7;
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+.tools .help:hover,
+.tools .help:focus-visible {
+  opacity: 1;
+  color: var(--chrome-ink);
+  background: var(--chrome-fill);
+}
 .language {
   display: inline-flex;
   align-items: center;

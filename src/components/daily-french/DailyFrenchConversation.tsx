@@ -354,7 +354,7 @@ export default function DailyFrenchConversation({
               </ControlButton>
             </Surface>
           )}
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Daily French: conversation" />
           <div className={c.workspace}>
             <Surface
               as="main"

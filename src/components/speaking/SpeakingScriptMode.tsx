@@ -33,6 +33,7 @@ import {
   type SpeakingExam,
 } from "@/lib/schedule/speaking-task";
 import s from "./SpeakingScriptMode.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 const levels = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 const durations = ["15", "20", "30"] as const;
@@ -296,8 +297,9 @@ export default function SpeakingScriptMode({
           </ControlButton>
         </div>
         {error && (
-          <p className={`${t.meta} error`} role="alert">
-            {error}
+          <p className={`${t.meta} error error-with-report`} role="alert">
+            <span>{error}</span>
+            <ReportFailureButton where="Speaking: script" error={error} />
           </p>
         )}
       </Surface>

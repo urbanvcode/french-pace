@@ -140,7 +140,7 @@ export default function GrammarExamplesSection({
           </TooltipButton>
         </div>
       )}
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Grammar: examples" />
       <div className={s.list}>
         {currentExamples.map((example, index) => (
           <article

@@ -239,7 +239,7 @@ export default function FreeWriting({
           )}
         </TextComposer>
       </div>
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Writing: free writing" />
       {opening && (
         <p className={s.loadingNote} role="status">
           <LoadingIcon size={16} className="spin" /> Ouverture du bilan…

@@ -1247,7 +1247,7 @@ export default function StudyDesk({
               </>
             )}
           </Surface>
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Study desk" />
         </div>
         {layout === "focus" && showTranscript && (
           <ControlGroup

@@ -73,6 +73,7 @@ import NewsAudioStudio from "./NewsAudioStudio";
 import { usePinnedCentre } from "./usePinnedCentre";
 import legacy from "./EasyNews.module.css";
 import n from "./EasyNewsHome.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 type NewsCard = {
   id: string;
@@ -1402,6 +1403,7 @@ export default function EasyNewsHome({
                     <p className={n.notice} role="alert">
                       <WarningIcon size={iconSize.sm} aria-hidden="true" />
                       <span>{digestError}</span>
+                      <ReportFailureButton size="row" where="News: daily summary" error={digestError} />
                       {digestStatus === "error" && (
                         <ControlButton
                           size="row"

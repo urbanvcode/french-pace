@@ -42,6 +42,7 @@ import type {
 } from "@/lib/news-audio";
 import { useTrackedAudio } from "@/lib/now-playing";
 import s from "./NewsAudioStudio.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 async function read<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store" });
@@ -1200,6 +1201,7 @@ export default function NewsAudioStudio({
                         {item.chargedCredits !== undefined
                           ? ` · ${item.chargedCredits.toLocaleString("fr-FR")} crédits facturés`
                           : ""}
+                        <ReportFailureButton where="News audio" error={item.error} />
                       </p>
                     ))}
                 </section>

@@ -46,6 +46,7 @@ import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import { grammarCategoryIcons, grammarTypeIcon } from "./grammar-marks";
 import LabLibrary from "./LabLibrary";
 import s from "./LabWorkspace.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 type Reference = {
   id: string;
@@ -478,6 +479,7 @@ export default function LabWorkspace({
             {createError && (
               <p role="alert" className={s.error}>
                 {createError}
+                <ReportFailureButton where="Grammar studio: create a lesson" error={createError} />
               </p>
             )}
     </>

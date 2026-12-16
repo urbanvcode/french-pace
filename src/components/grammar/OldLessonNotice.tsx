@@ -6,6 +6,7 @@ import ControlButton from "@/components/ui/ControlButton";
 import { LoadingIcon, RefreshIcon, WarningIcon, iconSize } from "@/components/ui/icons";
 import { useAIProvider } from "@/lib/use-ai-provider";
 import s from "./OldLessonNotice.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 /**
  * An original grammar lesson says it is an old version (12.11, the user: "please make sure old
@@ -65,6 +66,7 @@ export default function OldLessonNotice({
         {error && (
           <p role="alert" className={s.error}>
             {error}
+            <ReportFailureButton where="Grammar: regenerate an old lesson" error={error} />
           </p>
         )}
       </div>

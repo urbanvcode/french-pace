@@ -15,10 +15,11 @@ import {
   stageParts,
   stageSteps,
 } from "./shell-logic";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 /** The part of the 4.4 job view this shows. `useGenerationJob().job` fits. */
 export type ProgressJob = Pick<JobView, "status" | "stages"> &
-  Partial<Pick<JobView, "title" | "error">>;
+  Partial<Pick<JobView, "id" | "title" | "error">>;
 
 /**
  * One generation, from waiting to done, drawn from the job data the 4.4 API already returns:
@@ -72,6 +73,20 @@ export default function GenerationProgress({
         onRetry={onRetry}
         retrying={retrying}
         retryLabel={job.status === "stopped" ? "Relancer" : "Réessayer"}
+        actions={
+          job.status === "failed" ? (
+            <>
+              {actions}
+              <ReportFailureButton
+                jobId={job.id}
+                where={`Generation: ${job.title ?? "untitled"}`}
+                error={job.error?.message}
+              />
+            </>
+          ) : (
+            actions
+          )
+        }
       >
         {children}
       </PartialState>

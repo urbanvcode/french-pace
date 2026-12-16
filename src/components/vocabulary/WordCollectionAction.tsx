@@ -209,7 +209,7 @@ export default function WordCollectionAction({
       )}
       {!onErrorChange && error && (
         <div className="word-collection-feedback">
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Word card: save" />
         </div>
       )}
     </>

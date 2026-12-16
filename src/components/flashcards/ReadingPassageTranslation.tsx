@@ -62,7 +62,7 @@ function TranslationBody({
   if (error)
     return (
       <>
-        <ErrorMessage message={error} />
+        <ErrorMessage message={error} report="Reading: translation" />
         <ControlButton
           type="button"
           icon={<RefreshIcon size={iconSize.md} aria-hidden />}

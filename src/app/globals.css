@@ -381,6 +381,13 @@ select:focus {
   font-size: var(--type-sm);
   white-space: pre-wrap;
 }
+/* An AI failure: the message, and the round report button at its end. */
+.error-with-report {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 .notice {
   background: var(--kept-neutral-95);
   border: 1px solid var(--kept-amber-87);

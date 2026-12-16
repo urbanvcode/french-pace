@@ -73,6 +73,7 @@ import {
 import { useTrackedAudio } from "@/lib/now-playing";
 import { cleanEasyNewsArticleText } from "@/lib/easy-news-shared";
 import type { EasyNewsStudyPack } from "@/lib/easy-news";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 type AnalysisTab =
   "words" | "verbs" | "grammar" | "connectors" | "phrases" | "questions";
@@ -1096,7 +1097,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
             )}
             {readerMode === "easy" && explanationError && (
               <div className={n.inlineError}>
-                <ErrorMessage message={explanationError} />
+                <ErrorMessage message={explanationError} report="News: explanation" />
                 <ControlButton
                   size="row"
                   disabled={loadingExplanation || !ready}
@@ -1214,6 +1215,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
                 {analysisError && (
                   <div className={n.inlineError} role="alert">
                     <span>{analysisError}</span>
+                    <ReportFailureButton size="row" where="News: analysis" error={analysisError} />
                     <ControlButton
                       size="row"
                       disabled={!ready || loadingAnalysis}
@@ -1315,7 +1317,7 @@ export default function EasyNewsStudy({ story }: { story: NewsStoryView }) {
       </div>
       {(error || notice) && (
         <div className={n.messages}>
-          {error && <ErrorMessage message={error} />}
+          {error && <ErrorMessage message={error} report="News: study" />}
           {notice && (
             <p className={n.noticeOk} role="status">
               <SelectedIcon size={iconSize.sm} aria-hidden="true" /> {notice}

@@ -81,6 +81,7 @@ import FreeWriting, { type FreeWritingHandle } from "./FreeWriting";
 import TextComposer from "./TextComposer";
 import TextHistory from "./TextHistory";
 import type { TextMode } from "@/lib/text-workspace";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 type CardJob = {
   jobId: string;
@@ -1448,6 +1449,7 @@ export default function TextAnalysisWorkspace() {
         message={
           error || (workspaceMode === "reading" ? record?.error || "" : "")
         }
+        report="Text analysis"
       />
       <div hidden={workspaceMode !== "writing"}>
         <FreeWriting
@@ -1976,6 +1978,9 @@ export default function TextAnalysisWorkspace() {
                       >
                         <RefreshIcon size={17} />
                       </Icon>
+                    )}
+                    {!!job.failed && (
+                      <ReportFailureButton where="Text analysis: word cards" error={`${job.failed} word cards failed`} />
                     )}
                     {cardPrompt && (
                       <>

@@ -105,7 +105,7 @@ export default function RandomWordActions() {
       <VocabularyProgress busy={busy} total={1} completed={generation.completed || 0} label={generation.currentWord || generation.candidate || "Création de la fiche…"} />
       {!!generation.totalCurrentFamilies && <p className={t.meta}>Famille : {generation.currentFamilies || 0} / {generation.totalCurrentFamilies} aperçus</p>}
       </>}
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Vocabulary: word generator" />
       {!viewError && !!generation.prompt && !busy && <ManualExchange prompt={generation.prompt} response={response} setResponse={setResponse} />}
     </Dialog>
     {word && createPortal(<WordCard key={word.id} word={word} modalOnly initialOpen onClose={() => setWord(null)} />, document.body)}

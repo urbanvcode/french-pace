@@ -55,6 +55,7 @@ import type {
 import { activityAudioExercise, type AudioExercise } from "@/lib/activity-audio-exercise";
 import type { ListeningAudio } from "@/lib/listening-audio";
 import s from "./ActivityAudioStudio.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 const engines = [
   {
@@ -1236,6 +1237,9 @@ export default function ActivityAudioStudio({
                         >
                           Reprendre
                         </ControlButton>
+                      )}
+                      {version.status === "failed" && (
+                        <ReportFailureButton where="Activity audio" error={version.error} />
                       )}
                     </div>
                   );

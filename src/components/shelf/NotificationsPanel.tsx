@@ -26,6 +26,7 @@ import { groupRows, spanLabel, type GroupMode } from "@/lib/row-groups";
 import { leaveThen, useGlide } from "@/lib/use-glide";
 import { PanelHead } from "./ShelfPanels";
 import s from "./ShelfButtons.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 /** Each row's element id, so a dismissed row can leave and the others glide (lib/use-glide). */
 const noticeRowId = (id: string) => `notice-row-${id}`;
@@ -102,6 +103,12 @@ function Row({
         >
           Réessayer
         </ControlButton>
+        <ReportFailureButton
+          size="row"
+          jobId={notice.job?.id}
+          where={`Generation: ${notice.title}`}
+          error={notice.line}
+        />
         {dismiss}
         {refused && (
           <span className={s.refused} role="alert">

@@ -108,6 +108,7 @@ async function failedGenerations(
       at: job.updatedAt.toISOString(),
       kind: "generation" as const,
       where: `${job.recipe} v${job.version}`,
+      ...(jobId ? { reported: true } : {}),
       code: error.code,
       message: error.message || "The generation failed.",
       details: [
@@ -127,8 +128,9 @@ export async function gatherProblemFacts({
     loggedProblems(since),
     failedGenerations(since, jobId).catch(() => [] as ProblemEntry[]),
   ]);
+  // The reported failure leads, whatever its age; then the newest.
   const entries = [...generations, ...logged]
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .sort((a, b) => Number(!!b.reported) - Number(!!a.reported) || Date.parse(b.at) - Date.parse(a.at))
     .slice(0, 12);
   // The AI services actually used lately, by name only.
   const recent = await db.generationJob

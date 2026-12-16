@@ -367,7 +367,7 @@ export default function DailyFrenchHome({
         />
         <span className={s.navNote}>Une scène. Quelques minutes. Du français vivant.</span>
       </div>
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Daily French: preparation" />
       {view === "explore" ? (
         <>
           <Surface

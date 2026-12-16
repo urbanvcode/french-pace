@@ -444,7 +444,7 @@ export default function DictionaryLookup({
               )}
             </>
           )}
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Vocabulary: dictionary search" />
         </div>
       </Dialog>
     </Surface>,

@@ -290,7 +290,7 @@ export default function PracticeRunner({
   const waiting = !opened && (loadedKey !== storageKey || (autoStart && !error));
   return (
     <div className={`practice-runner ${s.runner}`} data-kind={kind}>
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Practice" />
       {opened ? (
         <PracticeQuiz
           key={`${opened.session.id}:${attempt}`}

@@ -27,6 +27,7 @@ import s from "./CardUpdates.module.css";
 import { serviceError } from "@/lib/service-error";
 import VocabularyProgress from "./VocabularyProgress";
 import RandomWordActions from "./RandomWordActions";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 type Job = {
   jobId: string;
   ready: boolean;
@@ -219,6 +220,9 @@ export default function CardUpdates({ count, seriesId, listId, iconOnly = false,
               <ControlButton variant="secondary" size="comfortable" icon={<RestartIcon size={iconSize.md} />} onClick={() => void run(true)}>
                 Réessayer les échecs
               </ControlButton>
+            )}
+            {!!job?.failed && !busy && (
+              <ReportFailureButton size="row" where="Vocabulary: card updates" error={`${job.failed} cards failed`} />
             )}
             {busy ? (
               <ControlButton

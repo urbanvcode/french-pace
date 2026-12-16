@@ -695,7 +695,7 @@ export default function WordCardNext({
           </ControlLink>
         )}
       </footer>
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Word card" />
       {confirmDialog}
     </Surface>
   );

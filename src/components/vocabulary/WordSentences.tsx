@@ -163,7 +163,7 @@ export default function WordSentences({
           ))}
         </div>
       )}
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Word card: sentences" />
     </section>
   );
 }

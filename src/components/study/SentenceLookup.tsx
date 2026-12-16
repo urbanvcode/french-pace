@@ -127,7 +127,7 @@ export default function SentenceLookup({
           </ControlButton>
         </div>
       )}
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Sentence lookup" />
     </section>
   );
 }

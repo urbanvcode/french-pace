@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/icons";
 import Surface from "@/components/ui/Surface";
 import s from "./LessonVoice.module.css";
+import { ReportFailureButton } from "@/components/ui/ProblemReport";
 
 const POLL_MS = 1500;
 const choiceKey = (lessonId: string) => `frenchprep:lesson-voice:${lessonId}`;
@@ -356,7 +357,12 @@ export default function LessonVoice({
           </p>
         )}
       </div>
-      {failed?.error && <p className={s.problem}>{failed.error}</p>}
+      {failed?.error && (
+        <p className={s.problem}>
+          {failed.error}
+          <ReportFailureButton where="Lesson voice" error={failed.error} />
+        </p>
+      )}
       {premiumFailed?.error && <p className={s.problem}>{premiumFailed.error}</p>}
       {problem && <p className={s.problem}>{problem}</p>}
       {confirmDialog}

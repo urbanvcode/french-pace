@@ -165,7 +165,7 @@ export default function GrammarSectionAsk({
               </TooltipButton>
             </form>
           )}
-          <ErrorMessage message={error} />
+          <ErrorMessage message={error} report="Grammar: question" />
         </div>
       )}
     </div>

@@ -1543,7 +1543,7 @@ export default function DailyWords({
               )}
           </div>
         ))}
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} report="Vocabulary: daily words" />
 
       {prompt && (
         <section className={d.manual} aria-label="Génération manuelle">

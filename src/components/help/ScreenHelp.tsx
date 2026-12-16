@@ -7,10 +7,10 @@ import { HelpIcon, iconSize } from "@/components/ui/icons";
 import { guideForPath } from "@/lib/help-guides";
 
 /**
- * The « ? » of the top bar: opens this screen's guide in Aide. Screens without their own guide
+ * The « ? » of the top bar, small and faded until pointed at: opens this screen's guide in Aide. Screens without their own guide
  * (Aide itself, design samples) show nothing.
  */
-export default function ScreenHelp() {
+export default function ScreenHelp({ className = "" }: { className?: string }) {
   const path = usePathname() ?? "/";
   const router = useRouter();
   const guide = guideForPath(path);
@@ -19,12 +19,14 @@ export default function ScreenHelp() {
   return (
     <ControlButton
       variant="icon"
+      size="inline"
+      className={className}
       tooltip={label}
       aria-label={label}
       onClick={() => router.push(`/aide/${guide.slug}`)}
       data-screen-help={guide.slug}
     >
-      <HelpIcon size={iconSize.md} aria-hidden="true" />
+      <HelpIcon size={iconSize.sm} aria-hidden="true" />
     </ControlButton>
   );
 }

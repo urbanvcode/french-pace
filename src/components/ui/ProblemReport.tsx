@@ -22,21 +22,28 @@ export function openProblemReport(options: { jobId?: string } = {}) {
 }
 
 /** Records a page error locally, so a later report can include it. Never throws. */
-export function recordPageProblem(where: string, error: unknown) {
+export function recordPageProblem(
+  where: string,
+  error: unknown,
+  kind: "page" | "generation" = "page",
+): Promise<void> {
   const message = error instanceof Error ? error.message : String(error);
   const details =
     error instanceof Error
       ? error.stack?.split("\n").slice(1, 6).join("\n")
       : undefined;
-  void fetch("/api/problems", {
+  return fetch("/api/problems", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       where: where.slice(0, 300),
       message: message.slice(0, 2000),
       details,
+      kind,
     }),
-  }).catch(() => {});
+  })
+    .then(() => undefined)
+    .catch(() => undefined);
 }
 
 /** A labelled button that opens the report. */
@@ -59,6 +66,38 @@ export function ProblemReportButton({
       onClick={() => openProblemReport({ jobId })}
     >
       {label}
+    </ControlButton>
+  );
+}
+
+/**
+ * The round button beside a failed generation. It opens the report on that failure: the job when
+ * the screen knows it, else the screen's own message, recorded first so the report includes it.
+ */
+export function ReportFailureButton({
+  jobId,
+  where,
+  error,
+  size,
+}: {
+  jobId?: string;
+  /** Names the screen and the action, in English, for the maintainer: « Easy news: daily summary ». */
+  where?: string;
+  error?: unknown;
+  size?: "default" | "row";
+}) {
+  return (
+    <ControlButton
+      variant="icon"
+      size={size}
+      tooltip="Report this problem on GitHub"
+      data-report-failure={jobId ?? where ?? ""}
+      onClick={async () => {
+        if (!jobId && where) await recordPageProblem(where, error ?? "The generation failed.", "generation");
+        openProblemReport({ jobId });
+      }}
+    >
+      <ProblemReportIcon size={iconSize.md} />
     </ControlButton>
   );
 }
@@ -108,9 +147,7 @@ export default function ProblemReportHost() {
 
   const report = useMemo(() => {
     if (!facts) return null;
-    const focus = jobId
-      ? facts.entries.find((e) => e.kind === "generation")
-      : undefined;
+    const focus = facts.entries.find((e) => e.reported);
     const title = issueTitle(facts, focus);
     const body = issueBody(facts, note);
     const labels = facts.entries.some((e) => e.kind === "generation")

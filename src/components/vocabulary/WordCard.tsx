@@ -1771,7 +1771,7 @@ export default function WordCard({
               <div className="lexical-head">
                 <h2 id="lexical-word-title" lang="fr">{rootHeadword}</h2>
                 {detailsError ? (
-                  <ErrorMessage message={detailsError} />
+                  <ErrorMessage message={detailsError} report="Word card: details" />
                 ) : (
                   <LoadingRow>Ouverture de la fiche…</LoadingRow>
                 )}
@@ -3986,7 +3986,7 @@ export default function WordCard({
                 </ControlLink>
               )}
             </footer>
-            <ErrorMessage message={error} />
+            <ErrorMessage message={error} report="Word card" />
             </>)}
           </section>
         </div>,

@@ -1,4 +1,7 @@
 {
+  "2.0.10+8": [
+    "Quand une préparation échoue, un bouton rond à côté du message permet de signaler le problème sur GitHub."
+  ],
   "2.0.10+7": [
     "Chaque guide d'Aide s'ouvre sur une petite animation qui montre la fonctionnalité.",
     "Pourquoi une préparation prend quelques minutes : expliqué sur l'écran d'attente et dans Aide."

@@ -2721,7 +2721,7 @@ export default function InteractiveText({
 
                 {addWordError && (
                   <div className={wordMenuStyles.error} role="alert">
-                    <ErrorMessage message={addWordError} />
+                    <ErrorMessage message={addWordError} report="Word menu: save a word" />
                   </div>
                 )}
               </div>

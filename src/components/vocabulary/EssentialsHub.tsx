@@ -153,7 +153,7 @@ export default function EssentialsHub() {
 
   return (
     <section className={s.root} aria-label="Repères essentiels de français" data-essentials-view={session ? "quiz" : "topic"}>
-      {error && <ErrorMessage message={error} />}
+      {error && <ErrorMessage message={error} report="Vocabulary: essentials" />}
       {session ? (
         <section className={s.session}>
           <div ref={top} className={s.anchor} />
