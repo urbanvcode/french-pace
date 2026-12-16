@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/icons";
 import { privacy, terms } from "@/lib/legal-content";
 import { SuggestIdeaButton } from "@/components/ui/SuggestIdea";
+import { SupportButton } from "@/components/ui/SupportLink";
 import t from "@/components/ui/Type.module.css";
 import { LanguageSwitch } from "@/components/onboarding/Onboarding";
 import {
@@ -148,6 +149,7 @@ export default function HelpCenter({ version }: { version: string }) {
             {x(helpPage.report)}
           </ControlButton>
           <SuggestIdeaButton variant="secondary" label={x(helpPage.idea)} />
+          <SupportButton variant="secondary" label={x(helpPage.coffee)} />
         </div>
 
         <Surface
@@ -347,6 +349,7 @@ export default function HelpCenter({ version }: { version: string }) {
           </SectionHeading>
           <p className={s.small}><QuotedText text={x(about.licence)} /></p>
           <p className={s.quiet}><QuotedText text={x(about.others)} /></p>
+          <p className={s.small} data-support-note>{x(about.support)}</p>
           <div className={s.actions}>
             <ControlLink
               href={`${repo}/blob/main/LICENSE`}
@@ -366,6 +369,7 @@ export default function HelpCenter({ version }: { version: string }) {
             >
               {x(about.readNotices)}
             </ControlLink>
+            <SupportButton label={x(helpPage.coffee)} />
           </div>
         </Surface>
 

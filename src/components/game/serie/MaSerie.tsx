@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Chip from "@/components/ui/Chip";
@@ -211,6 +212,7 @@ function Shields({ streak, today, onChange }: { streak: StreakSummary; today: st
     setNote(null);
     try {
       const next = await post<StreakSummary>("/api/streak/shields", { action, ...extra });
+      if (action === "protect") playSound("shield");
       onChange(next, action === "protect");
     } catch (e) {
       setNote(e instanceof Error ? e.message : "Une erreur est survenue.");
@@ -480,6 +482,9 @@ function Badges({ overview }: { overview: GameOverview }) {
 function Unlocked({ list, onClose }: { list: GameOverview["unlocked"]; onClose: () => void }) {
   const first = list[0];
   const badge = first ? ALL_BADGES.find((b) => b.id === first.id) : undefined;
+  useEffect(() => {
+    if (badge) playSound("badge");
+  }, [badge]);
   return (
     <Dialog
       open={!!badge}

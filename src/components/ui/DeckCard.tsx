@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 
-import type { HTMLAttributes, ReactNode } from "react";
+import { useEffect, type HTMLAttributes, type ReactNode } from "react";
 import s from "./DeckCard.module.css";
 
 /**
@@ -24,6 +25,10 @@ export default function DeckCard({
    */
   deal?: "forward" | "back";
 }) {
+  // A new card dealt onto the deck (each card is its own instance, so this is once per card).
+  useEffect(() => {
+    if (deal) playSound("card-deal");
+  }, [deal]);
   return (
     <div className={`${s.deck} ${wide ? s.wide : ""} ${className}`} data-deal={deal}>
       <article {...props} className={`${s.card} ${deal === "forward" ? "motion-deal-forward" : deal === "back" ? "motion-deal-back" : "motion-enter"}`}>

@@ -27,6 +27,7 @@ import { wordScenes } from "./scenes/words";
 import { spaceScenes } from "./scenes/spaces";
 import { skillScenes } from "./scenes/skills";
 import { toolScenes } from "./scenes/tools";
+import { welcomeScenes } from "./scenes/welcome";
 
 /**
  * Aide's scenes: a small drawing at the top of a guide that shows the idea, made for Aide from the
@@ -377,4 +378,5 @@ const SCENES: Record<string, SceneDef> = {
   ...spaceScenes,
   ...skillScenes,
   ...toolScenes,
+  ...welcomeScenes,
 };

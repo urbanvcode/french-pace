@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { playSound } from "@/lib/sound-effects";
 /**
  * The quiz shell's state, with no React and no screen in it, so every rule here runs in a unit test.
  *
@@ -363,6 +364,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
         attempt: state.attempts[question.id] ?? 0,
       });
       set({ grades: { ...state.grades, [question.id]: grade }, grading: null });
+      if (grade.verdict !== "partial") playSound(grade.verdict === "correct" ? "right" : "wrong");
       requestSave();
     } catch {
       set({ grading: null, gradeFailed: question.id });
@@ -424,6 +426,7 @@ export function createQuizSession<Q extends QuizQuestionBase, A, G extends QuizG
         result: finished.result,
         grades: finished.grades ?? state.grades,
       });
+      playSound("activity-done");
     } catch {
       set({ phase: "active", finishFailed: true });
     } finally {

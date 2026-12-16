@@ -70,6 +70,7 @@ These files are **not** under FrenchPace's licence. They keep their own:
 ## Media made with AI services
 
 - **Ambience loops** (`public/audio/ambience`): made with ElevenLabs sound effects, under the ElevenLabs terms that applied when they were made.
+- **Interface sounds** (`public/audio/sfx`, 17 short effects): made with ElevenLabs sound effects on a paid plan, under the ElevenLabs terms that applied when they were made.
 - **The tour film's music and spoken lines** (`docs/media`): made with ElevenLabs, under the same terms.
 - **Badge pictures** (`public/badges`, `public/design-samples/badges`): made with an AI image model through Higgsfield, under its terms.
 - **Everything else is original to FrenchPace:** the logo and brand files, the Lottie animations in `public/animations`, and the Actualités faciles journal sounds, which were composed procedurally by `scripts/compose-news-theme.mjs`.

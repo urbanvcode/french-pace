@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { ProblemReportButton } from "@/components/ui/ProblemReport";
 import { SuggestIdeaButton } from "@/components/ui/SuggestIdea";
+import { SupportButton } from "@/components/ui/SupportLink";
 import { ShelfMark } from "@/components/ui/GlassMarks";
 import { MarkLook } from "@/components/ui/mark-look-context";
 import {
@@ -13,13 +14,17 @@ import {
   ImageIcon,
   iconSize,
   LightThemeIcon,
+  ListenIcon,
   MenuCompactIcon,
+  MuteIcon,
   MenuFullIcon,
   SaveIcon,
   SettingsIcon,
   SystemThemeIcon,
 } from "@/components/ui/icons";
 import Tabs from "@/components/ui/Tabs";
+import { useSoundPrefs } from "@/components/settings/SoundEffectsSettings";
+import { playSound, saveSoundPrefs } from "@/lib/sound-effects";
 import TooltipButton from "@/components/ui/TooltipButton";
 import { readMenuCompact, saveMenuCompact, subscribeMenuLayout } from "@/lib/menu-layout";
 import type { ThemeChoice } from "@/lib/theme-boot";
@@ -103,6 +108,7 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
   const file = useRef<HTMLInputElement>(null);
   const theme = useThemeChoice();
   const menu = useMenuForm();
+  const sounds = useSoundPrefs();
   useEffect(() => setName(saved.name), [saved.name]);
   const saveName = () => {
     if (name.trim() !== saved.name) void save({ ...saved, name: name.trim() });
@@ -212,6 +218,22 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
             ]}
           />
         </div>
+        <div className={s.quickRow} data-sound-quick>
+          <span className={s.quickLabel}>Sons</span>
+          <Tabs
+            label="Sons"
+            size="row"
+            value={sounds.enabled ? "on" : "off"}
+            onChange={(next: "on" | "off") => {
+              saveSoundPrefs({ enabled: next === "on" });
+              if (next === "on") playSound("right", { force: true });
+            }}
+            items={[
+              { id: "on", label: "Activés", icon: <ListenIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "off", label: "Coupés", icon: <MuteIcon size={iconSize.md} aria-hidden="true" /> },
+            ]}
+          />
+        </div>
       </section>
       <footer className={s.profileFoot}>
         <ControlLink href="/settings" variant="quiet" icon={<SettingsIcon size={icon} />}>
@@ -222,6 +244,7 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
         </ControlLink>
         <ProblemReportButton />
         <SuggestIdeaButton />
+        <SupportButton />
       </footer>
     </>
   );

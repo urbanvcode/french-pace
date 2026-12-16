@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 import { useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import {
@@ -117,6 +118,7 @@ export default function WordCollectionAction({
         throw new Error("La fiche n’a pas été enregistrée. Réessayez.");
       setPrompt("");
       setResponse("");
+      playSound("word-save");
       onSaved(result.word);
       window.dispatchEvent(new Event("frenchprep:vocabulary-changed"));
       if (!keepOpen) router.refresh();

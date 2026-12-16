@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useGlide } from "@/lib/use-glide";
@@ -49,6 +50,7 @@ function MatchSlots({ question, answer, setAnswer, locked, revealed, grade, assi
   const place = (right: string) => {
     if (locked || !open) return;
     setAnswer({ ...pairs, [open]: right });
+    playSound("word-place");
     setChosen(null);
   };
   const take = (left: string) => {

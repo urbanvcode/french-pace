@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 
 import { useState } from "react";
 import PageWash from "@/components/ui/PageWash";
@@ -152,7 +153,10 @@ export default function RevancheStudio({ initial }: { initial: RevancheOverview 
           onSession={setSession}
           onFinish={() =>
             void run("finish", async () => {
-              setSession((await post<{ session: RevancheSessionView }>(endpoint, { action: "finish", id: session.id })).session);
+              const finished = (await post<{ session: RevancheSessionView }>(endpoint, { action: "finish", id: session.id })).session;
+              // A point beaten for good gets its own sound; the end of the round otherwise.
+              playSound((finished.result as { beaten?: boolean }[] | null)?.some((item) => item.beaten) ? "revanche" : "activity-done");
+              setSession(finished);
               await refresh();
             })
           }

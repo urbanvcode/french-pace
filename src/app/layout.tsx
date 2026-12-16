@@ -34,6 +34,7 @@ import "@/styles/materials.css";
 import "@/styles/scrollbars.css";
 import "@/styles/motion.css";
 import "./globals.css";
+import { SUPPORT_URL } from "@/lib/support";
 import "./flashcards/revision.css";
 
 /**
@@ -127,6 +128,9 @@ export default function RootLayout({
               <Link href="/settings" className={roles.meta}>Réglages</Link>
               <Link href="/conditions" className={roles.meta}>Conditions d’utilisation</Link>
               <Link href="/confidentialite" className={roles.meta}>Confidentialité</Link>
+              <a href={SUPPORT_URL} target="_blank" rel="noreferrer" className={roles.meta} data-support-link>
+                Buy me a coffee
+              </a>
             </nav>
             <span
               className={`footer-version ${roles.meta} ${chrome.version}`}

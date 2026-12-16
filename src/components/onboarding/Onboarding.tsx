@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { PLAN_DEFAULT, PLAN_DRAFT_KEY, PLAN_MINUTES, type PlanDraft } from "@/lib/plan-draft";
+import { useLearnerProfile } from "@/components/shelf/ProfilePanel";
+import { playSound } from "@/lib/sound-effects";
 
 import {
   useCallback,
@@ -17,6 +20,17 @@ import {
   AiIcon,
   CloseIcon,
   ConnectionIcon,
+
+  ExamIcon,
+  DurationIcon,
+  DateIcon,
+  PlayIcon,
+  CorrectIcon,
+  HintIcon,
+  LevelIcon,
+  ProfileIcon,
+  SourceAudioIcon,
+  TextSizeIcon,
   DarkThemeIcon,
   LicenceIcon,
   LightThemeIcon,
@@ -50,6 +64,15 @@ import {
 import type { ThemeChoice } from "@/lib/theme-boot";
 import { setThemeChoice, useThemeChoice } from "@/lib/theme-switch";
 import QuotedText from "@/components/ui/QuotedText";
+import TextField from "@/components/ui/TextField";
+import SurfaceButton from "@/components/ui/SurfaceButton";
+import GuideScene from "@/components/help/GuideScene";
+import {
+  getLearningPreferences,
+  saveLearningPreferences,
+  DEFAULT_LEARNING_PREFERENCES,
+  type LearningPreferencesValue,
+} from "@/components/settings/LearningPreferences";
 import s from "./Onboarding.module.css";
 
 const POINT_ICONS = [PlannerIcon, AiIcon, ShieldIcon, LicenceIcon];
@@ -91,16 +114,267 @@ export function LanguageSwitch({
 }
 
 type Provider = { id: string; configured: boolean };
-const WELCOME_STEPS = ["intro", "settings", "ai", "tour"] as const;
+const WELCOME_STEPS = ["intro", "settings", "study", "ai", "tour"] as const;
+const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+type Address = "feminine" | "masculine" | "unset";
+/** The longer welcome (« Vos études », a plan, a scene on each step), shown at /design/welcome until approved. */
+const NEXT_STEPS = ["intro", "settings", "study", "plan", "ai", "start"] as const;
+type StepKind = (typeof NEXT_STEPS)[number] | (typeof WELCOME_STEPS)[number];
+const EXAMS = [
+  { id: "tcf", label: "TCF Canada" },
+  { id: "tef", label: "TEF Canada" },
+  { id: "delf_b1", label: "DELF B1" },
+  { id: "delf_b2", label: "DELF B2" },
+];
+const SCENE_OF: Partial<Record<StepKind, string>> = {
+  intro: "welcome-intro",
+  settings: "welcome-looks",
+  study: "welcome-level",
+  plan: "welcome-plan",
+  ai: "welcome-ai",
+  start: "welcome-start",
+};
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    return { ...fallback, ...JSON.parse(localStorage.getItem(key) || "{}") };
+  } catch {
+    return fallback;
+  }
+}
+
+/** « Votre programme »: the goal and the time, kept as a draft that Planifier offers to confirm. */
+function PlanStep({ lang }: { lang: HelpLang }) {
+  const t = (text: Record<HelpLang, string>) => text[lang];
+  const [plan, setPlan] = useState<PlanDraft>(PLAN_DEFAULT);
+  useEffect(() => setPlan(readJson(PLAN_DRAFT_KEY, PLAN_DEFAULT)), []);
+  const update = (patch: Partial<PlanDraft>) =>
+    setPlan((current) => {
+      const next = { ...current, ...patch };
+      localStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify(next));
+      return next;
+    });
+  // Monday first; the plan counts days as JavaScript does (Sunday 0).
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  return (
+    <>
+      <p className={s.lead}><QuotedText text={t(welcome.planLead)} /></p>
+      <div className={s.settings}>
+        <div className={s.settingRow} data-welcome-goal>
+          <span className={s.settingLabel}>
+            <ExamIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.goal)}
+          </span>
+          <Tabs<PlanDraft["track"]>
+            label={t(welcome.goal)}
+            value={plan.track}
+            onChange={(track) => update({ track })}
+            items={[
+              { id: "learning", label: t(welcome.goalDaily) },
+              { id: "exam", label: t(welcome.goalExam) },
+            ]}
+          />
+        </div>
+        {plan.track === "exam" ? (
+          <div className={s.settingRow} data-welcome-exam>
+            <span className={s.settingLabel}>{t(welcome.exam)}</span>
+            <Tabs<string> label={t(welcome.exam)} value={plan.examType} onChange={(examType) => update({ examType })} items={EXAMS} />
+          </div>
+        ) : null}
+        <div className={s.settingRow} data-welcome-minutes>
+          <span className={s.settingLabel}>
+            <DurationIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.minutes)}
+          </span>
+          <Tabs<string>
+            label={t(welcome.minutes)}
+            value={String(plan.minutes)}
+            onChange={(next) => update({ minutes: Number(next) })}
+            items={PLAN_MINUTES.map((m) => ({ id: String(m), label: m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h` }))}
+          />
+        </div>
+        <div className={s.settingRow} data-welcome-days>
+          <span className={s.settingLabel}>
+            <DateIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.days)}
+          </span>
+          <span className={s.days} role="group" aria-label={t(welcome.days)}>
+            {order.map((day, i) => {
+              const on = plan.weekdays.includes(day);
+              return (
+                <ControlButton
+                  key={day}
+                  variant="icon"
+                  size="row"
+                  className={s.dayToggle}
+                  aria-pressed={on}
+                  aria-label={welcome.weekdayNames[lang][i]}
+                  tooltip={welcome.weekdayNames[lang][i]}
+                  onClick={() =>
+                    update({
+                      weekdays: on
+                        ? plan.weekdays.length > 1
+                          ? plan.weekdays.filter((d) => d !== day)
+                          : plan.weekdays
+                        : [...plan.weekdays, day].sort(),
+                    })
+                  }
+                >
+                  {welcome.weekdays[lang][i]}
+                </ControlButton>
+              );
+            })}
+          </span>
+        </div>
+      </div>
+      <p className={s.steps}><QuotedText text={t(welcome.planLater)} /></p>
+    </>
+  );
+}
+
+/** The first name, optional, for the home page's greeting. */
+/** The learner's name, kept in the same profile as Profil's, saved on leaving the field. */
+function NameField({ lang }: { lang: HelpLang }) {
+  const { saved, save } = useLearnerProfile();
+  const [name, setName] = useState("");
+  useEffect(() => setName(saved.name), [saved.name]);
+  const keep = () => {
+    if (name.trim() !== saved.name) void save({ ...saved, name: name.trim() });
+  };
+  return (
+    <TextField
+      label={welcome.nameLabel[lang]}
+      hint={welcome.nameHint[lang]}
+      value={name}
+      maxLength={40}
+      autoComplete="given-name"
+      data-welcome-name
+      onChange={(event) => setName(event.target.value)}
+      onBlur={keep}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") keep();
+      }}
+    />
+  );
+}
+const ADDRESS_ENDPOINT = "/api/settings/learner-address";
+
+/** « Vos études »: the base level and the study helps, each saved at once, as in Réglages. */
+function StudyStep({ lang }: { lang: HelpLang }) {
+  const t = (text: Record<HelpLang, string>) => text[lang];
+  const [prefs, setPrefs] = useState<LearningPreferencesValue>(DEFAULT_LEARNING_PREFERENCES);
+  const [address, setAddress] = useState<Address>("unset");
+  useEffect(() => {
+    setPrefs(getLearningPreferences());
+    let active = true;
+    void fetch(ADDRESS_ENDPOINT, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((saved: { address: "feminine" | "masculine" | null } | null) => {
+        if (active && saved) setAddress(saved.address ?? "unset");
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const update = (patch: Partial<LearningPreferencesValue>) => setPrefs(saveLearningPreferences(patch));
+  const chooseAddress = (next: Address) => {
+    const previous = address;
+    setAddress(next);
+    fetch(ADDRESS_ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ address: next === "unset" ? null : next }),
+    })
+      .then((r) => {
+        if (!r.ok) setAddress(previous);
+      })
+      .catch(() => setAddress(previous));
+  };
+  const levelIndex = Math.max(0, LEVELS.indexOf(prefs.defaultLevel as (typeof LEVELS)[number]));
+  const onOff = (value: boolean, onChange: (next: boolean) => void, label: string) => (
+    <Tabs<"on" | "off">
+      label={label}
+      value={value ? "on" : "off"}
+      onChange={(next) => onChange(next === "on")}
+      items={[
+        { id: "on", label: t(welcome.on), icon: <CorrectIcon size={iconSize.sm} /> },
+        { id: "off", label: t(welcome.off), icon: <CloseIcon size={iconSize.sm} /> },
+      ]}
+    />
+  );
+  return (
+    <>
+      <p className={s.lead}><QuotedText text={t(welcome.studyLead)} /></p>
+      <div className={s.settings}>
+        <div className={s.settingRow} data-welcome-level>
+          <span className={s.settingLabel}>
+            <LevelIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.level)}
+            <span className={s.settingNote}> · {welcome.levelNotes[lang][levelIndex]}</span>
+          </span>
+          <Tabs<(typeof LEVELS)[number]>
+            label={t(welcome.level)}
+            value={LEVELS[levelIndex]}
+            onChange={(next) => update({ defaultLevel: next })}
+            items={LEVELS.map((level) => ({ id: level, label: level }))}
+          />
+        </div>
+        <div className={s.settingRow} data-welcome-address>
+          <span className={s.settingLabel}>
+            <ProfileIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.address)}
+          </span>
+          <Tabs<Address>
+            label={t(welcome.address)}
+            value={address}
+            onChange={chooseAddress}
+            items={[
+              { id: "feminine", label: t(welcome.addressFeminine) },
+              { id: "masculine", label: t(welcome.addressMasculine) },
+              { id: "unset", label: t(welcome.addressUnset) },
+            ]}
+          />
+          <span className={s.settingHint}><QuotedText text={t(welcome.addressHint)} /></span>
+        </div>
+        <div className={s.settingRow} data-welcome-hints>
+          <span className={s.settingLabel}>
+            <HintIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.hints)}
+          </span>
+          {onOff(prefs.translationHints, (v) => update({ translationHints: v }), t(welcome.hints))}
+        </div>
+        <div className={s.settingRow} data-welcome-autoplay>
+          <span className={s.settingLabel}>
+            <SourceAudioIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.autoplay)}
+          </span>
+          {onOff(prefs.audioAutoplay, (v) => update({ audioAutoplay: v }), t(welcome.autoplay))}
+        </div>
+        <div className={s.settingRow} data-welcome-text-size>
+          <span className={s.settingLabel}>
+            <TextSizeIcon size={iconSize.sm} aria-hidden="true" /> {t(welcome.textSize)}
+          </span>
+          <Tabs<LearningPreferencesValue["textSize"]>
+            label={t(welcome.textSize)}
+            value={prefs.textSize}
+            onChange={(next) => update({ textSize: next })}
+            items={[
+              { id: "default", label: t(welcome.textDefault) },
+              { id: "large", label: t(welcome.textLarge) },
+              { id: "largest", label: t(welcome.textLargest) },
+            ]}
+          />
+        </div>
+      </div>
+      <p className={s.steps} data-welcome-study-later><QuotedText text={t(welcome.studyLater)} /></p>
+    </>
+  );
+}
 
 /** The welcome: what FrenchPace is, connecting your own AI, then the tour or not. */
-function Welcome({
+export function Welcome({
   open,
   lang,
   setLang,
   onClose,
   onTour,
+  next = true,
 }: {
+  next?: boolean;
   open: boolean;
   lang: HelpLang;
   setLang: (lang: HelpLang) => void;
@@ -131,14 +405,26 @@ function Welcome({
     providers
       ?.filter((p) => p.configured && p.id !== "codex-cli")
       .map((p) => PROVIDER_NAMES[p.id] ?? p.id) ?? [];
-  const titles = [
-    welcome.title,
-    welcome.settingsTitle,
-    welcome.aiTitle,
-    welcome.tourTitle,
-  ];
-  const kind = WELCOME_STEPS[step];
-  const lastStep = WELCOME_STEPS.length - 1;
+  const steps: readonly StepKind[] = next ? NEXT_STEPS : WELCOME_STEPS;
+  const titleOf: Record<StepKind, Record<HelpLang, string>> = {
+    intro: welcome.title,
+    settings: welcome.settingsTitle,
+    study: welcome.studyTitle,
+    plan: welcome.planTitle,
+    ai: welcome.aiTitle,
+    tour: welcome.tourTitle,
+    start: welcome.startTitle,
+  };
+  const kind = steps[step];
+  const lastStep = steps.length - 1;
+  const scene = next ? SCENE_OF[kind] : undefined;
+  // The welcome's own sounds: a chime as it opens, a soft tick on each new step.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (open && !opened.current) playSound("welcome");
+    else if (open && step > 0) playSound("step");
+    opened.current = open;
+  }, [open, step]);
 
   let body: ReactNode;
   if (kind === "intro")
@@ -158,6 +444,7 @@ function Welcome({
             );
           })}
         </ul>
+        {next ? <NameField lang={lang} /> : null}
       </>
     );
   else if (kind === "settings")
@@ -218,6 +505,22 @@ function Welcome({
         <p className={s.steps}><QuotedText text={t(welcome.settingsLater)} /></p>
       </>
     );
+  else if (kind === "study") body = <StudyStep lang={lang} />;
+  else if (kind === "plan") body = <PlanStep lang={lang} />;
+  else if (kind === "start")
+    body = (
+      <>
+        <p className={s.lead}><QuotedText text={t(welcome.startLead)} /></p>
+        <div className={s.startActions}>
+          <ControlLink href="/flashcards?tab=activities" variant="secondary" icon={<PlayIcon size={iconSize.md} />} onClick={onClose} data-welcome-demo>
+            {t(welcome.tryDemo)}
+          </ControlLink>
+          <ControlLink href="/schedule" variant="secondary" icon={<PlannerIcon size={iconSize.md} />} onClick={onClose} data-welcome-plan-link>
+            {t(welcome.openPlan)}
+          </ControlLink>
+        </div>
+      </>
+    );
   else if (kind === "ai")
     body = (
       <>
@@ -258,7 +561,7 @@ function Welcome({
     <Dialog
       open={open}
       onClose={onClose}
-      title={t(titles[step])}
+      title={t(titleOf[kind])}
       icon={
         kind === "ai" ? (
           <ConnectionIcon size={iconSize.lg} />
@@ -271,19 +574,35 @@ function Welcome({
       size="regular"
       closeButton
     >
-      <div className={s.welcome}>
+      <div className={s.welcome} data-welcome-step={kind}>
+        {scene ? <GuideScene key={scene} slug={scene} tone="flag-1" lang={lang} /> : null}
         {kind === "intro" ? (
           <div className={s.top}>
             <LanguageSwitch lang={lang} onChange={setLang} />
           </div>
         ) : null}
         {body}
-        <p className={s.steps}>
-          {fill(t(welcome.stepOf), {
-            n: step + 1,
-            total: WELCOME_STEPS.length,
-          })}
-        </p>
+        {next ? (
+          <div className={s.dots} role="group" aria-label={fill(t(welcome.stepOf), { n: step + 1, total: steps.length })}>
+            {steps.map((one, i) => (
+              <SurfaceButton
+                key={one}
+                className={s.dot}
+                aria-current={i === step ? "step" : undefined}
+                aria-label={fill(t(welcome.stepDot), { n: i + 1, title: t(titleOf[one]) })}
+                title={t(titleOf[one])}
+                onClick={() => setStep(i)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className={s.steps}>
+            {fill(t(welcome.stepOf), {
+              n: step + 1,
+              total: steps.length,
+            })}
+          </p>
+        )}
         <div className={s.actions}>
           {step > 0 ? (
             <ControlButton
@@ -323,13 +642,15 @@ function Welcome({
               </ControlButton>
             ) : (
               <>
-                <ControlButton
-                  variant="quiet"
-                  icon={<CloseIcon size={iconSize.md} />}
-                  onClick={onClose}
-                >
-                  {t(welcome.skip)}
-                </ControlButton>
+                {next ? null : (
+                  <ControlButton
+                    variant="quiet"
+                    icon={<CloseIcon size={iconSize.md} />}
+                    onClick={onClose}
+                  >
+                    {t(welcome.skip)}
+                  </ControlButton>
+                )}
                 <ControlButton
                   variant="primary"
                   icon={<TourIcon size={iconSize.md} />}

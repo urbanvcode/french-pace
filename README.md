@@ -6,6 +6,10 @@
 
 A personal French-learning workspace for **A1–C2**. Listen, read, write, speak — and turn what you discover into a daily learning habit.
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/urbanvcode)
+
+FrenchPace is free, and its code is open to read. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/urbanvcode) ☕
+
 [Feature tour](docs/media/frenchpace-feature-tour.mp4) · [Install](INSTALL.md) · [Get started](#get-started) · [Learning workspace](#your-learning-workspace) · [Audio](#listening-that-feels-like-a-scene) · [Release notes](CHANGELOG.md)
 
 </div>

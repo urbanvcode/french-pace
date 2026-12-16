@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { changeQueue } from "@/lib/job-queue-client";
@@ -35,6 +36,7 @@ export function useNotifications() {
   const [server, setServer] = useState<ServerNotice[]>([]);
   const [arrivals, setArrivals] = useState(0);
   const lastRead = useRef(0);
+  const seenServer = useRef<Set<string> | null>(null);
 
   const change = useCallback((update: (now: NoticeStore) => NoticeStore) => {
     // From what's saved, so another tab's changes aren't overwritten.
@@ -47,7 +49,13 @@ export function useNotifications() {
     lastRead.current = Date.now();
     try {
       const response = await fetch("/api/notifications", { cache: "no-store" });
-      if (response.ok) setServer(((await response.json()) as { notices: ServerNotice[] }).notices);
+      if (response.ok) {
+        const notices = ((await response.json()) as { notices: ServerNotice[] }).notices;
+        // A notice from the server that wasn't there on the last read (never on the first one).
+        if (seenServer.current && notices.some((notice) => !seenServer.current!.has(notice.id))) playSound("notification");
+        seenServer.current = new Set(notices.map((notice) => notice.id));
+        setServer(notices);
+      }
     } catch {
       /* it says what it knew, until the next read */
     }

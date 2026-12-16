@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Badge from "@/components/ui/Badge";
@@ -176,6 +177,7 @@ export default function DefiStage({ overview, onScored }: { overview: GameOvervi
       setPlayed((all) => ({ ...all, [question.id]: { a, ms, right: ok } }));
       setCombo(nextCombo);
       setBestCombo((b) => Math.max(b, nextCombo));
+      playSound(ok ? "right" : "wrong");
       if (ok) {
         setPoints((p) => p + gained);
         setGain({ n: gained, key: Date.now() });
@@ -199,6 +201,7 @@ export default function DefiStage({ overview, onScored }: { overview: GameOvervi
 
   const finish = async () => {
     setPhase("results");
+    if (!practice && points > 0) playSound("defi");
     const answers = Object.fromEntries(Object.entries(played).map(([id, p]) => [id, { a: p.a, ms: p.ms }]));
     if (practice || !defi) {
       if (points > overview.defi.best && points > 0) setBurst(Date.now());

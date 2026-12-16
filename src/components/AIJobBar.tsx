@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
+import { worthANotice } from "@/lib/job-events";
 import WordContextResultDialog from "./vocabulary/WordContextResultDialog";
 import type { WordContextResult } from "@/lib/word-context-result";
 import JobNotice from "./JobNotice";
@@ -127,6 +129,11 @@ export default function AIJobBar() {
     knownJobs.current = known;
     anyUnfinished.current = listed.some((job) => unfinished.includes(job.status));
     publishJobEvents(events);
+    // One sound per batch: a plan or a preparation ready (if it took a while), or a failure.
+    const worth = events.filter(worthANotice);
+    if (worth.some((event) => event.kind === "failed")) playSound("notification");
+    else if (worth.some((event) => event.target === "generation")) playSound("plan-ready");
+    else if (worth.length) playSound("ai-ready");
     if (firstSnapshot.current) {
       firstSnapshot.current = false;
       // Restored here, not on mount, so the bar never flashes open before its content exists.

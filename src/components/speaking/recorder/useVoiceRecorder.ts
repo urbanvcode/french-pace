@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { setSoundRecording } from "@/lib/sound-effects";
 import { useEffect, useRef, useState } from "react";
 import {
   AsrSettings,
@@ -378,6 +379,7 @@ export function useVoiceRecorder({
       };
 
       recorder.onstop = async () => {
+        setSoundRecording(false);
         cleanupAudio();
         const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
         addLog(
@@ -388,6 +390,7 @@ export function useVoiceRecorder({
         await sendForTranscription(audioBlob);
       };
 
+      setSoundRecording(true); // no interface sound lands in a recording
       recorder.start(250); // collect 250ms slices
       setStatus("recording");
       onRecordingStarted?.();

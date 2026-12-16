@@ -45,7 +45,9 @@ import {
   StorageIcon,
   VoiceIcon,
   iconSize,
+  NoticeIcon,
 } from "@/components/ui/icons";
+import SoundEffectsSettings from "@/components/settings/SoundEffectsSettings";
 import stats from "./DataSectionStats.module.css";
 import s from "./AudioSettingsPanel.module.css";
 
@@ -94,7 +96,7 @@ const SPEED_LABELS: Record<number, { fr: string; en: string }> = {
 
 export default function AudioSettingsPanel() {
   const [uiLang, setUiLang] = useState<"fr" | "en">("fr");
-  const [subTab, setSubTab] = useState<"vocal" | "speaking" | "cache">("vocal");
+  const [subTab, setSubTab] = useState<"vocal" | "speaking" | "sounds" | "cache">("vocal");
 
   // TTS Settings
   const [ttsSettings, setTtsSettings] = useState<AudioSettings>(() => getAudioSettings());
@@ -126,9 +128,10 @@ export default function AudioSettingsPanel() {
       const savedSubTab = localStorage.getItem("frenchprep_audio_subtab") as
         | "vocal"
         | "speaking"
+        | "sounds"
         | "cache"
         | null;
-      if (savedSubTab && ["vocal", "speaking", "cache"].includes(savedSubTab)) {
+      if (savedSubTab && ["vocal", "speaking", "sounds", "cache"].includes(savedSubTab)) {
         setSubTab(savedSubTab);
       }
 
@@ -156,7 +159,7 @@ export default function AudioSettingsPanel() {
     };
   }, []);
 
-  const handleSubTabChange = (tab: "vocal" | "speaking" | "cache") => {
+  const handleSubTabChange = (tab: "vocal" | "speaking" | "sounds" | "cache") => {
     setSubTab(tab);
     if (typeof window !== "undefined") {
       localStorage.setItem("frenchprep_audio_subtab", tab);
@@ -429,6 +432,7 @@ export default function AudioSettingsPanel() {
             items={[
               { id: "vocal", label: t("Synthèse vocale", "Text to speech"), icon: <ListenIcon size={iconSize.md} aria-hidden="true" /> },
               { id: "speaking", label: t("Reconnaissance vocale", "Speech recognition"), icon: <RecordIcon size={iconSize.md} aria-hidden="true" /> },
+              { id: "sounds", label: t("Sons", "Sounds"), icon: <NoticeIcon size={iconSize.md} aria-hidden="true" /> },
               { id: "cache", label: t("Stockage", "Storage"), icon: <StorageIcon size={iconSize.md} aria-hidden="true" /> },
             ]}
           />
@@ -659,6 +663,8 @@ export default function AudioSettingsPanel() {
           {floating}
         </>
       )}
+
+      {subTab === "sounds" && <SoundEffectsSettings en={uiLang === "en"} />}
 
       {subTab === "cache" && (
         <SettingsPanel

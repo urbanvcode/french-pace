@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-/* The compact popup's height (11 Nov): a head, a few rows and the foot. The long panel takes
+/* The compact popup's height (11 Nov; 32rem since Profil's Sons row, 17 Dec, so it never scrolls): a head, a few rows and the foot. The long panel takes
  * --shelf-panel-max. */
 :global(:root) {
-  --shelf-panel-compact-max: 26rem;
+  --shelf-panel-compact-max: 35rem;
 }
 /* The shelf: a row at the foot of the window on a computer, on the side chosen in Réglages; along the
  * top on a phone. Its panels open where these say; each panel sets only its width and what's in it. */

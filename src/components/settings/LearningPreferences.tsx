@@ -38,6 +38,13 @@ export function getLearningPreferences(): LearningPreferencesValue {
     return DEFAULT_LEARNING_PREFERENCES;
   }
 }
+/** Saves part of the preferences (the welcome uses it) and applies them at once. */
+export function saveLearningPreferences(patch: Partial<LearningPreferencesValue>): LearningPreferencesValue {
+  const next = { ...getLearningPreferences(), ...patch };
+  localStorage.setItem(LEARNING_PREFERENCES_KEY, JSON.stringify(next));
+  applyPreferences(next);
+  return next;
+}
 function applyPreferences(value: LearningPreferencesValue) {
   document.documentElement.dataset.textSize = value.textSize;
   document.documentElement.dataset.reducedMotion = String(value.reducedMotion);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 // The one exam timer (13.3), for both modes. The server owns time; this only shows it.
 // - Practice: active time against the recommended time, with pause. The page being hidden or closed
 //   pauses it, and coming back resumes it, unless the learner paused it themselves.
@@ -142,6 +143,16 @@ function useServerNow(serverOffset: number) {
 }
 
 /** A polite announcement when `mark` changes to a new non-empty value, never every second. */
+/** The exam's last-minute sound, once, when the time left first drops to a minute. */
+function useLastMinute(left: number, total: number) {
+  const passed = total > 60 && left <= 60 && left > 0;
+  const was = useRef(passed);
+  useEffect(() => {
+    if (passed && !was.current) playSound("exam-minute");
+    was.current = passed;
+  }, [passed]);
+}
+
 function useAnnouncement(mark: string) {
   const [said, setSaid] = useState("");
   const last = useRef(mark);
@@ -214,6 +225,7 @@ function PracticeClock({
 
   const elapsed = timer ? Math.floor(practiceElapsedMs(timer, now) / 1000) : 0;
   const left = recommendedSeconds - elapsed;
+  useLastMinute(left, recommendedSeconds);
   const over = left <= 0;
   const mark = over
     ? t.reached
@@ -288,6 +300,7 @@ function SimulationClock({
       : left === 0
         ? t.up
         : passedMark(left, span.current?.total ?? 0, t.left);
+  useLastMinute(left ?? 0, span.current?.total ?? 0);
   const announced = useAnnouncement(mark);
   return (
     <TimerCapsule

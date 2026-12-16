@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import ControlButton from "@/components/ui/ControlButton";
@@ -51,6 +52,7 @@ export default function BuildQuestion({ question, answer, setAnswer, locked, rev
   const place = (index: number) => {
     if (locked || placed.includes(index)) return;
     next.current = { zone: "pool", index };
+    playSound("word-place");
     setAnswer([...placed, index]);
   };
   const takeBack = (position: number) => {

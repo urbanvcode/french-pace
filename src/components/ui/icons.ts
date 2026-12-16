@@ -772,6 +772,8 @@ export const OrderWordsIcon = ListOrdered;
 export const LifeIcon = VocabHealth;
 export const MatchPairsIcon = VocabLink;
 export const FreeFrenchIcon = Coffee;
+/** « Buy me a coffee »: support the project (opens buymeacoffee.com). */
+export const SupportIcon = Coffee;
 export const FreeListenIcon = Headphones;
 export const FreeWatchIcon = MonitorPlay;
 export const FreeReadIcon = BookOpenText;

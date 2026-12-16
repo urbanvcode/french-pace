@@ -40,6 +40,12 @@ test("the welcome walks through the app, your own AI and the tour, in French or 
   });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Gratuit pour un usage personnel");
+  // The name is the one Profil keeps: saved on leaving the field.
+  await dialog.locator("[data-welcome-name] input, input[data-welcome-name]").first().fill("Camille");
+  await dialog.locator("[data-welcome-name] input, input[data-welcome-name]").first().press("Enter");
+  await expect.poll(() => page.evaluate(() => fetch("/api/settings/profile").then((r) => r.json()).then((x) => x.name))).toBe("Camille");
+  // Six steps, each its own dot.
+  await expect(dialog.getByRole("button", { name: /^Étape / })).toHaveCount(6);
   await shot(page, "1-welcome-fr");
 
   await dialog.getByRole("tab", { name: "English" }).click();
@@ -70,6 +76,30 @@ test("the welcome walks through the app, your own AI and the tour, in French or 
     "false",
   );
 
+  // « Vos études »: the base level and study helps, saved at once, and where to change them later.
+  await page.getByRole("button", { name: "Suivant" }).click();
+  const study = page.getByRole("dialog", { name: "Vos études" });
+  await expect(study.locator("[data-welcome-level]")).toContainText("Autonome");
+  await study.getByRole("tab", { name: "A2" }).click();
+  await expect(study.locator("[data-welcome-level]")).toContainText("Au quotidien");
+  await study.locator("[data-welcome-text-size]").getByRole("tab", { name: "Grande", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+  await study.locator("[data-welcome-autoplay]").getByRole("tab", { name: "Oui" }).click();
+  await study.locator("[data-welcome-address]").getByRole("tab", { name: "Au féminin" }).click();
+  await expect(study.locator("[data-welcome-study-later]")).toContainText("Réglages › Apprentissage");
+  await shot(page, "2c-welcome-study");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:learning-preferences") || "{}"))).toMatchObject({ defaultLevel: "A2", textSize: "large", audioAutoplay: true });
+  await expect.poll(() => page.evaluate(() => fetch("/api/settings/learner-address").then((r) => r.json()).then((x) => x.address))).toBe("feminine");
+  await study.locator("[data-welcome-text-size]").getByRole("tab", { name: "Normale" }).click();
+
+  // « Votre programme »: a draft Planifier starts from.
+  await page.getByRole("button", { name: "Suivant" }).click();
+  const plan = page.getByRole("dialog", { name: "Votre programme" });
+  await plan.locator("[data-welcome-goal]").getByRole("tab", { name: "Un examen" }).click();
+  await plan.locator("[data-welcome-minutes]").getByRole("tab", { name: "1 h", exact: true }).click();
+  await shot(page, "2d-welcome-plan");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("frenchprep:plan-draft") || "{}"))).toMatchObject({ track: "exam", minutes: 60 });
+
   await page.getByRole("button", { name: "Suivant" }).click();
   const ai = page.getByRole("dialog", { name: "Connectez votre IA" });
   await expect(ai).toContainText("ChatGPT · Codex (Luna)");
@@ -79,6 +109,10 @@ test("the welcome walks through the app, your own AI and the tour, in French or 
   await shot(page, "3-welcome-ai");
 
   await page.getByRole("button", { name: "Suivant" }).click();
+  const start = page.getByRole("dialog", { name: "Par où commencer ?" });
+  await expect(start.getByRole("link", { name: "Essayer la démo" })).toBeVisible();
+  await expect(start.getByRole("link", { name: "Créer mon programme" })).toHaveAttribute("href", "/schedule");
+  await shot(page, "3b-welcome-start");
   await page.getByRole("button", { name: "Faire la visite" }).click();
 
   const card = page.getByRole("dialog", { name: "Le menu" });

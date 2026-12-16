@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import { playSound } from "@/lib/sound-effects";
 import { MILESTONES } from "@/lib/streak/engine";
 import FlameMascot, { TIER_NAMES, flameTier } from "./FlameMascot";
 import { Confetti } from "./GameBits";
@@ -23,6 +24,7 @@ export default function StreakSecured({ trigger, days }: { trigger: number; days
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (!trigger) return;
+    playSound("streak");
     setShown(trigger);
     setLeaving(false);
     setCount(Math.max(0, days - 1));

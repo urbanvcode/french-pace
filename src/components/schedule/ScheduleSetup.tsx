@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { PLAN_DRAFT_KEY, readPlanDraft } from "@/lib/plan-draft";
+import { LEARNING_PREFERENCES_KEY } from "@/components/settings/LearningPreferences";
 
 import GenerationProgress from "./GenerationProgress";
 import PlanSummary from "./PlanSummary";
@@ -122,6 +124,26 @@ export default function ScheduleSetup({
       ? source.endDate
       : addDays(localDate(), 90),
   );
+  // A first programme starts from what the welcome sketched (goal, time, days) and the base level
+  // chosen there, read after mount so the server's first render matches.
+  useEffect(() => {
+    if (source) return;
+    const draft = readPlanDraft();
+    if (draft) {
+      setTrack(draft.track);
+      setExamType(draft.examType);
+      if (draft.weekdays.length) setSelectedWeekdays(draft.weekdays);
+      setHoursPerDay(DAILY_CHOICES.find((h) => h * 60 >= draft.minutes) ?? 1);
+    }
+    try {
+      const level = JSON.parse(localStorage.getItem(LEARNING_PREFERENCES_KEY) || "{}").defaultLevel;
+      if (typeof level === "string" && level) {
+        setCurrentLevel(level);
+        setTargetLevel((target) => (target > level ? target : nextLevel(level)));
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const sameStretch = !!source && source.targetLevel === targetLevel && source.currentLevel === currentLevel;
   const carried = source ? source.validatedMinutes + source.creditedMinutes : 0;
   const [credit, setCredit] = useState(true);
@@ -310,6 +332,7 @@ export default function ScheduleSetup({
         );
         if (result.id) {
           localStorage.removeItem(DRAFT_KEY);
+          localStorage.removeItem(PLAN_DRAFT_KEY); // the welcome's sketch has done its job
           onComplete();
           break;
         }
