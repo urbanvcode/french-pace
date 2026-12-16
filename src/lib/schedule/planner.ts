@@ -47,6 +47,10 @@ export type Activity = {
   appLink?: string | null;
   appLinkLabel?: string | null;
   lessonDraft?: import("./daily-blocks").LessonDraft;
+  /** From the starter pack: shown with a « Démo » tag. */
+  demo?: boolean;
+  /** Its audio was made with a premium voice (ElevenLabs): the card says so. */
+  premiumVoice?: boolean;
 };
 function legacyActivitySteps(skill: string, guidance: string, minutes: number) {
   const focus = guidance.trim().replace(/\s+/g, " ");

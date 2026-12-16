@@ -54,6 +54,7 @@ import {
   situationTag,
   type Situation,
 } from "./scenes";
+import DemoBadge from "@/components/ui/DemoBadge";
 import s from "./DailyFrenchHome.module.css";
 
 export type DailyHistoryRow = {
@@ -879,6 +880,7 @@ export default function DailyFrenchHome({
                           </a>
                         </h3>
                         <p>{item.settingFrench}</p>
+                        <DemoBadge kind="dailyConversations" id={item.id} />
                       </div>
                       {resume && (
                         <div className={s.cardProgress}>

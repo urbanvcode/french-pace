@@ -14,7 +14,7 @@ export function useSavedActivities() {
     const response = await fetch(endpoint, { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Impossible de charger les activités enregistrées.");
-    setTasks(data.tasks);
+    setTasks(Array.isArray(data.tasks) ? data.tasks : []);
     setLoaded(true);
   }, []);
   useEffect(() => {

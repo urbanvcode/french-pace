@@ -1,0 +1,13 @@
+{
+ "activities": {
+  "A2": {"listening":"cmxqbwfse001fk6zsn30141gu","reading":"cmxqbolta000bk6zssc70jcsp","writing":"cmxqbos5u000gk6zs1k1ww454","speaking":"cmxqboysh000lk6zswuc57ajd","grammar":"cmxqbp59n000vk6zsjuf6p1dp","vocabulary":"cmxqgljhr0026k6zsr3czevti"},
+  "B1": {"listening":"cmx4n6icy0007k6nc2wej7uq7","reading":"cmxis6bbx000nk6m04xte2qbo","writing":"cmx8qf79c001kk6psbc2byz87","speaking":"cmxd0zxk4005kk6jwrwy1cdrz","grammar":"cmx4fwuzh0007k6l0ypr20kur","vocabulary":"cmx79s4xb0015k66kk0aj03zl"},
+  "B2": {"listening":"cmwt0d0om000wk6tk8rmkg8r7","reading":"cmwda8n1i000pk60gtjh157xx","writing":"cmwdaj6em001rk60gwyc6ddlf","speaking":"cmwt0kppd002ak6tkdwrtf6hi","grammar":"cmwt088w7000qk6tkfcz6n96g","vocabulary":"cmwt0gavs0015k6tkvdvmnuuf"}
+ },
+ "premiumVoice": ["cmxqbwfse001fk6zsn30141gu","cmx4n6icy0007k6nc2wej7uq7","cmwt0d0om000wk6tk8rmkg8r7","cmxqboysh000lk6zswuc57ajd","cmxd0zxk4005kk6jwrwy1cdrz","cmwt0kppd002ak6tkdwrtf6hi"],
+ "grammarLessons": ["studio:g-5e8441fd-679a-4be6-907a-e7c56226a2dd","studio:g-65a9aff8-9f75-46b1-8b60-2ba628483cce","studio:g-bdcc78e9-6291-45d6-8981-ac10e928bdcb"],
+ "readingExams": ["cmuwulumf004lk6v4e61e2r96"],
+ "dailyConversations": ["cmvwsh5zf001ak64wtsoqf5w7"],
+ "sampleLesson": true,
+ "personalPattern": "aamir|ddsaamir|urbanvcode@|@gmail|@outlook|@hotmail"
+}

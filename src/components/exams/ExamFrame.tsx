@@ -32,6 +32,7 @@ export function ExamPage({
   title,
   attemptsHref,
   wide = false,
+  badge,
   children,
 }: {
   skill: SkillId;
@@ -39,6 +40,8 @@ export function ExamPage({
   /** « Sessions et tentatives », once an attempt exists. */
   attemptsHref?: string;
   wide?: boolean;
+  /** A tag beside the format, such as « Démo ». */
+  badge?: ReactNode;
   children: ReactNode;
 }) {
   const words = skillWords[skill];
@@ -59,6 +62,7 @@ export function ExamPage({
         <span className={s.kicker}>
           <SkillMark skill={skill} size="md" />
           <span className={t.label}>{words.name} · format examen</span>
+          {badge}
         </span>
         <h1 className={t.pageTitle}>{title}</h1>
       </header>

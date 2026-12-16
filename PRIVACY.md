@@ -11,7 +11,7 @@ FrenchPace runs on your own computer. There is no FrenchPace account, no FrenchP
 Everything you create and everything FrenchPace learns about your study: your words, lessons, activities, answers, progress, settings, generated audio, and the keys you enter.
 
 - Installed with Setup.exe or the one-line installer: %LOCALAPPDATA%\FrenchPace
-- Portable zip: the data folder beside the program
+- Portable zip or FrenchPace-Install.cmd: the data folder inside the FrenchPace folder
 - macOS and Linux install script: ~/.local/share/frenchpace/data
 - From source: data/ and prisma/dev.db in the project folder
 
@@ -59,7 +59,7 @@ FrenchPace fonctionne sur votre ordinateur. Il n'y a ni compte, ni serveur Frenc
 Tout ce que vous créez et tout ce que FrenchPace apprend de votre travail : vos mots, leçons, activités, réponses, progrès, réglages, l'audio créé et les clés que vous saisissez.
 
 - Installé avec Setup.exe ou l'installation en une ligne : %LOCALAPPDATA%\FrenchPace
-- Version portable (zip) : le dossier data à côté du programme
+- Version portable (zip) ou FrenchPace-Install.cmd : le dossier data dans le dossier FrenchPace
 - macOS et Linux : ~/.local/share/frenchpace/data
 - Depuis le code source : data/ et prisma/dev.db dans le dossier du projet
 

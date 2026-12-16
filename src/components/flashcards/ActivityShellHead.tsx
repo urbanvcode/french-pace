@@ -19,6 +19,7 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import type { CardSave } from "./ActivityCard";
+import ActivityTags from "./ActivityTags";
 import { stageIcons } from "@/components/schedule/StageLabel";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import { stageLabels } from "@/lib/schedule/engine";
@@ -100,6 +101,7 @@ export default function ActivityShellHead({
               <span className={s.stage}>
                 <Stage size={iconSize.sm} aria-hidden="true" /> {stage}
               </span>
+              {(activity.demo || activity.premiumVoice) && <ActivityTags task={{ activity }} />}
             </span>
           </span>
         </div>

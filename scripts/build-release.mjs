@@ -75,10 +75,23 @@ copy(
 copy("public", "public", (rel) => !/^public\/(design-samples|audio\/news)(\/|$)/.test(rel));
 copy("prisma/schema.prisma");
 copy("prisma/migrations");
+// The offline starter pack (« Démo »): a new install adds it on its first visit.
+copy("starter");
 fs.mkdirSync(path.join(out, "scripts"), { recursive: true });
 for (const file of fs.readdirSync(path.join(root, "scripts")))
   if (file === "db-upgrade.mjs" || file.endsWith(".py")) copy(`scripts/${file}`);
-copy("node_modules", "node_modules", (rel) => !/^node_modules\/\.cache(\/|$)/.test(rel));
+// Type declarations and source maps are never run. Leaving them out keeps about 28,000 files and
+// the longest paths (some over Windows' 260 characters once installed) out of the package.
+copy(
+  "node_modules",
+  "node_modules",
+  (rel) =>
+    !/^node_modules\/\.cache(\/|$)/.test(rel) &&
+    !/\.(?:d\.[cm]?ts|map)$/.test(rel) &&
+    // The ElevenLabs SDK is bundled into .next's server chunks, never loaded from here; its own
+    // folder holds paths of about 300 characters once installed, which Windows refuses.
+    !/^node_modules\/@elevenlabs(\/|$)/.test(rel),
+);
 
 for (const file of ["FrenchPace.ps1", "FrenchPace.vbs"]) copy(`packaging/windows/${file}`, file);
 fs.writeFileSync(path.join(out, "FrenchPace.ico"), pngToIco(path.join(root, "public/brand/app-icon-light-192.png")));

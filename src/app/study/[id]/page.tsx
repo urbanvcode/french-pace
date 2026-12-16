@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { notFound } from "next/navigation";
 import Badge from "@/components/ui/Badge";
+import DemoBadge from "@/components/ui/DemoBadge";
 import { ControlLink } from "@/components/ui/ControlButton";
 import PageWash from "@/components/ui/PageWash";
 import SkillMark from "@/components/ui/SkillMark";
@@ -155,6 +156,7 @@ export default async function Study({
             {skills[skill].label} · Espace d’étude
           </span>
           <Badge>Niveau {lesson.cefrLevel}</Badge>
+          <DemoBadge kind="lessons" id={id} />
         </span>
         <h1 className={t.pageTitle}>{lesson.title}</h1>
       </div>

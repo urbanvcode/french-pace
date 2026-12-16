@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import "server-only";
+import { isStarterItem } from "@/lib/starter-pack";
 import { db } from "@/lib/db";
 import { getExamLibraryItems } from "@/lib/server/exam-library";
 import { listScheduledActivities } from "@/lib/server/scheduled-activities";
@@ -59,14 +60,14 @@ export function libraryActivityItems(tasks: ActivityTask[]): LibraryItem[] {
         kind,
         entity: "scheduledActivity",
         title: copy.heading,
-        typeLabel: task.custom ? "Activité à la demande" : "Activité du plan",
+        typeLabel: a.demo ? "Pack de démo" : task.custom ? "Activité à la demande" : "Activité du plan",
         level: a.cefrLevel || "Niveaux variés",
         date,
         href:
           scheduledActivityLink(a, task.scheduleId) ||
           "/flashcards?tab=activities",
         tags: [
-          task.custom ? "À la demande" : task.scheduleTitle || "Planifier",
+          a.demo ? "Démo" : task.custom ? "À la demande" : task.scheduleTitle || "Planifier",
           ...(a.focusItems ?? []),
         ].slice(0, 4),
         summary: copy.objective || copy.context || a.guidance || "",
@@ -288,7 +289,7 @@ export async function getLibraryItems(): Promise<LibraryItem[]> {
       kind,
       entity: "lesson",
       title,
-      typeLabel: generated ? "Leçon générée" : "Document de cours",
+      typeLabel: isStarterItem("lessons", lesson.id) ? "Pack de démo" : generated ? "Leçon générée" : "Document de cours",
       exam: examFormatFromTags(lesson.tagsJson),
       level: lesson.cefrLevel,
       date: lesson.createdAt.toISOString(),
@@ -414,7 +415,7 @@ export async function getLibraryItems(): Promise<LibraryItem[]> {
       kind: "daily-french",
       entity: "dailyConversation",
       title: conversation.titleFrench,
-      typeLabel: "Conversation guidée",
+      typeLabel: isStarterItem("dailyConversations", conversation.id) ? "Pack de démo" : "Conversation guidée",
       level: conversation.level,
       date: conversation.createdAt.toISOString(),
       href: `/daily-french/${encodeURIComponent(conversation.id)}`,

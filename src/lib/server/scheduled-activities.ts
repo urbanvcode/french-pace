@@ -176,7 +176,6 @@ export async function listScheduledActivities(scheduleId?: string) {
       continue;
     const key = `${attempt.scheduleId}:${attempt.activityId}`;
     const entry = latest.get(key) || {};
-    entry.lastAttemptedAt ||= attempt.createdAt.toISOString();
     if (attempt.status === "completed" && !entry.reportAttemptId) {
       entry.reportAttemptId = attempt.id;
       entry.lastCorrectedAt = attempt.completedAt?.toISOString();
@@ -188,6 +187,8 @@ export async function listScheduledActivities(scheduleId?: string) {
       attempt.revision === 0 &&
       !attempt.helpUsed &&
       ["in_progress", "pending", "generating"].includes(attempt.status);
+    // Nor is it « Essayée le … » until then.
+    if (!untouchedPreparation) entry.lastAttemptedAt ||= attempt.createdAt.toISOString();
     if (untouchedPreparation) entry.preparedAttemptId ||= attempt.id;
     else if (
       ["in_progress", "pending", "generating", "evaluating", "failed"].includes(

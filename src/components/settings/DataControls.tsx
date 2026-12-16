@@ -38,6 +38,7 @@ import stats from "./DataSectionStats.module.css";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 import { localResetMatches, resetGroups } from "@/lib/data-reset-catalog";
 import styles from "./DataControls.module.css";
+import StarterPackPanel from "./StarterPackPanel";
 import DataSectionStats from "./DataSectionStats";
 import type { DataStatistics } from "@/lib/data-statistics";
 
@@ -539,6 +540,7 @@ export default function DataControls() {
         />
         {message && <SettingNote role="status">{message}</SettingNote>}
       </SettingsPanel>
+      <StarterPackPanel en={en} />
       <SettingsPanel
       icon={<DataIcon size={iconSize.md} />}
         title={en ? "What is stored here" : "Données enregistrées ici"}

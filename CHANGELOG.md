@@ -2,6 +2,21 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.10+10 — 2026-12-17
+
+- A **demo pack** comes with the app: 18 ready activities (one per skill at A2, B1 and B2), three grammar lessons, a reading lesson, a TCF reading series and a Daily French scene, so the app can be tried with no AI connected. A new install adds it on the first visit, only to an empty library.
+- Everything from the pack is marked **« Démo »**: on activity cards and rows, in the open activity's head, in « Mes leçons » (« Pack de démo »), on the grammar lessons, the lesson pages, the TCF series and the Daily French scene.
+- The pack's six listening and speaking activities were recorded with premium ElevenLabs voices and say **« Voix premium »**; playing them uses no credits.
+- **Réglages › Données › Pack de démo** removes the pack (with any answers given in it, never your own work) or adds it back.
+- A pack activity that has not been opened yet reads « À commencer », not « Essayée le … »; the same now holds for any activity prepared ahead and never opened.
+- **Suggest an idea**: a new button in Profil and at the top of Aide opens a GitHub idea form with the version filled in. The README links it, and Aide has a question about it and one about the demo pack.
+- Fixed: an on-demand **vocabulary** activity could fail every try, because its topic (for example « La maison et les pièces ») was treated as one more word to teach.
+- New **FrenchPace-Install.cmd** on each release: put it in the folder you choose and double-click it. FrenchPace and your data go in a `FrenchPace` folder right beside it. Before anything changes it shows the folder, where your data goes, the download size, the space needed and the space free, then asks. Everything stays in that folder (even the download and short-lived work files): no Start menu entry, nothing in AppData or the registry. Double-click it again to update; your data is kept.
+- The PowerShell one-line install takes an optional folder (`-Dir`) for the same kind of install.
+- The Windows package is slimmer and installs on every PC: type declarations, source maps and the ElevenLabs SDK folder (already built into the app) are left out. Some of its files had paths of about 300 characters once installed, which Windows refuses.
+- The privacy page names the data folder of the new folder install.
+- Fixed: the activity page could show « Cette page n'a pas pu s'ouvrir » if the saved-activities list came back without its list.
+
 ## 2.0.10+9 — 2026-12-16
 
 - FrenchPrep is now **FrenchPace**: another product already uses the name FrenchPrep for TEF/TCF Canada preparation. The name works as a family (GermanPace, EnglishPace) and echoes « à votre rythme ». Earlier entries below keep the old name.

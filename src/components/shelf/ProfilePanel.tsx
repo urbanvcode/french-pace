@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import { ProblemReportButton } from "@/components/ui/ProblemReport";
+import { SuggestIdeaButton } from "@/components/ui/SuggestIdea";
 import { ShelfMark } from "@/components/ui/GlassMarks";
 import { MarkLook } from "@/components/ui/mark-look-context";
 import {
@@ -220,6 +221,7 @@ export default function ProfilePanel({ profile, onClose }: { profile: ProfileSta
           Sauvegarde
         </ControlLink>
         <ProblemReportButton />
+        <SuggestIdeaButton />
       </footer>
     </>
   );

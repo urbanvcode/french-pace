@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import Surface from "@/components/ui/Surface";
 import Badge from "@/components/ui/Badge";
+import DemoBadge from "@/components/ui/DemoBadge";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import Tabs from "@/components/ui/Tabs";
 import SearchField from "@/components/ui/SearchField";
@@ -264,6 +265,7 @@ export default function LabLibrary({
                       {item.summary && <span className={s.rowText}>{item.summary}</span>}
                       <span className={s.rowMeta}>
                         {levelTag(item.level)}
+                        <DemoBadge kind="grammarLessons" id={item.id} />
                         <span>{categoryName(item.category)}</span>
                         {item.minutes && <span>{item.minutes} min</span>}
                         <span>{shortDate(item.updatedAt)}</span>

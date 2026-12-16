@@ -24,6 +24,7 @@ import { writeAtelier, type AtelierCall } from "@/lib/atelier/write";
 import { answerKeyErrors } from "@/lib/schedule/grammar-sections";
 import { GRAMMAR_TOPICS } from "@/lib/grammar-topics";
 import type { Activity } from "@/lib/schedule/planner";
+import { plannedWords } from "@/lib/atelier/planned-words";
 import { readExercise } from "@/lib/schedule/read-exercise";
 import { wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { saveGeneratedExercise } from "./activity-attempt-save";
@@ -93,7 +94,7 @@ export async function generateAtelier(input: {
     .map(({ label, sentence, given, answer }) => ({ label, sentence, given, answer }))
     .slice(0, 6);
   const { words, size } = atelierSize(activity, game);
-  const planned = skill === "vocabulary" ? [...(activity.brief?.targets.words || []), ...(activity.focusItems || [])] : [];
+  const planned = skill === "vocabulary" ? plannedWords(activity) : [];
   const atelier = await writeAtelier(
     {
       skill,

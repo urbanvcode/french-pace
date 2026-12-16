@@ -48,6 +48,12 @@ $env:FRENCHPREP_DATA_DIR = $data
 $env:FRENCHPREP_INSTALL = if ($portable) { "portable" } else { "installer" }
 $env:NODE_ENV = "production"
 $env:NEXT_TELEMETRY_DISABLED = "1"
+if ($portable) {
+  # A copy in its own folder keeps even short-lived work files (AI requests, voices) in that folder.
+  $tmp = Join-Path $data "tmp"
+  New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+  $env:TEMP = $tmp; $env:TMP = $tmp
+}
 $python = Join-Path $app "runtime\python\python.exe"
 if ((Test-Path -LiteralPath $python) -and -not $env:TTS_PYTHON_PATH) { $env:TTS_PYTHON_PATH = $python }
 $node = Join-Path $app "runtime\node\node.exe"

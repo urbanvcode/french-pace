@@ -31,6 +31,7 @@ import {
   iconSize,
 } from "@/components/ui/icons";
 import { privacy, terms } from "@/lib/legal-content";
+import { SuggestIdeaButton } from "@/components/ui/SuggestIdea";
 import t from "@/components/ui/Type.module.css";
 import { LanguageSwitch } from "@/components/onboarding/Onboarding";
 import {
@@ -146,6 +147,7 @@ export default function HelpCenter({ version }: { version: string }) {
           >
             {x(helpPage.report)}
           </ControlButton>
+          <SuggestIdeaButton variant="secondary" label={x(helpPage.idea)} />
         </div>
 
         <Surface

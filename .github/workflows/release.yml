@@ -139,6 +139,10 @@ jobs:
           & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\dist\FrenchPace" "/DOutputDir=$PWD\dist" packaging/windows/frenchpace.iss
           if ($LASTEXITCODE -ne 0) { throw "Installer build failed" }
 
+      - name: Folder installer
+        # Double-click it: FrenchPace and its data go in a folder beside it.
+        run: Copy-Item packaging/windows/FrenchPace-Install.cmd dist/FrenchPace-Install.cmd
+
       - name: Checksums
         run: |
           Set-Location dist
@@ -160,4 +164,4 @@ jobs:
           $v = "${{ steps.version.outputs.version }}"
           node scripts/release-notes.mjs $v > notes.md
           gh release create $env:GITHUB_REF_NAME --draft --title "FrenchPace $v" --notes-file notes.md `
-            dist/FrenchPace-Setup-$v.exe dist/FrenchPace-Portable-$v.zip dist/SHA256SUMS.txt
+            dist/FrenchPace-Setup-$v.exe dist/FrenchPace-Portable-$v.zip dist/FrenchPace-Install.cmd dist/SHA256SUMS.txt

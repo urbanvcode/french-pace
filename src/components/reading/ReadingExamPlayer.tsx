@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DemoBadge from "@/components/ui/DemoBadge";
 import { post } from "@/components/ui";
 import { QuizConflictError, QuizShell, choiceKeyAnswer, type QuizAdapter } from "@/components/quiz-system";
 import { choiceReviewItem } from "@/lib/quiz/client-review";
@@ -393,7 +394,7 @@ export default function ReadingExamPlayer({
 
   if (!reply)
     return (
-      <ExamPage skill="reading" title={exam.title}>
+      <ExamPage skill="reading" title={exam.title} badge={<DemoBadge kind="lessons" id={lessonId} />}>
         <ExamStart
           skill="reading"
           facts={[
@@ -495,7 +496,7 @@ export default function ReadingExamPlayer({
       );
 
   return (
-    <ExamPage skill="reading" title={exam.title} attemptsHref={`/study/${lessonId}?mode=reading&view=overview`} wide={finished && phase === "finished"}>
+    <ExamPage skill="reading" title={exam.title} badge={<DemoBadge kind="lessons" id={lessonId} />} attemptsHref={`/study/${lessonId}?mode=reading&view=overview`} wide={finished && phase === "finished"}>
       {error && (
         <ExamAlert
           action={

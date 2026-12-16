@@ -22,6 +22,7 @@ import PageWash from "@/components/ui/PageWash";
 import Surface from "@/components/ui/Surface";
 import Tabs from "@/components/ui/Tabs";
 import Badge from "@/components/ui/Badge";
+import DemoBadge from "@/components/ui/DemoBadge";
 import SoundBars from "@/components/ui/SoundBars";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import ControlButton, {
@@ -319,6 +320,7 @@ export default function DailyFrenchConversation({
               </span>
               <span className={c.sceneKind}>{conversation.category}</span>
               <Badge>{conversation.level}</Badge>
+              <DemoBadge kind="dailyConversations" id={conversation.id} />
               <span className={c.version}>Version {conversation.version}</span>
             </div>
             <ConversationText

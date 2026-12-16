@@ -81,6 +81,7 @@ import {
   CalendarClock,
   CalendarX2,
   AudioLines,
+  PackageOpen,
   ArrowDown,
   AppWindow,
   Archive,
@@ -757,6 +758,10 @@ export const HelpIcon = CircleHelp;
 export const JokerIcon = ShieldCheck;
 /** A Bouclier, the streak's day protector (8 Dec 2026: jokers were renamed). */
 export const ShieldIcon = ShieldCheck;
+/** The starter pack's « Démo » tag. */
+export const DemoIcon = PackageOpen;
+/** « Suggest an idea »: a feature or an improvement, on GitHub. */
+export const IdeaIcon = Lightbulb;
 /** Conditions d'utilisation and Confidentialité. */
 export const TermsIcon = ScrollText;
 export const PrivacyIcon = ShieldCheck;

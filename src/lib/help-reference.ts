@@ -678,8 +678,30 @@ export const topics: Topic[] = [
         id: "contribute",
         q: T("Comment aider le projet ?", "How can I help the project?"),
         a: T(
-          "Signalez les problèmes avec « Report a problem », proposez des idées sur GitHub, ou contribuez au code (voir CONTRIBUTING.md).",
-          "Report problems with « Report a problem », suggest ideas on GitHub, or contribute code (see CONTRIBUTING.md).",
+          "Signalez les problèmes avec « Report a problem », proposez des idées avec « Suggest an idea », ou contribuez au code (voir CONTRIBUTING.md).",
+          "Report problems with « Report a problem », suggest ideas with « Suggest an idea », or contribute code (see CONTRIBUTING.md).",
+        ),
+      },
+      {
+        id: "suggest-idea",
+        q: T(
+          "Comment proposer une fonction ou une amélioration ?",
+          "How do I suggest a feature or an improvement?",
+        ),
+        a: T(
+          "Dans Profil ou en haut de l'Aide, « Suggest an idea » ouvre un formulaire GitHub avec la version déjà remplie. Décrivez une idée par formulaire et ce qu'elle vous aiderait à faire. Un 👍 sur une idée déjà proposée compte aussi.",
+          "In Profil or at the top of Aide, « Suggest an idea » opens a GitHub form with the version already filled in. Describe one idea per form and what it would help you do. A 👍 on an idea already posted counts too.",
+        ),
+      },
+      {
+        id: "demo-pack",
+        q: T(
+          "Que sont les contenus marqués « Démo » et « Voix premium » ?",
+          "What are the items marked « Démo » and « Voix premium »?",
+        ),
+        a: T(
+          "Le pack de démo : 18 activités prêtes (A2, B1 et B2), trois leçons de grammaire, une leçon de lecture, une série TCF et une scène Daily French, pour essayer l'app sans IA. « Voix premium » signale un audio enregistré avec des voix ElevenLabs ; l'écouter ne coûte rien. Réglages › Données retire ou ajoute le pack.",
+          "The demo pack: 18 ready activities (A2, B1 and B2), three grammar lessons, a reading lesson, a TCF series and a Daily French scene, to try the app with no AI. « Voix premium » marks audio recorded with ElevenLabs voices; playing it costs nothing. Réglages › Données removes or adds the pack.",
         ),
       },
     ],

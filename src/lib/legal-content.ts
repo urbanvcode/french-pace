@@ -179,7 +179,7 @@ export const privacy: LegalDoc = {
       ],
       list: [
         T("Installé avec Setup.exe ou l'installation en une ligne : %LOCALAPPDATA%\\FrenchPace", "Installed with Setup.exe or the one-line installer: %LOCALAPPDATA%\\FrenchPace"),
-        T("Version portable (zip) : le dossier data à côté du programme", "Portable zip: the data folder beside the program"),
+        T("Version portable (zip) ou FrenchPace-Install.cmd : le dossier data dans le dossier FrenchPace", "Portable zip or FrenchPace-Install.cmd: the data folder inside the FrenchPace folder"),
         T("macOS et Linux : ~/.local/share/frenchpace/data", "macOS and Linux install script: ~/.local/share/frenchpace/data"),
         T("Depuis le code source : data/ et prisma/dev.db dans le dossier du projet", "From source: data/ and prisma/dev.db in the project folder"),
       ],

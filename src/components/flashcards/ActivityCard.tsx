@@ -5,6 +5,7 @@ import type { CSSProperties, MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Badge from "@/components/ui/Badge";
+import ActivityTags, { hasActivityTags } from "./ActivityTags";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import SkillMark from "@/components/ui/SkillMark";
 import Surface from "@/components/ui/Surface";
@@ -236,7 +237,7 @@ export default function ActivityCard({
       </h3>
       {copy.context && <p className={`${t.meta} ${s.context}`}>{copy.context}</p>}
       {summary && <p className={`${t.body} ${s.summary}`}>{summary}</p>}
-      {(showBadge || task.custom || recent || (save?.saved && !task.savedAttemptId)) && (
+      {(showBadge || hasActivityTags(task) || recent || (save?.saved && !task.savedAttemptId)) && (
       <div className={s.state}>
         {/* Done: the filled tick and the quieter card say it; no « Validée » pill as well (12.15). */}
         {showBadge && (
@@ -244,9 +245,7 @@ export default function ActivityCard({
             {badge.label}
           </Badge>
         )}
-        {task.custom && (
-          <Badge icon={<AddIcon size={iconSize.sm} aria-hidden="true" />}>À la demande</Badge>
-        )}
+        <ActivityTags task={task} />
         {save?.saved && !task.savedAttemptId && (
           <Badge icon={<SavedActivityIcon size={iconSize.sm} aria-hidden="true" />}>Enregistrée</Badge>
         )}

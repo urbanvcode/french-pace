@@ -451,6 +451,7 @@ export const helpPage = {
   },
   replayWelcome: { fr: "Revoir l'accueil", en: "See the welcome again" },
   report: { fr: "Report a problem", en: "Report a problem" },
+  idea: { fr: "Suggest an idea", en: "Suggest an idea" },
   start: { fr: "Bien commencer", en: "Getting started" },
   spaces: { fr: "Guides des espaces", en: "Guides to the spaces" },
   questions: { fr: "Questions fréquentes", en: "Common questions" },

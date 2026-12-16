@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Badge from "@/components/ui/Badge";
+import ActivityTags from "./ActivityTags";
 import Chip, { AttachedChip } from "@/components/ui/Chip";
 import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
 import DataTable, { type DataColumn } from "@/components/ui/DataTable";
@@ -354,7 +355,7 @@ export default function ActivityCollection({
             <Badge tone={shown.tone} icon={<Icon size={iconSize.sm} aria-hidden="true" className={cardState(task, today) === "generating" ? s.turning : undefined} />}>
               {shown.label}
             </Badge>
-            {task.custom && <Badge icon={<AddIcon size={iconSize.sm} aria-hidden="true" />}>À la demande</Badge>}
+            <ActivityTags task={task} />
           </span>
         );
       },

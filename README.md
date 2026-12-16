@@ -31,6 +31,7 @@ A 2 min 39 s film of the 2.0 app. It opens on the wordmark, then visits each spa
 **Other ways** ([INSTALL.md](INSTALL.md) has all of them, with updating and uninstalling):
 
 - **Portable zip:** unzip and double-click `Start FrenchPace.cmd`; everything stays in the folder.
+- **Install file:** put `FrenchPace-Install.cmd` (on the release) in the folder you want and double-click it. FrenchPace and your data go in a `FrenchPace` folder right beside it; double-click it again to update.
 - **One line in PowerShell:** `irm https://raw.githubusercontent.com/urbanvcode/french-pace/main/install.ps1 | iex`
 - **winget:** `winget install urbanvcode.FrenchPace` (once published there).
 - **macOS and Linux, from source:** `curl -fsSL https://raw.githubusercontent.com/urbanvcode/french-pace/main/install.sh | bash`
@@ -296,5 +297,6 @@ Questions about the name, the logo or commercial permission: open an issue title
 ## Help and contributing
 
 - **Help:** [SUPPORT.md](SUPPORT.md). In the app, **Aide** answers the common questions and **Profil → Report a problem** prepares a GitHub issue for you.
+- **Ideas and requests:** **Profil → Suggest an idea** in the app, or [open an idea](https://github.com/urbanvcode/french-pace/issues/new?template=idea.yml) on GitHub. One idea per issue; a 👍 on an existing one counts too.
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 - **Security:** [SECURITY.md](SECURITY.md). **Privacy:** [PRIVACY.md](PRIVACY.md). **Terms of Service:** [TERMS.md](TERMS.md).

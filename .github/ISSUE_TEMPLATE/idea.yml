@@ -1,10 +1,32 @@
 name: Idea / Idée
-description: Suggest something new or better.
-labels: [idea]
+description: Suggest a feature or an improvement. Tip: Profil → « Suggest an idea » fills in the version for you.
+title: "[Idea] "
+labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping FrenchPace grow. One idea per issue, please: it makes each one easier to discuss and follow.
+        Before posting, a quick search of the open ideas may find yours already; a 👍 on it counts too.
   - type: textarea
     id: idea
     attributes:
       label: Your idea / Votre idée
+      description: What would you like FrenchPace to do, or do better?
     validations:
       required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would help / Pourquoi
+      description: What are you trying to do in your study, and what gets in the way today?
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where in the app / Où
+      options: [Tableau de bord, Activités & révision, Planifier, Vocabulaire, Grammaire, Actualités faciles, Daily French, Tuteur IA, Compétences / examens, Mes leçons, Analyse de texte, Réglages, Aide, Installing or updating, Somewhere else]
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of every page, for example 2.0.10.
