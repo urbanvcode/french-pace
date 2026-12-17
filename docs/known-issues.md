@@ -2,10 +2,13 @@
 
 ## AI queue tests time out on GitHub's runners
 
-**What:** four test files time out on GitHub Actions (Linux and Windows runners alike) and pass on a
-developer's machine: `ai-request-queue`, `ai-job-list`, `ai-gateway` and `activity-cutover`. CI
-skips them (`FRENCHPREP_SKIP_TESTS` in `.github/workflows/ci.yml`); run them locally before a release:
+**What:** tests that go through the AI queue time out on GitHub Actions (Linux and Windows runners
+alike) and pass on a developer's machine. Skipping the four worst files wasn't enough: other files that
+use the queue (answer analysis, for one) hang the same way. CI therefore runs only the checks and the
+build for now; run the full suite locally before a release:
 
+```
+npm test
 ```
 node scripts/run-isolated-tests.mjs unit tests/ai-request-queue.test.ts tests/ai-job-list.test.ts tests/ai-gateway.test.ts tests/activity-cutover.test.ts
 ```
