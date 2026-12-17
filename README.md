@@ -10,6 +10,8 @@ A personal French-learning workspace for **A1–C2**. Listen, read, write, speak
 
 FrenchPace is free, and its code is open to read. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/urbanvcode) ☕
 
+**Free for noncommercial use.** Selling it or using it in a business needs a licence: see [Commercial use](#commercial-use).
+
 [Feature tour](docs/media/frenchpace-feature-tour.mp4) · [Install](INSTALL.md) · [Get started](#get-started) · [Learning workspace](#your-learning-workspace) · [Audio](#listening-that-feels-like-a-scene) · [Release notes](CHANGELOG.md)
 
 </div>
@@ -286,6 +288,19 @@ FrenchPace is **free and source-available**, under the [PolyForm Noncommercial L
 **Bring your own accounts.** FrenchPace includes no AI accounts, API keys or credits. You connect your own: the recommended one is your ChatGPT account through the Codex command-line tool. ElevenLabs works only with your own personal API key, and each provider's terms and prices apply to you.
 
 **We don't own the parts made by others.** Voice and speech models, AI services, the Microsoft Edge voices, the French word data, fonts, packages, news articles and exam trademarks keep their own licences and terms. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists each one. Downloaded models and imported personal content are never redistributed in this repository.
+
+## Commercial use
+
+FrenchPace is free for anyone to use, change and share **for free**. Making money from it is not included in that licence. You need written permission from urbanvcode to:
+
+- **sell** FrenchPace, a changed copy of it, or access to it;
+- run it as a **paid or ad-supported service**;
+- include it, or parts of its code, in a **commercial product**;
+- use it **inside a business** for commercial gain.
+
+Free copies, forks and changes for noncommercial use need no permission, as long as they keep the [licence](LICENSE), the copyright notice and the [name and logo rules](#name-and-logo).
+
+**To ask for a commercial licence,** open an issue titled "Permission request" with a short description of what you'd like to do and how to reach you privately. Leave out anything you don't want public; the maintainer will reply and continue in private.
 
 ## Name and logo
 
