@@ -192,7 +192,7 @@ The packages that ship with the app, with their licences. `node scripts/generate
 | `cors` | 2.8.6 | MIT |
 | `cross-spawn` | 7.1.2 | MIT |
 | `css-select` | 5.2.2 | BSD-2-Clause |
-| `css-what` | 6.2.2 | BSD-2-Clause |
+| `css-what` | 8.1.0 | BSD-2-Clause |
 | `data-uri-to-buffer` | 4.0.1 | MIT |
 | `debug` | 4.4.3 | MIT |
 | `deepmerge-ts` | 8.0.2 | BSD-3-Clause |
@@ -208,7 +208,7 @@ The packages that ship with the app, with their licences. `node scripts/generate
 | `dunder-proto` | 1.0.1 | MIT |
 | `ecdsa-sig-formatter` | 1.0.11 | Apache-2.0 |
 | `ee-first` | 1.1.1 | MIT |
-| `effect` | 3.21.0 | MIT |
+| `effect` | 3.22.6 | MIT |
 | `empathic` | 2.0.0 | MIT |
 | `encodeurl` | 2.0.0 | MIT |
 | `encoding-sniffer` | 0.2.1 | MIT |
