@@ -116,8 +116,15 @@ jobs:
             }
             if (-not $ok) { throw "The packaged app did not answer" }
             if (-not (Test-Path (Join-Path $data "frenchprep.db"))) { throw "The database was not made in the data folder" }
-          } finally { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
-          Remove-Item -Recurse -Force $data
+          } finally {
+            # Next.js runs the server in a child process: stop the whole tree, or it keeps the database open.
+            taskkill /PID $server.Id /T /F 2>&1 | Out-Null
+          }
+          # The test data is only scratch; give Windows a moment to release the file, and never fail the build on it.
+          for ($i = 0; $i -lt 10 -and (Test-Path $data); $i++) {
+            try { Remove-Item -Recurse -Force $data -ErrorAction Stop } catch { Start-Sleep 2 }
+          }
+          $global:LASTEXITCODE = 0
 
       - name: Portable zip
         run: |
