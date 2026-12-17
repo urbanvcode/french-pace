@@ -3,7 +3,7 @@ import base, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { DatabaseSync } from "node:sqlite";
+import { spawn } from "node:child_process";
 import type { AddressInfo } from "node:net";
 import { db } from "../src/lib/db";
 import {
@@ -50,6 +50,40 @@ import type { AIQueueJob } from "../src/lib/ai/request-queue";
 /** A fault here used to leave a test waiting for good. Each now fails with its name. */
 const test = (name: string, run: () => Promise<void> | void) => base(name, { timeout: 30_000 }, run);
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A child process that opens the database, takes the write lock, runs `sql`, and commits when told. */
+async function holdWriteLock(file: string, sql: string) {
+  const script = `
+    const { DatabaseSync } = require("node:sqlite");
+    const db = new DatabaseSync(process.argv[1], { timeout: 30000 });
+    db.exec("BEGIN IMMEDIATE");
+    db.exec(process.argv[2]);
+    process.stdout.write("locked\\n");
+    process.stdin.once("data", () => { db.exec("COMMIT"); db.close(); process.stdout.write("committed\\n"); process.exit(0); });`;
+  const child = spawn(process.execPath, ["-e", script, file, sql], { stdio: ["pipe", "pipe", "inherit"] });
+  const said = (word: string) =>
+    new Promise<void>((resolve, reject) => {
+      const listen = (chunk: Buffer) => {
+        if (chunk.toString().includes(word)) {
+          child.stdout.off("data", listen);
+          resolve();
+        }
+      };
+      child.stdout.on("data", listen);
+      child.once("exit", (code) => code && reject(new Error(`lock holder exited with ${code}`)));
+    });
+  await said("locked");
+  return {
+    commit: async () => {
+      const done = said("committed");
+      child.stdin.write("commit\n");
+      await done;
+    },
+    stop: () => {
+      if (child.exitCode === null) child.kill();
+    },
+  };
+}
 /** Fails with what was being waited for, where a stuck promise would otherwise give no reason. */
 function within<T>(what: string, work: Promise<T>, ms = 15_000): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
@@ -628,24 +662,24 @@ test("a worker that read the limit before it was lowered does not start more tha
   await worker.wake();
   for (const id of ["job-cap-1", "job-cap-2", "job-cap-3"])
     await db.generationJob.create({ data: { id, owner: "cap", recipe: "cap-test", provider: "none", deadlineAt: new Date(Date.now() + 60_000) } });
-  // This client waits for readers at its commit, as the app's own client waits for it.
-  const holder = new DatabaseSync(isolatedTestEnvironment().database, { timeout: 30_000 });
+  // Another process holds the write lock and lowers the limit, as another of the app's clients would.
+  // Its own process: a second SQLite library in this one would break Prisma's file locks on Linux
+  // (POSIX locks belong to the process), which showed as « disk I/O error » there.
+  const holder = await holdWriteLock(
+    isolatedTestEnvironment().database,
+    `UPDATE PracticeSession SET metaJson = json_set(metaJson, '$.maxConcurrent', 1) WHERE id = 'ai-queue-settings'`,
+  );
   try {
-    holder.exec("BEGIN IMMEDIATE");
-    holder.exec(`UPDATE PracticeSession SET metaJson = json_set(metaJson, '$.maxConcurrent', 1) WHERE id = 'ai-queue-settings'`);
     const check = worker.wake();
     // The check has read 3 and now waits for the lock; the lowered limit is committed behind it.
     await sleep(400);
-    holder.exec("COMMIT");
+    await holder.commit();
     await check;
     await sleep(200);
     assert.equal(running, 1, "one job runs under a limit of 1");
     assert.equal(peak, 1, "never more than the limit");
   } finally {
-    try {
-      holder.exec("ROLLBACK");
-    } catch {}
-    holder.close();
+    holder.stop();
     gates.splice(0).forEach((open) => open());
     await worker.close();
   }

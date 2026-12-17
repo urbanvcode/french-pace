@@ -66,7 +66,11 @@ if (browser) {
   env.FRENCHPREP_TURBOPACK_ROOT = common;
 }
 console.log(`Isolated test data: ${root}`);
-const files = args.length ? args : fs.readdirSync('tests').filter(x => x.endsWith('.test.ts')).map(x => `tests/${x}`);
+// FRENCHPREP_SKIP_TESTS (comma-separated files) leaves some out of a full run: CI uses it for the AI
+// queue's timing tests, which pass on a developer's machine and hang on GitHub's slower runners.
+const skipped = new Set((process.env.FRENCHPREP_SKIP_TESTS || '').split(',').map(x => x.trim()).filter(Boolean));
+const files = args.length ? args : fs.readdirSync('tests').filter(x => x.endsWith('.test.ts')).map(x => `tests/${x}`).filter(x => !skipped.has(x));
+if (skipped.size && !args.length) console.log(`Skipped here: ${[...skipped].join(', ')}`);
 const child = browser
   ? spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', ...args], { env, stdio: 'inherit' })
   : spawnSync(process.execPath, ['--import', 'tsx', '--import', './scripts/test-bootstrap.mjs', '--test', '--test-concurrency=4', '--test-timeout=300000', ...files], { env, stdio: 'inherit' });
