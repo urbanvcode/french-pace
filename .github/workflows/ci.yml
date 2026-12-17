@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -28,17 +28,8 @@ jobs:
       - run: npm run check:spdx
       - run: npm run typecheck
       - run: npm run build
+      # The unit and API tests call the route handlers directly with their own database (see
+      # scripts/run-isolated-tests.mjs): no server is needed, and one running beside them only takes the
+      # CPU the queue tests' timing relies on.
       - name: Unit and API tests
-        run: |
-          npm start > /tmp/frenchprep-next.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --silent --show-error --fail http://127.0.0.1:3000/ > /dev/null; then
-              npm test
-              exit $?
-            fi
-            sleep 1
-          done
-          cat /tmp/frenchprep-next.log
-          exit 1
+        run: npm test
