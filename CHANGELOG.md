@@ -2,43 +2,49 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
-## 2.0.11+4 — 2026-12-21
+## 2.0.11 — 2026-12-21
 
-- Workshops: the explanation under an answer now gives the reason (what the word means, what the form does) and quotes the clue, instead of retelling the sentence. After a wrong choice, new workshops also say what your choice would have meant. Workshops already made show the word’s definition or the grammar rule.
-- Workshops: « Un autre exemple », under the writing step, works again. It failed every time with « La demande n’a pas abouti ».
-- Grammar workshops: « La règle » has a real title and clearer parts. Each tense has its own row with its name, when to use it, how it is built and an example with its translation. Two tenses are no longer added together as one form.
-- Workshops: « Réparer mon texte » is corrected inside the message. You touch the wrong words in the sentence, choose what replaces them, and the correction takes their place, with one explanation at the end. The mistake is no longer offered as an answer.
-- Workshops: once a gap is answered, the right word stays clear to read instead of fading.
+Clearer workshops: explanations that give the reason, missed questions that come back until you have them right, and a correction that stays inside your own text. What you type is kept if the page reloads, and notifications say one thing once.
 
-## 2.0.11+3 — 2026-12-21
+### Grammar and vocabulary workshops
 
-- Vos générations: one line per activity, named after it, with its competence's icon and a plain sentence about what is happening. Writing, checking and correcting it no longer show as separate lines; the steps are in the line's details.
-- Notifications: one message and one sound when an activity is ready, instead of one for each hidden check. Its correction replaces « Activité prête » instead of adding a line.
-- Notifications: « Réessayer » is now a round button, so a failed line has room for its text on a phone.
-- Notifications and « Vos générations »: a round « Ouvrir » button goes straight to the activity, lesson, word card or plan. Every notification has a coloured icon.
-- Activities: « Voir la série » opens the word series right over the exercise, in a wider window with a one-line header, and closes back in place. The page no longer changes.
-- Activities: « Voir la leçon complète » opens the grammar lesson the same way.
-- Workshops: the question cards have a new top, with the game's icon, its goal in a strip and a tidy fold for the situation and the notebook. « Mission à débloquer » reads as a conversation, with a face for whoever speaks and your replies on your side.
-- Workshops and La Revanche: hover and word options now work on all the text you read: titles, instructions, the goal, the conversation, each round's opening card, the results, and the answers once you have chosen.
-- Workshops: a new step, « Reprendre », between « Revoir » and « Écrire ». Only the questions you missed come back, with their choices in a new order, until each one is right. Your score keeps your first answers, and you can skip it.
-- Workshops: under your text, the checks, the correction and the example are now three tabs instead of a pile.
-- Workshops: the correction marks each mistake inside your own text, and stays there while you rewrite or after a reload. It used to disappear at the first letter you changed.
-- Workshops: in the writing step, a round « Un autre exemple » button writes a new example with other ideas. You can keep writing while it comes, and the new one is kept.
-- Writing: what you type is kept as you type. A reload no longer loses it in the workshops' writing step (also saved with the activity), a rewrite after a correction, a word card's sentence, a speaking answer, the tutor's message box, a grammar question or a problem report.
-- Planifier: personal notes save while you type, instead of only when you leave the box.
-- Sounds: right and wrong answers are now heard in the vocabulary and grammar workshops, La Revanche, the grammar lesson's quick checks and the tutor's mini-games, following your sound settings.
-- Workshops: in « Vos mots du jour », a long word is never cut and nothing goes past its card.
-- Word cards: the space at the bottom matches the space at the top, and Escape closes the card first, not the window behind it.
-- Dialogues: a first name the app knows gets a matching face.
+- **Explanations give the reason**: what the word means or what the form does, with the clue in the sentence. New workshops also say what your wrong choice would have meant.
+- **« Reprendre »**, a new step before writing: only the questions you missed come back, with their choices in a new order, until each one is right. Your score keeps your first answers, and you can skip it.
+- **« Réparer mon texte »** is corrected inside the message: touch the wrong words, choose what replaces them, and the correction takes their place.
+- **« La règle »** gives each tense its own row: when to use it, how it is built, and an example with its translation.
+- **Writing**: the checks, the correction and the example are three tabs. Mistakes are marked inside your own text and stay there while you rewrite. « Un autre exemple » writes a new example with other ideas.
+- Question cards have a new top, with the game's icon and its goal. « Mission à débloquer » reads as a conversation, with a face for whoever speaks.
+- Hover and word options work on all the text you read, in the workshops and in La Revanche.
+- Once a gap is answered, the right word stays clear to read. In « Vos mots du jour », long words are never cut.
 
-## 2.0.11+2 — 2026-12-21
+### Nothing you type is lost
 
-- Planifier: a preparation that stopped part-way is now offered on the Planifier page with « Reprendre la préparation », showing how many days are ready. It comes back after a reload, on another day or in another browser, with the answers you had chosen.
+- What you write is kept as you type: the workshops' writing step, rewrites, a word card's sentence, a speaking answer, the tutor's message box, grammar questions and problem reports.
+- Planifier's personal notes save while you type.
 
-## 2.0.11+1 — 2026-12-21
+### Notifications and generations
 
-- Planifier: preparing or recalculating a programme no longer stops when the AI skips an activity. The days it wrote correctly are kept, and only the faulty day is asked for again.
-- Planifier: when the AI’s answer cannot be read, the message now says so and that the days already prepared are kept, instead of « La demande n’a pas abouti ».
+- One message and one sound when an activity is ready, instead of one for each hidden check.
+- « Vos générations » shows one line per activity, with its competence's icon and a plain sentence about what is happening.
+- A round « Ouvrir » button goes straight to the activity, lesson, word card or plan.
+
+### Planifier
+
+- Preparing or recalculating a programme no longer stops when the AI skips an activity: the days already written are kept, and only the faulty day is asked for again.
+- A preparation that stopped part-way can be picked up again with « Reprendre la préparation », even after a reload or on another day.
+
+### Activities and sounds
+
+- « Voir la série » and « Voir la leçon complète » open right over the exercise, and close back in place.
+- Right and wrong answers are heard in the workshops, La Revanche, the grammar lesson's quick checks and the tutor's mini-games, following your sound settings.
+- Word cards have even spacing, and Escape closes the card first, not the window behind it.
+
+<details>
+<summary>Detailed development notes</summary>
+
+The dated notes of the 2.0.11 development builds (2.0.11+1 to 2.0.11+4) are in the [2.0 development history](docs/development-history/2.0.md).
+
+</details>
 
 ## 2.0.10 — 2026-12-17
 
