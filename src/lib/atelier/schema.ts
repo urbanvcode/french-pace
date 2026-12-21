@@ -8,9 +8,11 @@ import { z } from "zod";
  */
 const line = (max: number) => z.string().trim().min(1).max(max);
 const why = line(600);
+/** One note per option, "" for the right one: what that choice would mean, and why it doesn't fit here. */
+const wrong = z.array(z.string().trim().max(300)).max(4).optional().catch(undefined);
 
 export const atelierMoveSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("choice"), ask: line(240), options: z.array(line(260)).min(2).max(4), correct: z.number().int().min(0).max(3), why }),
+  z.object({ kind: z.literal("choice"), ask: line(240), options: z.array(line(260)).min(2).max(4), correct: z.number().int().min(0).max(3), why, wrong }),
   z.object({ kind: z.literal("multi"), ask: line(240), options: z.array(line(120)).min(4).max(6), correct: z.array(z.number().int().min(0).max(5)).min(1).max(5), why }),
   // Typed. `choices` are only shown if the learner asks for them, and the answer then counts as helped.
   z.object({ kind: z.literal("type"), ask: line(240), answer: line(120), accepted: z.array(line(120)).max(8).default([]), choices: z.array(line(120)).min(2).max(10), why }),
@@ -55,6 +57,8 @@ export type AtelierPoint = z.infer<typeof atelierPointSchema>;
 
 export const atelierSchema = z.object({
   format: z.literal("atelier"),
+  /** Written since 21 Dec 2026, when explanations began to give the reason; older ones lean on their points' rules. */
+  explains: z.literal(true).optional(),
   skill: z.enum(["grammar", "vocabulary"]),
   game: z.string().min(2).max(30),
   title: z.string().trim().min(3).max(180),

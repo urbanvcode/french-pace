@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { NonRetryableValidationError, generateValidatedJson, parseGeneratedJson } from "@/lib/ai/validated-json";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
-import { atelierIssues, balanceIssues, stepIssues } from "./check";
+import { atelierIssues, balanceIssues, explanationIssues, stepIssues } from "./check";
 import { gradeMove, moveOrder } from "./engine";
 import { guessPrompt } from "./guess";
 import { atelierPrompt, atelierRepairPrompt, atelierRewritePrompt, revanchePrompt, solverPrompt, type AtelierRequest, type AtelierSize, type RevancheTarget } from "./prompt";
@@ -98,6 +98,7 @@ export async function solveBlind(
       if (keyFound && extra.length && mend.options && move.kind === "choice" && move.options.length - extra.length >= 2) {
         const right = move.options[move.correct];
         move.options = move.options.filter((_, item) => !extra.includes(item));
+        if (move.wrong) move.wrong = move.wrong.filter((_, item) => !extra.includes(item));
         move.correct = move.options.indexOf(right);
         return;
       }
@@ -129,7 +130,7 @@ export function mixOptions(step: AtelierStep, fixed: string[], seed: string): At
       const mixed = order.map((position) => items[position]);
       if (move.kind === "type") return { ...move, choices: mixed };
       if (move.kind === "multi") return { ...move, options: mixed, correct: move.correct.map((key) => order.indexOf(key)).sort() };
-      return { ...move, options: mixed, correct: order.indexOf(move.correct) };
+      return { ...move, options: mixed, correct: order.indexOf(move.correct), ...(move.wrong ? { wrong: order.map((position) => move.wrong![position] ?? "") } : {}) };
     }),
   };
 }
@@ -192,7 +193,7 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       if (lost.length) checked.issues.push(`points : il manque ${lost.join(", ")}`);
     }
     // Only steps that are new or rewritten are read again.
-    const fingerprint = (step: AtelierStep) => JSON.stringify([step.text, step.audio, step.moves.map((move) => ({ ...move, why: "", accepted: [] }))]);
+    const fingerprint = (step: AtelierStep) => JSON.stringify([step.text, step.audio, step.moves.map((move) => ({ ...move, why: "", wrong: undefined, accepted: [] }))]);
     const toSolve = [...allSteps(atelier), ...checks].filter((step) => !checked.bad.has(step.id) && !solved.has(fingerprint(step)));
     if (toSolve.length) {
       const before = toSolve.map((step) => ({ step, print: fingerprint(step) }));
@@ -215,6 +216,13 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       atelier.discover.checks = checks.filter(
         (step) => step.moves.length === 1 && step.moves[0].kind === "choice" && !stepIssues(step, atelier.points).length && !(solved.get(fingerprint(step)) || []).length,
       );
+    // An explanation that explains nothing is written again, but never costs a fair question.
+    if (round < 2)
+      for (const step of allSteps(atelier))
+        for (const issue of explanationIssues(step)) {
+          checked.bad.add(step.id);
+          checked.issues.push(issue);
+        }
     const kept = withoutSteps(atelier, checked.bad);
     const enough = (["discover", "play", "use"] as AtelierRound[]).every((id) => kept[id].steps.length >= (round >= 2 ? last[id] : round === 1 ? least[id] : request.size[id]));
     const chainBroken = CHAINED.has(request.game.board) && atelier.play.steps.some((step) => checked.bad.has(step.id));
@@ -224,6 +232,7 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
       const mix = (steps: AtelierStep[]) => steps.map((step) => mixOptions(step, fixed, seed));
       return atelierSchema.parse({
         ...kept,
+        explains: true,
         discover: { ...kept.discover, steps: mix(kept.discover.steps), ...(kept.discover.checks ? { checks: mix(kept.discover.checks) } : {}) },
         play: { ...kept.play, steps: mix(kept.play.steps) },
         // The shared bank keeps one order for every gap.

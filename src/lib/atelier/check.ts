@@ -66,6 +66,26 @@ export function eliminationIssues(atelier: Atelier) {
   return issues;
 }
 
+const FILLER = new Set("avec dans pour mais donc elle elles vous nous leur leurs cette cela ceci être avoir sont était avait fait plus tout toute tous toutes quand comme aussi très bien sans sous entre après avant pendant peut".split(" "));
+const stems = (text: string) => [...new Set((text.toLocaleLowerCase("fr").match(/[\p{L}]{4,}/gu) ?? []).filter((word) => !FILLER.has(word)).map((word) => word.slice(0, 5)))];
+/**
+ * An explanation that only retells its sentence (the user, 21 Dec 2026: « Louise peut utiliser les
+ * machines régulièrement » for « un abonnement »), or a wrong choice left without a word.
+ */
+export function explanationIssues(step: AtelierStep) {
+  const sentence = new Set(stems(`${step.text} ${step.result}`));
+  return step.moves.flatMap((move, index) => {
+    const issues: string[] = [];
+    // What is quoted is the clue; the rest has to bring something the sentence didn't say.
+    const said = stems(move.why.replace(/[«"“][^»"”]*[»"”]/gu, " "));
+    if (said.length < 2 || said.filter((word) => sentence.has(word)).length / said.length >= 0.6)
+      issues.push(`${step.id} : moves[${index}].why redit la phrase sans rien expliquer (« ${move.why} ») ; donne d’abord la raison générale, puis cite l’indice`);
+    if (move.kind === "choice" && move.options.some((_, item) => item !== move.correct && !move.wrong?.[item]?.trim()))
+      issues.push(`${step.id} : moves[${index}].wrong : donne une note par option, dans l’ordre, "" pour la bonne`);
+    return issues;
+  });
+}
+
 /** What code can prove about a step. An empty list doesn't make it good: the blind solver reads it next. */
 export function stepIssues(step: AtelierStep, points: { id: string }[]) {
   const issues: string[] = [];

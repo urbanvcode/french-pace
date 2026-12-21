@@ -8,6 +8,7 @@ import { French } from "@/components/quiz-system/ChoiceQuestion";
 import AnswerRow from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
 import { Brief, Face, Fold, Line, Reply, Thread } from "./CardParts";
+import RepairCard, { isRepair } from "./RepairCard";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import { ConfirmIcon, ContinueIcon, ConversationIcon, CorrectIcon, HintIcon, NoteIcon, WrongIcon, iconSize } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
@@ -175,7 +176,8 @@ export default function AtelierStepView({
   const laneBoard = board === "film" || board === "witnesses";
   const typeIndex = step.moves.findIndex((move) => move.kind === "type");
   const typeKey = typeIndex >= 0 ? moveKey(step.id, typeIndex) : "";
-  const shown = done ? order : order.slice(0, order.indexOf(current) + 1);
+  const repair = reveal && board === "message" && isRepair(step);
+  const shown = repair ? [] : done ? order : order.slice(0, order.indexOf(current) + 1);
   return (
     <div className={s.step} data-atelier-step={step.id}>
       {hero && (
@@ -186,7 +188,19 @@ export default function AtelierStepView({
           <PracticeAudioButton text={hero} label="Écouter" accessibleLabel={`Écouter ${hero}`} />
         </div>
       )}
-      <Scene step={step} board={board} speaks={speaks} before={reveal ? before : []} done={reveal && done} plainWords={plainWords && !done} hero={hero} pending={typeIndex >= 0 && !given(typeIndex) ? draft[typeKey] : undefined} />
+      {repair && (
+        <RepairCard
+          step={step}
+          before={before}
+          found={given(0)}
+          fixed={given(1)}
+          picked={[draft[moveKey(step.id, 0)], draft[moveKey(step.id, 1)]]}
+          disabled={busy}
+          moving={moving}
+          onPick={(index, value) => select(moveKey(step.id, index), value)}
+        />
+      )}
+      {!repair && <Scene step={step} board={board} speaks={speaks} before={reveal ? before : []} done={reveal && done} plainWords={plainWords && !done} hero={hero} pending={typeIndex >= 0 && !given(typeIndex) ? draft[typeKey] : undefined} />}
       {shown.map((index) => {
         const move = step.moves[index];
         const key = moveKey(step.id, index);
@@ -217,6 +231,11 @@ export default function AtelierStepView({
                 {move.why && (
                   <p className={t.body}>
                     <French text={move.why} />
+                  </p>
+                )}
+                {!answer.right && move.wrong?.[Number(answer.answer)] && (
+                  <p className={t.body}>
+                    <strong>Votre choix :</strong> <French text={move.wrong[Number(answer.answer)]} />
                   </p>
                 )}
               </div>

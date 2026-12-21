@@ -282,11 +282,15 @@ test("soft green means a right answer, so only right-answer styles may read it",
   assert.deepEqual(readers.sort(), [
     // The activities redesign sample: right answers in its correction (11 Dec 2026).
     "src/app/design/atelier/page.module.css",
+    // The dictation and retelling sample: right words and facts in its correction (21 Dec 2026).
+    "src/app/design/ecoute/page.module.css",
     // The Défi du jour's right choice, in its sample and in Ma série (8 Dec 2026).
     "src/app/design/streak/serie/page.module.css",
     "src/components/answer-analysis/AnswerAnalysis.module.css",
     "src/components/answer-analysis/ResultsChart.module.css",
     "src/components/atelier/Atelier.module.css",
+    // The right words put in the message, in Réparer mon texte (21 Dec 2026).
+    "src/components/atelier/RepairCard.module.css",
     // The corrected words in the learner's own text (21 Dec 2026).
     "src/components/atelier/WritingHelp.module.css",
     // 12.17: a Daily French reply marked natural (the conversation's right answer).

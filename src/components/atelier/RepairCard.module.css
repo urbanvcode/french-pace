@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* « Réparer mon texte »: the message as a letter, corrected in place. */
+.letter {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  border-bottom-right-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--screen-tint) 7%, var(--surface-card));
+}
+.repaired,
+.sentence {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.repaired {
+  color: var(--ink-muted);
+  font-size: var(--type-base);
+  line-height: 1.6;
+}
+.sentence {
+  color: var(--ink);
+  font-size: var(--type-xl);
+  line-height: 1.9;
+}
+/* Words to touch, still reading as a sentence: only a dotted line says so. */
+.words.words {
+  display: inline;
+  min-height: 0;
+  margin-inline: -0.15em;
+  padding: 0.1em 0.15em;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted color-mix(in srgb, var(--screen-tint) 65%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+  transition: background var(--motion-base) ease;
+}
+.words.words:disabled {
+  opacity: 1;
+}
+.words.words:hover:not(:disabled),
+.words.words[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--screen-tint) 18%, transparent);
+}
+.words.words:focus-visible {
+  outline: 2px solid var(--screen-tint);
+  outline-offset: 1px;
+}
+.toFix {
+  padding: 0.1em 0.3em;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--screen-tint) 18%, transparent);
+  box-shadow: inset 0 0 0 1px var(--screen-tint);
+  color: inherit;
+}
+.was {
+  color: var(--state-incorrect-ink);
+  text-decoration-thickness: 2px;
+}
+.now {
+  display: inline-block;
+  padding: 0 0.3em;
+  border-radius: var(--r-sm);
+  background: var(--state-correct-soft);
+  color: var(--state-correct-ink);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.fix,
+.outcome {
+  display: grid;
+  gap: var(--space-3);
+}
+.outcome {
+  gap: var(--space-2);
+}
+.verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-base);
+  line-height: 1.5;
+}
+.verdict svg {
+  flex: none;
+  margin-top: 0.25em;
+}
+.verdict[data-right="true"] svg {
+  color: var(--state-correct-ink);
+}
+.verdict[data-right="false"] svg {
+  color: var(--state-incorrect-ink);
+}
+@media (max-width: 640px) {
+  .letter {
+    padding: var(--space-4);
+  }
+  .sentence {
+    font-size: var(--type-lg);
+  }
+}

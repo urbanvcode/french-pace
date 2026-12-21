@@ -505,6 +505,11 @@
 }
 .bankWord:disabled {
   cursor: default;
+  /* Answered: the right word is what there is to read, so nothing fades (the user, 21 Dec 2026). */
+  opacity: 1;
+}
+.bankWord[data-state="idle"]:disabled {
+  color: var(--ink-muted);
 }
 /* The reason, in the correction: a quiet line under a rule, not a coloured box. */
 .feedback.feedback {
@@ -950,32 +955,42 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-.formula {
+.sheetTitle {
+  margin: 0;
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.formLine {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
 }
-.formulaPiece {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--r-lg);
+.formPiece {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-sm);
   background: var(--surface-soft);
-  text-align: center;
-}
-.formulaResult {
-  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--screen-tint) 40%, transparent);
-}
-.formulaSample {
-  font-size: var(--type-xl);
-  font-weight: 650;
   color: var(--ink);
 }
-.formulaSign {
-  font-size: var(--type-xl);
-  color: var(--ink-muted);
+.formEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.formModel {
+  color: var(--ink);
+  font-weight: 650;
+}
+.useName {
+  color: var(--screen-tint);
+  font-size: var(--type-base);
+  font-weight: 650;
+  line-height: 1.3;
 }
 .uses {
   display: grid;
@@ -989,7 +1004,7 @@
   display: grid;
   grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr);
   gap: var(--space-4);
-  align-items: center;
+  align-items: start;
   padding: var(--space-4) var(--space-5);
 }
 .use + .use {

@@ -5,11 +5,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { atelierFinished, atelierResults, closedStep, emptyProgress, firstPlaces, missedSteps, stepAgain, toFix, gradeMove, knownPoints, moveKey, moveOrder, publicAtelier, publicStep, scoredSteps, stepsOf, validAnswer, type AtelierProgress } from "../src/lib/atelier/engine";
-import { atelierIssues, stepIssues } from "../src/lib/atelier/check";
+import { atelierFinished, atelierResults, closedStep, emptyProgress, firstPlaces, missedSteps, stepAgain, toFix, gradeMove, knownPoints, moveKey, moveOrder, publicAtelier, publicStep, readProgress, scoredSteps, stepsOf, validAnswer, type AtelierProgress } from "../src/lib/atelier/engine";
+import { atelierIssues, explanationIssues, stepIssues } from "../src/lib/atelier/check";
 import { ATELIER_GAMES, gameById, pickGame } from "../src/lib/atelier/games";
 import { allSteps, atelierSchema, type Atelier, type AtelierMove, type AtelierStep } from "../src/lib/atelier/schema";
-import { writeAtelier } from "../src/lib/atelier/write";
+import { mixOptions, writeAtelier } from "../src/lib/atelier/write";
+import { tenseForm, withoutForm, writtenForm } from "../src/lib/atelier/tense-forms";
 import { recallSchedule } from "../src/lib/ai/srs";
 import type { Activity } from "../src/lib/schedule/planner";
 
@@ -30,7 +31,7 @@ const grammar: Atelier = atelierSchema.parse({
   discover: {
     steps: [1, 2].map((n) => ({
       id: `d${n}`, point: "a", text: `Quand il est entré, elle chantait, ${n}.\nQuand il est entré, elle a chanté, ${n}.`, result: `Quand il est entré, elle chantait, ${n}.`,
-      moves: [{ kind: "choice", ask: "Que dit la première phrase ?", options: ["Elle chantait déjà.", "Elle a commencé ensuite."], correct: 0, why: "C’était en cours." }],
+      moves: [{ kind: "choice", ask: "Que dit la première phrase ?", options: ["Elle chantait déjà.", "Elle a commencé ensuite."], correct: 0, why: "L’imparfait décrit une action déjà commencée.", wrong: ["", "Ce serait le passé composé."] }],
     })),
   },
   play: {
@@ -41,8 +42,8 @@ const grammar: Atelier = atelierSchema.parse({
     ].map(([id, point, text, options]) => ({
       id, point, text, result: (text as string).replace("___", (options as string[])[0]),
       moves: [
-        { kind: "choice", ask: "Quelle forme ?", options, correct: 0, why: "La phrase le montre." },
-        { kind: "choice", ask: "Pourquoi pas l’autre ?", options: ["L’indice le dit.", "C’est plus ancien."], correct: 0, why: "L’indice décide." },
+        { kind: "choice", ask: "Quelle forme ?", options, correct: 0, why: "La phrase le montre.", wrong: ["", "L’autre forme."] },
+        { kind: "choice", ask: "Pourquoi pas l’autre ?", options: ["L’indice le dit.", "C’est plus ancien."], correct: 0, why: "L’indice décide.", wrong: ["", "Rien n’est plus ancien."] },
       ],
     })),
   },
@@ -529,4 +530,39 @@ test("a missed question asked again: only what was missed is open, in a new orde
   assert.equal(toFix("p1.1", later), false);
   assert.equal(toFix("p2.0", later), true);
   assert.equal(later.answers["p1.1"].right, false);
+});
+
+const abonnement: AtelierStep = {
+  id: "d4", point: "d", text: "Avec son abonnement actuel, Louise peut utiliser les machines pendant toute la semaine.", result: "Avec son abonnement actuel, Louise peut utiliser les machines pendant toute la semaine.",
+  moves: [{ kind: "choice", ask: "Que veut dire « un abonnement » ici ?", options: ["un reçu remis après chaque paiement", "un accès payé valable plusieurs mois", "un cours réservé pour une seule séance"], correct: 1, why: "Louise peut utiliser les machines régulièrement pendant la semaine." }],
+};
+
+test("an explanation that only retells its sentence is refused, and so is a wrong choice left without a word", () => {
+  const issues = explanationIssues(abonnement);
+  assert.match(issues[0], /redit la phrase/u);
+  assert.match(issues[1], /une note par option/u);
+  const good = { ...abonnement, moves: [{ ...abonnement.moves[0], why: "Un abonnement se paie pour profiter d’un service pendant une période ; ici, « pendant toute la semaine » montre cette durée.", wrong: ["Un reçu prouve seulement un paiement.", "", "Un cours pour une seule séance, c’est une réservation."] }] } as AtelierStep;
+  assert.deepEqual(explanationIssues(good), []);
+});
+
+test("an older atelier explains a word with its own definition, and a new one with its reason and the wrong choice", () => {
+  const points = [{ id: "d", label: "un abonnement", rule: "Une formule payée pour accéder régulièrement à un service.", example: "…" }];
+  const progress = { ...readProgress(""), answers: { [moveKey("d4", 0)]: { answer: "2", right: false, helped: false } } };
+  const told = { points, skill: "vocabulary" as const, round: "discover" as const };
+  assert.equal(publicStep(abonnement, progress, told).moves[0].why, "« un abonnement » : une formule payée pour accéder régulièrement à un service.");
+  assert.equal(publicStep(abonnement, progress, { ...told, explains: true }).moves[0].why, abonnement.moves[0].why);
+  const noted = { ...abonnement, moves: [{ ...abonnement.moves[0], wrong: ["reçu", "", "réservation"] }] } as AtelierStep;
+  assert.equal("wrong" in publicStep(noted, readProgress(""), told).moves[0], false, "nothing leaves before the answer");
+  // The notes follow their options when these are mixed.
+  const mixed = mixOptions(noted, [], "graine").moves[0];
+  assert.equal(mixed.kind === "choice" && mixed.options.findIndex((option) => option.startsWith("un cours")), mixed.kind === "choice" && mixed.wrong!.indexOf("réservation"));
+});
+
+test("the rule sheet builds each tense by itself, and never adds two together", () => {
+  assert.equal(tenseForm("L’imparfait")?.model, "je parlais");
+  assert.equal(tenseForm("Conditionnel")?.model, "je parlerais");
+  assert.equal(tenseForm("imparfait et plus-que-parfait"), null);
+  assert.deepEqual(writtenForm([{ label: "radical du futur", sample: "pourr-" }, { label: "terminaison", sample: "-ais" }, { label: "exemple assemblé", sample: "pourrais" }]), { pieces: ["radical du futur", "terminaison"], model: "pourrais" });
+  assert.equal(withoutForm("L’action en cours dans le récit (imparfait)", "imparfait"), "L’action en cours dans le récit");
+  assert.equal(withoutForm("La durée (depuis, pendant)", "imparfait"), "La durée (depuis, pendant)");
 });

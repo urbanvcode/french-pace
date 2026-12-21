@@ -159,3 +159,87 @@ test("the writing example can be replaced by another, in its own tab", async ({ 
   expect(asked).toBe(1);
   await shot(page, "writing-example");
 });
+
+for (const width of [1280, 390])
+  test(`the rule gives each tense its own form and row at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1500 });
+    const gap = (id: string, text: string, options: string[]) => ({ id, point: "a", text, result: text, moves: [{ kind: "choice", ask: "Quelle forme ?", options, correct: 0, why: "L’imparfait décrit une action en cours." }] });
+    await openAtelier(page, {
+      skill: "grammar",
+      exercise: {
+        points: [
+          { id: "a", label: "L’action en cours dans le récit (imparfait)", form: "imparfait", rule: "L’imparfait présente une action en cours.", example: "Alice préparait les cartes du parcours.", highlight: "préparait", english: "Alice was preparing the route maps." },
+          { id: "b", label: "L’antériorité dans le récit (plus-que-parfait)", form: "plus-que-parfait", rule: "Il présente une action antérieure.", example: "Jérémie avait réservé le refuge avant le départ.", highlight: "avait réservé", english: "Jérémie had booked the refuge before leaving." },
+          { id: "c", label: "L’événement achevé dans le récit (passé composé)", form: "passé composé", rule: "Il fait avancer le récit.", example: "Noémie a trouvé le balisage près du pont.", highlight: "a trouvé", english: "Noémie found the trail marker near the bridge." },
+        ],
+        discover: {
+          steps: ["d1", "d2"].map((id) => ({ ...gap(id, "Il marchait.", ["Le décor.", "Un fait."]), order: [0] })), summary: "", trap: "",
+          formula: [{ label: "radical de nous", sample: "march-" }, { label: "terminaisons", sample: "-ait" }, { label: "auxiliaire et participe", sample: "avait préparé" }],
+          trapPair: { wrong: "Pendant que nous avons marché, Alice a montré la carte.", right: "Pendant que nous marchions, Alice a montré la carte." },
+          checks: [gap("c1", "Pendant que nous avancions, Axel ___ (expliquer) les consignes.", ["expliquait", "avait expliqué"])],
+        },
+      } as never,
+    });
+    const card = page.getByRole("article", { name: "La règle" });
+    await expect(card.getByRole("heading", { name: "La règle", level: 2 })).toBeVisible();
+    const rows = card.getByRole("region", { name: "Quand l’employer" }).getByRole("listitem");
+    await expect(rows.nth(0)).toContainText("-ais, -ait, -ions, -iez, -aient");
+    await expect(rows.nth(1)).toContainText("j’avais parlé");
+    await expect(rows.nth(2)).toContainText("j’ai parlé");
+    // Two tenses are never one sum, and the tense is not said twice.
+    await expect(card).not.toContainText("march-");
+    await expect(rows.nth(0)).not.toContainText("(imparfait)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await shot(page, `rule-${width}`);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    await shot(page, `rule-dark-${width}`);
+  });
+
+const REPAIRS = [
+  { id: "p1", parts: ["Salut Alice, hier, nous ", "avons marché ", "sur un sentier humide ", "quand tu nous as rejoints."], at: 1, answer: "marchions", choices: ["avions marché", "avons marché", "marchions"] },
+  { id: "p2", parts: ["Avant de partir, ", "j’avais découvert ", "que Jérémie ", "a préparé ", "le parcours la veille."], at: 3, answer: "avait préparé", choices: ["avait préparé", "préparait", "a préparé"] },
+];
+/** One sentence of the message, as the server sends it: its keys only once each question is answered. */
+const repair = ({ id, parts, at, answer, choices }: (typeof REPAIRS)[number], answered: number) => {
+  const text = parts.join("");
+  return {
+    id, point: "p0", text, order: [0, 1], ...(answered > 1 ? { result: text.replace(parts[at].trim(), answer) } : {}),
+    moves: [
+      { kind: "spot", ask: "Repérez le morceau à corriger.", parts, ...(answered > 0 ? { correct: at, why: "Raison du repérage." } : {}) },
+      { kind: "type", ask: "Quelle forme corrige ce morceau ?", choices, ...(answered > 1 ? { answer, why: "Le plus-que-parfait présente une action terminée avant une autre action passée." } : {}) },
+    ],
+  };
+};
+for (const width of [1280, 390])
+  test(`a message is repaired inside its own sentence at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const count = { p1: 2, p2: 0 } as Record<string, number>;
+    const turns = () => ({ game: "reparer", play: { steps: REPAIRS.map((item) => repair(item, count[item.id])) } }) as never;
+    await openAtelier(page, {
+      skill: "grammar", exercise: turns(), answered: ["p1.0", "p1.1"],
+      onPlay: ({ key, answer }) => {
+        count[key.slice(0, 2)] += 1;
+        return { right: key.endsWith(".0") ? answer === "3" : answer === "avait préparé", exercise: turns() };
+      },
+    });
+    const card = page.locator("[data-atelier] article").first();
+    const sentence = card.getByRole("group", { name: "Touchez les mots qui ne vont pas" });
+    await expect(sentence).toHaveText("Avant de partir, j’avais découvert que Jérémie a préparé le parcours la veille.");
+    await expect(card).toContainText("nous marchions sur un sentier humide");
+    await shot(page, `repair-1-${width}`);
+    await sentence.getByRole("button", { name: "j’avais découvert" }).click();
+    await expect(card).toContainText("L’erreur est ailleurs : a préparé ne va pas ici.");
+    // The mistake just shown is not offered as its own correction.
+    await expect(card.getByRole("radio")).toHaveText(["avait préparé", "préparait"]);
+    await shot(page, `repair-2-${width}`);
+    await card.getByRole("radio", { name: "avait préparé" }).click();
+    await expect(card.locator("del")).toHaveText("a préparé");
+    await expect(card.locator("ins")).toHaveText("avait préparé");
+    await expect(card.getByRole("status")).toContainText("l’erreur était dans a préparé, pas dans j’avais découvert");
+    await expect(card.getByRole("status")).toHaveCount(1);
+    await expect(card.getByRole("button", { name: "Continuer" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await shot(page, `repair-3-${width}`);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    await shot(page, `repair-dark-${width}`);
+  });

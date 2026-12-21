@@ -153,6 +153,7 @@ export function stepAgain(step: PublicStep, progress: AtelierProgress, seed: str
     return {
       ...move,
       ...(move.options ? { options: placed } : { choices: placed }),
+      ...(move.wrong ? { wrong: order.map((from) => move.wrong![from] ?? "") } : {}),
       ...(Array.isArray(move.correct) ? { correct: move.correct.map((from) => order.indexOf(from)).sort((a, b) => a - b) } : move.correct === undefined ? {} : { correct: order.indexOf(move.correct) }),
     };
   });
@@ -161,7 +162,7 @@ export function stepAgain(step: PublicStep, progress: AtelierProgress, seed: str
 /** The same step with nothing told ahead: a gap's word stays out until its question is answered. */
 export const closedStep = (step: PublicStep, answers: AtelierProgress["answers"]): PublicStep => ({
   ...step,
-  moves: step.moves.map((move, index) => (answers[moveKey(step.id, index)] ? move : { ...move, correct: undefined, answer: undefined, why: undefined })),
+  moves: step.moves.map((move, index) => (answers[moveKey(step.id, index)] ? move : { ...move, correct: undefined, answer: undefined, why: undefined, wrong: undefined })),
 });
 const keyOf = (move: PublicMove) => (move.kind === "type" ? (move.answer ?? "") : [move.correct ?? 0].flat().join(","));
 /** The learner's pick on a step asked again, as the workshop first numbered it. */
@@ -192,7 +193,7 @@ export type PointResult = {
   missed: { sentence: string; given: string; answer: string; why: string }[];
 };
 /** Results by point. The first round is for finding out, so it never counts. */
-export function atelierResults(atelier: Pick<Atelier, "points">, steps: AtelierStep[], progress: AtelierProgress): PointResult[] {
+export function atelierResults(atelier: Pick<Atelier, "points"> & Partial<Pick<Atelier, "skill" | "explains">>, steps: AtelierStep[], progress: AtelierProgress): PointResult[] {
   return atelier.points.flatMap((point) => {
     const moves = steps
       .filter((step) => step.point === point.id)
@@ -211,7 +212,7 @@ export function atelierResults(atelier: Pick<Atelier, "points">, steps: AtelierS
         recall: missed.length ? "missed" : helped ? "helped" : typed ? "typed" : "clicked",
         // One slip in four is a slip; more is a weak point.
         weak: (missed.length + helped / 2) / moves.length > 0.25,
-        missed: missed.map((item) => ({ sentence: item.step.result, given: givenText(item.move, item.given.answer), answer: answerText(item.move), why: item.move.why })),
+        missed: missed.map((item) => ({ sentence: item.step.result, given: givenText(item.move, item.given.answer), answer: answerText(item.move), why: [reasonOf(item.step, item.move, false, atelier), noteOn(item.move, item.given.answer)].filter(Boolean).join(" ") })),
       } satisfies PointResult,
     ];
   });
@@ -220,7 +221,23 @@ export const scoredSteps = (atelier: Atelier, progress: AtelierProgress) => [...
 
 // ---------- what the page receives ----------
 
-type Answered = { correct?: number | number[]; answer?: string; why?: string };
+type Answered = { correct?: number | number[]; answer?: string; why?: string; wrong?: string[] };
+type Told = Partial<Pick<Atelier, "points" | "skill" | "explains">> & { round?: AtelierRound };
+/** What the learner's own wrong choice would have meant. */
+const noteOn = (move: AtelierMove, answer: string) => (move.kind === "choice" ? (move.wrong?.[Number(answer)] ?? "") : "");
+/**
+ * The explanation shown under an answer. Ateliers written before 21 Dec 2026 often only retold their
+ * sentence (the user: « the explanation makes no sense here »), so the point's own definition or rule
+ * comes first there: in place of it for a word's meaning, before it when the answer was wrong.
+ */
+function reasonOf(step: AtelierStep, move: AtelierMove, right: boolean, { points, skill, explains, round }: Told) {
+  const point = explains ? undefined : points?.find((item) => item.id === step.point);
+  if (!point) return move.why;
+  const rule = /[.!?…]$/u.test(point.rule) ? point.rule : `${point.rule}.`;
+  const told = skill === "vocabulary" ? `« ${point.label} » : ${rule.charAt(0).toLocaleLowerCase("fr")}${rule.slice(1)}` : rule;
+  if (skill === "vocabulary" && round === "discover") return told;
+  return right ? move.why : `${told} ${move.why}`;
+}
 const LETTER_HINT = /(_{2,})\s*\(\s*\p{L}{1,3}\s*(?:…|\.{2,3})\s*\)/gu;
 export type PublicMove = { kind: AtelierMove["kind"]; ask: string; options?: string[]; parts?: string[]; choices?: string[]; count?: number } & Answered;
 /**
@@ -229,6 +246,8 @@ export type PublicMove = { kind: AtelierMove["kind"]; ask: string; options?: str
  */
 export function moveOrder(step: AtelierStep): number[] {
   const natural = step.moves.map((_, index) => index);
+  // A mistake is found before it is replaced.
+  if (step.moves[0].kind === "spot") return natural;
   const typed = natural.filter((index) => step.moves[index].kind === "type");
   if (!typed.length || typed.length === natural.length) return natural;
   // Only when another question shows the gap's word: otherwise the gap would give that one away,
@@ -246,7 +265,7 @@ export function moveOrder(step: AtelierStep): number[] {
 /** `order`: the order its questions are answered in, worked out here where the keys are. */
 export type PublicStep = Omit<AtelierStep, "moves" | "result"> & { result?: string; moves: PublicMove[]; order: number[] };
 /** No key leaves before its move is answered. A gap's choices are its word bank, shown from the start: nothing is typed. */
-export function publicStep(step: AtelierStep, progress: AtelierProgress): PublicStep {
+export function publicStep(step: AtelierStep, progress: AtelierProgress, told: Told = {}): PublicStep {
   const done = stepDone(step, progress);
   return {
     id: step.id,
@@ -271,7 +290,7 @@ export function publicStep(step: AtelierStep, progress: AtelierProgress): Public
         ...(move.kind === "type" ? { choices: move.choices } : {}),
         // How many to pick, so the answer goes as soon as that many are chosen.
         ...(move.kind === "multi" ? { count: move.correct.length } : {}),
-        ...(answered ? { why: tellsNext || /^[^.!]*\?$/u.test(move.why) ? "" : move.why, ...(move.kind === "type" ? { answer: move.answer } : { correct: move.correct }) } : {}),
+        ...(answered ? { why: tellsNext || /^[^.!]*\?$/u.test(move.why) ? "" : done ? reasonOf(step, move, progress.answers[key].right, told) : move.why, ...(move.kind === "choice" && move.wrong ? { wrong: move.wrong } : {}), ...(move.kind === "type" ? { answer: move.answer } : { correct: move.correct }) } : {}),
       };
     }),
   };
@@ -279,7 +298,7 @@ export function publicStep(step: AtelierStep, progress: AtelierProgress): Public
 /** The writing task's example as it stands: the last one asked for, or the one the workshop came with. */
 export const currentExample = (atelier: Pick<Atelier, "use">, progress: AtelierProgress) => progress.examples?.at(-1) ?? atelier.use.production.model;
 export function publicAtelier(atelier: Atelier, progress: AtelierProgress) {
-  const round = (id: AtelierRound) => stepsOf(atelier, progress, id).map((step) => publicStep(step, progress));
+  const round = (id: AtelierRound) => stepsOf(atelier, progress, id).map((step) => publicStep(step, progress, { ...atelier, round: id }));
   const { production } = atelier.use;
   return {
     ...atelier,

@@ -22,6 +22,7 @@ import { moveKey, stepDone, type AtelierProgress, type ProductionReview, type Pu
 import { gameById, type GameBoard } from "@/lib/atelier/games";
 import { ATELIER_ROUNDS, type AtelierRound } from "@/lib/atelier/schema";
 import { formatMinutes } from "@/lib/schedule/planner";
+import { tenseForm, withoutForm, writtenForm, type TenseForm } from "@/lib/atelier/tense-forms";
 import { readyAIProvider } from "@/lib/use-ai-provider";
 import type { activityAttemptView } from "@/lib/server/scheduled-activities";
 import AgainRound, { fixedCount, missedIn } from "./AgainRound";
@@ -53,73 +54,62 @@ const ROUND_ICON: Record<AtelierRound, ReactNode> = {
  */
 function RuleSheet({ exercise }: { exercise: PublicAtelier }) {
   const { points, discover } = exercise;
+  const names = new Set(points.map((point) => point.form?.toLocaleLowerCase("fr")).filter(Boolean));
+  // Several tenses: each is built in its own row, never as one sum. One: it is built once, on top.
+  const several = names.size > 1;
+  const shared = several ? null : (tenseForm(points.find((point) => point.form)?.form) ?? writtenForm(discover.formula));
+  const sameForm = names.size === 1 ? points.find((point) => point.form)!.form! : "";
   return (
     <div className={s.sheet}>
-      {discover.formula && (
+      {shared && (
         <section className={s.sheetPart} aria-label="La forme">
-          <span className={t.label}><French text="La forme" /></span>
-          <div className={s.formula}>
-            {discover.formula.map((piece, index) => (
-              <Fragment key={index}>
-                {index > 0 && (
-                  <span className={s.formulaSign} aria-hidden="true">
-                    +
-                  </span>
-                )}
-                <span className={s.formulaPiece}>
-                  <span className={s.formulaSample}>
-                    <French text={piece.sample} />
-                  </span>
-                  <span className={t.meta}>{piece.label}</span>
-                </span>
-              </Fragment>
-            ))}
-            <span className={s.formulaSign} aria-hidden="true">
-              →
-            </span>
-            <span className={`${s.formulaPiece} ${s.formulaResult}`}>
-              <span className={s.formulaSample}>
-                <French text={discover.formula.map((piece) => piece.sample).join(" ")} />
-              </span>
-            </span>
-          </div>
+          <h3 className={s.sheetTitle}><French text={sameForm ? `La forme : ${sameForm}` : "La forme"} /></h3>
+          <FormLine form={shared} />
         </section>
       )}
 
-      <section className={s.sheetPart} aria-label="Quand ?">
-        <span className={t.label}><French text="Quand ?" /></span>
+      <section className={s.sheetPart} aria-label="Quand l’employer">
+        <h3 className={s.sheetTitle}><French text={several ? "Quel temps, et quand ?" : "Quand l’employer ?"} /></h3>
         <ul className={s.uses}>
-          {points.map((point, order) => (
-            <li key={point.id} className={`${s.use} motion-enter`} style={{ ["--motion-order" as string]: order }}>
-              <span className={s.useWhen}>
-                <span className={s.pointName}>
-                  <French text={point.label} />
-                </span>
-                {point.english && (
-                  <span className={s.wordCardEnglish} lang="en">
-                    {point.english}
+          {points.map((point, order) => {
+            const form = several ? tenseForm(point.form) : null;
+            return (
+              <li key={point.id} className={`${s.use} motion-enter`} style={{ ["--motion-order" as string]: order }}>
+                <span className={s.useWhen}>
+                  {several && point.form && (
+                    <span className={s.useName}>
+                      <French text={point.form.charAt(0).toLocaleUpperCase("fr") + point.form.slice(1)} />
+                    </span>
+                  )}
+                  <span className={several && point.form ? t.body : s.pointName}>
+                    <French text={withoutForm(point.label, point.form)} />
                   </span>
-                )}
-              </span>
-              <span className={s.useExample}>
-                {point.form && <Badge tone="word">{point.form}</Badge>}
-                <span>
-                  <WordInSentence sentence={point.example} word={point.highlight} />
                 </span>
-                {!point.form && (
-                  <span className={t.meta}>
-                    <French text={point.rule} />
+                <span className={s.useExample}>
+                  {form && <FormLine form={form} />}
+                  <span>
+                    <WordInSentence sentence={point.example} word={point.highlight} />
                   </span>
-                )}
-              </span>
-            </li>
-          ))}
+                  {point.english && (
+                    <span className={s.wordCardEnglish} lang="en">
+                      {point.english}
+                    </span>
+                  )}
+                  {!point.form && (
+                    <span className={t.meta}>
+                      <French text={point.rule} />
+                    </span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
       {discover.trapPair ? (
         <section className={s.sheetPart} aria-label="Le piège">
-          <span className={t.label}><French text="Le piège" /></span>
+          <h3 className={s.sheetTitle}><French text="Le piège" /></h3>
           <div className={s.trapPair}>
             <span data-state="wrong">
               <WrongIcon size={iconSize.sm} aria-label="Faux" />
@@ -151,6 +141,28 @@ function RuleSheet({ exercise }: { exercise: PublicAtelier }) {
   );
 }
 
+/** How a tense is built, on one line: its parts, then the finished form. */
+function FormLine({ form }: { form: TenseForm }) {
+  return (
+    <span className={s.formLine}>
+      {form.pieces.map((piece, index) => (
+        <Fragment key={piece}>
+          {index > 0 && <span aria-hidden="true">+</span>}
+          <span className={s.formPiece}>
+            <French text={piece} />
+          </span>
+        </Fragment>
+      ))}
+      <span className={s.formEnd}>
+        <span aria-hidden="true">→</span>
+        <strong className={s.formModel}>
+          <French text={form.model} />
+        </strong>
+      </span>
+    </span>
+  );
+}
+
 /** One gap per use, marked at once in the page. It never counts: the keys came with the sheet. */
 function SelfCheck({ steps }: { steps: NonNullable<PublicAtelier["discover"]["checks"]> }) {
   const [picked, setPicked] = useState<Record<string, number>>({});
@@ -162,7 +174,7 @@ function SelfCheck({ steps }: { steps: NonNullable<PublicAtelier["discover"]["ch
   return (
     <section className={s.sheetPart} aria-label="Vérifiez-vous">
       <span className={s.sheetHead}>
-        <span className={t.label}><French text="Vérifiez-vous" /></span>
+        <h3 className={s.sheetTitle}><French text="Vérifiez-vous" /></h3>
         <span className={t.meta}>{done.length === steps.length ? `${right} sur ${steps.length} · ne compte pas` : "Ne compte pas"}</span>
       </span>
       <ol className={s.checks}>
@@ -490,7 +502,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
       )}
 
       {screen === "rule" && !words && (
-        <DeckCard key="rule" deal={deal} aria-label="La règle" head={<><span className={t.label}><French text="La règle" /></span>{nav}</>}>
+        <DeckCard key="rule" deal={deal} aria-label="La règle" head={<><span className={s.writeHead}><IconMark tint="var(--screen-tint)" size="small"><LessonIcon size={iconSize.sm} /></IconMark><h2 className={t.panelTitle}><French text="La règle" /></h2></span>{nav}</>}>
           <RuleSheet exercise={exercise} />
           {reference && <ReferenceRow reference={reference} />}
           <div className={s.next}>
@@ -773,7 +785,7 @@ function Production({ attemptId, exercise, progress, nav, deal, locked = false, 
     setRewriting(true);
     setExampleError("");
     try {
-      const provider = await readyAIProvider();
+      const { provider } = await readyAIProvider();
       setModel((await post<{ model: string }>(endpoint, { action: "production", attemptId, text: "", example: true, provider })).model);
     } catch (cause) {
       setExampleError((cause as Error).message);

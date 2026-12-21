@@ -72,6 +72,8 @@ export async function openAtelier(
         Object.assign(progress, { production: body.text, reviewed: body.text, review: onReview(body.text) });
         return route.fulfill({ json: { review: progress.review, model: "Un exemple." } });
       }
+      // The server takes the provider's name, nothing else: anything more is refused, as it is there.
+      if (body.provider !== undefined && typeof body.provider !== "string") return route.fulfill({ status: 400, json: { error: "La demande n’a pas abouti. Réessayez dans un instant." } });
       if (body.action === "production" && body.example && onExample) return route.fulfill({ json: { model: onExample(body) } });
       if (body.action === "production" && onProduction) {
         if (!onProduction(body.text)) return route.fulfill({ status: 500, json: { error: "Enregistrement impossible." } });

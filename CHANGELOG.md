@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.11+4 — 2026-12-21
+
+- Workshops: the explanation under an answer now gives the reason (what the word means, what the form does) and quotes the clue, instead of retelling the sentence. After a wrong choice, new workshops also say what your choice would have meant. Workshops already made show the word’s definition or the grammar rule.
+- Workshops: « Un autre exemple », under the writing step, works again. It failed every time with « La demande n’a pas abouti ».
+- Grammar workshops: « La règle » has a real title and clearer parts. Each tense has its own row with its name, when to use it, how it is built and an example with its translation. Two tenses are no longer added together as one form.
+- Workshops: « Réparer mon texte » is corrected inside the message. You touch the wrong words in the sentence, choose what replaces them, and the correction takes their place, with one explanation at the end. The mistake is no longer offered as an answer.
+- Workshops: once a gap is answered, the right word stays clear to read instead of fading.
+
 ## 2.0.11+3 — 2026-12-21
 
 - Vos générations: one line per activity, named after it, with its competence's icon and a plain sentence about what is happening. Writing, checking and correcting it no longer show as separate lines; the steps are in the line's details.

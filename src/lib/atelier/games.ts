@@ -51,8 +51,8 @@ export const ATELIER_GAMES: AtelierGame[] = [
   },
   {
     id: "reparer", skill: "grammar", label: "Réparer mon texte", board: "message", moves: ["spot", "type"], steps: { full: 6, short: 4 },
-    how: "Un message écrit trop vite. Cliquez sur ce qui ne va pas, puis écrivez la correction.",
-    contract: `RÉPARER MON TEXTE. Les steps mis bout à bout forment UN message naturel (courriel, message à une amie…). Chaque step = une phrase de ce message qui contient UNE faute, celle que ferait un élève B1 sur la notion. text = la phrase fautive entière. move 1 = spot : parts découpe text en 4 à 6 morceaux dont la concaténation redonne exactement text (espaces compris dans les morceaux) ; correct = le seul morceau fautif, et ce morceau ne contient que la forme à changer. move 2 = type : answer = ce morceau corrigé ; choices = la forme corrigée, la forme fautive et une autre forme plausible. result = la phrase corrigée. Le reste de la phrase est irréprochable. Une faute est une vraie faute dans ce contexte, pas une préférence de style.`,
+    how: "Un message écrit trop vite. Touchez les mots qui ne vont pas, puis choisissez ce qui les remplace.",
+    contract: `RÉPARER MON TEXTE. Les steps mis bout à bout forment UN message naturel (courriel, message à une amie…). Chaque step = une phrase de ce message qui contient UNE faute, celle que ferait un élève B1 sur la notion. text = la phrase fautive entière. move 1 = spot : parts découpe text en 4 à 6 morceaux dont la concaténation redonne exactement text (espaces compris dans les morceaux) ; correct = le seul morceau fautif, et ce morceau ne contient que la forme à changer. move 2 = type : answer = ce morceau corrigé ; choices = la forme corrigée et deux autres formes plausibles, jamais la forme fautive de text : l’élève sait déjà qu’elle est fausse. result = la phrase corrigée. Le reste de la phrase est irréprochable. Une faute est une vraie faute dans ce contexte, pas une préférence de style.`,
     check: (atelier) =>
       atelier.play.steps.flatMap((step) => {
         const [spot, fix] = step.moves;
