@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { generate, turnDeadline, type Provider } from "@/lib/ai/client";
+import { describeActivityJob, reportPreparation } from "./activity-job";
 import { generateValidatedJson } from "@/lib/ai/validated-json";
 import {
   answerText,
   atelierFinished,
+  currentExample,
   moveOrder,
   atelierResults,
   findMove,
   gradeMove,
+  MAX_EXAMPLES,
   moveKey,
   productionReviewSchema,
   publicAtelier,
@@ -18,7 +22,7 @@ import {
   type AtelierProgress,
 } from "@/lib/atelier/engine";
 import { pickGame } from "@/lib/atelier/games";
-import { reviewProductionPrompt } from "@/lib/atelier/prompt";
+import { anotherExamplePrompt, reviewProductionPrompt } from "@/lib/atelier/prompt";
 import { allSteps } from "@/lib/atelier/schema";
 import { writeAtelier, type AtelierCall } from "@/lib/atelier/write";
 import { answerKeyErrors } from "@/lib/schedule/grammar-sections";
@@ -28,7 +32,6 @@ import { plannedWords } from "@/lib/atelier/planned-words";
 import { readExercise } from "@/lib/schedule/read-exercise";
 import { wordStem } from "@/lib/schedule/vocabulary-ladder";
 import { saveGeneratedExercise } from "./activity-attempt-save";
-import { updateActivityPreparation } from "./activity-preparation";
 import { readExamples, recordWeakPoints, rememberWords, wordsForAtelier, type NewWeakPoint } from "./weak-points";
 
 /** Grammar and vocabulary made by the app itself are ateliers; a pasted reply keeps the old quiz. */
@@ -40,10 +43,10 @@ export const atelierOn = (activity: Pick<Activity, "skill" | "requestedFormat">,
   !generator;
 
 const TOTAL_MS = 14 * 60_000;
-export function atelierCall(provider: Provider, writing: "atelier-writing" | "revanche-writing", onPhase?: (phase: Parameters<AtelierCall>[1]) => void): AtelierCall {
+export function atelierCall(provider: Provider, writing: "atelier-writing" | "revanche-writing", onPhase?: (phase: Parameters<AtelierCall>[1]) => void | Promise<void>): AtelierCall {
   const total = turnDeadline(TOTAL_MS);
   return async (prompt, phase) => {
-    onPhase?.(phase);
+    await onPhase?.(phase);
     return generate(provider, prompt, {
       feature: phase === "solving" || phase === "guessing" ? "atelier-check" : writing,
       task: phase === "solving" || phase === "guessing" ? "atelier-check" : "atelier-writing",
@@ -115,7 +118,7 @@ export async function generateAtelier(input: {
     attempt.id,
   );
   if (activity.customTopic !== undefined) atelier.activityMission = atelier.instructions.slice(0, 400);
-  updateActivityPreparation(attempt.requestId, { stage: "saving" });
+  await reportPreparation(attempt.requestId, { stage: "saving" });
   await saveGeneratedExercise({ attemptId: attempt.id, claim: { leaseToken: input.token }, activity, exercise: atelier });
   await db.atelierPlay.create({
     data: { scheduleId: attempt.scheduleId, activityId: attempt.activityId, skill, game: game.id, usedJson: JSON.stringify(allSteps(atelier).map((step) => step.result)) },
@@ -165,23 +168,65 @@ export async function playAtelierMove(id: string, input: { key: string; answer?:
   return { progress: next, exercise: publicAtelier(atelier, next) };
 }
 
+/** A missed question asked again. Only a right answer is kept: the first one stays the score's. */
+export async function retryAtelierMove(id: string, input: { key: string; answer: string }) {
+  const { row, atelier, progress } = await openAtelier(id);
+  const found = findMove(atelier, input.key);
+  if (!found || progress.answers[input.key]?.right !== false) throw new Error("Cette question n’est pas à reprendre.");
+  if (row.status !== "in_progress") throw new Error("Cette pratique ne peut plus être modifiée.");
+  const answer = input.answer.trim();
+  if (!validAnswer(found.move, answer)) throw new Error("Répondez avant de vérifier.");
+  const { right } = gradeMove(found.move, answer);
+  if (!right || progress.fixed?.includes(input.key)) return { right, progress };
+  const next = { ...progress, fixed: [...(progress.fixed ?? []), input.key] };
+  await store(row, next);
+  return { right, progress: next };
+}
+
 /** The writing task's example, shown when the learner asks for it (the user, 11 Dec 2026). */
 export async function atelierExample(id: string) {
-  const { atelier } = await openAtelier(id);
-  return { model: atelier.use.production.model };
+  const { atelier, progress } = await openAtelier(id);
+  return { model: currentExample(atelier, progress) };
+}
+
+const plain = (text: string) => text.toLocaleLowerCase("fr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Another example for the same task (the user, 21 Dec 2026): written on demand, never one already seen. */
+export async function anotherAtelierExample(id: string, provider: Provider, generator?: (prompt: string) => Promise<string>) {
+  const opened = await openAtelier(id);
+  const activity: Activity = JSON.parse(opened.row.activityJson);
+  await describeActivityJob(activity, opened.row.scheduleId, "example");
+  const seen = [opened.atelier.use.production.model, ...(opened.progress.examples ?? [])];
+  const { example } = await generateValidatedJson(
+    anotherExamplePrompt(opened.atelier, seen, levelOf(activity)),
+    generator || ((prompt) => generate(provider, prompt, { feature: "atelier-example", task: "writing-assistance" })),
+    (value) => {
+      const written = z.object({ example: z.string().trim().min(20).max(1200) }).parse(value);
+      if (seen.some((text) => plain(text) === plain(written.example))) throw new Error("Cet exemple a déjà été donné : écris-en un autre, avec d’autres idées.");
+      return written;
+    },
+    undefined,
+    { maxAttempts: 2 },
+  );
+  // Read again: the learner may have gone on writing meanwhile.
+  const { row, progress } = await openAtelier(id);
+  await store(row, { ...progress, examples: [...(progress.examples ?? []), example].slice(-MAX_EXAMPLES) });
+  return { model: example };
 }
 
 export async function saveAtelierProduction(id: string, text: string) {
   const { row, atelier, progress } = await openAtelier(id);
-  if (text === progress.production) return { model: text.trim() ? atelier.use.production.model : "" };
-  await store(row, { ...progress, production: text, review: undefined });
-  return { model: text.trim() ? atelier.use.production.model : "" };
+  const model = text.trim() ? currentExample(atelier, progress) : "";
+  if (text === progress.production) return { model };
+  // The correction stays while the learner rewrites (the user, 21 Dec 2026), beside the text it is about.
+  await store(row, { ...progress, production: text, ...(progress.review ? { reviewed: progress.reviewed ?? progress.production } : {}) });
+  return { model };
 }
 
 /** The learner's own few sentences, read once they ask for it. */
 export async function reviewAtelierProduction(id: string, text: string, provider: Provider, generator?: (prompt: string) => Promise<string>) {
   if (text.trim().length < 10) throw new Error("Écrivez au moins une phrase.");
   const opened = await openAtelier(id);
+  await describeActivityJob(JSON.parse(opened.row.activityJson), opened.row.scheduleId, "marking");
   const review = await generateValidatedJson(
     reviewProductionPrompt(opened.atelier, text, levelOf(JSON.parse(opened.row.activityJson))),
     generator || ((prompt) => generate(provider, prompt, { feature: "atelier-marking", task: "answer-grading" })),
@@ -190,8 +235,8 @@ export async function reviewAtelierProduction(id: string, text: string, provider
     { maxAttempts: 2 },
   );
   const { row, atelier, progress } = await openAtelier(id);
-  await store(row, { ...progress, production: text, review });
-  return { review, model: atelier.use.production.model };
+  await store(row, { ...progress, production: text, review, reviewed: text });
+  return { review, model: currentExample(atelier, progress) };
 }
 
 const weakFrom = (activity: Activity, results: ReturnType<typeof atelierResults>): NewWeakPoint[] =>

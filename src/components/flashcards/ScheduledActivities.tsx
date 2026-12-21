@@ -16,7 +16,7 @@ import { useSavedActivities } from "./useSavedActivities";
 import ActivityBrief from "./ActivityBrief";
 import StoryPassage from "./StoryPassage";
 import ActivityTimer from "./ActivityTimer";
-import ActivityResourcePreview from "./ActivityResourcePreview";
+import ActivitySupport from "./ActivitySupport";
 import ActivityGrammarReference from "./ActivityGrammarReference";
 import ActivityVocabularySeries from "./ActivityVocabularySeries";
 import ActivityPreparationProgress from "./ActivityPreparationProgress";
@@ -139,10 +139,8 @@ export default function ScheduledActivities({
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
   const [createSeries, setCreateSeries] = useState(false);
-  const [resourcePreview, setResourcePreview] = useState<{
-    href: string;
-    title: string;
-  } | null>(null);
+  /** The series or lesson open over the exercise. Kept while it closes, so it can leave. */
+  const [support, setSupport] = useState<{ id: string; title: string; href: string; open: boolean } | null>(null);
   const [help, setHelp] = useState(false);
   const [saveStatus, setSaveStatus] = useState(""),
     [quizView, setQuizView] = useState<QuizViewChange>({ phase: "loading", index: 0 }),
@@ -402,46 +400,14 @@ export default function ScheduledActivities({
       setError((cause as Error).message);
     }
   }
-  async function openResource(resourceId: string) {
-    setBusy(true);
-    try {
-      await persist();
-      await writingSave.current?.();
-      const result = await post<{ resource: { href: string; title: string } }>(
-        endpoint,
-        {
-          action: "resource",
-          scheduleId,
-          activityId,
-          resourceId,
-        },
-      );
-      if (currentActivity?.skill === "vocabulary") {
-        const destination = new URL(
-          result.resource.href,
-          window.location.origin,
-        );
-        const returnParams = new URLSearchParams({
-          tab: "activities",
-          schedule: scheduleId,
-          activity: activityId,
-        });
-        if (attemptRef.current?.id)
-          returnParams.set("attempt", attemptRef.current.id);
-        if (initialReport) returnParams.set("report", "1");
-        destination.searchParams.set(
-          "returnTo",
-          `/flashcards?${returnParams.toString()}`,
-        );
-        router.push(`${destination.pathname}${destination.search}`);
-      } else {
-        setResourcePreview(result.resource);
-      }
-    } catch (cause) {
-      setError((cause as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  /** Opens the word series or the lesson at once, over the exercise, which keeps its place and its
+   * answers. The choice is only remembered for next time, so nothing waits for it. */
+  function openResource(resourceId: string) {
+    const resource = detail?.resources?.candidates.find((item) => item.id === resourceId);
+    // A series made here a moment ago isn't in the list yet; its window reads it by its id.
+    if (!resource && currentActivity?.skill !== "vocabulary") return;
+    setSupport({ id: resourceId, title: resource?.title ?? "Votre nouvelle série", href: resource?.href ?? "", open: true });
+    void post(endpoint, { action: "resource", scheduleId, activityId, resourceId }).catch((cause) => setError((cause as Error).message));
   }
   async function validate() {
     if (!detail?.task) return;
@@ -655,7 +621,7 @@ export default function ScheduledActivities({
       }
       helpVisible={helpVisible}
       hints={exercise && "hints" in exercise ? exercise.hints : undefined}
-      vocabularySeries={a.skill === "vocabulary" && resources ? <ActivityVocabularySeries series={resources.candidates} selectedId={resources.selected?.id} context={vocabularyDraftFor(a).theme} busy={busy} onOpen={(id) => void openResource(id)} onCreate={() => setCreateSeries(true)} /> : undefined}
+      vocabularySeries={a.skill === "vocabulary" && resources ? <ActivityVocabularySeries series={resources.candidates} selectedId={resources.selected?.id} context={vocabularyDraftFor(a).theme} busy={busy} onOpen={(id) => openResource(id)} onCreate={() => setCreateSeries(true)} /> : undefined}
       resource={
         resources
           ? {
@@ -672,7 +638,7 @@ export default function ScheduledActivities({
       }
       onHelp={() => void revealHelp()}
       grammarReference={a.skill === "grammar" && resources?.candidates.length ? (
-        <ActivityGrammarReference key={a.id} lessons={resources.candidates} selectedId={resources.selected?.id} busy={busy} onOpen={(id) => void openResource(id)} />
+        <ActivityGrammarReference key={a.id} lessons={resources.candidates} selectedId={resources.selected?.id} busy={busy} onOpen={(id) => openResource(id)} />
       ) : undefined}
       onResource={() => {
         if (resources) router.push(resources.createHref);
@@ -836,17 +802,10 @@ export default function ScheduledActivities({
       )}
       {createSeries && a.skill === "vocabulary" && (
         <PlannerDialog wide title="Créer une série pour cette activité" onClose={() => setCreateSeries(false)}>
-          <DailyWords series={[]} themeCounts={{}} activityDraft={{ theme: vocabularyDraftFor(a).theme, instructions: a.guidance || a.objective || a.title, words: [...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()] }} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); await openResource(id); }} />
+          <DailyWords series={[]} themeCounts={{}} activityDraft={{ theme: vocabularyDraftFor(a).theme, instructions: a.guidance || a.objective || a.title, words: [...new Map((a.focusItems || []).map((word) => [normalizeWord(word), word])).values()] }} onCreated={async (id) => { await refreshHistory(); setCreateSeries(false); openResource(id); }} />
         </PlannerDialog>
       )}
-      {resourcePreview && (
-        <ActivityResourcePreview
-          href={resourcePreview.href}
-          title={resourcePreview.title}
-          skill={a.skill === "vocabulary" ? "vocabulary" : "grammar"}
-          onClose={() => setResourcePreview(null)}
-        />
-      )}
+      {support && <ActivitySupport key={support.id} skill={a.skill} support={support} onClose={() => setSupport({ ...support, open: false })} />}
       {attempt?.writingPrompt && (
         <WritingEditor
           key={attempt.id}
@@ -887,7 +846,7 @@ export default function ScheduledActivities({
                   title: (resources.selected || resources.candidates[0])?.title,
                   onOpen: () => {
                     const pick = resources.selected || resources.candidates[0];
-                    if (pick) void openResource(pick.id);
+                    if (pick) openResource(pick.id);
                     else router.push(resources.createHref);
                   },
                 }

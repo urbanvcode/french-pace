@@ -15,6 +15,7 @@ import {
   requestTelemetry,
   saveRequestCheckpoint,
   settleDirectJob,
+  type RequestMeta,
   type RequestSeed,
 } from "./request-jobs";
 import { pushStep, stepName } from "../job-steps";
@@ -206,16 +207,19 @@ async function savedCheckpoint(id: string, hash: string, occurrence: number, wri
     .sort((a, b) => a.slot - b.slot)[occurrence];
   return saved && { output: saved.output };
 }
-/** Run several provider calls as one queue job without an HTTP request, for
- * callers outside the server such as the live eval. */
-export function runAIJob<T>(label: string, run: () => Promise<T>) {
+/** Run several provider calls as one queue job without an HTTP request, such as a background
+ * preparation. `route` is the request that would do the same work: a Retry sends it, since the
+ * caller's own stack is gone by then. */
+export function runAIJob<T>(label: string, run: () => Promise<T>, route?: { path: string; body: object }) {
   return runDirectJob(
-    {
-      path: "",
-      method: "DIRECT",
-      body: JSON.stringify({ job: randomUUID() }),
-      contentType: "application/json",
-    },
+    route
+      ? { path: route.path, method: "POST", body: JSON.stringify(route.body), contentType: "application/json" }
+      : {
+          path: "",
+          method: "DIRECT",
+          body: JSON.stringify({ job: randomUUID() }),
+          contentType: "application/json",
+        },
     label,
     run,
     () => ({ done: true }),
@@ -259,6 +263,11 @@ export async function reportAIQueueStage(label: string) {
     { label, title: telemetry.title ?? telemetry.label, steps: pushStep(telemetry.steps, stepName(label)) },
     scope.lease,
   );
+}
+/** Names the job after the activity it serves: its title, competence and page. */
+export async function describeAIJob(about: { title: string; href?: string; activity: NonNullable<RequestMeta["activity"]> }) {
+  const scope = runtime.scopes.getStore();
+  if (scope) await patchRequestJob(scope.id, about, scope.lease);
 }
 /** For a job that follows an engine job: its step, when that changes. The name in the list stays. */
 export async function reportAIQueueStep(step: string | undefined, plan?: string[]) {

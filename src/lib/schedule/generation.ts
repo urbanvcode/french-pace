@@ -206,6 +206,20 @@ Earlier assignments (avoid duplicates): ${JSON.stringify(history)}
 Slots: ${JSON.stringify(activities)}${missionRules}
 Return ONLY JSON: {${seeds.length ? '"missions":[{"date":"YYYY-MM-DD","setting":"one of the settings","topic":"...","input":"...","situation":"...","task":"..."}],' : ""}"activities":[{"id":"exact slot ID","skill":"exact competency","title":"specific assignment","guidance":"complete assignment","steps":["action 1","action 2","action 3"],"deliverable":"observable result","focusItems":["precise words or structures"]}]}. Return every slot exactly once.`;
 }
+/** Providers sometimes return the requested assignments as a bare JSON array or grouped by day.
+ * Only these envelopes are normalized; IDs and coverage remain strictly validated. */
+function unwrapReply(raw: unknown): unknown {
+  if (Array.isArray(raw)) return { activities: raw };
+  if (raw && typeof raw === "object" && !("activities" in raw) && "days" in raw && Array.isArray(raw.days))
+    return {
+      activities: raw.days.flatMap((day: unknown) =>
+        day && typeof day === "object" && "activities" in day && Array.isArray(day.activities)
+          ? day.activities
+          : [day],
+      ),
+    };
+  return raw;
+}
 export function applyBatch(
   meta: GenerationMeta,
   days: GeneratedScheduleDay[],
@@ -213,27 +227,7 @@ export function applyBatch(
   /** The AI's first try must write every day's mission; a retry or an import falls back to the seed. */
   options: { requireMissions?: boolean } = {},
 ) {
-  // Providers sometimes return the requested assignments as a bare JSON array
-  // or grouped by day. Normalize only these envelopes; IDs and coverage remain
-  // strictly validated below.
-  if (Array.isArray(raw)) raw = { activities: raw };
-  else if (
-    raw &&
-    typeof raw === "object" &&
-    !("activities" in raw) &&
-    "days" in raw &&
-    Array.isArray(raw.days)
-  )
-    raw = {
-      activities: raw.days.flatMap((day: unknown) =>
-        day &&
-        typeof day === "object" &&
-        "activities" in day &&
-        Array.isArray(day.activities)
-          ? day.activities
-          : [day],
-      ),
-    };
+  raw = unwrapReply(raw);
   const batch = batchDays(days, meta.cursor, meta.preservedDates);
   const slots = batch.flatMap((d) =>
     readJson<Activity[]>(d.activitiesJson, []).filter((a) => !a.checked),
@@ -439,6 +433,67 @@ export async function createGeneration(
     },
   });
 }
+/** Applies a reply. A later round may keep the engine's missions when only the reply's own fail. */
+function applyReply(
+  meta: GenerationMeta,
+  days: GeneratedScheduleDay[],
+  raw: unknown,
+  engineMissions: boolean,
+) {
+  try {
+    return applyBatch(meta, days, raw, { requireMissions: true });
+  } catch (error) {
+    if (!engineMissions) throw error;
+    const withoutMissions =
+      raw && typeof raw === "object" && !Array.isArray(raw) && "missions" in raw
+        ? { ...raw, missions: undefined }
+        : raw;
+    return applyBatch(meta, days, withoutMissions);
+  }
+}
+/** Keeps the days of a rejected reply that pass every check on their own. A day with a missing or
+ * misplaced slot is dropped whole: a model that skips a slot often shifts the day's other ones. */
+function keepSoundDays(
+  meta: GenerationMeta,
+  days: GeneratedScheduleDay[],
+  raw: unknown,
+  engineMissions: boolean,
+) {
+  const reply = unwrapReply(raw) as { activities?: unknown; missions?: unknown } | null;
+  const kept: string[] = [];
+  const faults: string[] = [];
+  if (!reply || typeof reply !== "object" || !Array.isArray(reply.activities)) return { days, kept, faults };
+  const field = (item: unknown, key: string) =>
+    item && typeof item === "object" ? (item as Record<string, unknown>)[key] : undefined;
+  for (const { dateKey } of batchDays(days, meta.cursor, meta.preservedDates)) {
+    const index = days.findIndex((d) => d.dateKey === dateKey);
+    const ids = readJson<Activity[]>(days[index].activitiesJson, []).filter((a) => !a.checked).map((a) => a.id);
+    if (!ids.length) continue;
+    const own = {
+      activities: reply.activities.filter((item) => ids.includes(String(field(item, "id")))),
+      ...(Array.isArray(reply.missions)
+        ? { missions: reply.missions.filter((item) => field(item, "date") === dateKey) }
+        : {}),
+    };
+    try {
+      const applied = applyReply({ ...meta, cursor: index }, days.slice(0, index + 1), own, engineMissions);
+      days = [...applied, ...days.slice(index + 1)];
+      kept.push(dateKey);
+    } catch (error) {
+      // Asked again, with only the other days that failed.
+      faults.push(`${dateKey} : ${batchIssue(error)}`);
+    }
+  }
+  return { days, kept, faults };
+}
+/** What was wrong with a reply, for the model and the learner: a parser's English says nothing to either. */
+const batchIssue = (error: unknown) =>
+  error instanceof SyntaxError
+    ? "La réponse de l’IA était illisible ou incomplète."
+    : error instanceof Error
+      ? error.message
+      : String(error);
+
 export async function generateValidatedBatch(
   meta: GenerationMeta,
   days: GeneratedScheduleDay[],
@@ -449,34 +504,49 @@ export async function generateValidatedBatch(
     prompt: string,
   ) => Promise<string> = (provider, prompt) => generate(provider, prompt, { feature: "course-plan", task: "schedule-content" }),
 ) {
-  const prompt = batchPrompt(meta, days);
-  let request = prompt;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  if (response) return applyBatch(meta, days, parseJson(response));
+  // Only this batch: kept days leave it, and later days must not slide in to take their place.
+  const end = batchEnd(days, meta.cursor, meta.preservedDates);
+  const later = days.slice(end);
+  let current = days.slice(0, end);
+  let scope = meta;
+  let request = batchPrompt(scope, current);
+  let issue = "";
+  // The same, day by day, for the model alone.
+  let faults = "";
+  // A second try; a third only when part of the batch is sound and few days are left to ask for.
+  for (let attempt = 0; attempt < (scope === meta ? 2 : 3); attempt++) {
     try {
-      const raw = parseJson(response || (await generateBatch(provider, request)));
-      if (response) return applyBatch(meta, days, raw);
+      const raw = parseJson(await generateBatch(provider, request));
       try {
-        return applyBatch(meta, days, raw, { requireMissions: true });
+        return [...applyReply(scope, current, raw, attempt > 0), ...later];
       } catch (error) {
-        // The retry still owes fresh missions; only when its activities are sound but its
-        // missions are not does the batch keep the engine's missions rather than fail.
-        if (!attempt) throw error;
-        const withoutMissions =
-          raw && typeof raw === "object" && !Array.isArray(raw) && "missions" in raw
-            ? { ...(raw as Record<string, unknown>), missions: undefined }
-            : raw;
-        return applyBatch(meta, days, withoutMissions);
+        issue = batchIssue(error);
+      }
+      const sound = keepSoundDays(scope, current, raw, attempt > 0);
+      if (sound.kept.length) {
+        current = sound.days;
+        scope = { ...scope, preservedDates: [...scope.preservedDates, ...sound.kept] };
+        const left = batchDays(current, scope.cursor, scope.preservedDates);
+        if (!left.some((d) => readJson<Activity[]>(d.activitiesJson, []).some((a) => !a.checked)))
+          return [...current, ...later];
+        faults = sound.faults.join(" ");
       }
     } catch (error) {
-      if (response) throw error;
-      if (attempt)
-        throw new Error(
-          `Le lot n’a pas pu être validé après une nouvelle tentative. ${error instanceof Error ? error.message : String(error)} Les lots déjà préparés sont conservés. Relancez la préparation pour reprendre ce lot.`,
-        );
-      request = `${prompt}\nCorrect these errors in a complete replacement batch: ${error instanceof Error ? error.message : String(error)}`;
+      issue = batchIssue(error);
     }
+    const prompt = batchPrompt(scope, current);
+    const written = scope === meta
+      ? []
+      : current.slice(meta.cursor)
+          .filter((d) => scope.preservedDates.includes(d.dateKey))
+          .flatMap((d) => readJson<Activity[]>(d.activitiesJson, []).find((a) => a.brief?.mission)?.brief?.mission || [])
+          .map(({ topic, setting }) => ({ topic, setting }));
+    request = `${prompt}${written.length ? `\nThe days around these are already written: never reuse their topics or settings: ${JSON.stringify(written)}.` : ""}\nCorrect these errors in a complete replacement batch: ${faults || issue} Copy each slot's id and skill exactly as given and skip none. Answer with the JSON only, never an explanation.`;
   }
-  throw new Error("Le lot reste incomplet. Le programme initial est conservé.");
+  throw new Error(
+    `Le lot n’a pas pu être validé après une nouvelle tentative. ${issue} Les lots déjà préparés sont conservés. Relancez la préparation pour reprendre ce lot.`,
+  );
 }
 export async function advanceGeneration(
   draftId: string,

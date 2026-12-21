@@ -2,6 +2,7 @@
 import { withAIQueue } from "@/lib/ai/request-queue";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { vocabularySeriesView } from "@/lib/server/vocabulary-series";
 import { cefr, parseJson } from "@/lib/schemas";
 import { generate, providers } from "@/lib/ai/client";
 import {
@@ -48,10 +49,10 @@ async function queuedPATCH(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const id = z
-      .string()
-      .min(1)
-      .parse(new URL(req.url).searchParams.get("draftId"));
+    const params = new URL(req.url).searchParams;
+    // A saved series and its words, for its window over an activity.
+    if (params.has("id")) return Response.json(await vocabularySeriesView(z.string().min(1).parse(params.get("id"))));
+    const id = z.string().min(1).parse(params.get("draftId"));
     if (isEngineJob(id)) {
       const result = await engineJobView(await readEngineJob(id));
       return Response.json({ ...result, draftId: id, words: result.ready ? result.words : undefined });

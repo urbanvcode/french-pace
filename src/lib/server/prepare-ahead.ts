@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { readExercise } from "@/lib/schedule/read-exercise";
 import { aiQueueStopAllCount, queueSettings, runAIJob } from "@/lib/ai/request-queue";
-import { activityEngineOn } from "./activity-engine";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { Provider } from "@/lib/ai/client";
@@ -91,18 +90,15 @@ export function prepareUpcomingActivities(
       const active = new Map<string, Promise<void>>();
       const prepare = async (activityId: string) => {
         try {
-          const make = () =>
-            generateActivityAttempt(
-              { scheduleId, activityId, requestId: `${PREPARED_REQUEST_PREFIX}${randomUUID()}`, provider },
-              generator,
-            );
-          // On the engine the calls have no queue row of their own, so the whole preparation
-          // gets one: the job bar shows it, and its Stop reaches the job. Its saved outcome is
-          // the job's status and the attempt's, not just this in-memory report.
+          const asked = { scheduleId, activityId, requestId: `${PREPARED_REQUEST_PREFIX}${randomUUID()}`, provider };
+          // One job for the whole activity, whatever writes it: one line in the list, one notice
+          // when it's ready, and a Stop that reaches it. Without it, each hidden writing or
+          // checking call had a line, a notice and a sound of its own (the user, 21 Dec 2026).
           const activity = activities.find((item) => item.id === activityId);
-          if (activity && activityEngineOn(activity, provider, undefined, generator))
-            await runAIJob(`Préparation : ${activity.title}`, make);
-          else await make();
+          await runAIJob(activity?.title ?? "Activité de pratique", () => generateActivityAttempt(asked, generator), {
+            path: "/api/scheduled-activities",
+            body: { action: "generate", ...asked },
+          });
           report.prepared.push(activityId);
         } catch (error) {
           report.failed.push({

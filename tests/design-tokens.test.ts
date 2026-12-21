@@ -287,6 +287,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/answer-analysis/AnswerAnalysis.module.css",
     "src/components/answer-analysis/ResultsChart.module.css",
     "src/components/atelier/Atelier.module.css",
+    // The corrected words in the learner's own text (21 Dec 2026).
+    "src/components/atelier/WritingHelp.module.css",
     // 12.17: a Daily French reply marked natural (the conversation's right answer).
     "src/components/daily-french/ConversationScene.module.css",
     // 13.7: an exam's right picture and the right answer's letter in its correction.

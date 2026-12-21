@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { useSavedText } from "@/lib/use-saved-text";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import Badge from "@/components/ui/Badge";
@@ -74,8 +75,12 @@ export default function ScheduleDayDetail({
   highlight?: { skill: string; n: number } | null;
   onHighlighted?: () => void;
 }) {
-  const [notes, setNotes] = useState(readJson<{ text?: string }>(day.notesJson, {}).text || "");
-  const [noteState, setNoteState] = useState<"saved" | "unsaved" | "saving" | "error">("saved");
+  const [savedNotes, setSavedNotes] = useState(readJson<{ text?: string }>(day.notesJson, {}).text || "");
+  // On this device at each keystroke, in the programme a moment later: a reload loses nothing.
+  const [notes, setNotes, forgetNotes] = useSavedText(`day-notes:${day.id}`, savedNotes);
+  const [noteSave, setNoteSave] = useState<"idle" | "saving" | "error">("idle");
+  const noteState = noteSave !== "idle" ? noteSave : notes === savedNotes ? "saved" : "unsaved";
+  const noteLine = useRef<Promise<unknown>>(Promise.resolve());
   const activities = activitiesFor(day);
   const goal = dailyGoal(day);
   const checked = activities.filter((a) => a.checked).length;
@@ -123,15 +128,29 @@ export default function ScheduleDayDetail({
     wasCompleted.current = day.completed;
   }, [day.completed]);
 
-  async function save() {
-    setNoteState("saving");
-    try {
-      await onNotes(notes);
-      setNoteState("saved");
-    } catch {
-      setNoteState("error");
-    }
+  // One save after the other, so the last text typed is the one that stays.
+  function save() {
+    const job = noteLine.current.then(async () => {
+      setNoteSave("saving");
+      try {
+        await onNotes(notes);
+        setSavedNotes(notes);
+        forgetNotes(notes);
+        setNoteSave("idle");
+      } catch {
+        setNoteSave("error");
+      }
+    });
+    noteLine.current = job;
+    return job;
   }
+  useEffect(() => {
+    if (notes === savedNotes) return;
+    const timer = window.setTimeout(() => void save(), 900);
+    return () => window.clearTimeout(timer);
+    // A new text starts the wait; a failed save waits for the next word or the button.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notes]);
 
   return (
     <Surface
@@ -360,11 +379,10 @@ export default function ScheduleDayDetail({
           label="Notes personnelles"
           rows={3}
           value={notes}
-          disabled={noteState === "saving"}
           placeholder="Une expression à retenir, un point à revoir…"
           onChange={(event) => {
             setNotes(event.target.value);
-            setNoteState("unsaved");
+            setNoteSave((state) => (state === "error" ? "idle" : state));
           }}
           onBlur={() => {
             if (noteState === "unsaved") void save();

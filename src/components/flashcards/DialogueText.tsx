@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
+import { CAST_NAMES } from "@/lib/schedule/cast-names";
 import ListeningAvatar from "./ListeningAvatar";
 import s from "./DialogueText.module.css";
 
 export type DialogueTurn = { speaker: string; text: string };
 
-/** Persona gender from the speaker label; unknown names alternate by first appearance. */
+/** Persona gender from the speaker label: the cast's own names are known; unknown names alternate by first appearance. */
 export function speakerGender(speaker: string, order: number): "female" | "male" {
+  const known = CAST_NAMES.find((person) => person.name === speaker.trim());
+  if (known) return known.gender === "f" ? "female" : "male";
   const label = speaker.trim().toLocaleLowerCase("fr");
   if (/^(mme|mlle|madame|mademoiselle)\b/u.test(label) || /^la\s/u.test(label)) return "female";
   if (/^(m\.|monsieur)\s?/u.test(label) || /^le\s/u.test(label)) return "male";

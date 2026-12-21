@@ -10,6 +10,7 @@ import type {
   Ref,
 } from "react";
 import TooltipButton from "./TooltipButton";
+import Tooltip from "./Tooltip";
 import s from "./ControlButton.module.css";
 
 type LabelVariant = "primary" | "secondary" | "quiet" | "danger";
@@ -138,17 +139,28 @@ export function ControlLink({
   variant = "secondary",
   size = "row",
   icon,
+  tooltip,
   tinted = false,
   className = "",
   children,
   ...props
 }: ComponentProps<typeof Link> & {
-  variant?: LabelVariant;
   size?: "comfortable" | "row";
-  icon: ReactNode;
   /** As on ControlButton: a soft fill of the caller's `--control-tint`. */
   tinted?: boolean;
-}) {
+} & (
+    | { variant?: LabelVariant; icon: ReactNode; tooltip?: never }
+    /** Icon-only: the tooltip is its name. Put the icon in children. */
+    | { variant: "icon"; tooltip: string; icon?: never }
+  )) {
+  if (variant === "icon")
+    return (
+      <Tooltip text={tooltip!}>
+        <Link aria-label={tooltip} {...props} className={controlClass(variant, size, false, className, false, tinted)}>
+          {children}
+        </Link>
+      </Tooltip>
+    );
   return (
     <Link {...props} className={controlClass(variant, size, false, className, false, tinted)}>
       {icon}

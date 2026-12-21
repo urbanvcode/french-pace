@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
 import { loadStreak } from "@/lib/server/streak-data";
+import { unfinishedProgramme } from "@/lib/server/unfinished-programme";
 import { activitiesFor, readJson } from "@/lib/schedule/planner";
 import ScheduleView from "@/components/schedule/ScheduleView";
 export const dynamic = "force-dynamic";
@@ -49,8 +50,10 @@ export default async function SchedulePage() {
   const { weekProgress } = await import("@/lib/server/game-progress");
   const week = await weekProgress().catch(() => null);
   const active = schedules.find((s) => s.active) || null;
+  const unfinished = await unfinishedProgramme(active).catch(() => null);
   return (
     <ScheduleView
+      unfinished={unfinished}
       activeSchedule={
         active
           ? {

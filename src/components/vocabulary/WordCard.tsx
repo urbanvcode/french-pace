@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { useSavedText } from "@/lib/use-saved-text";
 import { countGameEvent } from "@/lib/game-events";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 import { vocabularyHeadword } from "@/lib/vocabulary-headword";
@@ -760,6 +761,24 @@ export default function WordCard({
     setExpanded(false);
     onClose?.();
   };
+  // Escape closes the card itself, not the window it was opened over. What is open on top of the
+  // card (a word's menu, a confirmation) has its Escape first.
+  const escape = useRef(closeModal);
+  useEffect(() => {
+    escape.current = closeModal;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const host = placeRef.current?.closest("dialog[open]");
+      if ([...document.querySelectorAll("dialog[open]")].some((dialog) => dialog !== host && !dialog.contains(host ?? null))) return;
+      event.preventDefault();
+      escape.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   async function saveWordControls(change: Record<string, unknown>) {
     if (activeWord.id.startsWith("family-preview:")) return;
@@ -1015,7 +1034,7 @@ export default function WordCard({
   const [generatingQuiz, setGeneratingQuiz] = useState(false);
 
   // Sentence evaluation state
-  const [sentenceInput, setSentenceInput] = useState("");
+  const [sentenceInput, setSentenceInput, forgetSentence] = useSavedText(`sentence:${activeWord.french}`);
   const [submittedSentence, setSubmittedSentence] = useState("");
   const [activeErrorIndex, setActiveErrorIndex] = useState<number | null>(null);
   const [copiedState, setCopiedState] = useState<"corrected" | "native" | null>(
@@ -1380,7 +1399,6 @@ export default function WordCard({
         setFavorite(Boolean(newWord.favorite));
         setTab("meaning");
         setSentenceResult(null);
-        setSentenceInput("");
 
         // Reset quiz for the new word
         if (details?.exercise) {
@@ -1518,6 +1536,7 @@ export default function WordCard({
 
       setSubmittedSentence(toEvaluate);
       setSentenceResult(res);
+      forgetSentence();
       setActiveErrorIndex(null);
     } catch (err) {
       setError(

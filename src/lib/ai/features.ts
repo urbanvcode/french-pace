@@ -13,6 +13,7 @@ export const AI_FEATURES = {
   "atelier-writing": "Rédaction d’un atelier",
   "atelier-check": "Vérification des réponses d’un atelier",
   "atelier-marking": "Correction d’un petit texte",
+  "atelier-example": "Autre exemple de texte",
   "revanche-writing": "Préparation d’une revanche",
   "listening-factual-source": "Recherche d’une source pour l’écoute",
   "listening-factual-audit": "Vérification des faits de l’écoute",

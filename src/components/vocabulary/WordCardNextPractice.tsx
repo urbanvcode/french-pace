@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { useSavedText } from "@/lib/use-saved-text";
 import { useRef, useState } from "react";
 import ControlButton from "@/components/ui/ControlButton";
 import Chip, { ChipRow } from "@/components/ui/Chip";
@@ -73,7 +74,7 @@ export default function WordCardNextPractice({ context }: { context: WordCardNex
   }
 
   const field = useRef<HTMLDivElement>(null);
-  const [input, setInput] = useState("");
+  const [input, setInput, forgetInput] = useSavedText(`sentence:${word.french}`);
   const [submitted, setSubmitted] = useState("");
   const [result, setResult] = useState<SentenceEvalState | null>(null);
   const [evaluating, setEvaluating] = useState(false);
@@ -87,6 +88,7 @@ export default function WordCardNextPractice({ context }: { context: WordCardNex
     try {
       setResult(await post("/api/vocabulary/evaluate-sentence", { word: word.french, sentence, level: word.cefrLevel || "B1", provider: ai }));
       setSubmitted(sentence);
+      forgetInput();
       setActiveError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Impossible d'évaluer la phrase.");

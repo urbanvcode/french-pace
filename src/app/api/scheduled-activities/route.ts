@@ -20,7 +20,7 @@ import {
   saveActivityResponses,
 } from "@/lib/server/scheduled-activities";
 
-import { atelierExample, finishAtelier, keepWeakPoints, playAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
+import { anotherAtelierExample, atelierExample, finishAtelier, keepWeakPoints, playAtelierMove, retryAtelierMove, reviewAtelierProduction, saveAtelierProduction } from "@/lib/server/ateliers";
 
 export const runtime = "nodejs";
 // Background preparations use "prep-<uuid>"; a learner may open or resume one.
@@ -76,7 +76,7 @@ async function queuedPOST(request: Request) {
   try {
     const body = await jsonBody(request);
     const action = z
-      .enum(["generate", "repeat", "evaluate", "save", "help", "resource", "play", "production", "finish"])
+      .enum(["generate", "repeat", "evaluate", "save", "help", "resource", "play", "retry", "production", "finish"])
       .parse(body.action);
     if (action === "repeat") {
       const input = z
@@ -122,13 +122,18 @@ async function queuedPOST(request: Request) {
         .parse(body);
       return Response.json(await playAtelierMove(id, input));
     }
+    if (action === "retry") {
+      const input = z.object({ key: z.string().min(3).max(40), answer: z.string().max(200) }).parse(body);
+      return Response.json(await retryAtelierMove(id, input));
+    }
     if (action === "finish") {
       await finishAtelier(id);
       return Response.json({ attempt: await activityAttemptView(id) });
     }
     if (action === "production") {
       const input = z.object({ text: z.string().max(2000), provider: z.enum(providers).optional(), example: z.boolean().optional() }).parse(body);
-      if (input.example) return Response.json(await atelierExample(id));
+      // With a provider it writes another one; without, it shows the one there.
+      if (input.example) return Response.json(input.provider ? await anotherAtelierExample(id, input.provider) : await atelierExample(id));
       return Response.json(
         input.provider ? await reviewAtelierProduction(id, input.text, input.provider) : await saveAtelierProduction(id, input.text),
       );

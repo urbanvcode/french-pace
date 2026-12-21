@@ -21,6 +21,15 @@
   padding: 0;
   list-style: none;
 }
+/* With missed questions to go through again, a sixth step: three and three once there is no room. */
+.rounds[data-again] {
+  grid-template-columns: repeat(3, minmax(0, 2fr)) repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1023px) {
+  .rounds[data-again] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .round {
   display: grid;
   gap: var(--space-2);
@@ -95,19 +104,13 @@
   line-height: 1.6;
   color: var(--ink);
 }
-.notes {
-  color: var(--ink);
-}
-.notes summary {
-  cursor: pointer;
-}
-.notes ul {
+/* The notebook's facts, in their Fold. */
+.found {
   display: grid;
   gap: var(--space-1);
-  margin: var(--space-2) 0 0;
+  margin: 0;
   padding-left: 1.2em;
-  font-size: var(--type-base);
-  line-height: 1.5;
+  list-style: disc;
 }
 .choices {
   display: grid;
@@ -143,6 +146,9 @@
   opacity: 1;
 }
 .laneName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--type-base);
   font-weight: 600;
   line-height: 1.35;
@@ -257,9 +263,6 @@
 .feedback[data-right="true"] {
   background: var(--state-correct-soft);
 }
-.feedback[data-almost] {
-  background: var(--state-partial-soft);
-}
 .verdict {
   display: flex;
   flex-wrap: wrap;
@@ -271,9 +274,6 @@
 .feedback[data-right="true"] .verdict {
   color: var(--state-correct-ink);
 }
-.feedback[data-almost] .verdict {
-  color: var(--state-partial-ink);
-}
 .key {
   color: var(--ink);
 }
@@ -284,7 +284,10 @@
 }
 .next {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: var(--space-2);
   scroll-margin-block: 96px;
 }
 .next:empty {
@@ -318,8 +321,7 @@
   font-weight: 600;
   color: var(--ink);
 }
-.point ul,
-.notes ul {
+.point ul {
   list-style: disc;
 }
 .point ul {
@@ -349,14 +351,6 @@
 }
 .trap p {
   margin: 0;
-}
-.checklist {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: 1.2em;
-  color: var(--ink);
-  list-style: disc;
 }
 .score {
   display: flex;
@@ -388,9 +382,6 @@
   display: grid;
   gap: var(--space-1);
   align-content: start;
-}
-.all {
-  margin-top: var(--space-3);
 }
 .row {
   display: flex;
@@ -537,6 +528,8 @@
 }
 .wordCard {
   display: grid;
+  /* One column that can shrink: a long word wraps inside its card, it never widens it. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
@@ -545,13 +538,16 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 .wordCardHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-1);
 }
+/* A word is never cut: one too long for the card's width is written just small enough to fit.
+ * --longest is its longest part in letters; a letter of this weight is about 0.6em wide. */
 .wordCardWord {
-  font-size: var(--type-3xl);
+  hyphens: manual;
+  overflow-wrap: break-word;
+  font-size: min(var(--type-3xl), calc(100cqi / (var(--longest, 1) * 0.6)));
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -562,10 +558,15 @@
   line-height: 1.5;
   color: var(--ink);
 }
-.wordCardName {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
+.wordCardUnder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.wordCardUnder > :last-child {
+  flex: none;
+  margin-left: auto;
 }
 .wordCardEnglish {
   font-size: var(--type-sm);
@@ -760,40 +761,7 @@
   margin-left: auto;
 }
 
-/* The writing task's example: a soft page, one sentence a line, then why it works. */
-.example {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--r-lg);
-  background: var(--surface-soft);
-}
-.exampleHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-.exampleLines {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-left: 1.4em;
-  font-size: var(--type-lg);
-  line-height: 1.75;
-  color: var(--ink);
-}
-.exampleLines li::marker {
-  color: var(--screen-tint);
-  font-size: var(--type-sm);
-  font-weight: 600;
-}
-.exampleWhy {
-  display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
+/* Short reasons, each with its mark. */
 .exampleReasons {
   display: grid;
   gap: var(--space-2);

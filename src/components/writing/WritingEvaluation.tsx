@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { textKey, useSavedText } from "@/lib/use-saved-text";
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import InteractiveText from "@/components/vocabulary/InteractiveText";
 import {
@@ -60,10 +61,10 @@ export default function WritingEvaluation({
   const own = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [selected, setSelected] = useState<number | null>(null),
     [criterion, setCriterion] = useState<string | null>(null),
-    [revision, setRevision] = useState(sourceText),
     [copied, setCopied] = useState(false),
     [copyView, setCopyView] = useState<"copy" | "model" | "practice">("copy"),
     [applied, setApplied] = useState<number[]>([]);
+  const [revision, setRevision, forgetRevision] = useSavedText(`rewrite:${textKey(sourceText)}`, sourceText);
   const score = evaluationScore(result);
   const errors = result.corrections.filter((item) => item.kind !== "suggestion");
   const suggestions = result.corrections.filter((item) => item.kind === "suggestion");
@@ -374,7 +375,10 @@ export default function WritingEvaluation({
             Évaluer cette version
           </ControlButton>
         )}
-        <ControlButton size="row" icon={<EditIcon size={iconSize.md} />} disabled={busy} onClick={() => onUse(revision)}>
+        <ControlButton size="row" icon={<EditIcon size={iconSize.md} />} disabled={busy} onClick={() => {
+          onUse(revision);
+          forgetRevision();
+        }}>
           Continuer dans l’éditeur
         </ControlButton>
       </div>

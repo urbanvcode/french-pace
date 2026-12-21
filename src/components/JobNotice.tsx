@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import SubjectMark from "@/components/ui/SubjectMark";
 import { JobMark } from "@/components/ui/ActivityMarks";
 import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
 import {
@@ -15,8 +16,8 @@ import {
   worthANotice,
   type JobEvent,
 } from "@/lib/job-events";
-import { formatElapsed, jobReason } from "@/lib/job-list";
-import { NOTICE_HANDLED, type NoticeHandled } from "@/lib/notifications";
+import { jobReason } from "@/lib/job-list";
+import { NOTICE_HANDLED, readyLine, type NoticeHandled } from "@/lib/notifications";
 import { useLinkOpened } from "@/lib/use-link-opened";
 import s from "./WordQueuePanel.module.css";
 
@@ -97,7 +98,11 @@ export default function JobNotice({
       data-floating-piece
       data-job-notice={event.kind}
     >
-      <JobMark state={failed ? "failed" : "done"} fresh={!failed} />
+      {event.subject ? (
+        <SubjectMark subject={event.subject} state={failed ? "failed" : "done"} fresh={!failed} />
+      ) : (
+        <JobMark state={failed ? "failed" : "done"} fresh={!failed} />
+      )}
       <span className={s.noticeText}>
         <span className={s.noticeTitle}>
           {failed ? `${event.title} n’a pas abouti` : event.title}
@@ -105,9 +110,7 @@ export default function JobNotice({
         <span className={s.rowLine}>
           {failed
             ? jobReason(event.error ?? "")
-            : event.elapsedMs === undefined
-              ? "Prêt · enregistré"
-              : `Prêt · terminé en ${formatElapsed(event.elapsedMs)}`}
+            : readyLine(event)}
         </span>
       </span>
       <span className={s.noticeActions}>

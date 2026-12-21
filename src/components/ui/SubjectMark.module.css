@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+.subject {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+}
+/* The job's state sits on the icon's corner, on its own small disc so it reads over any tint. */
+.state {
+  position: absolute;
+  right: calc(var(--space-1) * -1);
+  bottom: calc(var(--space-1) * -1);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-circle);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--material-edge);
+}

@@ -589,3 +589,42 @@ test("the retry still asks for fresh missions, and keeps the engine's only when 
   assert.equal(calls, 2, "no third call");
   assert.ok(!topicsOf(kept).includes("Toujours la même situation"), "repeated missions fall back to the engine's");
 });
+
+test("a reply that skips slots keeps its sound days and asks again only for the faulty one", async () => {
+  const config = { ...base, totalDays: 14 };
+  const days = generateFullCurriculum(config);
+  const meta: GenerationMeta = { version: 4, config, title: "test", summary: {}, profile: {}, cursor: 0, today: base.startDate, preservedDates: [] };
+  const batch = batchDays(days, 0, []);
+  const write = (list: Activity[]) => list.map((a) => ({ id: a.id, skill: a.skill, title: `Neuf ${a.title}`.slice(0, 250), guidance: a.guidance, steps: a.steps, deliverable: a.deliverable, focusItems: a.focusItems }));
+  const missions = dayMissionsFor(batch);
+  const faulty = batch.filter((d) => items([d]).length > 3)[1];
+  const slots = items([faulty]);
+  // As Luna did on 21 Dec 2026: the day's first slot is skipped and the others take its place.
+  const shifted = write(slots.slice(1)).map((a, i) => ({ ...a, id: slots[i].id }));
+  const first = JSON.stringify({ missions, activities: [...write(items(batch.filter((d) => d !== faulty))), ...shifted] });
+  const repair = JSON.stringify({ missions: missions.filter((m) => m.date === faulty.dateKey), activities: write(slots) });
+  const run = async (replies: string[]) => {
+    const prompts: string[] = [];
+    const out = await generateValidatedBatch(meta, days, "codex-cli", undefined, async (_, prompt) => {
+      prompts.push(prompt);
+      return replies[prompts.length - 1] ?? "Je ne peux pas produire un remplacement complet.";
+    });
+    return { out, prompts };
+  };
+  const whole = JSON.stringify({ missions, activities: write(items(batch)) });
+  const { out, prompts } = await run([first, repair]);
+  assert.equal(prompts.length, 2);
+  const asked = JSON.parse(/\nSlots: (\[.*\])\n/.exec(prompts[1])![1]) as { date: string }[];
+  assert.deepEqual([...new Set(asked.map((a) => a.date))], [faulty.dateKey], "only the faulty day is asked for again");
+  assert.equal(asked.length, slots.length, "all of it: its other slots had moved");
+  assert.deepEqual(out, (await run([whole])).out, "the same batch as a complete first reply");
+  assert.equal(out.length, days.length);
+  // A refusal in between costs one more try, not the days already written.
+  assert.deepEqual((await run([first, "Je ne peux pas.", repair])).out, out);
+  // Still failing: French the learner can read, never the parser's own words.
+  await assert.rejects(run([first]), (error: Error) => {
+    assert.match(error.message, /illisible ou incomplète.*lots déjà préparés sont conservés/);
+    assert.doesNotMatch(error.message, /JSON/);
+    return true;
+  });
+});

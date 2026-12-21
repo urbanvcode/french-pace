@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { atelierFinished, atelierResults, emptyProgress, gradeMove, knownPoints, moveKey, moveOrder, publicAtelier, publicStep, scoredSteps, stepsOf, validAnswer, type AtelierProgress } from "../src/lib/atelier/engine";
+import { atelierFinished, atelierResults, closedStep, emptyProgress, firstPlaces, missedSteps, stepAgain, toFix, gradeMove, knownPoints, moveKey, moveOrder, publicAtelier, publicStep, scoredSteps, stepsOf, validAnswer, type AtelierProgress } from "../src/lib/atelier/engine";
 import { atelierIssues, stepIssues } from "../src/lib/atelier/check";
 import { ATELIER_GAMES, gameById, pickGame } from "../src/lib/atelier/games";
 import { allSteps, atelierSchema, type Atelier, type AtelierMove, type AtelierStep } from "../src/lib/atelier/schema";
@@ -220,7 +220,7 @@ test("an atelier is played, marked, remembered, and its weak points are beaten i
   process.env.FRENCHPREP_TEST_DATABASE_URL = url;
   const { db } = await import("../src/lib/db");
   const { generateActivityAttempt, activityAttemptView } = await import("../src/lib/server/scheduled-activities");
-  const { playAtelierMove, finishAtelier, keepWeakPoints } = await import("../src/lib/server/ateliers");
+  const { anotherAtelierExample, atelierExample, playAtelierMove, retryAtelierMove, reviewAtelierProduction, finishAtelier, keepWeakPoints, saveAtelierProduction } = await import("../src/lib/server/ateliers");
   const { startRevanche, playRevanche, finishRevanche, revancheOverview, removeWeakPoint } = await import("../src/lib/server/revanche");
   try {
     const activity: Activity = { id: "g1", skill: "grammar", title: "Raconter au passé", minutes: 12, learningStage: "application", cefrLevel: "B1", focusItems: ["passé composé", "imparfait"] };
@@ -246,6 +246,23 @@ test("an atelier is played, marked, remembered, and its weak points are beaten i
     const stored = atelierSchema.parse(JSON.parse((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).generatedJson));
     assert.equal(stored.game, "pourquoi");
 
+    // Another example: new words only, kept, shown from then on, and what was written meanwhile stays.
+    const first = stored.use.production.model;
+    const asked: string[] = [];
+    const other = await anotherAtelierExample(id, "gemini", async (prompt) => {
+      asked.push(prompt);
+      if (asked.length === 1) return JSON.stringify({ example: first });
+      await saveAtelierProduction(id, "Il faisait froid hier.");
+      return JSON.stringify({ example: "Je lisais dans le salon quand le chauffage s’est arrêté." });
+    });
+    assert.equal(asked.length, 2);
+    assert.match(asked[0], /Un décor/u);
+    assert.ok(asked[0].includes(first));
+    assert.equal(other.model, "Je lisais dans le salon quand le chauffage s’est arrêté.");
+    assert.equal((await atelierExample(id)).model, other.model);
+    assert.equal(JSON.parse((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).responseJson).production, "Il faisait froid hier.");
+    await saveAtelierProduction(id, "");
+
     await assert.rejects(playAtelierMove(id, { key: "p1.1", answer: "0" }), /première question/u);
     await assert.rejects(finishAtelier(id), /trois manches/u);
     const keyOf = (move: AtelierMove) => (move.kind === "type" ? move.answer : String(move.correct));
@@ -256,6 +273,20 @@ test("an atelier is played, marked, remembered, and its weak points are beaten i
       }
     // The first answer is the one that counts.
     assert.equal((await playAtelierMove(id, { key: "u1.0", answer: "portait" })).progress.answers["u1.0"].right, false);
+    // Asked again: a wrong answer changes nothing, a right one is noted beside the first.
+    assert.deepEqual((await retryAtelierMove(id, { key: "u1.0", answer: "porta" })).progress.fixed, undefined);
+    const again = await retryAtelierMove(id, { key: "u1.0", answer: "portait" });
+    assert.equal(again.right, true);
+    assert.deepEqual(again.progress.fixed, ["u1.0"]);
+    assert.equal(again.progress.answers["u1.0"].right, false);
+    await assert.rejects(retryAtelierMove(id, { key: "u2.0", answer: "a fermé" }), /pas à reprendre/u);
+    // The correction outlives the next saves, beside the text it was about.
+    await reviewAtelierProduction(id, "Il pleuvait quand je suis sorti hier.", "gemini", async () => JSON.stringify({ verdict: "good", corrected: "Il pleuvait quand je suis sorti hier.", notes: [] }));
+    await saveAtelierProduction(id, "Il pleuvait quand je suis sorti.");
+    const kept = JSON.parse((await db.scheduledActivityAttempt.findUniqueOrThrow({ where: { id } })).responseJson);
+    assert.equal(kept.review.verdict, "good");
+    assert.equal(kept.reviewed, "Il pleuvait quand je suis sorti hier.");
+    assert.equal(kept.production, "Il pleuvait quand je suis sorti.");
     await finishAtelier(id);
     await finishAtelier(id);
     const done = await activityAttemptView(id);
@@ -468,4 +499,34 @@ test("vocabulary gaps can't be answered by elimination: a word comes back, and t
   assert.ok(balanceIssues(once).some((issue) => issue.startsWith("use : chaque mot ne sert qu’une fois")));
   const twice = { ...once, use: { ...once.use, steps: [...once.use.steps, step("u4", a.id, "borne")] } };
   assert.ok(!balanceIssues(twice).some((issue) => issue.startsWith("use :")));
+});
+
+test("a missed question asked again: only what was missed is open, in a new order, with nothing told ahead", () => {
+  const progress = answerAll(grammar, ["p1.1", "p2.0", "u1.0"]);
+  const steps = publicAtelier(grammar, progress);
+  assert.deepEqual(missedSteps(steps.play.steps, progress).map((step) => step.id), ["p1", "p2"]);
+  const p1 = steps.play.steps[0];
+  for (const seed of ["a", "b", "c", "d", "e"]) {
+    const { step, places, answers } = stepAgain(p1, progress, seed);
+    // Its first question was right: it stays answered, where it was.
+    assert.deepEqual(Object.keys(answers), ["p1.0"]);
+    assert.equal(places[0], undefined);
+    assert.notDeepEqual(step.moves[1].options, p1.moves[1].options);
+    assert.equal(step.moves[1].options![step.moves[1].correct as number], "L’indice le dit.");
+    assert.equal(firstPlaces(String(step.moves[1].correct), places[1]), "0", "marked by its first place");
+    const closed = closedStep(step, answers);
+    assert.deepEqual([closed.moves[1].correct, closed.moves[1].why], [undefined, undefined]);
+    assert.equal(closed.moves[0].correct, 0);
+  }
+  // A gap is answered with its word: its bank turns, its answer waits.
+  const gapAgain = stepAgain(steps.use.steps[0], progress, "a");
+  assert.deepEqual([...gapAgain.step.moves[0].choices!].sort(), ["a porté", "porta", "portait"]);
+  assert.notEqual(gapAgain.step.moves[0].choices![0], "portait");
+  assert.deepEqual(gapAgain.places, {});
+  assert.equal(closedStep(gapAgain.step, gapAgain.answers).moves[0].answer, undefined);
+  // Once put right it is no longer to do, and the score's answer is the first one still.
+  const later = { ...progress, fixed: ["p1.1"] };
+  assert.equal(toFix("p1.1", later), false);
+  assert.equal(toFix("p2.0", later), true);
+  assert.equal(later.answers["p1.1"].right, false);
 });

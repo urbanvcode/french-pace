@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { sameText } from "@/lib/answer-diff";
+import { useSavedText } from "@/lib/use-saved-text";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { post } from "@/components/ui";
 import { French } from "@/components/quiz-system/ChoiceQuestion";
@@ -14,7 +16,7 @@ import { ProgressBar, Spinner } from "@/components/ui/Progress";
 import Surface from "@/components/ui/Surface";
 import WritingPaper from "@/components/writing/WritingPaper";
 import IconMark from "@/components/ui/IconMark";
-import { AiIcon, BackIcon, ConcealIcon, EditIcon, ExploreIcon, MissionIcon, ContinueIcon, CorrectIcon, WrongIcon, FinishIcon, HintIcon, LessonIcon, AddIcon, ModelAnswerIcon, NextIcon, PlayIcon, PreviousIcon, TrainTaskIcon, TrapIcon, iconSize } from "@/components/ui/icons";
+import { AiIcon, BackIcon, EditIcon, ExploreIcon, MissionIcon, ContinueIcon, CorrectIcon, WrongIcon, FinishIcon, HintIcon, LessonIcon, AddIcon, NextIcon, PlayIcon, PreviousIcon, RestartIcon, SentenceIcon, TrainTaskIcon, TrapIcon, iconSize } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
 import { moveKey, stepDone, type AtelierProgress, type ProductionReview, type PublicAtelier } from "@/lib/atelier/engine";
 import { gameById, type GameBoard } from "@/lib/atelier/games";
@@ -22,12 +24,14 @@ import { ATELIER_ROUNDS, type AtelierRound } from "@/lib/atelier/schema";
 import { formatMinutes } from "@/lib/schedule/planner";
 import { readyAIProvider } from "@/lib/use-ai-provider";
 import type { activityAttemptView } from "@/lib/server/scheduled-activities";
-import AtelierStepView, { WordInSentence, WordsInText, findWord as findWordIn, type PlayInput } from "./AtelierStepView";
+import AgainRound, { fixedCount, missedIn } from "./AgainRound";
+import { Brief, CardName, Fold } from "./CardParts";
+import WritingHelp, { VERDICT, type HelpTab } from "./WritingHelp";
+import AtelierStepView, { soundAnswer, WordInSentence, WordsInText, type PlayInput } from "./AtelierStepView";
 import s from "./Atelier.module.css";
 
 type Attempt = Awaited<ReturnType<typeof activityAttemptView>>;
 const endpoint = "/api/scheduled-activities";
-const VERDICT: Record<ProductionReview["verdict"], string> = { good: "C’est juste et naturel", almost: "Presque", retry: "À reprendre" };
 
 /** The screen that opens each round, and its look. */
 const INTRO: Record<AtelierRound, string> = { discover: "start", play: "rule", use: "write" };
@@ -53,7 +57,7 @@ function RuleSheet({ exercise }: { exercise: PublicAtelier }) {
     <div className={s.sheet}>
       {discover.formula && (
         <section className={s.sheetPart} aria-label="La forme">
-          <span className={t.label}>La forme</span>
+          <span className={t.label}><French text="La forme" /></span>
           <div className={s.formula}>
             {discover.formula.map((piece, index) => (
               <Fragment key={index}>
@@ -83,7 +87,7 @@ function RuleSheet({ exercise }: { exercise: PublicAtelier }) {
       )}
 
       <section className={s.sheetPart} aria-label="Quand ?">
-        <span className={t.label}>Quand ?</span>
+        <span className={t.label}><French text="Quand ?" /></span>
         <ul className={s.uses}>
           {points.map((point, order) => (
             <li key={point.id} className={`${s.use} motion-enter`} style={{ ["--motion-order" as string]: order }}>
@@ -115,7 +119,7 @@ function RuleSheet({ exercise }: { exercise: PublicAtelier }) {
 
       {discover.trapPair ? (
         <section className={s.sheetPart} aria-label="Le piège">
-          <span className={t.label}>Le piège</span>
+          <span className={t.label}><French text="Le piège" /></span>
           <div className={s.trapPair}>
             <span data-state="wrong">
               <WrongIcon size={iconSize.sm} aria-label="Faux" />
@@ -158,7 +162,7 @@ function SelfCheck({ steps }: { steps: NonNullable<PublicAtelier["discover"]["ch
   return (
     <section className={s.sheetPart} aria-label="Vérifiez-vous">
       <span className={s.sheetHead}>
-        <span className={t.label}>Vérifiez-vous</span>
+        <span className={t.label}><French text="Vérifiez-vous" /></span>
         <span className={t.meta}>{done.length === steps.length ? `${right} sur ${steps.length} · ne compte pas` : "Ne compte pas"}</span>
       </span>
       <ol className={s.checks}>
@@ -210,6 +214,9 @@ function SelfCheck({ steps }: { steps: NonNullable<PublicAtelier["discover"]["ch
   );
 }
 
+/** The longest part of « une expérience professionnelle », in letters: what must fit on one line. */
+const longestWord = (label: string) => Math.max(1, ...label.split(/[\s-]+/u).map((part) => part.length));
+
 /** The full lesson or word series behind the atelier: open it, or make it when there is none. */
 function ReferenceRow({ reference }: { reference: AtelierReference }) {
   const lesson = reference.kind === "lesson";
@@ -234,7 +241,7 @@ function ReferenceRow({ reference }: { reference: AtelierReference }) {
   );
 }
 
-function RoundIntro({ round, title, nav, facts, action, deal, children }: { round: AtelierRound; title: ReactNode; nav?: ReactNode; facts: string[]; action: ReactNode; deal?: "forward" | "back"; children?: ReactNode }) {
+function RoundIntro({ round, title, nav, facts, action, deal, children }: { round: AtelierRound; title: string; nav?: ReactNode; facts: string[]; action: ReactNode; deal?: "forward" | "back"; children?: ReactNode }) {
   const number = ATELIER_ROUNDS.findIndex(({ id }) => id === round) + 1;
   return (
     <DeckCard
@@ -243,7 +250,7 @@ function RoundIntro({ round, title, nav, facts, action, deal, children }: { roun
       head={
         <>
           <span className={t.label}>
-            Manche {number} sur {ATELIER_ROUNDS.length} · {ATELIER_ROUNDS[number - 1].label}
+            <French text={`Manche ${number} sur ${ATELIER_ROUNDS.length} · ${ATELIER_ROUNDS[number - 1].label}`} />
           </span>
           {nav}
         </>
@@ -253,11 +260,11 @@ function RoundIntro({ round, title, nav, facts, action, deal, children }: { roun
         <IconMark tint="var(--screen-tint)" size="large">
           {ROUND_ICON[round]}
         </IconMark>
-        <h2 className={s.introTitle}>{title}</h2>
+        <h2 className={s.introTitle}><French text={title} /></h2>
         {facts.length > 0 && (
           <ul className={s.introFacts} aria-label="En bref">
             {facts.map((fact) => (
-              <li key={fact}>{fact}</li>
+              <li key={fact}><French text={fact} /></li>
             ))}
           </ul>
         )}
@@ -269,7 +276,7 @@ function RoundIntro({ round, title, nav, facts, action, deal, children }: { roun
 }
 
 /** The screens in order. A step's screen is its id; the others have a name. */
-const screensOf = (exercise: PublicAtelier) => [
+const screensOf = (exercise: PublicAtelier, progress: AtelierProgress, finished: boolean) => [
   "start",
   ...exercise.discover.steps.map((step) => step.id),
   "rule",
@@ -277,6 +284,8 @@ const screensOf = (exercise: PublicAtelier) => [
   "write",
   ...exercise.use.steps.map((step) => step.id),
   "review",
+  // Only the questions missed, until each is right; none once the workshop is finished.
+  ...(!finished && missedIn(exercise, progress).length ? ["again"] : []),
   "production",
 ];
 /** Where the learner stopped. */
@@ -289,7 +298,9 @@ function resumeAt(exercise: PublicAtelier, progress: AtelierProgress) {
     return fresh && id === "play" ? "rule" : fresh && id === "use" ? "write" : step.id;
   }
   // Every question answered: a look back over the rounds comes before the writing.
-  return progress.production ? "production" : "review";
+  if (progress.production) return "production";
+  // Left in the middle of the missed questions: straight back to those still to put right.
+  return progress.fixed?.length && fixedCount(exercise, progress) < missedIn(exercise, progress).length ? "again" : "review";
 }
 
 /** The day's full lesson (grammar) or word series (vocabulary); no title means there is none yet. */
@@ -301,8 +312,8 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
   const [screen, setScreen] = useState(() => resumeAt(exercise, progress));
   const root = useRef<HTMLDivElement>(null);
   const game = gameById(exercise.game)!;
-  const screens = screensOf(exercise);
   const finished = attempt.status === "completed";
+  const screens = screensOf(exercise, progress, finished);
   const [looking, setLooking] = useState(false);
 
   // Which way the deck moves: on, the next card rises from behind; back, the last one returns on top.
@@ -320,6 +331,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
   const back = () => go(screens[Math.max(0, screens.indexOf(screen) - 1)]);
   const play = async (input: PlayInput) => {
     const result = await post<{ progress: AtelierProgress; exercise: PublicAtelier }>(endpoint, { action: "play", attemptId: attempt.id, ...input });
+    soundAnswer(input, result.progress);
     setProgress(result.progress);
     setExercise(result.exercise);
   };
@@ -334,9 +346,11 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
         ? "play"
         : "use";
   const position = exercise[round].steps.findIndex((step) => step.id === screen);
-  const checkpoint = screen === "review" || screen === "production" ? screen : "";
+  const checkpoint = ["review", "again", "production"].includes(screen) ? screen : "";
   const allDone = ATELIER_ROUNDS.every(({ id }) => exercise[id].steps.every((one) => stepDone(one, progress)));
   const step = exercise[round].steps[position];
+  const missed = screens.includes("again") ? missedIn(exercise, progress).length : 0;
+  const fixed = missed ? fixedCount(exercise, progress) : 0;
   const label = round === "play" ? game.label : round === "discover" ? (exercise.skill === "grammar" ? "Trouvez la règle" : "Le tour des mots") : "De mémoire";
   const words = exercise.skill === "vocabulary";
   const index = screens.indexOf(screen);
@@ -355,7 +369,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
 
   return (
     <Surface as="section" material="panel" padding="none" className={s.panel} ref={root} aria-label={exercise.title} data-atelier={exercise.game}>
-      <ol className={s.rounds} aria-label="Les trois manches">
+      <ol className={s.rounds} data-again={missed ? "" : undefined} aria-label="Les trois manches">
         {ATELIER_ROUNDS.map((item, order) => {
           const steps = exercise[item.id].steps;
           // A round opens once the ones before it are done: a question is never skipped.
@@ -371,14 +385,15 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
             </li>
           );
         })}
-        {/* Two checkpoints after the rounds: the look back, then the writing (the user, 11 Dec 2026). */}
+        {/* After the rounds: the look back, the missed questions again when there are any, then the writing. */}
         {[
-          { id: "review", label: "Revoir", done: checkpoint !== "" || !!progress.production.trim() },
-          { id: "production", label: "Écrire", done: !!progress.production.trim() },
+          { id: "review", label: "Revoir", done: checkpoint !== "" || !!progress.production.trim(), value: undefined, max: 1 },
+          ...(missed ? [{ id: "again", label: "Reprendre", done: false, value: fixed, max: missed }] : []),
+          { id: "production", label: "Écrire", done: !!progress.production.trim(), value: undefined, max: 1 },
         ].map((item) => (
           <li key={item.id} aria-current={screen === item.id ? "step" : undefined}>
             <SurfaceButton className={s.round} disabled={!allDone} title={allDone ? undefined : "Terminez d’abord les trois manches"} onClick={() => go(item.id)}>
-              <ProgressBar value={item.done || screen === item.id ? 1 : 0} max={1} label={`${item.label} : avancement`} colour="var(--screen-tint)" />
+              <ProgressBar value={item.value ?? (item.done || screen === item.id ? 1 : 0)} max={item.max} label={`${item.label} : avancement`} colour="var(--screen-tint)" />
               {item.label}
             </SurfaceButton>
           </li>
@@ -393,8 +408,8 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
       )}
 
       {screen === "start" && (
-        <DeckCard key="start" deal={deal} aria-label={exercise.title} head={<span className={t.label}>{attempt.activity.minutes <= 12 ? "Environ 10 minutes" : "Trois manches, 15 à 20 minutes"}</span>}>
-          <h2 className={s.introTitle}>{exercise.title}</h2>
+        <DeckCard key="start" deal={deal} aria-label={exercise.title} head={<span className={t.label}><French text={attempt.activity.minutes <= 12 ? "Environ 10 minutes" : "Trois manches, 15 à 20 minutes"} /></span>}>
+          <h2 className={s.introTitle}><French text={exercise.title} /></h2>
           <p className={s.introLine}>
             <French text={exercise.instructions} />
           </p>
@@ -417,9 +432,9 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
               <li key={item.round} className={`${s.roundCard} motion-enter`} style={{ ["--motion-order" as string]: order }}>
                 <IconMark tint="var(--screen-tint)">{ROUND_ICON[ATELIER_ROUNDS[order].id]}</IconMark>
                 <span className={t.meta}>
-                  {order + 1} · {item.round}
+                  <French text={`${order + 1} · ${item.round}`} />
                 </span>
-                <span className={s.pointName}>{item.name}</span>
+                <span className={s.pointName}><French text={item.name} /></span>
                 <span className={t.meta}>
                   <French text={item.how} />
                 </span>
@@ -442,7 +457,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
           aria-label={label}
           head={
             <>
-              <span className={t.label}>{label}</span>
+              <CardName icon={round === "play" ? game.id : round} name={label} how={round === "play" && position === 0 ? game.how : undefined} />
               <span className={s.actions}>
                 <StepDots done={position} total={exercise[round].steps.length} label={`${position + 1} sur ${exercise[round].steps.length}`} />
                 {nav}
@@ -450,26 +465,21 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
             </>
           }
         >
-          {round === "play" && position === 0 && !progress.answers[moveKey(step.id, 0)] && <p className={t.body}>{game.how}</p>}
-          {round === "play" && game.board === "grow" && position === 0 && exercise.play.start && (
-            <p className={t.body}>
-              Au départ : <French text={exercise.play.start} />
-            </p>
-          )}
-          {round === "play" && game.board === "locks" && exercise.play.start && <p className={t.body}>Votre mission : {exercise.play.start}</p>}
+          {round === "play" && game.board === "grow" && position === 0 && exercise.play.start && <Brief icon={SentenceIcon} label="Au départ" text={exercise.play.start} />}
+          {round === "play" && game.board === "locks" && exercise.play.start && <Brief icon={MissionIcon} label="Votre mission" text={exercise.play.start} />}
           {round === "play" && (game.board === "case" || game.board === "witnesses") && (
-            <details className={s.notes} open={position === 0}>
-              <summary className={t.label}>La situation</summary>
-              <p className={t.body}>
+            <Fold icon={LessonIcon} label="La situation" open={position === 0}>
+              <p>
                 <French text={exercise.instructions} />
               </p>
-            </details>
+            </Fold>
           )}
           <AtelierStepView
             key={step.id}
             step={step}
             progress={progress}
             board={round === "play" ? game.board : "cards"}
+            speaks={round === "play" && game.speaks}
             before={round === "play" ? exercise.play.steps.slice(0, position) : []}
             hero={words && round === "discover" ? exercise.points.find((point) => point.id === step.point)?.label : undefined}
             reveal
@@ -480,7 +490,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
       )}
 
       {screen === "rule" && !words && (
-        <DeckCard key="rule" deal={deal} aria-label="La règle" head={<><span className={t.label}>La règle</span>{nav}</>}>
+        <DeckCard key="rule" deal={deal} aria-label="La règle" head={<><span className={t.label}><French text="La règle" /></span>{nav}</>}>
           <RuleSheet exercise={exercise} />
           {reference && <ReferenceRow reference={reference} />}
           <div className={s.next}>
@@ -497,19 +507,20 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
             <span />
             {nav}
           </div>
-          <h2 className={t.panelTitle}>Vos mots du jour</h2>
+          <h2 className={t.panelTitle}><French text="Vos mots du jour" /></h2>
           <ul className={s.wordCards}>
             {exercise.points.map((point, order) => (
               <li key={point.id} className={`${s.wordCard} motion-enter`} style={{ ["--motion-order" as string]: order }}>
                 <span className={s.wordCardHead}>
-                  <span className={s.wordCardName}>
-                    <span className={s.wordCardWord}>
-                      <French text={point.label} />
-                    </span>
-                    {/* The English sits under the word, small, like a mini word card. */}
-                    {point.english && <span className={s.wordCardEnglish} lang="en">{point.english}</span>}
+                  {/* The word has the card's whole width, and is never cut: see .wordCardWord. */}
+                  <span className={s.wordCardWord} style={{ ["--longest" as string]: longestWord(point.label) }}>
+                    <French text={point.label} />
                   </span>
-                  <PracticeAudioButton text={point.label} label="Écouter" accessibleLabel={`Écouter ${point.label}`} />
+                  {/* The English sits under the word, small, like a mini word card, with its sound. */}
+                  <span className={s.wordCardUnder}>
+                    {point.english && <span className={s.wordCardEnglish} lang="en">{point.english}</span>}
+                    <PracticeAudioButton text={point.label} label="Écouter" accessibleLabel={`Écouter ${point.label}`} />
+                  </span>
                 </span>
                 <span className={s.wordCardRule}>
                   <French text={point.rule} />
@@ -554,7 +565,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
         >
           {["film", "message"].includes(game.board) && (
             <div className={s.card}>
-              <span className={t.label}>{game.board === "film" ? "Votre film, du début à la fin" : "Le message réparé"}</span>
+              <span className={t.label}><French text={game.board === "film" ? "Votre film, du début à la fin" : "Le message réparé"} /></span>
               <p className={s.sentence}>
                 <French text={exercise.play.steps.map((item) => item.result).join(" ")} />
               </p>
@@ -562,19 +573,21 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
           )}
           {game.board === "grow" && (
             <div className={s.card}>
-              <span className={t.label}>De {exercise.play.start}</span>
+              <span className={t.label}><French text={`De ${exercise.play.start}`} /></span>
               <p className={s.sentence}>
                 <French text={exercise.play.steps.at(-1)?.result || ""} />
               </p>
             </div>
           )}
           <p className={s.introLine}>
-            {words ? "Chaque mot revient dans une phrase nouvelle : touchez celui qui manque, il se place dans la phrase." : "Chaque forme revient dans une phrase nouvelle : touchez celle qui convient, elle se place dans la phrase."}
+            <French text={words ? "Chaque mot revient dans une phrase nouvelle : touchez celui qui manque, il se place dans la phrase." : "Chaque forme revient dans une phrase nouvelle : touchez celle qui convient, elle se place dans la phrase."} />
           </p>
         </RoundIntro>
       )}
 
-      {screen === "review" && <Correction exercise={exercise} progress={progress} board={game.board} gameLabel={game.label} onDone={forward} />}
+      {screen === "review" && <Correction exercise={exercise} progress={progress} board={game.board} gameLabel={game.label} left={missed - fixed} onAgain={missed > fixed ? forward : undefined} onDone={() => go("production")} />}
+
+      {screen === "again" && <AgainRound attemptId={attempt.id} exercise={exercise} progress={progress} game={game} nav={nav} deal={deal} onProgress={setProgress} onDone={() => go("production")} />}
 
       {screen === "production" && <Production attemptId={attempt.id} exercise={exercise} progress={progress} nav={nav} deal={deal} locked={finished} onBilan={() => setLooking(false)} onProgress={setProgress} onFinished={onFinished} />}
     </Surface>
@@ -582,7 +595,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
 }
 
 /** « Revoir le paquet »: the score, a dot for every turn, then each card marked where it stood. */
-function Correction({ exercise, progress, board, gameLabel, onDone }: { exercise: PublicAtelier; progress: AtelierProgress; board: GameBoard; gameLabel: string; onDone: () => void }) {
+function Correction({ exercise, progress, board, gameLabel, left, onAgain, onDone }: { exercise: PublicAtelier; progress: AtelierProgress; board: GameBoard; gameLabel: string; left: number; onAgain?: () => void; onDone: () => void }) {
   const all = ATELIER_ROUNDS.flatMap((item) => exercise[item.id].steps.map((step, index) => ({ round: item, step, index })));
   const right = (id: string, moves: number) => Array.from({ length: moves }, (_, index) => progress.answers[moveKey(id, index)]).every((answer) => answer?.right);
   const wrong = all.filter((item) => !right(item.step.id, item.step.moves.length));
@@ -607,18 +620,18 @@ function Correction({ exercise, progress, board, gameLabel, onDone }: { exercise
   return (
     <div className={`${s.screen} motion-enter`}>
       {/* No screen arrows here: the bar above and « Passer à l’écriture » move on, the card's own arrows browse it. */}
-      <h2 className={t.panelTitle}>Revoir le paquet</h2>
+      <h2 className={t.panelTitle}><French text="Revoir le paquet" /></h2>
       <div className={s.correction}>
         <div className={s.score}>
           <p className={s.scoreLine}>
             <b>{good}</b> sur {scored.length}
           </p>
-          <p className={t.body}>{wrong.length ? `${wrong.length === 1 ? "Une réponse est" : `${wrong.length} réponses sont`} à revoir. Les points faibles reviendront dans La Revanche, avec de nouvelles phrases.` : "Tout est juste. Ces points reviendront plus tard, pour vérifier qu’ils tiennent."}</p>
-          <span className={t.meta}>Le tour de découverte ne compte pas dans le score.</span>
+          <p className={t.body}><French text={wrong.length ? `${wrong.length === 1 ? "Une réponse est" : `${wrong.length} réponses sont`} à revoir. Les points faibles reviendront dans La Revanche, avec de nouvelles phrases.` : "Tout est juste. Ces points reviendront plus tard, pour vérifier qu’ils tiennent."} /></p>
+          <span className={t.meta}><French text="Le tour de découverte ne compte pas dans le score." /></span>
           <div className={s.map}>
             {ATELIER_ROUNDS.map((round) => (
               <div key={round.id} className={s.mapRound}>
-                <span className={t.meta}>{round.id === "play" ? gameLabel : round.label}</span>
+                <span className={t.meta}><French text={round.id === "play" ? gameLabel : round.label} /></span>
                 <span className={s.mapDots}>
                   {exercise[round.id].steps.map((step, index) => {
                     const ok = right(step.id, step.moves.length);
@@ -652,7 +665,7 @@ function Correction({ exercise, progress, board, gameLabel, onDone }: { exercise
             wide
             head={
               <>
-                <span className={t.label}>{item.round.id === "play" ? `${gameLabel} · question ${item.index + 1}` : `${item.round.label} · question ${item.index + 1}`}</span>
+                <span className={t.label}><French text={`${item.round.id === "play" ? gameLabel : item.round.label} · question ${item.index + 1}`} /></span>
                 <span className={s.actions}>
                   <span className={t.meta}>
                     {onlyWrong && wrong.length ? "Erreur" : "Carte"} {position + 1} sur {list.length}
@@ -684,8 +697,13 @@ function Correction({ exercise, progress, board, gameLabel, onDone }: { exercise
         </div>
       </div>
       <div className={s.next}>
-        <ControlButton variant="primary" size="comfortable" icon={<ContinueIcon size={iconSize.md} aria-hidden="true" />} onClick={onDone}>
-          Passer à l’écriture
+        {onAgain && (
+          <ControlButton variant="quiet" size="comfortable" icon={<EditIcon size={iconSize.md} aria-hidden="true" />} onClick={onDone}>
+            Passer à l’écriture
+          </ControlButton>
+        )}
+        <ControlButton variant="primary" size="comfortable" icon={onAgain ? <RestartIcon size={iconSize.md} aria-hidden="true" /> : <ContinueIcon size={iconSize.md} aria-hidden="true" />} onClick={onAgain ?? onDone}>
+          {onAgain ? (left === 1 ? "Reprendre mon erreur" : `Reprendre mes ${left} erreurs`) : "Passer à l’écriture"}
         </ControlButton>
       </div>
     </div>
@@ -696,11 +714,17 @@ function Correction({ exercise, progress, board, gameLabel, onDone }: { exercise
 /** The learner's own sentences, on the app's writing page: accent keys, suggestions, length. */
 function Production({ attemptId, exercise, progress, nav, deal, locked = false, onBilan, onProgress, onFinished }: { attemptId: string; exercise: PublicAtelier; progress: AtelierProgress; nav: ReactNode; deal?: "forward" | "back"; locked?: boolean; onBilan?: () => void; onProgress: (next: AtelierProgress) => void; onFinished: (attempt: Attempt) => void }) {
   const { prompt, checklist } = exercise.use.production;
-  const [text, setText] = useState(progress.production);
+  const [text, setText, forget] = useSavedText(`atelier:${attemptId}`, progress.production);
+  const [keeping, setKeeping] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [model, setModel] = useState(exercise.use.production.model);
-  const [showExample, setShowExample] = useState(false);
   const [busy, setBusy] = useState<"" | "review" | "model" | "finish">("");
   const [error, setError] = useState("");
+  // On its own, so the learner can go on writing while another example is on its way.
+  const [rewriting, setRewriting] = useState(false);
+  const [exampleError, setExampleError] = useState("");
+  const review = progress.review;
+  const reviewed = progress.reviewed ?? progress.production;
+  const [tab, setTab] = useState<HelpTab>(review ? "correction" : "check");
   const saved = useRef(progress.production);
   const run = async (what: typeof busy, work: () => Promise<void>) => {
     if (busy) return;
@@ -714,14 +738,49 @@ function Production({ attemptId, exercise, progress, nav, deal, locked = false, 
       setBusy("");
     }
   };
-  const save = async () => {
-    if (text === saved.current) return model;
-    const result = await post<{ model: string }>(endpoint, { action: "production", attemptId, text });
-    saved.current = text;
-    onProgress({ ...progress, production: text, review: undefined });
-    return result.model;
+  // One save at a time, so one typed while another is on its way never meets a changed attempt.
+  const line = useRef<Promise<unknown>>(Promise.resolve());
+  const save = () => {
+    const job = line.current
+      .catch(() => {})
+      .then(async () => {
+        if (text === saved.current) return;
+        await post<{ model: string }>(endpoint, { action: "production", attemptId, text });
+        saved.current = text;
+        forget(text);
+        // The correction stays under the page while its text is rewritten.
+        onProgress({ ...progress, production: text, ...(review ? { reviewed } : {}) });
+      });
+    line.current = job;
+    return job;
   };
-  const review = progress.review && text === saved.current ? progress.review : undefined;
+  // Saved as it is typed (the user, 21 Dec 2026): on this device at once, with the activity a moment later.
+  useEffect(() => {
+    if (locked || busy || text === saved.current) return;
+    setKeeping("saving");
+    const timer = window.setTimeout(() => {
+      save().then(
+        () => setKeeping("saved"),
+        () => setKeeping("failed"),
+      );
+    }, 900);
+    return () => window.clearTimeout(timer);
+    // `save` is new at each render: only a new text, or the end of another action, starts the wait.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, busy, locked]);
+  const another = async () => {
+    if (rewriting) return;
+    setRewriting(true);
+    setExampleError("");
+    try {
+      const provider = await readyAIProvider();
+      setModel((await post<{ model: string }>(endpoint, { action: "production", attemptId, text: "", example: true, provider })).model);
+    } catch (cause) {
+      setExampleError((cause as Error).message);
+    } finally {
+      setRewriting(false);
+    }
+  };
   const words = exercise.skill === "vocabulary";
   // The words of the day, ticked as they appear in the text.
   const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -740,7 +799,7 @@ function Production({ attemptId, exercise, progress, nav, deal, locked = false, 
             <IconMark tint="var(--screen-tint)" size="small">
               <EditIcon size={iconSize.sm} />
             </IconMark>
-            <h2 className={s.writeTitle}>À vous d’écrire</h2>
+            <h2 className={s.writeTitle}><French text="À vous d’écrire" /></h2>
           </span>
           {nav}
         </>
@@ -754,7 +813,7 @@ function Production({ attemptId, exercise, progress, nav, deal, locked = false, 
           {exercise.points.map((point) => (
             <li key={point.id} data-used={used(point.label) || undefined}>
               {used(point.label) && <CorrectIcon size={iconSize.sm} aria-label="Employé" />}
-              {point.label}
+              <French text={point.label} />
             </li>
           ))}
         </ul>
@@ -765,50 +824,53 @@ function Production({ attemptId, exercise, progress, nav, deal, locked = false, 
         disabled={busy === "review" || locked}
         label="Vos phrases"
         placeholder="Écrivez deux à quatre phrases…"
+        status={keeping === "saving" ? "Enregistrement…" : keeping === "failed" ? "Non enregistré, gardé ici" : text.trim() ? "Enregistré" : undefined}
         suggestedWords={50}
         compact
         connectors={false}
         maxLength={2000}
         suggestionsKey={`atelier:${attemptId}`}
         suggestionContext={{ title: exercise.title, instructions: prompt, focusItems: exercise.points.map((point) => point.label) }}
-        status={text === saved.current && text.trim() ? "Enregistré" : undefined}
+      />
+      <WritingHelp
+        tab={tab}
+        onTab={(next) => {
+          setTab(next);
+          // The first look: the example the workshop came with, no AI.
+          if (next === "example" && !model && busy !== "model")
+            void run("model", async () => setModel((await post<{ model: string }>(endpoint, { action: "production", attemptId, text: "", example: true })).model));
+        }}
+        checklist={checklist}
+        text={text}
+        review={review}
+        reviewed={reviewed}
+        reviewing={busy === "review"}
+        canReview={!locked}
+        example={{ model, words: exercise.points.map((point) => point.label), prompt, loading: busy === "model", rewriting, error: exampleError, onAnother: locked ? undefined : () => void another() }}
       />
       <div className={s.actions}>
         {!locked && (
         <ControlButton
           size="row"
           icon={busy === "review" ? <Spinner /> : <AiIcon size={iconSize.md} aria-hidden="true" />}
-          disabled={!!busy || text.trim().length < 10}
+          disabled={!!busy || text.trim().length < 10 || (!!review && sameText(text, reviewed))}
           onClick={() =>
             void run("review", async () => {
+              setTab("correction");
               const { provider } = await readyAIProvider();
+              await line.current.catch(() => {});
               const result = await post<{ review: ProductionReview; model: string }>(endpoint, { action: "production", attemptId, text, provider });
               saved.current = text;
+              forget(text);
+              setKeeping("saved");
               setModel(result.model);
-              onProgress({ ...progress, production: text, review: result.review });
+              onProgress({ ...progress, production: text, review: result.review, reviewed: text });
             })
           }
         >
-          {busy === "review" ? "Correction en cours…" : "Corriger mes phrases"}
+          {busy === "review" ? "Correction en cours…" : review ? "Corriger à nouveau" : "Corriger mes phrases"}
         </ControlButton>
         )}
-        <ControlButton
-          variant="quiet"
-          size="row"
-          icon={showExample ? <ConcealIcon size={iconSize.md} aria-hidden="true" /> : <ModelAnswerIcon size={iconSize.md} aria-hidden="true" />}
-          aria-expanded={showExample}
-          disabled={busy === "model"}
-          onClick={() =>
-            showExample
-              ? setShowExample(false)
-              : void run("model", async () => {
-                  if (!model) setModel((await post<{ model: string }>(endpoint, { action: "production", attemptId, text: "", example: true })).model);
-                  setShowExample(true);
-                })
-          }
-        >
-          {showExample ? "Masquer l’exemple" : "Voir un exemple"}
-        </ControlButton>
         <span className={s.writeFinish}>
         <ControlButton
           variant="primary"
@@ -826,100 +888,12 @@ function Production({ attemptId, exercise, progress, nav, deal, locked = false, 
         </ControlButton>
         </span>
       </div>
-      <details className={s.notes}>
-        <summary className={t.label}>Avant de corriger, vérifiez</summary>
-        <ul className={s.checklist}>
-          {checklist.map((item) => (
-            <li key={item}>
-              <French text={item} />
-            </li>
-          ))}
-        </ul>
-      </details>
-      {review && <Review review={review} />}
-      {showExample && model && <Example model={model} words={exercise.points.map((point) => point.label)} checklist={checklist} prompt={prompt} onHide={() => setShowExample(false)} />}
       {error && (
         <p className={s.error} role="alert">
           {error}
         </p>
       )}
     </DeckCard>
-  );
-}
-
-/**
- * The writing task's example, in full (the user, 11 Dec 2026): one sentence a line with the words of
- * the day tinted, then why it works, and a way to fold it away again.
- */
-function Example({ model, words, checklist, prompt, onHide }: { model: string; words: string[]; checklist: string[]; prompt: string; onHide: () => void }) {
-  const sentences = model.match(/[^.!?…]+[.!?…]+["»”]?\s*|[^.!?…]+$/gu)?.map((line) => line.trim()).filter(Boolean) ?? [model];
-  const used = words.filter((word) => findWordIn(model, word));
-  return (
-    <section className={`${s.example} motion-unfold`} aria-label="Un exemple possible">
-      <div className={s.exampleHead}>
-        <span className={t.label}>Un exemple possible</span>
-        <ControlButton variant="icon" tooltip="Masquer l’exemple" onClick={onHide}>
-          <ConcealIcon size={iconSize.md} />
-        </ControlButton>
-      </div>
-      <ol className={s.exampleLines}>
-        {sentences.map((line, index) => (
-          <li key={index}>
-            <WordsInText text={line} words={words} />
-          </li>
-        ))}
-      </ol>
-      <div className={s.exampleWhy}>
-        <span className={t.label}>Pourquoi il marche</span>
-        <ul className={s.exampleReasons}>
-          <li>
-            <CorrectIcon size={iconSize.sm} aria-hidden="true" />
-            <span>
-              Il répond à la consigne en {sentences.length} phrase{sentences.length > 1 ? "s" : ""} : <French text={prompt.replace(/\s*Écrivez.*$/u, "").trim() || prompt} />
-            </span>
-          </li>
-          {used.length > 0 && (
-            <li>
-              <CorrectIcon size={iconSize.sm} aria-hidden="true" />
-              <span>
-                Il emploie {used.length} mot{used.length > 1 ? "s" : ""} du jour, en couleur : {used.join(", ")}.
-              </span>
-            </li>
-          )}
-          {checklist.map((item) => (
-            <li key={item}>
-              <CorrectIcon size={iconSize.sm} aria-hidden="true" />
-              <span>
-                <French text={item.replace(/^Avez-vous\s+/u, "Il a ").replace(/\s*\?$/u, ".")} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-function Review({ review }: { review: ProductionReview }) {
-  return (
-    <div className={s.feedback} data-right={review.verdict === "good"} data-almost={review.verdict === "almost" || undefined} role="status">
-      <span className={s.verdict}>
-        {review.verdict === "good" ? <CorrectIcon size={iconSize.md} aria-hidden="true" /> : <HintIcon size={iconSize.md} aria-hidden="true" />}
-        {VERDICT[review.verdict]}
-      </span>
-      <p className={t.body}>
-        <French text={review.corrected} />
-      </p>
-      {review.notes.length > 0 && (
-        <ul className={s.checklist}>
-          {review.notes.map((note) => (
-            <li key={note}>
-              <French text={note} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 
@@ -948,7 +922,7 @@ function Bilan({ attempt, onNew, onReview }: { attempt: Attempt; onNew?: () => v
         wide
         head={
           <>
-            <span className={t.label}>Votre bilan · {exercise.title}</span>
+            <span className={t.label}><French text={`Votre bilan · ${exercise.title}`} /></span>
             <ControlButton variant="icon" size="row" tooltip="Revoir le paquet" onClick={() => onReview("review")}>
               <BackIcon size={iconSize.md} />
             </ControlButton>
@@ -960,17 +934,19 @@ function Bilan({ attempt, onNew, onReview }: { attempt: Attempt; onNew?: () => v
             <h2 className={s.scoreLine} tabIndex={-1} ref={heading}>
               <b>{right}</b> sur {total}
             </h2>
-            <span className={t.meta}>sans aide, dans {gameById(exercise.game)?.label} et à l’écrit</span>
+            <span className={t.meta}><French text={`sans aide, dans ${gameById(exercise.game)?.label ?? "le jeu"} et à l’écrit`} /></span>
           </div>
           <div className={s.bilanText}>
             <p className={s.introLine}>
-              {weak
+              <French
+                text={weak
                 ? `${weak === 1 ? "Un point est à retravailler" : `${weak} points sont à retravailler`}. ${weak === 1 ? "Il vous attend" : "Ils vous attendent"} dans La Revanche à partir de demain, avec de nouvelles phrases.`
                 : "Tout est acquis pour aujourd’hui. Ces points reviendront plus tard, pour vérifier qu’ils tiennent."}
+              />
             </p>
             {spare >= 10 && (
               <p className={t.meta}>
-                Votre programme réservait {formatMinutes(attempt.activity.minutes)} : {weak ? "un autre jeu sur les points manqués" : "La Revanche"} peut occuper le temps qui reste.
+                <French text={`Votre programme réservait ${formatMinutes(attempt.activity.minutes)} : ${weak ? "un autre jeu sur les points manqués" : "La Revanche"} peut occuper le temps qui reste.`} />
               </p>
             )}
             <div className={s.actions}>
@@ -992,7 +968,7 @@ function Bilan({ attempt, onNew, onReview }: { attempt: Attempt; onNew?: () => v
 
       {results.some((item) => item.weak || item.missed.length > 0) && (
         <section className={s.bilanPart} aria-label="À retravailler">
-          <h3 className={t.panelTitle}>À retravailler</h3>
+          <h3 className={t.panelTitle}><French text="À retravailler" /></h3>
           <ul className={s.bilanRows}>
             {results
               .filter((item) => item.weak || item.missed.length > 0)
@@ -1045,7 +1021,7 @@ function Bilan({ attempt, onNew, onReview }: { attempt: Attempt; onNew?: () => v
 
       {results.some((item) => !item.weak && item.missed.length === 0) && (
         <section className={s.bilanPart} aria-label="Acquis">
-          <h3 className={t.panelTitle}>Acquis</h3>
+          <h3 className={t.panelTitle}><French text="Acquis" /></h3>
           <ul className={s.bilanKnown}>
             {results
               .filter((item) => !item.weak && item.missed.length === 0)
@@ -1066,17 +1042,19 @@ function Bilan({ attempt, onNew, onReview }: { attempt: Attempt; onNew?: () => v
 
       {progress.production.trim() && (
         <section className={s.bilanPart} aria-label="Vos phrases">
-          <h3 className={t.panelTitle}>Vos phrases</h3>
+          <h3 className={t.panelTitle}><French text="Vos phrases" /></h3>
           <div className={s.bilanWriting}>
             <div className={s.bilanPaper}>
-              <span className={t.label}>Votre version</span>
-              <p className={s.writeTask}>{progress.production}</p>
+              <span className={t.label}><French text="Votre version" /></span>
+              <p className={s.writeTask}>
+                <French text={progress.production} />
+              </p>
             </div>
             {review ? (
               <div className={s.bilanPaper}>
                 <span className={s.verdict} data-right={review.verdict === "good"}>
                   {review.verdict === "good" ? <CorrectIcon size={iconSize.md} aria-hidden="true" /> : <HintIcon size={iconSize.md} aria-hidden="true" />}
-                  {VERDICT[review.verdict]} · version corrigée
+                  {VERDICT[review.verdict]} · {progress.reviewed !== undefined && !sameText(progress.reviewed, progress.production) ? "correction d’avant vos changements" : "version corrigée"}
                 </span>
                 <p className={s.writeTask}>
                   <French text={review.corrected} />
@@ -1084,7 +1062,7 @@ function Bilan({ attempt, onNew, onReview }: { attempt: Attempt; onNew?: () => v
               </div>
             ) : (
               <div className={s.bilanPaper}>
-                <span className={t.label}>Un exemple possible</span>
+                <span className={t.label}><French text="Un exemple possible" /></span>
                 <p className={s.writeTask}>
                   <WordsInText text={exercise.use.production.model} words={exercise.points.map((point) => point.label)} />
                 </p>

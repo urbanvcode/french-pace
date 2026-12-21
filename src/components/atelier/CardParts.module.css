@@ -1,0 +1,172 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The parts of a workshop question card (21 Dec 2026): its top, its goal, who speaks. Tokens only;
+ * the tint is the screen's. */
+.name {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.nameText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.nameTitle {
+  font-size: var(--type-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.brief,
+.fold {
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--screen-tint) 7%, var(--surface-card));
+}
+.brief {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.briefText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--type-base);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.foldHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-row-h);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-lg);
+  cursor: pointer;
+  list-style: none;
+}
+.foldHead::-webkit-details-marker {
+  display: none;
+}
+.foldHead:hover {
+  background: color-mix(in srgb, var(--screen-tint) 5%, transparent);
+}
+.foldHead:focus-visible {
+  outline: 2px solid var(--ink-muted);
+  outline-offset: -3px;
+}
+.count {
+  min-width: var(--space-5);
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--screen-tint) 12%, transparent);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--ink);
+}
+.chevron {
+  margin-left: auto;
+  color: var(--ink-muted);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.fold[open] .chevron {
+  transform: rotate(180deg);
+}
+.foldBody {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--space-4);
+  font-size: var(--type-base);
+  line-height: 1.55;
+  color: var(--ink);
+}
+.foldBody > p {
+  margin: 0;
+}
+.exchange {
+  display: grid;
+  gap: var(--space-3);
+}
+.face,
+.face svg {
+  width: var(--space-7);
+  height: var(--space-7);
+}
+.face {
+  display: block;
+  flex: none;
+  color: var(--ink-muted);
+}
+.line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+.said,
+.reply {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.said {
+  justify-items: start;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-1);
+}
+.bubble {
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--r-xl);
+  border-bottom-left-radius: var(--r-xs);
+  background: var(--surface-soft);
+  font-size: var(--type-xl);
+  line-height: 1.55;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+.reply {
+  justify-self: end;
+  justify-items: end;
+  max-width: 85%;
+}
+.reply .bubble {
+  border-radius: var(--r-xl);
+  border-bottom-right-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--screen-tint) 12%, var(--surface-card));
+  font-size: var(--type-base);
+}
+/* What was said before the question: smaller, so the line to answer leads. */
+[data-quiet] .bubble {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--type-base);
+}
+.line[data-quiet] .face,
+.line[data-quiet] .face svg {
+  width: var(--space-6);
+  height: var(--space-6);
+}
+@media (max-width: 560px) {
+  .face,
+  .face svg {
+    width: var(--space-6);
+    height: var(--space-6);
+  }
+  .bubble {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--type-lg);
+  }
+}

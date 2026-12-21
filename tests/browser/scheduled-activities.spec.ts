@@ -1422,6 +1422,8 @@ test("activity word-series review is compact, keeps required words and opens the
     return route.fulfill({ json: { task: { ...task, activity: vocabulary }, resources: { candidates: [], selected: null }, history: [{ id: "attempt-1", title: exercise.title, status: "in_progress", format: "interactive", createdAt: "2026-10-13T06:00:00Z", helpUsed: true }], attempt: { ...attempt(), activity: vocabulary, helpUsed: true } } });
   });
   await page.route("**/api/vocabulary/daily**", async (route) => {
+    // Its window over the activity reads the series just made.
+    if (route.request().method() === "GET") return route.fulfill({ json: { id: "activity-series-saved", heading: "Culture et loisirs", number: 1, createdAt: "2026-10-13T06:00:00Z", words: [] } });
     const body = route.request().postDataJSON();
     if (body.previewOnly) return route.fulfill({ json: { words, ready: true, total: 8, completed: 8 } });
     saved = body;
@@ -1478,6 +1480,9 @@ test("activity word-series review is compact, keeps required words and opens the
   expect(saved.words.words.map((word: any) => word.french)).toEqual(words.filter((word) => word.french !== "séance").map((word) => word.french));
   expect(saved.requiredWords).toEqual(vocabulary.focusItems);
   await expect(dialog).toHaveCount(0);
+  // It opens right there, over the activity.
+  await expect(page.getByRole("dialog", { name: "Culture et loisirs", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/flashcards\?tab=activities/);
 });
 
 
@@ -1818,8 +1823,10 @@ for (const theme of ["light", "dark"])
     );
     await page.goto("/flashcards?tab=activities&schedule=browser-schedule&activity=browser-mission");
     const brief = page.getByRole("button", { name: "Consigne et objectifs" });
-    if ((await brief.count()) && (await brief.getAttribute("aria-expanded")) !== "true") await brief.click();
     const help = page.locator("summary", { hasText: "Pistes pour vous aider" });
+    // The activity has to be there before asking whether its brief is folded.
+    await help.waitFor({ state: "attached" });
+    if ((await brief.count()) && (await brief.getAttribute("aria-expanded")) !== "true") await brief.click();
     await help.click();
     const rows = help.locator("xpath=..").locator("li");
     await expect(rows).toHaveCount(2);

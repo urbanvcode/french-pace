@@ -124,7 +124,7 @@ test("catch-up filters past work and saves completion to its original day", asyn
 });
 function detailedResponse(prompt: string) {
   const activities = JSON.parse(
-    prompt.split("Slots: ")[1].split("\nReturn ONLY JSON:")[0],
+    prompt.split("Slots: ")[1].split("\n")[0],
   );
   return {
     activities: activities.map((a: any) => ({
@@ -660,7 +660,7 @@ test("recalculating prefills the wizard, compares before and after, and archives
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   await expect(page.locator("[data-part=rhythm]")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Séance de rattrapage" })).toBeChecked();
-  await expect(page.getByRole("switch", { name: "Décaler au lieu d’empiler" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Reporter à la fin au lieu d’empiler" })).toBeChecked();
   await page.getByRole("button", { name: "Continuer", exact: true }).click();
   const compare = page.locator("[data-part=plan-compare]");
   await expect(compare).toContainText("Avant");
@@ -716,6 +716,61 @@ test("a programme being prepared can be stopped and picks up again after a reloa
   await expect(page.getByRole("progressbar", { name: "Progression de la préparation" })).toHaveAttribute("value", "7");
   await page.evaluate(() => localStorage.removeItem("frenchprep:programme-draft"));
   await page.unroute("**/api/schedule/generate");
+});
+
+test("an unfinished preparation is offered on the Planifier with its own answers, without the browser's memory", async ({ page }) => {
+  const source = await db.studySchedule.findUniqueOrThrow({ where: { id: fixtureId } });
+  const yesterday = addDays(today, -1);
+  // Made yesterday, with answers that differ from the programme's own.
+  const answers = {
+    track: "exam", examType: "tcf", currentLevel: "B1", targetLevel: "B2", priorityFocus: "writing",
+    selectedWeekdays: [1, 3, 5], planMode: "pace", hoursPerDay: 1.5, startDate: yesterday, endDate: addDays(today, 49),
+    creditValidated: false, catchUp: false, slideMissed: true, fromScheduleId: fixtureId,
+    recalculatedFrom: { id: fixtureId, title: source.title },
+  };
+  const draft = await db.practiceSession.create({
+    data: {
+      kind: "schedule_plan_draft",
+      questionsJson: "[]",
+      metaJson: JSON.stringify({ version: 4, config: { ...answers, totalDays: 51 }, profile: answers, cursor: 12, preservedDates: [] }),
+      createdAt: new Date(source.createdAt.getTime() + 1000),
+    },
+  });
+  try {
+    const sent: { draftId?: string }[] = [];
+    await page.route("**/api/schedule/generate", (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status: 400, json: { error: "Le lot n’a pas pu être validé." } });
+    });
+    await page.goto("/schedule");
+    await page.evaluate(() => localStorage.removeItem("frenchprep:programme-draft"));
+    await page.reload();
+    const offer = page.locator("[data-part=unfinished]");
+    await expect(offer).toContainText("12 jours sur 51");
+    await page.screenshot({ path: "test-results/planner-unfinished.png" });
+    await offer.getByRole("button", { name: "Reprendre la préparation", exact: true }).click();
+    await expect(page.getByRole("progressbar", { name: "Progression de la préparation" })).toHaveAttribute("value", "12");
+    await page.screenshot({ path: "test-results/planner-unfinished-open.png", fullPage: true });
+    await page.getByRole("button", { name: "Reprendre la préparation", exact: true }).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ draftId: draft.id, hoursPerDay: 1.5, selectedWeekdays: [1, 3, 5], priorityFocus: "writing", creditValidated: false, catchUp: false });
+    // Leaving the wizard brings the offer back; hiding it lasts.
+    await page.getByRole("button", { name: "Retour à mon programme", exact: true }).click();
+    await offer.getByRole("button", { name: "Masquer la préparation non terminée" }).click();
+    await expect(offer).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Recalculer mon parcours", exact: true })).toBeVisible();
+    await expect(offer).toHaveCount(0);
+    // Nothing prepared lies ahead any more: not offered.
+    await page.evaluate(() => localStorage.removeItem("frenchprep:programme-draft-hidden"));
+    const old = { ...answers, startDate: addDays(today, -12) };
+    await db.practiceSession.update({ where: { id: draft.id }, data: { metaJson: JSON.stringify({ version: 4, config: { ...old, totalDays: 51 }, profile: old, cursor: 12, preservedDates: [] }) } });
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Recalculer mon parcours", exact: true })).toBeVisible();
+    await expect(offer).toHaveCount(0);
+  } finally {
+    await db.practiceSession.delete({ where: { id: draft.id } });
+  }
 });
 
 test("Français libre logs minutes that secure the day's streak", async ({ page }) => {

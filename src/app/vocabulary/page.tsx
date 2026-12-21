@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-import { tileWordDetails } from "@/lib/vocabulary-tile";
+import { seriesHeading, tileWord, tileWordDetails } from "@/lib/vocabulary-tile";
 import { savedWordTags, themesOfTags } from "@/lib/server/saved-word-themes";
 import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
@@ -527,47 +527,18 @@ export default async function Vocabulary({
   const selectedSeriesView =
     activeMode === "daily" && set ? (
       <SeriesDialog
-        title={series.find((item) => item.id === set.id)?.title || set.theme}
-        description={`Créée le ${set.createdAt.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })} · niveaux attribués mot par mot. Ouvrez une fiche pour la consulter.`}
-        number={selectedSeriesNumber || 1}
-        count={words.length}
-        seriesId={set.id}
+        series={{
+          id: set.id,
+          heading: seriesHeading(
+            series.find((item) => item.id === set.id)?.title || set.theme,
+            words.map((word) => word.french),
+          ),
+          number: selectedSeriesNumber || 1,
+          createdAt: set.createdAt.toISOString(),
+          words: words.map(tileWord),
+        }}
         closeHref={seriesReturn}
-      >
-        <div className="word-grid dictionary-collection-grid">
-          {words.map((w) => {
-            let details = null;
-            try {
-              const parsed = wordDetailsSchema.safeParse(
-                JSON.parse(w.detailsJson || "null"),
-              );
-              if (parsed.success) details = parsed.data;
-            } catch {}
-            return (
-              <WordCard
-                key={w.id}
-                word={{
-                  id: w.id,
-                  french: w.french,
-                  english: w.english,
-                  definitionFrench: w.definitionFrench,
-                  grammarFrench: w.grammarFrench,
-                  cefrLevel: w.cefrLevel,
-                  partOfSpeech: w.partOfSpeech,
-                  notes: w.notes,
-                  contextSentence: w.contextSentence,
-                  repetitions: w.repetitions,
-                  learned: !!w.learnedAt || w.status === "mastered",
-                  status: w.status,
-                  difficulty: w.difficulty,
-                  favorite: w.favorite,
-                  ...tileWordDetails(details, w.partOfSpeech),
-                }}
-              />
-            );
-          })}
-        </div>
-      </SeriesDialog>
+      />
     ) : null;
   return (
     <div className={v.page} data-page="vocabulary" data-skill="vocabulary">

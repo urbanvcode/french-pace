@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { playSound } from "@/lib/sound-effects";
 import { useMemo, useState, type CSSProperties } from "react";
 import AnswerRow from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
@@ -126,10 +127,14 @@ export function MatchPart({ part }: { part: Extract<TutorPart, { kind: "match" }
                 onClick={() => {
                   if (isMatched || chosen === null) return;
                   if (chosen === index) {
+                    playSound("right");
                     setMatched((now) => [...now, index]);
                     setChosen(null);
                     setMiss(null);
-                  } else setMiss({ index, turn: (miss?.turn ?? 0) + 1 });
+                  } else {
+                    playSound("wrong");
+                    setMiss({ index, turn: (miss?.turn ?? 0) + 1 });
+                  }
                 }}
               >
                 {part.pairs[index][1]}
@@ -167,6 +172,7 @@ export function SpotPart({ part }: { part: Extract<TutorPart, { kind: "spot" }> 
               aria-disabled={found || undefined}
               onClick={() => {
                 if (found) return;
+                playSound(isWrong ? "right" : "wrong");
                 if (isWrong) setFound(true);
                 else setMiss({ index, turn: (miss?.turn ?? 0) + 1 });
               }}
@@ -188,7 +194,11 @@ export function SpotPart({ part }: { part: Extract<TutorPart, { kind: "spot" }> 
               settle={picked !== null && index === picked && right}
               checked={index === picked}
               aria-disabled={picked !== null || undefined}
-              onClick={() => picked === null && setPicked(index)}
+              onClick={() => {
+                if (picked !== null) return;
+                playSound(index === part.answer ? "right" : "wrong");
+                setPicked(index);
+              }}
             >
               {option}
             </AnswerRow>

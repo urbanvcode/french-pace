@@ -840,7 +840,7 @@ test("Stop on the queue row stops the job; retry goes on from what was finished"
   const asked = request(schedule.id, planned.reading);
   const running = runAIJob("Activité de pratique", () => generateActivityAttempt(asked));
   await waitFor("questions call", () => fakes.reading.calls.some((call) => call.kind === "questions"));
-  const row = (await listAIQueueJobs()).find((job) => job.label === "Activité de pratique" && job.status === "processing")!;
+  const row = (await listAIQueueJobs()).find((job) => job.label === planned.reading.title && job.status === "processing")!;
   await changeAIQueue("stop", row.id);
   await assert.rejects(running, /arrêtée/u);
   const attempt = await attemptOf(asked.requestId);
@@ -857,7 +857,7 @@ test("Stop on the queue row stops the job; retry goes on from what was finished"
   assert.equal((await jobsOf(attempt.id)).length, 1, "the same job");
 });
 
-test("the queue row names the step the activity's job is on, under the name it started with", async () => {
+test("the queue row takes the activity's name and page, and names the step its job is on", async () => {
   flagsOn();
   const fakes = installFakes();
   const { schedule, planned } = await plan("steps");
@@ -868,8 +868,9 @@ test("the queue row names the step the activity's job is on, under the name it s
   };
   const asked = request(schedule.id, planned.reading);
   const running = runAIJob("Activité en étapes", () => generateActivityAttempt(asked));
-  const row = async () => (await listAIQueueJobs()).find((job) => job.label === "Activité en étapes");
+  const row = async () => (await listAIQueueJobs()).find((job) => job.label === planned.reading.title && job.href?.includes(schedule.id));
   await waitFor("its first step", async () => (await row())?.steps?.some((step) => step.state === "running"));
+  assert.deepEqual((await row())!.activity, { skill: "reading", work: "making" });
   assert.deepEqual((await row())!.steps, [
     { label: "Rédaction", state: "running" },
     { label: "Vérification", state: "todo" },
@@ -892,7 +893,7 @@ test("pause on the queue row holds the job with no further call, and resume fini
   const asked = request(schedule.id, planned.reading);
   const running = runAIJob("Activité en pause", () => generateActivityAttempt(asked));
   await waitFor("document call", () => fakes.reading.calls.length === 1);
-  const row = (await listAIQueueJobs()).find((job) => job.label === "Activité en pause")!;
+  const row = (await listAIQueueJobs()).find((job) => job.label === planned.reading.title && job.href?.includes(schedule.id))!;
   await changeAIQueue("pause", row.id);
   const attemptRow = await attemptOf(asked.requestId);
   await waitFor("job pausing", async () => ["pausing", "paused"].includes((await jobsOf(attemptRow.id))[0].status));
@@ -1079,7 +1080,7 @@ test("prepare-ahead: each activity is one background job with a saved outcome an
     assert.equal(row.status, row.activityId === planned.listening.id ? "failed" : "in_progress");
   }
   const queue = await listAIQueueJobs();
-  assert.ok(queue.some((job) => job.label === `Préparation : ${planned.reading.title}`), "the job bar shows it");
+  assert.ok(queue.some((job) => job.label === planned.reading.title), "the job bar shows it");
 });
 
 test("« Stop all » stops running jobs and the next activities, including a job nobody follows", async () => {

@@ -48,6 +48,10 @@ Competences: listening blue, speaking purple, reading teal, writing orange, gram
 | A row or tile that's a button | `SurfaceButton` | `src/components/ui/` |
 | Choices and tabs | `Tabs` (hugs its options; `fill` shares the width), `Chip`, `ChoiceCards` | `src/components/ui/` |
 | Popups | `Dialog`, `ConfirmDialog`, `Popover`, `Tooltip` | `src/components/ui/` |
+| A series or lesson over the page | `Dialog` with `size="full"` and `headRow`: icon, title and round tools on one line, content below | `src/components/ui/Dialog.tsx` |
+| What a job or notice is about | `SubjectMark`: the competence's icon with its state | `src/components/ui/SubjectMark.tsx` |
+| A workshop question card | `CardName`, `Brief`, `Fold`, and `Line`, `Reply`, `Thread` for people who speak | `src/components/atelier/CardParts.tsx` |
+| A learner's text with its correction marked inside it (struck out, then soft green) | `MarkedText` | `src/components/atelier/WritingHelp.tsx` |
 | Values | `Toggle`, `Slider`, `ProgressBar`, `Badge` | `src/components/ui/` |
 | An activity as a card | `ActivityCard` (12.15), with `planifier` for the Planifier's numbered day grid | `src/components/flashcards/ActivityCard.tsx` |
 | Icons | Names from `icons.ts`, never Lucide directly. `Sparkles` means AI, and only AI | `src/components/ui/icons.ts` |

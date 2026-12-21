@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { useSavedText } from "@/lib/use-saved-text";
 import { formatQuotedNodes } from "@/components/ui/QuotedText";
 
 import TooltipButton from "@/components/ui/TooltipButton";
@@ -28,7 +29,7 @@ export default function GrammarSectionAsk({
 }) {
   const { provider, ready } = useAIProvider();
   const [open, setOpen] = useState(false);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useSavedText(`grammar-ask:${lessonId}:${sectionTitle}`);
   const [busy, setBusy] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [response, setResponse] = useState("");

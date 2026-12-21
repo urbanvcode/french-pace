@@ -39,6 +39,10 @@ export function readReply(seed: RequestSeed, response: Response, body: string) {
       href = `/study/${encodeURIComponent(JSON.parse(seed.body).lessonId)}`;
     else if (seed.path === "/api/writing/free" && data.id)
       href = `/text-analysis?mode=writing&submission=${encodeURIComponent(data.id)}`;
+    else if (["/api/reading/generate", "/api/daily-french/generate"].includes(seed.path) && data.id)
+      href = `/${seed.path.includes("reading") ? "study" : "daily-french"}/${encodeURIComponent(data.id)}`;
+    // An activity's job already holds the address of its own activity (describeAIJob).
+    else if (seed.path.startsWith("/api/scheduled-activities")) href = undefined;
     else if (seed.path.includes("/schedule")) href = "/schedule";
     else if (
       seed.path.includes("/vocabulary") &&
@@ -121,7 +125,7 @@ async function runRequestJob(context: GenerationJobContext) {
         {
           response: body,
           responseStatus: response.status,
-          href,
+          ...(href ? { href } : {}),
           finishedAt: new Date().toISOString(),
         },
         context.leaseToken,

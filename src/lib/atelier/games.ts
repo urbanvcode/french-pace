@@ -16,6 +16,8 @@ export type AtelierGame = {
   /** The kinds of the moves of every turn, in order. */
   moves: Kind[];
   steps: { full: number; short: number };
+  /** `label` is a person and `text` what they say: they get a face. */
+  speaks?: boolean;
   /** Only for points about when things happen. */
   timeOnly?: boolean;
   contract: string;
@@ -127,7 +129,7 @@ Exemple : « Marc cherche un logement. » → « Marc cherche un logement ___. �
     check: needGap,
   },
   {
-    id: "sans-le-mot", skill: "vocabulary", label: "Expliquer sans le mot", board: "cards", moves: ["type", "choice"], steps: { full: 6, short: 4 },
+    id: "sans-le-mot", skill: "vocabulary", label: "Expliquer sans le mot", board: "cards", speaks: true, moves: ["type", "choice"], steps: { full: 6, short: 4 },
     how: "Devinez le mot qu’on vous explique, puis trouvez la meilleure façon de l’expliquer à quelqu’un.",
     contract: `EXPLIQUER SANS LE MOT. Chaque step : label = un prénom ; text = ce que cette personne dit pour faire deviner le mot visé sans le prononcer (deux phrases concrètes, sans mot de la même famille). move 1 = type « De quoi parle … ? » : answer = le mot visé, accepted = le même avec ou sans article ; choices = trois mots du même domaine. move 2 = choice « Et pour l’expliquer à quelqu’un d’autre ? » : trois explications d’une phrase ; une seule est juste et suffisante, les autres décrivent un mot voisin. result = le mot visé dans une phrase.`,
     check: (atelier) =>
@@ -139,7 +141,7 @@ Exemple : « Marc cherche un logement. » → « Marc cherche un logement ___. �
       }),
   },
   {
-    id: "mission", skill: "vocabulary", label: "Mission à débloquer", board: "locks", moves: ["choice"], steps: { full: 7, short: 4 },
+    id: "mission", skill: "vocabulary", label: "Mission à débloquer", board: "locks", speaks: true, moves: ["choice"], steps: { full: 7, short: 4 },
     how: "Une démarche à mener jusqu’au bout. La bonne réplique ouvre l’étape suivante.",
     contract: `MISSION À DÉBLOQUER. play.start = le but de la mission en une phrase (« Obtenir le remboursement du billet »). Une conversation continue avec une personne qui résiste un peu. Chaque step : label = qui parle ; text = sa réplique ; move unique = choice « Que répondez-vous ? » : trois répliques complètes et polies ; une seule emploie correctement le mot visé ET fait avancer la mission ; dans les autres le mot visé ou un voisin est mal employé, ou la réponse passe à côté. result = la bonne réplique. Le step suivant réagit à cette bonne réplique. Le dernier step conclut la mission.`,
     check: (atelier) => (atelier.play.start ? [] : ["play.start manque"]),

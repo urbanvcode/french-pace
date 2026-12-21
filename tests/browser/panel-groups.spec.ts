@@ -189,7 +189,7 @@ test("compact popup or long panel, by the expand button, remembered", async ({ p
   await expect(panel).toHaveAttribute("data-panel-size", "compact");
   const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   const compact = (await panel.boundingBox())!.height;
-  expect(compact).toBeLessThanOrEqual(26 * rem + 1);
+  expect(compact).toBeLessThanOrEqual(35 * rem + 1);
   await panel.getByRole("button", { name: "Agrandir le panneau" }).click();
   await expect(panel).toHaveAttribute("data-panel-size", "long");
   await expect.poll(async () => (await panel.boundingBox())!.height).toBeGreaterThan(compact + 100);

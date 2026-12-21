@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { useSavedText } from "@/lib/use-saved-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cancelTutorTurn,
@@ -61,7 +62,7 @@ export function useTutorChat(settings: Settings) {
   /** A streamed reply's cards already on screen, which don't arrive a second time when it is finished. */
   const [shownParts, setShownParts] = useState<{ id: string; count: number } | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useSavedText("tutor");
   const [loaded, setLoaded] = useState(false);
   const [openFailed, setOpenFailed] = useState(false);
   const inFlight = useRef<{ turnId: string; controller: AbortController } | null>(null);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { db } from "@/lib/db";
+import { seriesHeading, tileWord, type SeriesView } from "@/lib/vocabulary-tile";
 
 type SeriesRecord = {
   id: string;
@@ -87,4 +88,22 @@ export async function vocabularySeriesSummaries(records?: SeriesRecord[]) {
       ),
     };
   });
+}
+
+/** One series with its words, in the series' own order. */
+export async function vocabularySeriesView(id: string): Promise<SeriesView> {
+  const records = await db.dailyWordSet.findMany({ orderBy: { createdAt: "desc" } });
+  const set = records.find((item) => item.id === id);
+  const summary = set && (await vocabularySeriesSummaries(records)).find((item) => item.id === id);
+  if (!set || !summary) throw new Error("Cette série n’existe plus.");
+  const ids: string[] = JSON.parse(set.wordIdsJson);
+  const words = await db.vocabularyItem.findMany({ where: { id: { in: ids } } });
+  words.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  return {
+    id,
+    heading: seriesHeading(summary.title, summary.words),
+    number: summary.seriesNumber,
+    createdAt: summary.createdAt,
+    words: words.map(tileWord),
+  };
 }

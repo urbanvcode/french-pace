@@ -2,7 +2,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { JobMark, type JobMarkState } from "@/components/ui/ActivityMarks";
+import type { JobMarkState } from "@/components/ui/ActivityMarks";
+import { ProgressBar } from "@/components/ui/Progress";
+import SubjectMark, { subjectTint } from "@/components/ui/SubjectMark";
 import ControlButton, {
   ControlGroup,
   ControlLink,
@@ -12,10 +14,10 @@ import {
   DeleteIcon,
   DurationIcon,
   ExpressionIcon,
+  GoIcon,
   iconSize,
   MoreIcon,
   MoveUpIcon,
-  OpenIcon,
   PauseIcon,
   PlayIcon,
   RestartIcon,
@@ -70,6 +72,10 @@ const placeLine = (job: JobListItem) =>
       ? "Passe ensuite"
       : `En attente · ${job.place}ᵉ`;
 
+/** The step being worked on counts as half done, so the bar shows something from the start. */
+const stepsReached = (job: JobListItem) =>
+  (job.steps ?? []).reduce((sum, step) => sum + (step.state === "done" ? 1 : step.state === "running" ? 0.5 : 0), 0);
+
 /** A row's main action stands beside it. The rest of what's known opens under it. */
 /** Each row's element id, so a removed row can leave and the others glide (lib/use-glide). */
 export const jobRowId = (id: string) => `job-row-${id}`;
@@ -123,7 +129,8 @@ export default function JobQueueRow({
   return (
     <li id={jobRowId(job.id)} className={s.row} data-job={job.id} data-status={job.status}>
       <div className={s.rowHead}>
-        <JobMark
+        <SubjectMark
+          subject={job.subject ?? "ai"}
           state={MARKS[job.status] ?? "queued"}
           progress={jobProgress(job)}
           fresh={justDone}
@@ -144,11 +151,26 @@ export default function JobQueueRow({
           )}
           <span className={s.rowLine}>
             {job.kind ? `${job.kind} · ` : ""}
-            {ended ?? placeLine(job) ?? labels[job.status] ?? job.status}
+            {(ended && job.ready ? `${job.ready} ${ended}` : ended) ??
+              placeLine(job) ??
+              (job.status === "processing" ? job.doing : job.status === "completed" ? job.ready : undefined) ??
+              labels[job.status] ??
+              job.status}
           </span>
           {job.progress && job.status !== "completed" && (
-            <span className={s.rowLine} data-generation-progress>
-              {job.progress}
+            <span className={s.rowProgress}>
+              {job.status === "processing" && (job.steps?.length ?? 0) > 1 && (
+                <ProgressBar
+                  value={stepsReached(job)}
+                  max={job.steps!.length}
+                  label={`Avancement de ${job.title}`}
+                  colour={subjectTint(job.subject ?? "ai")}
+                  className={s.rowBar}
+                />
+              )}
+              <span className={s.rowLine} data-generation-progress>
+                {job.progress}
+              </span>
             </span>
           )}
           {job.error && (
@@ -225,21 +247,21 @@ export default function JobQueueRow({
             </ControlButton>
           ) : job.onOpen ? (
             <ControlButton
-              size="row"
-              icon={<OpenIcon size={icon} />}
+              variant="icon"
+              tooltip="Ouvrir"
               aria-label={`Ouvrir ${job.title}`}
               onClick={job.onOpen}
             >
-              Ouvrir
+              <GoIcon size={icon} />
             </ControlButton>
           ) : job.href ? (
             <ControlLink
               href={job.href}
-              size="row"
-              icon={<OpenIcon size={icon} />}
+              variant="icon"
+              tooltip="Ouvrir"
               aria-label={`Ouvrir ${job.title}`}
             >
-              Ouvrir
+              <GoIcon size={icon} />
             </ControlLink>
           ) : null}
           <ControlButton

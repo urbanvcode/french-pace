@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { playSound } from "@/lib/sound-effects";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import { French } from "@/components/quiz-system/ChoiceQuestion";
 import AnswerRow from "@/components/ui/AnswerRow";
 import ControlButton from "@/components/ui/ControlButton";
+import { Brief, Face, Fold, Line, Reply, Thread } from "./CardParts";
 import SurfaceButton from "@/components/ui/SurfaceButton";
-import { ConfirmIcon, ContinueIcon, CorrectIcon, WrongIcon, iconSize } from "@/components/ui/icons";
+import { ConfirmIcon, ContinueIcon, ConversationIcon, CorrectIcon, HintIcon, NoteIcon, WrongIcon, iconSize } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
 import { moveKey, type AtelierProgress, type PublicMove, type PublicStep } from "@/lib/atelier/engine";
 import type { GameBoard } from "@/lib/atelier/games";
@@ -91,10 +93,17 @@ function Filled({ text, result }: { text: string; result: string }) {
  * An answer is saved when it is confirmed; it is marked, with its reason, only where `reveal` is on:
  * while the learner plays, nothing tells right from wrong until the correction at the end.
  */
+/** Each answer is marked at once, so it is heard at once too: right or wrong, as in the quizzes. */
+export function soundAnswer(input: PlayInput, progress: AtelierProgress) {
+  const marked = progress.answers[input.key];
+  if (marked && !input.help) playSound(marked.right ? "right" : "wrong");
+}
+
 export default function AtelierStepView({
   step,
   progress,
   board = "cards",
+  speaks = false,
   before = [],
   plainWords = false,
   continueLabel = "Continuer",
@@ -107,6 +116,8 @@ export default function AtelierStepView({
   step: PublicStep;
   progress: AtelierProgress;
   board?: GameBoard;
+  /** The step's label is a person and its text what they say. */
+  speaks?: boolean;
   /** The turns already done in this game, for the boards that keep what was built. */
   before?: PublicStep[];
   /** No word help while the question is about the words themselves. */
@@ -175,7 +186,7 @@ export default function AtelierStepView({
           <PracticeAudioButton text={hero} label="Écouter" accessibleLabel={`Écouter ${hero}`} />
         </div>
       )}
-      <Scene step={step} board={board} before={reveal ? before : []} done={reveal && done} plainWords={plainWords && !done} hero={hero} pending={typeIndex >= 0 && !given(typeIndex) ? draft[typeKey] : undefined} />
+      <Scene step={step} board={board} speaks={speaks} before={reveal ? before : []} done={reveal && done} plainWords={plainWords && !done} hero={hero} pending={typeIndex >= 0 && !given(typeIndex) ? draft[typeKey] : undefined} />
       {shown.map((index) => {
         const move = step.moves[index];
         const key = moveKey(step.id, index);
@@ -215,9 +226,15 @@ export default function AtelierStepView({
       })}
       {/* A new sentence the turn led to; a filled gap is already shown in its own. */}
       {reveal && done && step.result && step.result !== step.text && !BLANK.test(step.text) && !step.audio && board !== "message" && step.moves.every((move) => !move.options?.includes(step.result!)) && (
-        <p className={`${s.result} motion-fade-in`}>
-          <span className={t.label}>À retenir</span> <French text={step.result} />
-        </p>
+        board === "locks" ? (
+          <div className="motion-settle">
+            <Reply text={step.result} />
+          </div>
+        ) : (
+          <div className="motion-fade-in">
+            <Brief icon={HintIcon} label="À retenir" text={step.result} />
+          </div>
+        )
       )}
       {error && (
         <p className={s.error} role="alert">
@@ -236,7 +253,7 @@ export default function AtelierStepView({
 }
 
 /** What the turn is about, drawn as the game's own board. */
-function Scene({ step, board, before, done, plainWords, hero, pending }: { step: PublicStep; board: GameBoard; before: PublicStep[]; done: boolean; plainWords: boolean; hero?: string; pending?: string }) {
+function Scene({ step, board, speaks, before, done, plainWords, hero, pending }: { step: PublicStep; board: GameBoard; speaks: boolean; before: PublicStep[]; done: boolean; plainWords: boolean; hero?: string; pending?: string }) {
   const read = (text: string): ReactNode => (plainWords ? text : hero ? <WordInSentence sentence={text} word={hero} /> : <French text={text} />);
   const lines = step.text.split("\n").filter((line) => line.trim());
   const history = before.filter((item) => item.result);
@@ -255,7 +272,7 @@ function Scene({ step, board, before, done, plainWords, hero, pending }: { step:
       <div className={s.twins}>
         {lines.map((line, index) => (
           <div key={index} className={s.card}>
-            <span className={t.label}>{index ? "Deuxième phrase" : "Première phrase"}</span>
+            <span className={t.label}><French text={index ? "Deuxième phrase" : "Première phrase"} /></span>
             <p className={s.sentence}>{read(line)}</p>
           </div>
         ))}
@@ -265,7 +282,7 @@ function Scene({ step, board, before, done, plainWords, hero, pending }: { step:
     const spot = step.moves[0]?.kind === "spot";
     return history.length || done || !spot ? (
       <div className={s.card}>
-        <span className={t.label}>Le message réparé</span>
+        <span className={t.label}><French text="Le message réparé" /></span>
         <p className={s.message}>
           {history.map((item) => (
             <span key={item.id}>
@@ -283,24 +300,33 @@ function Scene({ step, board, before, done, plainWords, hero, pending }: { step:
       </div>
     ) : null;
   }
-  const talk = board === "locks";
+  // The point's name is the word a gap looks for: it waits until the gap is answered. A person's name isn't.
+  if (speaks && step.label && step.text) {
+    const cast = [...new Set([...before, step].flatMap((item) => (item.label ? [item.label] : [])))];
+    return (
+      <>
+        {board === "locks" && <Thread before={history} cast={cast} icon={ConversationIcon} />}
+        <Line name={step.label} cast={cast} text={step.text}>
+          {sentence}
+        </Line>
+      </>
+    );
+  }
   return (
     <>
-      {(board === "case" || talk) && history.length > 0 && (
-        <details className={s.notes} open={board === "case"}>
-          <summary className={t.label}>{talk ? "Ce que vous avez déjà dit" : "Votre carnet"}</summary>
-          <ul>
+      {board === "case" && history.length > 0 && (
+        <Fold icon={NoteIcon} label="Votre carnet" count={history.length} open>
+          <ul className={s.found}>
             {history.map((item) => (
               <li key={item.id}>
                 <French text={item.result!} />
               </li>
             ))}
           </ul>
-        </details>
+        </Fold>
       )}
       <div className={s.card}>
-        {/* The point's name is the word a gap looks for: it waits until the gap is answered. */}
-        {step.label && !step.moves.some((move) => move.kind === "type" && move.answer === undefined) && <span className={t.label}>{step.label}</span>}
+        {step.label && !step.moves.some((move) => move.kind === "type" && move.answer === undefined) && <span className={t.label}><French text={step.label} /></span>}
         {step.text && <p className={s.sentence}>{sentence}</p>}
       </div>
     </>
@@ -320,7 +346,10 @@ function Lanes({ move, before, step, board, reveal, answer, selected, disabled, 
         const state = answer === undefined || !reveal ? "idle" : index === move.correct ? "right" : String(index) === answer ? "wrong" : "idle";
         return (
           <SurfaceButton key={lane} className={s.lane} data-state={state} aria-pressed={String(index) === (answer ?? selected)} disabled={disabled || answer !== undefined} onClick={() => onPick(String(index))}>
-            <span className={s.laneName}>{lane}</span>
+            <span className={s.laneName}>
+              {board === "witnesses" && <Face name={lane} cast={move.options!} />}
+              {lane}
+            </span>
             {placed(lane).map((item) => (
               <span key={item.id} className={`${s.plan} ${item.id === step.id ? "motion-settle" : ""}`}>
                 <French text={board === "film" && item.result ? item.result : item.text.replace(BLANK, "…")} inRow />
@@ -366,13 +395,16 @@ function Choices({ list, correct, reveal, picked, selected, moving, plainWords, 
             settle={reveal && answered && mine && index === correct}
             checked={mine}
             moving={moving}
-            disabled={disabled || answered}
+            // Locked rather than disabled once answered, so its words can still be looked up.
+            disabled={disabled && !answered}
+            aria-disabled={answered || undefined}
             onClick={(event) => {
+              if (answered) return;
               // A word's popup is drawn elsewhere on the page, but its clicks still reach here.
               if (event.currentTarget.contains(event.target as Node)) onPick(index);
             }}
           >
-            {plainWords && !answered ? option : <French text={option} inRow />}
+            {plainWords && !answered ? option : <French text={option} inRow={!answered} />}
           </AnswerRow>
         );
       })}

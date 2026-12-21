@@ -24,6 +24,7 @@ import {
   activityPreparationSnapshot,
   updateActivityPreparation,
 } from "./activity-preparation";
+import { describeActivityJob, reportPreparation } from "./activity-job";
 import { preferredListeningScenes } from "@/lib/schedule/listening-production";
 import { availableListeningAmbience } from "@/lib/server/listening-ambience";
 import { randomUUID } from "node:crypto";
@@ -810,6 +811,7 @@ export async function generateActivityAttempt(
   }
   if (readExercise(attempt).status === "readable")
     return { attempt: await activityAttemptView(attempt.id) };
+  await describeActivityJob(JSON.parse(attempt.activityJson), input.scheduleId, "making");
   // « Réessayer » on an old failed row in « Vos générations » replays its first request id. Once
   // the page has made the activity since, that replay opens the version already made instead of
   // generating a second one (14.2c, after a real outage and crash).
@@ -849,7 +851,7 @@ export async function generateActivityAttempt(
         call:
           input.atelier ||
           atelierCall(input.provider, "atelier-writing", (phase) =>
-            updateActivityPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" || phase === "guessing" ? "checking" : "repairing" }),
+            reportPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" || phase === "guessing" ? "checking" : "repairing" }),
           ),
       });
       updateActivityPreparation(input.requestId, { stage: "ready" });
@@ -1080,7 +1082,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
     const validateFreshExercise = async (value: unknown, editorialReviewed = false) => {
       const softIssues: string[] = [];
       let listeningPrior: ListeningExercise[] = [];
-      updateActivityPreparation(input.requestId, { stage: "checking" });
+      await reportPreparation(input.requestId, { stage: "checking" });
       if (
         activity.skill === "writing" &&
         (value as { format?: unknown } | null)?.format !== "writing"
@@ -1260,7 +1262,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
             sourcedPrompt,
             activity,
             async (p, phase) => {
-              updateActivityPreparation(input.requestId, { stage: phase });
+              await reportPreparation(input.requestId, { stage: phase });
               if (generator) return generator(p);
               const callDeadline = turnDeadline(90000);
               try {
@@ -1294,16 +1296,16 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
           sourcedPrompt,
           activity,
           generator
-            ? (p, repairing) => {
-                updateActivityPreparation(input.requestId, {
+            ? async (p, repairing) => {
+                await reportPreparation(input.requestId, {
                   stage: repairing ? "repairing" : "content",
                   round: ++round,
                   maxRounds: activityMaxRounds,
                 });
                 return generator(p);
               }
-            : (p, repairing) => {
-                updateActivityPreparation(input.requestId, {
+            : async (p, repairing) => {
+                await reportPreparation(input.requestId, {
                   stage: repairing ? "repairing" : "content",
                   round: ++round,
                   maxRounds: activityMaxRounds,
@@ -1315,7 +1317,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
               },
           validateFreshExercise,
         );
-    updateActivityPreparation(input.requestId, { stage: "saving" });
+    await reportPreparation(input.requestId, { stage: "saving" });
     await saveGeneratedExercise({ attemptId: attempt.id, claim: { leaseToken: token }, activity, exercise });
     // Audio starts only from the explicit player generation action.
     updateActivityPreparation(input.requestId, { stage: "ready" });
@@ -1448,6 +1450,7 @@ export async function evaluateActivityAttempt(
   });
   if (row.feedbackJson) return { attempt: await activityAttemptView(id) };
   const exercise = requireExercise(row);
+  await describeActivityJob(JSON.parse(row.activityJson), row.scheduleId, "marking");
   if (exercise.format === "atelier") {
     await finishAtelier(id);
     return { attempt: await activityAttemptView(id) };

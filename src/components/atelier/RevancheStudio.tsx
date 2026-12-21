@@ -17,7 +17,8 @@ import { stepDone } from "@/lib/atelier/engine";
 import { WINS_TO_BEAT } from "@/lib/revanche";
 import type { RevancheOverview, RevancheSessionView } from "@/lib/server/revanche";
 import { readyAIProvider } from "@/lib/use-ai-provider";
-import AtelierStepView, { type PlayInput } from "./AtelierStepView";
+import { Fold } from "./CardParts";
+import AtelierStepView, { soundAnswer, type PlayInput } from "./AtelierStepView";
 import s from "./Atelier.module.css";
 
 const endpoint = "/api/revanche";
@@ -35,15 +36,15 @@ function Wins({ count }: { count: number }) {
 
 /** What was answered, then what was right: a mistake is recognised faster than the name of its rule. */
 function Mistake({ point }: { point: RevancheOverview["points"][number] }) {
-  if (!point.mistake) return <span className={s.pointName}>{point.label}</span>;
+  if (!point.mistake) return <span className={s.pointName}><French text={point.label} /></span>;
   return (
     <>
       <span>
-        <span className={t.meta}>Votre réponse</span>
+        <span className={t.meta}><French text="Votre réponse" /></span>
         <span className={s.given}>{point.mistake.given}</span>
       </span>
       <span>
-        <span className={t.meta}>Il fallait</span>
+        <span className={t.meta}><French text="Il fallait" /></span>
         <span className={s.pointName}>{point.mistake.answer}</span>
       </span>
     </>
@@ -137,8 +138,8 @@ export default function RevancheStudio({ initial }: { initial: RevancheOverview 
       <PageWash />
       {confirmDialog}
       <header className={s.screen}>
-        <h1 className={t.pageTitle}>La Revanche</h1>
-        <p className={t.body}>Corrigez ici les erreurs faites dans vos activités.</p>
+        <h1 className={t.pageTitle}><French text="La Revanche" /></h1>
+        <p className={t.body}><French text="Corrigez ici les erreurs faites dans vos activités." /></p>
       </header>
       <ErrorMessage message={error} report="Revanche: preparation" />
       {notice && (
@@ -166,9 +167,9 @@ export default function RevancheStudio({ initial }: { initial: RevancheOverview 
         <>
           <Surface as="section" material="panel" padding="none" className={s.panel} aria-label="Aujourd’hui">
             <div className={s.screen}>
-              <h2 className={t.panelTitle}>{title}</h2>
+              <h2 className={t.panelTitle}><French text={title} /></h2>
               <p className={t.body} role={busy === "start" ? "status" : undefined}>
-                {busy === "start" ? "Vos phrases sont en préparation. Comptez environ trois minutes." : explain}
+                <French text={busy === "start" ? "Vos phrases sont en préparation. Comptez environ trois minutes." : explain} />
               </p>
             </div>
             {(ready || overview.session) && (
@@ -189,17 +190,16 @@ export default function RevancheStudio({ initial }: { initial: RevancheOverview 
                 seedButton
               )}
             </div>
-            {ready && <p className={t.meta}>Réussie trois jours différents, une erreur quitte la liste.</p>}
+            {ready && <p className={t.meta}><French text="Réussie trois jours différents, une erreur quitte la liste." /></p>}
           </Surface>
           {overview.points.length > 0 && (
-            <details className={s.notes}>
-              <summary className={t.label}>Toutes mes erreurs ({active.length})</summary>
-              <Surface as="section" material="panel" padding="none" className={`${s.panel} ${s.all}`} aria-label="Toutes mes erreurs">
+            <Fold icon={HistoryIcon} label="Toutes mes erreurs" count={active.length}>
+              <section className={s.all} aria-label="Toutes mes erreurs">
                 <ul className={s.points}>
                   {active.map((point) => (
                     <li key={point.id} className={s.point}>
                       <span className={s.row}>
-                        <span className={s.pointName}>{point.label}</span>
+                        <span className={s.pointName}><French text={point.label} /></span>
                         <Wins count={point.wins} />
                         <ControlButton variant="icon" size="inline" tooltip={`Retirer ${point.label}`} disabled={!!busy} onClick={() => void remove(point.id, point.label)}>
                           <DismissIcon size={iconSize.sm} aria-hidden="true" />
@@ -210,15 +210,15 @@ export default function RevancheStudio({ initial }: { initial: RevancheOverview 
                   {beaten.map((point) => (
                     <li key={point.id} className={s.point}>
                       <span className={s.row}>
-                        <span className={s.pointName}>{point.label}</span>
-                        <span className={t.meta}>Corrigée</span>
+                        <span className={s.pointName}><French text={point.label} /></span>
+                        <span className={t.meta}><French text="Corrigée" /></span>
                       </span>
                     </li>
                   ))}
                 </ul>
                 {active.length > 0 && <div className={s.actions}>{seedButton}</div>}
-              </Surface>
-            </details>
+              </section>
+            </Fold>
           )}
         </>
       )}
@@ -233,7 +233,11 @@ function Round({ session, busy, onSession, onFinish, onLeave }: { session: Revan
   });
   const step = session.steps[index];
   const last = index === session.steps.length - 1;
-  const play = async (input: PlayInput) => onSession((await post<{ session: RevancheSessionView }>(endpoint, { action: "play", id: session.id, ...input })).session);
+  const play = async (input: PlayInput) => {
+    const { session: next } = await post<{ session: RevancheSessionView }>(endpoint, { action: "play", id: session.id, ...input });
+    soundAnswer(input, next.progress);
+    onSession(next);
+  };
   if (session.result)
     return (
       <Surface as="section" material="panel" padding="none" className={`${s.panel} motion-enter`} aria-label="Résultat">

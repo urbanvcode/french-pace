@@ -52,6 +52,8 @@ export default function Dialog({
   initialFocus,
   closeButton = false,
   scrollBody = false,
+  headRow = false,
+  tools,
   className = "",
 }: {
   open: boolean;
@@ -64,7 +66,11 @@ export default function Dialog({
   children?: ReactNode;
   role?: "dialog" | "alertdialog";
   /** "wide" for a dialog that holds a list or a form, such as the Planifier's. */
-  size?: "small" | "regular" | "wide" | "large";
+  size?: "small" | "regular" | "wide" | "large" | "full";
+  /** Icon, title and tools on one line, for a window whose content needs the height. */
+  headRow?: boolean;
+  /** With headRow: round tools beside « Fermer ». */
+  tools?: ReactNode;
   /** A round « Fermer » button in the corner, for dialogs with no cancel action of their own. */
   closeButton?: boolean;
   /**
@@ -122,6 +128,33 @@ export default function Dialog({
 
   if (!mounted || typeof document === "undefined") return null;
 
+  const heading = (
+    <>
+      <h2 id={titleId} className={`${s.title} ${closeButton && !headRow ? s.titleBesideClose : ""}`}>
+        {title}
+      </h2>
+      {description && (
+        <p id={descriptionId} className={s.description}>
+          {description}
+        </p>
+      )}
+    </>
+  );
+
+  const close = (
+    <ControlButton
+      variant="icon"
+      size={headRow ? "row" : undefined}
+      tooltip="Fermer"
+      aria-label="Fermer"
+      className={headRow ? undefined : s.close}
+      disabled={!dismissible}
+      onClick={request}
+    >
+      <CloseIcon size={iconSize.md} />
+    </ControlButton>
+  );
+
   return createPortal(
     <dialog
       ref={element}
@@ -147,26 +180,19 @@ export default function Dialog({
           request();
       }}
     >
-      {closeButton && (
-        <ControlButton
-          variant="icon"
-          tooltip="Fermer"
-          aria-label="Fermer"
-          className={s.close}
-          disabled={!dismissible}
-          onClick={request}
-        >
-          <CloseIcon size={iconSize.md} />
-        </ControlButton>
-      )}
-      {icon && <div className={s.icon} data-part="dialog-icon">{icon}</div>}
-      <h2 id={titleId} className={`${s.title} ${closeButton ? s.titleBesideClose : ""}`}>
-        {title}
-      </h2>
-      {description && (
-        <p id={descriptionId} className={s.description}>
-          {description}
-        </p>
+      {closeButton && !headRow && close}
+      {headRow ? (
+        <header className={s.headRow}>
+          {icon}
+          <div className={s.headText}>{heading}</div>
+          {tools}
+          {closeButton && close}
+        </header>
+      ) : (
+        <>
+          {icon && <div className={s.icon} data-part="dialog-icon">{icon}</div>}
+          {heading}
+        </>
       )}
       {children &&
         (scrollBody ? (

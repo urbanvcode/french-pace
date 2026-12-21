@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-import type { WordDetails } from "@/lib/vocabulary";
+import type { CollectionWord } from "@/components/vocabulary/WordCard";
+import { wordDetailsSchema, type WordDetails } from "@/lib/vocabulary";
 
 /**
  * The forms a word card highlights in a sentence: its inflections, its conjugation tables and
@@ -56,4 +57,53 @@ export function tileWordDetails(details: WordDetails | null, partOfSpeech?: stri
     highlightForms: wordHighlightForms(details, partOfSpeech),
     detailsPending: true as const,
   };
+}
+
+/** A saved word's row, as the database gives it. */
+type SavedWord = Omit<CollectionWord, "learned" | "details" | "detailsPending" | "highlightForms"> & {
+  detailsJson: string | null;
+  learnedAt: Date | null;
+};
+
+/** A saved word as its tile shows it. */
+export function tileWord(word: SavedWord): CollectionWord {
+  let details = null;
+  try {
+    const parsed = wordDetailsSchema.safeParse(JSON.parse(word.detailsJson || "null"));
+    if (parsed.success) details = parsed.data;
+  } catch {}
+  return {
+    id: word.id,
+    french: word.french,
+    english: word.english,
+    definitionFrench: word.definitionFrench,
+    grammarFrench: word.grammarFrench,
+    cefrLevel: word.cefrLevel,
+    partOfSpeech: word.partOfSpeech,
+    notes: word.notes,
+    contextSentence: word.contextSentence,
+    repetitions: word.repetitions,
+    learned: !!word.learnedAt || word.status === "mastered",
+    status: word.status,
+    difficulty: word.difficulty,
+    favorite: word.favorite,
+    ...tileWordDetails(details, word.partOfSpeech),
+  };
+}
+
+/** A saved series as its window shows it. */
+export type SeriesView = {
+  id: string;
+  heading: string;
+  number: number;
+  createdAt: string;
+  words: CollectionWord[];
+};
+
+/** An unnamed series is called « thème · mot, mot, mot ». Its window shows the words, so it keeps the theme. */
+export function seriesHeading(title: string, words: string[]) {
+  const at = title.lastIndexOf(" · ");
+  if (at < 1) return title;
+  const tail = title.slice(at + 3).split(", ");
+  return tail.every((word) => words.includes(word)) ? title.slice(0, at) : title;
 }

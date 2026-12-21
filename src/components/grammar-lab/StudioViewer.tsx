@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { playSound } from "@/lib/sound-effects";
 import {
   Suspense,
   useEffect,
@@ -41,6 +42,10 @@ import type { LabHistoryItem } from "@/lib/grammar-lab/history";
 import StudioProductionReview from "./StudioProductionReview";
 import StudioExamples from "./StudioExamples";
 import SurfaceButton from "@/components/ui/SurfaceButton";
+import Dialog from "@/components/ui/Dialog";
+import { RowMark } from "@/components/ui/SectionHeading";
+import { Skeleton } from "@/components/ui/Progress";
+import { ErrorMessage } from "@/components/ui";
 const TEACHING_ORDER = [-1, 0, 1, 7, 2, 3, 4, 5, 6];
 
 const icons = [
@@ -182,7 +187,10 @@ function LessonChecks({ lesson }: { lesson: StudioLesson }) {
               data-state={
                 choice === i ? (option.correct ? "correct" : "wrong") : undefined
               }
-              onClick={() => setChoice(i)}
+              onClick={() => {
+                if (choice !== i) playSound(option.correct ? "right" : "wrong");
+                setChoice(i);
+              }}
             >
               <span className={s.checkLetter}>
                 {choice === i ? (
@@ -593,10 +601,13 @@ function Graphic({
 function LessonViewer({
   lesson,
   initialSlide,
+  headed = true,
   onPractice,
 }: {
   lesson: StudioLesson;
   initialSlide?: number;
+  /** False in a window that already shows the lesson's title. */
+  headed?: boolean;
   onPractice: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -698,7 +709,7 @@ function LessonViewer({
         }
       }}
     >
-      <div className={s.lessonHeading}>
+      {headed && <div className={s.lessonHeading}>
         <div>
           <span className={s.lessonMeta}>
             <SkillMark skill="grammar" size="sm" />
@@ -719,7 +730,7 @@ function LessonViewer({
             <b>Sept façons de la comprendre.</b>
           </span>
         </span>
-      </div>
+      </div>}
       <nav className={`${s.pillars} material-panel`} aria-label="Sections de la leçon">
         <SurfaceButton
           data-passed={position > 0 || undefined}
@@ -1271,16 +1282,18 @@ function LessonViewer({
   );
 }
 
-function StudioExperience({ lesson }: { lesson: StudioLesson }) {
+/** `inPlace`: in a window over another page, whose address and title it leaves alone. */
+function StudioExperience({ lesson, inPlace = false }: { lesson: StudioLesson; inPlace?: boolean }) {
   const [mode, setMode] = useState<"lesson" | "practice">("lesson");
   const [targetSlide, setTargetSlide] = useState<number | undefined>();
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("mode") === "practice")
+    if (!inPlace && new URLSearchParams(location.search).get("mode") === "practice")
       setMode("practice");
-  }, []);
+  }, [inPlace]);
   function changeMode(next: "lesson" | "practice", slide?: number) {
     setTargetSlide(slide);
     setMode(next);
+    if (inPlace) return;
     const url = new URL(location.href);
     if (next === "practice") url.searchParams.set("mode", "practice");
     else url.searchParams.delete("mode");
@@ -1307,12 +1320,55 @@ function StudioExperience({ lesson }: { lesson: StudioLesson }) {
         <LessonViewer
           lesson={lesson}
           initialSlide={targetSlide}
+          headed={!inPlace}
           onPractice={() => changeMode("practice")}
         />
       ) : (
         <StudioPractice key={lesson.id} lesson={lesson} />
       )}
     </>
+  );
+}
+
+/** A lesson opened from an activity: the same lesson, in a wide window over the exercise. */
+export function StudioLessonOverlay({ id, title, open, onClose }: { id: string; title: string; open: boolean; onClose: () => void }) {
+  const [lesson, setLesson] = useState<StudioLesson | undefined>(() => STUDIO_LESSONS.find((item) => item.id === id));
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (STUDIO_LESSONS.some((item) => item.id === id)) return;
+    let active = true;
+    void fetch("/api/grammar-lab/studio/lessons?id=" + encodeURIComponent(id))
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Leçon introuvable.");
+        if (active) setLesson(data.lesson);
+      })
+      .catch((cause) => active && setError((cause as Error).message));
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="full"
+      headRow
+      closeButton
+      scrollBody
+      icon={<RowMark icon={LessonIcon} tone="grammar" size="lg" />}
+      title={lesson?.title ?? title}
+      description={lesson ? `${lesson.category} · ${lesson.level} · ${lesson.minutes} min` : "Votre leçon arrive"}
+    >
+      <ErrorMessage message={error} />
+      {lesson ? (
+        <div className={`${s.studio} ${s.inPlace}`} data-grammar-studio>
+          <StudioExperience lesson={lesson} inPlace />
+        </div>
+      ) : (
+        !error && <Skeleton lines={6} label="Chargement de la leçon" />
+      )}
+    </Dialog>
   );
 }
 

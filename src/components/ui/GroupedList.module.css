@@ -41,8 +41,8 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: var(--icon-lg);
-  height: var(--icon-lg);
+  width: calc(var(--icon-xl) + var(--space-3));
+  height: calc(var(--icon-xl) + var(--space-3));
   color: var(--ink-muted);
 }
 .words {

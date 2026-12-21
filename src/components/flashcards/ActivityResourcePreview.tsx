@@ -1,38 +1,30 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { BookOpen, Languages } from "lucide-react";
-import { CloseIcon } from "@/components/ui/icons";
-import TooltipButton from "@/components/ui/TooltipButton";
+import { useRef, useState } from "react";
+import Dialog from "@/components/ui/Dialog";
+import { LoadingRow } from "@/components/ui/Progress";
+import { RowMark } from "@/components/ui/SectionHeading";
+import { LessonIcon } from "@/components/ui/icons";
 import s from "./ActivityResourcePreview.module.css";
 
+/**
+ * An older grammar lesson, whose page has no in-place version, over the activity: its page in a
+ * frame, without the app's menus. Studio lessons open as StudioLessonOverlay instead.
+ */
 export default function ActivityResourcePreview({
   href,
   title,
-  skill,
+  open,
   onClose,
 }: {
   href: string;
   title: string;
-  skill: "grammar" | "vocabulary";
+  open: boolean;
   onClose: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose]);
 
   function prepareFrame() {
     setLoading(false);
@@ -42,17 +34,10 @@ export default function ActivityResourcePreview({
       const style = doc.createElement("style");
       style.id = "activity-resource-preview-style";
       style.textContent = `
-        .app-menu, .compact-menu, .topbar, .footer, [data-tutor-launcher], [data-tutor-dock], .selection-tutor-action,
+        .app-menu, .compact-menu, .topbar, .footer, [data-shelf], [data-tutor-launcher], [data-tutor-dock], .selection-tutor-action,
         a[href="/grammar#lecons-enregistrees"] { display: none !important; }
         .main { margin: 0 !important; min-height: 100vh !important; padding: 0 !important; }
-        .page { max-width: 1440px !important; padding: 30px 40px !important; }
-        html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--green) 48%, var(--line)) transparent; scroll-behavior: smooth; }
-        html::-webkit-scrollbar { width: 10px; }
-        html::-webkit-scrollbar-track { background: transparent; }
-        html::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--green) 48%, var(--line)); background-clip: padding-box; }
-        html::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--green) 68%, var(--line)); background-clip: padding-box; }
-        html::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-        @media (max-width: 700px) { .page { padding: 20px 18px !important; } }
+        .page { max-width: none !important; padding: 0 !important; }
       `;
       doc.head.append(style);
     } catch {
@@ -61,43 +46,18 @@ export default function ActivityResourcePreview({
   }
 
   return (
-    <div
-      className={s.backdrop}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <Dialog
+      open={open}
+      onClose={onClose}
+      size="full"
+      headRow
+      closeButton
+      icon={<RowMark icon={LessonIcon} tone="grammar" size="lg" />}
+      title={title}
+      description="Leçon de grammaire"
     >
-      <section
-        className={s.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        <header className={s.header}>
-          <div className={s.heading}>
-            {skill === "grammar" ? <BookOpen size={16} /> : <Languages size={16} />}
-            <span>{skill === "grammar" ? "Leçon de grammaire" : "Série de vocabulaire"}</span>
-          </div>
-          <TooltipButton
-            className={s.close}
-            tooltip="Fermer et revenir à l’activité"
-            aria-label="Fermer et revenir à l’activité"
-            onClick={onClose}
-          >
-            <CloseIcon size={19} />
-          </TooltipButton>
-        </header>
-        <div className={s.content}>
-          {loading && <div className={s.loading}>Chargement du support…</div>}
-          <iframe
-            ref={frame}
-            key={href}
-            title={title}
-            src={href}
-            onLoad={prepareFrame}
-          />
-        </div>
-      </section>
-    </div>
+      {loading && <LoadingRow>Chargement de la leçon…</LoadingRow>}
+      <iframe ref={frame} key={href} title={title} src={href} onLoad={prepareFrame} className={s.frame} data-loading={loading || undefined} />
+    </Dialog>
   );
 }

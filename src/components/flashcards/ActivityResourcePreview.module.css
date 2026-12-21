@@ -1,105 +1,12 @@
 /* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 2200;
-  display: grid;
-  place-items: center;
-  padding: clamp(12px, 3vw, 40px);
-  background: var(--material-scrim);
-}
-
-.dialog {
-  display: flex;
-  flex-direction: column;
-  width: min(1320px, 100%);
-  height: min(900px, 92vh);
-  min-height: min(500px, 78vh);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--paper);
-  box-shadow: var(--shadow-3);
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding: 4px 14px 4px 18px;
-  border-bottom: 1px solid var(--line);
-}
-
-.heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  color: var(--muted);
-}
-
-.heading span {
-  overflow: hidden;
-  font-size: var(--type-xxs);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.close {
-  flex: 0 0 auto;
-  width: 40px;
-  height: 40px;
-}
-
-.content {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  padding: 8px 12px 12px;
-  background: var(--paper);
-}
-
-.content iframe {
+.frame {
   display: block;
   width: 100%;
-  height: 100%;
+  height: 72dvh;
   border: 0;
-  border-radius: var(--r-sm);
-  background: var(--paper);
+  border-radius: var(--r-md);
+  background: var(--surface-page);
 }
-
-.loading {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  background: var(--paper);
-  pointer-events: none;
-}
-
-@media (max-width: 640px) {
-  .backdrop {
-    padding: 10px;
-  }
-
-  .dialog {
-    width: 100%;
-    height: calc(100dvh - 20px);
-    min-height: 0;
-    border-radius: var(--r-md);
-  }
-
-  .header {
-    min-height: 44px;
-    padding: 2px 12px 2px 15px;
-  }
-
-  .content iframe {
-    min-height: 0;
-  }
+.frame[data-loading] {
+  visibility: hidden;
 }

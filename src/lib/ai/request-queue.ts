@@ -35,7 +35,7 @@ export {
   withWordQueueOwner,
 } from "./request-scope";
 export { queueSettings, setQueueAutoClose, setQueueChoices, setQueueConcurrency } from "./request-settings";
-export { aiQueueRowHeld, checkpointGroup, queuedGeneration, reportAIQueueStage, reportAIQueueStep, runAIJob } from "./request-calls";
+export { aiQueueRowHeld, checkpointGroup, describeAIJob, queuedGeneration, reportAIQueueStage, reportAIQueueStep, runAIJob } from "./request-calls";
 export { runAIQueue } from "./request-worker";
 
 export async function listAIQueueJobs(): Promise<AIQueueJob[]> {

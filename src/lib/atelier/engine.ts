@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
+import { shuffled } from "@/lib/tutor/shuffle";
 import { ATELIER_ROUNDS, type Atelier, type AtelierMove, type AtelierPoint, type AtelierRound, type AtelierStep } from "./schema";
 
 /** Grading, progress and results of an atelier. No database, no AI, no React. */
@@ -19,12 +20,20 @@ export const productionReviewSchema = z.object({
   notes: z.array(z.string().trim().min(1).max(400)).max(4),
 });
 export type ProductionReview = z.infer<typeof productionReviewSchema>;
+/** Kept so a new example doesn't repeat the last ones. */
+export const MAX_EXAMPLES = 6;
 export const atelierProgressSchema = z.object({
   answers: z.record(z.string(), atelierAnswerSchema).default({}),
   /** Moves whose choices were shown before answering. */
   helped: z.array(z.string()).default([]),
   production: z.string().max(2000).default(""),
   review: productionReviewSchema.optional(),
+  /** The text that correction is about: it stays beside it while the learner rewrites. */
+  reviewed: z.string().max(2000).optional(),
+  /** Missed moves since put right in « Reprendre ». The first answers, and the score, never change. */
+  fixed: z.array(z.string()).optional(),
+  /** The writing task's other examples, asked for one by one; the last is the one shown. */
+  examples: z.array(z.string().trim().min(1).max(1200)).max(MAX_EXAMPLES).optional(),
 });
 export type AtelierProgress = z.infer<typeof atelierProgressSchema>;
 export const emptyProgress = (): AtelierProgress => ({ answers: {}, helped: [], production: "" });
@@ -109,6 +118,54 @@ export function findMove(atelier: Atelier, key: string) {
 }
 export const atelierFinished = (atelier: Atelier, progress: AtelierProgress) =>
   ATELIER_ROUNDS.every(({ id }) => stepsOf(atelier, progress, id).every((step) => stepDone(step, progress)));
+
+// ---------- the missed questions, again until they are right ----------
+
+/** The steps with a wrong first answer, in the order they were played. */
+export const missedSteps = <S extends { id: string; moves: unknown[] }>(steps: S[], progress: AtelierProgress) =>
+  steps.filter((step) => step.moves.some((_, index) => progress.answers[moveKey(step.id, index)]?.right === false));
+/** A missed question still to put right. */
+export const toFix = (key: string, progress: AtelierProgress) => progress.answers[key]?.right === false && !progress.fixed?.includes(key);
+/**
+ * A missed step asked again: what was right stays answered, what was missed is open again, its
+ * choices in a new order, so the answer is read and not found by its place. `places` gives, for
+ * each move, where each choice shown was at first: the server marks with those.
+ */
+export function stepAgain(step: PublicStep, progress: AtelierProgress, seed: string, ordered = false) {
+  const places: Record<number, number[]> = {};
+  const answers: AtelierProgress["answers"] = {};
+  const moves = step.moves.map((move, index): PublicMove => {
+    const key = moveKey(step.id, index);
+    if (!toFix(key, progress)) {
+      answers[key] = { ...progress.answers[key], right: true, helped: false, ...(progress.answers[key]?.right ? {} : { answer: keyOf(move) }) };
+      return move;
+    }
+    const list = move.options ?? move.choices;
+    // The parts of a sentence, and lanes that follow each other in time, keep their order.
+    if (!list || (ordered && index === 0)) return move;
+    const correct = move.kind === "type" ? list.findIndex((item) => plain(item) === plain(move.answer ?? "")) : Array.isArray(move.correct) ? move.correct[0] : (move.correct ?? 0);
+    let order = shuffled(list, (item) => `${seed}:${item}`);
+    // Never where it was: one step round moves every choice.
+    if (order[correct] === correct) order = [...order.slice(1), order[0]];
+    // A gap is answered with its word, not with a place.
+    if (move.kind !== "type") places[index] = order;
+    const placed = order.map((from) => list[from]);
+    return {
+      ...move,
+      ...(move.options ? { options: placed } : { choices: placed }),
+      ...(Array.isArray(move.correct) ? { correct: move.correct.map((from) => order.indexOf(from)).sort((a, b) => a - b) } : move.correct === undefined ? {} : { correct: order.indexOf(move.correct) }),
+    };
+  });
+  return { step: { ...step, moves }, places, answers };
+}
+/** The same step with nothing told ahead: a gap's word stays out until its question is answered. */
+export const closedStep = (step: PublicStep, answers: AtelierProgress["answers"]): PublicStep => ({
+  ...step,
+  moves: step.moves.map((move, index) => (answers[moveKey(step.id, index)] ? move : { ...move, correct: undefined, answer: undefined, why: undefined })),
+});
+const keyOf = (move: PublicMove) => (move.kind === "type" ? (move.answer ?? "") : [move.correct ?? 0].flat().join(","));
+/** The learner's pick on a step asked again, as the workshop first numbered it. */
+export const firstPlaces = (answer: string, places?: number[]) => (places ? answer.split(",").map((at) => places[Number(at)]).sort((a, b) => a - b).join(",") : answer);
 
 /** The right answer as words, for a correction. */
 export function answerText(move: AtelierMove) {
@@ -219,6 +276,8 @@ export function publicStep(step: AtelierStep, progress: AtelierProgress): Public
     }),
   };
 }
+/** The writing task's example as it stands: the last one asked for, or the one the workshop came with. */
+export const currentExample = (atelier: Pick<Atelier, "use">, progress: AtelierProgress) => progress.examples?.at(-1) ?? atelier.use.production.model;
 export function publicAtelier(atelier: Atelier, progress: AtelierProgress) {
   const round = (id: AtelierRound) => stepsOf(atelier, progress, id).map((step) => publicStep(step, progress));
   const { production } = atelier.use;
@@ -226,7 +285,7 @@ export function publicAtelier(atelier: Atelier, progress: AtelierProgress) {
     ...atelier,
     discover: { ...atelier.discover, steps: round("discover") },
     play: { ...atelier.play, steps: round("play") },
-    use: { steps: round("use"), production: { ...production, model: progress.production.trim() ? production.model : "" } },
+    use: { steps: round("use"), production: { ...production, model: progress.production.trim() ? currentExample(atelier, progress) : "" } },
   };
 }
 export type PublicAtelier = ReturnType<typeof publicAtelier>;

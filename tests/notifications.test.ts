@@ -55,6 +55,19 @@ test("a job has one notification: after a Retry it says only the latest, and as 
   assert.equal(withoutJob(ready, "a").jobs.length, 0);
 });
 
+test("an activity has one notification: its correction takes the place of « Activité prête »", () => {
+  const href = "/flashcards?tab=activities&schedule=s&activity=a";
+  const made = addJobEvents(EMPTY, [event("a", "ready", { href, subject: "vocabulary", about: "Vocabulaire", ready: "Activité prête" })]);
+  assert.equal(made.jobs[0].line, "Vocabulaire · Activité prête");
+  assert.equal(made.jobs[0].subject, "vocabulary");
+  const marked = addJobEvents(made, [event("b", "ready", { href, subject: "vocabulary", about: "Vocabulaire", ready: "Correction prête" })]);
+  assert.deepEqual(marked.jobs.map((notice) => notice.line), ["Vocabulaire · Correction prête"]);
+  // Two different activities keep one each, and so do two results on one ordinary page.
+  assert.equal(addJobEvents(made, [event("c", "ready", { href: href + "2" })]).jobs.length, 2);
+  const lesson = addJobEvents(EMPTY, [event("d", "ready", { href: "/grammar" })]);
+  assert.equal(addJobEvents(lesson, [event("e", "ready", { href: "/grammar" })]).jobs.length, 2);
+});
+
 test("a failure reads plainly, never the provider's own words", () => {
   const notice = jobNotice(event("a", "failed", { error: '{"error":"HTTP 500 Gemini"}' }));
   assert.match(notice.title, /n’a pas abouti/);

@@ -6,6 +6,8 @@ import { displayedQueueLabel } from "./features";
 import { retryDbWrite } from "../generation/runner/db-retry";
 import { changeGenerationJob, readTelemetry, type JobTelemetry } from "../generation/runner/jobs";
 import { stepsOfTrail, type JobStep, type StepTrail } from "../job-steps";
+import { subjectOfJob, type ActivityWork, type JobSubject } from "../job-subject";
+import type { SkillId } from "../skill-appearance";
 
 /**
  * Chunk Q.1: one AI request is one `GenerationJob` with one part. The job's telemetry holds
@@ -49,6 +51,8 @@ export type RequestMeta = {
   model?: string;
   reasoning?: string;
   href?: string;
+  /** The activity it serves, so the lists show one named line per activity, not its hidden steps. */
+  activity?: { skill: SkillId; work: ActivityWork };
   /** Earlier failed or stopped attempts, kept when a job is retried. */
   attempts?: RequestAttempt[];
   /** What the job was before « Effacer » hid it. */
@@ -92,6 +96,9 @@ export type AIQueueJob = {
   href?: string;
   attempts?: RequestAttempt[];
   contextResult?: WordContextResult;
+  /** What it is about, for its icon. */
+  subject?: JobSubject;
+  activity?: RequestMeta["activity"];
   /** A row from before Q.1. It can be read and cleared, but nothing can run it again. */
   archived?: boolean;
 };
@@ -117,12 +124,25 @@ export function requestJobView(row: { id: string; status: string; createdAt: Dat
     // Context explanations open in place, not on the vocabulary page.
     href: seed.path === "/api/vocabulary/context" ? undefined : telemetry.href,
     contextResult,
+    subject: telemetry.activity?.skill ?? subjectOfJob({ path: seed.path, feature: featureOf(seed) }),
+    ...(telemetry.activity ? { activity: telemetry.activity } : {}),
     id: row.id,
     status: row.status,
     createdAt: row.createdAt.toISOString(),
     owner: seed.owner,
   };
 }
+
+/** A call with no route behind it names its feature in its own seed. */
+const featureOf = (seed: RequestSeed) => {
+  if (seed.path) return undefined;
+  try {
+    const feature = JSON.parse(seed.body).feature;
+    return typeof feature === "string" ? feature : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const providerOf = (seed: RequestSeed) => {
   try {

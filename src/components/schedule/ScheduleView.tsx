@@ -26,6 +26,8 @@ import {
   StopIcon,
   StreakIcon,
   ChartIcon,
+  CloseIcon,
+  ContinueIcon,
   WarningIcon,
   TodayIcon,
   PlannerIcon,
@@ -69,6 +71,7 @@ import ScheduleWeekStrip from "./ScheduleWeekStrip";
 import ScheduleAside from "./ScheduleAside";
 import ScheduleContinue, { OPEN_EXTEND_WEEKS, extendProgramme } from "./ScheduleContinue";
 import type { SetupSource } from "./PlanRecalc";
+import type { UnfinishedProgramme } from "@/lib/server/unfinished-programme";
 import StreakBadge from "@/components/game/StreakBadge";
 import FreeFrenchCard from "@/components/game/FreeFrenchCard";
 import { STREAK_EVENT, announceStreakCheck } from "@/lib/streak/announce";
@@ -136,7 +139,12 @@ type Props = {
   goalShare?: number;
   /** Validated minutes by competence from the programmes this one was recalculated from or follows. */
   carriedSkills?: Record<string, number>;
+  /** A preparation that stopped part-way and can be picked up again. */
+  unfinished?: UnfinishedProgramme | null;
 };
+
+/** The unfinished preparation the learner chose not to be reminded of. */
+const HIDDEN_DRAFT_KEY = "frenchprep:programme-draft-hidden";
 
 type View = "today" | "week" | "month" | "catchup" | "activities";
 
@@ -152,6 +160,7 @@ export default function ScheduleView({
   streak,
   goalShare,
   carriedSkills = {},
+  unfinished,
 }: Props) {
   const { confirm, confirmDialog } = useConfirmDialog();
   const router = useRouter();
@@ -167,6 +176,24 @@ export default function ScheduleView({
   }, []);
   // The wizard: a new programme, a recalculation of this one, or the next level after it.
   const [setup, setSetup] = useState<false | "new" | "recalculate" | "next">(false);
+  // An unfinished preparation, reopened with its answers; with no programme yet, at once.
+  const [resuming, setResuming] = useState<UnfinishedProgramme | null>(
+    activeSchedule ? null : unfinished || null,
+  );
+  const [offered, setOffered] = useState(false);
+  useEffect(() => {
+    let hidden: string | null = null;
+    try {
+      hidden = localStorage.getItem(HIDDEN_DRAFT_KEY);
+    } catch {
+      /* Nothing hidden. */
+    }
+    setOffered(!!unfinished && hidden !== unfinished.draftId);
+  }, [unfinished]);
+  const leaveSetup = () => {
+    setSetup(false);
+    setResuming(null);
+  };
   const [modal, setModal] = useState<"history" | null>(null);
   const [view, setView] = useState<View>("today");
   const today = localDate();
@@ -432,7 +459,7 @@ export default function ScheduleView({
     try {
       await patch(`/api/schedule/${id}`, { active: true });
       setModal(null);
-      setSetup(false);
+      leaveSetup();
       setView("today");
       setSelectedDate(today);
       router.refresh();
@@ -562,14 +589,19 @@ export default function ScheduleView({
               variant="secondary"
               size="row"
               icon={<BackIcon size={iconSize.md} />}
-              onClick={() => setSetup(false)}
+              onClick={() => {
+                leaveSetup();
+                // What was just prepared is offered on the programme's page.
+                router.refresh();
+              }}
             >
               Retour à mon programme
             </ControlButton>
           )}
         </div>
         <ScheduleSetup
-          key={setup || "new"}
+          key={`${setup || "new"}${resuming ? ":resume" : ""}`}
+          resume={resuming || undefined}
           source={setup === "recalculate" || setup === "next" ? setupSource : undefined}
           rhythm={rhythm}
           onComplete={() => {
@@ -578,7 +610,7 @@ export default function ScheduleView({
                 ? "Parcours recalculé à partir d’aujourd’hui. L’ancien programme reste dans « Vos programmes »."
                 : "",
             );
-            setSetup(false);
+            leaveSetup();
             setView("today");
             setSelectedDate(today);
             router.refresh();
@@ -797,6 +829,45 @@ export default function ScheduleView({
         <p className={s.notice} data-part="notice" role="status">
           {notice}
         </p>
+      )}
+      {unfinished && offered && (
+        <div className={`${s.notice} ${s.unfinished}`} data-part="unfinished" role="status">
+          <span>
+            <strong>Une préparation n’est pas terminée.</strong>
+            <span className={s.noticeBody}>
+              {unfinished.completed} jours sur {unfinished.total} sont prêts et gardés. Votre programme actuel n’a pas changé.
+            </span>
+          </span>
+          <span className={s.unfinishedActions}>
+            <ControlButton
+              variant="primary"
+              size="row"
+              icon={<ContinueIcon size={iconSize.md} />}
+              onClick={() => {
+                setResuming(unfinished);
+                setSetup(unfinished.mode);
+              }}
+            >
+              Reprendre la préparation
+            </ControlButton>
+            <ControlButton
+              variant="icon"
+              size="row"
+              tooltip="Masquer"
+              aria-label="Masquer la préparation non terminée"
+              onClick={() => {
+                setOffered(false);
+                try {
+                  localStorage.setItem(HIDDEN_DRAFT_KEY, unfinished.draftId);
+                } catch {
+                  /* Hidden for this visit only. */
+                }
+              }}
+            >
+              <CloseIcon size={iconSize.md} />
+            </ControlButton>
+          </span>
+        </div>
       )}
       {!modal && errors}
       {(summary.warning || Number(summary.uncoveredMinutes) > 0) && (

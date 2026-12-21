@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
+import { playSound } from "@/lib/sound-effects";
 import { useEffect, useRef, useState } from "react";
 import { CircleHelp, Eye } from "lucide-react";
 import { CloseIcon, CorrectIcon, HintIcon, RestartIcon } from "@/components/ui/icons";
@@ -66,6 +67,13 @@ export default function LabCheckCard({
       Object.fromEntries((feedback.pairs || []).map((p) => [p.left, p.right])),
     );
     if (feedback.order) setOrder(feedback.order);
+  }, [feedback]);
+  // A check just marked is heard; one opened already answered stays quiet.
+  const heard = useRef(feedback?.attempts ?? 0);
+  useEffect(() => {
+    if (!feedback || feedback.attempts <= heard.current) return;
+    heard.current = feedback.attempts;
+    if (!feedback.revealed) playSound(feedback.correct ? "right" : "wrong");
   }, [feedback]);
   const kindLabels = {
     choice: "Choisir en contexte",

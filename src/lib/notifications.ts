@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { worthANotice, type JobEvent, type KnownJobs } from "@/lib/job-events";
 import { formatElapsed, jobReason, type JobTarget } from "@/lib/job-list";
+import type { JobSubject } from "@/lib/job-subject";
 import type { WordContextResult } from "@/lib/word-context-result";
 
 /**
@@ -15,6 +16,8 @@ export type Notice = {
   kind: NoticeKind;
   title: string;
   line: string;
+  /** What a job was about, for its icon. */
+  subject?: JobSubject;
   /** One click goes here. */
   href?: string;
   /** An update opens in place. */
@@ -64,6 +67,14 @@ export function saveNoticeStore(store: NoticeStore) {
 
 export const knownJobs = (store: NoticeStore): KnownJobs | null => (store.known ? new Map(store.known) : null);
 
+/** What a job that ended well says under its name, in the bell and in the small notice. */
+export const readyLine = (event: Pick<JobEvent, "about" | "ready" | "elapsedMs">) =>
+  event.ready
+    ? `${event.about ? `${event.about} · ` : ""}${event.ready}`
+    : event.elapsedMs === undefined
+      ? "Prêt · enregistré"
+      : `Prêt · terminé en ${formatElapsed(event.elapsedMs)}`;
+
 export function jobNotice(event: JobEvent): Notice {
   const failed = event.kind === "failed";
   return {
@@ -72,9 +83,8 @@ export function jobNotice(event: JobEvent): Notice {
     title: failed ? `${event.title} n’a pas abouti` : event.title,
     line: failed
       ? jobReason(event.error ?? "")
-      : event.elapsedMs === undefined
-        ? "Prêt · enregistré"
-        : `Prêt · terminé en ${formatElapsed(event.elapsedMs)}`,
+      : readyLine(event),
+    ...(event.subject ? { subject: event.subject } : {}),
     ...(event.href ? { href: event.href } : {}),
     job: {
       id: event.id,
@@ -85,15 +95,19 @@ export function jobNotice(event: JobEvent): Notice {
   };
 }
 
+const isActivity = (href?: string) => !!href?.startsWith("/flashcards?tab=activities&");
+
 /**
  * The same rule as the small notice: a job over 15 s or any failure. A job has one notification,
- * so one that fails and then succeeds on Retry says only the latest.
+ * so one that fails and then succeeds on Retry says only the latest. An activity has one too: a
+ * second try or its correction takes the place of what was said before.
  */
 export function addJobEvents(store: NoticeStore, events: JobEvent[]): NoticeStore {
   const worth = events.filter(worthANotice).map(jobNotice);
   if (!worth.length) return store;
   const ids = new Set(worth.map((notice) => notice.job!.id));
-  const kept = store.jobs.filter((notice) => !ids.has(notice.job!.id));
+  const activities = new Set(worth.flatMap((notice) => (isActivity(notice.href) ? [notice.href] : [])));
+  const kept = store.jobs.filter((notice) => !ids.has(notice.job!.id) && !activities.has(notice.href));
   return { ...store, jobs: [...worth.reverse(), ...kept].slice(0, MAX_JOBS) };
 }
 

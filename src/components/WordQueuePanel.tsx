@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { JobMark, MarkLook } from "@/components/ui/ActivityMarks";
+import SubjectMark from "@/components/ui/SubjectMark";
 import ControlButton, { ControlGroup } from "@/components/ui/ControlButton";
 import GroupedList, { ListViewTools } from "@/components/ui/GroupedList";
 import {
@@ -410,7 +411,12 @@ export default function WordQueuePanel({
                     />
                   )}
                   head={(group) => ({
-                    mark: <JobMark state="done" />,
+                    mark:
+                      grouping === "kind" ? (
+                        <SubjectMark subject={group.items[0].subject ?? "ai"} state="done" />
+                      ) : (
+                        <JobMark state="done" />
+                      ),
                     title: grouping === "kind" ? group.items[0].title : "Séance de travail",
                     line: `${endedAgo(group.items[0], now)} · ${spanLabel(group)}`,
                   })}

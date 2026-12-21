@@ -33,6 +33,7 @@
   overflow: hidden;
 }
 .scrolling > .title,
+.scrolling > .headRow,
 .scrolling > .icon,
 .scrolling > .actions {
   flex-shrink: 0;
@@ -55,6 +56,23 @@
 /* Room for a row of six choices, such as the activity creator's competences (12.15). */
 .large {
   width: min(880px, calc(100vw - 32px));
+}
+/* A window of cards, such as a word series: as wide as the page's own column. */
+.full {
+  width: min(1240px, calc(100vw - 2 * var(--space-5)));
+}
+/* The title's line: the icon, the words, then the tools, level with « Fermer ». */
+.headRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+.headText .description {
+  margin-top: var(--space-1);
 }
 .close {
   position: absolute;

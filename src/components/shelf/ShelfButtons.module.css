@@ -144,14 +144,6 @@
 .noticeLink:hover {
   background: var(--soft);
 }
-.kindMark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: var(--icon-lg);
-  height: var(--icon-lg);
-  color: var(--ink-muted);
-}
 .words {
   display: grid;
   flex: 1;

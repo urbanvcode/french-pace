@@ -365,6 +365,9 @@ for (const theme of ["light", "dark"])
         await expect(p.locator("dialog:modal")).toBeVisible();
       },
       close: async (p: Page) => {
+        // Off the words: with one pointed at, the first Escape closes its hover, not the dialog.
+        await p.mouse.move(2, 2);
+        await expect(p.locator(".interactive-word-hover-tooltip")).toHaveCount(0);
         await p.keyboard.press("Escape");
         await expect(p.locator("dialog:modal")).toHaveCount(0);
       },

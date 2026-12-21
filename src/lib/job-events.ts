@@ -11,6 +11,10 @@ export type JobEvent = {
   id: string;
   kind: "ready" | "failed";
   title: string;
+  /** What it is about, for its icon, and in words: see JobListItem. */
+  subject?: JobListItem["subject"];
+  about?: string;
+  ready?: string;
   target: JobTarget;
   status: string;
   href?: string;
@@ -41,6 +45,9 @@ export function jobEventsBetween(known: KnownJobs | null, items: JobListItem[], 
       id: item.id,
       kind,
       title: item.title,
+      ...(item.subject ? { subject: item.subject } : {}),
+      ...(item.kind ? { about: item.kind } : {}),
+      ...(item.ready ? { ready: item.ready } : {}),
       target: item.target,
       status: item.status,
       ...(item.href ? { href: item.href } : {}),

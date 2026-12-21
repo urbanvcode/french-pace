@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { useSavedText } from "@/lib/use-saved-text";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   issueBody,
@@ -111,7 +112,7 @@ export default function ProblemReportHost() {
   const [jobId, setJobId] = useState<string | undefined>();
   const [facts, setFacts] = useState<ProblemFacts | null>(null);
   const [failed, setFailed] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote, forgetNote] = useSavedText("problem-report");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -169,7 +170,8 @@ export default function ProblemReportHost() {
     const target = report ?? issueUrl("Problem report", note, ["bug"]);
     if (report?.shortened) await copy();
     window.open(target.url, "_blank", "noopener,noreferrer");
-  }, [report, note, copy]);
+    forgetNote();
+  }, [report, note, copy, forgetNote]);
 
   return (
     <Dialog

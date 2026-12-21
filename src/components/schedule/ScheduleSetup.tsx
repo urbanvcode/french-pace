@@ -51,6 +51,7 @@ import {
 } from "@/lib/schedule/planner";
 import { ActivityCards, PlannerProblem, WeekdayPicker } from "./PlannerPrimitives";
 import { skillIdOf } from "@/lib/schedule/week-blocks";
+import type { UnfinishedProgramme } from "@/lib/server/unfinished-programme";
 
 const levels = ["A1", "A2", "B1", "B2", "C1"];
 const focuses = [
@@ -86,48 +87,55 @@ export default function ScheduleSetup({
   onComplete,
   source: initialSource,
   rhythm,
+  resume,
 }: {
   onComplete: () => void;
   source?: SetupSource;
   /** The learner's real rhythm over the last four weeks, from the active programme. */
   rhythm?: ReturnType<typeof realRhythm>;
+  /** A preparation to pick up again: its answers come back and it opens where it stopped. */
+  resume?: UnfinishedProgramme;
 }) {
   const { provider, ready } = useAIProvider();
   // The programme it starts from is read once: the Planifier re-renders while batches run, and a new
   // copy of it each time must not count as a changed answer (that reset the progress to 0).
   const [source] = useState(initialSource);
+  const answers = resume?.answers;
   const recalculating = source?.mode === "recalculate";
   const following = source?.mode === "next";
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [track, setTrack] = useState<"learning" | "exam">(source?.track || "learning");
-  const [examType, setExamType] = useState(source?.examType || "tcf");
+  const [track, setTrack] = useState<"learning" | "exam">(answers?.track || source?.track || "learning");
+  const [examType, setExamType] = useState(answers?.examType || source?.examType || "tcf");
   const [currentLevel, setCurrentLevel] = useState(
-    following ? source.targetLevel : source?.currentLevel || "A2",
+    answers?.currentLevel || (following ? source.targetLevel : source?.currentLevel || "A2"),
   );
   const [targetLevel, setTargetLevel] = useState(
-    following ? nextLevel(source.targetLevel) : source?.targetLevel || "B1",
+    answers?.targetLevel || (following ? nextLevel(source.targetLevel) : source?.targetLevel || "B1"),
   );
   const [priorityFocus, setPriorityFocus] = useState<(typeof focuses)[number]["value"]>(
-    (focuses.find((f) => f.value === source?.priorityFocus)?.value) || "balanced",
+    (focuses.find((f) => f.value === (answers?.priorityFocus || source?.priorityFocus))?.value) || "balanced",
   );
-  const [selectedWeekdays, setSelectedWeekdays] = useState(source?.selectedWeekdays || [1, 2, 3, 4, 5]);
+  const [selectedWeekdays, setSelectedWeekdays] = useState(answers?.selectedWeekdays || source?.selectedWeekdays || [1, 2, 3, 4, 5]);
   const [planMode, setPlanMode] = useState<PlanMode>(
-    source?.planMode === "goal" && source.endDate <= localDate() ? "pace" : source?.planMode || "pace",
+    answers?.planMode ||
+      (source?.planMode === "goal" && source.endDate <= localDate() ? "pace" : source?.planMode || "pace"),
   );
   const [hoursPerDay, setHoursPerDay] = useState(
-    DAILY_CHOICES.find((h) => h >= (source?.hoursPerDay || 1)) ?? 1,
+    DAILY_CHOICES.find((h) => h >= (answers?.hoursPerDay || source?.hoursPerDay || 1)) ?? 1,
   );
   const today = localDate();
   const [deadline, setDeadline] = useState(() =>
-    source?.planMode === "goal" && source.endDate > addDays(localDate(), 7)
+    answers?.planMode === "goal"
+      ? answers.endDate
+      : source?.planMode === "goal" && source.endDate > addDays(localDate(), 7)
       ? source.endDate
       : addDays(localDate(), 90),
   );
   // A first programme starts from what the welcome sketched (goal, time, days) and the base level
   // chosen there, read after mount so the server's first render matches.
   useEffect(() => {
-    if (source) return;
+    if (source || resume) return;
     const draft = readPlanDraft();
     if (draft) {
       setTrack(draft.track);
@@ -146,9 +154,9 @@ export default function ScheduleSetup({
   }, []);
   const sameStretch = !!source && source.targetLevel === targetLevel && source.currentLevel === currentLevel;
   const carried = source ? source.validatedMinutes + source.creditedMinutes : 0;
-  const [credit, setCredit] = useState(true);
-  const [catchUp, setCatchUp] = useState(source ? source.catchUp || recalculating : true);
-  const [slide, setSlide] = useState(source ? source.slideMissed || recalculating : true);
+  const [credit, setCredit] = useState(answers?.creditValidated ?? true);
+  const [catchUp, setCatchUp] = useState(answers?.catchUp ?? (source ? source.catchUp || recalculating : true));
+  const [slide, setSlide] = useState(answers?.slideMissed ?? (source ? source.slideMissed || recalculating : true));
   const [roadmap, setRoadmap] = useState<GeneratedRoadmapPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -254,6 +262,13 @@ export default function ScheduleSetup({
   }, [configKey]);
   // A preparation stopped or cut off by a refresh, for these same answers, picks up where it was.
   useEffect(() => {
+    if (resume) {
+      setDraftId(resume.draftId);
+      setGenerationProgress({ completed: resume.completed, total: resume.total });
+      setStopped(true);
+      setStep(2);
+      return;
+    }
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null") as SavedDraft | null;
       if (!saved?.draftId || saved.key !== configKey) return;

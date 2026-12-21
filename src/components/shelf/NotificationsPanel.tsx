@@ -3,10 +3,13 @@
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { JobMark } from "@/components/ui/ActivityMarks";
-import ControlButton from "@/components/ui/ControlButton";
+import ControlButton, { ControlLink } from "@/components/ui/ControlButton";
+import IconMark from "@/components/ui/IconMark";
+import SubjectMark from "@/components/ui/SubjectMark";
 import GroupedList, { DismissButton, ListViewTools } from "@/components/ui/GroupedList";
 import {
   ClearListIcon,
+  GoIcon,
   iconSize,
   LaterIcon,
   MoreIcon,
@@ -35,7 +38,18 @@ const icon = iconSize.sm;
 /** The app's event for opening a word's result where it opens: in the job bar's own dialog. */
 export const OPEN_JOB_RESULT = "frenchprep:open-job-result";
 
-function KindMark({ kind }: { kind: NoticeKind }) {
+/** What the day asks for in the flag's blue, what was missed or is worth a cheer in its red. */
+const TINTS: Partial<Record<NoticeKind, string>> = {
+  missed: "var(--tint-flag-b)",
+  mistakes: "var(--tint-flag-b)",
+  streak: "var(--tint-flag-b)",
+  milestone: "var(--tint-flag-b)",
+  review: "var(--skill-vocabulary)",
+};
+
+function KindMark({ kind, subject }: { kind: NoticeKind; subject?: Notice["subject"] }) {
+  if (subject && (kind === "ready" || kind === "failed"))
+    return <SubjectMark subject={subject} state={kind === "ready" ? "done" : "failed"} />;
   if (kind === "ready") return <JobMark state="done" />;
   if (kind === "failed") return <JobMark state="failed" />;
   const Icon = {
@@ -49,16 +63,16 @@ function KindMark({ kind }: { kind: NoticeKind }) {
     milestone: MilestoneIcon,
   }[kind];
   return (
-    <span className={s.kindMark}>
-      <Icon size={iconSize.md} />
-    </span>
+    <IconMark size="large" tint={TINTS[kind] ?? "var(--tint-flag-a)"}>
+      <Icon />
+    </IconMark>
   );
 }
 
 function Words({ notice, isNew }: { notice: Notice; isNew: boolean }) {
   return (
     <>
-      <KindMark kind={notice.kind} />
+      <KindMark kind={notice.kind} subject={notice.subject} />
       <span className={s.words}>
         <span className={s.wordsName}>{notice.title}</span>
         <span className={s.wordsLine}>{notice.line}</span>
@@ -94,17 +108,17 @@ function Row({
           <Words notice={notice} isNew={isNew} />
         </span>
         <ControlButton
-          size="row"
-          icon={<RestartIcon size={icon} />}
+          variant="icon"
+          tooltip="Réessayer"
+          aria-label={`Réessayer ${notice.title}`}
           onClick={() => {
             setRefused(false);
             retry(notice).catch(() => setRefused(true));
           }}
         >
-          Réessayer
+          <RestartIcon size={icon} />
         </ControlButton>
         <ReportFailureButton
-          size="row"
           jobId={notice.job?.id}
           where={`Generation: ${notice.title}`}
           error={notice.line}
@@ -151,6 +165,17 @@ function Row({
         >
           <Words notice={notice} isNew={isNew} />
         </SurfaceButton>
+        <ControlButton
+          variant="icon"
+          tooltip="Ouvrir"
+          aria-label={`Ouvrir ${notice.title}`}
+          onClick={() => {
+            window.dispatchEvent(new CustomEvent(OPEN_JOB_RESULT, { detail: result }));
+            onOpened();
+          }}
+        >
+          <GoIcon size={icon} />
+        </ControlButton>
         {dismiss}
       </li>
     );
@@ -166,6 +191,11 @@ function Row({
           <Words notice={notice} isNew={isNew} />
         </span>
       )}
+      {notice.href && (
+        <ControlLink href={notice.href} variant="icon" tooltip="Ouvrir" aria-label={`Ouvrir ${notice.title}`}>
+          <GoIcon size={icon} />
+        </ControlLink>
+      )}
       {dismiss}
     </li>
   );
@@ -177,7 +207,7 @@ function groupHead(notices: Notice[], mode: GroupMode, span: { from: number; to:
   const when = spanLabel(span);
   if (mode === "kind")
     return {
-      mark: <KindMark kind={first.kind} />,
+      mark: <KindMark kind={first.kind} subject={first.subject} />,
       title: first.title,
       line: `${first.kind === "failed" ? "N’ont pas abouti" : "Prêtes"} · ${when}`,
     };

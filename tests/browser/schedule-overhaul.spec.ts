@@ -20,7 +20,7 @@ let id = "";
 const prefix = `Schedule overhaul ${Date.now()}`;
 function answer(prompt: string) {
   const slots = JSON.parse(
-    prompt.split("Slots: ")[1].split("\nReturn ONLY JSON:")[0],
+    prompt.split("Slots: ")[1].split("\n")[0],
   );
   return JSON.stringify({
     activities: slots.map((a: Activity) => ({

@@ -203,7 +203,7 @@ test.describe("notifications", () => {
     await button(page, "bell").click();
     const row = noticeRow(page, "ready").filter({ hasText: "Le subjonctif" });
     await expect(row).toContainText("Prêt · terminé en");
-    await row.getByRole("link").click();
+    await row.getByRole("link", { name: /^Ouvrir / }).click();
     await expect(page).toHaveURL(/\/grammar$/);
     await expect(panel(page, "bell")).toHaveCount(0);
   });
@@ -267,7 +267,7 @@ test.describe("notifications", () => {
     await page.goto("/vocabulary");
     await expect(page.locator("[data-job-notice]")).toHaveCount(0);
     await button(page, "bell").click();
-    await noticeRow(page, "ready").filter({ hasText: "Pendant l’absence" }).getByRole("link").click();
+    await noticeRow(page, "ready").filter({ hasText: "Pendant l’absence" }).getByRole("link", { name: /^Ouvrir / }).click();
     await expect(page).toHaveURL(/\/lessons$/);
   });
 
@@ -282,7 +282,7 @@ test.describe("notifications", () => {
     for (const [kind, url] of targets) {
       await page.goto("/vocabulary");
       await button(page, "bell").click();
-      await noticeRow(page, kind).getByRole("link").click();
+      await noticeRow(page, kind).getByRole("link", { name: /^Ouvrir / }).click();
       await expect(page, kind).toHaveURL(url);
     }
     await page.goto("/vocabulary");
@@ -348,7 +348,7 @@ test.describe("notifications", () => {
       await button(page, "bell").click();
       const row = noticeRow(page, "mistakes");
       await expect(row).toContainText(/\d+ points? à revoir/);
-      await row.getByRole("link").click();
+      await row.getByRole("link", { name: /^Ouvrir / }).click();
       await expect(page).toHaveURL(/\/analyser\/tendances$/);
     } finally {
       await db.scheduledActivityAttempt.delete({ where: { id: attempt.id } });

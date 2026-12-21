@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 "use client";
 
+import { useSavedText } from "@/lib/use-saved-text";
 import { useEffect, useState } from "react";
 import { playFrenchAudio } from "@/lib/audioSettings";
 import { useAIProvider } from "@/lib/use-ai-provider";
@@ -57,7 +58,7 @@ export function formatMinutes(minutes: number) {
  */
 export function useSpeakingLesson(task: SpeakingTask) {
   const { provider } = useAIProvider();
-  const [transcript, setTranscriptState] = useState("");
+  const [transcript, setTranscriptState, forgetTranscript] = useSavedText(`speaking:${task.id}`);
   const [durationSec, setDurationSec] = useState(0);
   const [remaining, setRemaining] = useState(task.prepMinutes * 60);
   const [prepRunning, setPrepRunning] = useState(false);
@@ -158,6 +159,7 @@ export function useSpeakingLesson(task: SpeakingTask) {
       if (!response.ok)
         throw new Error(result.error || "L’évaluation a échoué.");
       setEvaluation(result.evaluation);
+      forgetTranscript();
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "L’évaluation a échoué.",

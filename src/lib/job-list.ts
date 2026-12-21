@@ -2,6 +2,8 @@
 import type { AIQueueJob } from "@/lib/ai/request-queue";
 import type { JobView } from "@/lib/generation/api/client";
 import type { JobStep, JobStepState } from "@/lib/job-steps";
+import { activityWords, subjectOfJob, type JobSubject } from "@/lib/job-subject";
+import { skills } from "@/lib/skill-appearance";
 import { serviceError } from "@/lib/service-error";
 import type { WordAddJob } from "@/lib/server/word-add-queue";
 import type { QueueChoices } from "@/lib/job-queue-settings";
@@ -16,6 +18,11 @@ export type JobListItem = {
   title: string;
   /** What sort of job it is, where its title doesn't say. */
   kind?: string;
+  /** What it is about, for its icon. */
+  subject?: JobSubject;
+  /** An activity's job in plain words: what the AI is doing now, and what is there at the end. */
+  doing?: string;
+  ready?: string;
   status: string;
   /** The step it's on, such as « Rédaction · 2 sur 4 ». */
   progress?: string;
@@ -75,6 +82,18 @@ const stepFields = (steps: JobStep[] | undefined) => {
   return { ...(steps ? { steps } : {}), ...(progress ? { progress } : {}) };
 };
 
+/** An activity's line: its competence, a sentence on what the AI is doing, and how far it is. */
+function activityFields(job: AIQueueJob) {
+  if (!job.activity) return {};
+  const steps = job.steps ?? [];
+  const at = steps.findIndex((step) => step.state === "running");
+  return {
+    kind: skills[job.activity.skill].label,
+    ...activityWords(job.activity.work, steps[at]?.label),
+    ...(at >= 0 ? { progress: `Étape ${at + 1} sur ${steps.length}` } : {}),
+  };
+}
+
 const STAGE_STATE: Record<string, JobStepState> = { pending: "todo", running: "running", done: "done", failed: "failed" };
 
 /** The one list the job bar shows. A word's AI request shows as the word, not as its own row, and
@@ -89,6 +108,7 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       target: "word",
       title: word.saved?.french || word.word,
       kind: "Mot",
+      subject: "vocabulary",
       status: word.status === "processing" && child ? child.status : word.status,
       createdAt: word.createdAt,
       error: word.error || child?.error,
@@ -114,7 +134,9 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       href: job.href,
       contextResult: job.contextResult,
       queueRank: job.queueRank ?? null,
+      ...(job.subject ? { subject: job.subject } : {}),
       ...stepFields(job.steps),
+      ...activityFields(job),
       ...timing(job.runStartedAt ?? job.startedAt, job.endedAt),
       ...(job.archived ? { archived: true } : {}),
     });
@@ -127,6 +149,7 @@ export function jobListItems({ jobs, words, staged = [] }: JobSnapshot): JobList
       id: job.id,
       target: "generation",
       title: job.title,
+      subject: subjectOfJob({ feature: job.recipe }),
       status: job.status,
       createdAt: job.createdAt ?? job.updatedAt,
       queueRank: job.queueRank ?? null,
