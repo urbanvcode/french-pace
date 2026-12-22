@@ -225,6 +225,8 @@ export {
   Clock3 as DurationIcon,
   Clock3 as LaterIcon,
   Copy as CopyIcon,
+  Keyboard as CopyTypingIcon,
+  GalleryVerticalEnd as CardsIcon,
   X as CloseIcon,
   X as DismissIcon,
   Check as CorrectIcon,

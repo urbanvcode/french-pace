@@ -16,6 +16,7 @@ import {
 import { readWordHoverStyle, saveWordHoverStyle, type WordHoverStyle } from "@/lib/word-hover-style";
 import FrostSetting from "./FrostSetting";
 import MenuLayoutSetting from "./MenuLayoutSetting";
+import DeckMoveSetting from "./DeckMoveSetting";
 import { QueueSettingsSection } from "@/components/QueueSettings";
 import { useSettingsLanguage } from "./useSettingsLanguage";
 import s from "./AppearanceSettings.module.css";
@@ -119,6 +120,7 @@ export default function AppearanceSettings() {
       </SettingsPanel>
       <FrostSetting en={en} />
       <MenuLayoutSetting en={en} />
+      <DeckMoveSetting en={en} />
       <SettingsPanel
       icon={<WordIcon size={iconSize.md} />}
         title={en ? "Words and reading" : "Mots et lecture"}

@@ -2,6 +2,14 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.12+1 — 2026-12-21
+
+- Writing: a round « Un autre exemple » button in the Exemple tab writes a new example with other ideas. The earlier ones stay in « Aide enregistrée ».
+- Writing: « Recopier pour m’entraîner », under the example, lets you write it again. Choose freely between the text faded under your typing, some words hidden, or only the start of each sentence. Wrong words are underlined, « Montrer le mot » helps when you are stuck, and each way keeps what you typed. Your draft is put aside untouched, and a copy is never evaluated.
+- Grammar and vocabulary workshops: the steps at the top are now a path of round icons, as wide as the card. A finished step has a check, the current one has a ring that fills as you answer, and the next ones wait. On a phone, only the current step shows its name.
+- Question cards: they now move like a real deck. The top card slides off and the next one was waiting under it; going back lays the card on top again. **Réglages › Apparence › Cartes de questions** offers two other ways, « Sous le paquet » and « Sur place », with a small deck to try them on. Cards of different lengths change size smoothly, with the page under them, and going from any step to another (Écrire to Découvrir, for example) no longer makes a card jump or vanish.
+- Backups: a backup made after changing the round buttons in Réglages can be restored. It was refused with « invalid preferences ».
+
 ## 2.0.11 — 2026-12-21
 
 Clearer workshops: explanations that give the reason, missed questions that come back until you have them right, and a correction that stays inside your own text. What you type is kept if the page reloads, and notifications say one thing once.

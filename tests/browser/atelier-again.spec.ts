@@ -68,7 +68,7 @@ test("a reload keeps what was put right; the round can be skipped, and is absent
   await expect(card).toContainText("Juste");
   await page.reload();
   await expect(card).toContainText("Nadia veut");
-  await page.getByRole("button", { name: /Revoir$/u }).click();
+  await page.getByRole("button", { name: /^Revoir/u }).click();
   await page.getByRole("button", { name: "Passer à l’écriture" }).click();
   await expect(page.getByRole("textbox", { name: "Vos phrases" })).toBeVisible();
 

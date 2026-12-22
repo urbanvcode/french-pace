@@ -12,34 +12,6 @@
   padding: var(--space-5);
   min-width: 0;
 }
-.rounds {
-  display: grid;
-  /* Three rounds, then the two shorter checkpoints. */
-  grid-template-columns: repeat(3, minmax(0, 2fr)) repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* With missed questions to go through again, a sixth step: three and three once there is no room. */
-.rounds[data-again] {
-  grid-template-columns: repeat(3, minmax(0, 2fr)) repeat(3, minmax(0, 1fr));
-}
-@media (max-width: 1023px) {
-  .rounds[data-again] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.round {
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--type-sm);
-  color: var(--ink-muted);
-}
-.round[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-}
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -48,6 +20,10 @@
   gap: var(--space-2);
 }
 .step,
+.screenHost {
+  position: relative;
+  min-width: 0;
+}
 .screen,
 .move {
   display: grid;

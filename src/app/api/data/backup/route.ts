@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { audioDir } from "@/lib/ingestion/audio-uploader";
 import { labBackupTables, upgradeLabBackup } from "@/lib/grammar-lab/backup";
 import { dataPath } from "@/lib/runtime-paths";
+import { DECK_MOVES } from "@/lib/deck-move";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -19,7 +20,7 @@ const prefsSchema = z.object({
   "frenchprep_audio_settings": z.string().max(5000).optional(),
   "frenchprep_asr_settings": z.string().max(3000).optional(),
 }).strict();
-const appearancePreference = z.object({ theme: z.enum(["light","dark","system"]).optional(), accent: z.enum(["green","blue","violet","terracotta"]).optional(), frost: z.number().min(0).max(1).optional(), pageGlass: z.boolean().optional(), liquidBend: z.boolean().optional(), washStrength: z.number().min(0).max(1).optional(), shelfSide: z.enum(["left","center","right"]).optional() }).strict();
+const appearancePreference = z.object({ theme: z.enum(["light","dark","system"]).optional(), accent: z.enum(["green","blue","violet","terracotta"]).optional(), frost: z.number().min(0).max(1).optional(), pageGlass: z.boolean().optional(), liquidBend: z.boolean().optional(), washStrength: z.number().min(0).max(1).optional(), shelfSide: z.enum(["left","center","right"]).optional(), iconLook: z.enum(["white","tinted"]).optional(), deckMove: z.enum(DECK_MOVES).optional() }).strict();
 const learningPreference = z.object({ textSize:z.enum(["default","large","largest"]).optional(), reducedMotion:z.boolean().optional(), defaultLevel:z.enum(["A1","A2","B1","B2","C1","C2"]).optional(), translationHints:z.boolean().optional(), audioAutoplay:z.boolean().optional() }).strict();
 const audioPreference = z.object({ engine:z.enum(["chatterbox","kokoro","piper","edge","google","qwen-0.6b","qwen-1.7b"]).optional(), voice:z.string().max(100).optional(), speed:z.number().min(.5).max(2).optional(), device:z.enum(["auto","gpu","cpu"]).optional(), exaggeration:z.number().min(0).max(1).optional(), cfgWeight:z.number().min(0).max(1).optional(), showFloatingStatus:z.boolean().optional(), showModelBadge:z.boolean().optional(), karaokeEnabled:z.boolean().optional() }).strict();
 const asrPreference = z.object({ engine:z.enum(["nemotron","whisper","browser"]).optional(), model:z.string().max(200).optional(), locale:z.enum(["fr-FR","fr-CA","auto"]).optional(), latencyMode:z.enum(["realtime","balanced","accurate"]).optional(), punctuation:z.boolean().optional(), device:z.enum(["auto","gpu","cpu"]).optional() }).strict();

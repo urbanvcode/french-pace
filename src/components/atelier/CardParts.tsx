@@ -10,7 +10,7 @@ import { French } from "@/components/quiz-system/ChoiceQuestion";
 import IconMark from "@/components/ui/IconMark";
 import {
   BySpeakerIcon, CinemaIcon, CompareIcon, ConcealIcon, ConstructionIcon, DictationIcon, DisclosureIcon, EditIcon, ExploreIcon,
-  HintIcon, KeyIcon, MatchPairsIcon, RestartIcon, SearchIcon, SetAsideIcon, TranslateIcon, WordFamilyIcon, iconSize,
+  HintIcon, InferenceIcon, KeyIcon, MatchPairsIcon, RestartIcon, SearchIcon, SetAsideIcon, TranslateIcon, WordFamilyIcon, iconSize,
 } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
 import type { PublicStep } from "@/lib/atelier/engine";
@@ -34,7 +34,7 @@ const CARD_ICON: Record<string, LucideIcon> = {
   mission: KeyIcon,
   intrus: SetAsideIcon,
   discover: ExploreIcon,
-  use: EditIcon,
+  use: InferenceIcon,
   again: RestartIcon,
 };
 

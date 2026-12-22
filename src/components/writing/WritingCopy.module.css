@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* « Recopier »: the example faded under what is typed. */
+.modes {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-5) var(--space-4);
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.modes p {
+  margin: 0;
+}
+/* On a phone the three choices stay side by side, with nothing to scroll. */
+@media (max-width: 640px) {
+  .ways.ways [role="tab"] {
+    padding-inline: var(--space-2);
+  }
+}
+.rest {
+  color: var(--ink-faint);
+}
+/* A word to find: its place and its length, never its letters. */
+.hidden {
+  color: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.wrong {
+  text-decoration: underline wavy var(--state-incorrect-ink);
+  text-underline-offset: 0.2em;
+}
+.after {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.outcome:empty {
+  display: none;
+}
+.outcome p {
+  margin: 0;
+}
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.right svg {
+  flex: none;
+  color: var(--state-correct-ink);
+}
+.toCheck {
+  display: grid;
+  gap: var(--space-2);
+}
+.toCheck ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.toCheck del {
+  color: var(--state-incorrect-ink);
+}
+.toCheck ins {
+  font-weight: 600;
+  text-decoration: none;
+}
+.away {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+}
+.away svg {
+  flex: none;
+}

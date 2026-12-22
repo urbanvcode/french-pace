@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0 */
+/* The small deck to try the card movements on. The clip keeps a leaving card inside its panel. */
+.sample {
+  --screen-tint: var(--skill-grammar);
+  overflow: clip;
+  padding: var(--space-7) var(--space-4) var(--space-6);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--screen-tint) 6%, transparent);
+}
+.sample .deck {
+  width: min(420px, 100%);
+}
+.text {
+  margin: 0;
+}

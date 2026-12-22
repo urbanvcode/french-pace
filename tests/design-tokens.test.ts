@@ -312,6 +312,8 @@ test("soft green means a right answer, so only right-answer styles may read it",
     "src/components/ui/Badge.module.css",
     // The large word card's correction: the right form, inserted.
     "src/components/vocabulary/WordCardNext.module.css",
+    // An example copied without a mistake (21 Dec 2026).
+    "src/components/writing/WritingCopy.module.css",
     "src/styles/tokens.css",
   ]);
 });

@@ -131,6 +131,7 @@ The user: "can make the icons like the side bar compact ones and animaate them, 
 | Need | Use |
 |---|---|
 | Things arriving | `motion-enter` with `--motion-order`, `motion-fade-in`, `motion-step-forward`, `motion-settle` |
+| A question card giving way to the next | `DeckCard` with `deal` and a new `key`: the card that leaves goes off the top, under the deck, or stays in place, as the learner chose in Réglages (`lib/deck-move`). Never let a card vanish and the next one pop in |
 | Marks and growth | `motion-mark`, `motion-grow`, `RingMeter` (a share as a ring that draws itself), `SkillMeter` (a competence's done against planned), `motion-unfold`, `motion-level`; `ProgressBar arrive` grows a bar once |
 | The selected item in a group moves | `SelectionGlide`: one outline glides from the old choice to the new (`src/components/ui/SelectionGlide.tsx`) |
 | Work marked done | `TickBloom`: two rings in flag colours, once |

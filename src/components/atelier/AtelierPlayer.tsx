@@ -6,17 +6,18 @@ import { useSavedText } from "@/lib/use-saved-text";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { post } from "@/components/ui";
 import { French } from "@/components/quiz-system/ChoiceQuestion";
+import type { LucideIcon } from "lucide-react";
 import PracticeAudioButton from "@/components/PracticeAudioButton";
 import Badge from "@/components/ui/Badge";
 import Tabs from "@/components/ui/Tabs";
-import DeckCard, { StepDots } from "@/components/ui/DeckCard";
+import DeckCard, { StepDots, useAfterCard } from "@/components/ui/DeckCard";
 import SurfaceButton from "@/components/ui/SurfaceButton";
 import ControlButton, { ControlGroup, ControlLink } from "@/components/ui/ControlButton";
-import { ProgressBar, Spinner } from "@/components/ui/Progress";
+import { Spinner } from "@/components/ui/Progress";
 import Surface from "@/components/ui/Surface";
 import WritingPaper from "@/components/writing/WritingPaper";
 import IconMark from "@/components/ui/IconMark";
-import { AiIcon, BackIcon, EditIcon, ExploreIcon, MissionIcon, ContinueIcon, CorrectIcon, WrongIcon, FinishIcon, HintIcon, LessonIcon, AddIcon, NextIcon, PlayIcon, PreviousIcon, RestartIcon, SentenceIcon, TrainTaskIcon, TrapIcon, iconSize } from "@/components/ui/icons";
+import { AiIcon, BackIcon, EditIcon, ExploreIcon, InferenceIcon, AskPracticeIcon, MissionIcon, ContinueIcon, CorrectIcon, WrongIcon, FinishIcon, HintIcon, LessonIcon, AddIcon, NextIcon, PlayIcon, PreviousIcon, RestartIcon, SentenceIcon, TrainTaskIcon, TrapIcon, iconSize } from "@/components/ui/icons";
 import t from "@/components/ui/Type.module.css";
 import { moveKey, stepDone, type AtelierProgress, type ProductionReview, type PublicAtelier } from "@/lib/atelier/engine";
 import { gameById, type GameBoard } from "@/lib/atelier/games";
@@ -27,6 +28,7 @@ import { readyAIProvider } from "@/lib/use-ai-provider";
 import type { activityAttemptView } from "@/lib/server/scheduled-activities";
 import AgainRound, { fixedCount, missedIn } from "./AgainRound";
 import { Brief, CardName, Fold } from "./CardParts";
+import RoundPath from "./RoundPath";
 import WritingHelp, { VERDICT, type HelpTab } from "./WritingHelp";
 import AtelierStepView, { soundAnswer, WordInSentence, WordsInText, type PlayInput } from "./AtelierStepView";
 import s from "./Atelier.module.css";
@@ -36,11 +38,7 @@ const endpoint = "/api/scheduled-activities";
 
 /** The screen that opens each round, and its look. */
 const INTRO: Record<AtelierRound, string> = { discover: "start", play: "rule", use: "write" };
-const ROUND_ICON: Record<AtelierRound, ReactNode> = {
-  discover: <ExploreIcon size={iconSize.lg} />,
-  play: <MissionIcon size={iconSize.lg} />,
-  use: <EditIcon size={iconSize.lg} />,
-};
+const ROUND_ICON: Record<AtelierRound, LucideIcon> = { discover: ExploreIcon, play: MissionIcon, use: InferenceIcon };
 
 /**
  * A round's opening card (the user, 11 Dec 2026: the plain text screens felt sad): its number, a
@@ -255,6 +253,7 @@ function ReferenceRow({ reference }: { reference: AtelierReference }) {
 
 function RoundIntro({ round, title, nav, facts, action, deal, children }: { round: AtelierRound; title: string; nav?: ReactNode; facts: string[]; action: ReactNode; deal?: "forward" | "back"; children?: ReactNode }) {
   const number = ATELIER_ROUNDS.findIndex(({ id }) => id === round) + 1;
+  const Icon = ROUND_ICON[round];
   return (
     <DeckCard
       deal={deal}
@@ -270,7 +269,7 @@ function RoundIntro({ round, title, nav, facts, action, deal, children }: { roun
     >
       <div className={s.intro}>
         <IconMark tint="var(--screen-tint)" size="large">
-          {ROUND_ICON[round]}
+          <Icon size={iconSize.lg} />
         </IconMark>
         <h2 className={s.introTitle}><French text={title} /></h2>
         {facts.length > 0 && (
@@ -381,36 +380,34 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
 
   return (
     <Surface as="section" material="panel" padding="none" className={s.panel} ref={root} aria-label={exercise.title} data-atelier={exercise.game}>
-      <ol className={s.rounds} data-again={missed ? "" : undefined} aria-label="Les trois manches">
-        {ATELIER_ROUNDS.map((item, order) => {
-          const steps = exercise[item.id].steps;
-          // A round opens once the ones before it are done: a question is never skipped.
-          const reached = ATELIER_ROUNDS.slice(0, order).every(({ id }) => exercise[id].steps.every((one) => stepDone(one, progress)));
-          const begun = steps.some((one) => one.moves.some((_, at) => progress.answers[moveKey(one.id, at)]));
-          const target = !begun ? INTRO[item.id] : (steps.find((one) => !stepDone(one, progress)) ?? steps[0]).id;
-          return (
-            <li key={item.id} aria-current={item.id === round && !checkpoint ? "step" : undefined}>
-              <SurfaceButton className={s.round} disabled={!reached} title={reached ? undefined : "Terminez d’abord la manche d’avant"} onClick={() => go(target)}>
-                <ProgressBar value={steps.filter((one) => stepDone(one, progress)).length} max={steps.length} label={`${item.label} : avancement`} colour="var(--screen-tint)" />
-                {item.label}
-              </SurfaceButton>
-            </li>
-          );
-        })}
-        {/* After the rounds: the look back, the missed questions again when there are any, then the writing. */}
-        {[
-          { id: "review", label: "Revoir", done: checkpoint !== "" || !!progress.production.trim(), value: undefined, max: 1 },
-          ...(missed ? [{ id: "again", label: "Reprendre", done: false, value: fixed, max: missed }] : []),
-          { id: "production", label: "Écrire", done: !!progress.production.trim(), value: undefined, max: 1 },
-        ].map((item) => (
-          <li key={item.id} aria-current={screen === item.id ? "step" : undefined}>
-            <SurfaceButton className={s.round} disabled={!allDone} title={allDone ? undefined : "Terminez d’abord les trois manches"} onClick={() => go(item.id)}>
-              <ProgressBar value={item.value ?? (item.done || screen === item.id ? 1 : 0)} max={item.max} label={`${item.label} : avancement`} colour="var(--screen-tint)" />
-              {item.label}
-            </SurfaceButton>
-          </li>
-        ))}
-      </ol>
+      <RoundPath
+        tone={words ? "vocabulary" : "grammar"}
+        stops={[
+          ...ATELIER_ROUNDS.map((item, order) => {
+            const steps = exercise[item.id].steps;
+            // A round opens once the ones before it are done: a question is never skipped.
+            const reached = ATELIER_ROUNDS.slice(0, order).every(({ id }) => exercise[id].steps.every((one) => stepDone(one, progress)));
+            const begun = steps.some((one) => one.moves.some((_, at) => progress.answers[moveKey(one.id, at)]));
+            const target = !begun ? INTRO[item.id] : (steps.find((one) => !stepDone(one, progress)) ?? steps[0]).id;
+            return {
+              id: item.id,
+              label: item.label,
+              icon: ROUND_ICON[item.id],
+              value: steps.filter((one) => stepDone(one, progress)).length,
+              max: steps.length,
+              current: item.id === round && !checkpoint,
+              locked: reached ? "" : "Terminez d’abord la manche d’avant",
+              onOpen: () => go(target),
+            };
+          }),
+          // After the rounds: the look back, the missed questions again when there are any, then the writing.
+          ...[
+            { id: "review", label: "Revoir", icon: FinishIcon, value: checkpoint !== "" || !!progress.production.trim() ? 1 : 0, max: 1 },
+            ...(missed ? [{ id: "again", label: "Reprendre", icon: RestartIcon, value: fixed, max: missed }] : []),
+            { id: "production", label: "Écrire", icon: AskPracticeIcon, value: progress.production.trim() ? 1 : 0, max: 1 },
+          ].map((item) => ({ ...item, current: screen === item.id, locked: allDone ? "" : "Terminez d’abord les trois manches", onOpen: () => go(item.id) })),
+        ]}
+      />
       {finished && (
         <div className={s.next}>
           <ControlButton variant="primary" size="row" icon={<FinishIcon size={iconSize.md} aria-hidden="true" />} onClick={() => setLooking(false)}>
@@ -440,9 +437,11 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
                 name: "De mémoire",
                 how: words ? "Replacez les mots de mémoire dans de nouvelles phrases, puis servez-vous-en dans quelques phrases à vous." : "Choisissez les bonnes formes dans de nouvelles phrases, puis employez-les dans quelques phrases à vous.",
               },
-            ].map((item, order) => (
+            ].map((item, order) => {
+              const Icon = ROUND_ICON[ATELIER_ROUNDS[order].id];
+              return (
               <li key={item.round} className={`${s.roundCard} motion-enter`} style={{ ["--motion-order" as string]: order }}>
-                <IconMark tint="var(--screen-tint)">{ROUND_ICON[ATELIER_ROUNDS[order].id]}</IconMark>
+                <IconMark tint="var(--screen-tint)"><Icon size={iconSize.lg} /></IconMark>
                 <span className={t.meta}>
                   <French text={`${order + 1} · ${item.round}`} />
                 </span>
@@ -451,7 +450,8 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
                   <French text={item.how} />
                 </span>
               </li>
-            ))}
+              );
+            })}
           </ol>
           {reference && <ReferenceRow reference={reference} />}
           <div className={s.next}>
@@ -514,7 +514,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
       )}
 
       {screen === "rule" && words && (
-        <div className={`${s.screen} motion-enter`}>
+        <Screen>
           <div className={s.head}>
             <span />
             {nav}
@@ -559,7 +559,7 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
               Jouer : {game.label}
             </ControlButton>
           </div>
-        </div>
+        </Screen>
       )}
 
       {screen === "write" && (
@@ -606,6 +606,17 @@ export default function AtelierPlayer({ attempt, onFinished, onNew, reference }:
   );
 }
 
+/** A screen laid out without a deck: the card it replaces fades out over it, instead of vanishing. */
+function Screen({ children }: { children: ReactNode }) {
+  const host = useRef<HTMLDivElement>(null);
+  useAfterCard(host);
+  return (
+    <div className={s.screenHost} ref={host}>
+      <div className={`${s.screen} motion-enter`}>{children}</div>
+    </div>
+  );
+}
+
 /** « Revoir le paquet »: the score, a dot for every turn, then each card marked where it stood. */
 function Correction({ exercise, progress, board, gameLabel, left, onAgain, onDone }: { exercise: PublicAtelier; progress: AtelierProgress; board: GameBoard; gameLabel: string; left: number; onAgain?: () => void; onDone: () => void }) {
   const all = ATELIER_ROUNDS.flatMap((item) => exercise[item.id].steps.map((step, index) => ({ round: item, step, index })));
@@ -630,7 +641,7 @@ function Correction({ exercise, progress, board, gameLabel, left, onAgain, onDon
     setAt(all.findIndex((one) => one.step.id === id));
   };
   return (
-    <div className={`${s.screen} motion-enter`}>
+    <Screen>
       {/* No screen arrows here: the bar above and « Passer à l’écriture » move on, the card's own arrows browse it. */}
       <h2 className={t.panelTitle}><French text="Revoir le paquet" /></h2>
       <div className={s.correction}>
@@ -718,7 +729,7 @@ function Correction({ exercise, progress, board, gameLabel, left, onAgain, onDon
           {onAgain ? (left === 1 ? "Reprendre mon erreur" : `Reprendre mes ${left} erreurs`) : "Passer à l’écriture"}
         </ControlButton>
       </div>
-    </div>
+    </Screen>
   );
 }
 

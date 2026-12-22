@@ -118,12 +118,20 @@ export default function AccentKeyboard({
       const before = start === end && start > 0 ? field.value[start - 1] : "";
       setNear(groups.some((group) => group.base === before.toLowerCase()) ? before : "");
     };
-    document.addEventListener("selectionchange", read);
-    root?.addEventListener("input", read);
+    // Read once the field's own handler has kept the letter: a render in the middle of a keystroke
+    // could put the field's old text back.
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    };
+    document.addEventListener("selectionchange", later);
+    root?.addEventListener("input", later);
     root?.addEventListener("keyup", read);
     return () => {
-      document.removeEventListener("selectionchange", read);
-      root?.removeEventListener("input", read);
+      cancelAnimationFrame(frame);
+      document.removeEventListener("selectionchange", later);
+      root?.removeEventListener("input", later);
       root?.removeEventListener("keyup", read);
     };
   }, [look, scope]);

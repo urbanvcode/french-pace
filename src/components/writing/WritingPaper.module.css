@@ -40,6 +40,26 @@
   line-height: 1.8;
   resize: vertical;
 }
+/* The typed text lies over the other, line for line: same box, same type, same wrapping. */
+.layered {
+  display: grid;
+}
+.layered > .editor {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  resize: none;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+.layered > .under {
+  color: transparent;
+  pointer-events: none;
+}
 .editor::placeholder {
   color: var(--ink-muted);
 }

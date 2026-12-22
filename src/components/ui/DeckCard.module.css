@@ -18,6 +18,7 @@
   background: var(--surface-card);
   box-shadow: 0 0 0 1px var(--line);
   opacity: 0.55;
+  transform-origin: 50% 100%;
 }
 .deck::after {
   inset: var(--space-5) var(--space-7) calc(-1 * var(--space-2));
@@ -67,11 +68,20 @@
   background: var(--screen-tint);
 }
 
-/* As a new card is dealt, the paler cards behind shuffle back into place. */
-.deck[data-deal]::before,
-.deck[data-deal]::after {
-  animation: motion-deck-settle var(--motion-emphasis) var(--motion-ease-out) both;
+/* The card that has just left, moved by deck-motion.ts: a picture of it, over or under the next. */
+.leaving {
+  position: absolute;
+  transform-origin: 50% 100%;
+  pointer-events: none;
 }
-.deck[data-deal]::after {
-  animation-delay: calc(var(--motion-emphasis) / 4);
+.leaving > .card {
+  height: 100%;
+  box-sizing: border-box;
+  overflow: clip;
+}
+/* It has already arrived once: nothing in it plays again. */
+.leaving,
+.leaving * {
+  animation: none !important;
+  transition: none !important;
 }

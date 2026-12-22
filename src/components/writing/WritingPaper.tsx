@@ -40,6 +40,7 @@ export default function WritingPaper({
   editorRef,
   maxLength = 20000,
   compact = false,
+  under,
 }: {
   text: string;
   onText: (value: string) => void;
@@ -63,6 +64,8 @@ export default function WritingPaper({
   maxLength?: number;
   /** A few sentences, not an essay: a short page, flush with its card. */
   compact?: boolean;
+  /** A text drawn exactly under what is typed, such as a model to copy. The page grows with it. */
+  under?: ReactNode;
 }) {
   const scope = useRef<HTMLDivElement>(null);
   const words = wordCount(text);
@@ -73,8 +76,9 @@ export default function WritingPaper({
   return (
     <div className={`${s.wrap} ${compact ? s.compact : ""}`} ref={scope}>
       <div className={s.paper}>
-        <label className={s.editorLabel}>
+        <label className={`${s.editorLabel} ${under ? s.layered : ""}`}>
           <span className={s.srOnly}>{label}</span>
+          {under && <div className={`${s.editor} ${s.under}`} lang="fr" aria-hidden="true">{under}</div>}
           <textarea
             ref={editorRef}
             aria-label={label}

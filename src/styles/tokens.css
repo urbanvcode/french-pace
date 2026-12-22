@@ -223,6 +223,8 @@
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* For what changes length and moves the page with it: no steep start. */
+  --motion-ease-glide: cubic-bezier(0.45, 0.05, 0.35, 1);
   /* Patterns in src/styles/motion.css. Entering takes longer than leaving. */
   --motion-enter: 240ms;
   --motion-exit: 150ms;

@@ -12,6 +12,7 @@ import {
   AiIcon,
   ConfirmIcon,
   CopyIcon,
+  CopyTypingIcon,
   DisclosureIcon,
   EditIcon,
   PhrasesIcon,
@@ -41,6 +42,7 @@ import g from "./WritingGuide.module.css";
 import WritingIdeas from "./WritingIdeas";
 import WritingPlan from "./WritingPlan";
 import WritingExample from "./WritingExample";
+import { HiddenModel } from "./WritingCopy";
 import WritingTranslation from "./WritingTranslation";
 import { parseWritingBrief } from "@/lib/writing/presentation";
 import {
@@ -133,12 +135,18 @@ function formatDate(value: string) {
   });
 }
 
+/** The round « Un autre exemple »: a new text for the same task, not the same one polished. */
+const ANOTHER_EXAMPLE =
+  "Écris un autre exemple pour la même consigne, au même niveau : d’autres idées, d’autres détails et d’autres tournures que dans le résultat précédent. N’en reprends aucune phrase, sauf les formules de politesse.";
+
 export default function WritingAssistance({
   task,
   text,
   provider,
   ready,
   onUse,
+  onCopy,
+  hideModel = false,
   activityMode = false,
   briefContent,
   hideHelp = false,
@@ -150,6 +158,10 @@ export default function WritingAssistance({
   provider: string;
   ready: boolean;
   onUse: (text: string) => void;
+  /** Writes the example again, word for word, apart from the draft. */
+  onCopy: (text: string) => void;
+  /** The example is being written from memory: it stays out of sight. */
+  hideModel?: boolean;
   activityMode?: boolean;
   briefContent?: import("react").ReactNode;
   hideHelp?: boolean;
@@ -270,7 +282,7 @@ export default function WritingAssistance({
       : available[0]);
   const content = version?.result;
 
-  async function generate(refresh = false) {
+  async function generate(refresh = false, ask = refinement.trim()) {
     if (tab === "brief" || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -286,7 +298,7 @@ export default function WritingAssistance({
           provider,
           mode: refresh ? "refresh" : "generate",
           requestId: crypto.randomUUID(),
-          refinement: refresh ? refinement.trim() || undefined : undefined,
+          refinement: refresh ? ask || undefined : undefined,
           previousResult:
             refresh && content ? JSON.stringify(content) : undefined,
         }),
@@ -669,6 +681,8 @@ export default function WritingAssistance({
                   <WritingIdeas key={version?.id} content={content} />
                 ) : tab === "outline" ? (
                   <WritingPlan key={version?.id} content={content} />
+                ) : hideModel ? (
+                  <HiddenModel />
                 ) : (
                   <WritingExample key={version?.id} content={content} />
                 )}
@@ -681,6 +695,27 @@ export default function WritingAssistance({
                       onClick={() => onUse(content.content)}
                     >
                       <EditIcon size={iconSize.md} />
+                    </ControlButton>
+                  )}
+                  {tab === "model_answer" && (
+                    <ControlButton
+                      variant="icon"
+                      tooltip="Recopier pour m’entraîner"
+                      aria-label="Recopier pour m’entraîner"
+                      onClick={() => onCopy(content.content)}
+                    >
+                      <CopyTypingIcon size={iconSize.md} />
+                    </ControlButton>
+                  )}
+                  {tab === "model_answer" && (
+                    <ControlButton
+                      variant="icon"
+                      tooltip={busy ? "Préparation en cours…" : "Un autre exemple"}
+                      aria-label={busy ? "Préparation en cours…" : "Un autre exemple"}
+                      disabled={busy || !ready}
+                      onClick={() => void generate(true, ANOTHER_EXAMPLE)}
+                    >
+                      <RefreshIcon size={iconSize.md} />
                     </ControlButton>
                   )}
                   {content.tips.length > 0 && (

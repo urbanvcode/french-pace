@@ -163,33 +163,6 @@
   animation: motion-step-forward var(--motion-emphasis) var(--motion-ease-out)
     both;
 }
-/*
- * A deck of cards (ui/DeckCard): going on, the next card rises from the deck behind; going back,
- * the card before is laid back on top from the side. The paler cards behind settle after it.
- */
-@keyframes motion-deal-forward {
-  from {
-    opacity: 0.2;
-    transform: translateY(var(--space-5)) scale(0.94);
-  }
-}
-@keyframes motion-deal-back {
-  from {
-    opacity: 0;
-    transform: translate(calc(var(--motion-shift) * -5), calc(-1 * var(--space-3))) rotate(-2deg);
-  }
-}
-@keyframes motion-deck-settle {
-  from {
-    transform: translateY(calc(-1 * var(--space-3)));
-  }
-}
-.motion-deal-forward {
-  animation: motion-deal-forward var(--motion-emphasis) var(--motion-ease-out) both;
-}
-.motion-deal-back {
-  animation: motion-deal-back var(--motion-emphasis) var(--motion-ease-out) both;
-}
 .motion-step-back {
   animation: motion-step-back var(--motion-emphasis) var(--motion-ease-out) both;
 }

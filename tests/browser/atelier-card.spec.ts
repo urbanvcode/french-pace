@@ -56,7 +56,7 @@ test("a mission reads as a conversation, and an answer joins it", async ({ page 
 test("every French word at the top of the card answers to the pointer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
   await openAtelier(page, { skill: "vocabulary", exercise: mission(0), answered: [], onPlay: undefined });
-  await page.getByRole("button", { name: /^Jouer : / }).click();
+  await page.getByRole("button", { name: /^Jouer(?! : (à faire|\d))/u }).click();
   const card = page.locator("[data-atelier] article").first();
   // How to play, the goal, and what Laure says.
   for (const text of ["réplique", "formation", "candidature"]) {
@@ -112,7 +112,7 @@ for (const [game, skill, turns] of GAMES)
     await page.setViewportSize({ width: 1440, height: 1100 });
     const two = game === "temoins" || game === "enquete";
     await openAtelier(page, { skill, exercise: play({ game, play: turns }), answered: two ? ["p1.0"] : [] });
-    if (!two) await page.getByRole("button", { name: /^Jouer/ }).click();
+    if (!two) await page.getByRole("button", { name: /^Jouer(?! : (à faire|\d))/u }).click();
     const card = page.locator("[data-atelier] article").first();
     await expect(card.locator("[data-icon-mark]").first()).toBeVisible();
     await shot(page, `game-${game}`);
@@ -242,4 +242,35 @@ for (const width of [1280, 390])
     await shot(page, `repair-3-${width}`);
     await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
     await shot(page, `repair-dark-${width}`);
+  });
+
+for (const width of [1280, 390])
+  test(`the path over the card says where you are at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const again = (id: string) => ({ id, point: "p0", text: "Il ___ (pleuvoir).", moves: [choice("Où va ce plan ?", ["Le décor", "Ce qui arrive"])] });
+    await openAtelier(page, { skill: "grammar", exercise: play({ game: "film", play: { lanes: ["Le décor", "Ce qui arrive"], steps: [again("p1"), again("p2"), again("p3")] } as never }), answered: ["p1.0"] });
+    const path = page.getByRole("list", { name: "Les trois manches" });
+    const stops = path.getByRole("listitem");
+    await expect(path.locator('[aria-current="step"]')).toHaveCount(1);
+    await expect(path.getByRole("button", { name: "Jouer : 1 sur 3" })).toBeVisible();
+    await expect(path.getByRole("button", { name: /^Écrire/ })).toBeDisabled();
+    // One line, no wider than the card, every mark at the same height.
+    const tops = await path.getByRole("button").evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    // Once the card is dealt.
+    await expect(async () => {
+      const [line, card] = [await path.boundingBox(), await page.locator("[data-atelier] article").first().boundingBox()];
+      expect(Math.abs(line!.width - card!.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(line!.x - card!.x)).toBeLessThanOrEqual(1);
+    }).toPass({ timeout: 5000 });
+    // The current stop shows its icon inside its ring.
+    const icon = (await path.locator('[aria-current="step"] svg').last().boundingBox())!;
+    expect(icon.width).toBeGreaterThan(14);
+    expect(icon.width).toBeLessThan(30);
+    await expect(stops.last().getByText("Écrire", { exact: true })).toBeVisible({ visible: width > 640 });
+    await shot(page, `path-${width}`);
+    await stops.last().hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Terminez d’abord les trois manches");
+    await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+    await shot(page, `path-dark-${width}`);
   });

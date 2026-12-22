@@ -51,6 +51,8 @@ import WritingPaper from "./WritingPaper";
 import WritingEvaluation from "./WritingEvaluation";
 import WritingAssistance from "./WritingAssistance";
 import { useWritingDraft } from "./useWritingDraft";
+import { useCopyPractice } from "./useCopyPractice";
+import WritingCopy from "./WritingCopy";
 import w from "./WritingWorkshop.module.css";
 export type Attempt = {
   id: string;
@@ -124,6 +126,7 @@ export default function WritingEditor({
     [loadingHistory, setLoadingHistory] = useState(false),
     [manualPrompt, setManualPrompt] = useState(""),
     [manualResponse, setManualResponse] = useState("");
+  const copy = useCopyPractice(task.id);
   const accentScope = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null),
     evaluationTop = useRef<HTMLDivElement>(null),
@@ -173,6 +176,7 @@ export default function WritingEditor({
     setError("");
     try {
       await draft.replace(text);
+      copy.close();
       setManualPrompt("");
       setManualResponse("");
       setView("write");
@@ -494,6 +498,14 @@ export default function WritingEditor({
                 provider={provider}
                 ready={ready}
                 onUse={(text) => void useText(text)}
+                onCopy={(text) => {
+                  copy.start(text);
+                  requestAnimationFrame(() => {
+                    editor.current?.focus({ preventScroll: true });
+                    accentScope.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+                  });
+                }}
+                hideModel={!!copy.practice && copy.practice.mode !== "full"}
               />
             )}
             <Surface
@@ -505,11 +517,15 @@ export default function WritingEditor({
               aria-label="Rédiger votre réponse"
             >
               <header className={w.writingHead}>
-                <h2 className={t.panelTitle}>Votre réponse</h2>
+                <h2 className={t.panelTitle}>{copy.practice ? "Recopier l’exemple" : "Votre réponse"}</h2>
                 <span className={t.meta}>
-                  Un premier jet, puis une version plus juste.
+                  {copy.practice ? "L’écrire à nouveau, pour que les mots viennent tout seuls." : "Un premier jet, puis une version plus juste."}
                 </span>
               </header>
+              {copy.practice ? (
+                <WritingCopy practice={copy.practice} onChange={copy.save} onClose={copy.close} editorRef={editor} />
+              ) : (
+              <>
               {current && (
                 <div className={w.previous}>
                   <span className={t.meta}>
@@ -638,6 +654,8 @@ export default function WritingEditor({
                   pédagogique, non officiel.
                 </span>
               </footer>
+              </>
+              )}
             </Surface>
           </>
         ) : result && current ? (
