@@ -2,6 +2,11 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.13+1 — 2026-12-22
+
+- Listening activities: an AI that uses an unknown label for how a line is said, or for what a question practises, no longer makes the whole activity fail after six tries. The app puts the label right and keeps the dialogue.
+- Queue: when a preparation fails its checks, the reason is now one short sentence. The technical details stay in Réglages › Diagnostic.
+
 ## 2.0.12+1 — 2026-12-21
 
 - Writing: a round « Un autre exemple » button in the Exemple tab writes a new example with other ideas. The earlier ones stay in « Aide enregistrée ».

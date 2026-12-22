@@ -204,6 +204,47 @@ export const listeningExerciseSchema = z.object({
 });
 export type ListeningExercise = z.infer<typeof listeningExerciseSchema>;
 
+const turnIntents = listeningExerciseSchema.shape.turns.element.shape.intent.unwrap().options as readonly string[];
+const OBJECTIVE_WORDS: [RegExp, (typeof listeningTypes)[number]][] = [
+  [/^(?:detail|détail|information|fact)/iu, "details"],
+  [/^(?:chrono|sequence|order)/iu, "chronology"],
+  [/^compar/iu, "comparison"],
+  [/^(?:infer|infér|intention|implicit)/iu, "inference"],
+  [/^(?:announc|annonce|instruction|consigne)/iu, "announcement"],
+  [/^(?:dictation|dictée|transcription)/iu, "dictation"],
+];
+/**
+ * A draft's labels, which the learner never sees: how a line is said, and what a question practises.
+ * An AI that invents one ("inform", "identify the date") has still written a good dialogue, so the
+ * label is put right here instead of sending the whole activity back (22 Dec 2026: six rounds lost).
+ * A label left out stays out, for the checks that ask for it. A question's label is only dropped:
+ * when the learner chose the objectives, those checks then ask the AI for the right one.
+ */
+export function repairListeningLabels(turns: unknown[], questions: unknown[]) {
+  const record = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null);
+  return {
+    turns: turns.map((value) => {
+      const turn = record(value);
+      if (!turn) return value;
+      const text = typeof turn.text === "string" ? turn.text : "";
+      const fixed = { ...turn };
+      if (typeof turn.intent === "string" && !turnIntents.includes(turn.intent)) {
+        const plain = turn.intent.trim().toLowerCase();
+        fixed.intent = turnIntents.includes(plain) ? plain : /\?\s*[»”"]?\s*$/u.test(text) ? "question" : "narrate";
+      }
+      return fixed;
+    }),
+    questions: questions.map((value) => {
+      const question = record(value);
+      const label = question?.listeningObjective;
+      if (!question || typeof label !== "string" || (listeningTypes as readonly string[]).includes(label)) return value;
+      const { listeningObjective: _label, ...rest } = question;
+      const known = OBJECTIVE_WORDS.find(([words]) => words.test(label.trim()))?.[1];
+      return known ? { ...rest, listeningObjective: known } : rest;
+    }),
+  };
+}
+
 export function validateListeningExercise(
   exercise: ListeningExercise,
   activity?: Activity,

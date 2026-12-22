@@ -9,7 +9,7 @@ import { practiceFormats } from "@/lib/interactive-practice";
 import type { Activity } from "./planner";
 import { grammarDecisionRules } from "./thread-context";
 import { quizQualityGuidance } from "@/lib/quiz-quality";
-import { listeningExerciseSchema, listeningGenerationPrompt, validateListeningExercise } from "./listening-content";
+import { listeningExerciseSchema, listeningGenerationPrompt, repairListeningLabels, validateListeningExercise } from "./listening-content";
 import { activityWritingTask, writingTaskSpec } from "./writing-task";
 
 import { modelOptionIndex, speakingExerciseSchema, speakingGenerationPrompt, validateSpeakingExercise } from "./speaking-content";
@@ -347,6 +347,9 @@ export function validateActivityExercise(
     }
   }
   candidate = normalizeClickableQuestions(candidate);
+  const heard = candidate as Record<string, unknown> | null;
+  if (heard?.format === "listening" && Array.isArray(heard.turns) && Array.isArray(heard.questions))
+    candidate = { ...heard, ...repairListeningLabels(heard.turns, heard.questions) };
   const exercise = activityExerciseSchema.parse(candidate);
   if (exercise.format === "listening") validateListeningExercise(exercise);
   if (exercise.format === "speaking") return validateSpeakingExercise(exercise);

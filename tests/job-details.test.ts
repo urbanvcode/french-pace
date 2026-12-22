@@ -154,6 +154,9 @@ test("the ring reads the steps, then a counted line, then a quarter", () => {
 
 test("a reason is a sentence for a learner, never what the system said", () => {
   assert.match(jobReason("JSON invalide dans la réponse"), /vérifications/u);
+  const codes = jobReason('L’activité n’a pas pu être validée après 6 essais de rédaction et de correction. Dernier problème : turns.7.intent : Invalid option: expected one of "question"|"reassure"');
+  assert.match(codes, /vérifications/u);
+  assert.doesNotMatch(codes, /turns|Invalid|\|/u);
   assert.match(jobReason("Cannot read properties of undefined (reading 'get')"), /mise à jour/u);
   const raw = jobReason('{"error":{"message":"Gemini said HTTP 500"}}');
   assert.doesNotMatch(raw, /Gemini|HTTP|\{/u);

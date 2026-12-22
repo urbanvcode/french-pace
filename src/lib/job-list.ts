@@ -180,7 +180,8 @@ function withPlaces(items: JobListItem[]) {
 
 /** A learner-facing sentence only. The original text is in Réglages > Diagnostic. */
 export function jobReason(message: string): string {
-  if (/série invalide ou incomplète|Relecture Studio|JSON invalide/u.test(message))
+  // Checks speak to the AI: field names and lists of codes are never for the learner.
+  if (/série invalide ou incomplète|Relecture Studio|JSON invalide|n’a pas pu être validée après \d+ essais|Invalid (?:option|input)|expected one of/u.test(message))
     return "Le contenu n’a pas passé toutes les vérifications. Réessayez : la génération reprend à l’étape qui a échoué.";
   if (/Cannot read properties of undefined \(reading '(?:get|set)'\)/.test(message))
     return "Préparation interrompue pendant une mise à jour. Vous pouvez réessayer.";

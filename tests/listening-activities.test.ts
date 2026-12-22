@@ -529,3 +529,14 @@ test("on-demand listening refuses objectives the chosen document cannot carry", 
     onDemandSchema.parse({ ...base, listeningPresentation: "dialogue", listeningObjectives: ["announcement", "chronology"] }),
   );
 });
+
+test("a listening draft with invented labels keeps its dialogue: the labels are put right", () => {
+  const draft = structuredClone(listeningExercise) as unknown as { turns: Record<string, unknown>[]; questions: Record<string, unknown>[] };
+  draft.turns = draft.turns.map((turn, index) => ({ ...turn, intent: ["inform", "Propose", "explain", "decide"][index] }));
+  draft.questions = draft.questions.map((question, index) => ({ ...question, listeningObjective: index === 0 ? "identify the date" : index === 1 ? "chronological order" : "details" }));
+  const read = validateActivityExercise(draft, "listening") as unknown as { turns: { text: string; intent?: string }[]; questions: { listeningObjective?: string }[] };
+  assert.deepEqual(read.turns.map((turn) => turn.intent), ["narrate", "propose", "narrate", "decide"]);
+  assert.deepEqual(read.turns.map((turn) => turn.text), draft.turns.map((turn) => turn.text));
+  // An unknown one is left out, never guessed; one that says what it is keeps its meaning.
+  assert.deepEqual(read.questions.slice(0, 3).map((question) => question.listeningObjective), [undefined, "chronology", "details"]);
+});
