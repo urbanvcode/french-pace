@@ -73,7 +73,7 @@ export const ATELIER_GAMES: AtelierGame[] = [
   {
     id: "dictee", skill: "grammar", label: "La dictée à trous", board: "audio", moves: ["type"], steps: { full: 8, short: 4 },
     how: "Écoutez la phrase et écrivez ce qui manque. À l’oreille, plusieurs formes se ressemblent : la phrase décide.",
-    contract: `LA DICTÉE À TROUS. Chaque step : audio = la phrase entière, naturelle, 7 à 16 mots ; text = la même phrase avec la forme étudiée remplacée par ___ ; move unique = type : answer = exactement ce qui manque. choices = des formes qui se PRONONCENT de façon identique ou voisine (regardait / regardaient / regardé) ; le contexte n’en admet qu’une à l’écrit. result = audio.`,
+    contract: `LA DICTÉE À TROUS. Chaque step : audio = la phrase entière, naturelle, 7 à 16 mots ; text = la même phrase avec la forme étudiée remplacée par ___ ; move unique = type : answer = exactement ce qui manque. choices = des formes qui se PRONONCENT de façon identique ou voisine (regardait / regardaient / regardé ; avait noté / avaient noté / avait notés), jamais trois temps qu’on distingue tout de suite à l’oreille (avait noté / a noté / notait) ; le contexte n’en admet qu’une à l’écrit, et why nomme aussi ce qui la distingue à l’écrit (le sujet, l’accord). result = audio. Cette règle des choices ne vaut QUE pour cette manche.`,
     check: (atelier) => [
       ...needGap(atelier),
       ...atelier.play.steps.filter((step) => !step.audio).map((step) => `play.steps[${step.id}].audio manque`),

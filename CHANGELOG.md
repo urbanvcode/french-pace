@@ -2,6 +2,18 @@
 
 Published changes, grouped around what they make possible. Expand the development-history link for individual dated fixes and refinements.
 
+## 2.0.13+2 — 2026-12-22
+
+- Activities are ready sooner, with every quality check kept. Grammar and vocabulary workshops: a draft that only misses a closing bracket, or has one label too long, is no longer thrown away and written again, and the two checks of its questions run at the same time.
+- Writing activities: the check no longer refuses them for asking you to write. Each one used to be rewritten up to six times for nothing. The instructions now also give the facts you need to answer.
+- Listening, reading and workshops: a correction rewrites only what was wrong, and the whole activity is checked again.
+- « La dictée à trous »: its check now knows you hear the sentence, and its choices should sound alike.
+- Grammar workshops: the choices of « Utiliser » must be rival forms, such as two tenses, never one form with another agreement, unless agreement is the point studied.
+- Listening: a dialogue that is slightly too formal at the last try no longer fails the whole activity, and a story game with one question left to correct gets one more try.
+- When the AI answers that it can't do something, the app asks again plainly instead of trying to repair the refusal.
+- Word cards: a new card no longer sends your whole word list to the AI, only the words that could be its family.
+- Queue: a second try says so (« Correction · version 2 ») instead of a long « Vérification ».
+
 ## 2.0.13+1 — 2026-12-22
 
 - Listening activities: an AI that uses an unknown label for how a line is said, or for what a question practises, no longer makes the whole activity fail after six tries. The app puts the label right and keeps the dialogue.

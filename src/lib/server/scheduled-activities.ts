@@ -89,6 +89,7 @@ import { writingTaskFormatReminder } from "@/lib/schedule/writing-task";
 import { checkExerciseFitsActivity, saveGeneratedExercise, sessionQuestions, writingPromptData } from "./activity-attempt-save";
 import { atelierResults, scoredSteps, publicAtelier, readProgress } from "@/lib/atelier/engine";
 import { allSteps } from "@/lib/atelier/schema";
+import { ATELIER_MAX_ROUNDS } from "@/lib/atelier/write";
 import { atelierCall, atelierOn, finishAtelier, generateAtelier, missedIn } from "./ateliers";
 import { recordWeakPoints } from "./weak-points";
 import { activityEngineOn, generateOnEngine } from "./activity-engine";
@@ -841,6 +842,7 @@ export async function generateActivityAttempt(
   if (atelierOn(JSON.parse(attempt.activityJson), input.provider, input.response, generator) || input.atelier) {
     updateActivityPreparation(input.requestId, { stage: "content", attemptId: attempt.id });
     const token = await claimAttempt(attempt.id, "generating");
+    let version = 1;
     try {
       await generateAtelier({
         attempt,
@@ -850,9 +852,14 @@ export async function generateActivityAttempt(
         previous: recent.filter((row) => row.feedbackJson || row.responseJson !== "{}"),
         call:
           input.atelier ||
-          atelierCall(input.provider, "atelier-writing", (phase) =>
-            reportPreparation(input.requestId, { stage: phase === "writing" ? "content" : phase === "solving" || phase === "guessing" ? "checking" : "repairing" }),
-          ),
+          atelierCall(input.provider, "atelier-writing", (phase) => {
+            if (phase === "repairing") version++;
+            return reportPreparation(input.requestId, {
+              stage: phase === "writing" ? "content" : phase === "solving" || phase === "guessing" ? "checking" : "repairing",
+              round: version,
+              maxRounds: ATELIER_MAX_ROUNDS,
+            });
+          }),
       });
       updateActivityPreparation(input.requestId, { stage: "ready" });
       return { attempt: await activityAttemptView(attempt.id) };
@@ -1082,7 +1089,7 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
     const validateFreshExercise = async (value: unknown, editorialReviewed = false) => {
       const softIssues: string[] = [];
       let listeningPrior: ListeningExercise[] = [];
-      await reportPreparation(input.requestId, { stage: "checking" });
+      await reportPreparation(input.requestId, { stage: "checking", ...(round ? { round, maxRounds: activityMaxRounds } : {}) });
       if (
         activity.skill === "writing" &&
         (value as { format?: unknown } | null)?.format !== "writing"
@@ -1113,7 +1120,14 @@ DÉJÀ PRATIQUÉ AUJOURD’HUI DANS D’AUTRES ACTIVITÉS (données) : ${JSON.st
         if (storyVersions.length) checkListeningContinuation(exercise, storyVersions);
         // Spoken style is an engine rule, not a course rule: custom dialogues get it too.
         if ((activity.listeningPresentation || "dialogue") === "dialogue")
-          checkSpokenDialogue(exercise);
+          try {
+            checkSpokenDialogue(exercise);
+          } catch (error) {
+            // Early on, a stiff dialogue goes back before the slow review reads it. Near the last round
+            // it joins the review's remarks: one « ben » too few must not cost a sound activity.
+            if (round < activityMaxRounds - 2) throw error;
+            softIssues.push(error instanceof Error ? error.message : String(error));
+          }
         const repeats = repeatedPoints(exercise.turns);
         if (repeats.length)
           softIssues.push(

@@ -30,5 +30,12 @@ const STEP: Partial<Record<ActivityPreparation["stage"], string>> = {
 /** Where the preparation is, on the activity's page and on its line in « Vos générations ». */
 export async function reportPreparation(requestId: string, patch: Partial<ActivityPreparation> & { stage: ActivityPreparation["stage"] }) {
   updateActivityPreparation(requestId, patch);
-  await reportAIQueueStep(STEP[patch.stage], ENGINE_STEPS);
+  const step = STEP[patch.stage];
+  const round = patch.round ?? 1;
+  // A second version says so, instead of one « Vérification » that seems to last forever.
+  if (step === ENGINE_STEPS[1] && round > 1) {
+    const label = `${patch.stage === "repairing" ? "Correction" : ENGINE_STEPS[1]} · version ${round}`;
+    return reportAIQueueStep(label, [ENGINE_STEPS[0], label, ENGINE_STEPS[2]]);
+  }
+  await reportAIQueueStep(step, ENGINE_STEPS);
 }

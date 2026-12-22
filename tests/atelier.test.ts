@@ -179,6 +179,40 @@ test("a question a second reader answers two ways is written again, and only tha
   assert.equal(atelier.use.steps.length, 2);
 });
 
+test("a draft that only misses its last brackets is kept, and its two readings run together", async () => {
+  const phases: string[] = [];
+  let open = 0;
+  let together = 0;
+  await writeAtelier(request, async (prompt, phase) => {
+    phases.push(phase);
+    if (phase === "writing") return JSON.stringify(grammar).replace(/\}+$/u, "}");
+    together = Math.max(together, ++open);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    open--;
+    return phase === "guessing" ? JSON.stringify({ moves: [] }) : solve(prompt, { steps: allSteps(grammar) });
+  }, "seed");
+  assert.deepEqual(phases, ["writing", "solving", "guessing"], "nothing is written twice");
+  assert.equal(together, 2);
+});
+
+test("a gap of « Utiliser » written as a plain choice is kept as a gap", async () => {
+  const draft = structuredClone(grammar);
+  for (const step of draft.use.steps) {
+    const [move] = step.moves;
+    assert.ok(move.kind === "type");
+    step.moves = [{ kind: "choice", ask: "Quelle forme ?", options: move.choices, correct: move.choices.indexOf(move.answer), why: move.why, wrong: move.choices.map((choice) => (choice === move.answer ? "" : "Une autre forme.")) }];
+  }
+  let written = 0;
+  const atelier = await writeAtelier(request, async (prompt, phase) => {
+    if (phase === "guessing") return JSON.stringify({ moves: [] });
+    if (phase === "solving") return solve(prompt, { steps: allSteps(grammar) });
+    written++;
+    return JSON.stringify(draft);
+  }, "seed");
+  assert.equal(written, 1);
+  assert.deepEqual(atelier.use.steps.map((step) => step.moves[0].kind), grammar.use.steps.map(() => "type"));
+});
+
 test("a reader who skips questions is asked again for those only", async () => {
   let turns = 0;
   await writeAtelier(request, async (prompt, phase) => {

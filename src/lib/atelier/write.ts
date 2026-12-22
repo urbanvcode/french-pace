@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 import { z } from "zod";
-import { NonRetryableValidationError, generateValidatedJson, parseGeneratedJson } from "@/lib/ai/validated-json";
+import { NonRetryableValidationError, generateValidatedJson, parseClosedJson } from "@/lib/ai/validated-json";
 import { listeningSimilarity } from "@/lib/schedule/listening-quality";
 import { atelierIssues, balanceIssues, explanationIssues, stepIssues } from "./check";
 import { gradeMove, moveOrder } from "./engine";
@@ -10,12 +10,17 @@ import { ATELIER_ROUNDS, allSteps, atelierSchema, atelierStepSchema, type Atelie
 
 export type AtelierCall = (prompt: string, phase: "writing" | "solving" | "guessing" | "repairing") => Promise<string>;
 
+/** With one bracket forgotten, the answer ends up among the reasons: { why_not: { 1: "…", valid: [0] } }. */
+const outOfReasons = (move: unknown) => {
+  const found = move as { valid?: unknown; also?: unknown; why_not?: { valid?: unknown; also?: unknown } } | null;
+  return found && typeof found === "object" && found.valid === undefined && Array.isArray(found.why_not?.valid) ? { ...found, valid: found.why_not.valid, also: found.also ?? found.why_not.also } : move;
+};
 const solutionSchema = z.object({
   steps: z.array(
     z.object({
       id: z.string(),
       problem: z.string().max(900).default(""),
-      moves: z.array(z.object({ valid: z.array(z.number().int().min(0)).max(8), also: z.array(z.string().trim().min(1).max(120)).max(6).default([]) })),
+      moves: z.array(z.preprocess(outOfReasons, z.object({ valid: z.array(z.number().int().min(0)).max(8), also: z.array(z.string().trim().min(1).max(120)).max(6).default([]) }))),
     }),
   ),
 });
@@ -74,7 +79,7 @@ export async function solveBlind(
   const open = () => steps.filter((step) => !solved.has(step.id));
   for (let turn = 0; turn < 3 && open().length; turn++) {
     const asked = open();
-    const solution = await generateValidatedJson(solverPrompt(asked, situation), (prompt) => call(prompt, "solving"), (value) => solutionSchema.parse(value), undefined, { maxAttempts: 2 });
+    const solution = await generateValidatedJson(solverPrompt(asked, situation), (prompt) => call(prompt, "solving"), (value) => solutionSchema.parse(value), undefined, { maxAttempts: 2, closeMissing: true });
     for (const step of asked) {
       const found = solution.steps.find((item) => item.id === step.id);
       if (found?.moves.length === step.moves.length) solved.set(step.id, found);
@@ -141,7 +146,8 @@ const floors = (size: AtelierSize): AtelierSize => ({ discover: Math.max(2, size
 /** Rounds told as one story break if a step leaves; there it is always written again. */
 const CHAINED = new Set(["grow", "locks", "case"]);
 
-export async function writeAtelier(request: AtelierRequest, call: AtelierCall, seed: string, maxRounds = 4): Promise<Atelier> {
+export const ATELIER_MAX_ROUNDS = 4;
+export async function writeAtelier(request: AtelierRequest, call: AtelierCall, seed: string, maxRounds = ATELIER_MAX_ROUNDS): Promise<Atelier> {
   const prompt = atelierPrompt(request);
   const least = floors(request.size);
   if (request.skill === "vocabulary") least.discover = request.size.discover;
@@ -149,17 +155,33 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
   const last = { discover: least.discover, play: Math.max(3, Math.ceil(request.size.play / 2)), use: Math.max(2, Math.ceil(request.size.use / 2)) };
   let draft: Atelier | null = null;
   let issues: string[] = [];
+  /** Steps whose question is fair and whose explanation isn't: only the explanation may change. */
+  let explainOnly = new Set<string>();
   const solved = new Map<string, string[]>();
-  for (let round = 0; round < maxRounds; round++) {
+  let rounds = maxRounds;
+  for (let round = 0; round < rounds; round++) {
     let value: unknown;
     const reply = await call(!round ? prompt : draft ? atelierRepairPrompt(prompt, draft, issues) : atelierRewritePrompt(prompt, issues), round ? "repairing" : "writing");
     try {
-      value = parseGeneratedJson(reply);
+      value = liftRounds(parseClosedJson(reply));
     } catch {
       if (!draft) issues = ["le JSON était incomplet ou invalide"];
       continue;
     }
-    const parsed = atelierSchema.safeParse(draft ? mergeRepair(draft, value) : value && typeof value === "object" ? { ...value, format: "atelier", skill: request.skill, game: request.game.id } : value);
+    const whole = draft ? mergeRepair(draft, value, explainOnly) : value && typeof value === "object" ? { ...value, format: "atelier", skill: request.skill, game: request.game.id } : value;
+    let parsed = atelierSchema.safeParse(whole);
+    // One bad piece doesn't cost the rest: it leaves, and is asked for again by name.
+    let missing: string[] = [];
+    if (!parsed.success) {
+      const rescued = withoutBadPieces(whole, CHAINED.has(request.game.board));
+      if (rescued) {
+        const again = atelierSchema.safeParse(rescued.value);
+        if (again.success) {
+          parsed = again;
+          missing = rescued.missing;
+        }
+      }
+    }
     if (!parsed.success) {
       const found = parsed.error.issues.slice(0, 12).map((issue) => `${issue.path.join(".")} : ${issue.message}`);
       issues = draft ? [...new Set([...issues, ...found])] : found;
@@ -177,11 +199,25 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
         // A card named after its rule would give its answer away.
         if (request.skill === "grammar" && (round !== "play" || atelier.points.some((point) => point.label === step.label))) delete step.label;
       });
+    // A gap of « Utiliser » written as a plain choice is the same question under another name.
+    for (const step of atelier.use.steps) {
+      const [move] = step.moves;
+      if (step.moves.length === 1 && move.kind === "choice" && move.correct < move.options.length && move.options.every((option) => option.length <= 120) && /_{2,}/u.test(step.text))
+        step.moves = [{ kind: "type", ask: move.ask, answer: move.options[move.correct], accepted: [], choices: move.options, why: move.why }];
+    }
     // A typed question's wording can give the form away, so the app writes it.
     for (const step of atelier.use.steps)
       for (const move of step.moves) if (move.kind === "type") move.ask = request.skill === "grammar" ? "Choisissez la forme qui convient." : "Choisissez le mot qui manque. Un mot peut revenir ; certains ne servent pas.";
     if (request.skill === "vocabulary") shareBank(atelier);
     const checked = atelierIssues(atelier, request.size);
+    checked.issues.push(...missing);
+    // « avait acheté / avait achetés » under a rule about tenses asks nothing about the rule.
+    if (request.skill === "grammar" && !/accord/iu.test(request.topic))
+      for (const step of atelier.use.steps)
+        if (step.moves.some((move) => move.kind === "type" && onlyAgreementDiffers(move.choices))) {
+          checked.bad.add(step.id);
+          checked.issues.push(`${step.id} : les choix ne diffèrent que par l’accord ; propose les formes des emplois RIVAUX (un autre temps, un autre mode), dans une phrase où une seule convient`);
+        }
     for (const step of allSteps(atelier))
       if (repeats(step, request.used)) {
         checked.bad.add(step.id);
@@ -197,9 +233,17 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
     const toSolve = [...allSteps(atelier), ...checks].filter((step) => !checked.bad.has(step.id) && !solved.has(fingerprint(step)));
     if (toSolve.length) {
       const before = toSolve.map((step) => ({ step, print: fingerprint(step) }));
-      const found = await solveBlind(toSolve, atelier.instructions, call, { options: true, typedAlso: request.skill === "vocabulary" });
-      // The guess test reads the same steps; the self-check, never counted, is left to the solver.
-      found.push(...(await guessTest(toSolve.filter((step) => !/^c\d+$/u.test(step.id)), call, moveOrder).catch(() => [])));
+      // The two readings know nothing of each other, so they run together. The guess test reads the steps
+      // as written, because the solver mends its own; the self-check, never counted, is left to the solver.
+      const written = structuredClone(toSolve.filter((step) => !/^c\d+$/u.test(step.id)));
+      const { checkpointGroup } = await import("@/lib/ai/request-queue");
+      const [found, guessed] = await checkpointGroup(() =>
+        Promise.all([
+          solveBlind(toSolve, atelier.instructions, call, { options: true, typedAlso: request.skill === "vocabulary" }),
+          guessTest(written, call, moveOrder).catch(() => []),
+        ]),
+      );
+      found.push(...guessed);
       for (const { step, print } of before) {
         const own = found.filter((item) => item.id === step.id).map((item) => item.issue);
         solved.set(print, own);
@@ -217,17 +261,22 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
         (step) => step.moves.length === 1 && step.moves[0].kind === "choice" && !stepIssues(step, atelier.points).length && !(solved.get(fingerprint(step)) || []).length,
       );
     // An explanation that explains nothing is written again, but never costs a fair question.
+    explainOnly = new Set();
     if (round < 2)
-      for (const step of allSteps(atelier))
-        for (const issue of explanationIssues(step)) {
-          checked.bad.add(step.id);
-          checked.issues.push(issue);
-        }
+      for (const step of allSteps(atelier)) {
+        const weak = explanationIssues(step);
+        if (!weak.length) continue;
+        if (!checked.bad.has(step.id) && !checked.issues.some((issue) => issue.includes(step.id))) explainOnly.add(step.id);
+        checked.bad.add(step.id);
+        checked.issues.push(...weak);
+      }
     const kept = withoutSteps(atelier, checked.bad);
     const enough = (["discover", "play", "use"] as AtelierRound[]).every((id) => kept[id].steps.length >= (round >= 2 ? last[id] : round === 1 ? least[id] : request.size[id]));
     const chainBroken = CHAINED.has(request.game.board) && atelier.play.steps.some((step) => checked.bad.has(step.id));
     const structural = checked.issues.filter((issue) => /^(?:chaque|points|play\.(?:lanes|start))/u.test(issue));
-    if (enough && !chainBroken && !structural.length && !balanceIssues(kept).length) {
+    // A cheat sheet that came out wrong is asked for again, and only the last round goes without it.
+    const sheetMissing = round < maxRounds - 1 && missing.some((issue) => SHEET.test(issue));
+    if (enough && !chainBroken && !structural.length && !sheetMissing && !balanceIssues(kept).length) {
       const fixed = kept.play.lanes || (request.game.board === "witnesses" ? (kept.play.start || "").split("|").map((name) => name.trim()) : []);
       const mix = (steps: AtelierStep[]) => steps.map((step) => mixOptions(step, fixed, seed));
       return atelierSchema.parse({
@@ -240,6 +289,8 @@ export async function writeAtelier(request: AtelierRequest, call: AtelierCall, s
         use: { ...kept.use, steps: request.skill === "vocabulary" ? [...kept.use.steps].sort((a, b) => hash(`${seed}${a.id}`) - hash(`${seed}${b.id}`)) : mix(kept.use.steps) },
       });
     }
+    // A story can't lose a step, so one or two left to fix get one more short repair, not a failure.
+    if (round === maxRounds - 1 && rounds === maxRounds && chainBroken && checked.bad.size <= 2) rounds++;
     // The accepted answers the reader added go with it.
     draft = atelier;
     issues = checked.issues.length ? checked.issues : balanceIssues(kept);
@@ -268,12 +319,141 @@ export function shareBank(atelier: Atelier) {
   bank.splice(0, bank.length, ...new Set(even));
   const sorted = [...bank].sort((a, b) => a.replace(/^(?:les?|la|l[’']|une?|des|se|s[’'])\s*/iu, "").localeCompare(b.replace(/^(?:les?|la|l[’']|une?|des|se|s[’'])\s*/iu, ""), "fr"));
   if (sorted.length > 10) return;
-  for (const step of atelier.use.steps) for (const move of step.moves) if (move.kind === "type") move.choices = sorted;
+  for (const step of atelier.use.steps) for (const move of step.moves) if (move.kind === "type") {
+    // A word the solver found right too is accepted, so it leaves this gap's choices, as it did when mended.
+    const answer = move.answer.trim().toLocaleLowerCase("fr");
+    move.choices = sorted.filter((word) => word.toLocaleLowerCase("fr") === answer || !gradeMove(move, word).right);
+  }
+}
+
+/** The same tense in every choice, once number and gender are taken off. */
+export function onlyAgreementDiffers(choices: string[]) {
+  const bare = (form: string) =>
+    form
+      .trim()
+      .toLocaleLowerCase("fr")
+      .split(/\s+/u)
+      .map((word, index, words) => {
+        const plain = word.replace(/aient$/u, "ait").replace(/^ont$/u, "a").replace(/^sont$/u, "est").replace(/^auront$/u, "aura").replace(/^seront$/u, "sera");
+        return words.length > 1 && index === words.length - 1 ? plain.replace(/e?s?$/u, "") : plain;
+      })
+      .join(" ");
+  return choices.length > 1 && new Set(choices.map(bare)).size === 1;
+}
+
+const SHEET = /^(?:formula|trapPair) : /u;
+type Loose = Record<string, unknown>;
+const isObject = (value: unknown): value is Loose => !!value && typeof value === "object" && !Array.isArray(value);
+
+/** A bracket put back too late leaves « play » inside « discover »: each round goes back to its place. */
+export function liftRounds(value: unknown) {
+  if (!isObject(value)) return value;
+  const atelier: Loose = { ...value };
+  for (const [outer, inner] of [["discover", "play"], ["discover", "use"], ["play", "use"]]) {
+    const holder = atelier[outer];
+    if (atelier[inner] || !isObject(holder) || !isObject(holder[inner])) continue;
+    const { [inner]: round, ...rest } = holder;
+    atelier[outer] = rest;
+    atelier[inner] = round;
+  }
+  // One bracket too many closes the last round before its own pieces.
+  if (isObject(atelier.use)) {
+    const use: Loose = { ...atelier.use };
+    for (const key of ["bank", "production"])
+      if (use[key] === undefined && atelier[key] !== undefined) {
+        use[key] = atelier[key];
+        delete atelier[key];
+      }
+    atelier.use = use;
+  }
+  // The same slip, one list earlier: the game's questions sit after the self-checks.
+  const discover = atelier.discover;
+  if (!atelier.play && isObject(discover) && Array.isArray(discover.checks)) {
+    const own = (step: unknown) => isObject(step) && /^p\d+$/u.test(String(step.id));
+    const steps = discover.checks.filter(own);
+    if (steps.length) {
+      atelier.discover = { ...discover, checks: discover.checks.filter((step) => !own(step)) };
+      atelier.play = { steps };
+    }
+  }
+  return atelier;
+}
+
+/**
+ * An atelier the schema refuses, without the pieces it refuses, and what to ask for again. Whole
+ * drafts of good questions used to be thrown away for one label over 30 characters (22 Dec 2026).
+ * Everything left still goes through every check. A story whose steps follow each other can't lose one.
+ */
+export function withoutBadPieces(value: unknown, chained: boolean) {
+  if (!isObject(value) || !isObject(value.discover) || !isObject(value.play) || !isObject(value.use)) return null;
+  const missing: string[] = [];
+  const reason = (error: z.ZodError) => error.issues.slice(0, 2).map((issue) => `${issue.path.join(".")} ${issue.message}`).join(", ");
+  const discover: Loose = { ...value.discover };
+  for (const key of ["formula", "trapPair"] as const) {
+    if (discover[key] === undefined) continue;
+    const read = atelierSchema.shape.discover.shape[key].safeParse(discover[key]);
+    if (read.success) continue;
+    delete discover[key];
+    missing.push(`${key} : mal formé (${reason(read.error)}), redonne-le plus court`);
+  }
+  // The self-check is never counted and may be shorter.
+  if (Array.isArray(discover.checks)) discover.checks = discover.checks.filter((step) => atelierStepSchema.safeParse(step).success).slice(0, 4);
+  const rounds: Record<string, Loose> = { discover, play: { ...value.play }, use: { ...value.use } };
+  // Vocabulary gaps draw from one bank, which the app fills in: a gap without its own choices is whole.
+  if (value.skill === "vocabulary" && Array.isArray(rounds.use.steps)) {
+    const moves = rounds.use.steps.flatMap((step) => (isObject(step) && Array.isArray(step.moves) ? step.moves.filter(isObject) : []));
+    const words = [...new Set([...moves.map((move) => move.answer), ...(Array.isArray(rounds.use.bank) ? rounds.use.bank : [])].filter((word): word is string => typeof word === "string" && !!word.trim()))].slice(0, 10);
+    rounds.use.steps = rounds.use.steps.map((step) =>
+      isObject(step) && Array.isArray(step.moves) ? { ...step, moves: step.moves.map((move) => (isObject(move) && move.kind === "type" && move.choices === undefined ? { ...move, choices: words } : move)) } : step,
+    );
+  }
+  for (const { id: round } of ATELIER_ROUNDS) {
+    const steps = rounds[round].steps;
+    if (!Array.isArray(steps)) return null;
+    rounds[round].steps = steps.filter((step) => {
+      const read = atelierStepSchema.safeParse(step);
+      if (!read.success) missing.push(`${round} : un step mal formé a été retiré (${reason(read.error)}) ; écris-en un nouveau`);
+      return read.success;
+    });
+    if (round === "play" && chained && (rounds.play.steps as unknown[]).length !== steps.length) return null;
+  }
+  return { value: { ...value, ...rounds }, missing };
+}
+
+/** The question as it was, with the explanation of the reply. Its notes follow the options' own order. */
+export function withNewExplanation(old: AtelierStep, reply: unknown): AtelierStep {
+  const moves = isObject(reply) && Array.isArray(reply.moves) ? reply.moves : [];
+  const same = (text: unknown) => (typeof text === "string" ? text.trim().toLocaleLowerCase("fr") : null);
+  return {
+    ...old,
+    moves: old.moves.map((move, index) => {
+      const given = moves[index];
+      if (!isObject(given)) return move;
+      const why = typeof given.why === "string" && given.why.trim() ? given.why : move.why;
+      if (move.kind !== "choice" || !Array.isArray(given.wrong)) return { ...move, why };
+      const notes = given.wrong as unknown[];
+      const options = Array.isArray(given.options) ? given.options.map(same) : null;
+      const wrong = move.options.map((option, item) => {
+        const at = options ? options.indexOf(same(option)) : item;
+        const note = item === move.correct || at < 0 ? "" : notes[at];
+        return typeof note === "string" ? note : "";
+      });
+      return { ...move, why, ...(wrong.some(Boolean) ? { wrong } : {}) };
+    }),
+  };
+}
+
+/** A step sent back with only the fields that change: the rest of it stays. A step sent whole replaces it. */
+export function laidOver(old: AtelierStep, given: Loose): Loose {
+  if (typeof given.text === "string" && typeof given.result === "string" && Array.isArray(given.moves)) return { point: old.point, ...given };
+  const moves = Array.isArray(given.moves) ? given.moves : [];
+  return { ...old, ...given, moves: old.moves.map((move, index) => (isObject(moves[index]) && (moves[index].kind ?? move.kind) === move.kind ? { ...move, ...moves[index] } : move)) };
 }
 
 /** Puts rewritten steps in their places; a new id goes at the end of its round. */
-function mergeRepair(draft: Atelier, value: unknown) {
+function mergeRepair(draft: Atelier, value: unknown, explainOnly: Set<string> = new Set()) {
   const reply = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const sheet = (key: "formula" | "trapPair") => reply[key] ?? (isObject(reply.discover) ? reply.discover[key] : undefined);
   const given = ATELIER_ROUNDS.flatMap(({ id: round }) => {
     // Some replies keep the shape of the whole atelier.
     const value = reply[round] as { steps?: unknown } | unknown[] | undefined;
@@ -283,13 +463,21 @@ function mergeRepair(draft: Atelier, value: unknown) {
   const ids = new Set(allSteps(draft).map((step) => step.id));
   // A step keeps its own round, whichever one the reply puts it in.
   const steps = (round: AtelierRound) => [
-    ...draft[round].steps.map((step) => given.find((item) => item.step.id === step.id)?.step ?? step),
+    ...draft[round].steps.map((step) => {
+      const rewritten = given.find((item) => item.step.id === step.id)?.step;
+      return rewritten && explainOnly.has(step.id) ? withNewExplanation(step, rewritten) : rewritten ? laidOver(step, rewritten) : step;
+    }),
     ...given.filter((item) => item.round === round && !ids.has(item.step.id!)).map((item) => item.step),
   ];
   return {
     ...draft,
     ...(Array.isArray(reply.points) ? { points: reply.points } : {}),
-    discover: { ...draft.discover, steps: steps("discover") },
+    discover: {
+      ...draft.discover,
+      ...(sheet("formula") ? { formula: sheet("formula") } : {}),
+      ...(sheet("trapPair") ? { trapPair: sheet("trapPair") } : {}),
+      steps: steps("discover"),
+    },
     play: {
       ...draft.play,
       ...(Array.isArray(reply.lanes) ? { lanes: reply.lanes } : {}),

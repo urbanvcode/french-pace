@@ -33,9 +33,9 @@ test("an issue written as an object is one remark, not an unreadable reply", () 
   assert.match(parsed.issues[0], /^missionFit — Les questions couvrent/);
   assert.match(parsed.issues[0], /Ajouter une question/);
   assert.equal(parsed.missionFit, false);
-  // Plain strings, the cap and the minimum length are unchanged.
+  // Plain strings and the minimum length are unchanged. A long list is read, up to twelve, not asked for again (22 Dec 2026).
   assert.deepEqual(reviewSchema.parse({ ...approvedListeningReview, issues: ["q2 : ambiguë"] }).issues, ["q2 : ambiguë"]);
-  assert.throws(() => reviewSchema.parse({ ...approvedListeningReview, issues: Array(9).fill("q2 : ambiguë") }));
+  assert.equal(reviewSchema.parse({ ...approvedListeningReview, issues: Array(14).fill("q2 : ambiguë") }).issues.length, 12);
   assert.throws(() => reviewSchema.parse({ ...approvedListeningReview, issues: [{ id: "" }] }));
   assert.throws(() => reviewSchema.parse({ ...approvedListeningReview, issues: [42] }));
 });

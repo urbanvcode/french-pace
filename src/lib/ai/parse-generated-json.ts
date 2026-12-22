@@ -22,6 +22,73 @@ export function parseGeneratedJson(text: string): unknown {
   }
 }
 
+/** For a caller whose own checks prove the answer is whole: also puts back the closers a model forgets
+ * at the end of a long answer or between two of its parts, and drops a stray `","` before one. Text cut
+ * off inside a word is still refused, and so is anything the strict reading refuses once closed.
+ * Ateliers threw away 13 complete drafts for one missing bracket (22 Dec 2026). */
+export function parseClosedJson(text: string): unknown {
+  try {
+    return parseGeneratedJson(text);
+  } catch (error) {
+    const clean = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+    const start = clean.search(/[{[]/);
+    if (start < 0 || !/[}\]]$/.test(clean)) throw error;
+    for (const candidate of [clean.slice(start), clean.slice(start).replaceAll('","},"', '"},"')]) {
+      const closed = addMissingClosers(candidate);
+      if (!closed) continue;
+      try {
+        return JSON.parse(closed);
+      } catch {
+        /* the next reading, or the first error */
+      }
+    }
+    throw error;
+  }
+}
+
+function addMissingClosers(text: string) {
+  const stack: string[] = [];
+  const closerOf = (open: string) => (open === "{" ? "}" : "]");
+  let out = "",
+    quoted = false,
+    escaped = false,
+    lastString = 0;
+  for (const char of text) {
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') quoted = false;
+    } else if (char === '"') {
+      quoted = true;
+      lastString = out.length;
+    } else if (char === ":") {
+      // A key inside a list: the list was left open before it.
+      while (stack.at(-1) === "[") {
+        const comma = out.lastIndexOf(",", lastString);
+        if (comma < 0 || out.slice(comma + 1, lastString).trim()) return null;
+        out = `${out.slice(0, comma)}]${out.slice(comma)}`;
+        lastString++;
+        stack.pop();
+      }
+    }
+    if (quoted) {
+      out += char;
+      continue;
+    }
+    if (char === "{" || char === "[") stack.push(char);
+    else if (char === "}" || char === "]") {
+      const open = char === "}" ? "{" : "[";
+      if (!stack.includes(open)) continue;
+      while (stack.at(-1) !== open) out += closerOf(stack.pop()!);
+      stack.pop();
+    }
+    out += char;
+  }
+  if (quoted) return null;
+  while (stack.length) out += closerOf(stack.pop()!);
+  return out;
+}
+
 function dropStrayClosers(text: string) {
   const stack: string[] = [];
   let out = "",
